@@ -158,11 +158,11 @@ Idle periods carry the comment `: keep-alive` every 15 seconds (`streaming.py:30
 | `/threads/{thread_id}/messages` | POST | Send a turn; the response is that turn's stream. |
 | `/messages/{message_id}` | PATCH | Edit a message: forks the thread and streams a new answer, same stream shape (`router.py:422–449`). |
 | `/messages/{message_id}/regenerate` | POST | Another answer; same stream shape. |
-
-Send, edit and regenerate all take an `Idempotency-Key` header. A repeated key is the same submission, never a second one (`router.py:375–377`, `conductor.py:451–452`).
 | `/generations/{generation_id}/stream` | GET | Reattach to a generation, exclusive of `Last-Event-ID` (`router.py:629–654`). |
 | `/threads/{thread_id}/activity` | GET | A thread's running and queued turns; first event is a `turns` snapshot (`router.py:570–598`). |
 | `/events` | GET | The user's notification stream, resumable (`router.py:685–727`). |
+
+Send, edit and regenerate all take an `Idempotency-Key` header. A repeated key is the same submission, never a second one (`router.py:375–377`, `conductor.py:451–452`).
 
 **Required client behavior:**
 
@@ -229,7 +229,7 @@ Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availabi
 
 - **Arabic UI uses Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) throughout.** The Arabic locale is built as `ar-u-nu-arab`. This covers every number the interface formats: counts, prices, dates, times, reset instants, queue positions, page numbers, percentages and plural-bearing messages. Separators and signs come from CLDR for that locale; verify them visually.
 - **Content keeps its own digits.** The UI never rewrites digits inside user-authored content (messages, documents, notes), model output, quoted source text, code, formulas, URLs, DOIs, file names, reference identifiers (such as `X-Correlation-ID`) or bibliographic data. These are content, not interface.
-- **Numeric form fields accept both digit systems** and normalize them (`CLAUDE.md` §4.2 input tolerance), then shows the value in Arabic-Indic digits.
+- **Numeric form fields accept both digit systems** and normalize them (`CLAUDE.md` §4.2 input tolerance), then show the value in Arabic-Indic digits.
 - **Calendar:** Gregorian (`ca-gregory`), set explicitly, matching the ISO 8601 instants the backend sends and the academic calendar students work to.
 - **Month names:** CLDR-standard Arabic month names (for example "سبتمبر"), never regional variants such as "أيلول" (founder decision, 2026-11-21). These are what `Intl` and the backend's `babel` produce for `ar`.
 - **Register:** simple, clear, direct and approachable Modern Standard Arabic for every authored UI string. Use terms a student actually reaches for. Translate for meaning and context, never word for word. This matches `eulen-backend/EULEN_VOICE.md` §6. It governs authored UI copy only; the model's chat replies follow the backend's own language behaviour.
