@@ -227,8 +227,8 @@ Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availabi
 
 **Founder decision, 2026-11-21: digits and register.**
 
-- **Arabic UI uses Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) throughout.** The Arabic locale is built as `ar-u-nu-arab`. This covers every number the interface formats: counts, prices, dates, times, reset instants, queue positions, page numbers, percentages and plural-bearing messages. Separators and signs come from CLDR for that locale; verify them visually.
-- **Content keeps its own digits.** The UI never rewrites digits inside user-authored content (messages, documents, notes), model output, quoted source text, code, formulas, URLs, DOIs, file names, reference identifiers (such as `X-Correlation-ID`) or bibliographic data. These are content, not interface.
+- **Arabic UI uses Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) throughout.** The Arabic locale is built as `ar-u-nu-arab`. This covers every number the interface formats: counts, prices, dates, times, reset instants, queue positions, interface page indicators (for example the PDF viewer's current page), percentages and plural-bearing messages. Separators and signs come from CLDR for that locale; verify them visually.
+- **Content keeps its own digits.** The UI never rewrites digits inside user-authored content (messages, documents, notes), model output, quoted source text, code, formulas, URLs, DOIs, file names, reference identifiers (such as `X-Correlation-ID`) or bibliographic data, including the page locators in citations and exported reference lists (founder ruling, 2026-11-21). These are content, not interface.
 - **Numeric form fields accept both digit systems** and normalize them (`CLAUDE.md` §4.2 input tolerance), then show the value in Arabic-Indic digits.
 - **Calendar:** Gregorian (`ca-gregory`), set explicitly, matching the ISO 8601 instants the backend sends and the academic calendar students work to.
 - **Month names:** CLDR-standard Arabic month names (for example "سبتمبر"), never regional variants such as "أيلول" (founder decision, 2026-11-21). These are what `Intl` and the backend's `babel` produce for `ar`.
