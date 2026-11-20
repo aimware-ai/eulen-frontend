@@ -1,5 +1,5 @@
 status: accepted (with 02-direction.md, 2026-11-21)
-inputs: eulen-backend/EULEN_UX_BLUEPRINT.md §1–3, eulen-backend/EULEN_VOICE.md §1–6, eulen-backend/AIMWARE_CONCEPT.md §4.12–4.13, CLAUDE.md, FRONTEND_TECH_STACK.md, ANARA_TECH_STACK_INVESTIGATION.md, founder instruction of 2026-11-21 (two candidate directions)
+inputs: eulen-backend/EULEN_UX_BLUEPRINT.md §1–3, eulen-backend/EULEN_VOICE.md §1–6, eulen-backend/AIMWARE_CONCEPT.md §4.12–4.13, CLAUDE.md, FRONTEND_TECH_STACK.md (including its findings on Anara's production frontend, §6.1), founder instruction of 2026-11-21 (two candidate directions)
 unknowns: logo and wordmark (none found in any repository); typefaces licensed or preferred by the founders; illustration budget and who draws it; performance budget (no numbers set); analytics or research on real students' devices
 grounding: HIG-PRINCIPLES, WWDC26-250
 

@@ -14,7 +14,7 @@ The official technology standard for the Eulen web frontend: what the stack is, 
 |---|---|
 | `eulen-backend/AIMWARE_CONCEPT.md` §4.12–4.13 | Founder decisions that predate this document: TypeScript + Vite, shadcn/ui as the exclusive component library, web first, Tauri desktop later. |
 | `eulen-backend` source (§4 below) | Bearer-only auth, SSE-only streaming with `Last-Event-ID` resume, typed error envelope, CORS header allowlist. |
-| `ANARA_TECH_STACK_INVESTIGATION.md` | A competitor's production stack, used as a practical reference for patterns, not for visual identity (§6). |
+| An independent investigation of the competitor Anara's production frontend (November 2026) | A real production stack, used as a practical reference for patterns, not for visual identity. The findings this standard relies on are stated where they are used, and summarized in §6.1. |
 | Review of 14 component and effect libraries | Which sources may feed components and effects, and which fail the accessibility or RTL floor (§6.2). |
 
 ---
@@ -45,7 +45,7 @@ Version lines were checked on npm on 2026-11-20. Exact versions are pinned by th
 
 ### 2.1 Rules that keep the stack coherent
 
-1. **One primitive layer.** Every interactive component sits on Base UI. A component taken from a Radix-based source is ported to Base UI before it is committed. Mixing Radix and Base UI gives two focus-management systems in one app; Anara's half-finished migration is the cautionary example (investigation §9.4).
+1. **One primitive layer.** Every interactive component sits on Base UI. A component taken from a Radix-based source is ported to Base UI before it is committed. Mixing Radix and Base UI gives two focus-management systems in one app. Anara's production frontend is the cautionary example: it was observed partway through a migration from Radix to Base UI, with Radix still behind its Slot and AlertDialog components.
 2. **One animation engine.** Motion only. GSAP, react-spring, anime.js and per-library engines are not added. CSS transitions and keyframes are allowed for simple state changes and are subject to the same reduced-motion rules.
 3. **One component library.** shadcn/ui, via the official registry. Third-party registries are sources to port from (§6.2), never a second library installed alongside.
 4. **No hand-rolled replacements** for anything in §2, and no second library doing the same job (no second toast, table, router, state or form-validation library).
@@ -61,7 +61,7 @@ TypeScript and Vite are founder decisions (`AIMWARE_CONCEPT.md` §4.13). React i
 
 ### 3.2 TanStack Router as an SPA, not a server-rendered framework
 
-- Eulen is a signed-in workspace authenticated by a bearer token held in the client (§4.1). Server rendering cannot render a user's data without that token, so SSR buys little for the product surface. Anara reached the same conclusion: its workspace runs with `ssr: false` (investigation §3).
+- Eulen is a signed-in workspace authenticated by a bearer token held in the client (§4.1). Server rendering cannot render a user's data without that token, so SSR buys little for the product surface. Anara reached the same conclusion: in its production frontend, the signed-in workspace runs with `ssr: false` behind a server-rendered shell.
 - The desktop app is planned on Tauri (`AIMWARE_CONCEPT.md` §4.12), which serves a static bundle. An SPA ships there unchanged.
 - TanStack Router gives typed routes, typed search params (URL state for filters, open panels and selected sources survives reload and deep links) and route loaders that prefetch through TanStack Query.
 - **Upgrade path:** TanStack Start uses the same route tree. If public marketing pages later need SSR for search indexing, they can move to Start without rewriting the app. That is a future decision, not part of this standard.
@@ -71,7 +71,7 @@ TypeScript and Vite are founder decisions (`AIMWARE_CONCEPT.md` §4.13). React i
 ### 3.3 Tailwind v4 + shadcn/ui + Base UI
 
 - shadcn/ui is a founder decision. The official registry made Base UI its default primitive layer and supports RTL natively (`rtl: true` in `components.json`, `DirectionProvider`). That is why Base UI, not Radix, is the primitive layer.
-- Tailwind v4: CSS-first configuration with `@theme`, native cascade layers, built-in container query variants (`@container`, `@sm:` …), logical-property utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`). Anara is still on v3.4 (investigation §7); every library reviewed has moved to v4.
+- Tailwind v4: CSS-first configuration with `@theme`, native cascade layers, built-in container query variants (`@container`, `@sm:` …), logical-property utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`). Anara's production frontend still runs Tailwind v3.4; every library reviewed has moved to v4.
 - **Tokens:** colors, type, spacing, radii, shadows and motion durations are semantic tokens defined once in CSS (`@theme` plus custom properties), with light, dark, increased-contrast and forced-colors variants. Values are expressed in OKLCH. Components use role names (`--color-surface`, `--color-text-secondary`, `--color-accent`), never raw values. The token **values** come from the founder-approved design direction (`CLAUDE.md` §4.1); this document fixes the mechanism, not the look.
 
 ### 3.4 Motion as the only animation engine
@@ -103,7 +103,7 @@ Lector is a React layer over PDF.js for viewing, text selection, search and high
 
 ### 3.9 Plate, later
 
-Plate is reserved for the Writer. Anara migrated to it from TipTap (investigation §14). It is not installed until the Writer is built, so it adds no weight before then.
+Plate is reserved for the Writer. Anara's production frontend migrated to it from TipTap. It is not installed until the Writer is built, so it adds no weight before then.
 
 ### 3.10 Sonner
 
