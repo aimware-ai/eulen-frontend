@@ -39,7 +39,7 @@ These map directly onto Eulen's character traits: precise not clinical, quietly 
 - **Institutional prestige.** No walls of university logos or "trusted by" strips. Eulen's positioning is explicitly *against* the category's elite-institution social proof (`EULEN_UX_BLUEPRINT.md` §1.2).
 - **A companion or mascot aesthetic.** Eulen has a personality, but it is not an entertainment product (`EULEN_UX_BLUEPRINT.md` §1.4).
 - **The category's "AI" visual clichés**: purple-blue gradients, sparkles, glowing orbs.
-- **Demographic or regional imagery.** No depiction that addresses a religion, gender, race, nationality or region (`CLAUDE.md` §6.2).
+- **Demographic or regional imagery.** No depiction that addresses a religion, gender, race, nationality or region (`CLAUDE.md` §6, item 2).
 
 ## Success signals (observable)
 

@@ -134,7 +134,7 @@ The backend streams over **SSE only, never WebSocket** (`eulen/chat/router.py:69
 
 **Why not `EventSource`:**
 1. It cannot send an `Authorization` header, and auth is bearer-only.
-2. It only issues `GET`. Sending a turn (`POST /threads/{thread_id}/messages`, `router.py:363`) and regenerating (`POST /messages/{message_id}/regenerate`, `router.py:452`) return their SSE stream as the response to a `POST`.
+2. It only issues `GET`. Sending a turn (`POST /threads/{thread_id}/messages`, `router.py:363`), editing a message (`PATCH /messages/{message_id}`, `router.py:422`) and regenerating (`POST /messages/{message_id}/regenerate`, `router.py:452`) return their SSE stream as the response to a `POST` or `PATCH`.
 
 **Why not the Vercel AI SDK's `useChat`:** it expects its own stream protocol. Eulen's stream has its own event vocabulary (below), queueing (`accepted`, `waiting`), shared-thread activity and a separate notification channel, none of which that protocol models.
 
@@ -156,7 +156,10 @@ Idle periods carry the comment `: keep-alive` every 15 seconds (`streaming.py:30
 | Route | Method | Purpose |
 |---|---|---|
 | `/threads/{thread_id}/messages` | POST | Send a turn; the response is that turn's stream. |
+| `/messages/{message_id}` | PATCH | Edit a message: forks the thread and streams a new answer, same stream shape (`router.py:422–449`). |
 | `/messages/{message_id}/regenerate` | POST | Another answer; same stream shape. |
+
+Send, edit and regenerate all take an `Idempotency-Key` header. A repeated key is the same submission, never a second one (`router.py:375–377`, `conductor.py:451–452`).
 | `/generations/{generation_id}/stream` | GET | Reattach to a generation, exclusive of `Last-Event-ID` (`router.py:629–654`). |
 | `/threads/{thread_id}/activity` | GET | A thread's running and queued turns; first event is a `turns` snapshot (`router.py:570–598`). |
 | `/events` | GET | The user's notification stream, resumable (`router.py:685–727`). |
@@ -165,9 +168,13 @@ Idle periods carry the comment `: keep-alive` every 15 seconds (`streaming.py:30
 
 1. Use `fetch` with `Authorization`, `Accept: text/event-stream` and an `AbortController`. Parse the body with a `TextDecoderStream` according to the WHATWG event-stream rules: multi-line `data:`, `id:`, `event:`, comment lines, CR/LF/CRLF line endings, and chunks that split anywhere.
 2. Record the last `id:` seen per stream.
-3. On a dropped connection, reconnect to the **GET** route for that stream with `Last-Event-ID: <last id>`. **Never re-send a `POST` to resume**: that would submit a new turn. Turn submission uses `Idempotency-Key` so a retried `POST` cannot double-submit.
+3. On a dropped connection:
+   - **Once a generation exists**, reconnect to `GET /generations/{generation_id}/stream` with `Last-Event-ID: <last id>`.
+   - **While a submission is still queued** (`accepted`, `waiting`; these events carry no `id:` and there is no generation yet), re-send the same `POST` or `PATCH` **with the same `Idempotency-Key`**. The backend returns the existing submission and follows it again from `accepted`.
+   - **Never re-send without the key, or with a new key**: that submits a new turn.
+   - For `/threads/{thread_id}/activity` and `/events`, reconnect to the same `GET` route with `Last-Event-ID`.
 4. Validate each event's `data` with a Zod schema per kind. An unknown kind is ignored and reported through the logging facility; it must not crash the stream, since the backend may add kinds.
-5. Stop on a terminal kind. Do not reconnect after one.
+5. On a terminal kind, a **turn or generation stream** (send, edit, regenerate, `/generations/{generation_id}/stream`) is finished: stop and do not reconnect. The **`/events`** stream also closes after a terminal event so the client "reconnects on its own terms" (`router.py:703–704`, `722–723`): reconnect it with `Last-Event-ID`, because it is the user's long-lived notification channel.
 6. Treat keep-alive comments as liveness. A connection silent well beyond the 15-second keep-alive interval is considered dead and reconnected.
 7. Reconnect with bounded exponential backoff and jitter. Refresh the access token before reconnecting after a `401`. Cancelling a generation is `POST /generations/{generation_id}/cancel` (`router.py:657`); aborting the fetch only closes our connection and does not stop the turn.
 8. Stream `error` events carry `code` and optional `details`, **no copy** (`streaming.py:770–781`). The client's message catalog must hold user-facing text for every stream error code, in both languages.
@@ -209,7 +216,7 @@ Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availabi
 
 - No `letter-spacing` on Arabic text. It breaks letter joining. Anara's `letter-spacing: -.02rem` on body text is not copied.
 - No synthetic italics, no `text-transform`.
-- Arabic gets its own type tokens: larger size and line-height than Latin at the same role, verified visually. The Arabic typeface is part of the design direction (`docs/design/02-direction.md`, §9.2).
+- Arabic gets its own type tokens: larger size and line-height than Latin at the same role, verified visually. The Arabic typeface is still to be chosen: candidates are in `docs/design/02-direction.md` §8, and the final choice is listed in that document's `unknowns`.
 - Fonts load with `font-display: swap` and size-adjusted fallbacks so text does not shift when the font arrives.
 
 ### 5.4 Strings, plurals and numbers
@@ -221,8 +228,8 @@ Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availabi
 **Founder decision, 2026-11-21: digits and register.**
 
 - **Arabic UI uses Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) throughout.** The Arabic locale is built as `ar-u-nu-arab`. This covers every number the interface formats: counts, prices, dates, times, reset instants, queue positions, page numbers, percentages and plural-bearing messages. Separators and signs come from CLDR for that locale; verify them visually.
-- **Content keeps its own digits.** The UI never rewrites digits inside user input, model output, quoted source text, code, formulas, URLs, DOIs, file names, reference identifiers (such as `X-Correlation-ID`) or bibliographic data. These are content, not interface.
-- **Input accepts both digit systems** and normalizes them (`CLAUDE.md` §4.2 input tolerance), then shows the value in Arabic-Indic digits.
+- **Content keeps its own digits.** The UI never rewrites digits inside user-authored content (messages, documents, notes), model output, quoted source text, code, formulas, URLs, DOIs, file names, reference identifiers (such as `X-Correlation-ID`) or bibliographic data. These are content, not interface.
+- **Numeric form fields accept both digit systems** and normalize them (`CLAUDE.md` §4.2 input tolerance), then shows the value in Arabic-Indic digits.
 - **Calendar:** Gregorian (`ca-gregory`), set explicitly, matching the ISO 8601 instants the backend sends and the academic calendar students work to.
 - **Month names:** CLDR-standard Arabic month names (for example "سبتمبر"), never regional variants such as "أيلول" (founder decision, 2026-11-21). These are what `Intl` and the backend's `babel` produce for `ar`.
 - **Register:** simple, clear, direct and approachable Modern Standard Arabic for every authored UI string. Use terms a student actually reaches for. Translate for meaning and context, never word for word. This matches `eulen-backend/EULEN_VOICE.md` §6. It governs authored UI copy only; the model's chat replies follow the backend's own language behaviour.
@@ -260,7 +267,7 @@ These are **sources to port from**, not dependencies, unless a row says otherwis
 | shadcn.io | Not used. It is an unofficial site whose individual license does not allow commercial use. |
 | Sileo | Not used (fails the accessibility floor, §3.10). |
 | PDFCN | Not used (§3.8). |
-| Border Beam (`border-beam`), Gooey (`liquid-gooey`) | Pre-cleared accent candidates: MIT, no dependencies, both honor reduced motion. Adopted only where the design direction calls for them, used sparingly (at most one beam per view; gooey for a morphing indicator), hidden under `forced-colors`, with their rendering cost measured in Chromium, Firefox and WebKit before shipping. |
+| Border Beam (`border-beam`), Gooey (`liquid-gooey`) | Pre-cleared accent **techniques**, not packages: both are MIT and honor reduced motion, but `liquid-gooey` ships its own spring engine, which §2.1 rule 2 forbids. The effects are ported onto our stack: Border Beam's conic-mask `@property` animation as CSS, Gooey's SVG blur-and-threshold layer driven by Motion. Each port keeps the source's MIT notice. They are used only where the design direction calls for them, sparingly (at most one beam per view; gooey for a morphing indicator), hidden under `forced-colors`, with their rendering cost measured in Chromium, Firefox and WebKit before shipping. |
 
 ### 6.3 Gradient Deck licence findings (researched 2026-11-21)
 
@@ -321,7 +328,7 @@ As an SPA, the first paint comes from static `index.html`:
 | Arabic digits and copy register | Arabic-Indic digits; simple, clear MSA. | 2026-11-21 | §5.4. |
 | Gradient Deck | No licence for its components; not used. | 2026-11-21 | §6.3. |
 | Visual design direction | "Quiet Editorial", accepted as written. | 2026-11-21 | `docs/design/02-direction.md`. |
-| Digits in backend-authored Arabic text | All backend-authored Arabic numbers (streak counts, seat-notice dates and prices, the seat-fallback consent price) use Arabic-Indic digits. The consent version is now `2026-11-21`; existing consents stay valid because charging matches on tier and price, not version. The seat notice payload now carries `amount` and `currency` instead of a preformatted `price`, so the frontend formats it in the user's locale. | 2026-11-21 | `eulen-backend` change (uncommitted at time of writing). |
+| Digits in backend-authored Arabic text | All backend-authored Arabic numbers (streak counts, seat-notice dates and prices, the seat-fallback consent price) use Arabic-Indic digits. The consent version is now `2026-11-21`; existing consents stay valid because charging matches on tier and price, not version. The seat notice payload now carries `amount` and `currency` instead of a preformatted `price`, so the frontend formats it in the user's locale. Notifications stored before the change still hold only `price`, and `GET /v1/notifications` returns them as stored, so the client's notification schema accepts both shapes. Exported reference page numbers keep Western digits, as bibliographic data (§5.4). | 2026-11-21 | `eulen-backend` PR #126. |
 
 ### 9.2 Open
 

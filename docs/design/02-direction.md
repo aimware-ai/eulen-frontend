@@ -15,7 +15,7 @@ The founder asked for a comparison, not an automatic choice. Both options share 
 | How it earns trust | Warmth, clarity, a human tone. | Authority: benchmark figures, institutional logos, scale numbers. Anara's hero is "4× more accurate than general-purpose AI"; Exa leads with "900,000+ developers" and benchmark tables. |
 | Fit with Eulen's audience | **Strong.** A student before an exam needs calm and a judgment-free place to ask (`EULEN_UX_BLUEPRINT.md` §2.1). | **Weak.** Eulen's vision is written *against* this register: "Anara's elite-institution social proof" is named as the category's symptom (`EULEN_UX_BLUEPRINT.md` §1.2), and Eulen is "not a professional-research tool" (§1.4). |
 | Fit with Eulen's character | Matches "quietly invested" and approachable. Risks feeling soft if precision is missing. | Matches "precise" and "quiet credibility" (`EULEN_VOICE.md` §1 cites Anara for exactly that). Risks feeling clinical. |
-| Fit with hard rules | Illustrations need care: no demographic depiction (`CLAUDE.md` §6.2). | Its signature device, **metric-driven figures**, conflicts with `EULEN_VOICE.md` §2.3 (no accuracy percentages; no numbers except price, plan and reset time) and `CLAUDE.md` §6.3 honesty. Logo walls are social-proof persuasion Eulen's positioning rejects. |
+| Fit with hard rules | Illustrations need care: no demographic depiction (`CLAUDE.md` §6, item 2). | Its signature device, **metric-driven figures**, conflicts with `EULEN_VOICE.md` §2.3 (no accuracy percentages; no numbers except price, plan and reset time) and `CLAUDE.md` §6, item 3 (honesty). Logo walls are social-proof persuasion Eulen's positioning rejects. |
 | Fit with Arabic | Large, generous type works well in Arabic, which needs more size and line height anyway. | **Tightly tracked sans-serif headlines cannot carry into Arabic.** Letter-spacing breaks Arabic letter joining (`CLAUDE.md` §5), so the identity would exist in one language only. |
 | Distinctiveness (logo-swap) | At risk of looking like Claude (warm ground, serif display, coral accent). | At risk of looking like the whole AI-research category, Anara included. Anara's stack is a reference for patterns only; its look must not be copied (`FRONTEND_TECH_STACK.md` §6.1). |
 
@@ -64,7 +64,7 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 2. **No institutional logo walls or "trusted by" strips.**
 3. **No AI clichés**: purple-blue gradients, sparkles, glowing orbs, animated gradient borders as decoration.
 4. **No competitor look-alikes.** Not Claude's palette (warm cream with a coral/terracotta accent), not Anara's or Exa's tight-tracked black-and-white sans. Checked with the logo-swap test.
-5. **No people depicted by category.** Illustration uses objects of study (pages, margins, annotations, desks, light), never figures that signal religion, gender, race, nationality or region (`CLAUDE.md` §6.2). No mascot.
+5. **No people depicted by category.** Illustration uses objects of study (pages, margins, annotations, desks, light), never figures that signal religion, gender, race, nationality or region (`CLAUDE.md` §6, item 2). No mascot.
 
 ## 8. Seeds for downstream skills
 
@@ -72,7 +72,7 @@ Final values belong to `typography-system`, `color-and-theming` and `motion-desi
 
 - **Type voice candidates** (open licences, each with Latin and Arabic coverage or a close Arabic partner; licences to be confirmed): IBM Plex Sans + IBM Plex Sans Arabic for UI; an editorial serif such as Source Serif 4 or Newsreader for Latin display and reading, paired with Noto Naskh Arabic or Amiri for Arabic. Readex Pro is a single-family alternative covering both scripts.
 - **Colour strategy:** warm neutral ramp in OKLCH (light and warm-dark), ink text and primary action, one evidence accent. The hue is chosen by `color-and-theming`; it must not be Claude's coral/terracotta, must hold contrast in all four appearances, and must survive the grayscale test because evidence is also marked by shape (numbered markers, underlines).
-- **Motion character:** short ease-out transitions for state changes; streamed text appears without per-word theatrics. **Border Beam** is reserved for one state: a long-running task Eulen is actively working on (deep research, agent tasks), and never decorative. **Gooey** is a candidate for the reasoning Low/Medium/High selector's moving indicator, the product's own distinctive control (`EULEN_UX_BLUEPRINT.md` §6.5). Both have reduced-motion and forced-colours fallbacks (`FRONTEND_TECH_STACK.md` §6.2).
+- **Motion character:** short ease-out transitions for state changes; streamed text appears without per-word theatrics. **Border Beam** is reserved for one state: a long-running task Eulen is actively working on (deep research, agent tasks), and never decorative. **Gooey** is a candidate for the reasoning Low/Medium/High selector's moving indicator, the product's own distinctive control (`EULEN_UX_BLUEPRINT.md` §6.5). Both are built as ports onto CSS and Motion, not installed as packages, and both have reduced-motion and forced-colours fallbacks (`FRONTEND_TECH_STACK.md` §6.2).
 
 ## 9. Tradeoffs recorded
 
