@@ -1,6 +1,6 @@
 # CLAUDE.md — eulen-frontend
 
-Authoritative instructions for Claude Code agents working in this repository. Read this file in full before starting any task. It is self-contained: nothing outside it is needed to follow it.
+Authoritative instructions for Claude Code agents working in this repository. Read this file in full before starting any task. It governs how work is done. What the frontend is built with is governed by `FRONTEND_TECH_STACK.md` (§1.2), which you must also read before any development or architectural work.
 
 ---
 
@@ -26,6 +26,15 @@ Fixed facts:
 - The UI represents what the backend actually does. Never invent fields, states or rules. Never reimplement backend business rules (usage limits, plan entitlements, capability availability) in the client. Render what the backend reports.
 - Treat `eulen-backend` as **read-only** from this repository unless the founders explicitly assign backend work. If the frontend needs something the contract does not provide, escalate (§8). Never work around it with undocumented fields, client-side patching or guessed behavior.
 
+### 1.2 `FRONTEND_TECH_STACK.md` is the technology standard
+
+`FRONTEND_TECH_STACK.md` in the repository root is the official, founder-adopted technology standard and the primary source of technical truth for this repository: the stack, the rationale for each choice, the backend compatibility constraints (bearer auth, the fetch-based SSE client with `Last-Event-ID` resume), Arabic and RTL infrastructure, and the open decisions.
+
+- **Consult it before any development or architectural work**, including adding, upgrading or replacing a dependency, scaffolding, choosing a pattern, or building the API client layer.
+- Build only with what it lists. Do not add a second library for a job it already assigns (a second primitive layer, animation engine, router, state, table, toast or i18n library).
+- Changing the stack needs `designing-architecture`, founder approval, and an edit to `FRONTEND_TECH_STACK.md` in the same change. A stack decision recorded only in code, a PR or this file is incomplete.
+- If it disagrees with actual `eulen-backend` behavior, the backend wins (§1.1): follow the backend and correct the document in the same change.
+
 ---
 
 ## 2. Precedence
@@ -34,9 +43,10 @@ When guidance conflicts, resolve it in this order:
 
 1. **Hard constraints**: the copy prohibitions and honesty rule (§6), the accessibility floor (§4.4) and security (§7.4).
 2. **Actual `eulen-backend` behavior** (§1.1).
-3. **The repository's established design system and committed design direction** (§4.1).
-4. **The UX principles in §4.**
-5. **Skill guidance** (§3) for execution detail.
+3. **`FRONTEND_TECH_STACK.md`** for every technology choice (§1.2).
+4. **The repository's established design system and committed design direction** (§4.1).
+5. **The UX principles in §4.**
+6. **Skill guidance** (§3) for execution detail.
 
 The engineering skills and §7 govern *how* all of the above is built. When two sources genuinely conflict at the same level, choose the option with the strongest user outcome (clarity, accessibility, consistency, honesty) and state your reasoning. Escalate instead if the choice changes product behavior or is hard to reverse. When an explicit founder instruction conflicts with this file, name the conflict once, then follow the instruction for that task.
 
@@ -88,7 +98,7 @@ Start with `frontend-craft:using-frontend-craft` (the router), then load every s
 
 ### 3.3 Rules for applying skills
 
-- Some skills assume particular frameworks or tools. Where the repository's stack differs, apply the principles and adapt the implementation guidance to the stack actually in use. Never introduce a framework, library or tool because a skill assumes it. That decision belongs to `designing-architecture` and needs founder approval.
+- Some skills assume particular frameworks or tools (for example Next.js). Where the repository's stack, defined in `FRONTEND_TECH_STACK.md`, differs, apply the principles and adapt the implementation guidance to that stack. Never introduce a framework, library or tool because a skill assumes it. That decision belongs to `designing-architecture` and needs founder approval.
 - Never state Apple guidance from memory as fact. Verify it with `apple-guidance-lookup`.
 - In your final report, name the skills you applied.
 
@@ -160,7 +170,7 @@ They are heuristics. Most of the evidence comes from laboratory tasks, not inter
   - **Do not mirror** non-directional icons (checkmarks, clocks, media playback, logos).
 - **Mixed-direction text is the norm, not an edge case.** Isolate interpolated values and user or model content so it renders in its own direction. Each message, paragraph and input resolves direction from its own content. Code, formulas and URLs stay LTR inside Arabic text.
 - **Strings.** No hard-coded user-visible strings and no concatenated sentence fragments. Use whole-message keys with named placeholders. Arabic has six plural categories (zero, one, two, few, many, other), so always use plural rules, never `count === 1` logic.
-- **Formatting.** Numbers, dates, times and lists use locale-aware formatting. The digit system and the register of Arabic UI copy follow the established locale configuration. If none covers your case, escalate rather than choose.
+- **Formatting.** Numbers, dates, times and lists use locale-aware formatting. The digit system and the register of Arabic UI copy follow the established locale configuration (`FRONTEND_TECH_STACK.md` §5.4: Arabic-Indic digits, simple and clear Modern Standard Arabic). If none covers your case, escalate rather than choose.
 - **Arabic typography.** Never apply letter-spacing (it breaks letter joining), synthetic italics or case transforms. Verify size and line height in Arabic specifically, since Arabic generally needs more of both than Latin text at the same nominal size.
 - **Verification.** Verify every UI change in both languages and both directions (§9).
 
@@ -278,10 +288,11 @@ The default branch is `main`, and `origin` must stay synchronized with it. Never
 ## 12. Before declaring a task complete
 
 1. Was `engineering-judgment` loaded, the risk tier assessed, and every applicable skill from both families applied and named?
-2. Does the change match actual `eulen-backend` behavior, verified against the real backend where the claim requires it?
-3. Are all states handled (empty, loading, partial, error, offline, over-limit, success), in both languages and both directions?
-4. Is it accessible to the §4.4 floor, and did it pass `visual-qa` for UI-affecting work?
-5. Does every user-visible string pass §6 and `ux-writing`, with full English–Arabic parity?
-6. Is the code free of placeholders, mocks and dead code, and was every discovered problem resolved or escalated?
-7. Are local checks passing, CI green, and the git workflow in §10 followed through to cleanup?
-8. Does the report state exactly what was verified, how, and what was not?
+2. Does the change use only the technology `FRONTEND_TECH_STACK.md` lists, and was that document updated in the same change if the stack changed?
+3. Does the change match actual `eulen-backend` behavior, verified against the real backend where the claim requires it?
+4. Are all states handled (empty, loading, partial, error, offline, over-limit, success), in both languages and both directions?
+5. Is it accessible to the §4.4 floor, and did it pass `visual-qa` for UI-affecting work?
+6. Does every user-visible string pass §6 and `ux-writing`, with full English–Arabic parity?
+7. Is the code free of placeholders, mocks and dead code, and was every discovered problem resolved or escalated?
+8. Are local checks passing, CI green, and the git workflow in §10 followed through to cleanup?
+9. Does the report state exactly what was verified, how, and what was not?
