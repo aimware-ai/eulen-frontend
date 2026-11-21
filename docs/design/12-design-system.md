@@ -136,14 +136,12 @@ None in the design language. The decisions production still depends on lie outsi
 
 1. **Playground (D11): done.** The founders chose the sounds (D5) and approved the specifications.
 2. **D8–D10: decided** on 2026-11-21.
-3. **Founder decisions that production depends on** (open, outside the design language):
-   - the scaffolding toolchain: package manager, test runner, lint and formatting tools, logging facility and icon set (`FRONTEND_TECH_STACK.md` §8, §9.2);
-   - the client that obtains and refreshes identity-provider tokens (`FRONTEND_TECH_STACK.md` §9.2);
-   - the Latin and Arabic typefaces and their licences, and the accent hue (`02-direction.md`), which `04-type.md` and `06-color.md` need;
-   - a performance budget (`01-brief.md`);
+3. **Tooling, sign-in client and performance budgets: decided** on 2026-11-21 under the founders' delegation (`FRONTEND_TECH_STACK.md` §2.2, §3.12–§3.17, §8.1).
+4. **Founder decisions still open**, deferred by the founders until step 3 was finalized:
+   - the Latin and Arabic typefaces and their licences, and the accent hue (`02-direction.md`), which `04-type.md` and `06-color.md` need; first-paint fonts must fit the 150 KB-per-locale budget (`FRONTEND_TECH_STACK.md` §8.1);
    - the logo and wordmark, and who draws illustrations (`01-brief.md`), needed before the surfaces that show them.
-4. `06-color.md` and `04-type.md`.
-5. Project scaffolding, then the token module and generated CSS: the first production code.
-6. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10).
-7. Toast, as the reference component, via the full workflow in `CLAUDE.md` §10.
-8. Async button, attachment chip, research card and Council view, reusing the same patterns.
+5. `06-color.md` and `04-type.md`.
+6. Project scaffolding with the step 3 toolchain, then the token module and generated CSS: the first production code.
+7. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10).
+8. Toast, as the reference component, via the full workflow in `CLAUDE.md` §10.
+9. Async button, attachment chip, research card and Council view, reusing the same patterns.
