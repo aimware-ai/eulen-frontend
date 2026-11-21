@@ -57,7 +57,7 @@ These map directly onto Eulen's character traits: precise not clinical, quietly 
 - **Locales:** English and Arabic at full parity. Arabic UI uses Arabic-Indic digits and simple, clear Modern Standard Arabic (`FRONTEND_TECH_STACK.md` §5.4).
 - **Accessibility:** WCAG 2.2 AA minimum (`CLAUDE.md` §4.4).
 - **Copy:** `CLAUDE.md` §6 (no internal disclosure, no demographic address, honesty).
-- **Performance budget:** not yet set (unknown).
+- **Performance budget:** set on 2026-11-21 in `FRONTEND_TECH_STACK.md` §8.1 (field, lab, interaction and byte budgets), including 150 KB of first-paint fonts per locale.
 
 ## Responsibility check
 
