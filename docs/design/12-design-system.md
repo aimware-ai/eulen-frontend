@@ -34,7 +34,7 @@ Async and status-bearing components use this vocabulary, as a typed `status` pro
 | `pending` | a short or unknown wait, over ~1 s (`CLAUDE.md` §4.2) | spinner in the status badge; shimmer on the status label | label in the progressive form ("Saving…"); polite announcement if the student started it | `motion.pending` | none |
 | `working` | a long, genuine job: over ~10 s, or a task type (deep research, Council, agent task, file processing) | on deep research and Council surfaces, the working light in single laps tied to real progress (D8); elsewhere a still working edge; progress exactly as the backend reports it, never invented; a cancel action | progress in user terms (`CLAUDE.md` §4.3), announced politely at start and end | `motion.working`, never two laps at once | `processing`, when the student started it |
 | `success` | finished well | badge fills; the check draws | label in the past tense; polite announcement | `motion.outcome` | `success`, within budget |
-| `failure` | did not finish; the student can act | badge fills; the cross draws; a next step is shown | plain-language message with a next step; a copyable reference ID in a secondary position, from the backend's request reference (D9); urgent announcement; failure toasts stay until dismissed or resolved (D9) | `motion.outcome`, no shake | `failure`, within budget |
+| `failure` | did not finish; the student can act | badge fills; the cross draws; a next step is shown | plain-language message with a next step; the failing response's `X-Correlation-ID` as a copyable reference ID in a secondary position (D9); urgent announcement; failure toasts stay until dismissed or resolved (D9) | `motion.outcome`, no shake | `failure`, within budget |
 | `attention` *(reserved)* | Eulen needs an answer to continue | to design when first needed | — | — | reserved |
 
 Transitions: `idle → pending → success | failure`, with `pending → working` once the wait crosses the threshold or the job is a task type.
@@ -123,7 +123,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D6 | Subtle blur allowed in motion | 2026-11-21 | Limits in `09-motion.md` §2 |
 | D7 | Motion effects selected by design judgment | 2026-11-21 | `09-motion.md` §4.4 |
 | D8 | Where the working light appears, and how long it moves | 2026-11-21 | Deep research runs and Council sessions only, on the work's own surface. One lap when the run starts and one each time real progress arrives, at most one every 15 s; a still working edge between laps; never two laps at once. Never on toasts, agent tasks, uploads, exports or chat. Every bout of motion stays under WCAG 2.2.2's 5-second line. `09-motion.md` §4.6 |
-| D9 | Failure toasts | 2026-11-21 | Every failure toast stays until the student dismisses it or the failure is resolved; a repeat of the same failure updates the existing toast. The backend adds a request reference to error responses, shown as a copyable reference ID. `components/Toast.md` |
+| D9 | Failure toasts | 2026-11-21 | Every failure toast stays until the student dismisses it or the failure is resolved; a repeat of the same failure updates the existing toast. Failures show the failing response's `X-Correlation-ID` as a copyable reference ID; the backend already sends it on every response, streams included, and records it in every log line, so no backend change is needed (corrected 2026-11-21: an earlier draft wrongly said error responses carried no reference). `components/Toast.md` |
 | D10 | In-app "Reduce motion" setting | 2026-11-21 | Yes: Settings → Preferences → "Reduce motion", stored per account (`reduce_motion`). It follows the device setting by default and can only reduce motion, never override a device that asks for less. `09-motion.md` §5 |
 | D11 | Build a non-production playground (motion in Arabic and English, plus sound comparison) before values are final | 2026-11-21 | `docs/design/playground/`; **completed and reviewed** on 2026-11-21 |
 | — | Final specifications approved: principles L1–L10, the state model, the feedback ladder and the expressive budget (§1–§4); token architecture, component conventions and the application map (§6–§8); motion principles, values, patterns and reduced forms (`09-motion.md`); sound principles, palette and budget (`15-sound.md`); the Toast spec (`components/Toast.md`) | 2026-11-21 | — |
@@ -144,6 +144,6 @@ None in the design language. The decisions production still depends on lie outsi
    - the logo and wordmark, and who draws illustrations (`01-brief.md`), needed before the surfaces that show them.
 4. `06-color.md` and `04-type.md`.
 5. Project scaffolding, then the token module and generated CSS: the first production code.
-6. The sound module, and the backend additions, made by a subagent: `sounds_enabled` (D4), `reduce_motion` (D10) and a request reference on error responses (D9).
+6. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10).
 7. Toast, as the reference component, via the full workflow in `CLAUDE.md` §10.
 8. Async button, attachment chip, research card and Council view, reusing the same patterns.

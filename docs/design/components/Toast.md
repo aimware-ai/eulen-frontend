@@ -23,7 +23,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | Description | optional, quieter | type role `body.small` |
 | Action | optional single action ("Retry", "Open") | async button conventions |
 | Close | a small glyph at block-start inline-end, with a 44 × 44 px hit area | `color.text.secondary` |
-| Reference ID | failures only: the backend's request reference, small and copyable, in a secondary position (D9) | type role `caption` (04) |
+| Reference ID | failures only: the failing response's `X-Correlation-ID` (`FRONTEND_TECH_STACK.md` §4.1), small and copyable, in a secondary position (D9) | type role `caption` (04) |
 
 ## API (proposed)
 | Call / prop | Type | Default | Intent |
