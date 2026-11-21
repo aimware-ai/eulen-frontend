@@ -140,7 +140,7 @@ p { margin: 0; }
 .task::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; background: conic-gradient(from var(--angle), transparent 0 62%, color-mix(in oklab, var(--lamp) 70%, transparent) 78%, var(--lamp) 86%, transparent 96%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity var(--light-fade, 300ms) ease-out; pointer-events: none; z-index: -1; }
 /* Continuous: the light circles for the whole run. */
 .task[data-light="loop"][data-status="working"]::before { opacity: 1; animation: lap var(--lap, 3000ms) linear infinite; }
-/* Single laps (D8 recommendation): a still edge, plus one lap per real progress step. */
+/* Single laps (D8): a still edge, plus one lap per real progress step. */
 .task[data-light="laps"][data-status="working"] { border-color: color-mix(in oklab, var(--lamp) 55%, var(--hair)); }
 .task[data-light="laps"][data-lapping]::before { animation: lap-once var(--lap, 3000ms) linear 1; }
 .task[data-light="laps"] .badge .spinner { animation-play-state: paused; }
@@ -267,10 +267,10 @@ p { margin: 0; }
         </article>
 
         <article class="demo">
-          <header><span class="eyebrow">Pattern 4.6 · D8 under discussion</span><h3>Working: long, genuine work</h3>
-            <p class="muted" style="font-size:.86rem">Deep research reports rounds completed, never a total, so progress shows as rounds. Compare the recommended single laps (one at the start, one per round, at most one every 15 s) with a light that circles the whole time.</p></header>
+          <header><span class="eyebrow">Pattern 4.6 · D8 decided</span><h3>Working: long, genuine work</h3>
+            <p class="muted" style="font-size:.86rem">Deep research reports rounds completed, never a total, so progress shows as rounds. The approved behavior is single laps: one at the start, one per round, at most one every 15 s. The continuous light stays here for comparison.</p></header>
           <div class="actions"><span class="eyebrow" id="lbl-light" style="align-self:center">Light</span>
-            <div class="seg" role="group" aria-labelledby="lbl-light"><button id="wl-laps" aria-pressed="true">Single laps (recommended)</button><button id="wl-loop" aria-pressed="false">Continuous</button></div></div>
+            <div class="seg" role="group" aria-labelledby="lbl-light"><button id="wl-laps" aria-pressed="true">Single laps (approved)</button><button id="wl-loop" aria-pressed="false">Continuous</button></div></div>
           <div class="actions"><button class="btn" id="w-success">Run to completion</button><button class="btn" id="w-failure">Run until it fails</button></div>
           <div class="stage" id="stage-task">
             <div class="task" id="task" data-status="idle" data-light="laps">
@@ -541,7 +541,9 @@ p { margin: 0; }
     if (opts.title != null) morph(title, opts.title);
     if (opts.desc != null) { $(".toast-desc", t.el).hidden = !opts.desc; morph(desc, opts.desc); }
     const act = $(".toast-action", t.el);
-    if (opts.action) { act.textContent = opts.action; act.hidden = false; act.onclick = () => { dismiss(t); runToast("success"); }; } else act.hidden = true;
+    // D9: a retry changes the same toast in place (pending, then success), never a new toast.
+    if (opts.action) { act.textContent = opts.action; act.hidden = false; act.onclick = () => { update(t, { status: "pending", title: L().tPending, desc: L().tPendingD }); setTimeout(() => update(t, { status: "success", title: L().tSuccess, desc: L().tSuccessD }), ms(1700)); }; } else act.hidden = true;
+    if (opts.status === "pending") { resetBadge($(".badge", t.el), "pending"); title.classList.add("shimmer"); }
     if (opts.status === "success" || opts.status === "failure") {
       outcome($(".badge", t.el), opts.status);
       cueSound(opts.status);
@@ -555,7 +557,7 @@ p { margin: 0; }
   }
   function schedule(t) {
     clearTimeout(t.timer);
-    if (t.status === "pending" || t.status === "failure") return; // pending never closes; failure with a next step stays (D9 recommendation)
+    if (t.status === "pending" || t.status === "failure") return; // pending never closes; failures stay until dismissed or resolved (D9)
     t.timer = setTimeout(() => { if (expanded) schedule(t); else dismiss(t); }, ms(5000));
   }
   function dismiss(t, instant) {
@@ -634,7 +636,7 @@ p { margin: 0; }
 
   // ---------- working task ----------
   const task = $("#task"), tbadge = $(".badge", task), tstatus = $("#task-status");
-  const LAP_GAP_MS = 15000; // D8 recommendation: at most one lap every 15 s
+  const LAP_GAP_MS = 15000; // D8: at most one lap every 15 s
   const ROUND_GAPS_MS = [5200, 7400, 4600, 8800, 6100, 7000]; // irregular, as real rounds are
   let ttimer = null, lapTimer = null, lastLap = -Infinity;
   function stopLap() { clearTimeout(lapTimer); task.removeAttribute("data-lapping"); }

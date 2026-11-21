@@ -1,12 +1,12 @@
 # Component spec: Toast
 
-status: approved 2026-11-21 (founder approval of the final specifications). D8 (whether task toasts carry the working light) and D9 (failure persistence) are under discussion. Not implemented.
-inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, CLAUDE.md §4–§6
-unknowns: color and type values (06, 04 pending); 08-interaction.md (not yet written); D8 and D9 (under discussion)
+status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Not implemented.
+inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, Base UI Toast documentation (v1.9.0), CLAUDE.md §4–§6
+unknowns: color and type values (06, 04 not yet written); 08-interaction.md (not yet written)
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 
 ## Purpose and admission
-**Used in:** feedback after an action ("Saved", "Copied"); async work that resolves (export, upload processing); task results that arrive while the student works elsewhere; failures that come with a next step.
+**Used in:** feedback after an action ("Saved", "Copied"); async work that resolves (export, upload processing); the outcome of a long job that finishes while the student works elsewhere; failures that come with a next step.
 **Not for:** field validation (show it beside the field), blocking confirmations (use a dialog), or messages that must stay on screen (use a banner).
 **Primitive:** Base UI Toast (decided, D1, replacing Sonner): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in the study (§3).
 **Why a component:** required by the design language. It is the reference implementation of change in place, the outcome motion and the sound budget.
@@ -23,7 +23,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | Description | optional, quieter | type role `body.small` |
 | Action | optional single action ("Retry", "Open") | async button conventions |
 | Close | a small glyph at block-start inline-end, with a 44 × 44 px hit area | `color.text.secondary` |
-| Working edge | for task toasts only, subject to D8 (the recommendation removes it from toasts): the working treatment (09 §4.6) | `motion.working`, `color.working` |
+| Reference ID | failures only: the backend's request reference, small and copyable, in a secondary position (D9) | type role `caption` (04) |
 
 ## API (proposed)
 | Call / prop | Type | Default | Intent |
@@ -33,7 +33,8 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | `toast.update(id, input)` | void | — | Change a toast in place; this is the only way to show an outcome for something already shown. |
 | `toast.promise(promise, messages)` | Promise | — | Pending, then success or failure. |
 | `toast.dismiss(id?)` | void | — | Close one toast, or all. |
-| `ToastInput.status` | `'idle' \| 'pending' \| 'working' \| 'success' \| 'failure'` | `'idle'` | From the shared state model (12 §2). |
+| `ToastInput.id` | string | generated | A stable id for the same event on the same thing (for example, an export's failure keyed by the export's id). Showing it again updates the existing toast in place instead of stacking a new one (D9). |
+| `ToastInput.status` | `'idle' \| 'pending' \| 'success' \| 'failure'` | `'idle'` | From the shared state model (12 §2). Toasts have no `working` state: long jobs show their progress on their own surface (D8). |
 | `ToastInput.title` / `.description` | message key with values | — | Whole-message keys, or backend copy (FRONTEND_TECH_STACK §4.3). |
 | `ToastInput.action` | `{ label, onAction }` | — | At most one action. |
 | `ToastInput.sound` | `'auto' \| 'silent'` | `'auto'` | `auto` follows the budget (15 §4); `silent` for toasts the student is watching closely. |
@@ -44,12 +45,13 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | Status | Trigger | Visual | Timing | Sound (`auto`) |
 |---|---|---|---|---|
 | idle | `toast()` | default icon in the badge | closes after 5 s (paused while hovered or focused) | none |
-| pending | `toast.pending()` or a promise | spinner badge, title shimmer | never closes on its own | none, except when it starts a long job → `processing` |
-| working | `status: 'working'` (task toasts; subject to D8) | spinner badge plus the working edge; progress text | never closes on its own | `processing` at start |
+| pending | `toast.pending()` or a promise | spinner badge, title shimmer | never closes on its own | none |
 | success | update or promise resolve | badge fills and the check draws; changed words morph | closes 5 s after it settles | `success` |
-| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step, and a secondary reference ID once the backend provides one | D9, under discussion (recommended: stays until dismissed or resolved) | `failure` |
+| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step; copyable reference ID | **stays until the student dismisses it or the failure is resolved (D9); never closes on a timer.** A retry that succeeds turns it into a success in place, which then closes 5 s after it settles. | `failure` |
 
-All attributes are rendered as `data-status`.
+All attributes are rendered as `data-status`. Failure toasts use Base UI Toast's `timeout: 0` and `priority: 'high'`.
+
+**Long jobs (D8).** Deep research runs and Council sessions show their progress on their own surface, never in a toast. When one finishes while the student is elsewhere, its outcome arrives as a `success` or `failure` toast with an "Open" action.
 
 ## Motion
 | Moment | Pattern (09 §4) | Tokens | Reduced form |
@@ -59,7 +61,6 @@ All attributes are rendered as `data-status`.
 | Stack depth | stack | `motion.stack` | instant |
 | Hover/focus spread | stack | `motion.stack` | instant |
 | Pending | pending | `motion.pending` | static spinner glyph |
-| Working | working | `motion.working` | static edge plus progress text |
 | Resolve | outcome | `motion.outcome` | instant badge and glyph change |
 | Text change | text morph (changed words only) | `motion.text` | instant swap |
 | Height change | change in place / resize | `motion.resize` | instant |
@@ -72,9 +73,9 @@ Only through `cue()` from the sound provider, per the budget in 15 §4. Closing 
 - **Region:** the toaster is a labeled region ("Notifications", localized) with a polite live region. Failures are announced urgently, through Base UI Toast's `priority: 'high'`.
 - **Each toast:** a non-modal dialog, labeled by its title and described by its description. Old words in a morph are hidden from assistive technology, and at rest the title is one plain string.
 - **Keyboard:** F6 moves focus to the stack, which spreads it. Tab moves through toasts and their action and close. Escape dismisses the focused toast. Focus is always visible.
-- **Timing:** a toast may close on a timer only when what it says stays available elsewhere, for example because the outcome is shown in place `[S:WCAG 2.2.1]` (the W3C Understanding text uses a toast as its example). Timers also pause while the stack is hovered or focused, but only as a convenience: pausing only under hover or focus is not an acceptable mechanism on its own `[S:WCAG 2.2.2]`. Failures: D9.
+- **Timing:** a toast may close on a timer only when what it says stays available elsewhere, for example because the outcome is shown in place `[S:WCAG 2.2.1]` (the W3C Understanding text uses a toast as its example). Timers also pause while the stack is hovered or focused, but only as a convenience: pausing only under hover or focus is not an acceptable mechanism on its own `[S:WCAG 2.2.2]`. Failure toasts never close on a timer (D9), so a failure cannot disappear before the student has read it or acted on it.
 - **Targets:** close and action are at least 44 × 44 px. A close button is never in the tab order while it is invisible: it is revealed on focus within the toast, or always shown on touch devices.
-- **Forced colors:** the card has a border, badges keep their shape (check, cross), and the working edge is hidden.
+- **Forced colors:** the card has a border, and badges keep their shape (check, cross).
 - **Large text:** the card grows in height, and the title and description wrap without truncating.
 
 ## RTL
@@ -86,7 +87,7 @@ Backend `message` is shown when present. Stream and HTTP error codes map to cata
 ## Variants verified
 | Variant | Light | Dark | More contrast | Reduced motion | RTL | 200% text |
 |---|---|---|---|---|---|---|
-| idle / pending / working / success / failure | — | — | — | — | — | — |
+| idle / pending / success / failure | — | — | — | — | — | — |
 
 To be filled from `visual-qa` once implemented.
 

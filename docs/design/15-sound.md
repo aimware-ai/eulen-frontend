@@ -1,4 +1,4 @@
-status: approved 2026-11-21 (founder approval of the final specifications; D5 decided: the Reference Original recordings for processing, success and failure). Production implementation has not started.
+status: approved 2026-11-21 (founder approval of the final specifications; D5 decided: the Reference Original recordings for processing, success and failure, one recording per state at its recorded level, both defaults confirmed). Production implementation has not started.
 inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, Cuelume v0.2.8 (MIT), eulen-backend accounts/schemas.py (PreferencesPatch), CLAUDE.md §4.4 and §6, founder decisions of 2026-11-21
 unknowns: whether Web Audio respects the iOS silent switch on current iOS (to verify on a device); how students in shared spaces react to default-on sound (needs testing)
 grounding: HIG-MOTION (supplement visual feedback with audio), WCAG 1.4.2, WCAG 1.3.3
@@ -35,14 +35,14 @@ Sound tells a student, without looking, that something they started has finished
 
 ## 3. "Buttery": the criteria and the chosen set
 
-The chosen recordings were measured on 2026-11-21 (48 kHz, 24-bit; onset at 0.25 ms resolution; energy above 4 kHz through a 2nd-order high-pass).
+The chosen recordings were measured on 2026-11-21 (48 kHz, 24-bit; onset at 0.25 ms resolution; energy above 4 kHz through a 2nd-order high-pass; tail as the level, relative to peak, over the last 120 ms before each sound falls below −60 dB). Rounded and Consonant come from the synthesis recipes intercepted in the study (§7).
 
 | Quality | Criterion | `processing` | `success` | `failure` |
 |---|---|---|---|---|
 | Smooth onset | No click. Attack ≥ 3 ms. | 324 ms | 3.0 ms (at the limit) | 4.5 ms |
 | Rounded | Sine-dominant; added partials ≥ 12 dB below the fundamental; continuous glides. | air plus one sine | one sine | one sine |
 | Warm | Fundamentals between 200 Hz and 1 kHz; energy above 4 kHz ≥ 24 dB down. | 406 → 594 Hz; −29 dB | 563 → 781 Hz; −33 dB | 344 → 281 Hz; −43 dB |
-| Soft tail | Exponential decay to silence; any room ≤ 250 ms. | pass | pass | pass |
+| Soft tail | Exponential decay to silence, with no abrupt stop; any room ≤ 250 ms. | steady decay, −48 → −55 dB, no abrupt stop (its air layer and any room cannot be measured apart) | steady decay, −31 → −53 dB, no abrupt stop; the whole sound, room included, ends within 261 ms | steady decay, −26 → −62 dB, no abrupt stop; the whole sound ends within 183 ms |
 | Short | Outcomes ≤ 400 ms; processing ≤ 1.2 s (audible span). | 1,048 ms | 261 ms | 183 ms |
 | Quiet | Peak ≤ −12 dBFS. | −32.0 dBFS | −20.5 dBFS | −22.7 dBFS |
 | Balanced | Failure 2–3 dB below success; processing, a background cue, well below both. | −46.5 dB RMS | −34.3 dB RMS | −36.5 dB RMS (2.2 dB below success) |

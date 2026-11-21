@@ -109,12 +109,15 @@ Plate is reserved for the Writer. Anara's production frontend migrated to it fro
 
 Toasts use Base UI Toast, from the primitive layer every other component already uses (§2.1 rule 1). It replaces Sonner, which was originally listed here, so the app keeps one primitive layer and one focus-management system.
 
-What it provides, as verified in the design study (`docs/design/research/2026-11-21-toast-motion-sound-study.md` §3):
+What it provides, as observed in the design study (`docs/design/research/2026-11-21-toast-motion-sound-study.md` §3) and stated in the Base UI Toast documentation (v1.9.0):
 - a toast manager callable from anywhere, including outside React;
-- one labeled live region, with high priority for urgent messages;
-- in-place updates and promise toasts;
-- swipe to dismiss, with timers that pause on hover and focus;
-- F6 to move focus to the stack.
+- one labeled live region, with `priority: 'high'` for urgent announcements;
+- in-place updates (`update`, or `add` with an existing id) and promise toasts;
+- `timeout` per toast, where `0` means it never closes on a timer (failure toasts, D9);
+- `limit` on visible toasts (default 3); older toasts stay mounted and inert rather than removed;
+- swipe to dismiss, and F6 to move focus to the stack.
+
+Pausing timers while the stack is hovered or focused is Eulen's requirement (`components/Toast.md`); whether Base UI does it by default is confirmed against the installed version at implementation.
 
 Eulen's behavior, motion and styling on top of it are specified in `docs/design/components/Toast.md`. Sileo was reviewed and rejected: it has no `aria-live` or `role`, so screen readers never announce its toasts, and it uses physical `left`/`right` positioning.
 
@@ -339,6 +342,7 @@ As an SPA, the first paint comes from static `index.html`:
 | Visual design direction | "Quiet Editorial", accepted as written. | 2026-11-21 | `docs/design/02-direction.md`. |
 | Toast primitive (D1) | Base UI Toast replaces Sonner. | 2026-11-21 | §2, §3.10. |
 | Interface sound (D2–D5) | On by default, with a per-account setting (`sounds_enabled`, to be added to the backend). The original reference sounds were identified as Cuelume's `bubble` palette (MIT) and extracted losslessly, so no custom engine is built and Cuelume is not a dependency. The founders chose the Reference Original recordings for processing, success and failure; a small Eulen playback module plays them. | 2026-11-21 | `docs/design/15-sound.md`. |
+| Backend additions for the design system (D4, D9, D10) | `sounds_enabled` and `reduce_motion` on `PATCH /v1/me/preferences`, and a request reference on error responses, shown on failures as a copyable reference ID. Made by a subagent under `CLAUDE.md` §1.3 when production implementation begins. | 2026-11-21 | `docs/design/12-design-system.md` §9–§10. |
 | Digits in backend-authored Arabic text | All backend-authored Arabic numbers (streak counts, seat-notice dates and prices, the seat-fallback consent price) use Arabic-Indic digits. The consent version is now `2026-11-21`; existing consents stay valid because charging matches on tier and price, not version. The seat notice payload now carries `amount` and `currency` instead of a preformatted `price`, so the frontend formats it in the user's locale. Notifications stored before the change still hold only `price`, and `GET /v1/notifications` returns them as stored, so the client's notification schema accepts both shapes. Exported reference page numbers keep Western digits, as bibliographic data (§5.4). | 2026-11-21 | `eulen-backend` PR #126. |
 
 ### 9.2 Open
@@ -346,4 +350,4 @@ As an SPA, the first paint comes from static `index.html`:
 | Decision | Why it is open | Blocks |
 |---|---|---|
 | Client for obtaining and refreshing identity-provider tokens | The backend accepts any OIDC token from the configured issuer; the client library is not chosen. | Sign-in and the API client layer. |
-| Package manager, test runner, lint, icon set | Not yet chosen (§8). | Project scaffolding. |
+| Package manager, test runner, lint and formatting tools, logging facility, icon set | Not yet chosen (§8). | Project scaffolding, and with it all production code. |
