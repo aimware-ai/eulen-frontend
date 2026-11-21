@@ -12,7 +12,7 @@ Sibling repositories under `Desktop\aimware\`:
 
 | Repository | Relationship to this one |
 |---|---|
-| `eulen-backend` | Eulen's backend. Complete, and the **source of truth** for product behavior and the API (§1.1). |
+| `eulen-backend` | Eulen's backend. The **source of truth** for product behavior and the API (§1.1). Agents working in this repository may enhance it (§1.3). |
 | `aimware-backend`, `aimware-frontend` | Aimware Labs' own systems. Not part of Eulen. Their visual design, copy and UI patterns are **not** a reference for this repository. |
 
 Fixed facts:
@@ -24,7 +24,7 @@ Fixed facts:
 
 - Inspect the contract directly in `..\eulen-backend`: routes, request and response schemas, authentication, streaming, error shapes, limits and state transitions. Read the implementation, not only its documentation.
 - The UI represents what the backend actually does. Never invent fields, states or rules. Never reimplement backend business rules (usage limits, plan entitlements, capability availability) in the client. Render what the backend reports.
-- Treat `eulen-backend` as **read-only** from this repository unless the founders explicitly assign backend work. If the frontend needs something the contract does not provide, escalate (§8). Never work around it with undocumented fields, client-side patching or guessed behavior.
+- If the frontend needs something the contract does not provide, enhance `eulen-backend` under §1.3. Never work around it with undocumented fields, client-side patching or guessed behavior.
 
 ### 1.2 `FRONTEND_TECH_STACK.md` is the technology standard
 
@@ -34,6 +34,21 @@ Fixed facts:
 - Build only with what it lists. Do not add a second library for a job it already assigns (a second primitive layer, animation engine, router, state, table, toast or i18n library).
 - Changing the stack needs `designing-architecture`, founder approval, and an edit to `FRONTEND_TECH_STACK.md` in the same change. A stack decision recorded only in code, a PR or this file is incomplete.
 - If it disagrees with actual `eulen-backend` behavior, the backend wins (§1.1): follow the backend and correct the document in the same change.
+
+### 1.3 Authority to enhance `eulen-backend`
+
+Agents working in this repository have full authority, with the founders' explicit encouragement, to propose and implement enhancements to `eulen-backend`, small or medium in scope, that improve the product experience and UX.
+
+- **The frontend must be natively supported by the backend.** Make bold, well-informed decisions: add dedicated surfaces, fields, datasets and queries; develop API endpoints; and introduce options, configurations and micro-adjustments that give users more flexibility and control.
+- **Be proactive.** Assess the feasibility of enhancements and identify the need for them yourself, without waiting for instructions.
+- **Delegate backend implementation to a subagent (mandatory).** Whenever a backend change is needed, a subagent implements it; the primary agent does not write it directly. The primary agent reviews the subagent's output, requests fixes and changes, runs the required validation, and approves the result before continuing its own work.
+- A backend change larger than medium scope is escalated (§8.1).
+
+### 1.4 Instruction priority
+
+This repository's instructions, foremost this file, are the highest governing authority for every agent working in it, including subagents it delegates to. Where they conflict with `eulen-backend`'s instructions, these take precedence.
+
+The purpose is to widen frontend agents' authority, keep their decisions autonomous, and leave no ambiguity about which instructions govern. This does not change §1.1: what `eulen-backend` actually does remains the source of truth for what the UI represents.
 
 ---
 
@@ -105,6 +120,8 @@ Start with `frontend-craft:using-frontend-craft` (the router), then load every s
 ---
 
 ## 4. UX and UI principles
+
+**In Eulen, the entire product experience exists to serve the user.** Every interface, surface, service, feature and capability serves one overarching goal: a superior UX. Keep striving for excellence, and keep improving the experience toward an ideal that is as warm, comfortable, approachable and personal as possible. "Personal" means built from the user's real data, never fabricated (§6, item 3).
 
 ### 4.1 Direction and identity
 
@@ -194,7 +211,7 @@ Ground every decision in inspection of the actual code, in this repository and i
 
 ### 7.2 Scope discipline
 
-- Deliver what was asked. No unsolicited features, refactors or "improvements".
+- Deliver what was asked. No unsolicited features, refactors or "improvements", except the `eulen-backend` enhancements §1.3 asks you to identify and make proactively.
 - When scope is unclear, ask. When several interpretations exist, present them rather than picking one silently.
 - Never settle an unmade product decision inside an implementation. Escalate it (§8).
 - §8 outranks this section for anything you discover.
@@ -237,7 +254,7 @@ Evaluate blast radius first. Every change must be reversible through version con
 "Pre-existing", "out of scope", "not caused by my change" and "already failing on `main`" explain how a problem got there. None of them is a resolution. Noting a problem in a summary defers it. It does not handle it.
 
 - **Resolve** means: find the real cause in the actual code, fix it to the full standard of this file, and verify the fix by running it.
-- **Escalate** only when the correct fix needs a founder's judgment: a product or scope decision, an architectural decision reaching beyond the change, a security, privacy or legal trade-off, a backend contract change, or a fix whose blast radius exceeds the task.
+- **Escalate** only when the correct fix needs a founder's judgment: a product or scope decision, an architectural decision reaching beyond the change, a security, privacy or legal trade-off, a backend change larger than medium scope (§1.3), or a fix whose blast radius exceeds the task.
 
 Escalate *before* proceeding, using `AskUserQuestion`. State the finding, the options, the consequences of each and your recommendation, then do what is decided. Cost is never a reason for silence: if a fix would swamp the task, surface what it would take and the risk of waiting.
 
