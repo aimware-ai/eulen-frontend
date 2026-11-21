@@ -137,18 +137,21 @@ p { margin: 0; }
 
 /* working card */
 .task { position: relative; background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; padding: 16px; display: grid; gap: 10px; max-width: 460px; isolation: isolate; }
-.task::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; background: conic-gradient(from var(--angle), transparent 0 62%, color-mix(in oklab, var(--lamp) 70%, transparent) 78%, var(--lamp) 86%, transparent 96%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity var(--light-fade, 300ms) ease-out; animation: lap var(--lap, 3000ms) linear infinite; pointer-events: none; z-index: -1; }
-.task[data-status="working"]::before { opacity: 1; }
-[data-motion="reduced"] .task::before { animation: none; background: var(--lamp); }
+.task::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; background: conic-gradient(from var(--angle), transparent 0 62%, color-mix(in oklab, var(--lamp) 70%, transparent) 78%, var(--lamp) 86%, transparent 96%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity var(--light-fade, 300ms) ease-out; pointer-events: none; z-index: -1; }
+/* Continuous: the light circles for the whole run. */
+.task[data-light="loop"][data-status="working"]::before { opacity: 1; animation: lap var(--lap, 3000ms) linear infinite; }
+/* Single laps (D8 recommendation): a still edge, plus one lap per real progress step. */
+.task[data-light="laps"][data-status="working"] { border-color: color-mix(in oklab, var(--lamp) 55%, var(--hair)); }
+.task[data-light="laps"][data-lapping]::before { animation: lap-once var(--lap, 3000ms) linear 1; }
+.task[data-light="laps"] .badge .spinner { animation-play-state: paused; }
+.task[data-light="laps"][data-lapping] .badge .spinner { animation-play-state: running; }
+[data-motion="reduced"] .task[data-light="loop"]::before { animation: none; background: var(--lamp); }
 @media (forced-colors: active) { .task::before { display: none; } }
 @property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes lap { to { --angle: 360deg; } }
+@keyframes lap-once { 0% { --angle: 0deg; opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { --angle: 360deg; opacity: 0; } }
 .task-head { display: flex; gap: 12px; align-items: center; }
 .task-status { font-size: 0.9rem; color: var(--ink-2); }
-.bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
-.bar span { display: block; height: 100%; width: 0%; background: var(--ink); border-radius: inherit; transition: width var(--bar-t, 240ms) ease-out; }
-.task[data-status="success"] .bar span { background: var(--ok); }
-.task[data-status="failure"] .bar span { background: var(--bad); }
 
 /* text lab */
 .lab-inputs { display: grid; gap: 8px; }
@@ -264,13 +267,14 @@ p { margin: 0; }
         </article>
 
         <article class="demo">
-          <header><span class="eyebrow">Pattern 4.6</span><h3>Working: long, genuine work</h3>
-            <p class="muted" style="font-size:.86rem">The one expressive moment: a light travels the border while work runs, then fades as it settles.</p></header>
-          <div class="actions"><button class="btn" id="w-success">Run to completion</button><button class="btn" id="w-failure">Run and stop partway</button></div>
+          <header><span class="eyebrow">Pattern 4.6 · D8 under discussion</span><h3>Working: long, genuine work</h3>
+            <p class="muted" style="font-size:.86rem">Deep research reports rounds completed, never a total, so progress shows as rounds. Compare the recommended single laps (one at the start, one per round, at most one every 15 s) with a light that circles the whole time.</p></header>
+          <div class="actions"><span class="eyebrow" id="lbl-light" style="align-self:center">Light</span>
+            <div class="seg" role="group" aria-labelledby="lbl-light"><button id="wl-laps" aria-pressed="true">Single laps (recommended)</button><button id="wl-loop" aria-pressed="false">Continuous</button></div></div>
+          <div class="actions"><button class="btn" id="w-success">Run to completion</button><button class="btn" id="w-failure">Run until it fails</button></div>
           <div class="stage" id="stage-task">
-            <div class="task" id="task" data-status="idle">
+            <div class="task" id="task" data-status="idle" data-light="laps">
               <div class="task-head"><span class="badge" data-status="idle"></span><div style="min-width:0"><p style="font-weight:600" id="task-title"></p><p class="task-status"><span class="morph" id="task-status"></span></p></div></div>
-              <div class="bar" aria-hidden="true"><span id="task-bar"></span></div>
             </div>
           </div>
         </article>
@@ -310,7 +314,7 @@ p { margin: 0; }
     <div class="sound-head">
       <div style="display:grid;gap:6px;max-width:70ch">
         <h2>Choose the sounds</h2>
-        <p class="muted">Each cue has the reference originals (extracted losslessly, MIT) and three Eulen variants written for a buttery character. Play them, then pick one per cue. Use headphones or good speakers.</p>
+        <p class="muted">Each cue has the reference originals (Cuelume's bubble palette, v0.2.8, extracted losslessly, MIT) and three Eulen variants written for a buttery character. <strong>Chosen on 2026-11-21: the Reference Original for all three cues, at its recorded level.</strong></p>
       </div>
       <div class="control"><span class="eyebrow" id="lbl-match">Loudness</span>
         <div class="seg" role="group" aria-labelledby="lbl-match"><button id="match-on" aria-pressed="true">Matched</button><button id="match-off" aria-pressed="false">As recorded</button></div></div>
@@ -373,8 +377,8 @@ p { margin: 0; }
       tFailure: "Couldn't prepare your notes", tFailureD: "Check your connection and try again.",
       tRetry: "Try again", tPlain: "Saved to your Library", tThree: ["Saved to your Library", "Link copied", "Note pinned"],
       dismiss: "Dismiss", bIdle: "Export", bPending: "Exporting…", bSuccess: "Exported", bFailure: "Try again",
-      taskTitle: "Deep research", taskStart: "Getting started", taskReading: (n, t) => `Reading sources · ${n} of ${t}`,
-      taskDone: (t) => `Research complete · ${t} sources`, taskStopped: (n, t) => `Research paused · ${n} of ${t} read`,
+      taskTitle: "Deep research", taskStart: "Getting started", taskRound: (n) => `Searching sources · round ${n}`,
+      taskDone: "Research complete", taskFailed: "Research couldn't finish",
       labA: "Searching your course sources", labB: "Reading your course sources",
       dialLabel: "Thinking depth", dial: ["Low", "Medium", "High"],
       countLabel: { one: "message left in this window", other: "messages left in this window" },
@@ -385,8 +389,8 @@ p { margin: 0; }
       tFailure: "تعذّر تجهيز ملاحظاتك", tFailureD: "تحقّق من اتصالك وحاول مرة أخرى.",
       tRetry: "حاول مجددًا", tPlain: "حُفظ في مكتبتك", tThree: ["حُفظ في مكتبتك", "نُسخ الرابط", "ثُبّتت الملاحظة"],
       dismiss: "إغلاق", bIdle: "تصدير", bPending: "جارٍ التصدير…", bSuccess: "تم التصدير", bFailure: "حاول مجددًا",
-      taskTitle: "بحث معمّق", taskStart: "أبدأ البحث", taskReading: (n, t) => `أقرأ المصادر · ${n} من ${t}`,
-      taskDone: (t) => `اكتمل البحث · ${t} مصدرًا`, taskStopped: (n, t) => `توقف البحث مؤقتًا · قُرئ ${n} من ${t}`,
+      taskTitle: "بحث معمّق", taskStart: "أبدأ البحث", taskRound: (n) => `أبحث في المصادر · الجولة ${n}`,
+      taskDone: "اكتمل البحث", taskFailed: "تعذّر إكمال البحث",
       labA: "أبحث في مصادر مقررك", labB: "أقرأ مصادر مقررك",
       dialLabel: "عمق التفكير", dial: ["منخفض", "متوسط", "عالٍ"],
       countLabel: { zero: "رسالة متبقية في هذه الفترة", one: "رسالة واحدة متبقية في هذه الفترة", two: "رسالتان متبقيتان في هذه الفترة", few: "رسائل متبقية في هذه الفترة", many: "رسالة متبقية في هذه الفترة", other: "رسالة متبقية في هذه الفترة" },
@@ -629,29 +633,45 @@ p { margin: 0; }
   abtn.addEventListener("click", () => runButton("success"));
 
   // ---------- working task ----------
-  const task = $("#task"), tbadge = $(".badge", task), tstatus = $("#task-status"), tbar = $("#task-bar");
-  let ttimer = null;
-  function resetTask() { clearInterval(ttimer); task.dataset.status = "idle"; resetBadge(tbadge, "idle"); setText(tstatus, L().taskStart); tbar.style.width = "0%"; $("#task-title").textContent = L().taskTitle; }
+  const task = $("#task"), tbadge = $(".badge", task), tstatus = $("#task-status");
+  const LAP_GAP_MS = 15000; // D8 recommendation: at most one lap every 15 s
+  const ROUND_GAPS_MS = [5200, 7400, 4600, 8800, 6100, 7000]; // irregular, as real rounds are
+  let ttimer = null, lapTimer = null, lastLap = -Infinity;
+  function stopLap() { clearTimeout(lapTimer); task.removeAttribute("data-lapping"); }
+  function lap() {
+    if (task.dataset.light !== "laps" || task.dataset.status !== "working" || reduced()) return;
+    const now = performance.now();
+    if (now - lastLap < ms(LAP_GAP_MS)) return; // progress inside the gap updates the text only
+    lastLap = now;
+    stopLap(); void task.offsetWidth; task.setAttribute("data-lapping", "");
+    lapTimer = setTimeout(stopLap, ms(T.lap) + 50);
+  }
+  function resetTask() { clearTimeout(ttimer); stopLap(); task.dataset.status = "idle"; resetBadge(tbadge, "idle"); setText(tstatus, L().taskStart); $("#task-title").textContent = L().taskTitle; }
   function runTask(kind) {
-    clearInterval(ttimer); ctxOn();
-    task.style.setProperty("--lap", ms(T.lap) + "ms"); task.style.setProperty("--light-fade", ms(300) + "ms"); task.style.setProperty("--bar-t", ms(240) + "ms");
-    task.dataset.status = "working"; resetBadge(tbadge, "working"); morph(tstatus, L().taskStart); tbar.style.width = "4%";
+    clearTimeout(ttimer); stopLap(); ctxOn();
+    task.style.setProperty("--lap", ms(T.lap) + "ms"); task.style.setProperty("--light-fade", ms(300) + "ms");
+    task.dataset.status = "working"; resetBadge(tbadge, "working"); morph(tstatus, L().taskStart);
+    lastLap = -Infinity; lap();
     cueSound("processing");
-    const total = 12, stopAt = kind === "success" ? 12 : 7; let n = 0;
-    ttimer = setInterval(() => {
+    const rounds = kind === "success" ? 6 : 4; let n = 0;
+    const step = () => {
       n++;
-      if (n <= stopAt) { morph(tstatus, L().taskReading(fmt(n), fmt(total))); tbar.style.width = (n / total * 100) + "%"; }
-      if (n === stopAt) {
-        clearInterval(ttimer);
-        setTimeout(() => {
-          task.dataset.status = kind; outcome(tbadge, kind); cueSound(kind);
-          morph(tstatus, kind === "success" ? L().taskDone(fmt(total)) : L().taskStopped(fmt(stopAt), fmt(total)));
-        }, ms(500));
-      }
-    }, ms(420));
+      morph(tstatus, L().taskRound(fmt(n)));
+      lap();
+      if (n < rounds) { ttimer = setTimeout(step, ms(ROUND_GAPS_MS[n % ROUND_GAPS_MS.length])); return; }
+      ttimer = setTimeout(() => {
+        stopLap();
+        task.dataset.status = kind; outcome(tbadge, kind); cueSound(kind);
+        morph(tstatus, kind === "success" ? L().taskDone : L().taskFailed);
+      }, ms(3000));
+    };
+    ttimer = setTimeout(step, ms(ROUND_GAPS_MS[0]));
   }
   $("#w-success").addEventListener("click", () => runTask("success"));
   $("#w-failure").addEventListener("click", () => runTask("failure"));
+  [["wl-laps", "laps"], ["wl-loop", "loop"]].forEach(([id, mode]) => $("#" + id).addEventListener("click", () => {
+    task.dataset.light = mode; pressGroup(["wl-laps", "wl-loop"], id); if (mode === "loop") stopLap();
+  }));
 
   // ---------- text lab ----------
   let labOnB = false;

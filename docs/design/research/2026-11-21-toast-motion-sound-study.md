@@ -1,30 +1,30 @@
 status: accepted (evidence record; it records observations and experiments, not decisions)
-inputs: hands-on sessions in Chrome on 2026-11-21 with two reference toast implementations and one reference sound library; reading of the references' public source (MIT); eulen-backend accounts/schemas.py
+inputs: hands-on sessions in Chrome on 2026-11-21 with two reference toast implementations; their public source (MIT); the Cuelume repository (MIT, HEAD e1efd89, 2026-11-20) and npm metadata; eulen-backend accounts/schemas.py
 unknowns: the onset and duration of Reference A+'s failure shake; iOS silent-switch behavior for Web Audio; light-theme rendering of the references
 grounding: observation, measurement and source reading only
 
 # Study: toast motion and interface sound
 
-Evidence behind `09-motion.md`, `15-sound.md`, `12-design-system.md` and `components/Toast.md`. References are named generically, by role. Following the founders' rule, Eulen studies references and recreates their experience independently: nothing was bought, and no reference is a dependency. Where a reference's open-source assets are reused, their license is recorded with the assets.
+Evidence behind `09-motion.md`, `15-sound.md`, `12-design-system.md` and `components/Toast.md`. The two toast references are named by role (Reference A and A+); every other library is named. Following the founders' rule, Eulen studies references and recreates their experience independently: nothing was bought, and no reference is a dependency. Where a reference's open-source assets are reused, their license is recorded with the assets.
 
 | Code | What it is |
 |---|---|
 | Reference A | a toast component from a public React component library (free tier, MIT) |
 | Reference A+ | the same library's paid effects add-on for that toast (closed source; observed only) |
-| Reference S | an open-source Web Audio interface-sound library (MIT) that Reference A uses for sound |
+| Cuelume | an open-source Web Audio interface-sound library (MIT) that Reference A uses for sound |
 
 ## 1. Method
 
 - **Hands-on.** Both toasts were run repeatedly: success, failure, stacking, hover, keyboard (F6, Tab), and a forced `dir="rtl"`.
 - **Frame sampling.** A probe read the computed `transform`, `opacity`, `filter`, `stroke-dashoffset` and related properties of every element inside the toast on each animation frame (about 160 frames per second). Times are milliseconds **after the toast settled** into success or failure, unless stated otherwise.
 - **Sound interception.** The browser tools cannot play audio, so every Web Audio call was intercepted, recording exactly what was synthesized.
-- **Sound extraction** (§8): the reference sounds were rendered from Reference S's published engine and captured losslessly at the audio output.
-- **Source reading.** Reference A's toast, sound and motion modules, and all of Reference S (2,291 lines), were read in full.
+- **Sound extraction** (§8): the reference sounds were rendered from Cuelume's published engine and captured losslessly at the audio output.
+- **Source reading.** Reference A's toast, sound and motion modules, and all of Cuelume's `src/` (2,291 lines), were read in full.
 
 ## 2. Architecture findings
 
 1. **Reference A+ is an effects module plugged into Reference A,** not a separate component. Reference A's card reserves named effect layers (tint, bloom, wave, halo) and a pluggable text renderer. Layout, API, accessibility and the final settled look are identical.
-2. **Reference A is built on the same primitive layer Eulen uses** (its toast primitive). It animates with a third-party animation engine; its border light, icons and spinner come from separate packages.
+2. **Reference A is built on Base UI Toast** (`@base-ui/react/toast`), Eulen's primitive layer. Its motion runs on GSAP, its border light is the `border-beam` package, its icons come from Hugeicons and its spinner from `loading-dev`.
 3. **Sound in Reference A is a shared, opt-in layer.** Components play a cue named by job (tap, select, toggle, open, close, navigate, success, warning, error, loading, ready, attention, count, type), with options for emphasis (subtle, normal, strong), direction (forward, back) and input method. Nothing plays without a provider at the root. When several cues fire for one gesture, the most specific one wins.
 4. **Motion tokens in Reference A are named by job:** text 150 ms, text-with-resize 180 ms, icon 250 ms, resize 240 ms, highlight 240 ms (120 in, 120 out), toggle 350 ms with a 1 px overshoot curve, morph 500 ms (320 out, rows staggered 45 ms), shimmer 2 s, and a physical spring (stiffness 300, damping 15, mass 0.8). A motion provider can only reduce motion further than the system setting.
 
@@ -83,19 +83,19 @@ The same layers play in red, with the same badge curve, bloom and outline-glow t
 | Success | the state changes to success | a sine sliding 523 → 784 Hz (a rising perfect fifth) over 80 ms, 3 ms attack |
 | Failure | the state changes to error | a sine sliding 349 → 262 Hz (a falling perfect fourth) over 140 ms, 4 ms attack |
 
-**Source identified.** These are one of Reference S's palettes, its soft, rounded one, played at subtle emphasis, which keeps only each cue's base layer. Reference A pins Reference S at v0.2.8. These three recipes are unchanged from v0.2.3 to v0.2.9, apart from a timing-format change in v0.2.8 that moves "no cue … more than 0.3 dB". An earlier draft of this record said the sounds matched no published release; that was wrong. Only the library's default palette had been checked.
+**Source identified.** These are Cuelume's `bubble` palette (its soft, rounded one), played at subtle emphasis, which keeps only each cue's base layer. Reference A pins Cuelume at v0.2.8. These three recipes are unchanged from v0.2.3 to v0.2.9, apart from a timing-format change in v0.2.8 that moves "no cue … more than 0.3 dB". An earlier draft of this record said the sounds matched no published release; that was wrong. Only the library's default palette had been checked.
 
 ## 8. Sound extraction (experiment)
 
 **Are there original files?** No.
 - Reference A's sound docs state the sounds are "synthesized live with Web Audio, with no audio files to download".
-- Reference S's site says "Nothing to download… No audio files".
+- Cuelume's site says "Nothing to download… No audio files".
 - During both toast demos the network log showed no audio requests, and 118 loaded resources contained no audio.
-- Reference S's repository holds WAVs only for two unrelated cues, made for a coding-tool plugin.
+- Cuelume's repository holds WAVs only for two unrelated cues, made for a coding-tool plugin.
 
 **Extraction.**
-1. The published package (exact version 0.2.8) was loaded unmodified from the npm CDN.
-2. The soft palette was selected, and each cue was played at subtle emphasis (what Reference A plays) and at normal emphasis (for comparison).
+1. The published `cuelume` package (exact version 0.2.8) was loaded unmodified from the npm CDN.
+2. The `bubble` palette was selected, and each cue was played at subtle emphasis (what Reference A plays) and at normal emphasis (for comparison).
 3. The engine's final output was recorded losslessly by teeing its connection to the audio destination into a capture node.
 4. Each recording was trimmed (5 ms pre-roll, cut below −90 dBFS) and encoded as 24-bit PCM WAV.
 
@@ -110,9 +110,9 @@ The same layers play in red, with the same badge curve, bloom and outline-glow t
 
 **Quality:** 48 kHz, 24-bit, stereo (correlation 0.97–0.99, effectively mono with a faint room), no clipping, DC offset ≤ 1.1 × 10⁻⁵. The pitch paths match the recipes. On-disk headers were re-checked after download: RIFF/WAVE, PCM, size consistent.
 
-**License:** Reference S is MIT. Use, modification, distribution and commercial use are permitted; the copyright and permission notice must accompany copies. The notice is stored with the files (`playground/sounds/NOTICE`). Reference A only chose the palette and emphasis, which is configuration, not reused expression.
+**License:** Cuelume is MIT (copyright Daniel Belyi). Use, modification, distribution and commercial use are permitted; the copyright and permission notice must accompany copies. The notice is stored with the files (`playground/sounds/NOTICE`). Reference A only chose the palette and emphasis, which is configuration, not reused expression.
 
-## 9. Reference S as an engine (assessment)
+## 9. Cuelume as an engine (assessment)
 
 | Question | Finding |
 |---|---|

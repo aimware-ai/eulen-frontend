@@ -1,14 +1,14 @@
 # Component spec: Toast
 
-status: draft — updated 2026-11-21 (D1 decided). Not implemented; production work waits for the playground review (D11).
+status: approved 2026-11-21 (founder approval of the final specifications). D8 (whether task toasts carry the working light) and D9 (failure persistence) are under discussion. Not implemented.
 inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, CLAUDE.md §4–§6
-unknowns: color and type values (06, 04 pending); 08-interaction.md (not yet written); final motion and sound values (playground, D11); failure persistence (D9, open)
+unknowns: color and type values (06, 04 pending); 08-interaction.md (not yet written); D8 and D9 (under discussion)
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 
 ## Purpose and admission
 **Used in:** feedback after an action ("Saved", "Copied"); async work that resolves (export, upload processing); task results that arrive while the student works elsewhere; failures that come with a next step.
 **Not for:** field validation (show it beside the field), blocking confirmations (use a dialog), or messages that must stay on screen (use a banner).
-**Primitive:** the primitive layer's toast (Base UI; decided, D1): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in the study (§3).
+**Primitive:** Base UI Toast (decided, D1, replacing Sonner): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in the study (§3).
 **Why a component:** required by the design language. It is the reference implementation of change in place, the outcome motion and the sound budget.
 
 **Recreated from the study** (behavior and choreography, re-specified; no code copied): the in-place story pending → processing → resolved, the stack with hover/focus spread, the loading shimmer, the outcome badge with the check draw, and the changed-words morph.
@@ -23,7 +23,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | Description | optional, quieter | type role `body.small` |
 | Action | optional single action ("Retry", "Open") | async button conventions |
 | Close | a small glyph at block-start inline-end, with a 44 × 44 px hit area | `color.text.secondary` |
-| Working edge | for task toasts only: the working treatment (09 §4.6) | `motion.working`, `color.working` |
+| Working edge | for task toasts only, subject to D8 (the recommendation removes it from toasts): the working treatment (09 §4.6) | `motion.working`, `color.working` |
 
 ## API (proposed)
 | Call / prop | Type | Default | Intent |
@@ -44,10 +44,10 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | Status | Trigger | Visual | Timing | Sound (`auto`) |
 |---|---|---|---|---|
 | idle | `toast()` | default icon in the badge | closes after 5 s (paused while hovered or focused) | none |
-| pending | `toast.pending()` or a promise | spinner badge, title shimmer | never closes on its own | none, except when it starts a long job → `processing` subtle |
-| working | `status: 'working'` (task toasts) | spinner badge plus the working edge; progress text | never closes on its own | `processing` subtle at start |
-| success | update or promise resolve | badge fills and the check draws; changed words morph | closes 5 s after it settles | `success` (normal if the work took over 10 s, else subtle) |
-| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step and secondary reference ID | recommended: **stays until dismissed** when it carries an action, otherwise 8 s (D9, open) | `failure` (same emphasis rule) |
+| pending | `toast.pending()` or a promise | spinner badge, title shimmer | never closes on its own | none, except when it starts a long job → `processing` |
+| working | `status: 'working'` (task toasts; subject to D8) | spinner badge plus the working edge; progress text | never closes on its own | `processing` at start |
+| success | update or promise resolve | badge fills and the check draws; changed words morph | closes 5 s after it settles | `success` |
+| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step, and a secondary reference ID once the backend provides one | D9, under discussion (recommended: stays until dismissed or resolved) | `failure` |
 
 All attributes are rendered as `data-status`.
 
@@ -69,10 +69,10 @@ All attributes are rendered as `data-status`.
 Only through `cue()` from the sound provider, per the budget in 15 §4. Closing is silent. A toast never sounds twice for the same state, even if it re-renders or a second toaster mounts (as the reference does).
 
 ## Accessibility contract
-- **Region:** the toaster is a labeled region ("Notifications", localized) with a polite live region. Failures are announced urgently, through Base UI priority.
+- **Region:** the toaster is a labeled region ("Notifications", localized) with a polite live region. Failures are announced urgently, through Base UI Toast's `priority: 'high'`.
 - **Each toast:** a non-modal dialog, labeled by its title and described by its description. Old words in a morph are hidden from assistive technology, and at rest the title is one plain string.
 - **Keyboard:** F6 moves focus to the stack, which spreads it. Tab moves through toasts and their action and close. Escape dismisses the focused toast. Focus is always visible.
-- **Timing:** timers pause while the stack is hovered or focused (`[S:WCAG 2.2.1]`). Failures with a next step do not time out.
+- **Timing:** a toast may close on a timer only when what it says stays available elsewhere, for example because the outcome is shown in place `[S:WCAG 2.2.1]` (the W3C Understanding text uses a toast as its example). Timers also pause while the stack is hovered or focused, but only as a convenience: pausing only under hover or focus is not an acceptable mechanism on its own `[S:WCAG 2.2.2]`. Failures: D9.
 - **Targets:** close and action are at least 44 × 44 px. A close button is never in the tab order while it is invisible: it is revealed on focus within the toast, or always shown on touch devices.
 - **Forced colors:** the card has a border, badges keep their shape (check, cross), and the working edge is hidden.
 - **Large text:** the card grows in height, and the title and description wrap without truncating.

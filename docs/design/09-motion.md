@@ -1,6 +1,6 @@
-status: draft — updated 2026-11-21 with founder decisions D6 and D7. Values marked "to tune" are set in the playground (D11) before they become tokens. No production implementation until the playground is reviewed.
+status: approved 2026-11-21 (founder approval of the final specifications; values confirmed in the playground review, D11). Where the working light appears, and how long it moves, is D8 (open). Production implementation has not started.
 inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md, CLAUDE.md §4.4
-unknowns: final values (chosen by eye in the playground, on real devices); the performance cost of subtle blur on low-end Android; how calming or distracting students find the motion (needs testing)
+unknowns: the performance cost of subtle blur on low-end Android; how calming or distracting students find the motion (needs testing)
 grounding: HIG-MOTION, HIG-PRINCIPLES, WWDC18-803*, WCAG 2.2.2, WCAG 2.3.1
 
 # Eulen motion language
@@ -26,15 +26,15 @@ Motion in Eulen confirms; it does not perform (`02-direction.md`). This document
 |---|---|
 | Frequency | Interactions that repeat often (typing, list navigation, each streamed token) get no decorative motion `[D:HIG-MOTION]`. |
 | Concurrency | At most one expressive effect on screen. The working treatment (§4.6) is never shown on two surfaces at once. |
-| Duration | Feedback ≤ 200 ms. Surface enter ≤ 350 ms. Outcome ≤ 450 ms. Loops run only while their work runs, and loops of 5 s or more need a pause path `[S:WCAG 2.2.2]` (stopping the work counts). |
+| Duration | Feedback ≤ 200 ms. Surface enter ≤ 350 ms. Outcome ≤ 450 ms. Loops run only while their work runs. Motion that starts on its own and keeps moving for more than 5 s beside content the student can still use needs a way to pause, stop or hide it `[S:WCAG 2.2.2]`; the system reduced-motion setting is not a listed technique for that criterion, and cancelling the work is not a mechanism. How the working light meets this is D8 (`12-design-system.md` §9). |
 | Flashing | Nothing flashes more than 3 times per second `[S:WCAG 2.3.1]`. |
 | Blur (D6) | Subtle only: ≤ 2 px, on text spans and on surfaces entering or leaving, on elements under about 400 × 160 px. Never on large surfaces, backgrounds or while scrolling. Each blurred pattern must pass a performance trace on a low-end Android device. |
 
 ## 3. Tokens (named by job)
 
-Values are proposals derived from the measured references (study §3–§5) and moved toward calm. They live in one typed token module that generates CSS custom properties and Motion transition objects (`12-design-system.md` §6).
+Values were derived from the measured references (study §3–§5), moved toward calm, and confirmed in the playground review (2026-11-21). They live in one typed token module that generates CSS custom properties and Motion transition objects (`12-design-system.md` §6).
 
-| Token | Job | Proposed value (to tune) | Reference measurement |
+| Token | Job | Value | Reference measurement |
 |---|---|---|---|
 | `motion.feedback` | press, hover, focus, small color and opacity changes | 120 ms, ease-out | 120 ms in / 120 ms out |
 | `motion.text` | a label or status line changing words | out 150 ms (fade, blur to 2 px); in 200 ms starting 60 ms later (from a 2 px blur); 40 ms between words; at most 4 words staggered | out 340 ms, in 440 ms, 80 ms between words, 3 px blur |
@@ -44,7 +44,7 @@ Values are proposals derived from the measured references (study §3–§5) and 
 | `motion.exit` | a surface leaving | 200 ms, ease-in; travel 8 px; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
 | `motion.outcome` | pending resolving to success or failure (§4.4) | 450 ms in total | 150–200 ms swap (A); ~950 ms badge plus ~2.6 s card effects (A+) |
 | `motion.pending` | a shimmer across a status label while waiting | 2,000 ms loop, linear | 2,000 ms |
-| `motion.working` | the long-work border light (§4.6) | about 3 s per lap; fades out over 300 ms on settle | fades on settle |
+| `motion.working` | the long-work border light (§4.6) | about 3 s per lap; fades out over 300 ms on settle | the `border-beam` package; fades on settle |
 | `motion.stack` | stacked surfaces dimming and stepping back | 320 ms; each depth −8% opacity, scale −3% | 350 ms |
 | `motion.toggle` | a thumb or indicator travelling | 300 ms; overshoot ≤ 1 px, then land | 350 ms, 1 px overshoot |
 
@@ -75,7 +75,7 @@ A pending element keeps its box. Its badge and label change, and if its height c
 ### 4.4 Outcome (pending → success or failure), D7
 Selected by design judgment: Reference A's restraint, plus two details from Reference A+.
 
-| Time (ms, to tune) | Success | Failure |
+| Time (ms) | Success | Failure |
 |---|---|---|
 | 0–120 | The spinner fades out. | Same. |
 | 0–200 | The badge fills with the status color and swells to 108%. | Same, in the failure color. |
@@ -96,13 +96,13 @@ Selected by design judgment: Reference A's restraint, plus two details from Refe
 A spinner in the badge and a `motion.pending` shimmer across the status label. Reduced form: a static spinner glyph and the label "…".
 
 ### 4.6 Working (long, genuine work)
-The one expressive moment the direction allows: a slow light travelling around the border of the surface doing the work. It is drawn with a CSS conic gradient masked to the border and animated through a registered custom property, in Eulen's palette (never rainbow). It shows only while the work runs, fades out on settle, and is hidden in forced-colors mode. A second concurrent long task shows a plain spinner instead (§2).
+The one expressive moment the direction allows: a slow light travelling around the border of the surface doing the work. It is a CSS port of the `border-beam` technique (MIT, notice kept; `FRONTEND_TECH_STACK.md` §6.2): a conic gradient masked to the border and animated through a registered custom property, in Eulen's palette (never rainbow). Which surfaces carry it, and whether it moves continuously or in single laps, is D8 (open). It shows only while the work runs, fades out on settle, and is hidden in forced-colors mode. A second concurrent long task shows a plain spinner instead (§2).
 
 ### 4.7 Stack
 Newer surfaces sit in front. Each step back dims and shrinks per `motion.stack`, and hover or keyboard focus spreads the stack. Swipe-to-dismiss follows the pointer 1:1, carries its release velocity, and goes toward inline-end or down.
 
 ### 4.8 Press and toggle
-Press: `motion.feedback`, scale to 98% at most, released instantly. Toggle: the thumb or indicator travels on `motion.toggle`. A liquid, morphing indicator is the one candidate for a richer toggle, on the reasoning dial (`02-direction.md` §8), built on Motion.
+Press: `motion.feedback`, scale to 98% at most, released instantly. Toggle: the thumb or indicator travels on `motion.toggle`. The Gooey indicator for the reasoning dial (`02-direction.md` §8) is the one candidate for a richer toggle: the `liquid-gooey` SVG blur-and-threshold technique, driven by Motion (`FRONTEND_TECH_STACK.md` §6.2).
 
 ## 5. Reduced motion
 
@@ -124,8 +124,8 @@ No information depends on motion: every state also has text, a shape (check or c
 
 - Animate `transform` and `opacity`. Subtle blur follows the D6 limits (§2).
 - Add `will-change` only while animating.
-- Use one animation engine: Motion (`FRONTEND_TECH_STACK.md` §2.1 rule 2).
+- Use one animation engine: Motion (`FRONTEND_TECH_STACK.md` §2.1 rule 2). GSAP, which Reference A uses, is not used.
 
 ## 7. Verification
 
-The playground (D11) runs every pattern in English and Arabic, light and dark, and normal and reduced motion, with live-adjustable values. The values chosen there replace the "to tune" values here before tokens are written. Performance traces are recorded when the patterns are implemented in production.
+The playground (D11) runs every pattern in English and Arabic, light and dark, and normal and reduced motion. It was reviewed on 2026-11-21, and the values in §3–§4 are final. Performance traces are recorded when the patterns are implemented in production.

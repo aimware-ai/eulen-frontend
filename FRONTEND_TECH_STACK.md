@@ -107,7 +107,7 @@ Plate is reserved for the Writer. Anara's production frontend migrated to it fro
 
 ### 3.10 Base UI Toast (founder decision D1, 2026-11-21)
 
-Toasts use the toast primitive from Base UI, the primitive layer every other component already uses (§2.1 rule 1). It replaces the separate toast library originally listed here, so the app keeps one primitive layer and one focus-management system.
+Toasts use Base UI Toast, from the primitive layer every other component already uses (§2.1 rule 1). It replaces Sonner, which was originally listed here, so the app keeps one primitive layer and one focus-management system.
 
 What it provides, as verified in the design study (`docs/design/research/2026-11-21-toast-motion-sound-study.md` §3):
 - a toast manager callable from anywhere, including outside React;
@@ -116,7 +116,7 @@ What it provides, as verified in the design study (`docs/design/research/2026-11
 - swipe to dismiss, with timers that pause on hover and focus;
 - F6 to move focus to the stack.
 
-Eulen's behavior, motion and styling on top of it are specified in `docs/design/components/Toast.md`. A toast library reviewed earlier was rejected because it never announces its toasts to screen readers and positions with physical left/right.
+Eulen's behavior, motion and styling on top of it are specified in `docs/design/components/Toast.md`. Sileo was reviewed and rejected: it has no `aria-live` or `role`, so screen readers never announce its toasts, and it uses physical `left`/`right` positioning.
 
 ### 3.11 FormatJS / react-intl
 
@@ -272,7 +272,7 @@ These are **sources to port from**, not dependencies, unless a row says otherwis
 | Gradient Deck | **Code may not be used.** No licence grants rights to its components (§6.3). It may be looked at as a general interaction reference only; no code, markup, styles or distinctive visual expression is copied or adapted. |
 | MDXCN | Help, docs and changelog pages written in MDX. |
 | Detent | Only if a wheel-picker need appears (it is a picker, not a visual system). |
-| UIArc, Morphin, Vanta UI, shadcnstudio, Shad Table | References only (CSS Modules, GSAP, closed source, Radix-only, or mixed Table versions respectively). |
+| UIArc, Vanta UI, shadcnstudio, Shad Table, and the toast library studied as Reference A (`docs/design/research/2026-11-21-toast-motion-sound-study.md`) | References only (CSS Modules, closed source, Radix-only, mixed Table versions, or GSAP respectively). |
 | shadcn.io | Not used. It is an unofficial site whose individual license does not allow commercial use. |
 | Sileo | Not used (fails the accessibility floor, §3.10). |
 | PDFCN | Not used (§3.8). |
@@ -337,8 +337,8 @@ As an SPA, the first paint comes from static `index.html`:
 | Arabic digits and copy register | Arabic-Indic digits; simple, clear MSA. | 2026-11-21 | §5.4. |
 | Gradient Deck | No licence for its components; not used. | 2026-11-21 | §6.3. |
 | Visual design direction | "Quiet Editorial", accepted as written. | 2026-11-21 | `docs/design/02-direction.md`. |
-| Toast primitive (D1) | Base UI Toast replaces the previous toast library. | 2026-11-21 | §2, §3.10. |
-| Interface sound (D2–D5) | On by default, with a per-account setting (`sounds_enabled`, to be added to the backend). The original reference sounds were found and extracted under MIT, so no custom engine is built. Final sounds are chosen by ear in the design playground, and Eulen's playback module is specified after that. | 2026-11-21 | `docs/design/15-sound.md`. |
+| Toast primitive (D1) | Base UI Toast replaces Sonner. | 2026-11-21 | §2, §3.10. |
+| Interface sound (D2–D5) | On by default, with a per-account setting (`sounds_enabled`, to be added to the backend). The original reference sounds were identified as Cuelume's `bubble` palette (MIT) and extracted losslessly, so no custom engine is built and Cuelume is not a dependency. The founders chose the Reference Original recordings for processing, success and failure; a small Eulen playback module plays them. | 2026-11-21 | `docs/design/15-sound.md`. |
 | Digits in backend-authored Arabic text | All backend-authored Arabic numbers (streak counts, seat-notice dates and prices, the seat-fallback consent price) use Arabic-Indic digits. The consent version is now `2026-11-21`; existing consents stay valid because charging matches on tier and price, not version. The seat notice payload now carries `amount` and `currency` instead of a preformatted `price`, so the frontend formats it in the user's locale. Notifications stored before the change still hold only `price`, and `GET /v1/notifications` returns them as stored, so the client's notification schema accepts both shapes. Exported reference page numbers keep Western digits, as bibliographic data (§5.4). | 2026-11-21 | `eulen-backend` PR #126. |
 
 ### 9.2 Open
