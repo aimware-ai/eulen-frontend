@@ -1,0 +1,149 @@
+status: approved 2026-11-21 (founder approval of the final specifications, the playground selections, and D8–D10). No design-language decision is open. Production implementation has not started; its remaining prerequisites are listed in §10.
+inputs: 01-brief.md, 02-direction.md (accepted), 09-motion.md, 15-sound.md, components/Toast.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md, CLAUDE.md
+unknowns: color values, including the status and evidence colors (06-color.md, not yet written); type scale and faces (04-type.md, not yet written); the IA and screen inventory (03-ia-map.md, not yet written)
+grounding: HIG-PRINCIPLES, HIG-COLOR, HIG-MOTION, WWDC26-250
+
+# Eulen design system: foundation and behavioral language
+
+Eulen's components are built for Eulen. What makes them one family is a shared **behavioral language**: the same states, choreography, sounds and tokens, applied with the same restraint everywhere. This document defines that language. `09-motion.md` and `15-sound.md` detail two of its channels; `components/Toast.md` is the first component written in it.
+
+**How it was derived.** Reference implementations were studied hands-on and measured: a toast component and its effects add-on (References A and A+), Cuelume, and earlier the libraries in `FRONTEND_TECH_STACK.md` §6.2 (`research/2026-11-21-toast-motion-sound-study.md`). What they do well was filtered through Eulen's accepted direction, "Quiet Editorial": calm, trustworthy and approachable; motion that confirms rather than performs; one expressive moment, reserved for genuine work. Patterns that passed were rewritten in Eulen's terms. Patterns that failed are recorded with the reason.
+
+## 1. Language principles
+
+| # | Principle | What it means in practice |
+|---|---|---|
+| L1 | **One state vocabulary.** | Every surface that does work speaks the same states (§2), with the same names in code, copy, motion and sound. |
+| L2 | **Change in place.** | A pending toast, button or card becomes its outcome; it is never swapped for a new element elsewhere. |
+| L3 | **Only what changed moves.** | Shared words, icons and layout stay still; only the difference animates. |
+| L4 | **Three channels, never one.** | Every state change is visible, announced in text, and (within the sound budget) heard. Removing any one channel loses no information. |
+| L5 | **Spend expression on genuine work.** | The one expressive moment is a long job in progress. Outcomes are brief. Nothing celebrates routine. |
+| L6 | **Color has one meaning each.** | The accent means evidence. Status colors mean status, and are always backed by shape (check, cross) and words. |
+| L7 | **Direction-aware by construction.** | Every spatial rule is logical (inline-start or inline-end, block-start or block-end), so Arabic mirrors without special cases. |
+| L8 | **Quiet in shared spaces.** | Interaction chatter is silent. Sound is for outcomes the student was waiting for. |
+| L9 | **Same job, same component, same tokens.** | Tokens are named by job (`motion.enter`, `cue.success`, `color.status.failure`), never by value `[D:WWDC26-250]`. |
+| L10 | **Every state is designed.** | Empty, loading, partial, error, offline, over-limit and success are specified for every surface (`CLAUDE.md` §4.1). |
+
+## 2. The shared state model
+
+Async and status-bearing components use this vocabulary, as a typed `status` prop rendered as `data-status`.
+
+| Status | Meaning | Visual | Text / announcement | Motion | Sound |
+|---|---|---|---|---|---|
+| `idle` | nothing in progress | default | — | — | — |
+| `pending` | a short or unknown wait, over ~1 s (`CLAUDE.md` §4.2) | spinner in the status badge; shimmer on the status label | label in the progressive form ("Saving…"); polite announcement if the student started it | `motion.pending` | none |
+| `working` | a long, genuine job: over ~10 s, or a task type (deep research, Council, agent task, file processing) | on deep research and Council surfaces, the working light in single laps tied to real progress (D8); elsewhere a still working edge; progress exactly as the backend reports it, never invented; a cancel action | progress in user terms (`CLAUDE.md` §4.3), announced politely at start and end | `motion.working`, never two laps at once | `processing`, when the student started it |
+| `success` | finished well | badge fills; the check draws | label in the past tense; polite announcement | `motion.outcome` | `success`, within budget |
+| `failure` | did not finish; the student can act | badge fills; the cross draws; a next step is shown | plain-language message with a next step; the failing response's `X-Correlation-ID` as a copyable reference ID in a secondary position (D9); urgent announcement; failure toasts stay until dismissed or resolved (D9) | `motion.outcome`, no shake | `failure`, within budget |
+| `attention` *(reserved)* | Eulen needs an answer to continue | to design when first needed | — | — | reserved |
+
+Transitions: `idle → pending → success | failure`, with `pending → working` once the wait crosses the threshold or the job is a task type.
+
+## 3. Feedback ladder (`CLAUDE.md` §4.2)
+
+| Elapsed | Response |
+|---|---|
+| ≤ 100 ms | Press feedback on the control (`motion.feedback`). |
+| > 1 s | `pending`, in place. |
+| > 10 s, or a known long job | `working`: determinate progress where possible, the student can keep working, and a cancel action. |
+| Settled | `success` or `failure`, in place, with the outcome motion and a budgeted sound. |
+
+## 4. Expressive budget
+
+- One expressive treatment is allowed: the working light on deep research and Council surfaces. It moves only in single laps tied to real progress, and never two at once (D8, `09-motion.md` §4.6).
+- Outcome effects stay within 450 ms, on the badge and label only.
+- Effects not adopted are listed in `09-motion.md` §4.4, with reasons.
+
+## 5. Channels
+
+- **Visual:** state is carried by shape and words as well as color (passes the grayscale test).
+- **Text:** one live region per surface family, polite by default and urgent for failures. Backend copy is used where it exists (`FRONTEND_TECH_STACK.md` §4.3).
+- **Motion:** `09-motion.md`.
+- **Sound:** `15-sound.md`.
+
+## 6. Token architecture
+
+| Tier | Example | Who may use it |
+|---|---|---|
+| Primitive | `--paper-50`, `--ms-320`, a cue file | the semantic tier only |
+| Semantic (by job) | `--color-status-success`, `motion.enter`, `cue.success` | components |
+| Component | `--toast-badge-size`, `toast.outcome` | that component only |
+
+**Families:** color (06, pending), type (04, pending), space, radius, elevation, motion (09) and sound (15). One typed TypeScript module is the source of truth. A build step emits CSS custom properties and Tailwind v4 `@theme` entries, Motion transition objects, and the sound manifest.
+
+**Theming axes**, each expressed in tokens only: appearance (light, dark), contrast (more), forced colors, direction (LTR, RTL), motion (the device's reduced-motion setting, or the account's "Reduce motion" setting, D10) and sound (on or off).
+
+**Rule:** components contain no raw colors, durations, easings, sizes or sound parameters, enforced by lint once code exists.
+
+## 7. Component conventions
+
+1. **Primitives:** Base UI only (`FRONTEND_TECH_STACK.md` §2.1). Toasts use Base UI Toast (D1).
+2. **Status:** components that do work take `status` (the §2 union) or a promise, and render `data-status`.
+3. **Motion:** only through tokens and the patterns in `09-motion.md` §4. Each spec lists every animation's job, pattern, tokens and reduced form.
+4. **Sound:** only through `cue()` from the sound provider. Each spec lists its cues, or states "silent".
+5. **Text:** every text slot sets `dir="auto"`. Labels are whole-message keys (`CLAUDE.md` §5). Text morphs split on spaces only.
+6. **Layout:** logical properties only. Targets are at least 44 × 44 px; a small visible glyph gets an extended hit area.
+7. **Accessibility:** each spec carries a contract covering role, name, live-region behavior, keyboard and focus, forced colors and large text (`CLAUDE.md` §4.4).
+
+**Spec template:** anatomy · states (from §2) · behavior · motion table · sound mapping · accessibility contract · RTL notes · copy keys · open items.
+
+## 8. Application map
+
+| Component | States | Patterns | Sound |
+|---|---|---|---|
+| Toast | idle, pending, success, failure (long jobs are not shown in toasts while they run, D8) | enter/exit, change in place, text morph, outcome, pending, stack | per budget (`components/Toast.md`) |
+| Async button (Save, Export, Send) | pending, success, failure | press; change in place (spinner replaces the icon); text morph ("Export" → "Exporting…" → "Exported"); outcome on the icon | silent unless it starts a long job |
+| Deep research run, Council session | working, success, failure | working light (D8); progress as the backend reports it (research: rounds completed, with no total; Council: its stage, take, review or synthesis); outcome; status-line text morph | `processing` on start; `success` / `failure` on finish |
+| Agent task (runs on its schedule) | working, success, failure | still working state while a run is in progress; outcome | silent; the result arrives as a notification |
+| Attachment chip | pending, working, success, failure | change in place, outcome on the chip icon, retry on failure | `success` / `failure`, when processing takes over 10 s |
+| Writer autosave indicator | pending, success, failure | text morph only ("Saving…" → "Saved") | silent |
+| Chat status line ("Searching sources") | pending, working | shimmer; text morph between phrases | silent |
+| Chat answer completion | success | the streamed text settling, nothing more | silent |
+| Usage meter / counters | idle | number morph (only changed digits move, in Arabic-Indic digits for Arabic) | silent |
+| Dialog, sheet, menu | idle | enter/exit from origin; faster exit | silent |
+| Switch, checkbox, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | silent |
+| Inline citation / source chip | idle | feedback highlight in the evidence accent | silent |
+| Limits and connectivity banners | failure | enter in place; no shake | silent |
+
+## 9. Decision log
+
+### Decided
+
+| # | Decision | Date | Detail |
+|---|---|---|---|
+| — | Design direction "Quiet Editorial" | 2026-11-21 | `02-direction.md` |
+| — | Technology stack | 2026-11-21 | `FRONTEND_TECH_STACK.md` |
+| — | Study and recreate; never buy or depend on reference libraries | 2026-11-21 | — |
+| — | Sounds on by default, with a clear setting to turn them off | 2026-11-21 | `15-sound.md` §5 |
+| D1 | Toasts use Base UI Toast, replacing Sonner | 2026-11-21 | `FRONTEND_TECH_STACK.md` §2, §3.10; `components/Toast.md` |
+| D2 | Use the original reference sounds if they can be found; build a custom engine only if not | 2026-11-21 | **Outcome:** found (Cuelume's `bubble` palette, v0.2.8), extracted and license-verified (MIT), so no custom engine is built. Delivery: `15-sound.md` §7. |
+| D3 | Which events make sound, decided by design judgment | 2026-11-21 | `15-sound.md` §4. Corrected the same day to match the backend: agent tasks run on a schedule (there is no "run now"), so they are silent and their results arrive as notifications. |
+| D4 | Persist each account's sound preference in the backend | 2026-11-21 | `sounds_enabled` on `PATCH /v1/me/preferences`; built by a subagent when production implementation begins |
+| D5 | Final sounds chosen by ear, and must be buttery | 2026-11-21 | **Outcome:** the Reference Original recordings for `processing`, `success` and `failure`: one recording per state, at its recorded level (both defaults confirmed by the founders). They pass the criteria (`15-sound.md` §2–§3). |
+| D6 | Subtle blur allowed in motion | 2026-11-21 | Limits in `09-motion.md` §2 |
+| D7 | Motion effects selected by design judgment | 2026-11-21 | `09-motion.md` §4.4 |
+| D8 | Where the working light appears, and how long it moves | 2026-11-21 | Deep research runs and Council sessions only, on the work's own surface. One lap when the run starts and one each time real progress arrives, at most one every 15 s; a still working edge between laps; never two laps at once. Never on toasts, agent tasks, uploads, exports or chat. Every bout of motion stays under WCAG 2.2.2's 5-second line. `09-motion.md` §4.6 |
+| D9 | Failure toasts | 2026-11-21 | Every failure toast stays until the student dismisses it or the failure is resolved; a repeat of the same failure updates the existing toast. Failures show the failing response's `X-Correlation-ID` as a copyable reference ID; the backend already sends it on every response, streams included, and records it in every log line, so no backend change is needed (corrected 2026-11-21: an earlier draft wrongly said error responses carried no reference). `components/Toast.md` |
+| D10 | In-app "Reduce motion" setting | 2026-11-21 | Yes: Settings → Preferences → "Reduce motion", stored per account (`reduce_motion`). It follows the device setting by default and can only reduce motion, never override a device that asks for less. `09-motion.md` §5 |
+| D11 | Build a non-production playground (motion in Arabic and English, plus sound comparison) before values are final | 2026-11-21 | `docs/design/playground/`; **completed and reviewed** on 2026-11-21 |
+| — | Final specifications approved: principles L1–L10, the state model, the feedback ladder and the expressive budget (§1–§4); token architecture, component conventions and the application map (§6–§8); motion principles, values, patterns and reduced forms (`09-motion.md`); sound principles, palette and budget (`15-sound.md`); the Toast spec (`components/Toast.md`) | 2026-11-21 | — |
+
+### Open
+
+None in the design language. The decisions production still depends on lie outside it, and are listed in §10.
+
+## 10. Order of work
+
+1. **Playground (D11): done.** The founders chose the sounds (D5) and approved the specifications.
+2. **D8–D10: decided** on 2026-11-21.
+3. **Founder decisions that production depends on** (open, outside the design language):
+   - the scaffolding toolchain: package manager, test runner, lint and formatting tools, logging facility and icon set (`FRONTEND_TECH_STACK.md` §8, §9.2);
+   - the client that obtains and refreshes identity-provider tokens (`FRONTEND_TECH_STACK.md` §9.2);
+   - the Latin and Arabic typefaces and their licences, and the accent hue (`02-direction.md`), which `04-type.md` and `06-color.md` need;
+   - a performance budget (`01-brief.md`);
+   - the logo and wordmark, and who draws illustrations (`01-brief.md`), needed before the surfaces that show them.
+4. `06-color.md` and `04-type.md`.
+5. Project scaffolding, then the token module and generated CSS: the first production code.
+6. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10).
+7. Toast, as the reference component, via the full workflow in `CLAUDE.md` §10.
+8. Async button, attachment chip, research card and Council view, reusing the same patterns.

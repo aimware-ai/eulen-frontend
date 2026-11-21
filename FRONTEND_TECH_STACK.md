@@ -40,7 +40,7 @@ Version lines were checked on npm on 2026-11-20. Exact versions are pinned by th
 | Tables | TanStack Table + TanStack Virtual | 9.x / 3.x | Headless tables, virtualized rows. |
 | PDF | Lector (`@anaralabs/lector`) on PDF.js (`pdfjs-dist`) | 3.x on **5.x** | Document viewing, selection, highlighting. |
 | Rich text | Plate (`platejs`) | 53.x | Reserved for the Writer when it is built. Not installed before then. |
-| Notifications | Sonner | 2.x | Toasts (the shadcn standard). |
+| Notifications | Base UI Toast (part of `@base-ui/react`) | 1.x | Toasts on the same primitive layer as every other component (D1, §3.10). |
 | i18n | FormatJS / react-intl | 12.x | ICU MessageFormat, CLDR plurals, locale-aware formatting. |
 
 ### 2.1 Rules that keep the stack coherent
@@ -105,9 +105,21 @@ Lector is a React layer over PDF.js for viewing, text selection, search and high
 
 Plate is reserved for the Writer. Anara's production frontend migrated to it from TipTap. It is not installed until the Writer is built, so it adds no weight before then.
 
-### 3.10 Sonner
+### 3.10 Base UI Toast (founder decision D1, 2026-11-21)
 
-Sonner is shadcn's toast component and announces through a live region. Sileo was reviewed and rejected: it has no `aria-live` or `role`, so screen readers never announce its toasts, and it uses physical `left`/`right` positioning. Its morphing visual may inform Sonner styling within the design direction; its code is not used.
+Toasts use Base UI Toast, from the primitive layer every other component already uses (§2.1 rule 1). It replaces Sonner, which was originally listed here, so the app keeps one primitive layer and one focus-management system.
+
+What it provides, as observed in the design study (`docs/design/research/2026-11-21-toast-motion-sound-study.md` §3) and stated in the Base UI Toast documentation (v1.9.0):
+- a toast manager callable from anywhere, including outside React;
+- one labeled live region, with `priority: 'high'` for urgent announcements;
+- in-place updates (`update`, or `add` with an existing id) and promise toasts;
+- `timeout` per toast, where `0` means it never closes on a timer (failure toasts, D9);
+- `limit` on visible toasts (default 3); older toasts stay mounted and inert rather than removed;
+- swipe to dismiss, and F6 to move focus to the stack.
+
+Pausing timers while the stack is hovered or focused is Eulen's requirement (`components/Toast.md`); whether Base UI does it by default is confirmed against the installed version at implementation.
+
+Eulen's behavior, motion and styling on top of it are specified in `docs/design/components/Toast.md`. Sileo was reviewed and rejected: it has no `aria-live` or `role`, so screen readers never announce its toasts, and it uses physical `left`/`right` positioning.
 
 ### 3.11 FormatJS / react-intl
 
@@ -263,7 +275,7 @@ These are **sources to port from**, not dependencies, unless a row says otherwis
 | Gradient Deck | **Code may not be used.** No licence grants rights to its components (§6.3). It may be looked at as a general interaction reference only; no code, markup, styles or distinctive visual expression is copied or adapted. |
 | MDXCN | Help, docs and changelog pages written in MDX. |
 | Detent | Only if a wheel-picker need appears (it is a picker, not a visual system). |
-| UIArc, Morphin, Vanta UI, shadcnstudio, Shad Table | References only (CSS Modules, GSAP, closed source, Radix-only, or mixed Table versions respectively). |
+| UIArc, Vanta UI, shadcnstudio, Shad Table, and the toast library studied as Reference A (`docs/design/research/2026-11-21-toast-motion-sound-study.md`) | References only (CSS Modules, closed source, Radix-only, mixed Table versions, or GSAP respectively). |
 | shadcn.io | Not used. It is an unofficial site whose individual license does not allow commercial use. |
 | Sileo | Not used (fails the accessibility floor, §3.10). |
 | PDFCN | Not used (§3.8). |
@@ -328,6 +340,9 @@ As an SPA, the first paint comes from static `index.html`:
 | Arabic digits and copy register | Arabic-Indic digits; simple, clear MSA. | 2026-11-21 | §5.4. |
 | Gradient Deck | No licence for its components; not used. | 2026-11-21 | §6.3. |
 | Visual design direction | "Quiet Editorial", accepted as written. | 2026-11-21 | `docs/design/02-direction.md`. |
+| Toast primitive (D1) | Base UI Toast replaces Sonner. | 2026-11-21 | §2, §3.10. |
+| Interface sound (D2–D5) | On by default, with a per-account setting (`sounds_enabled`, to be added to the backend). The original reference sounds were identified as Cuelume's `bubble` palette (MIT) and extracted losslessly, so no custom engine is built and Cuelume is not a dependency. The founders chose the Reference Original recordings for processing, success and failure; a small Eulen playback module plays them. | 2026-11-21 | `docs/design/15-sound.md`. |
+| Backend additions for the design system (D4, D10) | `sounds_enabled` and `reduce_motion` on `PATCH /v1/me/preferences`, made by a subagent under `CLAUDE.md` §1.3 when production implementation begins. Failure reference IDs (D9) need no addition: they use the existing `X-Correlation-ID` header (§4.1). | 2026-11-21 | `docs/design/12-design-system.md` §9–§10. |
 | Digits in backend-authored Arabic text | All backend-authored Arabic numbers (streak counts, seat-notice dates and prices, the seat-fallback consent price) use Arabic-Indic digits. The consent version is now `2026-11-21`; existing consents stay valid because charging matches on tier and price, not version. The seat notice payload now carries `amount` and `currency` instead of a preformatted `price`, so the frontend formats it in the user's locale. Notifications stored before the change still hold only `price`, and `GET /v1/notifications` returns them as stored, so the client's notification schema accepts both shapes. Exported reference page numbers keep Western digits, as bibliographic data (§5.4). | 2026-11-21 | `eulen-backend` PR #126. |
 
 ### 9.2 Open
@@ -335,4 +350,4 @@ As an SPA, the first paint comes from static `index.html`:
 | Decision | Why it is open | Blocks |
 |---|---|---|
 | Client for obtaining and refreshing identity-provider tokens | The backend accepts any OIDC token from the configured issuer; the client library is not chosen. | Sign-in and the API client layer. |
-| Package manager, test runner, lint, icon set | Not yet chosen (§8). | Project scaffolding. |
+| Package manager, test runner, lint and formatting tools, logging facility, icon set | Not yet chosen (§8). | Project scaffolding, and with it all production code. |
