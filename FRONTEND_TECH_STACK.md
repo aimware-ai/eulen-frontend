@@ -151,7 +151,7 @@ ICU MessageFormat is the standard that handles Arabic's six CLDR plural categori
 
 ### How §3.12–§3.17 and §8.1 were decided
 
-Decided on 2026-11-21 by the agent under the founders' explicit delegation ("based on your best engineering and professional judgment"), and presented to them for review. The criteria were:
+Decided on 2026-11-21 by the agent under the founders' explicit delegation ("based on your best engineering and professional judgment"), presented to them for review, and approved by them the same day. The criteria were:
 - reliable, actively maintained and production-ready, with a proven track record;
 - compatible with this stack and with `eulen-backend`;
 - flexible and scalable;
@@ -271,7 +271,7 @@ Integration rules:
    - There is never a retry loop on an authentication failure.
 3. **CAPTCHA.** The Turnstile token is passed as `captchaToken` on sign-up and password sign-in.
 4. **Business rules come from the backend.** For example, the email-verification gate arrives as its `email_unverified` error code. The client never decodes the token to apply one (§4.4).
-5. **Tokens are never logged.** LogTape redaction and Sentry's data-collection settings both exclude them (§3.16).
+5. **Tokens are never logged.** LogTape redaction and Sentry's data-collection settings both exclude them (§3.16), under the mandatory token-protection requirements in §8.2.
 
 **Security trade-off.** Browser storage is readable by any script running on the origin, so a cross-site scripting bug could steal a refresh token. The stack already requires the mitigations:
 - a strict CSP and sanitized rendering of model and user content (§3.6, `CLAUDE.md` §7.4);
@@ -544,13 +544,13 @@ As an SPA, the first paint comes from static `index.html`:
 - **Browsers:** current Chromium, Firefox and Safari/WebKit, desktop and mobile. Features used must exist in all of them, or have a fallback.
 - **Desktop:** the same SPA bundle runs in Tauri.
 - **Accessibility:** WCAG 2.2 AA minimum (`CLAUDE.md` §4.4). Base UI supplies primitive semantics; we remain responsible for composition, labels, focus order and live regions.
-- **Security:** model output, user input and attachment content are untrusted (`CLAUDE.md` §7.4). No raw HTML rendering without sanitization. No secrets in the bundle.
+- **Security:** model output, user input and attachment content are untrusted (`CLAUDE.md` §7.4). No raw HTML rendering without sanitization. No secrets in the bundle. Token protection is mandatory (§8.2).
 - **Tooling, logging and icons:** chosen on 2026-11-21 (§2, §2.2, §3.12–§3.17).
 - **Performance:** the budgets in §8.1.
 
 ### 8.1 Performance budgets
 
-Measurable limits for production, checked automatically, so that a slow phone on a weak network gets a fast Eulen and a regression is caught before it ships. Decided on 2026-11-21 under the founders' delegation (see "How §3.12–§3.17 and §8.1 were decided" in §3).
+Measurable limits for production, checked automatically, so that a slow phone on a weak network gets a fast Eulen and a regression is caught before it ships. Decided on 2026-11-21 under the founders' delegation (see "How §3.12–§3.17 and §8.1 were decided" in §3), and approved by them the same day.
 
 **Device and network profiles**
 
@@ -624,6 +624,63 @@ The Playwright performance tests route the network to responses recorded from th
 - Long Animation Frames and CPU throttling exist only in Chromium, so section C runs there.
 - The Tauri app loads from disk, so its network metrics do not apply. Its CPU-bound budgets (INP, TBT, section C) do.
 
+### 8.2 Token protection (mandatory)
+
+**The founders' requirement, 2026-11-21:** authentication tokens are protected by a Content Security Policy, content sanitization and session controls, and never leak into logs or monitoring tools. This is a release blocker: sign-in is not complete until every check under "Verification" passes.
+
+**Covered:**
+- access tokens and refresh tokens;
+- the stored session;
+- the one-time values in auth links and redirects (`code`, `token_hash`).
+
+**1. Content Security Policy.** The CSP is what stops injected script from reaching a token.
+- **Delivery.** The host serving the app sends it as an HTTP response header, because `frame-ancestors`, violation reporting and report-only mode do not work from a `<meta>` element (MDN, "frame-ancestors", "report-to", "report-uri"). The Tauri app sets the equivalent policy in its own configuration.
+- **Starting policy.** Each source has a stated reason, and adding any other source is a reviewed change to this section.
+  - `default-src 'self'`.
+  - `script-src 'self'`, plus the hash of the inline boot script (§7.2) and `https://challenges.cloudflare.com` for Turnstile (Cloudflare's Turnstile CSP reference). Never `'unsafe-inline'` or `'unsafe-eval'`.
+  - `style-src 'self'`, plus the hash of the inline critical CSS (§7.2).
+  - `connect-src 'self'`, plus the API origin, the auth server's origin and the Sentry ingest origin.
+  - `frame-src https://challenges.cloudflare.com`, for Turnstile's iframe.
+  - `worker-src 'self'`, for the PDF.js worker.
+  - `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`.
+  - `require-trusted-types-for 'script'`, with one named policy owned by the sanitizer module. Trusted Types have worked across the latest browsers since February 2026 (MDN, "Trusted Types API"). A library that writes strings into HTML sinks goes through that policy; one that cannot is replaced or escalated.
+- **Reporting.** `report-to` (with a `Reporting-Endpoints` header) and `report-uri` both point to the Sentry project's security-report endpoint. Sentry accepts both (`docs.sentry.io/platforms/javascript/security-policy-reporting/`).
+- **Rollout.** Staging runs the policy in report-only mode first. Production enforces it from the first release.
+- **Referrer.** `Referrer-Policy: strict-origin-when-cross-origin`, so no path or query string leaves the origin in a `Referer` header.
+
+**2. Content sanitization.** Sanitization keeps hostile content from becoming script.
+- **Model output** renders through Streamdown with raw HTML disabled or sanitized (§3.6).
+- **User-authored text** renders as text, never as HTML.
+- **Raw HTML injection.** `dangerouslySetInnerHTML` appears only inside the sanitizer module, and lint forbids it everywhere else.
+- **Links** from model output or user content keep only the `https:`, `http:` and `mailto:` schemes. Anything else renders as plain text.
+- **PDF.js** runs with `eval` disabled, which the CSP also blocks. Uploaded SVG and HTML files are never rendered inline.
+
+**3. Session controls** (§3.15)
+- **Lifetimes.** PKCE only. Access tokens last one hour, and refresh tokens are single-use, with the server revoking a session on reuse.
+- **Where tokens live.** Only in the auth library's storage and in memory inside `src/lib/auth`. They are never copied into Zustand, the TanStack Query cache, a URL, a log or monitoring.
+- **One-time parameters.** The values that arrive at the client's auth redirect routes (`/verify` and the OAuth callback), such as `code`, `token_hash` and `type`, are consumed once. They are removed from the address bar with `history.replaceState` before the route renders, logs or reports anything, so they never reach browser history, monitored page URLs or a `Referer`.
+- **Sign-out.** It ends this device's session with `signOut({ scope: 'local' })`. This is set explicitly because the library's default, `global`, signs the student out of every device (`supabase.com/docs/reference/javascript/auth-signout`).
+  - Sign-out also clears every Query cache and Zustand store, including the streaming store, aborts open streams and resets Sentry's scope.
+  - The signed-out state reaches every open tab in that browser. The library's documentation does not describe cross-tab behavior, so the mechanism is confirmed, or added, at implementation.
+- **Failure.** A failed refresh or a revoked session leads to the signed-out state everywhere, with the current location kept for the return.
+- **Expiry.** An access token cannot be revoked before it expires (Supabase documentation). The client discards it at sign-out, and the one-hour lifetime bounds the exposure.
+
+**4. Tokens never reach logs or monitoring**
+- **Requests.** Tokens travel only in the `Authorization` header to the API and in the auth server's own token calls. Never in a URL: streams use `fetch` with the header, never `EventSource` with a token in the query (§4.2).
+- **LogTape.** Redaction removes token-named fields and any JWT-shaped string (three base64url segments beginning `eyJ`). Request and response objects, header maps and auth-library objects are never passed to the logger.
+- **Sentry.**
+  - Every data-collection category is off, there is no Session Replay, and `tracePropagationTargets` is `[]`.
+  - `beforeSend`, `beforeSendTransaction` and `beforeBreadcrumb` drop `Authorization` values, `access_token`, `refresh_token`, `token_hash`, auth-link `code` values and JWT-shaped strings anywhere in an event.
+  - Page URLs are reported without query strings.
+  - Source maps go to Sentry and are not served publicly.
+
+**Verification** (all must pass before sign-in ships)
+1. **Leak test.** A Playwright test runs sign-up, sign-in, refresh, the OAuth callback, email-link verification and sign-out against a real auth server in the test environment. It captures every outgoing Sentry payload, LogTape record, console message, request URL and `Referer`. It fails if an access token, refresh token, one-time value or JWT-shaped string appears anywhere except the requests that legitimately carry it.
+2. **CSP test.** Playwright checks the header on every route, and checks that an injected inline script, and a string passed to an HTML sink, are both blocked.
+3. **Unit tests** cover the LogTape redaction and the Sentry scrubbers, using token-shaped fixtures.
+4. **Lint** enforces the restricted imports and the raw-HTML ban (§3.14).
+5. **Review.** The auth, logging and sanitizer modules are critical paths (`CLAUDE.md` §7.5). A founder reviews them before merge.
+
 ---
 
 ## 9. Decisions
@@ -640,10 +697,10 @@ The Playwright performance tests route the network to responses recorded from th
 | Interface sound (D2–D5) | On by default, with a per-account setting (`sounds_enabled`, to be added to the backend). The original reference sounds were identified as Cuelume's `bubble` palette (MIT) and extracted losslessly, so no custom engine is built and Cuelume is not a dependency. The founders chose the Reference Original recordings for processing, success and failure; a small Eulen playback module plays them. | 2026-11-21 | `docs/design/15-sound.md`. |
 | Backend additions for the design system (D4, D10) | `sounds_enabled` and `reduce_motion` on `PATCH /v1/me/preferences`, made by a subagent under `CLAUDE.md` §1.3 when production implementation begins. Failure reference IDs (D9) need no addition: they use the existing `X-Correlation-ID` header (§4.1). | 2026-11-21 | `docs/design/12-design-system.md` §9–§10. |
 | Digits in backend-authored Arabic text | All backend-authored Arabic numbers (streak counts, seat-notice dates and prices, the seat-fallback consent price) use Arabic-Indic digits. The consent version is now `2026-11-21`; existing consents stay valid because charging matches on tier and price, not version. The seat notice payload now carries `amount` and `currency` instead of a preformatted `price`, so the frontend formats it in the user's locale. Notifications stored before the change still hold only `price`, and `GET /v1/notifications` returns them as stored, so the client's notification schema accepts both shapes. Exported reference page numbers keep Western digits, as bibliographic data (§5.4). | 2026-11-21 | `eulen-backend` PR #126. |
-
-| Tooling: package manager, tests, lint, formatting, logging, icons | Node.js 26 LTS and pnpm 12; Vitest 5 and Playwright 1; Oxlint 1 and Prettier 3; LogTape 2 with Sentry 11; Lucide 1. TypeScript 7 confirmed across the toolchain. Decided under the founders' delegation and presented for their review. | 2026-11-21 | §2, §2.2, §3.12–§3.14, §3.16, §3.17. |
-| Sign-in token client | `@supabase/auth-js` 2.x on its own, PKCE flow, behind `src/lib/auth`. Decided under the founders' delegation and presented for their review. | 2026-11-21 | §3.15, §4.1. |
-| Performance budgets | Field Core Web Vitals at the 75th percentile; lab, interaction and byte budgets; their measurement. Decided under the founders' delegation and presented for their review. | 2026-11-21 | §8.1. |
+| Tooling: package manager, tests, lint, formatting, logging, icons | Node.js 26 LTS and pnpm 12; Vitest 5 and Playwright 1; Oxlint 1 and Prettier 3; LogTape 2 with Sentry 11; Lucide 1. TypeScript 7 confirmed across the toolchain. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §2, §2.2, §3.12–§3.14, §3.16, §3.17. |
+| Sign-in token client | `@supabase/auth-js` 2.x on its own, PKCE flow, behind `src/lib/auth`. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §3.15, §4.1. |
+| Performance budgets | Field Core Web Vitals at the 75th percentile; lab, interaction and byte budgets; their measurement. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §8.1. |
+| Token protection | Mandatory security requirement set by the founders: CSP, content sanitization and session controls, and authentication tokens never reach logs or monitoring. It blocks the release of sign-in. | 2026-11-21 | §8.2. |
 
 ### 9.2 Open
 
