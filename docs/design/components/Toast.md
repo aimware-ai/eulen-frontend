@@ -1,0 +1,97 @@
+# Component spec: Toast
+
+status: draft — proposed 2026-11-21 for founder review. Not implemented.
+inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, CLAUDE.md §4–§6
+unknowns: color and type values (06, 04 pending); 08-interaction.md (not yet written); final motion and sound values (review prototype, D11); the foundation library (Base UI Toast is recommended, D1)
+grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
+
+## Purpose and admission
+**Used in:** feedback after an action ("Saved", "Copied"); async work that resolves (export, upload processing); task results that arrive while the student works elsewhere; failures that come with a next step.
+**Not for:** field validation (show it beside the field), blocking confirmations (use a dialog), or messages that must stay on screen (use a banner).
+**Primitive:** Base UI Toast (D1): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in the study (§3).
+**Why a component:** required by the design language. It is the reference implementation of change in place, the outcome motion and the sound budget.
+
+**Recreated from the study** (behavior and choreography, re-specified; no code copied): the in-place story pending → processing → resolved, the stack with hover/focus spread, the loading shimmer, the outcome badge with the check draw, and the changed-words morph.
+**Deliberately different from the reference:** logical positions and swipe directions (RTL-safe); a 44 × 44 px close target; text slots with `dir="auto"`; no card wash, ripple, nudge, glow or shake; failure toasts that persist; Eulen tokens and palette, not Morphin's look.
+
+## Anatomy
+| Part | Description | Tokens |
+|---|---|---|
+| Card | a surface floating above content, hairline border, soft shadow (it floats, `02-direction.md` §6, item 3) | `color.surface.floating`, `color.border.hairline`, `elevation.float`, `radius.card` |
+| Status badge | a circle at inline-start: an icon by default, a spinner while pending, a check or cross on outcome | `color.status.*`, `toast.badge.size` |
+| Title | one line, wraps when needed; shimmer while pending | type role `label.strong` (04) |
+| Description | optional, quieter | type role `body.small` |
+| Action | optional single action ("Retry", "Open") | async button conventions |
+| Close | a small glyph at block-start inline-end, with a 44 × 44 px hit area | `color.text.secondary` |
+| Working edge | for task toasts only: the working treatment (09 §4.6) | `motion.working`, `color.working` |
+
+## API (proposed)
+| Call / prop | Type | Default | Intent |
+|---|---|---|---|
+| `toast(input)` | `string \| ToastInput` → id | — | Show a toast (`status: 'idle'`). |
+| `toast.pending(input)` | → id | — | Show a pending toast; it never times out. |
+| `toast.update(id, input)` | void | — | Change a toast in place; this is the only way to show an outcome for something already shown. |
+| `toast.promise(promise, messages)` | Promise | — | Pending, then success or failure. |
+| `toast.dismiss(id?)` | void | — | Close one toast, or all. |
+| `ToastInput.status` | `'idle' \| 'pending' \| 'working' \| 'success' \| 'failure'` | `'idle'` | From the shared state model (12 §2). |
+| `ToastInput.title` / `.description` | message key with values | — | Whole-message keys, or backend copy (FRONTEND_TECH_STACK §4.3). |
+| `ToastInput.action` | `{ label, onAction }` | — | At most one action. |
+| `ToastInput.sound` | `'auto' \| 'silent'` | `'auto'` | `auto` follows the budget (15 §4); `silent` for toasts the student is watching closely. |
+| `<Toaster position>` | `'block-end inline-end' \| 'block-end center'` | `'block-end inline-end'` | Logical positions only. |
+| `<Toaster limit>` | number | 3 | Older toasts wait out of sight. |
+
+## States
+| Status | Trigger | Visual | Timing | Sound (`auto`) |
+|---|---|---|---|---|
+| idle | `toast()` | default icon in the badge | closes after 5 s (paused while hovered or focused) | none |
+| pending | `toast.pending()` or a promise | spinner badge, title shimmer | never closes on its own | none, except when it starts a long job → `processing` subtle |
+| working | `status: 'working'` (task toasts) | spinner badge plus the working edge; progress text | never closes on its own | `processing` subtle at start |
+| success | update or promise resolve | badge fills and the check draws; changed words morph | closes 5 s after it settles | `success` (normal if the work took over 10 s, else subtle) |
+| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step and secondary reference ID | **stays until dismissed** when it carries an action (D9); otherwise 8 s | `failure` (same emphasis rule) |
+
+All attributes are rendered as `data-status`.
+
+## Motion
+| Moment | Pattern (09 §4) | Tokens | Reduced form |
+|---|---|---|---|
+| Appear | enter, from block-end at inline-end | `motion.enter` | opacity 150 ms |
+| Leave | exit | `motion.exit` | opacity 150 ms |
+| Stack depth | stack | `motion.stack` | instant |
+| Hover/focus spread | stack | `motion.stack` | instant |
+| Pending | pending | `motion.pending` | static spinner glyph |
+| Working | working | `motion.working` | static edge plus progress text |
+| Resolve | outcome | `motion.outcome` | instant badge and glyph change |
+| Text change | text morph (changed words only) | `motion.text` | instant swap |
+| Height change | change in place / resize | `motion.resize` | instant |
+| Swipe dismiss | follows the pointer 1:1, releases with its velocity, toward inline-end or block-end | — | dismiss without travel |
+
+## Sound
+Only through `useCue()`, per the budget in 15 §4. Closing is silent. A toast never sounds twice for the same state, even if it re-renders or a second toaster mounts (as the reference does).
+
+## Accessibility contract
+- **Region:** the toaster is a labeled region ("Notifications", localized) with a polite live region. Failures are announced urgently, through Base UI priority.
+- **Each toast:** a non-modal dialog, labeled by its title and described by its description. Old words in a morph are hidden from assistive technology, and at rest the title is one plain string.
+- **Keyboard:** F6 moves focus to the stack, which spreads it. Tab moves through toasts and their action and close. Escape dismisses the focused toast. Focus is always visible.
+- **Timing:** timers pause while the stack is hovered or focused (`[S:WCAG 2.2.1]`). Failures with a next step do not time out.
+- **Targets:** close and action are at least 44 × 44 px. A close button is never in the tab order while it is invisible: it is revealed on focus within the toast, or always shown on touch devices.
+- **Forced colors:** the card has a border, badges keep their shape (check, cross), and the working edge is hidden.
+- **Large text:** the card grows in height, and the title and description wrap without truncating.
+
+## RTL
+The position is logical (inline-end means bottom-left in Arabic). The badge sits at inline-start, close at inline-end, and swipe goes toward inline-end. Every text slot sets `dir="auto"`, so mixed English and Arabic resolve per block (the reference's ".Stays until you close it" defect, study §3). Text morphs split on spaces and stagger in reading order.
+
+## Copy
+Backend `message` is shown when present. Stream and HTTP error codes map to catalog keys in both languages (FRONTEND_TECH_STACK §4.2–§4.3). Status text is in user terms (`CLAUDE.md` §4.3). No internal disclosure (`CLAUDE.md` §6, item 1).
+
+## Variants verified
+| Variant | Light | Dark | More contrast | Reduced motion | RTL | 200% text |
+|---|---|---|---|---|---|---|
+| idle / pending / working / success / failure | — | — | — | — | — | — |
+
+To be filled from `visual-qa` once implemented.
+
+## Visual baseline
+To be added at implementation.
+
+## Owner and version introduced
+To be assigned at implementation.
