@@ -72,6 +72,9 @@ Development tools, not shipped to users. Checked on npm on 2026-11-21.
 | Bundle budgets | size-limit with `@size-limit/file` | 14.x | MIT |
 | Lab performance | Lighthouse CI (`@lhci/cli`) | 0.16.x | Apache-2.0 |
 | Readable error reports | `@sentry/vite-plugin` (uploads source maps at build) | 11.x | MIT |
+| Hosting | Railway, Pro plan, EU West (Amsterdam), with its CDN on (§8.3) | — | Service |
+| Web server in the image | Caddy (`caddy:2`, pinned by digest) | 2.x | Apache-2.0 |
+| Uptime monitoring | Sentry uptime monitors (§8.3) | — | Part of Sentry |
 
 The repository has no CI yet. These tools become GitHub Actions jobs when the project is scaffolded: type check, lint, format check, unit tests, the Playwright matrix, and the performance gates in §8.1.
 
@@ -547,6 +550,7 @@ As an SPA, the first paint comes from static `index.html`:
 - **Security:** model output, user input and attachment content are untrusted (`CLAUDE.md` §7.4). No raw HTML rendering without sanitization. No secrets in the bundle. Token protection is mandatory (§8.2).
 - **Tooling, logging and icons:** chosen on 2026-11-21 (§2, §2.2, §3.12–§3.17).
 - **Performance:** the budgets in §8.1.
+- **Hosting:** Railway, EU West (§8.3).
 
 ### 8.1 Performance budgets
 
@@ -634,7 +638,7 @@ The Playwright performance tests route the network to responses recorded from th
 - the one-time values in auth links and redirects (`code`, `token_hash`).
 
 **1. Content Security Policy.** The CSP is what stops injected script from reaching a token.
-- **Delivery.** The host serving the app sends it as an HTTP response header, because `frame-ancestors`, violation reporting and report-only mode do not work from a `<meta>` element (MDN, "frame-ancestors", "report-to", "report-uri"). The Tauri app sets the equivalent policy in its own configuration.
+- **Delivery.** The host serving the app (§8.3) sends it as an HTTP response header, because `frame-ancestors`, violation reporting and report-only mode do not work from a `<meta>` element (MDN, "frame-ancestors", "report-to", "report-uri"). The Tauri app sets the equivalent policy in its own configuration.
 - **Starting policy.** Each source has a stated reason, and adding any other source is a reviewed change to this section.
   - `default-src 'self'`.
   - `script-src 'self'`, plus the hash of the inline boot script (§7.2) and `https://challenges.cloudflare.com` for Turnstile (Cloudflare's Turnstile CSP reference). Never `'unsafe-inline'` or `'unsafe-eval'`.
@@ -681,6 +685,125 @@ The Playwright performance tests route the network to responses recorded from th
 4. **Lint** enforces the restricted imports and the raw-HTML ban (§3.14).
 5. **Review.** The auth, logging and sanitizer modules are critical paths (`CLAUDE.md` §7.5). A founder reviews them before merge.
 
+### 8.3 Hosting: Railway (founder decision, 2026-11-21)
+
+**Decision.**
+- **Platform:** the production frontend runs on Railway, on the Pro plan.
+- **Region:** EU West (Amsterdam, `europe-west4-drams3a`). It is the nearest suitable European region, as the founders instructed, and the only European region Railway offers (`docs.railway.com/deployments/regions`).
+- **Fallback:** Cloudflare Workers static assets is the recorded alternative, under the switch conditions below.
+- **Evidence:** the investigation of 2026-11-21: Railway's documentation and pricing, the Railpack source, and live probes of Railway's and Cloudflare's edges.
+
+**Why Railway.**
+- **The required headers are fully controllable.** Our own server configuration sets every header §8.2 needs, and Railway's edge passed a live Vite site's CSP through intact on HTML and on cached assets.
+- **The backend dominates latency.** The API, the auth server and the database already run on Railway, so every signed-in request and every stream goes there whatever hosts the static files. A Railway outage stops sign-in regardless.
+- **One platform** is less to operate.
+- **The budgets already assume this distance.** The lab budgets (§8.1) model a 150 ms round trip, which covers the distance to Railway's European edge from regions it has no edge location in.
+
+**Shape**
+- **Project and environments.** A Railway project for the frontend, in the same Pro workspace as the backend, with three kinds of environment:
+  - `production`;
+  - `staging`;
+  - pull-request environments based on `staging`.
+- **Service.** One service, `web`, built from the repository's `Dockerfile` (Railway uses a root `Dockerfile` when present), with 2 replicas and a health check on `/health`.
+- **Why a Dockerfile and not Railpack's automatic build.** Railpack installs Caddy "latest" for Vite apps, unpinned. The Dockerfile pins the build image (`node:26`) and the server image (`caddy:2`) by digest, so every deploy is reproducible and the exact image can be tested locally.
+- **Build stage.** pnpm with a frozen lockfile runs the production build. The build also:
+  - writes a `.br` and a `.gz` copy beside every text file, using Node's built-in zlib (no added dependency);
+  - computes the SHA-256 hashes of the inline boot script and the critical CSS into the CSP (§8.2). A test fails if `index.html`'s inline code and the hashes disagree.
+- **Serving stage.** Caddy serves `/srv`.
+- **Variables.** `VITE_*` values reach the build as Docker build arguments from Railway service variables (Railway passes variables to a Dockerfile through `ARG`): the API origin, the auth server origin, the Sentry DSN and the environment name. Caddy reads its runtime values from the environment: the CSP header name, the Sentry security-report endpoint and the environment name.
+
+**Caddy configuration**
+- **Port and health.** Caddy listens on Railway's `$PORT`, and `/health` answers `200`.
+- **Routing.**
+  - Files under `/assets/` are served only if they exist. A missing one returns `404`, never the app's HTML, which a stale chunk request would otherwise try to parse as JavaScript.
+  - Every other path that is not a file returns `index.html` (the SPA fallback).
+  - `www.eulen.ai` redirects permanently to `eulen.ai`.
+- **Compression.** Files are served pre-compressed: Brotli where the browser accepts it, gzip otherwise, with `Vary: Accept-Encoding`. Nothing is compressed on the fly. Railway's CDN forwards an origin-compressed response "as-is" (`docs.railway.com/networking/cdn`), so the browser gets exactly the variant the origin chose.
+- **Caching.**
+  - Hashed files under `/assets/` are sent with `Cache-Control: public, max-age=31536000, immutable`.
+  - `index.html`, including SPA-fallback responses, is sent with `Cache-Control: no-cache` and revalidated by ETag on every load, so a deploy or a rollback takes effect on the next navigation.
+  - Other root files (the icon, `robots.txt`, the web manifest) are sent with `public, max-age=3600`.
+- **Headers on every response:**
+  - **The CSP of §8.2.** It is sent as `Content-Security-Policy-Report-Only` in staging and pull-request environments, and as `Content-Security-Policy` in production, with `report-to csp-endpoint` and `report-uri` pointing at the Sentry security endpoint.
+  - **`Reporting-Endpoints: csp-endpoint="…"`**, with that endpoint and its `sentry_environment` parameter.
+  - **`Strict-Transport-Security: max-age=31536000`.** `includeSubDomains` is added once every `eulen.ai` subdomain is confirmed to serve HTTPS only. The domain is not submitted to the browsers' preload list, a commitment that is hard to reverse.
+  - **`Referrer-Policy: strict-origin-when-cross-origin`.**
+  - **`X-Content-Type-Options: nosniff`.**
+  - **`Permissions-Policy`.** Camera, microphone, geolocation, payment, USB and similar features are disabled (`=()`); a feature that needs one enables it here, in a reviewed change.
+  - **`Cross-Origin-Opener-Policy: same-origin`.** Sign-in uses redirects, not pop-ups.
+  - **No `Server` header.**
+- **Logging.** Caddy writes no access log, so the one-time values that pass through the auth redirect routes (§8.2) never enter our logs.
+  - Railway's own request logs are outside our control and may record those URLs. That residual risk is low:
+    - an OAuth `code` is useless without the PKCE verifier, which stays in the browser;
+    - each one-time value is single-use and is consumed seconds after it arrives;
+    - only members of the Railway workspace can read those logs.
+
+**Railway settings**
+- **CDN caching:** on (free, per service), in Auto mode. `index.html` is not cached because it is sent with `no-cache`, `/assets/` is cached, and cached HTML is purged on each deploy (Railway's default).
+- **Deploys:** the old deployment keeps serving until the new one passes its health check.
+- **Auto-deploy:**
+  - `production` deploys `main` once every GitHub Actions check has passed (Railway waits for CI);
+  - `staging` deploys `main` against the backend's staging environment;
+  - pull-request environments are enabled, based on `staging`, and deleted on merge or close.
+- **Domains:**
+  - `eulen.ai` on production: the apex, through the DNS provider's CNAME flattening or ALIAS, both of which Railway supports, plus `www.eulen.ai`;
+  - `staging.eulen.ai` on staging.
+  - That is three of the Pro plan's 20 custom domains. Railway issues the TLS certificates (Let's Encrypt, renewed automatically, TLS 1.2 and 1.3).
+- **Incidents:** the WAF's Under Attack mode is available.
+
+**Changes other systems need** (made when production implementation begins)
+- **Backend CORS.** The production `cors_allowed_origins` is `["https://eulen.ai"]`, and staging adds `https://staging.eulen.ai`.
+- **Preview origins.** The backend accepts only exact origins (`config/base.py`, `cors_allowed_origins`), but pull-request environments get generated hostnames. A small backend enhancement, made by a subagent (`CLAUDE.md` §1.3), adds `cors_allowed_origin_regex`:
+  - it passes to Starlette's CORS middleware as `allow_origin_regex`;
+  - it is set only in staging, and is empty in production;
+  - it matches only the `web` service's pull-request hostnames, whose exact shape is recorded from the first pull-request environment.
+  - The API uses bearer tokens and no credentialed requests, so CORS is not what protects user data, but the pattern is kept exact anyway.
+- **Auth server.** Production's `GOTRUE_SITE_URL` is `https://eulen.ai`. Staging's `GOTRUE_URI_ALLOW_LIST` adds the pull-request hostname pattern so sign-in redirects work in previews.
+- **Billing.** No change needed: Stripe's return URLs already point at `https://eulen.ai/…` (the backend's billing configuration).
+
+**Monitoring.** Railway checks health only while it deploys. Sentry uptime monitors check `https://eulen.ai/health` and `https://eulen.ai/` every minute from several regions, open an issue after 3 consecutive failures and alert the team (`docs.sentry.io/product/uptime-monitoring/`). The plan's monitor allowance is confirmed when they are set up.
+
+**Rollback and version skew**
+- **Rollback** is Railway's one-click action. Images are kept for 120 hours on Pro; after that, a redeploy rebuilds that commit with its frozen lockfile. Because `index.html` is never cached, a rollback reaches students on their next navigation. The measured rollback time is recorded here at the first deployment.
+- **Version skew.** A page left open across a deploy may request a lazily loaded file that the new image no longer has, and gets a `404` by design. The app catches a failed lazy import, shows a short notice with a reload action, and never loops. Old hashed files can also survive at the edge for their cache lifetime, which softens this.
+
+**Cost.** The Pro plan costs $20 a month per workspace, with $20 of usage included (`railway.com/pricing`, 2026-11-21). The frontend adds roughly $1–2 a month at 100,000 page loads:
+- memory: two Caddy instances at about 40 MB each, about $0.80 (at roughly $10 per GB-month);
+- CPU: near idle, $0.20–0.50 (at roughly $20 per vCPU-month);
+- egress: only CDN misses and `index.html` revalidations, about 1 GB, $0.05 (at $0.05 per GB). CDN hits use no egress.
+
+Pull-request environments bill only while they run.
+
+**Acceptance checks** (first deployment; all must pass before production traffic)
+1. **Headers.** Every header above is present on HTML, on assets (both cache miss and cache hit) and on `404`s, within Railway's 32 KB header limit.
+2. **Compression.** Brotli reaches clients that accept it and gzip reaches the others, on both cache miss and hit, with `Vary: Accept-Encoding`.
+3. **Freshness.** After a deploy, and after a rollback, the next navigation receives the new `index.html`, with no stale HTML at the edge. The rollback time is recorded.
+4. **Missing files.** A missing `/assets/` file returns `404`, not HTML.
+5. **Budgets.** The lab budgets of §8.1 pass against the deployed staging URL.
+6. **Reporting.** CSP reports from staging arrive in Sentry.
+7. **Transport.** HTTP/2 is negotiated, and the TLS certificate is valid for `eulen.ai` and `www.eulen.ai`.
+8. **Backend region.** The backend's region is read in the Railway dashboard and recorded in `eulen-backend`'s `OPERATIONS.md`, which records none today. If it is not EU West, moving it is a decision for the founders, because every signed-in request crosses between the two.
+
+**Switch to Cloudflare Workers static assets** when any of these holds:
+- check 1 or 2 fails and cannot be fixed in configuration;
+- field LCP or TTFB at the 75th percentile (§8.1) stays over budget for two weeks for a major group of students, and static-file delivery is the cause.
+
+The build output stays the same. A `_headers` file (up to 100 rules, 2,000 characters per line) replaces Caddy's headers, `not_found_handling: "single-page-application"` replaces the fallback, and Workers' version rollbacks replace Railway's.
+
+**Measured on 2026-11-21**
+- **Speed.** From the test machine, setting up TCP and TLS took 138 ms to Railway's edge (Amsterdam) against 18 ms to Cloudflare's. The first byte of a cached asset took 205 ms against 52 ms.
+- **Headers.** Railway's edge kept the origin's CSP on HTML and on cached assets.
+- **Compression.** It served gzip, not Brotli, for a Vite site's assets that its origin had compressed, even to a client that preferred Brotli.
+- **Protocol.** It offered no HTTP/3.
+- **Locations.** Railway lists 28 edge locations, none of them in the Middle East.
+
+| Alternative | Why not |
+|---|---|
+| Cloudflare Workers static assets | The recorded fallback. Faster edge, Brotli, HTTP/3 and free static serving, but a second hosting platform, while the API's latency stays on Railway. |
+| Railway behind Cloudflare's proxy | Railway requires Cloudflare's "Full" SSL mode, not "Full (Strict)", so that hop would have no certificate validation. |
+| Netlify, Vercel | No advantage for a static app; a third vendor, with per-GB or per-seat pricing. |
+| AWS S3 with CloudFront | Capable, but much more to operate. |
+
 ---
 
 ## 9. Decisions
@@ -701,6 +824,7 @@ The Playwright performance tests route the network to responses recorded from th
 | Sign-in token client | `@supabase/auth-js` 2.x on its own, PKCE flow, behind `src/lib/auth`. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §3.15, §4.1. |
 | Performance budgets | Field Core Web Vitals at the 75th percentile; lab, interaction and byte budgets; their measurement. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §8.1. |
 | Token protection | Mandatory security requirement set by the founders: CSP, content sanitization and session controls, and authentication tokens never reach logs or monitoring. It blocks the release of sign-in. | 2026-11-21 | §8.2. |
+| Frontend hosting | Railway, Pro plan, EU West (Amsterdam), on the stated conditions and acceptance checks, with Cloudflare Workers static assets as the alternative. Founder decision. | 2026-11-21 | §8.3. |
 
 ### 9.2 Open
 

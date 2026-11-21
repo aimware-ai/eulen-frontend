@@ -136,7 +136,7 @@ None in the design language. The decisions production still depends on lie outsi
 
 1. **Playground (D11): done.** The founders chose the sounds (D5) and approved the specifications.
 2. **D8–D10: decided** on 2026-11-21.
-3. **Tooling, sign-in client and performance budgets: decided** on 2026-11-21 under the founders' delegation and approved by them, with token protection set as a mandatory requirement (`FRONTEND_TECH_STACK.md` §2.2, §3.12–§3.17, §8.1, §8.2). Production implementation waits for the founders' separate instruction.
+3. **Tooling, sign-in client, performance budgets and hosting: decided** on 2026-11-21. The first three were decided under the founders' delegation and approved by them, with token protection set as a mandatory requirement; hosting on Railway (EU West, Pro) is a founder decision (`FRONTEND_TECH_STACK.md` §2.2, §3.12–§3.17, §8.1–§8.3). Production implementation waits for the founders' separate instruction.
 4. **Founder decisions still open**, deferred by the founders until step 3 was finalized:
    - the Latin and Arabic typefaces and their licences, and the accent hue (`02-direction.md`), which `04-type.md` and `06-color.md` need; first-paint fonts must fit the 150 KB-per-locale budget (`FRONTEND_TECH_STACK.md` §8.1);
    - the logo and wordmark, and who draws illustrations (`01-brief.md`), needed before the surfaces that show them.
