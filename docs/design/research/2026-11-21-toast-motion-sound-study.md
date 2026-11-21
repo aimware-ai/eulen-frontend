@@ -1,100 +1,127 @@
-status: accepted (evidence record; it records observations, not decisions)
-inputs: morphin.dev/docs/components/toast and /components-max/toast (hands-on in Chrome, 2026-11-21); Morphin repository (MIT, last commit 2cde721, 2026-10-29); Cuelume repository (MIT, HEAD e1efd89, 2026-11-20) and npm metadata; eulen-backend accounts/schemas.py
-unknowns: how Morphin's sounds were authored (they match no published Cuelume release); Max failure-shake onset and duration; iOS silent-switch behavior for Web Audio; light-theme rendering of either toast
-grounding: observation and source reading only
+status: accepted (evidence record; it records observations and experiments, not decisions)
+inputs: hands-on sessions in Chrome on 2026-11-21 with two reference toast implementations and one reference sound library; reading of the references' public source (MIT); eulen-backend accounts/schemas.py
+unknowns: the onset and duration of Reference A+'s failure shake; iOS silent-switch behavior for Web Audio; light-theme rendering of the references
+grounding: observation, measurement and source reading only
 
-# Study: Morphin Toast, Toast Max and Cuelume
+# Study: toast motion and interface sound
 
-This is the evidence behind `09-motion.md`, `15-sound.md`, `12-design-system.md` and `components/Toast.md`. Every number below was observed in the browser or read from public source code. Following the founders' rule, we study components and recreate them ourselves: no library is bought or added as a dependency because of this study, and no paid source was copied. Morphin Max's source is not public; everything about Max below comes from observing it.
+Evidence behind `09-motion.md`, `15-sound.md`, `12-design-system.md` and `components/Toast.md`. References are named generically, by role. Following the founders' rule, Eulen studies references and recreates their experience independently: nothing was bought, and no reference is a dependency. Where a reference's open-source assets are reused, their license is recorded with the assets.
+
+| Code | What it is |
+|---|---|
+| Reference A | a toast component from a public React component library (free tier, MIT) |
+| Reference A+ | the same library's paid effects add-on for that toast (closed source; observed only) |
+| Reference S | an open-source Web Audio interface-sound library (MIT) that Reference A uses for sound |
 
 ## 1. Method
 
-- **Hands-on.** Both toast demos were run repeatedly in Chrome: success, failure, stacking, hover, keyboard (F6, Tab), and a forced `dir="rtl"`.
-- **Frame sampling.** A probe read the computed `transform`, `opacity`, `filter`, `stroke-dashoffset` and related properties of every element inside the toast on each animation frame (about 160 frames per second), from click to removal. All times below are milliseconds **after the toast settled** into success or failure, unless stated otherwise.
-- **Sound capture.** The browser tools cannot play audio, so the Web Audio calls were intercepted instead (`OscillatorNode.start`, `AudioBufferSourceNode.start` and every `AudioParam` schedule), which records exactly what was synthesized.
-- **Source.** The Morphin core toast (`registry/morphin/ui/toast*.ts`, `lib/sound.tsx`, `lib/motion.tsx`) and the entire Cuelume `src/` (2,291 lines) were read in full.
+- **Hands-on.** Both toasts were run repeatedly: success, failure, stacking, hover, keyboard (F6, Tab), and a forced `dir="rtl"`.
+- **Frame sampling.** A probe read the computed `transform`, `opacity`, `filter`, `stroke-dashoffset` and related properties of every element inside the toast on each animation frame (about 160 frames per second). Times are milliseconds **after the toast settled** into success or failure, unless stated otherwise.
+- **Sound interception.** The browser tools cannot play audio, so every Web Audio call was intercepted, recording exactly what was synthesized.
+- **Sound extraction** (§8): the reference sounds were rendered from Reference S's published engine and captured losslessly at the audio output.
+- **Source reading.** Reference A's toast, sound and motion modules, and all of Reference S (2,291 lines), were read in full.
 
 ## 2. Architecture findings
 
-1. **Max is an effects module, not a separate toast.** Max installs as `<Toaster effects={proToastEffects} />` on top of the free toast, which it installs too. The free card already reserves the layers Max animates: `tint`, `bloom`, `wave`, `halo`, plus a pluggable text renderer. Layout, API, accessibility and the final settled look are identical.
-2. **The core is built on Base UI Toast** (`@base-ui/react/toast`), Eulen's primitive layer. Its motion runs on GSAP, its border glow is the `border-beam` package, its icons come from Hugeicons and its spinner from `loading-dev`.
-3. **Sound is a shared, opt-in layer across Morphin.** Components call `useSound()(cue, options)`. Nothing plays without a `SoundProvider`. Cues are named by job (`tap`, `select`, `toggle`, `open`, `close`, `navigate`, `success`, `warning`, `error`, `loading`, `ready`, `attention`, `count`, `type`), and options carry `emphasis` (subtle, normal, strong), `direction` (forward, back) and `input`. When several cues fire for one gesture, the most specific one wins: outcomes beat opening, which beats a plain tap.
-4. **Motion tokens are named by job.** `lib/motion.tsx`: `text` 150 ms, `textResize` 180 ms, `icon` 250 ms, `resize` 240 ms, `highlight` 240 ms (120 in, 120 out), `toggle` 350 ms with a measured overshoot curve, `morph` 500 ms (320 out, rows staggered 45 ms), `shimmer` 2 s, and a physical `spring` (stiffness 300, damping 15, mass 0.8). A `MotionProvider` can only reduce motion further than the system setting.
+1. **Reference A+ is an effects module plugged into Reference A,** not a separate component. Reference A's card reserves named effect layers (tint, bloom, wave, halo) and a pluggable text renderer. Layout, API, accessibility and the final settled look are identical.
+2. **Reference A is built on the same primitive layer Eulen uses** (its toast primitive). It animates with a third-party animation engine; its border light, icons and spinner come from separate packages.
+3. **Sound in Reference A is a shared, opt-in layer.** Components play a cue named by job (tap, select, toggle, open, close, navigate, success, warning, error, loading, ready, attention, count, type), with options for emphasis (subtle, normal, strong), direction (forward, back) and input method. Nothing plays without a provider at the root. When several cues fire for one gesture, the most specific one wins.
+4. **Motion tokens in Reference A are named by job:** text 150 ms, text-with-resize 180 ms, icon 250 ms, resize 240 ms, highlight 240 ms (120 in, 120 out), toggle 350 ms with a 1 px overshoot curve, morph 500 ms (320 out, rows staggered 45 ms), shimmer 2 s, and a physical spring (stiffness 300, damping 15, mass 0.8). A motion provider can only reduce motion further than the system setting.
 
-## 3. Shared behavior (core and Max)
+## 3. Shared behavior (Reference A and A+)
 
 | Behavior | Observation |
 |---|---|
-| Story | One toast changes in place: "Deposit pending", then "processing…", then "completed" or "failed". |
-| Enter | Opacity 0 to 1, rising 48 px from 97% scale, 2 px blur clearing. About 150 ms to 95% complete and about 300 ms to rest. Source: 350 ms on one ease-out curve. |
-| Exit | About 250 to 300 ms down to 16 px below, 97% scale, 2 px blur. Removed 304 ms after closing begins. |
-| Loading | A spinner arc on the badge, a 2 s shimmer sweep across the title, and a colored beam around the border. |
-| Stack | Older toasts peek behind, dimmed and softened one step per depth. Hover or focus spreads the stack. Default limit 3, timeout 5,000 ms, loading never times out. |
-| Keyboard | F6 moves focus to the stack, Tab reaches each toast, and focus shows a visible light outline. |
-| Screen readers | The viewport is a labeled polite live region ("Notifications"). Errors use high priority and render as `alertdialog`; others as labeled dialogs. |
+| Story | One toast changes in place: "pending", then "processing…", then "completed" or "failed". |
+| Enter | Opacity 0 to 1, rising 48 px from 97% scale, 2 px blur clearing. About 150 ms to 95% complete and about 300 ms to rest (source: 350 ms on one ease-out curve). |
+| Exit | About 250–300 ms down to 16 px below, 97% scale, 2 px blur. Removed 304 ms after closing begins. |
+| Loading | A spinner on the badge, a 2 s shimmer sweep across the title, and a colored light travelling around the border. |
+| Stack | Older toasts peek behind, dimmed and softened one step per depth. Hover or focus spreads the stack. Limit 3, timeout 5,000 ms, loading never times out. |
+| Keyboard | F6 moves focus to the stack, Tab reaches each toast, and focus shows a visible outline. |
+| Screen readers | The viewport is a labeled polite live region. Errors are high priority and render as `alertdialog`; others as labeled dialogs. |
 | Close button | 16 × 16 px, hidden until hover or focus, but still in the tab order. |
-| RTL (forced `dir="rtl"`) | Defect: the icon moves to the right but the close button stays pinned top-right, so they overlap (measured). The stack position, badge and swipe directions are physical left/right. Text blocks do not set their own direction: "Stays until you close it." rendered as ".Stays until you close it". |
+| RTL (forced) | Defect: the icon moves right but the close button stays top-right, so they overlap (measured). The stack position, badge and swipe directions are physical. Text blocks do not set their own direction: "Stays until you close it." rendered as ".Stays until you close it". |
 
-## 4. The core settle (free)
+## 4. Reference A settle
 
-When the toast resolves, the badge color changes over 200 ms and the spinner and glyph layers cross-fade over 150 ms (source). Under reduced motion, everything swaps at once. This restrained settle is what the founder described as "subtle, smooth".
+The badge color changes over 200 ms and the spinner and glyph layers cross-fade over 150 ms. Under reduced motion, everything swaps at once. This restrained settle is what the founder described as subtle and smooth.
 
-## 5. The Max settle (measured, success)
+## 5. Reference A+ settle (measured, success)
 
 | Layer | What it does | Time (ms after settle) |
 |---|---|---|
 | Spinner | fades out | 175 → 325 |
-| Badge | swells 100% → 125% on an ease-out | 25 → 275 |
-| Badge | holds at 125% | 275 → 325 |
+| Badge | swells 100% → 125%, ease-out | 25 → 275 |
+| Badge | holds | 275 → 325 |
 | Badge | undershoots to 95.6% | 325 → 675 |
-| Badge | eases back to 100% ("lands with a small bounce") | 675 → ~950 |
-| Halo ring | scales 60% → 130% while fading in to full | 100 → 450 |
-| Halo ring | keeps growing to 160% while fading out | 500 → 1,150 |
-| Check glyph | starts at 60% scale and grows to 100% | 325 → ~725 |
-| Check stroke | draws in (dash offset 22 → 0, ease-out; most of it by 600) | 400 → ~700 |
+| Badge | eases back to 100% | 675 → ~950 |
+| Halo ring | scales 60% → 130% while fading in | 100 → 450 |
+| Halo ring | grows to 160% while fading out | 500 → 1,150 |
+| Check glyph | starts at 60% scale, grows to 100% | 325 → ~725 |
+| Check stroke | draws in (dash offset 22 → 0, ease-out) | 400 → ~700 |
 | Wave | a 64 px disc centred on the badge scales from 60% to 20×, decelerating; full opacity until ~800, then fades | 50 → 1,450+ |
-| Words | each word nudges up about 1 px (nearest) or 0.5 px (farther) as the wave reaches it | 388 → 1,440, staggered by distance |
-| Outgoing words | fade out and blur to 3 px | 343 → 683 |
+| Words | each nudges up about 1 px (near) or 0.5 px (far) as the wave reaches it | 388 → 1,440 |
+| Outgoing words | fade out, blurring to 3 px | 343 → 683 |
 | Incoming words | fade in from a 3 px blur, about 80 ms apart | 439 → 883, 522 → 962 |
 | Bloom (color wash) | scales 30% → 100% and fades in to 60% opacity | 300 → 1,100 |
 | Bloom | fades out | 1,400 → ~2,600 |
-| Outline glow (tint) | fades in | 500 → 1,100 |
+| Outline glow | fades in | 500 → 1,100 |
 | Outline glow | holds | 1,100 → 1,200 |
 | Outline glow | fades out | 1,200 → 2,100 |
 
-Words shared by the old and new text ("Deposit") never fade; only changed words cross-blur. Old and new text coexist in the DOM until about 2.9 s after the settle, with the outgoing words hidden from assistive technology (Max docs).
+Shared words never fade. Old and new text coexist in the DOM until about 2.9 s after the settle, with the outgoing words hidden from assistive technology.
 
-## 6. The Max settle (measured, failure)
+## 6. Reference A+ settle (measured, failure)
 
-The same layers play in red, with the same badge curve (100% → 125% → 95.6% → 100%), bloom and outline-glow timing. The cross draws over 400 → 707 ms (one animated path, dash offset 35 → 0). The **shake** is about ±6 px in three decaying swings (+6, −6, +4, then rest). Its onset and duration could not be measured reliably: two runs showed the motion stalling mid-shake, likely because the sampling probe was loading the page's animation clock.
+The same layers play in red, with the same badge curve, bloom and outline-glow timing. The cross draws over 400 → 707 ms (dash offset 35 → 0). The shake is about ±6 px in three decaying swings (+6, −6, +4, then rest). Its onset and duration were unreliable: two runs showed the motion stalling mid-shake under the probe's load.
 
-## 7. Sound on morphin.dev (measured)
-
-Both toast pages play identical sounds. Each is a single synthesized voice, and they are very quiet. The peak values below are relative gains before the engine's output stage.
+## 7. Reference sounds (measured on Reference A's pages)
 
 | Cue | When | Synthesis |
 |---|---|---|
-| Processing (`loading`) | the toast appears | Filtered noise around 860–960 Hz rising to a 0.023–0.026 gain over 350 ms, plus a sine gliding 400 → 600 Hz (exponential) over 350 ms at a 0.012–0.014 gain. A soft rising breath. |
-| Success | the state changes to success | A sine gliding 520 → 780 Hz (a rising perfect fifth) over 80 ms, a 3 ms attack to a 0.033–0.034 gain, then decaying. |
-| Failure | the state changes to error | A sine gliding 350 → 262 Hz (a falling perfect fourth) over 140 ms, a 4 ms attack to a 0.038–0.039 gain, then decaying. |
+| Processing | the toast appears | low-passed noise near 900 Hz, plus a sine sliding 400 → 600 Hz over 350 ms with a slow 350 ms attack |
+| Success | the state changes to success | a sine sliding 523 → 784 Hz (a rising perfect fifth) over 80 ms, 3 ms attack |
+| Failure | the state changes to error | a sine sliding 349 → 262 Hz (a falling perfect fourth) over 140 ms, 4 ms attack |
 
-**These sounds match no published Cuelume release.** Every tagged version from v0.1.0 to v0.2.9 was searched. From v0.2.4 on, Cuelume voices success as a struck chord with no glide ("no audible tone slides in pitch"), and earlier versions used different notes. The engine module that triggered these sounds on morphin.dev is named `cuelume`, but the recipes are Morphin's own or an unreleased build. **The founder's preferred sound character is therefore this measured set, not current Cuelume.**
+**Source identified.** These are one of Reference S's palettes, its soft, rounded one, played at subtle emphasis, which keeps only each cue's base layer. Reference A pins Reference S at v0.2.8. These three recipes are unchanged from v0.2.3 to v0.2.9, apart from a timing-format change in v0.2.8 that moves "no cue … more than 0.3 dB". An earlier draft of this record said the sounds matched no published release; that was wrong. Only the library's default palette had been checked.
 
-## 8. Cuelume (MIT, v0.2.8 on npm; v0.2.9 tagged 2026-11-20)
+## 8. Sound extraction (experiment)
+
+**Are there original files?** No.
+- Reference A's sound docs state the sounds are "synthesized live with Web Audio, with no audio files to download".
+- Reference S's site says "Nothing to download… No audio files".
+- During both toast demos the network log showed no audio requests, and 118 loaded resources contained no audio.
+- Reference S's repository holds WAVs only for two unrelated cues, made for a coding-tool plugin.
+
+**Extraction.**
+1. The published package (exact version 0.2.8) was loaded unmodified from the npm CDN.
+2. The soft palette was selected, and each cue was played at subtle emphasis (what Reference A plays) and at normal emphasis (for comparison).
+3. The engine's final output was recorded losslessly by teeing its connection to the audio destination into a capture node.
+4. Each recording was trimmed (5 ms pre-roll, cut below −90 dBFS) and encoded as 24-bit PCM WAV.
+
+| File | Duration | Peak | RMS | Pitch path (zero-crossing estimate) |
+|---|---|---|---|---|
+| `reference-success-subtle.wav` | 327 ms | −20.5 dBFS | −35.2 dBFS | 563 → 781 Hz |
+| `reference-error-subtle.wav` | 249 ms | −22.7 dBFS | −37.9 dBFS | 344 → 281 Hz, falling |
+| `reference-loading-subtle.wav` | 1,073 ms | −32.0 dBFS | −46.6 dBFS | 406 → 594 Hz |
+| `reference-success-normal.wav` | 358 ms | −16.7 dBFS | −32.6 dBFS | 563 → 781 Hz, plus the upper octave |
+| `reference-error-normal.wav` | 274 ms | −20.0 dBFS | — | falling fourth, plus a soft pop |
+| `reference-loading-normal.wav` | 1,190 ms | −29.4 dBFS | −44.6 dBFS | 406 → 594 Hz, plus a high air layer |
+
+**Quality:** 48 kHz, 24-bit, stereo (correlation 0.97–0.99, effectively mono with a faint room), no clipping, DC offset ≤ 1.1 × 10⁻⁵. The pitch paths match the recipes. On-disk headers were re-checked after download: RIFF/WAVE, PCM, size consistent.
+
+**License:** Reference S is MIT. Use, modification, distribution and commercial use are permitted; the copyright and permission notice must accompany copies. The notice is stored with the files (`playground/sounds/NOTICE`). Reference A only chose the palette and emphasis, which is configuration, not reused expression.
+
+## 9. Reference S as an engine (assessment)
 
 | Question | Finding |
 |---|---|
-| Health | 2,078 stars, 80 forks, 1 open issue, pushed 2026-11-20, created 2026-07-02. One maintainer (Daniel Belyi). 0.x semver, with renamed cue names kept as aliases until 1.0. |
-| Size and dependencies | No runtime dependencies. ESM only, `sideEffects: false`, SSR-safe (no-op without Web Audio). 204 KB unpacked across 27 files. |
-| API | `play(cue, {emphasis, direction, input, key, duration, volume, theme})`, `press`/`release`, `setEnabled`, `setVolume`, `setTheme`, `unlock`, and a declarative `bind()` (global capture listeners plus `data-cuelume-*` attributes). Sound is enabled by default; storing the preference is left to the app. |
-| Palette | 14 cues named by job, each arranged for 3 emphases. Recipes are data: tone and noise layers with attack, ring time, peak, glide and per-play variation, built from physical models (marimba and free-bar overtone ratios, mallet contact, switch-click resonances). A shared 0.25 s room, a soft clip, a 40 Hz high-pass, and nothing centred above 5 kHz. |
-| Context shaping | Emphasis strips or adds layers. Input method shapes `tap`. Repeats within 70–220 ms play lighter and shorter. `back` reverses the glides of `navigate`, `toggle` and `count`. |
-| Engine robustness | Respects the browser's user-activation state, and starts audio on the next real gesture (an iOS swipe grants none). Drops cues older than 1 s. Only the latest waiting cue sounds when audio wakes, so cues don't stack into one loud burst. Suspends after 1 s idle, which stops Safari making other apps' audio crackle. Detects Safari's dead clock after sleep and rebuilds the audio context. `setEnabled(false)` silences within milliseconds. |
-| Privacy | No storage, network, cookies or vibration anywhere in `src/`. |
-| Tests | 161 test cases, including a real-browser test of the autoplay policy in Chromium. |
-| **Customization limit** | **The four themes (`default`, `mech`, `bubble`, `press`) are a closed record.** No public API registers a custom theme or plays a custom recipe. `cuelume/themes` exports recipes as data "for tooling such as offline renderers and ports", but mutating them at runtime would be unsupported. |
-| Volatility | The palette changed character between 0.2.3 and 0.2.4, and recipe timing was redefined in 0.2.8. Upgrading would change how an app sounds unless the version is pinned. |
+| Health | about 2,100 stars, 80 forks, 1 open issue; active (pushed 2026-11-20); one maintainer; 0.x versioning. |
+| Footprint | no runtime dependencies; ESM; side-effect free; SSR-safe. |
+| Robustness | respects the browser's user-activation rule and starts on the next real gesture; drops cues older than 1 s; never lets waiting cues pile up into one loud burst; suspends after 1 s idle (prevents audio crackle in Safari); rebuilds after Safari's audio clock dies on sleep; mutes within milliseconds. |
+| Privacy | no storage, network or cookies. |
+| Limits | its palettes are a closed set (no public API for custom recipes), and the palette character changed between releases. |
 
-## 9. Eulen backend support for a sound preference
+## 10. Eulen backend support for a sound preference
 
-`PATCH /v1/me/preferences` (`eulen-backend/eulen/accounts/schemas.py:178`, `router.py:180`) takes independently optional fields: `preferred_language`, `reasoning_default`, `council_reasoning_default`, `web_search_enabled`. A `sounds_enabled` boolean fits its existing pattern.
+`PATCH /v1/me/preferences` (`eulen-backend/eulen/accounts/schemas.py:178`, `router.py:180`) takes independently optional fields (`preferred_language`, `reasoning_default`, `council_reasoning_default`, `web_search_enabled`). A `sounds_enabled` boolean fits that pattern.

@@ -1,0 +1,968 @@
+<title>Eulen Playground</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<style>
+/* Layout: a working bench. Header with global switches, then two views (Motion, Sound). Motion: a token panel beside a grid of live stages. Sound: one section per cue, candidates as rows. Provisional tokens; 06-color and 04-type are not written yet. */
+:root {
+  --paper: #f4f1eb;
+  --surface: #fbfaf7;
+  --surface-2: #efebe3;
+  --ink: #1e1c19;
+  --ink-2: #5f5a52;
+  --hair: #dfd9ce;
+  --ok: #3e7a5a;
+  --bad: #ad3b48;
+  --lamp: #c4952c;
+  --focus: #3c5a7d;
+  --on-status: #ffffff;
+  --font-display: "Source Serif 4", "Noto Serif", Georgia, serif;
+  --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", "Segoe UI", "Noto Sans Arabic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  --speed: 1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #161513; --surface: #1e1c19; --surface-2: #26241f; --ink: #ece7de; --ink-2: #a9a296;
+    --hair: #34312b; --ok: #74b893; --bad: #e27984; --lamp: #e3b652; --focus: #8fb0d6; --on-status: #141311;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #161513; --surface: #1e1c19; --surface-2: #26241f; --ink: #ece7de; --ink-2: #a9a296;
+  --hair: #34312b; --ok: #74b893; --bad: #e27984; --lamp: #e3b652; --focus: #8fb0d6; --on-status: #141311;
+  color-scheme: dark;
+}
+.stage-light { --paper: #f4f1eb; --surface: #fbfaf7; --surface-2: #efebe3; --ink: #1e1c19; --ink-2: #5f5a52; --hair: #dfd9ce; --ok: #3e7a5a; --bad: #ad3b48; --lamp: #c4952c; --focus: #3c5a7d; --on-status: #ffffff; color-scheme: light; }
+.stage-dark { --paper: #161513; --surface: #1e1c19; --surface-2: #26241f; --ink: #ece7de; --ink-2: #a9a296; --hair: #34312b; --ok: #74b893; --bad: #e27984; --lamp: #e3b652; --focus: #8fb0d6; --on-status: #141311; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 56px; max-width: 1240px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 1.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.02rem; font-family: var(--font-ui); font-weight: 600; }
+p { margin: 0; }
+.muted { color: var(--ink-2); }
+.eyebrow { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; justify-content: space-between; padding-bottom: 18px; border-bottom: 1px solid var(--hair); }
+.brand { display: grid; gap: 4px; min-width: 0; }
+.brand p { max-width: 62ch; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; }
+.tab { font: 500 0.95rem var(--font-ui); color: var(--ink-2); background: transparent; border: 0; border-radius: 9px; min-height: 40px; padding: 0 16px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; padding-block: 14px; border-bottom: 1px solid var(--hair); }
+.control { display: grid; gap: 4px; }
+.seg { display: inline-flex; border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button { font: 500 0.85rem var(--font-ui); border: 0; background: transparent; color: var(--ink-2); min-height: 36px; min-width: 44px; padding: 0 12px; cursor: pointer; }
+.seg button + button { border-inline-start: 1px solid var(--hair); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:lang(ar) { font-family: var(--font-ar); }
+
+/* motion view */
+.view { padding-top: 22px; }
+.motion-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .motion-grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; padding: 16px; display: grid; gap: 14px; }
+@media (max-width: 900px) { .panel { position: static; } }
+.tok { display: grid; gap: 4px; }
+.tok label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.86rem; }
+.tok output { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tok input[type="range"] { width: 100%; accent-color: var(--ink); }
+.panel .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { font: 500 0.9rem var(--font-ui); min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:lang(ar) { font-family: var(--font-ar); }
+.status-note { font-size: 0.82rem; color: var(--ink-2); min-height: 1.3em; }
+.demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; }
+.demo { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.demo header { display: grid; gap: 3px; }
+.demo .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stage { position: relative; background: var(--paper); color: var(--ink); border: 1px solid var(--hair); border-radius: 14px; min-height: 220px; overflow: hidden; padding: 20px; }
+.stage:lang(ar) { font-family: var(--font-ar); line-height: 1.75; }
+.stage.tall { min-height: 340px; }
+.doc-lines { display: grid; gap: 10px; max-width: 70%; opacity: 0.55; }
+.doc-lines span { display: block; height: 8px; border-radius: 4px; background: var(--hair); }
+.doc-lines span:nth-child(3n) { width: 72%; }
+.doc-lines span:nth-child(4n) { width: 88%; }
+
+/* badge */
+.badge { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--hair); color: var(--ink-2); transition: background-color var(--badge-t, 200ms) ease-out, border-color var(--badge-t, 200ms) ease-out, color var(--badge-t, 200ms) ease-out; }
+.badge.small { width: 22px; height: 22px; }
+.badge svg { width: 62%; height: 62%; overflow: visible; }
+.badge .glyph { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.badge .icon { opacity: 1; }
+.badge .spinner { position: absolute; inset: 22%; border-radius: 50%; border: 2px solid var(--hair); border-top-color: var(--ink-2); opacity: 0; transition: opacity 120ms ease-out; animation: spin calc(800ms / var(--speed)) linear infinite; }
+.badge[data-status="pending"] .spinner, .badge[data-status="working"] .spinner { opacity: 1; }
+.badge[data-status="pending"] .icon, .badge[data-status="working"] .icon, .badge[data-status="success"] .icon, .badge[data-status="failure"] .icon { opacity: 0; }
+.badge[data-status="success"] { background: var(--ok); border-color: var(--ok); color: var(--on-status); }
+.badge[data-status="failure"] { background: var(--bad); border-color: var(--bad); color: var(--on-status); }
+[data-motion="reduced"] .badge .spinner { animation: none; border-top-color: var(--ink); border-inline-end-color: var(--ink); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* shimmer (pending label) */
+.shimmer { background: linear-gradient(90deg, var(--ink-2) 20%, var(--ink) 45%, var(--ink-2) 70%); background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer calc(2000ms / var(--speed)) linear infinite; }
+[dir="rtl"] .shimmer { animation-direction: reverse; }
+[data-motion="reduced"] .shimmer { animation: none; background: none; color: var(--ink-2); }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -160% 0; } }
+
+/* words */
+.morph { display: inline; }
+.morph .w { display: inline-block; white-space: pre; vertical-align: bottom; }
+
+/* toast */
+.toaster { position: absolute; inset-block-end: 16px; inset-inline-end: 16px; width: min(340px, calc(100% - 32px)); }
+.toast { position: absolute; inset-inline: 0; inset-block-end: 0; transform-origin: 50% 100%; }
+.toast-card { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; padding: 12px 8px 12px 14px; padding-inline-start: 14px; padding-inline-end: 4px; box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.28), 0 2px 6px -2px rgb(0 0 0 / 0.08); touch-action: pan-y; }
+.toast-text { display: grid; gap: 2px; min-width: 0; flex: 1; padding-block: 3px; }
+.toast-title { font-weight: 600; font-size: 0.93rem; }
+.toast-desc { font-size: 0.84rem; color: var(--ink-2); }
+.toast-action { align-self: center; font-family: inherit; font-weight: 600; font-size: 0.84rem; color: var(--ink); background: var(--surface-2); border: 1px solid var(--hair); border-radius: 9px; min-height: 36px; padding: 0 12px; cursor: pointer; }
+.toast-close { flex: none; width: 44px; height: 44px; margin-block: -8px; display: grid; place-items: center; background: transparent; border: 0; color: var(--ink-2); border-radius: 10px; cursor: pointer; opacity: 0; transition: opacity 120ms ease-out; }
+.toast:hover .toast-close, .toast:focus-within .toast-close { opacity: 1; }
+@media (pointer: coarse) { .toast-close { opacity: 1; } }
+.toast-close svg { width: 14px; height: 14px; }
+
+/* async button */
+.async-btn { min-width: 180px; justify-content: center; }
+.async-btn .badge { width: 20px; height: 20px; }
+
+/* working card */
+.task { position: relative; background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; padding: 16px; display: grid; gap: 10px; max-width: 460px; isolation: isolate; }
+.task::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; background: conic-gradient(from var(--angle), transparent 0 62%, color-mix(in oklab, var(--lamp) 70%, transparent) 78%, var(--lamp) 86%, transparent 96%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity var(--light-fade, 300ms) ease-out; animation: lap var(--lap, 3000ms) linear infinite; pointer-events: none; z-index: -1; }
+.task[data-status="working"]::before { opacity: 1; }
+[data-motion="reduced"] .task::before { animation: none; background: var(--lamp); }
+@media (forced-colors: active) { .task::before { display: none; } }
+@property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes lap { to { --angle: 360deg; } }
+.task-head { display: flex; gap: 12px; align-items: center; }
+.task-status { font-size: 0.9rem; color: var(--ink-2); }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0%; background: var(--ink); border-radius: inherit; transition: width var(--bar-t, 240ms) ease-out; }
+.task[data-status="success"] .bar span { background: var(--ok); }
+.task[data-status="failure"] .bar span { background: var(--bad); }
+
+/* text lab */
+.lab-inputs { display: grid; gap: 8px; }
+.lab-inputs input { font: inherit; font-size: 0.92rem; min-height: 44px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface); color: var(--ink); width: 100%; }
+.lab-inputs input:lang(ar) { font-family: var(--font-ar); }
+.lab-out { font-family: var(--font-display); font-size: 1.45rem; min-height: 2.4em; display: flex; align-items: center; }
+.lab-out:lang(ar) { font-family: var(--font-ar); font-size: 1.35rem; }
+
+/* liquid dial */
+.dial { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--hair); border-radius: 999px; background: var(--surface); padding: 4px; }
+.dial-blobs { position: absolute; inset: 4px; filter: url(#goo); pointer-events: none; }
+/* Physical left on purpose: blob positions are measured geometry (getBoundingClientRect), which is already mirrored in RTL. */
+.blob { position: absolute; top: 0; bottom: 0; left: 0; right: auto; border-radius: 999px; background: var(--ink); width: 80px; }
+.dial button { position: relative; z-index: 1; font-family: inherit; font-weight: 500; font-size: 0.9rem; border: 0; background: transparent; color: var(--ink-2); min-height: 40px; min-width: 88px; padding: 0 14px; border-radius: 999px; cursor: pointer; transition: color 160ms ease-out; }
+.dial button[aria-checked="true"] { color: var(--paper); }
+@media (forced-colors: active) { .dial-blobs { display: none; } .dial button[aria-checked="true"] { outline: 2px solid CanvasText; } }
+
+/* counter */
+.counter { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.count { font-family: var(--font-display); font-size: 2.6rem; font-variant-numeric: tabular-nums; display: inline-flex; overflow: hidden; line-height: 1.1; }
+.count:lang(ar) { font-family: var(--font-ar); }
+.count .d { display: inline-block; }
+
+/* sound view */
+.sound-head { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: end; }
+.cue { margin-top: 26px; display: grid; gap: 12px; }
+.cue-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+.cands { display: grid; gap: 10px; }
+.cand { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(120px, 220px) auto; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; padding: 12px 14px; }
+.cand[data-picked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+@media (max-width: 760px) { .cand { grid-template-columns: auto minmax(0, 1fr) auto; } .cand canvas { grid-column: 1 / -1; width: 100%; } }
+.play { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hair); background: var(--surface-2); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.play svg { width: 16px; height: 16px; }
+.cand-name { font-weight: 600; }
+.cand-sub { font-size: 0.82rem; color: var(--ink-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--hair); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chip.pass::before { content: "✓ "; color: var(--ok); }
+.chip.fail { border-color: var(--bad); color: var(--bad); }
+.chip.fail::before { content: "✕ "; }
+.cand canvas { height: 40px; width: 100%; max-width: 220px; }
+.pick { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 0.88rem; cursor: pointer; }
+.pick input { width: 18px; height: 18px; accent-color: var(--ink); }
+.note-field { display: grid; gap: 4px; max-width: 640px; }
+.note-field input { font: inherit; min-height: 40px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.callout { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; font-size: 0.88rem; max-width: 760px; }
+.criteria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 18px; font-size: 0.84rem; margin-top: 10px; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>
+</svg>
+
+<div class="wrap" id="app">
+  <div class="top">
+    <div class="brand">
+      <span class="eyebrow">Non-production playground · values are provisional</span>
+      <h1>Eulen Playground</h1>
+      <p class="muted">Motion patterns in English and Arabic, and the sound candidates for processing, success and failure. Tune, listen, choose. Choices save to this page for the team.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="tab-motion" aria-controls="view-motion" aria-selected="true">Motion</button>
+      <button class="tab" role="tab" id="tab-sound" aria-controls="view-sound" aria-selected="false">Sound</button>
+    </div>
+  </div>
+
+  <div class="controls" aria-label="Global settings">
+    <div class="control"><span class="eyebrow" id="lbl-lang">Stage language</span>
+      <div class="seg" role="group" aria-labelledby="lbl-lang"><button id="lang-en" aria-pressed="true">English</button><button id="lang-ar" lang="ar" aria-pressed="false">العربية</button></div></div>
+    <div class="control"><span class="eyebrow" id="lbl-motion">Motion</span>
+      <div class="seg" role="group" aria-labelledby="lbl-motion"><button id="mo-system" aria-pressed="true">System</button><button id="mo-full" aria-pressed="false">Full</button><button id="mo-reduced" aria-pressed="false">Reduced</button></div></div>
+    <div class="control"><span class="eyebrow" id="lbl-speed">Speed</span>
+      <div class="seg" role="group" aria-labelledby="lbl-speed"><button id="sp-1" aria-pressed="true">1×</button><button id="sp-05" aria-pressed="false">½×</button><button id="sp-025" aria-pressed="false">¼×</button></div></div>
+    <div class="control"><span class="eyebrow" id="lbl-snd">Sound in demos</span>
+      <div class="seg" role="group" aria-labelledby="lbl-snd"><button id="snd-on" aria-pressed="true">On</button><button id="snd-off" aria-pressed="false">Off</button></div></div>
+    <div class="control"><span class="eyebrow" id="lbl-stage">Stage theme</span>
+      <div class="seg" role="group" aria-labelledby="lbl-stage"><button id="st-page" aria-pressed="true">Page</button><button id="st-light" aria-pressed="false">Light</button><button id="st-dark" aria-pressed="false">Dark</button></div></div>
+  </div>
+
+  <section class="view" id="view-motion" role="tabpanel" aria-labelledby="tab-motion">
+    <div class="motion-grid">
+      <aside class="panel" aria-labelledby="tok-title">
+        <div><h2 id="tok-title">Motion values</h2><p class="muted" style="font-size:.84rem">Drag to tune. Every demo uses these live.</p></div>
+        <div id="tokens"></div>
+        <div class="row"><button class="btn primary" id="tok-save">Save values</button><button class="btn" id="tok-reset">Reset to proposed</button></div>
+        <p class="status-note" id="tok-status" role="status"></p>
+      </aside>
+
+      <div class="demos">
+        <article class="demo">
+          <header><span class="eyebrow">Pattern 4.2–4.4, 4.7</span><h3>Toast: change in place, outcome, stack</h3>
+            <p class="muted" style="font-size:.86rem">Hover or focus the stack to spread it. Swipe a toast toward the inline end to dismiss.</p></header>
+          <div class="actions">
+            <button class="btn" id="t-success">Success flow</button>
+            <button class="btn" id="t-failure">Failure flow</button>
+            <button class="btn" id="t-plain">Plain toast</button>
+            <button class="btn" id="t-three">Show three</button>
+            <button class="btn" id="t-clear">Dismiss all</button>
+          </div>
+          <div class="stage tall" id="stage-toast">
+            <div class="doc-lines" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="toaster" id="toaster" role="region" aria-label="Notifications" aria-live="polite"></div>
+          </div>
+        </article>
+
+        <article class="demo">
+          <header><span class="eyebrow">Pattern 4.2, 4.3, 4.4</span><h3>Async button</h3>
+            <p class="muted" style="font-size:.86rem">The label morphs in place; the icon resolves to a check or a cross.</p></header>
+          <div class="actions"><button class="btn" id="b-success">Run success</button><button class="btn" id="b-failure">Run failure</button></div>
+          <div class="stage" id="stage-button" style="display:grid;place-items:center">
+            <button class="btn primary async-btn" id="async-btn" type="button"><span class="badge small" data-status="idle"></span><span class="morph" id="async-label"></span></button>
+          </div>
+        </article>
+
+        <article class="demo">
+          <header><span class="eyebrow">Pattern 4.6</span><h3>Working: long, genuine work</h3>
+            <p class="muted" style="font-size:.86rem">The one expressive moment: a light travels the border while work runs, then fades as it settles.</p></header>
+          <div class="actions"><button class="btn" id="w-success">Run to completion</button><button class="btn" id="w-failure">Run and stop partway</button></div>
+          <div class="stage" id="stage-task">
+            <div class="task" id="task" data-status="idle">
+              <div class="task-head"><span class="badge" data-status="idle"></span><div style="min-width:0"><p style="font-weight:600" id="task-title"></p><p class="task-status"><span class="morph" id="task-status"></span></p></div></div>
+              <div class="bar" aria-hidden="true"><span id="task-bar"></span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="demo">
+          <header><span class="eyebrow">Pattern 4.3</span><h3>Text morph lab</h3>
+            <p class="muted" style="font-size:.86rem">Only changed words move. Words split on spaces, never inside Arabic words.</p></header>
+          <div class="lab-inputs"><label class="sr-only" for="lab-a">First phrase</label><input id="lab-a" dir="auto"><label class="sr-only" for="lab-b">Second phrase</label><input id="lab-b" dir="auto"></div>
+          <div class="actions"><button class="btn" id="lab-go">Morph to the other phrase</button></div>
+          <div class="stage" id="stage-lab" style="min-height:120px"><p class="lab-out"><span class="morph" id="lab-out" dir="auto"></span></p></div>
+        </article>
+
+        <article class="demo">
+          <header><span class="eyebrow">Pattern 4.8</span><h3>Reasoning dial: liquid indicator</h3>
+            <p class="muted" style="font-size:.86rem">The highlight stretches and merges as it travels; labels stay crisp. Arrow keys work.</p></header>
+          <div class="stage" id="stage-dial" style="display:grid;place-items:center;gap:10px">
+            <p id="dial-label" style="font-weight:600"></p>
+            <div class="dial" id="dial" role="radiogroup" aria-labelledby="dial-label">
+              <div class="dial-blobs" aria-hidden="true"><span class="blob" id="blob-lead"></span><span class="blob" id="blob-trail"></span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="demo">
+          <header><span class="eyebrow">Pattern 4.3 for numbers</span><h3>Counter: only changed digits move</h3>
+            <p class="muted" style="font-size:.86rem">Arabic shows Arabic-Indic digits.</p></header>
+          <div class="actions"><button class="btn" id="c-dec">Send one message</button><button class="btn" id="c-reset">Reset</button></div>
+          <div class="stage" id="stage-count" style="min-height:140px">
+            <div class="counter"><span class="count" id="count" aria-live="polite"></span><span class="muted" id="count-label"></span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-sound" role="tabpanel" aria-labelledby="tab-sound" hidden>
+    <div class="sound-head">
+      <div style="display:grid;gap:6px;max-width:70ch">
+        <h2>Choose the sounds</h2>
+        <p class="muted">Each cue has the reference originals (extracted losslessly, MIT) and three Eulen variants written for a buttery character. Play them, then pick one per cue. Use headphones or good speakers.</p>
+      </div>
+      <div class="control"><span class="eyebrow" id="lbl-match">Loudness</span>
+        <div class="seg" role="group" aria-labelledby="lbl-match"><button id="match-on" aria-pressed="true">Matched</button><button id="match-off" aria-pressed="false">As recorded</button></div></div>
+    </div>
+    <div class="callout" style="margin-top:14px">
+      <strong>Buttery means</strong>
+      <div class="criteria">
+        <span>Smooth onset: no click, attack ≥ 3 ms</span>
+        <span>Warm: little energy above 4 kHz (≤ −24 dB)</span>
+        <span>Quiet: peak ≤ −12 dBFS as played</span>
+        <span>Short: outcomes ≤ 400 ms, processing ≤ 1.2 s</span>
+      </div>
+    </div>
+    <p class="status-note" id="snd-status" role="status" style="margin-top:12px">Sounds load when this view opens.</p>
+    <div id="cues"></div>
+  </section>
+
+  <div class="sr-only" aria-live="assertive" id="assertive"></div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const root = document.documentElement;
+  const EASE_OUT_STRONG = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const EASE_IN = "cubic-bezier(0.4, 0, 1, 1)";
+  const EASE_OUT = "cubic-bezier(0.2, 0, 0, 1)";
+
+  // ---------- state ----------
+  const sysReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const state = { lang: "en", motion: "system", speed: 1, sound: true, stage: "page", match: true };
+  const reduced = () => state.motion === "reduced" || (state.motion === "system" && sysReduced.matches);
+  const ms = (v) => v / state.speed;
+
+  const TOKEN_DEFS = [
+    ["enter", "Enter", 200, 500, 10, 320, "ms"],
+    ["exit", "Exit", 120, 400, 10, 200, "ms"],
+    ["textOut", "Text out", 80, 400, 10, 150, "ms"],
+    ["textIn", "Text in", 100, 500, 10, 200, "ms"],
+    ["stagger", "Word stagger", 0, 120, 5, 40, "ms"],
+    ["blur", "Blur", 0, 4, 0.5, 2, "px"],
+    ["swell", "Badge swell", 100, 125, 1, 108, "%"],
+    ["outcome", "Outcome total", 250, 900, 10, 450, "ms"],
+    ["stroke", "Stroke draw", 150, 500, 10, 280, "ms"],
+    ["stackStep", "Stack step", 4, 16, 1, 8, "px"],
+    ["toggle", "Toggle travel", 150, 600, 10, 300, "ms"],
+    ["lap", "Working lap", 1500, 6000, 100, 3000, "ms"],
+  ];
+  const T = {};
+  const PROPOSED = {};
+  TOKEN_DEFS.forEach(([k, , , , , v]) => { T[k] = v; PROPOSED[k] = v; });
+
+  // ---------- strings ----------
+  const S = {
+    en: {
+      tPending: "Preparing your notes", tPendingD: "This takes a few seconds.",
+      tSuccess: "Your notes are ready", tSuccessD: "Find them in your Library.",
+      tFailure: "Couldn't prepare your notes", tFailureD: "Check your connection and try again.",
+      tRetry: "Try again", tPlain: "Saved to your Library", tThree: ["Saved to your Library", "Link copied", "Note pinned"],
+      dismiss: "Dismiss", bIdle: "Export", bPending: "Exporting…", bSuccess: "Exported", bFailure: "Try again",
+      taskTitle: "Deep research", taskStart: "Getting started", taskReading: (n, t) => `Reading sources · ${n} of ${t}`,
+      taskDone: (t) => `Research complete · ${t} sources`, taskStopped: (n, t) => `Research paused · ${n} of ${t} read`,
+      labA: "Searching your course sources", labB: "Reading your course sources",
+      dialLabel: "Thinking depth", dial: ["Low", "Medium", "High"],
+      countLabel: { one: "message left in this window", other: "messages left in this window" },
+    },
+    ar: {
+      tPending: "جارٍ تجهيز ملاحظاتك", tPendingD: "يستغرق ذلك بضع ثوانٍ.",
+      tSuccess: "ملاحظاتك جاهزة", tSuccessD: "ستجدها في مكتبتك.",
+      tFailure: "تعذّر تجهيز ملاحظاتك", tFailureD: "تحقّق من اتصالك وحاول مرة أخرى.",
+      tRetry: "حاول مجددًا", tPlain: "حُفظ في مكتبتك", tThree: ["حُفظ في مكتبتك", "نُسخ الرابط", "ثُبّتت الملاحظة"],
+      dismiss: "إغلاق", bIdle: "تصدير", bPending: "جارٍ التصدير…", bSuccess: "تم التصدير", bFailure: "حاول مجددًا",
+      taskTitle: "بحث معمّق", taskStart: "أبدأ البحث", taskReading: (n, t) => `أقرأ المصادر · ${n} من ${t}`,
+      taskDone: (t) => `اكتمل البحث · ${t} مصدرًا`, taskStopped: (n, t) => `توقف البحث مؤقتًا · قُرئ ${n} من ${t}`,
+      labA: "أبحث في مصادر مقررك", labB: "أقرأ مصادر مقررك",
+      dialLabel: "عمق التفكير", dial: ["منخفض", "متوسط", "عالٍ"],
+      countLabel: { zero: "رسالة متبقية في هذه الفترة", one: "رسالة واحدة متبقية في هذه الفترة", two: "رسالتان متبقيتان في هذه الفترة", few: "رسائل متبقية في هذه الفترة", many: "رسالة متبقية في هذه الفترة", other: "رسالة متبقية في هذه الفترة" },
+    },
+  };
+  const L = () => S[state.lang];
+  const fmt = (n) => new Intl.NumberFormat(state.lang === "ar" ? "ar-u-nu-arab" : "en").format(n);
+
+  // ---------- glyph markup ----------
+  const ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l4 4v12H7z M14 4v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const GLYPHS = '<svg viewBox="0 0 24 24" aria-hidden="true" style="position:absolute;width:62%;height:62%"><path class="glyph check" d="M6.5 12.5l3.6 3.6L17.5 8.7"/><path class="glyph x1" d="M8 8l8 8"/><path class="glyph x2" d="M16 8l-8 8"/></svg>';
+  function fillBadge(b) { b.innerHTML = ICON + GLYPHS + '<span class="spinner" aria-hidden="true"></span>'; }
+  $$(".badge").forEach(fillBadge);
+
+  // ---------- sound (shared by demos) ----------
+  let actx = null;
+  const ctxOn = () => {
+    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C(); }
+    if (actx.state === "suspended") actx.resume().catch(() => {});
+    return actx;
+  };
+  const buffers = {}; // candidate id -> {buf, gainMatch, stats}
+  const picks = { processing: "ref-subtle", success: "ref-subtle", failure: "ref-subtle" };
+  function playBuffer(id, cue) {
+    const c = ctxOn(); const rec = buffers[cue + ":" + id];
+    if (!c || !rec) return;
+    const src = c.createBufferSource(); src.buffer = rec.buf;
+    const g = c.createGain(); g.gain.value = state.match ? rec.gainMatch : 1;
+    src.connect(g); g.connect(c.destination); src.start();
+  }
+  let soundsReady = null;
+  function cueSound(cue) {
+    if (!state.sound) return;
+    ensureSounds().then(() => playBuffer(picks[cue], cue));
+  }
+
+  // ---------- text morph ----------
+  const splitWords = (t) => t.split(/\s+/).filter(Boolean);
+  function diff(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    const ops = []; let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (a[i] === b[j]) { ops.push(["keep", a[i]]); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push(["del", a[i]]); i++; }
+      else { ops.push(["add", b[j]]); j++; }
+    }
+    while (i < m) ops.push(["del", a[i++]]);
+    while (j < n) ops.push(["add", b[j++]]);
+    return ops;
+  }
+  function setText(el, text) { (el.getAnimations ? el.getAnimations({ subtree: true }) : []).forEach((a) => a.cancel()); el.textContent = text; el.dataset.text = text; }
+  function morph(el, text) {
+    const old = el.dataset.text ?? el.textContent;
+    if (old === text) return;
+    if (reduced() || !old) { setText(el, text); return; }
+    el.getAnimations({ subtree: true }).forEach((a) => a.finish());
+    const ops = diff(splitWords(old), splitWords(text));
+    el.textContent = ""; el.dataset.text = text;
+    const anims = []; let addIndex = 0;
+    ops.forEach(([op, word], idx) => {
+      const s = document.createElement("span"); s.className = "w"; s.textContent = word + (idx < ops.length - 1 ? " " : "");
+      el.appendChild(s);
+      if (op === "del") {
+        s.setAttribute("aria-hidden", "true");
+        const w = s.getBoundingClientRect().width;
+        anims.push(s.animate([{ opacity: 1, filter: "blur(0px)", width: w + "px" }, { opacity: 0, filter: `blur(${T.blur}px)`, width: "0px" }], { duration: ms(T.textOut), easing: EASE_OUT, fill: "forwards" }));
+        s.style.overflow = "hidden";
+      } else if (op === "add") {
+        const w = s.getBoundingClientRect().width;
+        const delay = ms(60 + Math.min(addIndex, 3) * T.stagger); addIndex++;
+        s.style.overflow = "hidden";
+        anims.push(s.animate([{ opacity: 0, filter: `blur(${T.blur}px)`, width: "0px" }, { opacity: 0, filter: `blur(${T.blur}px)`, width: w + "px", offset: 0.35 }, { opacity: 1, filter: "blur(0px)", width: w + "px" }], { duration: ms(T.textIn), delay, easing: EASE_OUT, fill: "backwards" }));
+      }
+    });
+    Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(() => { if (el.dataset.text === text) el.textContent = text; });
+  }
+
+  // ---------- outcome on a badge ----------
+  function resetBadge(b, status) {
+    b.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    $$(".glyph", b).forEach((g) => { g.style.opacity = "0"; g.style.strokeDasharray = ""; g.style.strokeDashoffset = ""; });
+    b.style.setProperty("--badge-t", ms(200) + "ms");
+    b.dataset.status = status;
+  }
+  function drawStroke(path, delay, dur) {
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = String(len); path.style.strokeDashoffset = String(len); path.style.opacity = "1";
+    return path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: ms(dur), delay: ms(delay), easing: EASE_OUT, fill: "both" });
+  }
+  function outcome(b, kind) {
+    b.style.setProperty("--badge-t", ms(200) + "ms");
+    b.dataset.status = kind;
+    const check = $(".check", b), x1 = $(".x1", b), x2 = $(".x2", b);
+    if (reduced()) { (kind === "success" ? [check] : [x1, x2]).forEach((p) => { p.style.opacity = "1"; p.style.strokeDasharray = ""; p.style.strokeDashoffset = ""; }); return; }
+    const total = T.outcome, rise = Math.min(200, total * 0.45);
+    const landAt = Math.min(0.9, (rise + (total - rise) * 0.5) / total);
+    b.animate([
+      { transform: "scale(1)" },
+      { transform: `scale(${T.swell / 100})`, offset: rise / total, easing: EASE_OUT_STRONG },
+      { transform: `scale(${1 - (T.swell / 100 - 1) * 0.35})`, offset: landAt, easing: "ease-in-out" },
+      { transform: "scale(1)" },
+    ], { duration: ms(total), easing: "ease-out" });
+    const strokeStart = Math.min(120, total * 0.27);
+    if (kind === "success") drawStroke(check, strokeStart, T.stroke);
+    else { drawStroke(x1, strokeStart, T.stroke / 2); drawStroke(x2, strokeStart + T.stroke / 2, T.stroke / 2); }
+  }
+
+  // ---------- toast manager ----------
+  const toaster = $("#toaster");
+  let toasts = []; let expanded = false; let tid = 0;
+  const isRTL = () => state.lang === "ar";
+  function toastEl(opts) {
+    const el = document.createElement("div"); el.className = "toast";
+    el.innerHTML = '<div class="toast-card" tabindex="0"><span class="badge" data-status="idle"></span><div class="toast-text"><p class="toast-title" dir="auto"><span class="morph"></span></p><p class="toast-desc" dir="auto"><span class="morph"></span></p></div><button class="toast-action" type="button" hidden></button><button class="toast-close" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>';
+    fillBadge($(".badge", el));
+    $(".toast-close", el).setAttribute("aria-label", L().dismiss);
+    return el;
+  }
+  function show(opts) {
+    const t = { id: ++tid, status: opts.status || "idle", timer: null };
+    t.el = toastEl(opts); t.card = $(".toast-card", t.el);
+    const title = $(".toast-title .morph", t.el), desc = $(".toast-desc .morph", t.el);
+    setText(title, opts.title || ""); setText(desc, opts.desc || "");
+    $(".toast-desc", t.el).hidden = !opts.desc;
+    resetBadge($(".badge", t.el), t.status);
+    if (t.status === "pending") title.classList.add("shimmer");
+    $(".toast-close", t.el).addEventListener("click", () => dismiss(t));
+    swipe(t);
+    toaster.appendChild(t.el); toasts.push(t);
+    if (toasts.length > 4) dismiss(toasts[0], true);
+    layout(true);
+    if (reduced()) t.card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(150) });
+    else t.card.animate([
+      { opacity: 0, transform: `translateY(${T.enter ? 12 : 0}px) scale(0.98)`, filter: `blur(${T.blur}px)` },
+      { opacity: 1, transform: "none", filter: "blur(0px)" },
+    ], { duration: ms(T.enter), easing: EASE_OUT_STRONG });
+    schedule(t);
+    if (t.status === "pending") cueSound("processing");
+    return t;
+  }
+  function update(t, opts) {
+    if (!toasts.includes(t)) return;
+    const title = $(".toast-title .morph", t.el), desc = $(".toast-desc .morph", t.el);
+    title.classList.remove("shimmer");
+    const prevH = t.card.offsetHeight;
+    if (opts.title != null) morph(title, opts.title);
+    if (opts.desc != null) { $(".toast-desc", t.el).hidden = !opts.desc; morph(desc, opts.desc); }
+    const act = $(".toast-action", t.el);
+    if (opts.action) { act.textContent = opts.action; act.hidden = false; act.onclick = () => { dismiss(t); runToast("success"); }; } else act.hidden = true;
+    if (opts.status === "success" || opts.status === "failure") {
+      outcome($(".badge", t.el), opts.status);
+      cueSound(opts.status);
+      if (opts.status === "failure") { $("#assertive").textContent = opts.title + ". " + (opts.desc || ""); }
+    }
+    t.status = opts.status || t.status;
+    const newH = t.card.offsetHeight;
+    if (!reduced() && prevH !== newH) t.card.animate([{ height: prevH + "px" }, { height: newH + "px" }], { duration: ms(240), easing: EASE_OUT_STRONG });
+    layout();
+    schedule(t);
+  }
+  function schedule(t) {
+    clearTimeout(t.timer);
+    if (t.status === "pending" || t.status === "failure") return; // pending never closes; failure with a next step stays (D9 recommendation)
+    t.timer = setTimeout(() => { if (expanded) schedule(t); else dismiss(t); }, ms(5000));
+  }
+  function dismiss(t, instant) {
+    if (!toasts.includes(t)) return;
+    clearTimeout(t.timer); toasts = toasts.filter((x) => x !== t);
+    const done = () => { t.el.remove(); layout(); };
+    if (instant || reduced()) { if (!instant && reduced()) { t.card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(150) }).finished.then(done, done); } else done(); return; }
+    t.card.animate([
+      { opacity: 1, transform: t.card.style.transform || "none", filter: "blur(0px)" },
+      { opacity: 0, transform: (t.card.style.transform || "") + " translateY(8px) scale(0.98)", filter: `blur(${T.blur}px)` },
+    ], { duration: ms(T.exit), easing: EASE_IN, fill: "forwards" }).finished.then(done, done);
+    layout();
+  }
+  function layout(entering) {
+    const live = toasts.slice().reverse(); // newest first
+    let y = 0;
+    live.forEach((t, i) => {
+      const h = t.card.offsetHeight;
+      let tr, op = 1, pe = "auto";
+      if (expanded) { tr = `translateY(${-y}px)`; y += h + 10; }
+      else {
+        const depth = Math.min(i, 3);
+        tr = `translateY(${-depth * T.stackStep}px) scale(${1 - 0.03 * depth})`;
+        op = i > 2 ? 0 : 1 - 0.08 * depth; pe = i === 0 ? "auto" : "none";
+      }
+      t.el.style.transition = reduced() ? "none" : `transform ${ms(320)}ms ${EASE_OUT_STRONG}, opacity ${ms(320)}ms ${EASE_OUT_STRONG}`;
+      t.el.style.transform = tr; t.el.style.opacity = String(op); t.el.style.zIndex = String(100 - i);
+      t.card.style.pointerEvents = pe;
+      t.el.querySelectorAll(".toast-text, .badge").forEach((n) => { n.style.opacity = !expanded && i > 0 ? "0.0" : ""; });
+    });
+    toaster.style.height = expanded ? Math.max(0, y - 10) + "px" : (live[0] ? live[0].card.offsetHeight + "px" : "0px");
+  }
+  toaster.addEventListener("pointerenter", () => { expanded = true; layout(); });
+  toaster.addEventListener("pointerleave", () => { if (!toaster.contains(document.activeElement)) { expanded = false; layout(); toasts.forEach(schedule); } });
+  toaster.addEventListener("focusin", () => { expanded = true; layout(); });
+  toaster.addEventListener("focusout", (e) => { if (!toaster.contains(e.relatedTarget)) { expanded = false; layout(); toasts.forEach(schedule); } });
+  function swipe(t) {
+    let x0 = null, dx = 0, t0 = 0;
+    t.card.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; x0 = e.clientX; dx = 0; t0 = performance.now(); t.card.setPointerCapture(e.pointerId); });
+    t.card.addEventListener("pointermove", (e) => { if (x0 === null) return; dx = e.clientX - x0; const sign = isRTL() ? -1 : 1; const toward = Math.max(0, dx * sign); t.card.style.transform = `translateX(${toward * sign}px)`; t.card.style.opacity = String(1 - Math.min(0.6, toward / 240)); });
+    const end = () => {
+      if (x0 === null) return; const sign = isRTL() ? -1 : 1; const toward = dx * sign; const v = toward / Math.max(1, performance.now() - t0); x0 = null;
+      if (toward > 70 || v > 0.6) { t.card.animate([{ transform: t.card.style.transform, opacity: t.card.style.opacity }, { transform: `translateX(${sign * 360}px)`, opacity: 0 }], { duration: ms(T.exit), easing: EASE_OUT, fill: "forwards" }).finished.then(() => dismiss(t, true)); }
+      else { t.card.animate([{ transform: t.card.style.transform }, { transform: "translateX(0)" }], { duration: ms(240), easing: EASE_OUT_STRONG }); t.card.style.transform = ""; t.card.style.opacity = ""; }
+    };
+    t.card.addEventListener("pointerup", end); t.card.addEventListener("pointercancel", end);
+  }
+  function runToast(kind) {
+    const t = show({ status: "pending", title: L().tPending, desc: L().tPendingD });
+    setTimeout(() => {
+      if (kind === "success") update(t, { status: "success", title: L().tSuccess, desc: L().tSuccessD });
+      else update(t, { status: "failure", title: L().tFailure, desc: L().tFailureD, action: L().tRetry });
+    }, ms(1700));
+  }
+  $("#t-success").addEventListener("click", () => { ctxOn(); runToast("success"); });
+  $("#t-failure").addEventListener("click", () => { ctxOn(); runToast("failure"); });
+  $("#t-plain").addEventListener("click", () => show({ status: "idle", title: L().tPlain }));
+  $("#t-three").addEventListener("click", () => { L().tThree.forEach((title, i) => setTimeout(() => show({ status: "idle", title }), ms(i * 220))); });
+  $("#t-clear").addEventListener("click", () => toasts.slice().forEach((t) => dismiss(t)));
+
+  // ---------- async button ----------
+  const abtn = $("#async-btn"), alabel = $("#async-label"), abadge = $(".badge", abtn);
+  let abusy = false;
+  function resetButton() { resetBadge(abadge, "idle"); setText(alabel, L().bIdle); abusy = false; }
+  function runButton(kind) {
+    if (abusy) return; abusy = true; ctxOn();
+    resetBadge(abadge, "pending"); morph(alabel, L().bPending);
+    setTimeout(() => {
+      outcome(abadge, kind); morph(alabel, kind === "success" ? L().bSuccess : L().bFailure);
+      setTimeout(() => { resetBadge(abadge, "idle"); morph(alabel, L().bIdle); abusy = false; }, ms(2600));
+    }, ms(1500));
+  }
+  $("#b-success").addEventListener("click", () => runButton("success"));
+  $("#b-failure").addEventListener("click", () => runButton("failure"));
+  abtn.addEventListener("click", () => runButton("success"));
+
+  // ---------- working task ----------
+  const task = $("#task"), tbadge = $(".badge", task), tstatus = $("#task-status"), tbar = $("#task-bar");
+  let ttimer = null;
+  function resetTask() { clearInterval(ttimer); task.dataset.status = "idle"; resetBadge(tbadge, "idle"); setText(tstatus, L().taskStart); tbar.style.width = "0%"; $("#task-title").textContent = L().taskTitle; }
+  function runTask(kind) {
+    clearInterval(ttimer); ctxOn();
+    task.style.setProperty("--lap", ms(T.lap) + "ms"); task.style.setProperty("--light-fade", ms(300) + "ms"); task.style.setProperty("--bar-t", ms(240) + "ms");
+    task.dataset.status = "working"; resetBadge(tbadge, "working"); morph(tstatus, L().taskStart); tbar.style.width = "4%";
+    cueSound("processing");
+    const total = 12, stopAt = kind === "success" ? 12 : 7; let n = 0;
+    ttimer = setInterval(() => {
+      n++;
+      if (n <= stopAt) { morph(tstatus, L().taskReading(fmt(n), fmt(total))); tbar.style.width = (n / total * 100) + "%"; }
+      if (n === stopAt) {
+        clearInterval(ttimer);
+        setTimeout(() => {
+          task.dataset.status = kind; outcome(tbadge, kind); cueSound(kind);
+          morph(tstatus, kind === "success" ? L().taskDone(fmt(total)) : L().taskStopped(fmt(stopAt), fmt(total)));
+        }, ms(500));
+      }
+    }, ms(420));
+  }
+  $("#w-success").addEventListener("click", () => runTask("success"));
+  $("#w-failure").addEventListener("click", () => runTask("failure"));
+
+  // ---------- text lab ----------
+  let labOnB = false;
+  function resetLab() { $("#lab-a").value = L().labA; $("#lab-b").value = L().labB; labOnB = false; setText($("#lab-out"), L().labA); }
+  $("#lab-go").addEventListener("click", () => { labOnB = !labOnB; morph($("#lab-out"), labOnB ? $("#lab-b").value : $("#lab-a").value); });
+
+  // ---------- liquid dial ----------
+  const dial = $("#dial"), lead = $("#blob-lead"), trail = $("#blob-trail");
+  let dialIndex = 1;
+  function dialButtons() { return $$("button", dial); }
+  function blobTarget(i) { const b = dialButtons()[i]; const d = dial.getBoundingClientRect(); const r = b.getBoundingClientRect(); return { x: r.left - d.left - 4, w: r.width }; }
+  function placeBlobs(i, animate) {
+    const to = blobTarget(i);
+    [lead, trail].forEach((el, k) => {
+      const from = { x: parseFloat(el.dataset.x || to.x), w: parseFloat(el.dataset.w || to.w) };
+      el.dataset.x = to.x; el.dataset.w = to.w;
+      el.style.transform = `translateX(${to.x}px)`; el.style.width = to.w + "px";
+      if (animate && !reduced() && (from.x !== to.x)) {
+        el.animate([{ transform: `translateX(${from.x}px)`, width: from.w + "px" }, { transform: `translateX(${to.x}px)`, width: to.w + "px" }], { duration: ms(k === 0 ? T.toggle : T.toggle * 1.35), delay: ms(k === 0 ? 0 : T.toggle * 0.12), easing: EASE_OUT_STRONG, fill: "backwards" });
+      }
+    });
+  }
+  function buildDial() {
+    dialButtons().forEach((b) => b.remove());
+    L().dial.forEach((label, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.textContent = label;
+      b.setAttribute("aria-checked", String(i === dialIndex)); b.tabIndex = i === dialIndex ? 0 : -1;
+      b.addEventListener("click", () => selectDial(i));
+      b.addEventListener("keydown", (e) => {
+        const fwd = isRTL() ? "ArrowLeft" : "ArrowRight", back = isRTL() ? "ArrowRight" : "ArrowLeft";
+        if (e.key === fwd || e.key === "ArrowDown") { e.preventDefault(); selectDial(Math.min(2, dialIndex + 1), true); }
+        if (e.key === back || e.key === "ArrowUp") { e.preventDefault(); selectDial(Math.max(0, dialIndex - 1), true); }
+      });
+      dial.appendChild(b);
+    });
+    $("#dial-label").textContent = L().dialLabel;
+    lead.dataset.x = ""; trail.dataset.x = "";
+    requestAnimationFrame(() => placeBlobs(dialIndex, false));
+  }
+  function selectDial(i, focus) {
+    dialIndex = i;
+    dialButtons().forEach((b, k) => { b.setAttribute("aria-checked", String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+    if (focus) dialButtons()[i].focus();
+    placeBlobs(i, true);
+  }
+  window.addEventListener("resize", () => placeBlobs(dialIndex, false));
+
+  // ---------- counter ----------
+  const countEl = $("#count"); let countVal = 24;
+  function renderCount(prev) {
+    const next = fmt(countVal); const old = prev == null ? null : fmt(prev);
+    const cat = new Intl.PluralRules(state.lang === "ar" ? "ar" : "en").select(countVal);
+    countEl.textContent = ""; $("#count-label").textContent = L().countLabel[cat] || L().countLabel.other;
+    const chars = Array.from(next); const oldChars = old ? Array.from(old) : [];
+    const offset = chars.length - oldChars.length;
+    chars.forEach((ch, i) => {
+      const s = document.createElement("span"); s.className = "d"; s.textContent = ch; countEl.appendChild(s);
+      const was = oldChars[i - offset];
+      if (old && was !== ch && !reduced()) {
+        s.animate([{ transform: "translateY(55%)", opacity: 0, filter: `blur(${T.blur}px)` }, { transform: "none", opacity: 1, filter: "blur(0px)" }], { duration: ms(T.textIn + 60), easing: EASE_OUT_STRONG });
+      }
+    });
+  }
+  $("#c-dec").addEventListener("click", () => { const p = countVal; countVal = Math.max(0, countVal - 1); renderCount(p); });
+  $("#c-reset").addEventListener("click", () => { const p = countVal; countVal = 24; renderCount(p); });
+
+  // ---------- global controls ----------
+  function pressGroup(ids, activeId) { ids.forEach((id) => $("#" + id).setAttribute("aria-pressed", String(id === activeId))); }
+  function applyStage() {
+    $$(".stage").forEach((st) => {
+      st.setAttribute("dir", isRTL() ? "rtl" : "ltr"); st.setAttribute("lang", state.lang);
+      st.classList.toggle("stage-light", state.stage === "light"); st.classList.toggle("stage-dark", state.stage === "dark");
+    });
+    $$(".demo .actions .btn").forEach((b) => b.removeAttribute("lang"));
+  }
+  function applyMotion() { root.setAttribute("data-motion", reduced() ? "reduced" : "full"); root.style.setProperty("--speed", String(state.speed)); }
+  function relabel() {
+    toasts.slice().forEach((t) => dismiss(t, true));
+    resetButton(); resetTask(); resetLab(); buildDial(); renderCount(null);
+  }
+  $("#lang-en").addEventListener("click", () => { state.lang = "en"; pressGroup(["lang-en", "lang-ar"], "lang-en"); applyStage(); relabel(); });
+  $("#lang-ar").addEventListener("click", () => { state.lang = "ar"; pressGroup(["lang-en", "lang-ar"], "lang-ar"); applyStage(); relabel(); });
+  [["mo-system", "system"], ["mo-full", "full"], ["mo-reduced", "reduced"]].forEach(([id, v]) => $("#" + id).addEventListener("click", () => { state.motion = v; pressGroup(["mo-system", "mo-full", "mo-reduced"], id); applyMotion(); }));
+  sysReduced.addEventListener?.("change", applyMotion);
+  [["sp-1", 1], ["sp-05", 0.5], ["sp-025", 0.25]].forEach(([id, v]) => $("#" + id).addEventListener("click", () => { state.speed = v; pressGroup(["sp-1", "sp-05", "sp-025"], id); applyMotion(); }));
+  $("#snd-on").addEventListener("click", () => { state.sound = true; ctxOn(); pressGroup(["snd-on", "snd-off"], "snd-on"); });
+  $("#snd-off").addEventListener("click", () => { state.sound = false; pressGroup(["snd-on", "snd-off"], "snd-off"); if (actx) actx.suspend().catch(() => {}); });
+  [["st-page", "page"], ["st-light", "light"], ["st-dark", "dark"]].forEach(([id, v]) => $("#" + id).addEventListener("click", () => { state.stage = v; pressGroup(["st-page", "st-light", "st-dark"], id); applyStage(); }));
+
+  // ---------- tabs (hash routing) ----------
+  function showView(name) {
+    const motion = name !== "sound";
+    $("#view-motion").hidden = !motion; $("#view-sound").hidden = motion;
+    $("#tab-motion").setAttribute("aria-selected", String(motion)); $("#tab-sound").setAttribute("aria-selected", String(!motion));
+    if (!motion) ensureSounds();
+    else requestAnimationFrame(() => placeBlobs(dialIndex, false));
+  }
+  $("#tab-motion").addEventListener("click", () => { location.hash = "motion"; showView("motion"); });
+  $("#tab-sound").addEventListener("click", () => { location.hash = "sound"; showView("sound"); });
+  window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+
+  // ---------- token panel ----------
+  function buildTokens() {
+    const host = $("#tokens"); host.innerHTML = "";
+    TOKEN_DEFS.forEach(([k, label, min, max, step, , unit]) => {
+      const row = document.createElement("div"); row.className = "tok";
+      row.innerHTML = `<label for="tok-${k}"><span>${label}</span><output id="out-${k}">${T[k]} ${unit}</output></label><input type="range" id="tok-${k}" min="${min}" max="${max}" step="${step}" value="${T[k]}">`;
+      host.appendChild(row);
+      $("input", row).addEventListener("input", (e) => { T[k] = parseFloat(e.target.value); $("#out-" + k).textContent = T[k] + " " + unit; $("#tok-status").textContent = ""; });
+    });
+  }
+  function setTokens(values) { Object.keys(values || {}).forEach((k) => { if (k in T && typeof values[k] === "number") T[k] = values[k]; }); buildTokens(); }
+
+  // ---------- shared store (choices + values) ----------
+  let db = null;
+  const LOCAL_KEY = "eulen-playground-choices";
+  const notes = { processing: "", success: "", failure: "" };
+  function localSave() { try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ picks, notes, tokens: T })); } catch (e) { /* storage unavailable: keep in memory */ } }
+  function localLoad() { try { const v = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"); if (v) { Object.assign(picks, v.picks || {}); Object.assign(notes, v.notes || {}); if (v.tokens) setTokens(v.tokens); } } catch (e) { /* ignore */ } }
+  let writing = Promise.resolve();
+  function saveChoices() {
+    localSave();
+    const body = { picks: { ...picks }, notes: { ...notes }, updatedAt: new Date().toISOString() };
+    if (!db) { $("#snd-status").textContent = "Saved in this browser only (shared saving is not available in this view)."; return; }
+    writing = writing.then(() => db.doc("choices/sound").set(body)).then(
+      () => { $("#snd-status").textContent = "Choices saved for the team."; },
+      (e) => { $("#snd-status").textContent = "Couldn't save choices (" + (e && e.code || "error") + "). They're kept in this browser."; });
+  }
+  $("#tok-save").addEventListener("click", () => {
+    localSave();
+    if (!db) { $("#tok-status").textContent = "Saved in this browser only."; return; }
+    const body = { values: { ...T }, updatedAt: new Date().toISOString() };
+    writing = writing.then(() => db.doc("choices/motion").set(body)).then(
+      () => { $("#tok-status").textContent = "Values saved for the team."; },
+      (e) => { $("#tok-status").textContent = "Couldn't save (" + (e && e.code || "error") + "). Kept in this browser."; });
+  });
+  $("#tok-reset").addEventListener("click", () => { setTokens(PROPOSED); $("#tok-status").textContent = "Back to the proposed values."; });
+
+  // ---------- sound candidates ----------
+  const CUES = [
+    ["processing", "Processing", "Work the student started has begun: a long task, a file upload."],
+    ["success", "Success", "That work finished well."],
+    ["failure", "Failure", "That work did not finish; the student can act."],
+  ];
+  const TARGET_RMS = { processing: -42, success: -32, failure: -34.5 };
+  const LIMITS = { processing: 1200, success: 400, failure: 400 };
+  const SR = 48000;
+
+  function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  function noiseBuffer(c) { const len = Math.round(c.sampleRate * 2); const b = c.createBuffer(1, len, c.sampleRate); const d = b.getChannelData(0); const r = seeded(11); for (let i = 0; i < len; i++) d[i] = r() * 2 - 1; return b; }
+  function room(c, wetGain) {
+    const len = Math.round(0.22 * c.sampleRate); const ir = c.createBuffer(2, len, c.sampleRate);
+    [0, 1].forEach((ch) => { const d = ir.getChannelData(ch); const r = seeded(ch ? 5639 : 3110); for (let i = 0; i < len; i++) { const t = i / c.sampleRate; d[i] = t < 0.006 ? 0 : (r() * 2 - 1) * Math.exp(-6.9 * t / 0.22); } });
+    const conv = c.createConvolver(); conv.buffer = ir; const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200; const g = c.createGain(); g.gain.value = wetGain;
+    conv.connect(lp); lp.connect(g); return { input: conv, output: g };
+  }
+  function voice(c, out, p) {
+    const t0 = p.t || 0; const o = c.createOscillator(); o.type = p.type || "sine";
+    o.frequency.setValueAtTime(p.f0, t0); if (p.f1) o.frequency.exponentialRampToValueAtTime(p.f1, t0 + p.glide);
+    const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(p.peak, t0 + p.attack); g.gain.setTargetAtTime(0, t0 + p.attack, p.ring / 6.9);
+    o.connect(g); let tail = g;
+    if (p.lp) { const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = p.lp; f.Q.value = 0.5; g.connect(f); tail = f; }
+    tail.connect(out); o.start(t0); o.stop(t0 + p.attack + p.ring + 0.05);
+  }
+  function air(c, out, p) {
+    const t0 = p.t || 0; const s = c.createBufferSource(); s.buffer = noiseBuffer(c);
+    const f = c.createBiquadFilter(); f.type = p.filter || "lowpass"; f.Q.value = p.q || 0.7; f.frequency.setValueAtTime(p.f0, t0); if (p.f1) f.frequency.exponentialRampToValueAtTime(p.f1, t0 + p.attack + p.ring * 0.6);
+    const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(p.peak, t0 + p.attack); g.gain.setTargetAtTime(0, t0 + p.attack, p.ring / 6.9);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t0); s.stop(t0 + p.attack + p.ring + 0.05);
+  }
+  const SYNTHS = {
+    processing: [
+      { id: "eu-breath", name: "Eulen Breath", sub: "Soft air rising under a warm tone, a fourth up", dur: 1.4, room: 0.1, build: (c, o) => { air(c, o, { f0: 480, f1: 900, attack: 0.25, ring: 0.7, peak: 0.05 }); voice(c, o, { f0: 392, f1: 523.25, glide: 0.45, attack: 0.25, ring: 0.75, peak: 0.06, lp: 1800 }); } },
+      { id: "eu-swell", name: "Eulen Swell", sub: "Two warm notes, a fifth apart, swelling in", dur: 1.4, room: 0.1, build: (c, o) => { voice(c, o, { f0: 261.63, attack: 0.3, ring: 0.8, peak: 0.05, lp: 1400 }); voice(c, o, { f0: 392, attack: 0.3, ring: 0.75, peak: 0.035, lp: 1600 }); } },
+      { id: "eu-silk", name: "Eulen Silk", sub: "Air only, its color rising: the quietest option", dur: 1.2, room: 0.08, build: (c, o) => { air(c, o, { filter: "bandpass", q: 1.2, f0: 600, f1: 1400, attack: 0.2, ring: 0.65, peak: 0.09 }); } },
+    ],
+    success: [
+      { id: "eu-butter", name: "Eulen Butter", sub: "The rising fifth, slower and rounder, with a soft low octave", dur: 0.9, room: 0.12, build: (c, o) => { voice(c, o, { f0: 523.25, f1: 783.99, glide: 0.11, attack: 0.01, ring: 0.42, peak: 0.18, lp: 2600 }); voice(c, o, { f0: 261.63, f1: 392, glide: 0.11, attack: 0.012, ring: 0.38, peak: 0.035, lp: 1500 }); } },
+      { id: "eu-velvet", name: "Eulen Velvet", sub: "Lower and darker: G to D, felt rather than heard", dur: 0.95, room: 0.1, build: (c, o) => { voice(c, o, { type: "triangle", f0: 392, f1: 587.33, glide: 0.13, attack: 0.012, ring: 0.45, peak: 0.1, lp: 1700 }); voice(c, o, { f0: 392, f1: 587.33, glide: 0.13, attack: 0.012, ring: 0.45, peak: 0.12, lp: 2200 }); } },
+      { id: "eu-chime", name: "Eulen Warm chime", sub: "Two soft notes rising a major third, no glide", dur: 1.0, room: 0.14, build: (c, o) => { voice(c, o, { f0: 523.25, attack: 0.006, ring: 0.5, peak: 0.13, lp: 3000 }); voice(c, o, { f0: 1046.5, attack: 0.006, ring: 0.25, peak: 0.015, lp: 3000 }); voice(c, o, { t: 0.055, f0: 659.25, attack: 0.006, ring: 0.5, peak: 0.13, lp: 3000 }); voice(c, o, { t: 0.055, f0: 1318.5, attack: 0.006, ring: 0.25, peak: 0.012, lp: 3000 }); } },
+    ],
+    failure: [
+      { id: "eu-butter", name: "Eulen Butter", sub: "The falling fourth, slower and rounder, with a soft low octave", dur: 0.85, room: 0.08, build: (c, o) => { voice(c, o, { f0: 349.23, f1: 261.63, glide: 0.16, attack: 0.01, ring: 0.36, peak: 0.15, lp: 2000 }); voice(c, o, { f0: 174.61, f1: 130.81, glide: 0.16, attack: 0.012, ring: 0.32, peak: 0.03, lp: 1200 }); } },
+      { id: "eu-velvet", name: "Eulen Velvet", sub: "Lower and darker: D to A", dur: 0.9, room: 0.08, build: (c, o) => { voice(c, o, { type: "triangle", f0: 293.66, f1: 220, glide: 0.18, attack: 0.012, ring: 0.4, peak: 0.1, lp: 1500 }); voice(c, o, { f0: 293.66, f1: 220, glide: 0.18, attack: 0.012, ring: 0.4, peak: 0.1, lp: 1900 }); } },
+      { id: "eu-two", name: "Eulen Soft two-note", sub: "Two soft notes falling a major third, no glide", dur: 0.85, room: 0.08, build: (c, o) => { voice(c, o, { f0: 329.63, attack: 0.008, ring: 0.32, peak: 0.13, lp: 2200 }); voice(c, o, { t: 0.07, f0: 261.63, attack: 0.008, ring: 0.4, peak: 0.13, lp: 2200 }); } },
+    ],
+  };
+  const REFS = {
+    processing: [
+      { id: "ref-subtle", name: "Reference original", sub: "Exactly as heard on the reference toast (subtle emphasis)", src: "sounds/reference-loading-subtle.wav" },
+      { id: "ref-normal", name: "Reference original, fuller", sub: "Same sound with its upper air layer (normal emphasis)", src: "sounds/reference-loading-normal.wav" },
+    ],
+    success: [
+      { id: "ref-subtle", name: "Reference original", sub: "Exactly as heard on the reference toast (subtle emphasis)", src: "sounds/reference-success-subtle.wav" },
+      { id: "ref-normal", name: "Reference original, fuller", sub: "Same sound with its upper octave (normal emphasis)", src: "sounds/reference-success-normal.wav" },
+    ],
+    failure: [
+      { id: "ref-subtle", name: "Reference original", sub: "Exactly as heard on the reference toast (subtle emphasis)", src: "sounds/reference-error-subtle.wav" },
+      { id: "ref-normal", name: "Reference original, fuller", sub: "Same sound with a soft pop (normal emphasis)", src: "sounds/reference-error-normal.wav" },
+    ],
+  };
+  async function renderSynth(s) {
+    const c = new OfflineAudioContext(2, Math.ceil(SR * s.dur), SR);
+    const dry = c.createGain(); const r = room(c, s.room);
+    dry.connect(c.destination); dry.connect(r.input); r.output.connect(c.destination);
+    s.build(c, dry);
+    return c.startRendering();
+  }
+  async function decodeWav(url) {
+    const res = await fetch(url); if (!res.ok) throw new Error("fetch " + res.status);
+    const ab = await res.arrayBuffer(); const c = new OfflineAudioContext(2, 1, SR);
+    return c.decodeAudioData(ab);
+  }
+  function mono(buf) { const a = buf.getChannelData(0); const b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a; const m = new Float32Array(a.length); for (let i = 0; i < a.length; i++) m[i] = (a[i] + b[i]) / 2; return m; }
+  async function highShare(buf) {
+    const c = new OfflineAudioContext(1, buf.length, buf.sampleRate); const s = c.createBufferSource(); s.buffer = buf;
+    const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 4000; hp.Q.value = 0.707;
+    s.connect(hp); hp.connect(c.destination); s.start(); const out = await c.startRendering();
+    const x = out.getChannelData(0), m = mono(buf); let eh = 0, et = 0; for (let i = 0; i < m.length; i++) { eh += x[i] * x[i]; et += m[i] * m[i]; }
+    return 10 * Math.log10(Math.max(1e-12, eh) / Math.max(1e-12, et));
+  }
+  async function analyze(buf) {
+    const m = mono(buf); const sr = buf.sampleRate; let peak = 0; for (let i = 0; i < m.length; i++) peak = Math.max(peak, Math.abs(m[i]));
+    const thr = peak * 0.001; let s = 0, e = m.length - 1; while (s < m.length && Math.abs(m[s]) < thr) s++; while (e > s && Math.abs(m[e]) < thr) e--;
+    const win = Math.round(sr * 0.002); let env = 0, att = s, maxEnv = 0; const envs = [];
+    for (let i = s; i <= e; i += win) { let mx = 0; for (let j = i; j < Math.min(i + win, e); j++) mx = Math.max(mx, Math.abs(m[j])); envs.push([i, mx]); maxEnv = Math.max(maxEnv, mx); }
+    for (const [i, v] of envs) { if (v >= maxEnv * 0.9) { att = i; break; } }
+    let sum = 0; for (let i = s; i <= e; i++) sum += m[i] * m[i]; const rms = Math.sqrt(sum / Math.max(1, e - s + 1));
+    return { durMs: Math.round(1000 * (e - s) / sr), attackMs: +(1000 * (att - s) / sr).toFixed(1), peakDb: 20 * Math.log10(peak), rmsDb: 20 * Math.log10(rms), hfDb: await highShare(buf), m };
+  }
+  function drawWave(canvas, m) {
+    const dpr = window.devicePixelRatio || 1; const w = canvas.clientWidth || 200, h = canvas.clientHeight || 40;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    const g = canvas.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+    const ink = getComputedStyle(canvas).color; g.fillStyle = ink;
+    let peak = 0; for (let i = 0; i < m.length; i++) peak = Math.max(peak, Math.abs(m[i]));
+    const step = Math.max(1, Math.floor(m.length / w));
+    for (let x = 0; x < w; x++) { let mx = 0; for (let j = x * step; j < Math.min(m.length, (x + 1) * step); j++) mx = Math.max(mx, Math.abs(m[j])); const bh = Math.max(1, (mx / (peak || 1)) * (h / 2 - 2)); g.fillRect(x, h / 2 - bh, 1, bh * 2); }
+  }
+  function ensureSounds() {
+    if (soundsReady) return soundsReady;
+    $("#snd-status").textContent = "Preparing sounds…";
+    soundsReady = (async () => {
+      for (const [cue] of CUES) {
+        const list = [...REFS[cue], ...SYNTHS[cue]];
+        for (const cand of list) {
+          try {
+            const buf = cand.src ? await decodeWav(cand.src) : await renderSynth(cand);
+            const stats = await analyze(buf);
+            const gainMatch = Math.min(6, Math.pow(10, (TARGET_RMS[cue] - stats.rmsDb) / 20));
+            buffers[cue + ":" + cand.id] = { buf, stats, gainMatch, cand };
+          } catch (e) { buffers[cue + ":" + cand.id] = { error: String(e && e.message || e), cand }; }
+        }
+      }
+      renderCues();
+      $("#snd-status").textContent = db ? "Ready. Your choices save for the team." : "Ready. Choices save in this browser.";
+    })();
+    return soundsReady;
+  }
+  const PLAY_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
+  function chip(text, pass) { const s = document.createElement("span"); s.className = "chip" + (pass === true ? " pass" : pass === false ? " fail" : ""); s.textContent = text; return s; }
+  function renderCues() {
+    const host = $("#cues"); host.innerHTML = "";
+    CUES.forEach(([cue, title, job]) => {
+      const sec = document.createElement("section"); sec.className = "cue"; sec.setAttribute("aria-labelledby", "cue-" + cue);
+      sec.innerHTML = `<div class="cue-head"><div><h2 id="cue-${cue}">${title}</h2><p class="muted">${job}</p></div><button class="btn" type="button" data-row="${cue}">Play all in turn</button></div><div class="cands" role="radiogroup" aria-labelledby="cue-${cue}"></div><div class="note-field"><label for="note-${cue}" class="muted" style="font-size:.84rem">Note for this cue (optional)</label><input id="note-${cue}" type="text"></div>`;
+      const cands = $(".cands", sec);
+      [...REFS[cue], ...SYNTHS[cue]].forEach((cand) => {
+        const rec = buffers[cue + ":" + cand.id];
+        const row = document.createElement("div"); row.className = "cand"; row.dataset.picked = String(picks[cue] === cand.id);
+        const btn = document.createElement("button"); btn.className = "play"; btn.type = "button"; btn.innerHTML = PLAY_SVG; btn.setAttribute("aria-label", "Play " + cand.name);
+        btn.addEventListener("click", () => playBuffer(cand.id, cue));
+        const info = document.createElement("div"); info.style.minWidth = "0";
+        info.innerHTML = `<div class="cand-name"></div><div class="cand-sub"></div><div class="chips"></div>`;
+        $(".cand-name", info).textContent = cand.name; $(".cand-sub", info).textContent = cand.sub;
+        const chips = $(".chips", info);
+        const canvas = document.createElement("canvas"); canvas.setAttribute("aria-hidden", "true"); canvas.style.color = "var(--ink-2)";
+        if (rec && rec.stats) {
+          const st = rec.stats; const playedPeak = st.peakDb + (state.match ? 20 * Math.log10(rec.gainMatch) : 0);
+          chips.append(chip(`Onset ${st.attackMs} ms`, st.attackMs >= 3), chip(`High energy ${st.hfDb.toFixed(0)} dB`, st.hfDb <= -24), chip(`Peak ${playedPeak.toFixed(1)} dBFS`, playedPeak <= -12), chip(`Length ${st.durMs} ms`, st.durMs <= LIMITS[cue]), chip(`Level ${st.rmsDb.toFixed(1)} dB RMS`));
+        } else { chips.append(chip("Couldn't load: " + (rec && rec.error || "unknown"), false)); btn.disabled = true; }
+        const pick = document.createElement("label"); pick.className = "pick";
+        pick.innerHTML = `<input type="radio" name="pick-${cue}" value="${cand.id}"><span>Choose</span>`;
+        const radio = $("input", pick); radio.checked = picks[cue] === cand.id;
+        radio.addEventListener("change", () => { picks[cue] = cand.id; $$(".cand", cands).forEach((r) => { r.dataset.picked = String($("input", r).value === cand.id); }); saveChoices(); });
+        row.append(btn, info, canvas, pick); cands.appendChild(row);
+        if (rec && rec.stats) requestAnimationFrame(() => drawWave(canvas, rec.stats.m));
+      });
+      const note = $("#note-" + cue, sec) || $("input[type=text]", sec); note.value = notes[cue] || "";
+      note.addEventListener("change", () => { notes[cue] = note.value.trim(); saveChoices(); });
+      $("[data-row]", sec).addEventListener("click", () => { ctxOn(); [...REFS[cue], ...SYNTHS[cue]].forEach((cand, i) => setTimeout(() => playBuffer(cand.id, cue), i * (cue === "processing" ? 1500 : 800))); });
+      host.appendChild(sec);
+    });
+  }
+  $("#match-on").addEventListener("click", () => { state.match = true; pressGroup(["match-on", "match-off"], "match-on"); if (soundsReady) renderCues(); });
+  $("#match-off").addEventListener("click", () => { state.match = false; pressGroup(["match-on", "match-off"], "match-off"); if (soundsReady) renderCues(); });
+
+  // ---------- boot ----------
+  localLoad();
+  buildTokens(); applyMotion(); applyStage(); relabel();
+  showView(location.hash.slice(1) || "motion");
+  (async () => {
+    try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+    if (!db) return;
+    try {
+      const snd = await db.doc("choices/sound").get();
+      if (snd.exists) { const v = snd.data(); Object.assign(picks, v.picks || {}); Object.assign(notes, v.notes || {}); if (soundsReady) renderCues(); }
+      const mot = await db.doc("choices/motion").get();
+      if (mot.exists) { setTokens(mot.data().values); $("#tok-status").textContent = "Loaded the team's saved values."; }
+      if (!$("#view-sound").hidden && soundsReady) $("#snd-status").textContent = "Ready. Your choices save for the team.";
+    } catch (e) { /* reads failing leaves local choices in place */ }
+  })();
+})();
+</script>

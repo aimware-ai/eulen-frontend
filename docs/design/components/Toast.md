@@ -1,18 +1,18 @@
 # Component spec: Toast
 
-status: draft — proposed 2026-11-21 for founder review. Not implemented.
+status: draft — updated 2026-11-21 (D1 decided). Not implemented; production work waits for the playground review (D11).
 inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, CLAUDE.md §4–§6
-unknowns: color and type values (06, 04 pending); 08-interaction.md (not yet written); final motion and sound values (review prototype, D11); the foundation library (Base UI Toast is recommended, D1)
+unknowns: color and type values (06, 04 pending); 08-interaction.md (not yet written); final motion and sound values (playground, D11); failure persistence (D9, open)
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 
 ## Purpose and admission
 **Used in:** feedback after an action ("Saved", "Copied"); async work that resolves (export, upload processing); task results that arrive while the student works elsewhere; failures that come with a next step.
 **Not for:** field validation (show it beside the field), blocking confirmations (use a dialog), or messages that must stay on screen (use a banner).
-**Primitive:** Base UI Toast (D1): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in the study (§3).
+**Primitive:** the primitive layer's toast (Base UI; decided, D1): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in the study (§3).
 **Why a component:** required by the design language. It is the reference implementation of change in place, the outcome motion and the sound budget.
 
 **Recreated from the study** (behavior and choreography, re-specified; no code copied): the in-place story pending → processing → resolved, the stack with hover/focus spread, the loading shimmer, the outcome badge with the check draw, and the changed-words morph.
-**Deliberately different from the reference:** logical positions and swipe directions (RTL-safe); a 44 × 44 px close target; text slots with `dir="auto"`; no card wash, ripple, nudge, glow or shake; failure toasts that persist; Eulen tokens and palette, not Morphin's look.
+**Deliberately different from the reference:** logical positions and swipe directions (RTL-safe); a 44 × 44 px close target; text slots with `dir="auto"`; no card wash, ripple, nudge, glow or shake; failure toasts that persist; Eulen tokens and palette, not the reference's look.
 
 ## Anatomy
 | Part | Description | Tokens |
@@ -47,7 +47,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | pending | `toast.pending()` or a promise | spinner badge, title shimmer | never closes on its own | none, except when it starts a long job → `processing` subtle |
 | working | `status: 'working'` (task toasts) | spinner badge plus the working edge; progress text | never closes on its own | `processing` subtle at start |
 | success | update or promise resolve | badge fills and the check draws; changed words morph | closes 5 s after it settles | `success` (normal if the work took over 10 s, else subtle) |
-| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step and secondary reference ID | **stays until dismissed** when it carries an action (D9); otherwise 8 s | `failure` (same emphasis rule) |
+| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step and secondary reference ID | recommended: **stays until dismissed** when it carries an action, otherwise 8 s (D9, open) | `failure` (same emphasis rule) |
 
 All attributes are rendered as `data-status`.
 
@@ -66,7 +66,7 @@ All attributes are rendered as `data-status`.
 | Swipe dismiss | follows the pointer 1:1, releases with its velocity, toward inline-end or block-end | — | dismiss without travel |
 
 ## Sound
-Only through `useCue()`, per the budget in 15 §4. Closing is silent. A toast never sounds twice for the same state, even if it re-renders or a second toaster mounts (as the reference does).
+Only through `cue()` from the sound provider, per the budget in 15 §4. Closing is silent. A toast never sounds twice for the same state, even if it re-renders or a second toaster mounts (as the reference does).
 
 ## Accessibility contract
 - **Region:** the toaster is a labeled region ("Notifications", localized) with a polite live region. Failures are announced urgently, through Base UI priority.

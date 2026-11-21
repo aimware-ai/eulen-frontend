@@ -40,7 +40,7 @@ Version lines were checked on npm on 2026-11-20. Exact versions are pinned by th
 | Tables | TanStack Table + TanStack Virtual | 9.x / 3.x | Headless tables, virtualized rows. |
 | PDF | Lector (`@anaralabs/lector`) on PDF.js (`pdfjs-dist`) | 3.x on **5.x** | Document viewing, selection, highlighting. |
 | Rich text | Plate (`platejs`) | 53.x | Reserved for the Writer when it is built. Not installed before then. |
-| Notifications | Sonner | 2.x | Toasts (the shadcn standard). |
+| Notifications | Base UI Toast (part of `@base-ui/react`) | 1.x | Toasts on the same primitive layer as every other component (D1, §3.10). |
 | i18n | FormatJS / react-intl | 12.x | ICU MessageFormat, CLDR plurals, locale-aware formatting. |
 
 ### 2.1 Rules that keep the stack coherent
@@ -105,9 +105,18 @@ Lector is a React layer over PDF.js for viewing, text selection, search and high
 
 Plate is reserved for the Writer. Anara's production frontend migrated to it from TipTap. It is not installed until the Writer is built, so it adds no weight before then.
 
-### 3.10 Sonner
+### 3.10 Base UI Toast (founder decision D1, 2026-11-21)
 
-Sonner is shadcn's toast component and announces through a live region. Sileo was reviewed and rejected: it has no `aria-live` or `role`, so screen readers never announce its toasts, and it uses physical `left`/`right` positioning. Its morphing visual may inform Sonner styling within the design direction; its code is not used.
+Toasts use the toast primitive from Base UI, the primitive layer every other component already uses (§2.1 rule 1). It replaces the separate toast library originally listed here, so the app keeps one primitive layer and one focus-management system.
+
+What it provides, as verified in the design study (`docs/design/research/2026-11-21-toast-motion-sound-study.md` §3):
+- a toast manager callable from anywhere, including outside React;
+- one labeled live region, with high priority for urgent messages;
+- in-place updates and promise toasts;
+- swipe to dismiss, with timers that pause on hover and focus;
+- F6 to move focus to the stack.
+
+Eulen's behavior, motion and styling on top of it are specified in `docs/design/components/Toast.md`. A toast library reviewed earlier was rejected because it never announces its toasts to screen readers and positions with physical left/right.
 
 ### 3.11 FormatJS / react-intl
 
@@ -328,6 +337,8 @@ As an SPA, the first paint comes from static `index.html`:
 | Arabic digits and copy register | Arabic-Indic digits; simple, clear MSA. | 2026-11-21 | §5.4. |
 | Gradient Deck | No licence for its components; not used. | 2026-11-21 | §6.3. |
 | Visual design direction | "Quiet Editorial", accepted as written. | 2026-11-21 | `docs/design/02-direction.md`. |
+| Toast primitive (D1) | Base UI Toast replaces the previous toast library. | 2026-11-21 | §2, §3.10. |
+| Interface sound (D2–D5) | On by default, with a per-account setting (`sounds_enabled`, to be added to the backend). The original reference sounds were found and extracted under MIT, so no custom engine is built. Final sounds are chosen by ear in the design playground, and Eulen's playback module is specified after that. | 2026-11-21 | `docs/design/15-sound.md`. |
 | Digits in backend-authored Arabic text | All backend-authored Arabic numbers (streak counts, seat-notice dates and prices, the seat-fallback consent price) use Arabic-Indic digits. The consent version is now `2026-11-21`; existing consents stay valid because charging matches on tier and price, not version. The seat notice payload now carries `amount` and `currency` instead of a preformatted `price`, so the frontend formats it in the user's locale. Notifications stored before the change still hold only `price`, and `GET /v1/notifications` returns them as stored, so the client's notification schema accepts both shapes. Exported reference page numbers keep Western digits, as bibliographic data (§5.4). | 2026-11-21 | `eulen-backend` PR #126. |
 
 ### 9.2 Open
