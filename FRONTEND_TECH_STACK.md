@@ -21,11 +21,11 @@ The official technology standard for the Eulen web frontend: what the stack is, 
 
 ## 2. The stack
 
-Version lines were checked on npm on 2026-11-20. Exact versions are pinned by the lockfile, not by this table. Moving to a new **major** line is a change to this document.
+Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitoring and icon lines, and the tooling in §2.2, on 2026-11-21. Exact versions are pinned by the lockfile, not by this table. Moving to a new **major** line is a change to this document.
 
 | Layer | Choice | Line | Role |
 |---|---|---|---|
-| Language | TypeScript (strict) | 7.x | All source code. Confirm at scaffolding that the lint and editor tooling supports 7.x; if not, the fallback line is recorded here. |
+| Language | TypeScript (strict) | 7.x | All source code. TypeScript 7 support across the toolchain was confirmed on 2026-11-21 (§3.14). |
 | UI runtime | React | 19.x | Rendering. |
 | Build | Vite | 8.x | Dev server and production build. |
 | Routing | TanStack Router, SPA mode | 1.x | Type-safe routes, search-param state, route loaders, code splitting. |
@@ -42,14 +42,38 @@ Version lines were checked on npm on 2026-11-20. Exact versions are pinned by th
 | Rich text | Plate (`platejs`) | 53.x | Reserved for the Writer when it is built. Not installed before then. |
 | Notifications | Base UI Toast (part of `@base-ui/react`) | 1.x | Toasts on the same primitive layer as every other component (D1, §3.10). |
 | i18n | FormatJS / react-intl | 12.x | ICU MessageFormat, CLDR plurals, locale-aware formatting. |
+| Sign-in client | Supabase Auth JS client (`@supabase/auth-js`), used on its own | 2.x | Sign-in, sign-up, password recovery, session storage and token refresh against the self-hosted auth server (§3.15). |
+| Logging | LogTape (`@logtape/logtape`, `@logtape/redaction`, `@logtape/sentry`) | 2.x | **The** logging facility: leveled, structured and redacted (§3.16). |
+| Error and field-performance monitoring | Sentry (`@sentry/react`) | 11.x | Error reports and real-user Web Vitals, under the backend's privacy rules (§3.16, §8.1). |
+| Icons | Lucide (`lucide-react`) | 1.x | **The only** icon set (§3.17). |
 
 ### 2.1 Rules that keep the stack coherent
 
 1. **One primitive layer.** Every interactive component sits on Base UI. A component taken from a Radix-based source is ported to Base UI before it is committed. Mixing Radix and Base UI gives two focus-management systems in one app. Anara's production frontend is the cautionary example: it was observed partway through a migration from Radix to Base UI, with Radix still behind its Slot and AlertDialog components.
 2. **One animation engine.** Motion only. GSAP, react-spring, anime.js and per-library engines are not added. CSS transitions and keyframes are allowed for simple state changes and are subject to the same reduced-motion rules.
 3. **One component library.** shadcn/ui, via the official registry. Third-party registries are sources to port from (§6.2), never a second library installed alongside.
-4. **No hand-rolled replacements** for anything in §2, and no second library doing the same job (no second toast, table, router, state or form-validation library).
+4. **No hand-rolled replacements** for anything in §2, and no second library doing the same job (no second toast, table, router, state, form-validation, logging or icon library).
 5. **Every backend response is parsed with Zod** at the client-layer boundary. Components never see unvalidated JSON.
+6. **Vendors stay behind one module each.** Only `src/lib/auth` imports the sign-in client, and only `src/lib/log` imports LogTape and Sentry. The rest of the app calls those modules, so replacing a vendor rewrites one module, the same principle the backend applies to its identity provider (`EULEN_BACKEND_ARCHITECTURE.md` §32.67). Lint enforces it (§3.14).
+
+### 2.2 Tooling
+
+Development tools, not shipped to users. Checked on npm on 2026-11-21.
+
+| Job | Choice | Line | License |
+|---|---|---|---|
+| Runtime for the toolchain | Node.js LTS ("Lithium") | 26.x | MIT |
+| Package manager | pnpm | 12.x | MIT |
+| Unit and component tests | Vitest with jsdom, Testing Library (`@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`) and `@vitest/coverage-v8` | Vitest 5.x; jsdom 31.x; React Testing Library 16.x, user-event 14.x, jest-dom 8.x | MIT |
+| End-to-end, visual, accessibility and interaction-performance tests | Playwright Test (`@playwright/test`) with `@axe-core/playwright` | 1.x; 4.x | Apache-2.0; MPL-2.0 (a test tool, used unmodified, never shipped) |
+| Type checking | `tsc --noEmit` from TypeScript 7 | 7.x | Apache-2.0 |
+| Linting | Oxlint with `oxlint-tsgolint` for type-aware rules, plus three ESLint plugins run through Oxlint: `eslint-plugin-react-hooks`, `eslint-plugin-better-tailwindcss`, `eslint-plugin-formatjs` | Oxlint 1.x; tsgolint 7.x; plugins 7.x, 4.x, 8.x | MIT |
+| Formatting | Prettier with `prettier-plugin-tailwindcss` | 3.x; 0.8.x | MIT |
+| Bundle budgets | size-limit with `@size-limit/file` | 14.x | MIT |
+| Lab performance | Lighthouse CI (`@lhci/cli`) | 0.16.x | Apache-2.0 |
+| Readable error reports | `@sentry/vite-plugin` (uploads source maps at build) | 11.x | MIT |
+
+The repository has no CI yet. These tools become GitHub Actions jobs when the project is scaffolded: type check, lint, format check, unit tests, the Playwright matrix, and the performance gates in §8.1.
 
 ---
 
@@ -125,6 +149,200 @@ Eulen's behavior, motion and styling on top of it are specified in `docs/design/
 
 ICU MessageFormat is the standard that handles Arabic's six CLDR plural categories (`zero`, `one`, `two`, `few`, `many`, `other`) and named placeholders, which `CLAUDE.md` §5 requires. Formatting goes through `Intl` (numbers, dates, times, relative time, lists). Anara's choice, General Translation, is a hosted service that needs API keys and is rejected.
 
+### How §3.12–§3.17 and §8.1 were decided
+
+Decided on 2026-11-21 by the agent under the founders' explicit delegation ("based on your best engineering and professional judgment"), presented to them for review, and approved by them the same day. The criteria were:
+- reliable, actively maintained and production-ready, with a proven track record;
+- compatible with this stack and with `eulen-backend`;
+- flexible and scalable;
+- no unnecessary complexity or dependencies.
+
+Versions, licenses, release dates and weekly downloads come from the npm registry on that date. Behavior claims come from each project's own documentation, cited inline.
+
+### 3.12 Node.js 26 LTS and pnpm 12
+
+**Node.js 26.x ("Lithium")** is the active LTS line (26.13.1, released 2026-11-10, per `nodejs.org/dist/index.json`); 24.x and 22.x are in maintenance. Every tool below accepts it, including Vite 8 (≥ 22.12), Vitest 5, jsdom 31, size-limit 14 and Lighthouse CI (≥ 22.19). It is pinned in `package.json` `engines` and a `.node-version` file that CI reads.
+
+**pnpm 12.x** (MIT; 12.21.0 released 2026-11-21) is the package manager.
+- **Strict dependency graph.** Only declared dependencies are linked at the top of `node_modules`, so an import of an undeclared package fails at once instead of working by accident (`pnpm.io/motivation`). Rule 4 above depends on knowing exactly what is installed.
+- **Supply-chain controls.** Dependencies' install scripts are disallowed unless listed in `allowBuilds`, and with `strictDepBuilds` (on by default) an unreviewed script fails the install. `minimumReleaseAge` holds back versions published too recently (`pnpm.io/settings/build`, `pnpm.io/settings/dependency-resolution`).
+- **Fast, reproducible installs** from a content-addressable store, with workspaces ready for the Tauri app package later.
+
+Required configuration:
+- `packageManager` pins the exact pnpm version, and the lockfile is committed. CI installs with a frozen lockfile.
+- `minimumReleaseAge: 4320` (three days). Setting it explicitly makes it strict. `minimumReleaseAgeExclude` names a package only for an urgent security fix, recorded in that PR.
+- `allowBuilds` lists every package allowed to run an install script. Each addition is reviewed in its PR.
+
+| Alternative | Why not |
+|---|---|
+| npm 11 (ships with Node) | Hoists every package to the top of `node_modules`, so undeclared imports work silently, and it runs dependency install scripts by default. |
+| Yarn 4 | Plug'n'Play breaks tools that expect `node_modules`; in `node_modules` mode most of its advantage is gone. Much smaller adoption (1.4 million weekly downloads of its CLI, against pnpm's 358 million). |
+| Bun 1.4 | Fast, but it is a second JavaScript runtime beside the Node the toolchain still needs. |
+
+**Trade-off:** pnpm's symlinked layout occasionally trips a tool that assumes a flat `node_modules`. The documented fallback, `nodeLinker: hoisted`, is used only if a required tool fails, and is recorded here if it is.
+
+### 3.13 Testing: Vitest and Playwright
+
+**Vitest 5.x** (MIT; 5.1.1, released 2026-11-18) runs unit and component tests on Vite's own configuration and transforms, so tests compile exactly like the app, with native ESM and TypeScript.
+- **jsdom 31.x** is the test environment.
+- **Testing Library** queries by role and accessible name, which doubles as an accessibility check. user-event simulates real input sequences, and jest-dom 8 supplies the matchers (it declares Vitest 5 as its peer).
+- **Coverage** comes from `@vitest/coverage-v8`.
+
+Vitest covers:
+- the SSE parser against the WHATWG rules (§4.2), reconnection, backoff and `Idempotency-Key` reuse;
+- Zod schemas against payloads recorded from the real backend;
+- locale formatting: Arabic-Indic digits, the six plural forms and month names (§5.4);
+- hooks, and component states, keyboard behavior and ARIA.
+
+Unit tests stub `fetch` directly with Vitest, using a `ReadableStream` body for streams, which gives exact control over chunk boundaries and dropped connections. No mocking library is added.
+
+**Playwright Test 1.x** (Apache-2.0; 1.65.1, released 2026-11-21) is one runner for Chromium, Firefox and WebKit, which gives the WebKit coverage `CLAUDE.md` §9 requires. It runs:
+- end-to-end flows against a real `eulen-backend` (`CLAUDE.md` §9);
+- the `visual-qa` matrix through screenshot comparison: viewports, light and dark, increased contrast, forced colors where the browser can emulate it, reduced motion, 200% text and RTL;
+- accessibility scans with `@axe-core/playwright` 4.x;
+- the interaction-performance checks in §8.1.
+
+| Alternative | Why not |
+|---|---|
+| Jest | A transform pipeline separate from Vite's, with ESM friction, so tests would compile differently from the app. |
+| Vitest Browser Mode | Real-browser component tests, but a second real-browser harness beside Playwright. Revisit if jsdom misses component-level layout bugs. |
+| happy-dom | Faster, but jsdom is the more complete implementation of the DOM and focus behavior that accessibility tests depend on. |
+| Cypress | No advantage for this stack. Playwright already drives all three engines from one runner, with built-in screenshot comparison. |
+| MSW 3 | A stubbed `fetch` covers unit tests with finer control over stream timing, and Playwright's own request routing covers browser tests. |
+| Storybook | A second rendering environment to maintain. Component states are tested in Vitest and screenshotted in the real app with Playwright. |
+
+### 3.14 Linting and formatting: Oxlint and Prettier
+
+**The deciding fact.** This stack uses TypeScript 7. typescript-eslint, the type-aware layer under ESLint, supports only `typescript >=4.8.4 <6.1.0` and publishes no plan for 7 (`typescript-eslint.io/users/dependency-versions`, v8.73.0). Oxlint's type-aware linting runs on TypeScript 7 itself ("tsgolint uses the Go implementation of TypeScript 7.0") and supports 60 of typescript-eslint's 62 type-aware rules (`oxc.rs/docs/guide/usage/linter/type-aware.html`).
+
+**Oxlint 1.x** (MIT; 1.94.0, released 2026-11-16; 54 million weekly downloads) is the linter.
+- It has 872 rules, including the React hooks rules (`rules-of-hooks`, `exhaustive-deps`), 36 jsx-a11y rules and `no-restricted-imports`, implemented natively (`oxc.rs/docs/guide/usage/linter/rules.html`).
+- It is fast enough to run on every save and in every CI job.
+- Three ESLint plugins run through its JavaScript plugin support:
+  - `eslint-plugin-react-hooks`, which Oxlint lists as known to work, for the React Compiler rules;
+  - `eslint-plugin-better-tailwindcss`, which declares Oxlint support;
+  - `eslint-plugin-formatjs`.
+
+What lint enforces:
+- **Logical direction only.** Physical utilities (`ml-*`, `pl-*`, `left-*`, `text-left`, `rounded-l-*` and the rest) are banned (§5.1).
+- **Tokens only.** No arbitrary color, size or duration values in class names (`docs/design/12-design-system.md` §6).
+- **Translated text only.** No user-visible string literals in JSX, and ICU placeholders and plural rules are checked (`CLAUDE.md` §5).
+- **Restricted imports.** No Radix, GSAP, react-spring or Sonner, and no second toast, state, router, table, logging or icon library (rules 1, 2 and 4). The sign-in client is allowed only in `src/lib/auth`, and LogTape and Sentry only in `src/lib/log` (rule 6).
+- **Correctness and accessibility.** The jsx-a11y and React hooks rules, and type-aware rules such as `no-floating-promises` and `no-misused-promises`.
+
+**Risk and its containment.** Oxlint's JavaScript plugins are in alpha ("JS plugins are currently in alpha", `oxc.rs/docs/guide/usage/linter/js-plugins.html`). Only the three plugins above depend on them, and none needs type information, which those plugins cannot use yet. Scaffolding confirms each one loads. If one does not, that plugin alone runs under ESLint 10 in a minimal flat config with no type-aware rules until Oxlint supports it, and the exception is recorded here.
+
+**Prettier 3.x** (MIT; 3.10.1) formats, with `prettier-plugin-tailwindcss` 0.8.x (MIT, from Tailwind Labs) for the canonical class order.
+
+| Alternative | Why not |
+|---|---|
+| ESLint 10 with typescript-eslint | No TypeScript 7 support. Type-aware rules would need a second, older TypeScript installed beside 7, and two compilers can disagree. `eslint-plugin-jsx-a11y` also declares support only up to ESLint 9. |
+| Biome 2.6 | One fast tool for both jobs, but its type-aware rules such as `noFloatingPromises` are experimental "nursery" rules, its GritQL plugins cannot see the semantic model, and nothing replaces the FormatJS rules (`biomejs.dev`). |
+| Oxfmt 0.79 instead of Prettier | Matches Prettier's output by design and sorts Tailwind classes itself, but it is still pre-1.0. Because the output matches, switching later costs almost nothing; revisit at 1.0. |
+
+**TypeScript 7 confirmed.** Type checking uses TypeScript 7's own `tsc`. Oxlint lints types with TypeScript 7. Prettier, Vite, Vitest and Playwright bring their own parsers or transpilers, and `@formatjs/cli` declares no TypeScript dependency. The fallback line in §2 is therefore not needed.
+
+### 3.15 Sign-in: the Supabase Auth JS client, on its own
+
+**What the backend expects** (`eulen/accounts/identity.py`; `vendors/supabase_auth/config/auth.env.example`; `EULEN_BACKEND_ARCHITECTURE.md` §5.2–§6.2):
+- **The provider** is self-hosted Supabase Auth, the open-source GoTrue server, at its own auth host. It offers email and password, Google and Facebook sign-in.
+- **CAPTCHA:** the auth server itself requires a Turnstile token on sign-up and on password sign-in.
+- **Mail links:** email confirmation and recovery land on the client's `/verify` route.
+- **Tokens:** access tokens last 3,600 s. A refresh token works once and returns a new pair; reusing one outside a 10 s window revokes the whole session (`supabase.com/docs/guides/auth/sessions`).
+- **The backend** only verifies RS256 or ES256 tokens against the JWKS endpoint. It never sees the client library.
+
+**`@supabase/auth-js` 2.x** (MIT; 2.119.2, released 2026-11-19; 71 million weekly downloads) is the sign-in client. It is used on its own (`new AuthClient({ url })`, as its README documents), not through `@supabase/supabase-js`.
+- **It speaks the auth server's own API:** password sign-up and sign-in with `captchaToken` (present in its type definitions for both calls), OAuth with PKCE, email-link verification and password recovery.
+- **It refreshes tokens before they expire**, coordinating refreshes itself and relying on the server's reuse window for races between tabs. Its custom `lock` option is deprecated and will be removed in v3, so it is not used.
+- **It accepts a custom asynchronous storage adapter**, which the Tauri app will need for the operating-system keychain.
+- **It is small:** about 24 KB gzip for the whole package, tree-shakable, with one runtime dependency (`tslib`).
+
+Required configuration:
+- **`flowType: 'pkce'`.** An OAuth redirect returns a one-time code, valid for 5 minutes and exchangeable once, in the same browser (`supabase.com/docs/guides/auth/sessions/pkce-flow`). Tokens never appear in a URL (§4.1).
+- **`autoRefreshToken: true`** (the default). Automatic refresh pauses in hidden tabs, so `src/lib/auth` also refreshes on demand whenever a stale token is requested.
+- **`persistSession: true`**, with the provider's default browser storage (§4.1). No cookies: the backend's CORS forbids credentials.
+
+Integration rules:
+1. **One module.** Only `src/lib/auth` imports the library (rule 6, enforced by lint). It exposes a fresh access token, session state, sign-up, sign-in (password, Google, Facebook), sign-out and recovery.
+2. **Token use and failure.** The API client asks for a fresh token on every request.
+   - On a `401`: one forced refresh, then one retry.
+   - If the refresh fails: the signed-out state, back to sign-in with the current location kept.
+   - SSE reconnects refresh first (§4.2).
+   - There is never a retry loop on an authentication failure.
+3. **CAPTCHA.** The Turnstile token is passed as `captchaToken` on sign-up and password sign-in.
+4. **Business rules come from the backend.** For example, the email-verification gate arrives as its `email_unverified` error code. The client never decodes the token to apply one (§4.4).
+5. **Tokens are never logged.** LogTape redaction and Sentry's data-collection settings both exclude them (§3.16), under the mandatory token-protection requirements in §8.2.
+
+**Security trade-off.** Browser storage is readable by any script running on the origin, so a cross-site scripting bug could steal a refresh token. The stack already requires the mitigations:
+- a strict CSP and sanitized rendering of model and user content (§3.6, `CLAUDE.md` §7.4);
+- 1-hour access tokens;
+- single-use refresh tokens, whose reuse revokes the session.
+
+The two alternatives are worse. Memory-only storage would sign students out on every reload, and cookie sessions are ruled out by the backend.
+
+| Alternative | Why not |
+|---|---|
+| `@supabase/supabase-js` | The same auth code, plus database, storage, realtime and functions clients. The backend's architecture forbids the client from using those: all data goes through the backend (`EULEN_BACKEND_ARCHITECTURE.md` §32.3). It adds weight and a misuse path. |
+| `oidc-client-ts` 3.5 with `react-oidc-context` | Standard OIDC code-and-PKCE against Supabase Auth's OAuth 2.1 / OIDC server. First-party password sign-in with Turnstile, sign-up, recovery and email verification are not OIDC flows, so auth-js would still be needed. Last release March 2026. |
+| `oauth4webapi` 3.8 | Excellent standards primitives, but session storage, refresh scheduling and multi-tab handling would be hand-rolled (rule 4). |
+| `@axa-fr/react-oidc` | Low adoption (36,000 weekly downloads). |
+
+**Vendor coupling.** auth-js is specific to Supabase Auth. Rule 6 contains that coupling: if the backend changes provider (three configuration values on its side), the frontend rewrites `src/lib/auth` only.
+
+### 3.16 Logging and error monitoring: LogTape and Sentry
+
+**Requirements:**
+- one logging facility (`CLAUDE.md` §7.3);
+- tokens and credentials are never logged (`CLAUDE.md` §7.4);
+- unknown stream events are reported through it (§4.2);
+- Sentry is Eulen's single error-monitoring system, with personal-data and credential scrubbing (`EULEN_BACKEND_ARCHITECTURE.md` §32.17; the backend runs `sentry-sdk` with `send_default_pii=False`, no request bodies and a denylist scrubber, `eulen/observability/sentry.py`).
+
+**LogTape 2.x** (MIT; 2.4.2; zero dependencies; about 20 KB gzip whole, tree-shakable) is the logging facility. It provides hierarchical categories (`["eulen", "api"]`, `["eulen", "stream"]`), levels, structured fields, sinks and filters, plus an official redaction package (`@logtape/redaction`) and Sentry sink (`@logtape/sentry`). `src/lib/log` wraps it, and the rest of the app logs only through that module.
+- **Sinks:** in development, the console from debug up. In production, the console from warning up, and errors to Sentry through `@logtape/sentry`.
+- **Correlation:** every failure log carries the failing response's `X-Correlation-ID`, so a report leads straight to the backend's log lines for the same request.
+- **Redaction:** fields named like tokens, authorization, passwords, emails or cookies are removed. Message text, document content and model output are never passed to the logger at all.
+
+**Sentry, `@sentry/react` 11.x** (MIT; 11.16.0), with this required configuration:
+- **Data collection off.** Every `dataCollection` category is turned off: user information, cookies, HTTP headers and HTTP bodies. Sentry 11 collects all of them by default (`docs.sentry.io/platforms/javascript/guides/react/configuration/options/`), and headers carry the bearer token.
+- **No Session Replay.**
+- **`tracePropagationTargets: []`.** The backend's CORS allowlist (§4.1) has no `sentry-trace` or `baggage` header, so any propagation would break API requests. Sentry's documentation states the default inconsistently, so it is set explicitly.
+- **Scrubbing.** `beforeSend` and `beforeBreadcrumb` apply the same denylist as the backend. Breadcrumbs keep route names and request methods and paths only, with no query strings, bodies or headers.
+- **Sampling.** `tracesSampleRate` is 0.1 in production, for the field Web Vitals in §8.1, and is set through configuration. Route names are parameterized, so no IDs appear.
+- **DSN, release and source maps.** The DSN comes from the build environment, and no DSN disables reporting, as on the backend. Release and environment match the backend's naming. `@sentry/vite-plugin` uploads source maps at build so stack traces are readable.
+- **CSP.** `connect-src` allows the Sentry ingest host.
+- **Cost.** Frontend events count toward the existing Sentry plan, under the spike protection and spend cap already configured for the backend (`EULEN_BACKEND_ARCHITECTURE.md`, cost table). Lowering the sample rate needs no code change.
+
+| Alternative | Why not |
+|---|---|
+| pino | Server-first; its browser build is a reduced API. |
+| loglevel | No structured fields; last release September 2024. |
+| consola | Built around console formatting; last release March 2025. |
+| A hand-written console wrapper | `CLAUDE.md` §7.3 prefers maintained dependencies, and it would re-implement levels, sinks and redaction. |
+| Sentry's own logging API only | Ties every log call to one vendor's API and quota. LogTape keeps logging vendor-neutral, with Sentry as one sink. |
+| A new backend endpoint for client errors | Duplicates what Sentry, already chosen by the backend, does. |
+
+### 3.17 Icons: Lucide
+
+**`lucide-react` 1.x** (ISC; 1.77.0, released 2026-11-20; 144 million weekly downloads) is the only icon set.
+- **Consistent drawing.** It uses one 24 px grid and one stroke style, and the stroke width is a prop, so a design token can match it to the type weight.
+- **Only what's used ships.** Icons are imported one by one.
+- **It fits shadcn/ui.** It is shadcn/ui's default icon library: the CLI's icon migration supports Lucide, Tabler, Hugeicons, Phosphor and Remix Icon (`ui.shadcn.com/docs/cli`), and Lucide needs no conversion.
+
+Rules:
+- **Imports and sizing.** Icons are imported individually, with size and stroke from tokens.
+- **Direction.** Directional icons (back, forward, chevrons, progress) mirror in RTL from one shared list (§5.1).
+- **Accessibility.** Decorative icons are hidden from assistive technology, and icon-only buttons carry a label.
+- **Brand marks.** The Google and Facebook marks on sign-in buttons use those providers' official assets under their brand rules, not the icon set.
+
+**Trade-off:** Lucide has no filled style, so a selected state is shown by color, weight or a background instead. That suits the restraint of "Quiet Editorial".
+
+| Alternative | Why not |
+|---|---|
+| Tabler (MIT) | The strongest alternative: a larger set with filled variants. Lucide wins on shadcn/ui's defaults and a far larger ecosystem (144 million weekly downloads against 5.5 million). |
+| Phosphor (MIT) | Six weights, but its last release was in May 2025. |
+| Hugeicons (free set, MIT) | The free set is a subset; the full library is paid. |
+| Radix Icons | Legacy in shadcn/ui, with a small 15 px set. |
+
 ---
 
 ## 4. Backend compatibility constraints
@@ -139,6 +357,7 @@ These are read from the `eulen-backend` source on 2026-11-20. Re-read the source
 - Requests may only send the headers in `ALLOWED_HEADERS` (`headers.py:79–87`): `Authorization`, `Content-Type`, `Idempotency-Key`, `If-Match`, `Last-Event-ID`, `X-Device-Signal`, `X-Turnstile-Token`, plus CORS-safelisted headers such as `Accept-Language`. A new header needs a backend change first.
 - The only exposed response header is `X-Correlation-ID` (`headers.py:175`). Show it as a copyable reference in error states (`CLAUDE.md` §4.3).
 - Token storage and refresh follow the identity provider's mechanism. Tokens are never logged, never written into URLs and never persisted anywhere else (`CLAUDE.md` §7.4).
+- The client that obtains and refreshes tokens is `@supabase/auth-js`, used on its own with the PKCE flow and wrapped by `src/lib/auth` (§3.15).
 
 ### 4.2 Streaming: a custom fetch-based SSE client
 
@@ -325,8 +544,142 @@ As an SPA, the first paint comes from static `index.html`:
 - **Browsers:** current Chromium, Firefox and Safari/WebKit, desktop and mobile. Features used must exist in all of them, or have a fallback.
 - **Desktop:** the same SPA bundle runs in Tauri.
 - **Accessibility:** WCAG 2.2 AA minimum (`CLAUDE.md` §4.4). Base UI supplies primitive semantics; we remain responsible for composition, labels, focus order and live regions.
-- **Security:** model output, user input and attachment content are untrusted (`CLAUDE.md` §7.4). No raw HTML rendering without sanitization. No secrets in the bundle.
-- **Package manager, test runner, lint and formatting tools, logging facility, and icon set** are chosen when the project is scaffolded and recorded here at that time. Until then none is part of this standard.
+- **Security:** model output, user input and attachment content are untrusted (`CLAUDE.md` §7.4). No raw HTML rendering without sanitization. No secrets in the bundle. Token protection is mandatory (§8.2).
+- **Tooling, logging and icons:** chosen on 2026-11-21 (§2, §2.2, §3.12–§3.17).
+- **Performance:** the budgets in §8.1.
+
+### 8.1 Performance budgets
+
+Measurable limits for production, checked automatically, so that a slow phone on a weak network gets a fast Eulen and a regression is caught before it ships. Decided on 2026-11-21 under the founders' delegation (see "How §3.12–§3.17 and §8.1 were decided" in §3), and approved by them the same day.
+
+**Device and network profiles**
+
+| Profile | Definition | What it stands for |
+|---|---|---|
+| Constrained (the gate) | Lighthouse's default mobile profile: simulated Slow 4G (150 ms RTT, 1,638.4 Kbps) and a 4× CPU slowdown | Roughly the 85th-percentile mobile connection on a mid-tier phone (`github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md`) |
+| Desktop | Lighthouse's desktop profile: 40 ms RTT, 10,240 Kbps, no CPU slowdown | A typical laptop on broadband |
+| Field | Real students, measured in production and split into mobile and desktop | What students actually experience |
+
+**A. Field budgets: what students experience.** These are measured at the 75th percentile, separately for mobile and desktop, over a rolling 28 days. The thresholds are the "good" values of Google's Core Web Vitals and their companion metrics, which are judged at the 75th percentile (`web.dev/articles/vitals`, `web.dev/articles/defining-core-web-vitals-thresholds`, `web.dev/articles/ttfb`).
+
+| Metric | Budget | What it protects |
+|---|---|---|
+| Largest Contentful Paint (LCP) | ≤ 2.5 s | The main content appears quickly. |
+| Interaction to Next Paint (INP) | ≤ 200 ms | Every tap and keypress answers quickly. |
+| Cumulative Layout Shift (CLS) | ≤ 0.1 | Nothing jumps while the student reads or taps. |
+| Time to First Byte (TTFB) | ≤ 0.8 s | Static files arrive quickly from the edge. |
+
+**B. Lab budgets: every pull request, before release.** These use the constrained profile (desktop values in brackets) and take the median of three runs.
+
+| Metric | Budget | Why this value |
+|---|---|---|
+| First Contentful Paint (FCP) | ≤ 1.8 s [≤ 0.8 s] | The boot skeleton in `index.html` paints before any JavaScript (§7.2). 1.8 s is the web's "good" FCP (`web.dev/articles/fcp`). |
+| LCP | ≤ 3.0 s [≤ 1.2 s] | The lab profile is slower than the field's 75th percentile and always starts with an empty cache, so its ceiling sits above the field budget of 2.5 s. |
+| Total Blocking Time (TBT) | ≤ 200 ms [≤ 100 ms] | The lab stand-in for INP: keeps the main thread free during load. |
+| CLS | ≤ 0.05 | Stricter than the field budget: the swap from boot skeleton to app is designed to cause no shift, so any shift is a regression. |
+
+**C. Interaction budgets: Eulen's own moments.** These run in the lab in Chromium with a 4× CPU slowdown, against the production build.
+
+| Moment | Budget | Why |
+|---|---|---|
+| A primary action (send, open a thread, open a panel, toggle) shows its first feedback | ≤ 100 ms from input to paint | `CLAUDE.md` §4.2: acknowledge every action within about 100 ms. |
+| Typing in the composer while an answer streams at a recorded real rate | INP ≤ 200 ms, and no long animation frame over 100 ms | Streaming is Eulen's most frequent heavy moment, and the student keeps working during it. |
+| Moving between signed-in routes whose data is already cached | New route painted ≤ 300 ms | Navigation feels immediate; uncached data shows pending UI (§7.2). |
+| Any route, however much data the student has | ≤ 3,000 DOM elements | Enforces virtualization of unbounded lists (§3.7). |
+
+**D. Byte budgets: every pull request.** These are compressed sizes (brotli) of the production build.
+
+| What | Budget |
+|---|---|
+| Initial JavaScript: the entry plus every chunk needed to render the first signed-in route | ≤ 250 KB |
+| Initial CSS | ≤ 40 KB |
+| Any other route chunk | ≤ 120 KB |
+| PDF viewer, loaded on demand (Lector and PDF.js's main-thread code; the PDF.js worker loads off the main thread and is tracked, not gated) | ≤ 200 KB |
+| Message rendering, loaded on demand (Streamdown and its default plugins; code highlighting and math load only when a message needs them) | ≤ 200 KB |
+| The Writer (Plate), when it is built | ≤ 250 KB |
+| Fonts needed for first paint, per locale (WOFF2) | ≤ 150 KB, with `font-display: swap` and metric-matched fallbacks (§5.3). The typeface decision, still to come, must fit it. |
+
+**Why 250 KB of initial JavaScript.** On the constrained profile, 250 KB takes about 1.25 s to arrive at 1.6 Mbps. Connection setup and the HTML add about 0.75 s, and parsing and running the code on a 4×-slowed phone about 0.6–0.8 s. The first route therefore renders at about 2.6–2.8 s, inside the 3.0 s lab LCP.
+
+Whole-package sizes on 2026-11-21 (`bundlephobia.com`, gzip, before tree-shaking) show what the budget demands:
+- Streamdown (158 KB), PDF.js (119 KB) and Plate cannot be in the initial load; §7.2 already loads them on demand.
+- Motion (63 KB) and Sentry (148 KB) fit only in their tree-shaken forms.
+
+The first scaffold commit measures the real baseline of the bare stack. If even that exceeds a budget, the overage goes to the founders with options; a budget is never raised silently.
+
+**How the budgets are measured and enforced**
+
+| Mechanism | Measures | When | On failure |
+|---|---|---|---|
+| size-limit with `@size-limit/file` | D | Every pull request | The check fails and shows the size difference. |
+| Lighthouse CI (`@lhci/cli`) | B, on the public routes (sign-in, `/verify`) on both profiles | Every pull request | The check fails. |
+| Playwright performance tests (Event Timing, Long Animation Frames, LCP and layout-shift observers; CPU and network throttling) | C, and B on signed-in routes | Every pull request | The check fails. |
+| Sentry browser tracing (LCP, INP, CLS and TTFB from 10% of page loads, by route and device class) | A | Continuously in production, reviewed weekly | A metric over budget for a week becomes an issue that is fixed or escalated (`CLAUDE.md` §8.1). |
+| Real devices: a mid-tier Android phone (Chrome), an iPhone (Safari) and the Tauri desktop app | The core flows end to end | Before each major release | Findings are fixed before release. |
+
+The Playwright performance tests route the network to responses recorded from the real backend. Doubles live in tests only; the production build is unchanged (`CLAUDE.md` §7.3).
+
+**Measurement limits:**
+- CLS is reported only by Chromium-based browsers. LCP, INP and TTFB are also reported by Firefox and Safari (`github.com/GoogleChrome/web-vitals`).
+- Long Animation Frames and CPU throttling exist only in Chromium, so section C runs there.
+- The Tauri app loads from disk, so its network metrics do not apply. Its CPU-bound budgets (INP, TBT, section C) do.
+
+### 8.2 Token protection (mandatory)
+
+**The founders' requirement, 2026-11-21:** authentication tokens are protected by a Content Security Policy, content sanitization and session controls, and never leak into logs or monitoring tools. This is a release blocker: sign-in is not complete until every check under "Verification" passes.
+
+**Covered:**
+- access tokens and refresh tokens;
+- the stored session;
+- the one-time values in auth links and redirects (`code`, `token_hash`).
+
+**1. Content Security Policy.** The CSP is what stops injected script from reaching a token.
+- **Delivery.** The host serving the app sends it as an HTTP response header, because `frame-ancestors`, violation reporting and report-only mode do not work from a `<meta>` element (MDN, "frame-ancestors", "report-to", "report-uri"). The Tauri app sets the equivalent policy in its own configuration.
+- **Starting policy.** Each source has a stated reason, and adding any other source is a reviewed change to this section.
+  - `default-src 'self'`.
+  - `script-src 'self'`, plus the hash of the inline boot script (§7.2) and `https://challenges.cloudflare.com` for Turnstile (Cloudflare's Turnstile CSP reference). Never `'unsafe-inline'` or `'unsafe-eval'`.
+  - `style-src 'self'`, plus the hash of the inline critical CSS (§7.2).
+  - `connect-src 'self'`, plus the API origin, the auth server's origin and the Sentry ingest origin.
+  - `frame-src https://challenges.cloudflare.com`, for Turnstile's iframe.
+  - `worker-src 'self'`, for the PDF.js worker.
+  - `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`.
+  - `require-trusted-types-for 'script'`, with one named policy owned by the sanitizer module. Trusted Types have worked across the latest browsers since February 2026 (MDN, "Trusted Types API"). A library that writes strings into HTML sinks goes through that policy; one that cannot is replaced or escalated.
+- **Reporting.** `report-to` (with a `Reporting-Endpoints` header) and `report-uri` both point to the Sentry project's security-report endpoint. Sentry accepts both (`docs.sentry.io/platforms/javascript/security-policy-reporting/`).
+- **Rollout.** Staging runs the policy in report-only mode first. Production enforces it from the first release.
+- **Referrer.** `Referrer-Policy: strict-origin-when-cross-origin`, so no path or query string leaves the origin in a `Referer` header.
+
+**2. Content sanitization.** Sanitization keeps hostile content from becoming script.
+- **Model output** renders through Streamdown with raw HTML disabled or sanitized (§3.6).
+- **User-authored text** renders as text, never as HTML.
+- **Raw HTML injection.** `dangerouslySetInnerHTML` appears only inside the sanitizer module, and lint forbids it everywhere else.
+- **Links** from model output or user content keep only the `https:`, `http:` and `mailto:` schemes. Anything else renders as plain text.
+- **PDF.js** runs with `eval` disabled, which the CSP also blocks. Uploaded SVG and HTML files are never rendered inline.
+
+**3. Session controls** (§3.15)
+- **Lifetimes.** PKCE only. Access tokens last one hour, and refresh tokens are single-use, with the server revoking a session on reuse.
+- **Where tokens live.** Only in the auth library's storage and in memory inside `src/lib/auth`. They are never copied into Zustand, the TanStack Query cache, a URL, a log or monitoring.
+- **One-time parameters.** The values that arrive at the client's auth redirect routes (`/verify` and the OAuth callback), such as `code`, `token_hash` and `type`, are consumed once. They are removed from the address bar with `history.replaceState` before the route renders, logs or reports anything, so they never reach browser history, monitored page URLs or a `Referer`.
+- **Sign-out.** It ends this device's session with `signOut({ scope: 'local' })`. This is set explicitly because the library's default, `global`, signs the student out of every device (`supabase.com/docs/reference/javascript/auth-signout`).
+  - Sign-out also clears every Query cache and Zustand store, including the streaming store, aborts open streams and resets Sentry's scope.
+  - The signed-out state reaches every open tab in that browser. The library's documentation does not describe cross-tab behavior, so the mechanism is confirmed, or added, at implementation.
+- **Failure.** A failed refresh or a revoked session leads to the signed-out state everywhere, with the current location kept for the return.
+- **Expiry.** An access token cannot be revoked before it expires (Supabase documentation). The client discards it at sign-out, and the one-hour lifetime bounds the exposure.
+
+**4. Tokens never reach logs or monitoring**
+- **Requests.** Tokens travel only in the `Authorization` header to the API and in the auth server's own token calls. Never in a URL: streams use `fetch` with the header, never `EventSource` with a token in the query (§4.2).
+- **LogTape.** Redaction removes token-named fields and any JWT-shaped string (three base64url segments beginning `eyJ`). Request and response objects, header maps and auth-library objects are never passed to the logger.
+- **Sentry.**
+  - Every data-collection category is off, there is no Session Replay, and `tracePropagationTargets` is `[]`.
+  - `beforeSend`, `beforeSendTransaction` and `beforeBreadcrumb` drop `Authorization` values, `access_token`, `refresh_token`, `token_hash`, auth-link `code` values and JWT-shaped strings anywhere in an event.
+  - Page URLs are reported without query strings.
+  - Source maps go to Sentry and are not served publicly.
+
+**Verification** (all must pass before sign-in ships)
+1. **Leak test.** A Playwright test runs sign-up, sign-in, refresh, the OAuth callback, email-link verification and sign-out against a real auth server in the test environment. It captures every outgoing Sentry payload, LogTape record, console message, request URL and `Referer`. It fails if an access token, refresh token, one-time value or JWT-shaped string appears anywhere except the requests that legitimately carry it.
+2. **CSP test.** Playwright checks the header on every route, and checks that an injected inline script, and a string passed to an HTML sink, are both blocked.
+3. **Unit tests** cover the LogTape redaction and the Sentry scrubbers, using token-shaped fixtures.
+4. **Lint** enforces the restricted imports and the raw-HTML ban (§3.14).
+5. **Review.** The auth, logging and sanitizer modules are critical paths (`CLAUDE.md` §7.5). A founder reviews them before merge.
 
 ---
 
@@ -344,10 +697,11 @@ As an SPA, the first paint comes from static `index.html`:
 | Interface sound (D2–D5) | On by default, with a per-account setting (`sounds_enabled`, to be added to the backend). The original reference sounds were identified as Cuelume's `bubble` palette (MIT) and extracted losslessly, so no custom engine is built and Cuelume is not a dependency. The founders chose the Reference Original recordings for processing, success and failure; a small Eulen playback module plays them. | 2026-11-21 | `docs/design/15-sound.md`. |
 | Backend additions for the design system (D4, D10) | `sounds_enabled` and `reduce_motion` on `PATCH /v1/me/preferences`, made by a subagent under `CLAUDE.md` §1.3 when production implementation begins. Failure reference IDs (D9) need no addition: they use the existing `X-Correlation-ID` header (§4.1). | 2026-11-21 | `docs/design/12-design-system.md` §9–§10. |
 | Digits in backend-authored Arabic text | All backend-authored Arabic numbers (streak counts, seat-notice dates and prices, the seat-fallback consent price) use Arabic-Indic digits. The consent version is now `2026-11-21`; existing consents stay valid because charging matches on tier and price, not version. The seat notice payload now carries `amount` and `currency` instead of a preformatted `price`, so the frontend formats it in the user's locale. Notifications stored before the change still hold only `price`, and `GET /v1/notifications` returns them as stored, so the client's notification schema accepts both shapes. Exported reference page numbers keep Western digits, as bibliographic data (§5.4). | 2026-11-21 | `eulen-backend` PR #126. |
+| Tooling: package manager, tests, lint, formatting, logging, icons | Node.js 26 LTS and pnpm 12; Vitest 5 and Playwright 1; Oxlint 1 and Prettier 3; LogTape 2 with Sentry 11; Lucide 1. TypeScript 7 confirmed across the toolchain. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §2, §2.2, §3.12–§3.14, §3.16, §3.17. |
+| Sign-in token client | `@supabase/auth-js` 2.x on its own, PKCE flow, behind `src/lib/auth`. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §3.15, §4.1. |
+| Performance budgets | Field Core Web Vitals at the 75th percentile; lab, interaction and byte budgets; their measurement. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §8.1. |
+| Token protection | Mandatory security requirement set by the founders: CSP, content sanitization and session controls, and authentication tokens never reach logs or monitoring. It blocks the release of sign-in. | 2026-11-21 | §8.2. |
 
 ### 9.2 Open
 
-| Decision | Why it is open | Blocks |
-|---|---|---|
-| Client for obtaining and refreshing identity-provider tokens | The backend accepts any OIDC token from the configured issuer; the client library is not chosen. | Sign-in and the API client layer. |
-| Package manager, test runner, lint and formatting tools, logging facility, icon set | Not yet chosen (§8). | Project scaffolding, and with it all production code. |
+None. The decisions still open for the product are design choices (typefaces and their licences, the accent color, the logo and wordmark, illustration), deferred by the founders and tracked in `docs/design/12-design-system.md` §10.
