@@ -18,7 +18,7 @@ Eulen's components are built for Eulen. What makes them one family is a shared *
 | L3 | **Only what changed moves.** | Shared words, icons and layout stay still; only the difference animates. |
 | L4 | **Three channels, never one.** | Every state change is visible, announced in text, and (within the sound budget) heard. Removing any one channel loses no information. |
 | L5 | **Spend expression on genuine work.** | The one expressive moment is a long job in progress. Outcomes are brief. Nothing celebrates routine. |
-| L6 | **Color has one meaning each.** | Royal Blue is Eulen's one color: the mascot, evidence and the working light. The failure red means failure. Status is always backed by shape (check, cross) and words (`06-color.md`). |
+| L6 | **Color has one meaning each.** | Royal Blue is Eulen's one brand color: the mascot, evidence and the working light. Semantic colors mean states (success, warning, failure, information), each always with its icon and words (`06-color.md`). |
 | L7 | **Direction-aware by construction.** | Every spatial rule is logical (inline-start or inline-end, block-start or block-end), so Arabic mirrors without special cases. |
 | L8 | **Quiet in shared spaces.** | Interaction chatter is silent. Sound is for outcomes the student was waiting for. |
 | L9 | **Same job, same component, same tokens.** | Tokens are named by job (`motion.enter`, `cue.success`, `color.status.failure`), never by value `[D:WWDC26-250]`. |
@@ -127,7 +127,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D10 | In-app "Reduce motion" setting | 2026-11-21 | Yes: Settings → Preferences → "Reduce motion", stored per account (`reduce_motion`). It follows the device setting by default and can only reduce motion, never override a device that asks for less. `09-motion.md` §5 |
 | D11 | Build a non-production playground (motion in Arabic and English, plus sound comparison) before values are final | 2026-11-21 | `docs/design/playground/`; **completed and reviewed** on 2026-11-21 |
 | D12 | Typefaces: IBM Plex Sans, IBM Plex Sans Arabic and Source Serif 4 (founder decision). Roles, scale and loading by design judgment: Plex for the interface in both languages, each script's reading face for content, Regular and SemiBold only | 2026-11-22 | `04-type.md` |
-| D13 | One color and one background, chosen by design judgment from the founders' options at their instruction: Royal Blue (the mascot, evidence, the working light) on Ivory. Text and borders are neutrals in Ivory's tone; a functional red marks failure only | 2026-11-22 | `06-color.md` |
+| D13 | One color and one background, chosen by design judgment from the founders' options at their instruction: Royal Blue (the mascot, evidence, the working light) on Ivory. Text and borders are neutrals in Ivory's tone. Semantic colors for system states (success, warning, failure, information), separate from the brand, each with an icon and words | 2026-11-22 | `06-color.md` |
 | D14 | Name: "Eulen" in Latin script in both languages; أويلن ("OY-len") where Arabic script is required. Trademark cleared by the founders | 2026-11-22 | `16-brand.md` §1 |
 | D15 | Logo: the founders' mascot alone, with no wordmark, in Royal Blue with open eyes; the app icon is an Ivory mascot on a Royal Blue tile | 2026-11-22 | `16-brand.md` |
 | D16 | Illustrations drawn in-house as SVG, in the mascot's flat style | 2026-11-22 | `17-illustration.md` |
@@ -142,7 +142,7 @@ None in the design language. The decisions production still depends on lie outsi
 1. **Playground (D11): done.** The founders chose the sounds (D5) and approved the specifications.
 2. **D8–D10: decided** on 2026-11-21.
 3. **Tooling, sign-in client, performance budgets and hosting: decided** on 2026-11-21. The first three were decided under the founders' delegation and approved by them, with token protection set as a mandatory requirement; hosting on Railway (EU West, Pro) is a founder decision (`FRONTEND_TECH_STACK.md` §2.2, §3.12–§3.17, §8.1–§8.3). Production implementation waits for the founders' separate instruction.
-4. **Identity: decided** on 2026-11-22 (D12–D16): typefaces, one color and one background, name, logo and illustration.
+4. **Identity: decided** on 2026-11-22 (D12–D16): typefaces, one brand color and one background, semantic colors, name, logo and illustration.
 5. **`04-type.md`, `06-color.md`, `16-brand.md` and `17-illustration.md`: written** on 2026-11-22 for founder review. First-paint fonts fit the budget: 83.6 KB English, 144.8 KB Arabic.
 6. Project scaffolding with the step 3 toolchain, then the token module and generated CSS: the first production code.
 7. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10).

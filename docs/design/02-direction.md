@@ -31,7 +31,7 @@ One identity, not two styles side by side: Option 1 decides **how Eulen feels**;
 
 ## 3. Statement (≤120 words)
 
-Eulen looks like a well-made study book that happens to answer back. Warm paper-toned surfaces, generous margins and large, calm headings set a quiet place to think, in Arabic and English with equal voice. Structure comes from spacing and hairline rules, not boxes and shadows. The interface recedes so the student's material and Eulen's answers lead. One colour belongs to Eulen: it is the mascot, and it marks evidence wherever Eulen shows where something came from. Primary actions are ink, plain and unmistakable. Illustration appears only where there is nothing to read yet. Motion is brief and calm, with one expressive moment reserved for when Eulen is genuinely working. Nothing is loud, and nothing is claimed that the student can't check.
+Eulen looks like a well-made study book that happens to answer back. Warm paper-toned surfaces, generous margins and large, calm headings set a quiet place to think, in Arabic and English with equal voice. Structure comes from spacing and hairline rules, not boxes and shadows. The interface recedes so the student's material and Eulen's answers lead. One brand colour belongs to Eulen: it is the mascot, and it marks evidence wherever Eulen shows where something came from. Primary actions are ink, plain and unmistakable. Illustration appears only where there is nothing to read yet. Motion is brief and calm, with one expressive moment reserved for when Eulen is genuinely working. Nothing is loud, and nothing is claimed that the student can't check.
 
 ## 4. Posture
 
@@ -47,12 +47,12 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 | Formality | Middle: plain and friendly, never cute, never institutional. | Matches "dry, not jokey" and simple, clear MSA. |
 | Material model | Mostly flat. Hairline borders and spacing group content. Shadow and translucency only for floating layers (composer over a scrolling thread, menus, sheets). | *Trustworthy*: structure is legible, not decorative. |
 | Type voice | Plex for the interface in both languages; each script's reading face for content: Source Serif 4 for English, IBM Plex Sans Arabic for Arabic (founders' typefaces, 2026-11-22, `04-type.md`). | Editorial warmth in reading, one family across both interfaces. Generous size and leading suit Arabic. |
-| Colour strategy | One background, Ivory, with neutrals in its warm tone for text and primary actions, and **one colour, Royal Blue, meaning Eulen**: the mascot and evidence (citations, source chips, the highlight for quoted passages in the PDF viewer). A functional red marks failure only and is never the only signal (amended 2026-11-22, §11; `06-color.md`). | *Trustworthy*: Eulen's defining trait ("shows its work") becomes its visual signature. Passes the one-colour test. |
+| Colour strategy | One background, Ivory, with neutrals in its warm tone for text and primary actions, and **one brand colour, Royal Blue, meaning Eulen**: the mascot and evidence (citations, source chips, the highlight for quoted passages in the PDF viewer). Semantic colours (success, warning, failure, information) show system states, separate from the brand, and are never the only signal (amended 2026-11-22, §11; `06-color.md`). | *Trustworthy*: Eulen's defining trait ("shows its work") becomes its visual signature. Passes the one-colour test. |
 | Motion character | Calm and brief. One expressive moment for real work in progress. | *Calm*; motion confirms, it does not perform. |
 
 ## 6. Non-negotiables (checkable in a screenshot or in code)
 
-1. **Royal Blue is Eulen's one colour.** It appears on the mascot, citations, source chips, quoted-passage highlights, source panels and the working light, and nowhere else. Primary buttons are ink (the text colour), not Royal Blue. A code search for the brand token outside these components finds nothing.
+1. **Royal Blue is Eulen's one brand colour.** It appears on the mascot, citations, source chips, quoted-passage highlights, source panels and the working light, and nowhere else. Primary buttons are ink (the text colour), not Royal Blue. A code search for the brand token outside these components finds nothing.
 2. **Bilingual typographic parity.** Every type role has an English and an Arabic face with tuned size and line height. No `letter-spacing` on Arabic text, no synthetic italics, no case transforms. Side-by-side LTR/RTL screenshots read as one design.
 3. **Spacing and hairlines group content.** Cards with shadows are not used for grouping. Shadow appears only on layers that float above content.
 4. **Illustration only where there is nothing to read yet**: marketing pages, onboarding, empty states. No illustration in chat answers, the Library, the Writer or the PDF viewer.
@@ -87,7 +87,7 @@ Final values belong to `typography-system`, `color-and-theming` and `motion-desi
 | Logo-swap | Distinguished from Claude by the evidence accent (not coral), ink primary actions and bilingual type pairing; from Anara and Exa by warmth and the absence of metrics. **Must be re-run on mockups**; the Claude resemblance is the main risk. |
 | Blur | Hierarchy carried by large headings, spacing and the ink primary action. |
 | Grayscale | Evidence is marked by shape (numbered markers, underlines) as well as colour; status always has text or icon. |
-| One colour | Royal Blue = Eulen: the mascot and evidence. Nothing else. |
+| One brand colour | Royal Blue = Eulen: the mascot and evidence. Semantic colours appear only for states. |
 | Subtraction | Illustration removed from working surfaces; cards removed in favour of spacing. |
 | Emotion | Not yet testable without mockups. |
 | Context | Warm ground and warm dark mode must be checked in daylight and in a dark room on real phones. |
@@ -100,7 +100,7 @@ The founders supplied Eulen's identity after this direction was accepted. Where 
 | What changed | Before | Now | Detail |
 |---|---|---|---|
 | Logo and character | No logo; "No mascot" (§7, item 5) | The founders' mascot is the logo, with no wordmark, and the only character in illustration | `16-brand.md`, `17-illustration.md` |
-| Colour | One chromatic accent meaning evidence; hue open | One colour, Royal Blue, for the mascot and evidence, on one background, Ivory; text and borders are neutrals in Ivory's tone; a functional red for failure only. Chosen from the founders' options (Ink Blue, Royal Blue, Amber Gold; White, Ivory, Stone) at their instruction to use one of each | `06-color.md` |
+| Colour | One chromatic accent meaning evidence; hue open | One brand colour, Royal Blue, for the mascot and evidence, on one background, Ivory; text and borders are neutrals in Ivory's tone; semantic colours for system states (success, warning, failure, information), separate from the brand. Chosen from the founders' options (Ink Blue, Royal Blue, Amber Gold; White, Ivory, Stone) at their instruction to use one of each | `06-color.md` |
 | Typefaces | Candidates only (§8) | IBM Plex Sans, IBM Plex Sans Arabic, Source Serif 4; no Arabic Naskh, because the Arabic budget cannot hold one beside two Plex Sans Arabic weights | `04-type.md` |
 | Illustration | Objects of study; artist and budget open | Drawn in-house as SVG, in the mascot's flat style; still objects of study and no people | `17-illustration.md` |
 
