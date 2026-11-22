@@ -1,4 +1,4 @@
-status: the identity rules are founder decisions of 2026-11-22 (the mascot is the logo, no wordmark; the name's Arabic form; trademark cleared; one color and one background). The mark's treatment below follows from the color choice in 06-color.md and is proposed for founder review.
+status: the identity rules are founder decisions of 2026-11-22 (the mascot is the logo, no wordmark; the name's Arabic form; trademark cleared; one brand color and one background). The mark's treatment below follows from the color choice in 06-color.md. Approved by the founders on 2026-11-22.
 inputs: founder instructions of 2026-11-22, `eulen-assets/Eulen-Character.svg` (copied unchanged to `brand/source/eulen-character.svg`), 06-color.md, 02-direction.md, eulen-backend/EULEN_VOICE.md, eulen-backend/EULEN_UX_BLUEPRINT.md §1.4
 unknowns: raster icon sets (PNG sizes, maskable variants), produced from the SVG masters when the app is scaffolded
 grounding: HIG-PRINCIPLES, HIG-COLOR, WCAG 1.4.11

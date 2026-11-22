@@ -1,4 +1,4 @@
-status: proposed for founder review on 2026-11-22. The typefaces are a founder decision (IBM Plex Sans, IBM Plex Sans Arabic, Source Serif 4, adopted 2026-11-22); the distribution of roles, the scale and the loading plan below were delegated to design judgment.
+status: approved by the founders on 2026-11-22. The typefaces are a founder decision (IBM Plex Sans, IBM Plex Sans Arabic, Source Serif 4, adopted 2026-11-22); the distribution of roles, the scale and the loading plan below were delegated to design judgment.
 inputs: founder instruction of 2026-11-22, 02-direction.md, 12-design-system.md, FRONTEND_TECH_STACK.md §5.3 and §8.1, CLAUDE.md §5
 unknowns: metric-matched fallback values (computed from the shipped files when the token module is built); rendering at 200% and 300% text size and in WebKit and Firefox (need production screens)
 grounding: HIG-TYPOGRAPHY, HIG-LAYOUT, ASC-LARGER-TEXT, WCAG 1.4.4, 1.4.8, 1.4.10, 1.4.12

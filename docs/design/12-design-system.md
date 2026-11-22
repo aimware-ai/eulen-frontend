@@ -143,7 +143,7 @@ None in the design language. The decisions production still depends on lie outsi
 2. **D8–D10: decided** on 2026-11-21.
 3. **Tooling, sign-in client, performance budgets and hosting: decided** on 2026-11-21. The first three were decided under the founders' delegation and approved by them, with token protection set as a mandatory requirement; hosting on Railway (EU West, Pro) is a founder decision (`FRONTEND_TECH_STACK.md` §2.2, §3.12–§3.17, §8.1–§8.3). Production implementation waits for the founders' separate instruction.
 4. **Identity: decided** on 2026-11-22 (D12–D16): typefaces, one brand color and one background, semantic colors, name, logo and illustration.
-5. **`04-type.md`, `06-color.md`, `16-brand.md` and `17-illustration.md`: written** on 2026-11-22 for founder review. First-paint fonts fit the budget: 83.6 KB English, 144.8 KB Arabic.
+5. **`04-type.md`, `06-color.md`, `16-brand.md` and `17-illustration.md`: approved** by the founders on 2026-11-22. First-paint fonts fit the budget: 83.6 KB English, 144.8 KB Arabic. This approval covers adopting and documenting the identity only; the production hold in step 3 stays in effect until the founders authorize implementation separately.
 6. Project scaffolding with the step 3 toolchain, then the token module and generated CSS: the first production code.
 7. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10).
 8. Toast, as the reference component, via the full workflow in `CLAUDE.md` §10.
