@@ -53,7 +53,7 @@ Sizes are `rem` (16 px root), so the reader's text-size setting scales everythin
 | `reading-heading-2` | 600 | 1.375 / 1.875 | 1.375 / 2.125 | |
 | `reading-heading-3` | 600 | 1.1875 / 1.625 | 1.25 / 1.875 | |
 
-Reading text keeps a maximum line length of `40rem` (about 66 Latin characters at reading size; WCAG 1.4.8 advises at most 80). Quotes are never italic, in either language: Arabic has no italic, and a quote is marked by the evidence rule and wash instead (`06-color.md` §5).
+Reading text keeps a maximum line length of `40rem` (about 66 Latin characters at reading size; WCAG 1.4.8 advises at most 80). Quotes are never italic, in either language: Arabic has no italic, and a quote is marked by the evidence rule and wash instead (`06-color.md` §1).
 
 ### 2.3 Display and code
 
@@ -125,7 +125,7 @@ All three faces are SIL Open Font License 1.1. The licence allows commercial use
 
 ## 7. Text the backend renders
 
-Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on purpose, so a diagram's Arabic labels match the exported document around it (`eulen-backend` `eulen/services/diagrams.py`, `eulen/workspace/export/pdf_export.py`, `deploy/diagram-browser/Dockerfile`). Inside the product a diagram is a figure, not running text, so it keeps that face; exports are the student's own documents, not branded surfaces. No backend change is needed.
+Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on purpose, so a diagram's Arabic labels match the exported document around it (`eulen-backend` `eulen/services/diagrams.py`, `eulen/workspace/export/pdf_export.py`, `deploy/diagram-browser/Dockerfile`). Inside the product a diagram is a figure, not running text, so it keeps that face; exports are the student's own documents, not branded surfaces. No backend change is needed for type. A chart's and a diagram's colors are Eulen's (`06-color.md` §5); their faces stay Noto.
 
 ## 8. Verification
 

@@ -1,6 +1,6 @@
-status: approved by the founders on 2026-11-22. Founder decisions: one brand color and one background, chosen from their options; semantic colors for system states are used alongside them and are not limited by that choice; red for errors and destructive actions. The choices below (Royal Blue on Ivory, the semantic hues) and every derived value are design judgment.
-inputs: founder instructions of 2026-11-22, 02-direction.md, 12-design-system.md, 09-motion.md, 16-brand.md, FRONTEND_TECH_STACK.md §3.17 (Lucide), CLAUDE.md §4.4, §6
-unknowns: an in-app appearance setting (not specified; the product follows the device); outdoor and dim-room checks on real phones (need production screens)
+status: approved by the founders on 2026-11-22. Founder decisions: one brand color and one background, chosen from their options; semantic colors for system states are used alongside them and are not limited by that choice; red for errors and destructive actions. The choices below (Royal Blue on Ivory, the semantic hues) and every derived value are design judgment. Amended 2026-11-22 at the founders' instruction: chart and diagram colors (§5, D17), values by design judgment.
+inputs: founder instructions of 2026-11-22, 02-direction.md, 12-design-system.md, 09-motion.md, 16-brand.md, FRONTEND_TECH_STACK.md §3.17 (Lucide), CLAUDE.md §4.4, §6; for §5, `eulen-backend` `eulen/services/diagrams.py` (the chart and diagram renderer) and the founders' chart requirements of 2026-11-22
+unknowns: an in-app appearance setting (not specified; the product follows the device); outdoor and dim-room checks on real phones (need production screens); diagram colors a specification writes itself (§5.4, open in `12-design-system.md` §9)
 grounding: HIG-COLOR, ASC-CONTRAST, ASC-DIFFERENTIATE, WCAG 1.4.1, 1.4.3, 1.4.6, 1.4.11
 
 # Eulen — Color
@@ -10,13 +10,13 @@ Color has two layers with different jobs:
 - **Brand colors** give Eulen its identity: **one brand color, Royal Blue**, on **one background, Ivory**.
 - **Semantic colors** tell the student what the system is doing: success, warning, failure, information and work in progress. They are functional, used wherever a state needs showing, and never carry the brand.
 
-Everything else is a **neutral**, a shade of Ivory's own warm tone (hue 85, chroma no more than 0.01), so it reads as grey rather than as a color: text, the primary button, the focus ring, fills, hairlines and control borders.
+Everything else is a **neutral**, a shade of Ivory's own warm tone (hue 85, chroma no more than 0.01), so it reads as grey rather than as a color: text, the primary button, the focus ring, fills, hairlines and control borders. Charts add six series colors of their own, led by Royal Blue; diagrams use the neutrals alone (§5).
 
 ## 1. Brand
 
 | Category | Choice | Job |
 |---|---|---|
-| **Brand color** | **Royal Blue** `#0035D0` | Eulen itself: the mascot, the app icon, evidence (citations, source chips, the rule and tint beside a quoted passage), and work in progress (the working light, D8). |
+| **Brand color** | **Royal Blue** `#0035D0` | Eulen itself: the mascot, the app icon, evidence (citations, source chips, the rule and tint beside a quoted passage), work in progress (the working light, D8), and the first series of a chart Eulen draws (§5.1). |
 | **Background** | **Ivory** `#FAF9F7` | The page and everything that floats on it (composer, menus, sheets, toasts). A floating layer is set apart by a hairline edge and its shadow, never by a second background color. |
 
 ### 1.1 Why Royal Blue and Ivory
@@ -144,13 +144,13 @@ Lowest ratio relative to its floor: 1.01× (every check passes). The warning sol
 
 ## 3. Dark mode
 
-**Posture:** support both appearances. The document declares `color-scheme: light dark` in its markup and CSS, every token has a dark value, and nothing is left to the browser's automatic dark mode.
+**Posture:** support both appearances. The document declares `color-scheme: light dark` in its markup and CSS, every token has a dark value, and nothing is left to the browser's automatic dark mode. A chart, shown as an image, takes its color scheme from that declaration (§5.1).
 
 The dark background is Ivory's dark counterpart, a near-neutral dark in the same warm tone (`#171613`), which keeps the direction's warm (not blue-black) dark mode. Ivory becomes the text, Royal Blue its lighter tint (`#8FB0F4`, 8.34:1), and each semantic color a lighter tint of its hue with a dark tint behind banners.
 
 ## 4. Rules
 
-1. **Brand and semantic never swap jobs.** Royal Blue appears only where Eulen is (the mascot, the app icon, evidence, work in progress), never as a status. Semantic colors appear only where a state is shown, never as decoration or brand.
+1. **Brand and semantic never swap jobs.** Royal Blue appears only where Eulen is (the mascot, the app icon, evidence, work in progress, the first series of a chart Eulen draws), never as a status. Semantic colors appear only where a state is shown, never as decoration, brand or a chart's series (§5.6).
 2. **Never color alone.** Every state shows its icon and words; evidence is a numbered marker or a rule as well as Royal Blue. Everything passes the grayscale test.
 3. **The primary button is the text color** (near-black in light mode, Ivory in dark): plain and unmistakable, as the direction requires. **Destructive actions** use the failure solid with its label and a clear verb ("Delete").
 4. **Limits are warnings, not failures.** Approaching or reaching a usage limit is shown in warning, never in red: it is not the student's mistake (`CLAUDE.md` §6, item 3, no alarm or guilt).
@@ -158,10 +158,114 @@ The dark background is Ivory's dark counterpart, a near-neutral dark in the same
 6. **Focus** is a 2 px ring in `color.focus` with a 2 px offset in the background color, so it shows on the primary and destructive buttons too.
 7. **One background:** floating layers use `color.background` with `color.border.hairline` and their shadow. Fills (`color.fill`) are shades for selected rows, chips and the student's own messages, not a second background.
 8. **Increased contrast** (`prefers-contrast: more`) switches to the "more contrast" columns: text floors rise to 7:1, hairlines become visible rules and borders darken.
-9. **Forced colors:** components keep their borders, shapes and icons and use system colors; citation markers keep their numbered box in `LinkText`; the mark uses `CanvasText` (`16-brand.md`).
-10. **sRGB only**, and no raw color literals in components; everything goes through these tokens (`12-design-system.md` §6).
+9. **Forced colors:** components keep their borders, shapes and icons and use system colors; citation markers keep their numbered box in `LinkText`; the mark uses `CanvasText` (`16-brand.md`); charts and diagrams tell their parts apart by pattern and shape (§5.3, §5.4).
+10. **sRGB only**, and no raw color literals in components; everything goes through these tokens (`12-design-system.md` §6). The backend's chart and diagram renderer holds the one copy of §5's values outside the token module (`eulen-backend` `eulen/services/diagrams.py`), equal to them exactly.
 
-## 5. Verification
+## 5. Charts and diagrams
 
-- **Verified:** every pairing in the tables above, computed from the token values (WCAG 2 relative luminance): 56 brand and neutral checks and 108 semantic checks across four appearances, all passing; every founder color on every founder background (§1.1); the hue spacing between Royal Blue and each state (OKLab distance 0.196 or more) and between states (0.116 or more); the Lucide icon names, in lucide-static 1.77.0. The brand, the semantic examples and the mark were rendered on the review board in Chromium on 2026-11-22.
-- **Not yet verified:** light appearance and forced colors on rendered product screens, WebKit and Firefox rendering, and the outdoor and dim-room check. These run in the `visual-qa` matrix when production screens exist.
+Eulen draws two kinds of figure on the server (`eulen-backend` `eulen/services/diagrams.py`): **charts**, bar, line and pie, and **diagrams**, Mermaid flowcharts and sequence, class and entity-relationship diagrams. A chart's series need colors that tell them apart; everything else in a chart or a diagram is structure, and takes the neutrals.
+
+### 5.1 Series
+
+Six slots, assigned in this fixed order: the first series takes slot 1, the second slot 2, never by value or rank. **Royal Blue leads**, because a chart is Eulen's own drawing. The other five stay in the blue, violet and rose arc between Royal Blue and failure red, so no series reads as a state (§5.6). A slot keeps its hue family in both schemes, and neighbouring slots alternate dark and light, which keeps them apart for a reader with a color-vision deficiency.
+
+| Token | Family | Light (and light, more contrast) | Dark (and dark, more contrast) |
+|---|---|---|---|
+| `color.chart.series.1` | Royal Blue | `#0035D0` (= `color.brand`) | `#4F90F5` (oklch 0.66 0.165 259) |
+| `color.chart.series.2` | Rose | `#D36495` (oklch 0.65 0.15 354) | `#C3518D` (oklch 0.6 0.16 350) |
+| `color.chart.series.3` | Violet | `#521E8D` (oklch 0.38 0.17 299) | `#CD99FE` (oklch 0.77 0.15 307) |
+| `color.chart.series.4` | Cornflower | `#6189F0` (oklch 0.65 0.16 266) | `#2663C9` (oklch 0.52 0.17 260) |
+| `color.chart.series.5` | Plum | `#7E2F80` (oklch 0.45 0.15 327) | `#D56FCB` (oklch 0.69 0.17 331) |
+| `color.chart.series.6` | Lilac | `#9E76BB` (oklch 0.63 0.11 310) | `#7C5792` (oklch 0.52 0.1 312) |
+
+**One value per color scheme.** A chart reaches the student as an SVG image, and an image's own stylesheet matches `prefers-color-scheme` but cannot be relied on to match `prefers-contrast` (with the setting emulated, it did not in Chromium, Firefox or WebKit). So each value clears its floor against both backgrounds of its scheme, and the more-contrast appearances show it unchanged.
+
+**Dark slot 1 is not `color.brand`'s dark tint.** `#8FB0F4` sits 0.077 from the dark information color (0.051 in dark with more contrast), close enough to read as information beside it, so the chart takes a deeper step of the same hue.
+
+| Series on the background | Floor | Light | Dark | Light, more | Dark, more |
+|---|---|---|---|---|---|
+| Slot 1 | 3 | 8.25 | 5.72 | 8.25 | 6.29 |
+| Slot 2 | 3 | 3.31 | 4.21 | 3.31 | 4.63 |
+| Slot 3 | 3 | 10.35 | 8.26 | 10.35 | 9.08 |
+| Slot 4 | 3 | 3.15 | 3.20 | 3.15 | 3.52 |
+| Slot 5 | 3 | 7.66 | 6.00 | 7.66 | 6.60 |
+| Slot 6 | 3 | 3.46 | 3.13 | 3.46 | 3.45 |
+
+A chart sits on `color.background`. Some slots fall below 3:1 on `color.fill` (light slots 2, 4 and 6; dark slots 4 and 6), so a chart is never placed on a fill.
+
+### 5.2 Chart structure
+
+Every structural role is a neutral of §1.2. Like the series, each takes one value per scheme, the one that clears the more-contrast floor:
+
+| Token | Draws | Light (and light, more contrast) | Dark (and dark, more contrast) |
+|---|---|---|---|
+| `color.chart.title` | the title | `#1F1E1B` (= `color.text.primary`) | `#FAF9F7` (= `color.text.primary`) |
+| `color.chart.label` | axis numbers, category labels, legend text | `#423F3B` (= `color.text.secondary`, light more contrast) | `#BAB7B2` (= `color.text.secondary`, dark) |
+| `color.chart.axis` | the value axis and the zero line a bar grows from | `#82807B` (= `color.border.control`) | `#7C7A75` (= `color.border.control`) |
+| `color.chart.gridline` | gridlines | `#DEDCD8` (= `color.border.hairline`) | `#302F2C` (= `color.border.hairline`) |
+| `color.chart.surface` | the gap between slices, the ring around a marker, a texture's stripes | `#FAF9F7` (= `color.background`) | `#171613` (= `color.background`) |
+
+The chart's own ground is **transparent**: the page shows through, so a chart has no box of its own in any appearance. Labels use the stronger secondary text because the ordinary one in light (6.52:1) is short of the 7:1 that more contrast asks for, and the image cannot switch.
+
+| Pairing | Floor | Light | Dark | Light, more | Dark, more |
+|---|---|---|---|---|---|
+| Title on the background | 4.5 (7 in more contrast) | 15.84 | 17.20 | 15.84 | 18.92 |
+| Labels on the background | 4.5 (7 in more contrast) | 9.95 | 9.05 | 9.95 | 9.96 |
+| Axis on the background | 3 | 3.75 | 4.22 | 3.75 | 4.64 |
+
+Gridlines are a recessive aid, not something a value is read from (the axis numbers carry it), and stay hairlines: 1.30 to 1.49:1.
+
+### 5.3 Telling series apart
+
+Measured as OKLab distance, with normal vision and with protanopia and deuteranopia simulated (Machado, Oliveira and Fernandes 2009, full severity):
+
+| Check | Floor | Light | Dark |
+|---|---|---|---|
+| Neighbours (each slot and the next, slot 6 and slot 1), normal vision | 0.15 | 0.189 or more | 0.189 or more |
+| Neighbours, protanopia and deuteranopia | 0.08 | 0.169 or more | 0.112 or more |
+| Any two slots, normal vision | 0.10 | 0.105 or more | 0.106 or more |
+
+Two slots that never touch can still be close for a reader with a color-vision deficiency (light slots 3 and 5, 0.053; dark slots 2 and 6, 0.043); the legend's order, a bar's place in its group and a line's marker tell them apart.
+
+**Never color alone.** Every chart carries cues that need no color:
+
+- **Gaps.** Neighbouring bars stand 2 px apart; slices are parted by a 2 px gap in `color.chart.surface`.
+- **Markers.** Each line carries its slot's marker (circle, square, diamond, triangle, inverted triangle, plus) at up to 20 points along it and always at its last, ringed in `color.chart.surface`.
+- **Legend.** A legend lists every series in order. A bar or slice's key is a swatch painted as it is; a line's key is a stretch of the line itself, with its marker and its dash.
+- **More than six series.** The slots come round again, each round with a cue of its own: bars and slices gain stripes in `color.chart.surface` (45°, then 135°, then both), lines a dash (dashed, dotted, dash-dotted). The schema's twenty series are then all distinct.
+- **A pie's last slice.** Where the last slice would wear slot 1 beside the first slice (seven slices, thirteen, and so on), it takes slot 5 instead, with its round's stripes: 0.189 from slot 6 and 0.199 or more from slot 1 for normal vision, and 0.066 or more under protanopia and deuteranopia, where the gap and the stripes help.
+
+**Forced colors.** Every series is drawn in `CanvasText`, and told apart by shape: bars, slices and swatches are solid, hatched at 45°, hatched at 135°, crosshatched, dotted and outlined for slots 1 to 6; lines keep their markers and dashes. Gridlines are `GrayText`, the axis and every word `CanvasText`. The chart paints its own `Canvas` ground, because an image's system colors need not be the page's (measured in Chromium with forced colors emulated). Past six bar or slice series the patterns repeat, and order tells them apart.
+
+### 5.4 Diagrams
+
+A diagram is structure, so it is drawn in the neutrals alone, with Mermaid's `base` theme:
+
+| Draws | Token |
+|---|---|
+| Nodes, actors, class and entity boxes, activation bars, loop labels | `color.fill` |
+| Their outlines, cluster outlines, lifelines | `color.border.control` |
+| Words in and beside them, messages, notes | `color.text.primary` |
+| Edges, message lines, arrowheads, the disc behind a step number | `color.text.secondary` |
+| Clusters, notes, the ground behind an edge label, alternate entity rows, the step number | `color.background` |
+
+A client draws a diagram inline, where the page's own media queries reach, so diagrams follow **all four appearances**, more contrast included: the backend publishes one Mermaid configuration per appearance, and the client draws again when the appearance changes. Every pairing is a neutral one: words on a node 14.16:1 or more, edges 6.52:1 or more, outlines 3.75:1 or more on the background and 3.35:1 on a fill.
+
+**Forced colors.** Shapes take `Canvas` with a `CanvasText` outline; every line and word is `CanvasText`; solid arrowheads are `CanvasText` and hollow ones stay hollow. One exception: a class diagram's note keeps its appearance's colors, because Mermaid writes them where no stylesheet reaches; its words still take the system's.
+
+**Colors a specification writes itself.** Mermaid lets a specification color its own parts (`style`, `classDef`, `linkStyle`), and writes those colors where no theme reaches. Eulen does not ask the model for them, and whether to refuse or strip them is open (`12-design-system.md` §9).
+
+### 5.5 Exports
+
+An export (PDF, DOCX, PPTX) is a document to print or share, so its charts and diagrams are drawn in the **light** palette, whatever appearance the student was in: a chart without its stylesheet, a diagram with the light configuration in an explicitly light, unforced page. Both keep a transparent ground, so the document's own page shows through; every light value clears its floor on white too, since white is lighter than Ivory.
+
+### 5.6 Distance from the semantic colors
+
+Every series is at least **0.15** from every semantic foreground and solid of its scheme, at both contrast levels (the same distance neighbouring series keep from each other), and its hue at least **30°** from every state's. Measured: light 0.156 (slot 5 from the more-contrast failure `#8A1616`), dark 0.155 (slot 5 from failure `#F6857A`); every hue 32.7° or more from the nearest state's.
+
+## 6. Verification
+
+- **Verified:** every pairing in the tables above, computed from the token values (WCAG 2 relative luminance): 56 brand and neutral checks and 108 semantic checks across four appearances, all passing; every founder color on every founder background (§1.1); the Lucide icon names, in lucide-static 1.77.0. The brand, the semantic examples and the mark were rendered on the review board in Chromium on 2026-11-22.
+- **Hue spacing, measured per appearance:** in light, Royal Blue is 0.196 or more from each state and the states 0.116 or more from each other; in the other appearances the states are 0.097 or more apart, and Royal Blue's dark tints are 0.077 from information in dark and 0.051 in dark with more contrast, told apart by icon and words (rule 2).
+- **Verified, charts and diagrams (§5):** every series and chart role against both backgrounds of its scheme, every neighbour and pair distance, every distance and hue gap from the semantic colors, and every diagram pairing in all four appearances, by `eulen-backend` `tests/eulen/services/test_diagram_colors.py` on every change. In a real browser, by `tests/eulen/services/test_diagrams.py`: a chart shown as an image takes its slots' colors in all four appearances and its patterns in forced colors; every color each Mermaid family paints is its appearance's neutrals, or the system's in forced colors; an export's pictures are light on a transparent ground. Every chart type and diagram family was rendered and inspected in Chromium, WebKit and Firefox, in all four appearances and in forced colors (Chromium), on 2026-11-22.
+- **Not yet verified:** light appearance and forced colors on rendered product screens, WebKit and Firefox rendering of product screens, and the outdoor and dim-room check. These run in the `visual-qa` matrix when production screens exist. Forced colors were emulated in Chromium, not seen in a real Windows contrast theme; Firefox does not expose forced colors to an image's stylesheet under emulation, and WebKit has no forced colors mode.

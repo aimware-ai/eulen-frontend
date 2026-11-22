@@ -1,4 +1,4 @@
-status: approved 2026-11-21 (founder approval of the final specifications, the playground selections, and D8–D10). No design-language decision is open. Production implementation has not started; its remaining prerequisites are listed in §10.
+status: approved 2026-11-21 (founder approval of the final specifications, the playground selections, and D8–D10). Chart and diagram colors (D17) added 2026-11-22; one question is open in the design language (§9, O1). Production implementation has not started; its remaining prerequisites are listed in §10.
 inputs: 01-brief.md, 02-direction.md (accepted), 09-motion.md, 15-sound.md, components/Toast.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md, CLAUDE.md
 unknowns: the IA and screen inventory (03-ia-map.md, not yet written). Color (06-color.md) and type (04-type.md) were written on 2026-11-22.
 grounding: HIG-PRINCIPLES, HIG-COLOR, HIG-MOTION, WWDC26-250
@@ -18,7 +18,7 @@ Eulen's components are built for Eulen. What makes them one family is a shared *
 | L3 | **Only what changed moves.** | Shared words, icons and layout stay still; only the difference animates. |
 | L4 | **Three channels, never one.** | Every state change is visible, announced in text, and (within the sound budget) heard. Removing any one channel loses no information. |
 | L5 | **Spend expression on genuine work.** | The one expressive moment is a long job in progress. Outcomes are brief. Nothing celebrates routine. |
-| L6 | **Color has one meaning each.** | Royal Blue is Eulen's one brand color: the mascot, evidence and the working light. Semantic colors mean states (success, warning, failure, information), each always with its icon and words (`06-color.md`). |
+| L6 | **Color has one meaning each.** | Royal Blue is Eulen's one brand color: the mascot, evidence, the working light and the first series of a chart Eulen draws. Semantic colors mean states (success, warning, failure, information), each always with its icon and words, and never mark a chart's series (`06-color.md`). |
 | L7 | **Direction-aware by construction.** | Every spatial rule is logical (inline-start or inline-end, block-start or block-end), so Arabic mirrors without special cases. |
 | L8 | **Quiet in shared spaces.** | Interaction chatter is silent. Sound is for outcomes the student was waiting for. |
 | L9 | **Same job, same component, same tokens.** | Tokens are named by job (`motion.enter`, `cue.success`, `color.status.failure`), never by value `[D:WWDC26-250]`. |
@@ -131,11 +131,16 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D14 | Name: "Eulen" in Latin script in both languages; أويلن ("OY-len") where Arabic script is required. Trademark cleared by the founders | 2026-11-22 | `16-brand.md` §1 |
 | D15 | Logo: the founders' mascot alone, with no wordmark, in Royal Blue with open eyes; the app icon is an Ivory mascot on a Royal Blue tile | 2026-11-22 | `16-brand.md` |
 | D16 | Illustrations drawn in-house as SVG, in the mascot's flat style | 2026-11-22 | `17-illustration.md` |
+| D17 | Chart and diagram colors, at the founders' instruction, values by design judgment: six chart series led by Royal Blue, in the blue, violet and rose arc clear of every state color; chart and diagram structure in the neutrals; charts and diagrams follow the device's appearance, and exports are drawn in the light palette | 2026-11-22 | `06-color.md` §5; built in `eulen-backend` `eulen/services/diagrams.py` |
 | — | Final specifications approved: principles L1–L10, the state model, the feedback ladder and the expressive budget (§1–§4); token architecture, component conventions and the application map (§6–§8); motion principles, values, patterns and reduced forms (`09-motion.md`); sound principles, palette and budget (`15-sound.md`); the Toast spec (`components/Toast.md`) | 2026-11-21 | — |
 
 ### Open
 
-None in the design language. The decisions production still depends on lie outside it, and are listed in §10.
+| # | Question | Options | Detail |
+|---|---|---|---|
+| O1 | Colors a diagram's specification writes itself (Mermaid's `style`, `classDef`, `linkStyle`) | Leave them as written; tell the model not to write them (a permanent cost on every request's prompt prefix, and one cache invalidation); refuse them at validation (a stored Writer document holding one could then not be saved until it is edited out) | `06-color.md` §5.4. Mermaid writes them inline with `!important`, beyond any theme, so a diagram that uses them keeps its own colors in every appearance. |
+
+The decisions production still depends on lie outside the design language, and are listed in §10.
 
 ## 10. Order of work
 

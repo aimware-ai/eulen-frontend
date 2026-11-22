@@ -6,10 +6,10 @@
 | `02-direction.md` | visual direction "Quiet Editorial" | accepted 2026-11-21 |
 | `03-ia-map.md` | information architecture, screens and states | not yet written |
 | `04-type.md` | type roles, scale, Latin and Arabic faces, loading and licences | approved 2026-11-22 |
-| `06-color.md` | brand color and background, semantic colors, tokens in four appearances, contrast checks, rules | approved 2026-11-22 |
+| `06-color.md` | brand color and background, semantic colors, tokens in four appearances, contrast checks, rules, chart and diagram colors | approved 2026-11-22; chart and diagram colors (§5, D17) added 2026-11-22 |
 | `08-interaction.md` | interaction states and patterns | not yet written |
 | `09-motion.md` | motion language, tokens, patterns, reduced motion | approved 2026-11-21 |
-| `12-design-system.md` | behavioral language, state model, tokens, conventions, decision log, order of work | approved 2026-11-21; identity decisions D12–D16 added 2026-11-22; no design decision open |
+| `12-design-system.md` | behavioral language, state model, tokens, conventions, decision log, order of work | approved 2026-11-21; identity decisions D12–D16 and chart and diagram colors (D17) added 2026-11-22; one design question open (O1) |
 | `15-sound.md` | sound language, chosen recordings, buttery criteria, budget, delivery | approved 2026-11-21 |
 | `16-brand.md` | the name, the mark (the founders' mascot), treatment, usage | approved 2026-11-22 |
 | `17-illustration.md` | where illustration appears, its style, files and theming | approved 2026-11-22 |
