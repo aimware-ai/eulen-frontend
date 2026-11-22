@@ -17,7 +17,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 ## Anatomy
 | Part | Description | Tokens |
 |---|---|---|
-| Card | a surface floating above content, hairline border, soft shadow (it floats, `02-direction.md` §6, item 3) | `color.surface.floating`, `color.border.hairline`, `elevation.float`, `radius.card` |
+| Card | a surface floating above content, hairline border, soft shadow (it floats, `02-direction.md` §6, item 3) | `color.background`, `color.border.hairline`, `elevation.float`, `radius.card` |
 | Status badge | a circle at inline-start: an icon by default, a spinner while pending, a check or cross on outcome | `color.status.*`, `toast.badge.size` |
 | Title | one line, wraps when needed; shimmer while pending | type role `label.strong` (04) |
 | Description | optional, quieter | type role `body.small` |

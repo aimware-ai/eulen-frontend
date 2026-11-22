@@ -7,16 +7,16 @@
 /* Layout: a working bench. Header with global switches, then two views (Motion, Sound). Motion: a token panel beside a grid of live stages. Sound: one section per cue, candidates as rows. Provisional tokens; 06-color and 04-type are not written yet. */
 :root {
   --paper: #FAF9F7;
-  --surface: #FFFFFF;
-  --surface-2: #E2DFDA;
-  --ink: #142B4A;
-  --ink-2: #4E5C6F;
-  --hair: #E2DFDA;
-  --ok: #267543;
+  --surface: #FAF9F7;
+  --surface-2: #EFECE8;
+  --ink: #1F1E1B;
+  --ink-2: #5D5A56;
+  --hair: #DEDCD8;
+  --ok: #1F1E1B;
   --bad: #BA2B28;
-  --lamp: #FEBC2E;
-  --focus: #142B4A;
-  --on-status: #FFFFFF;
+  --lamp: #0035D0;
+  --focus: #1F1E1B;
+  --on-status: #FAF9F7;
   --font-display: "Source Serif 4", "Noto Serif", Georgia, serif;
   --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-ar: "IBM Plex Sans Arabic", "Segoe UI", "Noto Sans Arabic", sans-serif;
@@ -25,18 +25,18 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0A1729; --surface: #142B4A; --surface-2: #273B57; --ink: #FAF9F7; --ink-2: #B4BFCE;
-    --hair: #304157; --ok: #72CF8E; --bad: #FA887D; --lamp: #FEBC2E; --focus: #FAF9F7; --on-status: #0A1729;
+    --paper: #171613; --surface: #171613; --surface-2: #242320; --ink: #FAF9F7; --ink-2: #BAB7B2;
+    --hair: #302F2C; --ok: #FAF9F7; --bad: #F6857A; --lamp: #8FB0F4; --focus: #FAF9F7; --on-status: #171613;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #0A1729; --surface: #142B4A; --surface-2: #273B57; --ink: #FAF9F7; --ink-2: #B4BFCE;
-  --hair: #304157; --ok: #72CF8E; --bad: #FA887D; --lamp: #FEBC2E; --focus: #FAF9F7; --on-status: #0A1729;
+  --paper: #171613; --surface: #171613; --surface-2: #242320; --ink: #FAF9F7; --ink-2: #BAB7B2;
+  --hair: #302F2C; --ok: #FAF9F7; --bad: #F6857A; --lamp: #8FB0F4; --focus: #FAF9F7; --on-status: #171613;
   color-scheme: dark;
 }
-.stage-light { --paper: #FAF9F7; --surface: #FFFFFF; --surface-2: #E2DFDA; --ink: #142B4A; --ink-2: #4E5C6F; --hair: #E2DFDA; --ok: #267543; --bad: #BA2B28; --lamp: #FEBC2E; --focus: #142B4A; --on-status: #FFFFFF; color-scheme: light; }
-.stage-dark { --paper: #0A1729; --surface: #142B4A; --surface-2: #273B57; --ink: #FAF9F7; --ink-2: #B4BFCE; --hair: #304157; --ok: #72CF8E; --bad: #FA887D; --lamp: #FEBC2E; --focus: #FAF9F7; --on-status: #0A1729; color-scheme: dark; }
+.stage-light { --paper: #FAF9F7; --surface: #FAF9F7; --surface-2: #EFECE8; --ink: #1F1E1B; --ink-2: #5D5A56; --hair: #DEDCD8; --ok: #1F1E1B; --bad: #BA2B28; --lamp: #0035D0; --focus: #1F1E1B; --on-status: #FAF9F7; color-scheme: light; }
+.stage-dark { --paper: #171613; --surface: #171613; --surface-2: #242320; --ink: #FAF9F7; --ink-2: #BAB7B2; --hair: #302F2C; --ok: #FAF9F7; --bad: #F6857A; --lamp: #8FB0F4; --focus: #FAF9F7; --on-status: #171613; color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }

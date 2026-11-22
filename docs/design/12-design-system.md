@@ -1,6 +1,6 @@
 status: approved 2026-11-21 (founder approval of the final specifications, the playground selections, and D8–D10). No design-language decision is open. Production implementation has not started; its remaining prerequisites are listed in §10.
 inputs: 01-brief.md, 02-direction.md (accepted), 09-motion.md, 15-sound.md, components/Toast.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md, CLAUDE.md
-unknowns: the IA and screen inventory (03-ia-map.md, not yet written); the founders' choice of mark concept (16-brand.md §3). Color (06-color.md) and type (04-type.md) were written on 2026-11-22.
+unknowns: the IA and screen inventory (03-ia-map.md, not yet written). Color (06-color.md) and type (04-type.md) were written on 2026-11-22.
 grounding: HIG-PRINCIPLES, HIG-COLOR, HIG-MOTION, WWDC26-250
 
 # Eulen design system: foundation and behavioral language
@@ -18,7 +18,7 @@ Eulen's components are built for Eulen. What makes them one family is a shared *
 | L3 | **Only what changed moves.** | Shared words, icons and layout stay still; only the difference animates. |
 | L4 | **Three channels, never one.** | Every state change is visible, announced in text, and (within the sound budget) heard. Removing any one channel loses no information. |
 | L5 | **Spend expression on genuine work.** | The one expressive moment is a long job in progress. Outcomes are brief. Nothing celebrates routine. |
-| L6 | **Color has one meaning each.** | Royal Blue means evidence; Amber Gold means Eulen itself (the mascot and the working light). Status colors mean status, and are always backed by shape (check, cross) and words (`06-color.md`). |
+| L6 | **Color has one meaning each.** | Royal Blue is Eulen's one color: the mascot, evidence and the working light. The failure red means failure. Status is always backed by shape (check, cross) and words (`06-color.md`). |
 | L7 | **Direction-aware by construction.** | Every spatial rule is logical (inline-start or inline-end, block-start or block-end), so Arabic mirrors without special cases. |
 | L8 | **Quiet in shared spaces.** | Interaction chatter is silent. Sound is for outcomes the student was waiting for. |
 | L9 | **Same job, same component, same tokens.** | Tokens are named by job (`motion.enter`, `cue.success`, `color.status.failure`), never by value `[D:WWDC26-250]`. |
@@ -66,7 +66,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | Tier | Example | Who may use it |
 |---|---|---|
 | Primitive | `--paper-50`, `--ms-320`, a cue file | the semantic tier only |
-| Semantic (by job) | `--color-status-success`, `motion.enter`, `cue.success` | components |
+| Semantic (by job) | `--color-status-failure`, `motion.enter`, `cue.success` | components |
 | Component | `--toast-badge-size`, `toast.outcome` | that component only |
 
 **Families:** color (06), type (04), space, radius, elevation, motion (09) and sound (15). One typed TypeScript module is the source of truth. A build step emits CSS custom properties and Tailwind v4 `@theme` entries, Motion transition objects, and the sound manifest.
@@ -127,22 +127,22 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D10 | In-app "Reduce motion" setting | 2026-11-21 | Yes: Settings → Preferences → "Reduce motion", stored per account (`reduce_motion`). It follows the device setting by default and can only reduce motion, never override a device that asks for less. `09-motion.md` §5 |
 | D11 | Build a non-production playground (motion in Arabic and English, plus sound comparison) before values are final | 2026-11-21 | `docs/design/playground/`; **completed and reviewed** on 2026-11-21 |
 | D12 | Typefaces: IBM Plex Sans, IBM Plex Sans Arabic and Source Serif 4 (founder decision). Roles, scale and loading by design judgment: Plex for the interface in both languages, each script's reading face for content, Regular and SemiBold only | 2026-11-22 | `04-type.md` |
-| D13 | Palette: the founders' colors, combined by design judgment. Ink Blue for text and actions, Royal Blue for evidence, Amber Gold for Eulen itself; Ivory page, White floating surfaces, Stone fills; an Ink navy dark mode | 2026-11-22 | `06-color.md` |
+| D13 | One color and one background, chosen by design judgment from the founders' options at their instruction: Royal Blue (the mascot, evidence, the working light) on Ivory. Text and borders are neutrals in Ivory's tone; a functional red marks failure only | 2026-11-22 | `06-color.md` |
 | D14 | Name: "Eulen" in Latin script in both languages; أويلن ("OY-len") where Arabic script is required. Trademark cleared by the founders | 2026-11-22 | `16-brand.md` §1 |
-| D15 | Logo: the founders' mascot alone, with no wordmark. Four concepts proposed; concept 1 (Ink & Amber) recommended | 2026-11-22 | `16-brand.md` §2–§4 |
+| D15 | Logo: the founders' mascot alone, with no wordmark, in Royal Blue with open eyes; the app icon is an Ivory mascot on a Royal Blue tile | 2026-11-22 | `16-brand.md` |
 | D16 | Illustrations drawn in-house as SVG, in the mascot's flat style | 2026-11-22 | `17-illustration.md` |
 | — | Final specifications approved: principles L1–L10, the state model, the feedback ladder and the expressive budget (§1–§4); token architecture, component conventions and the application map (§6–§8); motion principles, values, patterns and reduced forms (`09-motion.md`); sound principles, palette and budget (`15-sound.md`); the Toast spec (`components/Toast.md`) | 2026-11-21 | — |
 
 ### Open
 
-- **Mark concept (D15):** the founders choose among the four concepts in `16-brand.md` §3; concept 1 is recommended.
+None in the design language. The decisions production still depends on lie outside it, and are listed in §10.
 
 ## 10. Order of work
 
 1. **Playground (D11): done.** The founders chose the sounds (D5) and approved the specifications.
 2. **D8–D10: decided** on 2026-11-21.
 3. **Tooling, sign-in client, performance budgets and hosting: decided** on 2026-11-21. The first three were decided under the founders' delegation and approved by them, with token protection set as a mandatory requirement; hosting on Railway (EU West, Pro) is a founder decision (`FRONTEND_TECH_STACK.md` §2.2, §3.12–§3.17, §8.1–§8.3). Production implementation waits for the founders' separate instruction.
-4. **Identity: decided** on 2026-11-22 (D12–D16): typefaces, palette, name, logo and illustration. One choice remains, the mark concept (D15).
+4. **Identity: decided** on 2026-11-22 (D12–D16): typefaces, one color and one background, name, logo and illustration.
 5. **`04-type.md`, `06-color.md`, `16-brand.md` and `17-illustration.md`: written** on 2026-11-22 for founder review. First-paint fonts fit the budget: 83.6 KB English, 144.8 KB Arabic.
 6. Project scaffolding with the step 3 toolchain, then the token module and generated CSS: the first production code.
 7. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10).
