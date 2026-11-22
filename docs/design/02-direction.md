@@ -1,6 +1,6 @@
-status: accepted — approved by the founders on 2026-11-21 ("accept as written").
+status: accepted — approved by the founders on 2026-11-21 ("accept as written"). Amended on 2026-11-22 for the founders' identity decisions (§11).
 inputs: 01-brief.md, founder instruction of 2026-11-21 (Option 1 "warm editorial", Option 2 "precise editorial"), eulen-backend/EULEN_VOICE.md, eulen-backend/EULEN_UX_BLUEPRINT.md, CLAUDE.md, FRONTEND_TECH_STACK.md
-unknowns: final typefaces (Latin and Arabic) and their licences; the accent hue; illustration artist and budget; logo and wordmark; whether the reference sites' live visuals match the founder's descriptions (they were not rendered for this document; their page text was read)
+unknowns: resolved on 2026-11-22 by the founders: typefaces (`04-type.md`), palette (`06-color.md`), logo (`16-brand.md`), illustration (`17-illustration.md`); see §11. Still open: whether the reference sites' live visuals match the founder's descriptions (they were not rendered for this document; their page text was read)
 grounding: HIG-PRINCIPLES, HIG-COLOR, HIG-MATERIALS, WWDC26-250
 
 # Eulen — Design direction: "Quiet Editorial"
@@ -31,7 +31,7 @@ One identity, not two styles side by side: Option 1 decides **how Eulen feels**;
 
 ## 3. Statement (≤120 words)
 
-Eulen looks like a well-made study book that happens to answer back. Warm paper-toned surfaces, generous margins and large, calm headings set a quiet place to think, in Arabic and English with equal voice. Structure comes from spacing and hairline rules, not boxes and shadows. The interface recedes so the student's material and Eulen's answers lead. One colour has one meaning: it marks evidence, wherever Eulen shows where something came from. Primary actions are ink, plain and unmistakable. Illustration appears only where there is nothing to read yet. Motion is brief and calm, with one expressive moment reserved for when Eulen is genuinely working. Nothing is loud, and nothing is claimed that the student can't check.
+Eulen looks like a well-made study book that happens to answer back. Warm paper-toned surfaces, generous margins and large, calm headings set a quiet place to think, in Arabic and English with equal voice. Structure comes from spacing and hairline rules, not boxes and shadows. The interface recedes so the student's material and Eulen's answers lead. Each colour has one meaning: one marks evidence, wherever Eulen shows where something came from, and one is Eulen itself. Primary actions are ink, plain and unmistakable. Illustration appears only where there is nothing to read yet. Motion is brief and calm, with one expressive moment reserved for when Eulen is genuinely working. Nothing is loud, and nothing is claimed that the student can't check.
 
 ## 4. Posture
 
@@ -43,16 +43,16 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 |---|---|---|
 | Restraint / expression | Restrained in the workspace; moderate on marketing and empty states. | *Calm*: nothing competes with the material being studied. |
 | Density | Comfortable in chat and reading; medium in the Library and tables. | Long reading sessions need measure and leading; lists need scanability. |
-| Warmth | Warm. Neutrals carry a slight paper tint in light mode and a warm (not blue-black) dark mode. | *Approachable*: a study space, not a lab. |
+| Warmth | Warm surfaces in light mode (Ivory paper, Stone fills); an Ink navy dark mode built on the founders' Ink Blue (amended 2026-11-22, §11). | *Approachable*: a study space, not a lab. |
 | Formality | Middle: plain and friendly, never cute, never institutional. | Matches "dry, not jokey" and simple, clear MSA. |
 | Material model | Mostly flat. Hairline borders and spacing group content. Shadow and translucency only for floating layers (composer over a scrolling thread, menus, sheets). | *Trustworthy*: structure is legible, not decorative. |
-| Type voice | Distinct pairing: an editorial display face for headings and long-form reading, a neutral sans for UI text. **Each Latin role has a designated Arabic face of matching character.** | Editorial warmth (Option 1) with bilingual parity. Generous size and leading suit Arabic. |
-| Colour strategy | Neutral warm ground, ink for text and primary actions, **one chromatic accent meaning "evidence"** (citations, source chips, the highlight for quoted passages in the PDF viewer). Status colours are separate, functional and never the only signal. | *Trustworthy*: Eulen's defining trait ("shows its work") becomes its visual signature. Passes the one-accent test. |
+| Type voice | Plex for the interface in both languages; each script's reading face for content: Source Serif 4 for English, IBM Plex Sans Arabic for Arabic (founders' typefaces, 2026-11-22, `04-type.md`). | Editorial warmth in reading, one family across both interfaces. Generous size and leading suit Arabic. |
+| Colour strategy | Warm light ground, Ink for text and primary actions, **two chromatic colours with one meaning each**: Royal Blue for evidence (citations, source chips, the highlight for quoted passages in the PDF viewer) and Amber Gold for Eulen itself (the mascot and its working light). Status colours are separate, functional and never the only signal (amended 2026-11-22, §11; `06-color.md`). | *Trustworthy*: Eulen's defining trait ("shows its work") stays its visual signature. |
 | Motion character | Calm and brief. One expressive moment for real work in progress. | *Calm*; motion confirms, it does not perform. |
 
 ## 6. Non-negotiables (checkable in a screenshot or in code)
 
-1. **The accent marks evidence only.** It appears on citations, source chips, quoted-passage highlights and source panels, and nowhere else. Primary buttons are ink, not accent. A code search for the accent token outside evidence components finds nothing.
+1. **Royal Blue marks evidence only.** It appears on citations, source chips, quoted-passage highlights and source panels, and nowhere else. Primary buttons are Ink, not Royal Blue. A code search for the evidence token outside evidence components finds nothing. Amber Gold appears only on the mascot and the working light.
 2. **Bilingual typographic parity.** Every type role has an English and an Arabic face with tuned size and line height. No `letter-spacing` on Arabic text, no synthetic italics, no case transforms. Side-by-side LTR/RTL screenshots read as one design.
 3. **Spacing and hairlines group content.** Cards with shadows are not used for grouping. Shadow appears only on layers that float above content.
 4. **Illustration only where there is nothing to read yet**: marketing pages, onboarding, empty states. No illustration in chat answers, the Library, the Writer or the PDF viewer.
@@ -64,7 +64,7 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 2. **No institutional logo walls or "trusted by" strips.**
 3. **No AI clichés**: purple-blue gradients, sparkles, glowing orbs, animated gradient borders as decoration.
 4. **No competitor look-alikes.** Not Claude's palette (warm cream with a coral/terracotta accent), not Anara's or Exa's tight-tracked black-and-white sans. Checked with the logo-swap test.
-5. **No people depicted by category.** Illustration uses objects of study (pages, margins, annotations, desks, light), never figures that signal religion, gender, race, nationality or region (`CLAUDE.md` §6, item 2). No mascot.
+5. **No people depicted by category.** Illustration uses objects of study (pages, margins, annotations, desks, light), never figures that signal religion, gender, race, nationality or region (`CLAUDE.md` §6, item 2). The founders' mascot is the only character (amended 2026-11-22, §11).
 
 ## 8. Seeds for downstream skills
 
@@ -87,8 +87,22 @@ Final values belong to `typography-system`, `color-and-theming` and `motion-desi
 | Logo-swap | Distinguished from Claude by the evidence accent (not coral), ink primary actions and bilingual type pairing; from Anara and Exa by warmth and the absence of metrics. **Must be re-run on mockups**; the Claude resemblance is the main risk. |
 | Blur | Hierarchy carried by large headings, spacing and the ink primary action. |
 | Grayscale | Evidence is marked by shape (numbered markers, underlines) as well as colour; status always has text or icon. |
-| One accent | Accent = evidence. Nothing else. |
+| One meaning per colour | Royal Blue = evidence. Amber Gold = Eulen itself. Nothing else. |
 | Subtraction | Illustration removed from working surfaces; cards removed in favour of spacing. |
 | Emotion | Not yet testable without mockups. |
 | Context | Warm ground and warm dark mode must be checked in daylight and in a dark room on real phones. |
 | Defaults | Font, radius, shadow, spacing unit and easing are open and listed as unknowns above; each needs a decision in its downstream skill, not a framework default. |
+
+## 11. Amendments (2026-11-22, founder decisions)
+
+The founders supplied Eulen's identity after this direction was accepted. Where it differs, the founders' decision governs and the lines above were amended:
+
+| What changed | Before | Now | Detail |
+|---|---|---|---|
+| Logo and character | No logo; "No mascot" (§7, item 5) | The founders' mascot is the logo, with no wordmark, and the only character in illustration | `16-brand.md`, `17-illustration.md` |
+| Colour | One chromatic accent meaning evidence; hue open | Founders' palette: Ink Blue (text, actions), Royal Blue (evidence), Amber Gold (Eulen itself) on Ivory, White and Stone | `06-color.md` |
+| Dark mode | Warm, not blue-black | Ink navy, built on Ink Blue | `06-color.md` §4 |
+| Typefaces | Candidates only (§8) | IBM Plex Sans, IBM Plex Sans Arabic, Source Serif 4; no Arabic Naskh, because the Arabic budget cannot hold one beside two Plex Sans Arabic weights | `04-type.md` |
+| Illustration | Objects of study; artist and budget open | Drawn in-house as SVG, in the mascot's flat style; still objects of study and no people | `17-illustration.md` |
+
+The logo-swap test (§10) is re-run on mockups as before. The Claude look-alike risk the direction named (warm cream with a coral accent) is why the mascot's source orange is not the recommended colorway (`16-brand.md` §3).

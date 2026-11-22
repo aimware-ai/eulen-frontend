@@ -21,7 +21,7 @@ The official technology standard for the Eulen web frontend: what the stack is, 
 
 ## 2. The stack
 
-Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitoring and icon lines, and the tooling in §2.2, on 2026-11-21. Exact versions are pinned by the lockfile, not by this table. Moving to a new **major** line is a change to this document.
+Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitoring and icon lines, and the tooling in §2.2, on 2026-11-21; the font packages on 2026-11-22. Exact versions are pinned by the lockfile, not by this table. Moving to a new **major** line is a change to this document.
 
 | Layer | Choice | Line | Role |
 |---|---|---|---|
@@ -46,6 +46,7 @@ Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitorin
 | Logging | LogTape (`@logtape/logtape`, `@logtape/redaction`, `@logtape/sentry`) | 2.x | **The** logging facility: leveled, structured and redacted (§3.16). |
 | Error and field-performance monitoring | Sentry (`@sentry/react`) | 11.x | Error reports and real-user Web Vitals, under the backend's privacy rules (§3.16, §8.1). |
 | Icons | Lucide (`lucide-react`) | 1.x | **The only** icon set (§3.17). |
+| Fonts | IBM Plex Sans (`@ibm/plex-sans`), IBM Plex Sans Arabic (`@ibm/plex-sans-arabic`), Source Serif 4 (`@fontsource/source-serif-4`), all OFL-1.1 | 2.x / 1.x / 5.x | **The only** typefaces, self-hosted from unmodified published files; chosen by the founders on 2026-11-22 (`docs/design/04-type.md`). |
 
 ### 2.1 Rules that keep the stack coherent
 
@@ -450,7 +451,7 @@ Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availabi
 
 - No `letter-spacing` on Arabic text. It breaks letter joining. Anara's `letter-spacing: -.02rem` on body text is not copied.
 - No synthetic italics, no `text-transform`.
-- Arabic gets its own type tokens: larger size and line-height than Latin at the same role, verified visually. The Arabic typeface is still to be chosen: candidates are in `docs/design/02-direction.md` §8, and the final choice is listed in that document's `unknowns`.
+- Arabic gets its own type tokens: larger size and line-height than Latin at the same role, verified visually. The Arabic typeface is IBM Plex Sans Arabic, for the interface and for Arabic reading text; Arabic sizes and leading per role are in `docs/design/04-type.md` §2.
 - Fonts load with `font-display: swap` and size-adjusted fallbacks so text does not shift when the font arrives.
 
 ### 5.4 Strings, plurals and numbers
@@ -601,7 +602,7 @@ Measurable limits for production, checked automatically, so that a slow phone on
 | PDF viewer, loaded on demand (Lector and PDF.js's main-thread code; the PDF.js worker loads off the main thread and is tracked, not gated) | ≤ 200 KB |
 | Message rendering, loaded on demand (Streamdown and its default plugins; code highlighting and math load only when a message needs them) | ≤ 200 KB |
 | The Writer (Plate), when it is built | ≤ 250 KB |
-| Fonts needed for first paint, per locale (WOFF2) | ≤ 150 KB, with `font-display: swap` and metric-matched fallbacks (§5.3). The typeface decision, still to come, must fit it. |
+| Fonts needed for first paint, per locale (WOFF2) | ≤ 150 KB, with `font-display: swap` and metric-matched fallbacks (§5.3). The chosen typefaces measure 83.6 KB for English and 144.8 KB for Arabic (`docs/design/04-type.md` §4). |
 
 **Why 250 KB of initial JavaScript.** On the constrained profile, 250 KB takes about 1.25 s to arrive at 1.6 Mbps. Connection setup and the HTML add about 0.75 s, and parsing and running the code on a 4×-slowed phone about 0.6–0.8 s. The first route therefore renders at about 2.6–2.8 s, inside the 3.0 s lab LCP.
 
@@ -825,7 +826,8 @@ The build output stays the same. A `_headers` file (up to 100 rules, 2,000 chara
 | Performance budgets | Field Core Web Vitals at the 75th percentile; lab, interaction and byte budgets; their measurement. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §8.1. |
 | Token protection | Mandatory security requirement set by the founders: CSP, content sanitization and session controls, and authentication tokens never reach logs or monitoring. It blocks the release of sign-in. | 2026-11-21 | §8.2. |
 | Frontend hosting | Railway, Pro plan, EU West (Amsterdam), on the stated conditions and acceptance checks, with Cloudflare Workers static assets as the alternative. Founder decision. | 2026-11-21 | §8.3. |
+| Visual identity | Typefaces IBM Plex Sans, IBM Plex Sans Arabic and Source Serif 4; the founders' palette; the name in Latin script in both languages; the founders' mascot as the logo, with no wordmark; illustrations drawn in-house as SVG. Founder decisions; roles, tokens and concepts by design judgment, for founder review. | 2026-11-22 | §2; `docs/design/04-type.md`, `06-color.md`, `16-brand.md`, `17-illustration.md`. |
 
 ### 9.2 Open
 
-None. The decisions still open for the product are design choices (typefaces and their licences, the accent color, the logo and wordmark, illustration), deferred by the founders and tracked in `docs/design/12-design-system.md` §10.
+None in the stack. One design choice is open: the founders' pick among the mark concepts (`docs/design/16-brand.md` §3, tracked in `docs/design/12-design-system.md` §9).
