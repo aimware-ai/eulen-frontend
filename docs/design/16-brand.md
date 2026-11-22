@@ -1,0 +1,57 @@
+status: the identity rules are founder decisions of 2026-11-22 (the mascot is the logo, no wordmark; the name's Arabic form; trademark cleared; one brand color and one background). The mark's treatment below follows from the color choice in 06-color.md. Approved by the founders on 2026-11-22.
+inputs: founder instructions of 2026-11-22, `eulen-assets/Eulen-Character.svg` (copied unchanged to `brand/source/eulen-character.svg`), 06-color.md, 02-direction.md, eulen-backend/EULEN_VOICE.md, eulen-backend/EULEN_UX_BLUEPRINT.md §1.4
+unknowns: raster icon sets (PNG sizes, maskable variants), produced from the SVG masters when the app is scaffolded
+grounding: HIG-PRINCIPLES, HIG-COLOR, WCAG 1.4.11
+
+# Eulen — Brand: name and mark
+
+## 1. Name
+
+- The product is **Eulen**, written in Latin script in English **and** in Arabic interfaces (founder decision, 2026-11-22). Inside Arabic text it is wrapped in `<bdi>` so it keeps its own direction.
+- Where Arabic script is required and Latin cannot be used, the name is **أويلن**, pronounced "OY-len".
+- The backend's Arabic copy never names the product today, so nothing there changes.
+- Trademark rights are cleared and verified by the founders in the country of origin; no further search is part of this work.
+
+## 2. The mark is the mascot
+
+Eulen's identity is its mascot, the founders' character in `brand/source/eulen-character.svg`. **There is no wordmark and no text logo.** Where a name is needed (the page title, an accessible name), it is plain text, never a styled lockup.
+
+The mascot is the face of Eulen, which the backend's voice guide makes a character by design (first person, a stable personality). It is not a companion feature: it does not react to streaks, plead, sulk or celebrate, because Eulen is "not a companion/entertainment product" (`EULEN_UX_BLUEPRINT.md` §1.4).
+
+**Geometry, measured from the source:** a 522 × 589 silhouette with two eye-shaped openings; the eyes are holes in the body. Each eye is 13.1% of the mark's width. At 16 px tall the eyes would be 1.9 × 2.7 px with a 1.6 px gap, so sizes of 28 px and below use the small version: eyes scaled by 1.3 about their own centres and moved 6 units apart. The silhouette itself is never changed.
+
+## 3. Treatment
+
+The mark is drawn in Eulen's one color, on its one background (`06-color.md`):
+
+| Context | Treatment | Contrast |
+|---|---|---|
+| Light | Royal Blue `#0035D0`, eyes open so the background shows through | 8.25:1 on Ivory |
+| Dark | The lighter Royal Blue `#8FB0F4`, eyes open | 8.34:1 on the dark background |
+| App icon | An Ivory mascot on a Royal Blue tile, its open eyes showing the tile; the mark is 62% of the tile's height, optically centred. Full-bleed and maskable variants come from the same SVG. | 8.25:1 |
+| Browser tab | The small version, following the reader's appearance (Royal Blue on light browser chrome, the lighter tint on dark) | as above |
+| One color (print, emboss, single ink) | The same open-eyed shape in any single color | — |
+| Forced colors | `CanvasText` | system |
+
+The source's orange is not used: it is not one of the founders' colors, it sits next to the failure red, and coral on a pale ground is the Claude look-alike the direction refuses (`02-direction.md` §7, item 4).
+
+**Minimum size:** 16 px tall. The small version is used at 28 px and below, the standard version above. **Clear space:** one eye's height on every side.
+
+**Never:** add a wordmark or lettering; use any color but Royal Blue (or the one-color and forced-color forms); add outlines, shadows, gradients or textures; distort, rotate or crop the mark; place it on a busy photograph; **mirror it in right-to-left layouts** (it is a logo, `CLAUDE.md` §5; its gaze stays to the right in both languages); animate it (any future animation is a `09-motion.md` expressive-budget decision).
+
+**Accessibility:** as a home link or logo, the mark has the accessible name "Eulen"; anywhere it repeats a visible name or decorates, it is hidden from assistive technology. It is a graphic, so it needs 3:1 against its ground (WCAG 1.4.11), which every treatment above meets.
+
+## 4. Files
+
+| File | What it is |
+|---|---|
+| `brand/source/eulen-character.svg` | The founders' source, unchanged (from `eulen-assets`; the `.ai`, PNG and WebP originals stay there) |
+| `brand/eulen-mark.svg` | The mark; follows light and dark appearance and forced colors |
+| `brand/eulen-mark-small.svg` | The small version, for 28 px and below and the browser tab |
+| `brand/eulen-app-icon.svg` | The app icon |
+| `brand/eulen-mark-one-color.svg` | The open-eyed shape in `currentColor`, for single-color use inline |
+
+## 5. Verification
+
+- **Verified:** contrast of every treatment (computed, `06-color.md`); the mark, its sizes from 16 to 48 px, the app icon, the browser tab, grayscale and forced-color simulations rendered on the review board in Chromium on 2026-11-22.
+- **Not yet verified:** the favicon in real browser chrome across Chromium, WebKit and Firefox, and the app icon under platform masks. Both need the raster sets.

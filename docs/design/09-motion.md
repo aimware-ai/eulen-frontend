@@ -105,7 +105,7 @@ The one expressive moment the direction allows: a slow light travelling around t
 2. One lap each time real progress arrives: a research round completes (`research_progress` reports a higher `batches_completed`), or a Council stage advances (`council_stage`).
 3. At most one lap every 15 s. Progress that arrives inside that gap updates the status text only.
 4. Never two laps at once on screen. The backend lets a student run up to three jobs at once; a lap due while another is running is skipped.
-5. Between laps, the surface keeps a still edge in the working color, and the status badge holds still.
+5. Between laps, the surface keeps a still edge in the working color (Royal Blue, `color.brand`, `06-color.md` §5), and the status badge holds still.
 
 Each bout of motion lasts about 3 s and then stops, so the light stays under WCAG 2.2.2's 5-second line, and every movement means something real happened. The edge shows only while the work runs, fades out on settle, and is hidden in forced-colors mode, where the status text carries the state.
 

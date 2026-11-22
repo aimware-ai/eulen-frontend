@@ -2,41 +2,41 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Source+Serif+4:wght@400;600&display=swap">
 <style>
 /* Layout: a working bench. Header with global switches, then two views (Motion, Sound). Motion: a token panel beside a grid of live stages. Sound: one section per cue, candidates as rows. Provisional tokens; 06-color and 04-type are not written yet. */
 :root {
-  --paper: #f4f1eb;
-  --surface: #fbfaf7;
-  --surface-2: #efebe3;
-  --ink: #1e1c19;
-  --ink-2: #5f5a52;
-  --hair: #dfd9ce;
-  --ok: #3e7a5a;
-  --bad: #ad3b48;
-  --lamp: #c4952c;
-  --focus: #3c5a7d;
-  --on-status: #ffffff;
+  --paper: #FAF9F7;
+  --surface: #FAF9F7;
+  --surface-2: #EFECE8;
+  --ink: #1F1E1B;
+  --ink-2: #5D5A56;
+  --hair: #DEDCD8;
+  --ok: #2B7440;
+  --bad: #BA2B28;
+  --lamp: #0035D0;
+  --focus: #1F1E1B;
+  --on-status: #FAF9F7;
   --font-display: "Source Serif 4", "Noto Serif", Georgia, serif;
   --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-ar: "IBM Plex Sans Arabic", "Segoe UI", "Noto Sans Arabic", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
   --speed: 1;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #161513; --surface: #1e1c19; --surface-2: #26241f; --ink: #ece7de; --ink-2: #a9a296;
-    --hair: #34312b; --ok: #74b893; --bad: #e27984; --lamp: #e3b652; --focus: #8fb0d6; --on-status: #141311;
+    --paper: #171613; --surface: #171613; --surface-2: #242320; --ink: #FAF9F7; --ink-2: #BAB7B2;
+    --hair: #302F2C; --ok: #76CF8A; --bad: #F6857A; --lamp: #8FB0F4; --focus: #FAF9F7; --on-status: #171613;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #161513; --surface: #1e1c19; --surface-2: #26241f; --ink: #ece7de; --ink-2: #a9a296;
-  --hair: #34312b; --ok: #74b893; --bad: #e27984; --lamp: #e3b652; --focus: #8fb0d6; --on-status: #141311;
+  --paper: #171613; --surface: #171613; --surface-2: #242320; --ink: #FAF9F7; --ink-2: #BAB7B2;
+  --hair: #302F2C; --ok: #76CF8A; --bad: #F6857A; --lamp: #8FB0F4; --focus: #FAF9F7; --on-status: #171613;
   color-scheme: dark;
 }
-.stage-light { --paper: #f4f1eb; --surface: #fbfaf7; --surface-2: #efebe3; --ink: #1e1c19; --ink-2: #5f5a52; --hair: #dfd9ce; --ok: #3e7a5a; --bad: #ad3b48; --lamp: #c4952c; --focus: #3c5a7d; --on-status: #ffffff; color-scheme: light; }
-.stage-dark { --paper: #161513; --surface: #1e1c19; --surface-2: #26241f; --ink: #ece7de; --ink-2: #a9a296; --hair: #34312b; --ok: #74b893; --bad: #e27984; --lamp: #e3b652; --focus: #8fb0d6; --on-status: #141311; color-scheme: dark; }
+.stage-light { --paper: #FAF9F7; --surface: #FAF9F7; --surface-2: #EFECE8; --ink: #1F1E1B; --ink-2: #5D5A56; --hair: #DEDCD8; --ok: #2B7440; --bad: #BA2B28; --lamp: #0035D0; --focus: #1F1E1B; --on-status: #FAF9F7; color-scheme: light; }
+.stage-dark { --paper: #171613; --surface: #171613; --surface-2: #242320; --ink: #FAF9F7; --ink-2: #BAB7B2; --hair: #302F2C; --ok: #76CF8A; --bad: #F6857A; --lamp: #8FB0F4; --focus: #FAF9F7; --on-status: #171613; color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
@@ -56,12 +56,12 @@ p { margin: 0; }
 .brand { display: grid; gap: 4px; min-width: 0; }
 .brand p { max-width: 62ch; }
 .tabs { display: flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; }
-.tab { font: 500 0.95rem var(--font-ui); color: var(--ink-2); background: transparent; border: 0; border-radius: 9px; min-height: 40px; padding: 0 16px; cursor: pointer; }
+.tab { font: 400 0.95rem var(--font-ui); color: var(--ink-2); background: transparent; border: 0; border-radius: 9px; min-height: 40px; padding: 0 16px; cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
 .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; padding-block: 14px; border-bottom: 1px solid var(--hair); }
 .control { display: grid; gap: 4px; }
 .seg { display: inline-flex; border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; background: var(--surface); }
-.seg button { font: 500 0.85rem var(--font-ui); border: 0; background: transparent; color: var(--ink-2); min-height: 36px; min-width: 44px; padding: 0 12px; cursor: pointer; }
+.seg button { font: 400 0.85rem var(--font-ui); border: 0; background: transparent; color: var(--ink-2); min-height: 36px; min-width: 44px; padding: 0 12px; cursor: pointer; }
 .seg button + button { border-inline-start: 1px solid var(--hair); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .seg button:lang(ar) { font-family: var(--font-ar); }
@@ -77,7 +77,7 @@ p { margin: 0; }
 .tok output { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .tok input[type="range"] { width: 100%; accent-color: var(--ink); }
 .panel .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.btn { font: 500 0.9rem var(--font-ui); min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.btn { font: 600 0.9rem var(--font-ui); min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn:lang(ar) { font-family: var(--font-ar); }
@@ -165,7 +165,7 @@ p { margin: 0; }
 .dial-blobs { position: absolute; inset: 4px; filter: url(#goo); pointer-events: none; }
 /* Physical left on purpose: blob positions are measured geometry (getBoundingClientRect), which is already mirrored in RTL. */
 .blob { position: absolute; top: 0; bottom: 0; left: 0; right: auto; border-radius: 999px; background: var(--ink); width: 80px; }
-.dial button { position: relative; z-index: 1; font-family: inherit; font-weight: 500; font-size: 0.9rem; border: 0; background: transparent; color: var(--ink-2); min-height: 40px; min-width: 88px; padding: 0 14px; border-radius: 999px; cursor: pointer; transition: color 160ms ease-out; }
+.dial button { position: relative; z-index: 1; font-family: inherit; font-weight: 400; font-size: 0.9rem; border: 0; background: transparent; color: var(--ink-2); min-height: 40px; min-width: 88px; padding: 0 14px; border-radius: 999px; cursor: pointer; transition: color 160ms ease-out; }
 .dial button[aria-checked="true"] { color: var(--paper); }
 @media (forced-colors: active) { .dial-blobs { display: none; } .dial button[aria-checked="true"] { outline: 2px solid CanvasText; } }
 

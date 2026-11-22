@@ -2,7 +2,7 @@
 
 status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Not implemented.
 inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, Base UI Toast documentation (v1.9.0), CLAUDE.md §4–§6
-unknowns: color and type values (06, 04 not yet written); 08-interaction.md (not yet written)
+unknowns: 08-interaction.md (not yet written). Color and type values are in 06-color.md and 04-type.md (2026-11-22).
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 
 ## Purpose and admission
@@ -17,7 +17,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 ## Anatomy
 | Part | Description | Tokens |
 |---|---|---|
-| Card | a surface floating above content, hairline border, soft shadow (it floats, `02-direction.md` §6, item 3) | `color.surface.floating`, `color.border.hairline`, `elevation.float`, `radius.card` |
+| Card | a surface floating above content, hairline border, soft shadow (it floats, `02-direction.md` §6, item 3) | `color.background`, `color.border.hairline`, `elevation.float`, `radius.card` |
 | Status badge | a circle at inline-start: an icon by default, a spinner while pending, a check or cross on outcome | `color.status.*`, `toast.badge.size` |
 | Title | one line, wraps when needed; shimmer while pending | type role `label.strong` (04) |
 | Description | optional, quieter | type role `body.small` |

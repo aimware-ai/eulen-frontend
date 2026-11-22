@@ -1,6 +1,6 @@
 status: accepted (with 02-direction.md, 2026-11-21)
 inputs: eulen-backend/EULEN_UX_BLUEPRINT.md §1–3, eulen-backend/EULEN_VOICE.md §1–6, eulen-backend/AIMWARE_CONCEPT.md §4.12–4.13, CLAUDE.md, FRONTEND_TECH_STACK.md (including its findings on Anara's production frontend, §6.1), founder instruction of 2026-11-21 (two candidate directions)
-unknowns: logo and wordmark (none found in any repository); typefaces licensed or preferred by the founders; illustration budget and who draws it; performance budget (set on 2026-11-21 in `FRONTEND_TECH_STACK.md` §8.1); analytics or research on real students' devices
+unknowns: resolved on 2026-11-22: the logo is the founders' mascot with no wordmark (`16-brand.md`), the typefaces are the founders' choice (`04-type.md`), illustrations are drawn in-house (`17-illustration.md`); performance budget (set on 2026-11-21 in `FRONTEND_TECH_STACK.md` §8.1); analytics or research on real students' devices
 grounding: HIG-PRINCIPLES, WWDC26-250
 
 # Eulen — Design brief
@@ -37,7 +37,7 @@ These map directly onto Eulen's character traits: precise not clinical, quietly 
 
 - **Persuasion by metrics.** No accuracy percentages, benchmark charts or usage counts as selling points. `EULEN_VOICE.md` §2.3 and its claims policy allow no numbers except price, plan and reset time.
 - **Institutional prestige.** No walls of university logos or "trusted by" strips. Eulen's positioning is explicitly *against* the category's elite-institution social proof (`EULEN_UX_BLUEPRINT.md` §1.2).
-- **A companion or mascot aesthetic.** Eulen has a personality, but it is not an entertainment product (`EULEN_UX_BLUEPRINT.md` §1.4).
+- **A companion or entertainment aesthetic.** Eulen has a personality, but it is not an entertainment product (`EULEN_UX_BLUEPRINT.md` §1.4). The founders' mascot is the logo and the face of that character (founder decision, 2026-11-22, `16-brand.md`); it never behaves like a companion feature.
 - **The category's "AI" visual clichés**: purple-blue gradients, sparkles, glowing orbs.
 - **Demographic or regional imagery.** No depiction that addresses a religion, gender, race, nationality or region (`CLAUDE.md` §6, item 2).
 
@@ -51,7 +51,7 @@ These map directly onto Eulen's character traits: precise not clinical, quietly 
 
 ## Constraints
 
-- **Brand:** no existing logo, palette or typeface found. Everything here is new.
+- **Brand:** none existed when this brief was written. On 2026-11-22 the founders supplied the mascot (the logo), the palette and the typefaces (`16-brand.md`, `06-color.md`, `04-type.md`).
 - **Stack:** `FRONTEND_TECH_STACK.md`. Tailwind v4 semantic tokens, shadcn/ui on Base UI, Motion only.
 - **Browsers:** current Chromium, Firefox, Safari/WebKit, desktop and mobile. Tauri desktop later.
 - **Locales:** English and Arabic at full parity. Arabic UI uses Arabic-Indic digits and simple, clear Modern Standard Arabic (`FRONTEND_TECH_STACK.md` §5.4).
