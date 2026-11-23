@@ -1,4 +1,4 @@
-status: the identity rules are founder decisions of 2026-11-22 (the mascot is the logo, no wordmark; the name's Arabic form; trademark cleared; one brand color and one background). The mark's treatment below follows from the color choice in 06-color.md. Approved by the founders on 2026-11-22.
+status: the identity rules are founder decisions of 2026-11-22 (the mascot is the logo, no wordmark; the name's Arabic form; trademark cleared; one brand color and one background). The mark's treatment below follows from the color choice in 06-color.md. Approved by the founders on 2026-11-22. Amended 2026-11-23 by founder decision: the mark's dark colors (`06-color.md` D18).
 inputs: founder instructions of 2026-11-22, `eulen-assets/Eulen-Character.svg` (copied unchanged to `brand/source/eulen-character.svg`), 06-color.md, 02-direction.md, eulen-backend/EULEN_VOICE.md, eulen-backend/EULEN_UX_BLUEPRINT.md §1.4
 unknowns: raster icon sets (PNG sizes, maskable variants), produced from the SVG masters when the app is scaffolded
 grounding: HIG-PRINCIPLES, HIG-COLOR, WCAG 1.4.11
@@ -27,9 +27,10 @@ The mark is drawn in Eulen's one color, on its one background (`06-color.md`):
 | Context | Treatment | Contrast |
 |---|---|---|
 | Light | Royal Blue `#0035D0`, eyes open so the background shows through | 8.25:1 on Ivory |
-| Dark | The lighter Royal Blue `#8FB0F4`, eyes open | 8.34:1 on the dark background |
+| Dark | The lighter Royal Blue `#4F90F5`, eyes open | 5.72:1 on the dark background |
+| Dark, more contrast | Lighter still, `#869EFC`, eyes open | 7.88:1 on the dark more-contrast background |
 | App icon | An Ivory mascot on a Royal Blue tile, its open eyes showing the tile; the mark is 62% of the tile's height, optically centred. Full-bleed and maskable variants come from the same SVG. | 8.25:1 |
-| Browser tab | The small version, following the reader's appearance (Royal Blue on light browser chrome, the lighter tint on dark) | as above |
+| Browser tab | The small version, following the reader's appearance (Royal Blue on light browser chrome, the lighter blue on dark) | as above |
 | One color (print, emboss, single ink) | The same open-eyed shape in any single color | — |
 | Forced colors | `CanvasText` | system |
 
@@ -46,12 +47,12 @@ The source's orange is not used: it is not one of the founders' colors, it sits 
 | File | What it is |
 |---|---|
 | `brand/source/eulen-character.svg` | The founders' source, unchanged (from `eulen-assets`; the `.ai`, PNG and WebP originals stay there) |
-| `brand/eulen-mark.svg` | The mark; follows light and dark appearance and forced colors |
+| `brand/eulen-mark.svg` | The mark; follows light and dark appearance, more contrast where the context reports it, and forced colors |
 | `brand/eulen-mark-small.svg` | The small version, for 28 px and below and the browser tab |
 | `brand/eulen-app-icon.svg` | The app icon |
 | `brand/eulen-mark-one-color.svg` | The open-eyed shape in `currentColor`, for single-color use inline |
 
 ## 5. Verification
 
-- **Verified:** contrast of every treatment (computed, `06-color.md`); the mark, its sizes from 16 to 48 px, the app icon, the browser tab, grayscale and forced-color simulations rendered on the review board in Chromium on 2026-11-22.
+- **Verified:** contrast of every treatment (computed, `06-color.md`); the mark, its sizes from 16 to 48 px, the app icon, the browser tab, grayscale and forced-color simulations rendered on the review board in Chromium on 2026-11-22; the mark and the small version re-rendered in light, dark and dark with more contrast with the new dark colors in Chromium on 2026-11-23.
 - **Not yet verified:** the favicon in real browser chrome across Chromium, WebKit and Firefox, and the app icon under platform masks. Both need the raster sets.

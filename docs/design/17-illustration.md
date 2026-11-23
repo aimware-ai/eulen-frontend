@@ -39,5 +39,5 @@ The full set is drawn once the screen and state inventory (`03-ia-map.md`) lists
 
 ## 5. Verification
 
-- **Verified:** the three studies rendered on the review board in light and dark on 2026-11-22 (Chromium).
+- **Verified:** the three studies rendered on the review board in light and dark on 2026-11-22 (Chromium), and again in dark on 2026-11-23 with `color.brand`'s new dark value (`#4F90F5`) on the mascot and on evidence: 4.23:1 or more on every ground in a scene (page, sheet and floor) and 5.72:1 against the eyes.
 - **Not yet verified:** forced-colors rendering in a real forced-colors session, and the files at their in-product sizes.

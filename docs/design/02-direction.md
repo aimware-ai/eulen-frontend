@@ -52,7 +52,7 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 
 ## 6. Non-negotiables (checkable in a screenshot or in code)
 
-1. **Royal Blue is Eulen's one brand colour.** It appears on the mascot, citations, source chips, quoted-passage highlights, source panels and the working light, and nowhere else. Primary buttons are ink (the text colour), not Royal Blue. A code search for the brand token outside these components finds nothing.
+1. **Royal Blue is Eulen's one brand colour.** It appears on the mascot, citations, source chips, quoted-passage highlights, source panels, the working light and the first series of a chart Eulen draws (amended 2026-11-22, §11), and nowhere else. Primary buttons are ink (the text colour), not Royal Blue. A code search for the brand token outside these components finds nothing.
 2. **Bilingual typographic parity.** Every type role has an English and an Arabic face with tuned size and line height. No `letter-spacing` on Arabic text, no synthetic italics, no case transforms. Side-by-side LTR/RTL screenshots read as one design.
 3. **Spacing and hairlines group content.** Cards with shadows are not used for grouping. Shadow appears only on layers that float above content.
 4. **Illustration only where there is nothing to read yet**: marketing pages, onboarding, empty states. No illustration in chat answers, the Library, the Writer or the PDF viewer.
@@ -103,5 +103,6 @@ The founders supplied Eulen's identity after this direction was accepted. Where 
 | Colour | One chromatic accent meaning evidence; hue open | One brand colour, Royal Blue, for the mascot and evidence, on one background, Ivory; text and borders are neutrals in Ivory's tone; semantic colours for system states (success, warning, failure, information), separate from the brand. Chosen from the founders' options (Ink Blue, Royal Blue, Amber Gold; White, Ivory, Stone) at their instruction to use one of each | `06-color.md` |
 | Typefaces | Candidates only (§8) | IBM Plex Sans, IBM Plex Sans Arabic, Source Serif 4; no Arabic Naskh, because the Arabic budget cannot hold one beside two Plex Sans Arabic weights | `04-type.md` |
 | Illustration | Objects of study; artist and budget open | Drawn in-house as SVG, in the mascot's flat style; still objects of study and no people | `17-illustration.md` |
+| Charts | Not covered | Royal Blue leads the series of a chart Eulen draws (a chart is Eulen's own work); the other series stay clear of every state colour, and chart and diagram structure is neutral. At the founders' instruction (D17) | `06-color.md` §5 |
 
 The logo-swap test (§10) is re-run on mockups as before. The Claude look-alike risk the direction named (warm cream with a coral accent) is one reason the mascot appears in Royal Blue rather than its source orange (`16-brand.md` §3).
