@@ -1,4 +1,4 @@
-status: approved 2026-11-21 (founder approval of the final specifications, the playground selections, and D8–D10). Chart and diagram colors (D17) added 2026-11-22; one question is open in the design language (§9, O1). Production implementation has not started; its remaining prerequisites are listed in §10.
+status: approved 2026-11-21 (founder approval of the final specifications, the playground selections, and D8–D10). Chart and diagram colors (D17) added 2026-11-22; `color.brand`'s dark values (D18) and server-drawn diagram pictures (D19) added 2026-11-23, closing O1; no question is open in the design language. Production implementation has not started; its remaining prerequisites are listed in §10.
 inputs: 01-brief.md, 02-direction.md (accepted), 09-motion.md, 15-sound.md, components/Toast.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md, CLAUDE.md
 unknowns: the IA and screen inventory (03-ia-map.md, not yet written). Color (06-color.md) and type (04-type.md) were written on 2026-11-22.
 grounding: HIG-PRINCIPLES, HIG-COLOR, HIG-MOTION, WWDC26-250
@@ -132,13 +132,15 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D15 | Logo: the founders' mascot alone, with no wordmark, in Royal Blue with open eyes; the app icon is an Ivory mascot on a Royal Blue tile | 2026-11-22 | `16-brand.md` |
 | D16 | Illustrations drawn in-house as SVG, in the mascot's flat style | 2026-11-22 | `17-illustration.md` |
 | D17 | Chart and diagram colors, at the founders' instruction, values by design judgment: six chart series led by Royal Blue, in the blue, violet and rose arc clear of every state color; chart and diagram structure in the neutrals; charts and diagrams follow the device's appearance, and exports are drawn in the light palette | 2026-11-22 | `06-color.md` §5; built in `eulen-backend` `eulen/services/diagrams.py` |
+| D18 | `color.brand` in dark is `#4F90F5`, and `#869EFC` in dark with more contrast; light stays `#0035D0` (founder decision). Clear of information in every appearance (0.164 and 0.177), so dark slot 1 of a chart is the brand itself, one value | 2026-11-23 | `06-color.md` §1.2, §5.1; `16-brand.md` §3 |
+| D19 | The server draws every chart and diagram as two pictures, light and dark; a client shows the one for its color scheme, never draws a diagram, and keeps a picture on a plate of its own ground in forced colors. A specification's own colors (`style`, `classDef`, `linkStyle`, class assignments, directives, front matter `config`) are left out of what is drawn, at render time only, and never refused or stripped from what is stored (founder decisions, closing O1) | 2026-11-23 | `06-color.md` §5.4; `FRONTEND_TECH_STACK.md` §3.6, §8.2; built in `eulen-backend` `eulen/services/diagrams.py` |
 | — | Final specifications approved: principles L1–L10, the state model, the feedback ladder and the expressive budget (§1–§4); token architecture, component conventions and the application map (§6–§8); motion principles, values, patterns and reduced forms (`09-motion.md`); sound principles, palette and budget (`15-sound.md`); the Toast spec (`components/Toast.md`) | 2026-11-21 | — |
 
 ### Open
 
 | # | Question | Options | Detail |
 |---|---|---|---|
-| O1 | Colors a diagram's specification writes itself (Mermaid's `style`, `classDef`, `linkStyle`) | Leave them as written; tell the model not to write them (a permanent cost on every request's prompt prefix, and one cache invalidation); refuse them at validation (a stored Writer document holding one could then not be saved until it is edited out) | `06-color.md` §5.4. Mermaid writes them inline with `!important`, beyond any theme, so a diagram that uses them keeps its own colors in every appearance. |
+| — | None. O1 (colors a diagram's specification writes itself) was closed on 2026-11-23 by D19: left out of what is drawn, at render time | — | `06-color.md` §5.4 |
 
 The decisions production still depends on lie outside the design language, and are listed in §10.
 

@@ -125,7 +125,7 @@ All three faces are SIL Open Font License 1.1. The licence allows commercial use
 
 ## 7. Text the backend renders
 
-Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on purpose, so a diagram's Arabic labels match the exported document around it (`eulen-backend` `eulen/services/diagrams.py`, `eulen/workspace/export/pdf_export.py`, `deploy/diagram-browser/Dockerfile`). Inside the product a diagram is a figure, not running text, so it keeps that face; exports are the student's own documents, not branded surfaces. No backend change is needed for type. A chart's and a diagram's colors are Eulen's (`06-color.md` §5); their faces stay Noto.
+Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on purpose, so a diagram's Arabic labels match the exported document around it (`eulen-backend` `eulen/services/diagrams.py`, `eulen/workspace/export/pdf_export.py`, `deploy/diagram-browser/Dockerfile`). Inside the product a diagram is a figure, not running text, so it keeps that face; exports are the student's own documents, not branded surfaces. No backend change is needed for type. A chart's and a diagram's colors are Eulen's (`06-color.md` §5); their faces stay Noto. Every chart and diagram reaches a client as a picture the server drew (`06-color.md` §5.4), so its words are set and shaped by the server in those faces, and never depend on the faces a student's device has.
 
 ## 8. Verification
 

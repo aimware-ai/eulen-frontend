@@ -115,7 +115,7 @@ Motion covers layout animation, shared-element transitions, gestures, springs an
 
 ### 3.6 Streamdown for model output
 
-Streamdown renders markdown that is still arriving (unterminated code fences, half-written tables) without re-parsing the whole message on every delta. It ships sanitization (`rehype-sanitize` / `rehype-harden`), which `CLAUDE.md` §7.4 requires for untrusted model output. Its configuration must keep raw HTML disabled or sanitized, and every rendered block resolves its own direction (§5.2). Code, math and diagram rendering added to it must keep code and formulas LTR inside Arabic text.
+Streamdown renders markdown that is still arriving (unterminated code fences, half-written tables) without re-parsing the whole message on every delta. It ships sanitization (`rehype-sanitize` / `rehype-harden`), which `CLAUDE.md` §7.4 requires for untrusted model output. Its configuration must keep raw HTML disabled or sanitized, and every rendered block resolves its own direction (§5.2). Code and math rendering added to it must keep code and formulas LTR inside Arabic text. **The client never draws a diagram** (founder decision, 2026-11-23): Streamdown's Mermaid rendering is not used, and a block fenced `mermaid` or `chart` that the backend judges valid shows the two pictures `eulen-backend` draws for it (`POST /v1/diagrams/preview`; light and dark, `docs/design/06-color.md` §5.4), as images, and shows as code until they arrive or where none can be drawn.
 
 ### 3.7 TanStack Table + TanStack Virtual
 
@@ -644,6 +644,7 @@ The Playwright performance tests route the network to responses recorded from th
   - `default-src 'self'`.
   - `script-src 'self'`, plus the hash of the inline boot script (§7.2) and `https://challenges.cloudflare.com` for Turnstile (Cloudflare's Turnstile CSP reference). Never `'unsafe-inline'` or `'unsafe-eval'`.
   - `style-src 'self'`, plus the hash of the inline critical CSS (§7.2).
+  - `img-src 'self' data: blob:`, because every chart and diagram is a picture `eulen-backend` draws (founder decision, 2026-11-23): `POST /v1/diagrams/preview` returns each one's light and dark PNGs as `data:` URLs, which the client shows in an `<img>` as they are or after turning them into `blob:` URLs. Nothing else in the policy changes for it: a picture needs no inline style, no script and no HTML sink, so `style-src`, `script-src` and Trusted Types stay exactly as they are.
   - `connect-src 'self'`, plus the API origin, the auth server's origin and the Sentry ingest origin.
   - `frame-src https://challenges.cloudflare.com`, for Turnstile's iframe.
   - `worker-src 'self'`, for the PDF.js worker.
@@ -825,6 +826,7 @@ The build output stays the same. A `_headers` file (up to 100 rules, 2,000 chara
 | Sign-in token client | `@supabase/auth-js` 2.x on its own, PKCE flow, behind `src/lib/auth`. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §3.15, §4.1. |
 | Performance budgets | Field Core Web Vitals at the 75th percentile; lab, interaction and byte budgets; their measurement. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §8.1. |
 | Token protection | Mandatory security requirement set by the founders: CSP, content sanitization and session controls, and authentication tokens never reach logs or monitoring. It blocks the release of sign-in. | 2026-11-21 | §8.2. |
+| Diagrams drawn by the server | Every chart and diagram reaches the client as light and dark pictures the backend drew; the client draws none and loads no Mermaid. The CSP gains `img-src 'self' data: blob:` and nothing else. Founder decision. | 2026-11-23 | §3.6, §8.2. |
 | Frontend hosting | Railway, Pro plan, EU West (Amsterdam), on the stated conditions and acceptance checks, with Cloudflare Workers static assets as the alternative. Founder decision. | 2026-11-21 | §8.3. |
 | Visual identity | Typefaces IBM Plex Sans, IBM Plex Sans Arabic and Source Serif 4; one brand color, Royal Blue, on one background, Ivory, with semantic colors for system states; the name in Latin script in both languages; the founders' mascot as the logo, with no wordmark; illustrations drawn in-house as SVG. Founder decisions; the color and background choice, roles and tokens by design judgment, approved by the founders. | 2026-11-22 | §2; `docs/design/04-type.md`, `06-color.md`, `16-brand.md`, `17-illustration.md`. |
 
