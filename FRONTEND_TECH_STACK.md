@@ -252,7 +252,7 @@ What lint enforces:
 - **The provider** is self-hosted Supabase Auth, the open-source GoTrue server, at its own auth host. It offers email and password, Google and Facebook sign-in.
 - **CAPTCHA:** the auth server itself requires a Turnstile token on sign-up and on password sign-in.
 - **Mail links:** email confirmation and recovery land on the client's `/verify` route.
-- **Account emails:** the auth server hands every account email to the backend, which sends it with Eulen's own design and words in the student's language (`docs/design/components/AuthEmail.md`, D20). At sign-up the client sends the interface language as `options.data.locale` (`"ar"` or `"en"`); the backend uses it for emails sent before the account exists and saves it as the account's language when the account is created.
+- **Account emails:** the auth server hands every account email to the backend, which sends it with Eulen's own design and words in the student's language (`docs/design/components/AuthEmail.md`, D20). At sign-up the client sends the interface language as `options.data.locale` (`"ar"` or `"en"`); the backend uses it for emails sent before the account exists and saves it as the account's language when the account is created (D23). Real delivery waits for the go-live sequence and acceptance tests in that spec (D24).
 - **Tokens:** access tokens last 3,600 s. A refresh token works once and returns a new pair; reusing one outside a 10 s window revokes the whole session (`supabase.com/docs/guides/auth/sessions`).
 - **The backend** only verifies RS256 or ES256 tokens against the JWKS endpoint. It never sees the client library.
 
