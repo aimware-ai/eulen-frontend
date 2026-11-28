@@ -16,6 +16,7 @@
 | `brand/` | the founders' mascot source, the mark, its small version, the app icon | approved 2026-11-22 |
 | `illustrations/` | illustration studies (SVG) | approved 2026-11-22 |
 | `components/Toast.md` | first component spec in the language | approved 2026-11-21 |
+| `components/AuthEmail.md` | account emails: delivery, language and direction, layout, words in both languages, security | approved 2026-11-23 (D20) |
 | `playground/` | non-production playground: motion patterns in Arabic and English, sound comparison, the chosen recordings | reviewed 2026-11-21 (D11) |
 | `research/2026-11-21-toast-motion-sound-study.md` | evidence: toast measurements, Cuelume sound extraction, engine assessment | evidence record |
 
