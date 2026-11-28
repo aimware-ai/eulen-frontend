@@ -77,7 +77,29 @@ Development tools, not shipped to users. Checked on npm on 2026-11-21.
 | Web server in the image | Caddy (`caddy:2`, pinned by digest) | 2.x | Apache-2.0 |
 | Uptime monitoring | Sentry uptime monitors (§8.3) | — | Part of Sentry |
 
-The repository has no CI yet. These tools become GitHub Actions jobs when the project is scaffolded: type check, lint, format check, unit tests, the Playwright matrix, and the performance gates in §8.1.
+These tools run as GitHub Actions jobs (`.github/workflows/ci.yml`, §2.3): type check, lint, format check, unit tests, build, the bundle budget and the Playwright browsers. The lab performance gate in §8.1 joins them when there is a page to measure.
+
+### 2.3 Project foundation (2026-11-28)
+
+The project was scaffolded on 2026-11-28 at the founders' instruction, as the first step of the application foundation; how to run and test it is in `README.md`. No screen, component or design-system code is part of it.
+
+**In place:** React, React DOM and TanStack Router (file-based routes, with each route split into its own chunk) on Vite 8 and TypeScript 7 in strict mode; pnpm 12 with `minimumReleaseAge` and an empty `allowBuilds` list (no installed package needs an install script); Vitest with jsdom and Testing Library; Playwright with axe in Chromium, Firefox and WebKit; Oxlint with type-aware rules; Prettier; size-limit with the initial-JavaScript budget. Installed versions are pinned by `pnpm-lock.yaml`.
+
+**Added with the step that first needs them**, so nothing is installed that no code uses (pnpm's strict graph would otherwise hide it):
+
+| Tool or library | Added with |
+|---|---|
+| Tailwind CSS, shadcn/ui, Base UI, Motion, the fonts, `eslint-plugin-better-tailwindcss` (and with it the logical-direction and tokens-only lint rules), `prettier-plugin-tailwindcss` | the token module and design system (`docs/design/12-design-system.md` §10) |
+| FormatJS / react-intl and `eslint-plugin-formatjs` (and with it the translated-text lint rule) | the first user-visible string |
+| LogTape, Sentry and `@sentry/vite-plugin` | `src/lib/log` |
+| `@supabase/auth-js` | `src/lib/auth` |
+| TanStack Query, Zustand, Zod, Streamdown, TanStack Table and Virtual, Lector, Lucide | the first feature that uses each |
+| Lighthouse CI | the first screen, so there is a page to measure |
+
+**Recorded deviations:**
+- Oxlint reserves the plugin name `react-hooks` for its native rules, so `rules-of-hooks` and `exhaustive-deps` run natively and `eslint-plugin-react-hooks` loads under the alias `react-compiler` for the React Compiler rules. It loads and reports under Oxlint (checked on 2026-11-28), so the ESLint fallback in §3.14 is not needed for it.
+- Prettier does not format Markdown or `docs/`: those documents keep their hand-maintained tables, and reformatting them would rewrite every table in the repository.
+- The router's built-in not-found fallback renders untranslated English, so an unknown address renders nothing until the not-found screen is designed (`src/router.tsx`).
 
 ---
 
@@ -234,7 +256,7 @@ What lint enforces:
 - **Restricted imports.** No Radix, GSAP, react-spring or Sonner, and no second toast, state, router, table, logging or icon library (rules 1, 2 and 4). The sign-in client is allowed only in `src/lib/auth`, and LogTape and Sentry only in `src/lib/log` (rule 6).
 - **Correctness and accessibility.** The jsx-a11y and React hooks rules, and type-aware rules such as `no-floating-promises` and `no-misused-promises`.
 
-**Risk and its containment.** Oxlint's JavaScript plugins are in alpha ("JS plugins are currently in alpha", `oxc.rs/docs/guide/usage/linter/js-plugins.html`). Only the three plugins above depend on them, and none needs type information, which those plugins cannot use yet. Scaffolding confirms each one loads. If one does not, that plugin alone runs under ESLint 10 in a minimal flat config with no type-aware rules until Oxlint supports it, and the exception is recorded here.
+**Risk and its containment.** Oxlint's JavaScript plugins are in alpha ("JS plugins are currently in alpha", `oxc.rs/docs/guide/usage/linter/js-plugins.html`). Only the three plugins above depend on them, and none needs type information, which those plugins cannot use yet. Each is confirmed to load when it is installed; `eslint-plugin-react-hooks` was confirmed at scaffolding (§2.3). If one does not, that plugin alone runs under ESLint 10 in a minimal flat config with no type-aware rules until Oxlint supports it, and the exception is recorded here.
 
 **Prettier 3.x** (MIT; 3.10.1) formats, with `prettier-plugin-tailwindcss` 0.8.x (MIT, from Tailwind Labs) for the canonical class order.
 

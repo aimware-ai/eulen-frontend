@@ -1,0 +1,5 @@
+# pnpm settings (FRONTEND_TECH_STACK.md §3.12).
+# Versions published less than three days ago are not installed.
+minimumReleaseAge: 4320
+# Packages allowed to run install scripts. Every addition is reviewed in its pull request.
+allowBuilds: {}

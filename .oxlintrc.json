@@ -1,0 +1,161 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y", "vitest"],
+  "jsPlugins": [{ "name": "react-compiler", "specifier": "eslint-plugin-react-hooks" }],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "env": { "browser": true, "es2024": true },
+  "ignorePatterns": [
+    "dist/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "src/routeTree.gen.ts"
+  ],
+  "rules": {
+    "no-console": "error",
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react-compiler/static-components": "error",
+    "react-compiler/use-memo": "error",
+    "react-compiler/void-use-memo": "error",
+    "react-compiler/preserve-manual-memoization": "error",
+    "react-compiler/incompatible-library": "error",
+    "react-compiler/immutability": "error",
+    "react-compiler/globals": "error",
+    "react-compiler/refs": "error",
+    "react-compiler/set-state-in-effect": "error",
+    "react-compiler/error-boundaries": "error",
+    "react-compiler/purity": "error",
+    "react-compiler/set-state-in-render": "error",
+    "react-compiler/unsupported-syntax": "error",
+    "react-compiler/config": "error",
+    "react-compiler/gating": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/no-explicit-any": "error",
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": [
+      "error",
+      { "allow": ["@testing-library/jest-dom/vitest", "**/*.css"] }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "radix-ui",
+            "message": "Base UI is the only primitive layer (FRONTEND_TECH_STACK.md §2.1 rule 1)."
+          },
+          { "name": "gsap", "message": "Motion is the only animation engine (§2.1 rule 2)." },
+          {
+            "name": "react-spring",
+            "message": "Motion is the only animation engine (§2.1 rule 2)."
+          },
+          { "name": "animejs", "message": "Motion is the only animation engine (§2.1 rule 2)." },
+          {
+            "name": "framer-motion",
+            "message": "Motion (`motion`) is the only animation engine (§2.1 rule 2)."
+          },
+          { "name": "sonner", "message": "Toasts use Base UI Toast (§3.10)." },
+          { "name": "react-hot-toast", "message": "Toasts use Base UI Toast (§3.10)." },
+          { "name": "react-toastify", "message": "Toasts use Base UI Toast (§3.10)." },
+          { "name": "redux", "message": "Client state uses Zustand (§2.1 rule 4)." },
+          { "name": "jotai", "message": "Client state uses Zustand (§2.1 rule 4)." },
+          { "name": "recoil", "message": "Client state uses Zustand (§2.1 rule 4)." },
+          { "name": "mobx", "message": "Client state uses Zustand (§2.1 rule 4)." },
+          { "name": "react-router", "message": "Routing uses TanStack Router (§2.1 rule 4)." },
+          { "name": "react-router-dom", "message": "Routing uses TanStack Router (§2.1 rule 4)." },
+          { "name": "wouter", "message": "Routing uses TanStack Router (§2.1 rule 4)." },
+          { "name": "react-table", "message": "Tables use TanStack Table (§2.1 rule 4)." },
+          { "name": "pino", "message": "Logging goes through src/lib/log (§3.16)." },
+          { "name": "loglevel", "message": "Logging goes through src/lib/log (§3.16)." },
+          { "name": "consola", "message": "Logging goes through src/lib/log (§3.16)." },
+          { "name": "winston", "message": "Logging goes through src/lib/log (§3.16)." },
+          {
+            "name": "@supabase/supabase-js",
+            "message": "Use @supabase/auth-js on its own, inside src/lib/auth (§3.15)."
+          },
+          {
+            "name": "@supabase/auth-js",
+            "message": "Only src/lib/auth imports the sign-in client (§2.1 rule 6)."
+          }
+        ],
+        "patterns": [
+          {
+            "group": ["@radix-ui/*"],
+            "message": "Base UI is the only primitive layer (§2.1 rule 1)."
+          },
+          {
+            "group": ["gsap/*", "@react-spring/*"],
+            "message": "Motion is the only animation engine (§2.1 rule 2)."
+          },
+          { "group": ["@reduxjs/*"], "message": "Client state uses Zustand (§2.1 rule 4)." },
+          { "group": ["ag-grid-*"], "message": "Tables use TanStack Table (§2.1 rule 4)." },
+          {
+            "group": [
+              "react-icons",
+              "react-icons/*",
+              "@heroicons/*",
+              "@tabler/*",
+              "@phosphor-icons/*"
+            ],
+            "message": "Lucide is the only icon set (§3.17)."
+          },
+          {
+            "group": ["@logtape/*", "@sentry/*"],
+            "message": "Only src/lib/log imports LogTape and Sentry (§2.1 rule 6)."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/lib/auth/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@supabase/supabase-js",
+                "message": "Use @supabase/auth-js on its own (§3.15)."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@logtape/*", "@sentry/*"],
+                "message": "Only src/lib/log imports LogTape and Sentry (§2.1 rule 6)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/log/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@supabase/supabase-js",
+                "message": "Only src/lib/auth imports the sign-in client (§2.1 rule 6)."
+              },
+              {
+                "name": "@supabase/auth-js",
+                "message": "Only src/lib/auth imports the sign-in client (§2.1 rule 6)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

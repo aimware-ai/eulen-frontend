@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Initial JavaScript (FRONTEND_TECH_STACK.md §8.1)",
+    "path": "dist/assets/index-*.js",
+    "limit": "250 kB",
+    "brotli": true
+  }
+]
