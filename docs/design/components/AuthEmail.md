@@ -82,7 +82,7 @@ The Arabic matches the register of the backend's existing Arabic copy (`eulen/ac
 
 ### 4.3 Other account messages the sign-in server can send
 
-These exist only if the pinned server can send them under Eulen's configuration; the backend implementation verifies which ones are reachable and refuses the rest.
+These exist only if the pinned server can send them under Eulen's configuration; the backend implementation verifies which ones are reachable and refuses the rest. Sign-in by email link stays enabled and supported (D21).
 
 | Message | | English | Arabic |
 |---|---|---|---|
@@ -118,4 +118,23 @@ No message states how long its link lasts: the lifetime is the sign-in server's 
 
 ## 6. Client contract
 
-At sign-up, the client sends the interface language as `options.data.locale` (`"ar"` or `"en"`). Any other value is ignored. The backend uses it for emails sent before the student's Eulen account exists, and saves it as the account's language when the account is created, so later emails stay in the same language until the student changes it.
+At sign-up, the client sends the interface language as `options.data.locale` (`"ar"` or `"en"`). Any other value is ignored. The backend uses it for emails sent before the student's Eulen account exists, and saves it as the account's language when the account is created, so every email the backend sends stays in that language until the student changes it (D23).
+
+## 7. Notification emails
+
+Usage, billing and other notification emails stay plain text for now. In a future phase they adopt a unified design aligned with Eulen's identity, built from this spec's layout (D22). That work is not started.
+
+## 8. Going live
+
+Account emails reach students only after this sequence, in this order (D24):
+
+1. Deploy the backend with its four settings: the hook secret, the client origin, the email API key and the sender address. A production backend refuses to start without them.
+2. Verify the backend is ready.
+3. Update the auth server's configuration to hand its mail to the backend.
+4. Remove the obsolete mail settings.
+
+**Mandatory acceptance tests before real delivery is enabled.** All three must pass, and none is run before the first production deployment:
+
+1. The emails render correctly in Gmail, Outlook and Apple Mail, in Arabic and English.
+2. Real delivery through Resend works.
+3. Link tracking is off, links arrive unrewritten, and no one-time value is exposed.
