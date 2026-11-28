@@ -83,7 +83,7 @@ These tools run as GitHub Actions jobs (`.github/workflows/ci.yml`, §2.3): type
 
 The project was scaffolded on 2026-11-28 at the founders' instruction, as the first step of the application foundation; how to run and test it is in `README.md`. No screen, component or design-system code is part of it.
 
-**In place:** React, React DOM and TanStack Router (file-based routes, with each route split into its own chunk) on Vite 8 and TypeScript 7 in strict mode; pnpm 12 with `minimumReleaseAge` and an empty `allowBuilds` list (no installed package needs an install script); Vitest with jsdom and Testing Library; Playwright with axe in Chromium, Firefox and WebKit; Oxlint with type-aware rules; Prettier; size-limit with the initial-JavaScript budget. Installed versions are pinned by `pnpm-lock.yaml`.
+**In place:** React, React DOM and TanStack Router (file-based routes, with each route split into its own chunk) on Vite 8 and TypeScript 7 in strict mode; pnpm 12 with `minimumReleaseAge` and an empty `allowBuilds` list (no installed package needs an install script); Vitest with jsdom and Testing Library; Playwright with axe in Chromium, Firefox and WebKit; Oxlint with type-aware rules; Prettier; size-limit with the initial-JavaScript budget. Installed versions are pinned by `pnpm-lock.yaml`. **Baseline of the bare stack:** 81.47 kB brotli of initial JavaScript, against the 250 kB budget (§8.1), measured by `pnpm size` at scaffolding.
 
 **Added with the step that first needs them**, so nothing is installed that no code uses (pnpm's strict graph would otherwise hide it):
 
@@ -94,6 +94,7 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 | LogTape, Sentry and `@sentry/vite-plugin` | `src/lib/log` |
 | `@supabase/auth-js` | `src/lib/auth` |
 | TanStack Query, Zustand, Zod, Streamdown, TanStack Table and Virtual, Lector, Lucide | the first feature that uses each |
+| `@testing-library/user-event` | the first interaction test |
 | Lighthouse CI | the first screen, so there is a page to measure |
 
 **Recorded deviations:**
