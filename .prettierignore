@@ -1,0 +1,12 @@
+# Generated or locked files
+pnpm-lock.yaml
+src/routeTree.gen.ts
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Hand-maintained documents and design references keep their own formatting; reformatting
+# them would rewrite every table in the repository.
+*.md
+docs/
