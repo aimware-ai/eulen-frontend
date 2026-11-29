@@ -1,0 +1,511 @@
+/*
+ * Eulen toast (docs/design/components/Toast.md). Values come only from src/styles/tokens.css.
+ * Logical properties only, so the stack sits at inline-end and mirrors in Arabic (FRONTEND_TECH_STACK
+ * §5.1). Every animation has a reduced form, applied by the device setting or by Eulen's own
+ * "Reduce motion" setting through `:root[data-reduce-motion]` (09-motion.md §5).
+ */
+
+.eulen-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Stack ---------- */
+
+.eulen-toast-viewport {
+  position: fixed;
+  z-index: 50;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  inline-size: min(380px, calc(100vw - 2 * var(--space-4)));
+  /* The region takes the front toast's height, so F6, which focuses the region, shows a visible ring. */
+  block-size: var(--toast-frontmost-height, 0px);
+  margin: 0 auto;
+  border-radius: var(--radius-card);
+}
+
+.eulen-toast-viewport:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.eulen-toast {
+  --peek: var(--space-3);
+  --gap: var(--space-3);
+  --scale: max(0, 1 - var(--toast-index) * var(--motion-stack-shrink));
+  --height: var(--toast-frontmost-height, var(--toast-height));
+  --lift: calc(var(--toast-index) * var(--peek) + (1 - var(--scale)) * var(--height));
+  --expanded-lift: calc(var(--toast-offset-y) + var(--toast-index) * var(--gap));
+
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: calc(1000 - var(--toast-index));
+  block-size: var(--height);
+  box-sizing: border-box;
+  transform-origin: bottom center;
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(calc(var(--toast-swipe-movement-y) - var(--lift))) scale(var(--scale));
+  opacity: calc(1 - var(--toast-index) * var(--motion-stack-dim));
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elevation-float);
+  user-select: none;
+  transition:
+    transform var(--motion-stack) var(--ease-out-strong),
+    opacity var(--motion-stack) var(--ease-out-strong),
+    block-size var(--motion-resize) var(--ease-out-strong),
+    filter var(--motion-enter) var(--ease-out-strong);
+}
+
+/* Hover or keyboard focus spreads the stack (09 §4.7). */
+.eulen-toast[data-expanded] {
+  block-size: var(--toast-height);
+  opacity: 1;
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(calc(var(--toast-swipe-movement-y) - var(--expanded-lift)));
+}
+
+/* Older toasts beyond the limit wait out of sight (Base UI keeps them mounted and inert). */
+.eulen-toast[data-limited] {
+  opacity: 0;
+}
+
+.eulen-toast[data-swiping] {
+  transition: none;
+}
+
+/* ---------- Enter and exit (09 §4.1) ---------- */
+
+.eulen-toast[data-starting-style] {
+  opacity: 0;
+  filter: blur(var(--motion-blur));
+  transform: translateY(var(--motion-enter-travel)) scale(0.98);
+}
+
+.eulen-toast[data-ending-style] {
+  opacity: 0;
+  filter: blur(var(--motion-blur));
+  transition:
+    transform var(--motion-exit) var(--ease-in),
+    opacity var(--motion-exit) var(--ease-in),
+    filter var(--motion-exit) var(--ease-in);
+}
+
+.eulen-toast[data-ending-style]:not([data-swipe-direction]) {
+  transform: translateY(calc(var(--motion-exit-travel) - var(--lift))) scale(var(--scale));
+}
+
+.eulen-toast[data-ending-style][data-swipe-direction="down"] {
+  transform: translateY(calc(var(--toast-swipe-movement-y) + 150%));
+}
+
+.eulen-toast[data-ending-style][data-swipe-direction="right"] {
+  transform: translateX(calc(var(--toast-swipe-movement-x) + 150%))
+    translateY(calc(-1 * var(--lift)));
+}
+
+.eulen-toast[data-ending-style][data-swipe-direction="left"] {
+  transform: translateX(calc(var(--toast-swipe-movement-x) - 150%))
+    translateY(calc(-1 * var(--lift)));
+}
+
+/* ---------- Card ---------- */
+
+.eulen-toast-content {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-3);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3) var(--space-1);
+  overflow: hidden;
+  transition: opacity var(--motion-stack) var(--ease-out-strong);
+}
+
+/* Collapsed, only the front toast's words show; behind it, cards are silhouettes. */
+.eulen-toast-content[data-behind] {
+  opacity: 0;
+}
+
+.eulen-toast-content[data-expanded] {
+  opacity: 1;
+}
+
+.eulen-toast-body {
+  display: grid;
+  gap: var(--space-1);
+  padding-block-start: 5px;
+  min-inline-size: 0;
+}
+
+.eulen-toast-title {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-toast-description {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Status badge (09 §4.4) ---------- */
+
+.eulen-toast-badge {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+  background: var(--color-fill);
+  margin-block-start: 1px;
+}
+
+.eulen-toast-badge-glyph {
+  display: grid;
+  place-items: center;
+}
+
+.eulen-toast-badge svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.eulen-toast-badge[data-status="success"] {
+  color: var(--color-status-success-on-solid);
+  background: var(--color-status-success-solid);
+  animation: eulen-badge-outcome var(--motion-outcome) var(--ease-out-strong);
+}
+
+.eulen-toast-badge[data-status="failure"] {
+  color: var(--color-status-failure-on-solid);
+  background: var(--color-status-failure-solid);
+  animation: eulen-badge-outcome var(--motion-outcome) var(--ease-out-strong);
+}
+
+.eulen-toast-badge[data-status="pending"] svg {
+  animation: eulen-spin 900ms linear infinite;
+}
+
+/* The check and cross draw themselves; the cross one stroke after the other. */
+.eulen-toast-badge[data-status="success"] svg path,
+.eulen-toast-badge[data-status="failure"] svg path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: eulen-draw 280ms var(--ease-out-strong) 120ms forwards;
+}
+
+.eulen-toast-badge[data-status="failure"] svg path:nth-of-type(2) {
+  animation-delay: 260ms;
+}
+
+.eulen-toast-badge[data-status="idle"] .eulen-toast-badge-glyph {
+  animation: eulen-icon-in var(--motion-icon) var(--ease-out-strong);
+}
+
+@keyframes eulen-badge-outcome {
+  0% {
+    transform: scale(1);
+  }
+  44% {
+    transform: scale(1.08);
+  }
+  80% {
+    transform: scale(0.98);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes eulen-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes eulen-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes eulen-icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* ---------- Text: changed words and the pending shimmer (09 §4.3, §4.5) ---------- */
+
+.eulen-morph-word[data-changed] {
+  --word-stagger: 0;
+  display: inline-block;
+  animation: eulen-word-in var(--motion-text-in) var(--ease-out-strong) both;
+  animation-delay: calc(
+    var(--motion-text-delay) + var(--word-stagger) * var(--motion-text-stagger)
+  );
+}
+
+.eulen-morph-word[data-stagger="1"] {
+  --word-stagger: 1;
+}
+
+.eulen-morph-word[data-stagger="2"] {
+  --word-stagger: 2;
+}
+
+.eulen-morph-word[data-stagger="3"] {
+  --word-stagger: 3;
+}
+
+@keyframes eulen-word-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--motion-blur));
+  }
+}
+
+.eulen-toast[data-status="pending"] .eulen-toast-title .eulen-morph-visual {
+  background: linear-gradient(
+      90deg,
+      var(--color-text-primary) 35%,
+      var(--color-text-secondary) 50%,
+      var(--color-text-primary) 65%
+    )
+    0 0 / 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: eulen-shimmer var(--motion-pending) linear infinite;
+}
+
+@keyframes eulen-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ---------- Action, close, reference ---------- */
+
+.eulen-toast-action {
+  justify-self: start;
+  min-block-size: var(--target-min);
+  margin-block-start: var(--space-1);
+  padding-inline: var(--space-4);
+  font: inherit;
+  font-size: var(--type-subhead-size);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  background: transparent;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) ease-out,
+    transform var(--motion-feedback) ease-out;
+}
+
+/* Press feedback (09-motion.md §4.8): at most 98%, released at once. */
+.eulen-toast-action:active {
+  transform: scale(0.98);
+  transition-duration: 0s;
+}
+
+.eulen-toast-action:hover {
+  background: var(--color-fill);
+}
+
+.eulen-toast-close {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  margin-block-start: -6px;
+  padding: 0;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition:
+    color var(--motion-feedback) ease-out,
+    background-color var(--motion-feedback) ease-out;
+}
+
+.eulen-toast-close:hover {
+  color: var(--color-text-primary);
+  background: var(--color-fill);
+}
+
+.eulen-toast-close svg,
+.eulen-toast-reference-copy svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* The label above; the identifier and its copy button share the line below. */
+.eulen-toast-reference {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-1);
+  margin-block-start: var(--space-1);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--color-text-secondary);
+  user-select: text;
+}
+
+.eulen-toast-reference > span:first-child {
+  grid-column: 1 / -1;
+}
+
+.eulen-toast-reference-value {
+  justify-self: start;
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.eulen-toast-reference-copy {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  margin-block: -14px;
+  padding: 0;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.eulen-toast-reference-copy:hover {
+  color: var(--color-text-primary);
+}
+
+.eulen-toast-action:focus-visible,
+.eulen-toast-close:focus-visible,
+.eulen-toast-reference-copy:focus-visible,
+.eulen-toast:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Reduced motion (09 §5) ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-toast,
+  .eulen-toast[data-ending-style] {
+    transition: opacity var(--motion-reduced-fade) linear;
+  }
+
+  .eulen-toast[data-starting-style],
+  .eulen-toast[data-ending-style] {
+    filter: none;
+    transform: translateY(calc(-1 * var(--lift))) scale(var(--scale));
+  }
+
+  .eulen-toast[data-expanded][data-ending-style] {
+    transform: translateY(calc(-1 * var(--expanded-lift)));
+  }
+
+  .eulen-toast-badge,
+  .eulen-toast-badge *,
+  .eulen-morph-word[data-changed],
+  .eulen-toast[data-status="pending"] .eulen-toast-title .eulen-morph-visual {
+    animation: none !important;
+  }
+
+  .eulen-toast-badge svg path {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .eulen-toast[data-status="pending"] .eulen-toast-title .eulen-morph-visual {
+    background: none;
+    color: inherit;
+  }
+}
+
+:root[data-reduce-motion] .eulen-toast,
+:root[data-reduce-motion] .eulen-toast[data-ending-style] {
+  transition: opacity var(--motion-reduced-fade) linear;
+}
+
+:root[data-reduce-motion] .eulen-toast[data-starting-style],
+:root[data-reduce-motion] .eulen-toast[data-ending-style] {
+  filter: none;
+  transform: translateY(calc(-1 * var(--lift))) scale(var(--scale));
+}
+
+:root[data-reduce-motion] .eulen-toast[data-expanded][data-ending-style] {
+  transform: translateY(calc(-1 * var(--expanded-lift)));
+}
+
+:root[data-reduce-motion] .eulen-toast-badge,
+:root[data-reduce-motion] .eulen-toast-badge *,
+:root[data-reduce-motion] .eulen-morph-word[data-changed],
+:root[data-reduce-motion]
+  .eulen-toast[data-status="pending"]
+  .eulen-toast-title
+  .eulen-morph-visual {
+  animation: none !important;
+}
+
+:root[data-reduce-motion] .eulen-toast-badge svg path {
+  stroke-dashoffset: 0 !important;
+}
+
+:root[data-reduce-motion]
+  .eulen-toast[data-status="pending"]
+  .eulen-toast-title
+  .eulen-morph-visual {
+  background: none;
+  color: inherit;
+}
+
+/* ---------- Forced colors: the card keeps a border, the badge keeps its glyph ---------- */
+
+@media (forced-colors: active) {
+  .eulen-toast {
+    border-color: CanvasText;
+  }
+
+  .eulen-toast-badge {
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-toast[data-status="pending"] .eulen-toast-title .eulen-morph-visual {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+/* Reduced motion: the press responds by color alone (09-motion.md §5). */
+@media (prefers-reduced-motion: reduce) {
+  .eulen-toast-action:active {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-toast-action:active {
+  transform: none;
+}

@@ -2,4 +2,8 @@
 # Versions published less than three days ago are not installed.
 minimumReleaseAge: 4320
 # Packages allowed to run install scripts. Every addition is reviewed in its pull request.
-allowBuilds: {}
+# `false` records a reviewed refusal: the IBM Plex packages' only install script is `ibmtelemetry`,
+# IBM's usage telemetry, which must not run. The font files need no build step.
+allowBuilds:
+  "@ibm/plex-sans": false
+  "@ibm/plex-sans-arabic": false

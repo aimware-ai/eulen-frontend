@@ -21,9 +21,14 @@
     "size": "size-limit"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@ibm/plex-sans": "^2.0.0",
+    "@ibm/plex-sans-arabic": "^1.1.0",
     "@tanstack/react-router": "^1.170.46",
+    "lucide-react": "^1.81.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-intl": "^12.2.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -32,11 +37,13 @@
     "@tanstack/router-plugin": "^1.169.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/node": "^26.6.10",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "eslint-plugin-formatjs": "^8.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^31.0.1",
     "oxlint": "^1.95.0",

@@ -19,9 +19,10 @@ export default defineConfig({
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-  // Tests run against the production build, not the dev server.
+  // Tests run against a production build, not the dev server. `design-preview` mode keeps the design
+  // previews (src/preview) in that build so they can be tested; it changes nothing else (vite.config.ts).
   webServer: {
-    command: `pnpm build && pnpm preview --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `pnpm build --mode design-preview && pnpm preview --host 127.0.0.1 --port ${port} --strictPort`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !isCI,
     timeout: 120_000,

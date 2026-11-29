@@ -5,6 +5,10 @@
     {
       "name": "react-compiler",
       "specifier": "eslint-plugin-react-hooks"
+    },
+    {
+      "name": "formatjs",
+      "specifier": "eslint-plugin-formatjs"
     }
   ],
   "categories": {
@@ -179,7 +183,8 @@
         ]
       }
     ],
-    "react/static-components": "off"
+    "react/static-components": "off",
+    "formatjs/no-literal-string-in-jsx": "error"
   },
   "overrides": [
     {

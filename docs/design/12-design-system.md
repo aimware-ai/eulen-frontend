@@ -118,7 +118,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D1 | Toasts use Base UI Toast, replacing Sonner | 2026-11-21 | `FRONTEND_TECH_STACK.md` §2, §3.10; `components/Toast.md` |
 | D2 | Use the original reference sounds if they can be found; build a custom engine only if not | 2026-11-21 | **Outcome:** found (Cuelume's `bubble` palette, v0.2.8), extracted and license-verified (MIT), so no custom engine is built. Delivery: `15-sound.md` §7. |
 | D3 | Which events make sound, decided by design judgment | 2026-11-21 | `15-sound.md` §4. Corrected the same day to match the backend: agent tasks run on a schedule (there is no "run now"), so they are silent and their results arrive as notifications. |
-| D4 | Persist each account's sound preference in the backend | 2026-11-21 | `sounds_enabled` on `PATCH /v1/me/preferences`; built by a subagent when production implementation begins |
+| D4 | Persist each account's sound preference in the backend | 2026-11-21 | `sounds_enabled` on `PATCH /v1/me/preferences`, default `true`, returned on `GET /v1/me`; built by a subagent on 2026-11-29 (eulen-backend PR #133, migration `0062`) |
 | D5 | Final sounds chosen by ear, and must be buttery | 2026-11-21 | **Outcome:** the Reference Original recordings for `processing`, `success` and `failure`: one recording per state, at its recorded level (both defaults confirmed by the founders). They pass the criteria (`15-sound.md` §2–§3). |
 | D6 | Subtle blur allowed in motion | 2026-11-21 | Limits in `09-motion.md` §2 |
 | D7 | Motion effects selected by design judgment | 2026-11-21 | `09-motion.md` §4.4 |
@@ -157,6 +157,6 @@ The decisions production still depends on lie outside the design language, and a
 4. **Identity: decided** on 2026-11-22 (D12–D16): typefaces, one brand color and one background, semantic colors, name, logo and illustration.
 5. **`04-type.md`, `06-color.md`, `16-brand.md` and `17-illustration.md`: approved** by the founders on 2026-11-22. First-paint fonts fit the budget: 83.6 KB English, 144.8 KB Arabic. This approval covers adopting and documenting the identity only; the production hold in step 3 stays in effect until the founders authorize implementation separately.
 6. **Project scaffolding with the step 3 toolchain: done** on 2026-11-28 at the founders' instruction (`FRONTEND_TECH_STACK.md` §2.3, `README.md`). Next, the token module and generated CSS, which wait for the founders' instruction.
-7. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10).
+7. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10). **Sound done on 2026-11-29**, at the founders' instruction, with the Toast: `src/lib/sound/` and `sounds_enabled` (`15-sound.md` §9). `reduce_motion` (D10) remains.
 8. Toast, as the reference component, via the full workflow in `CLAUDE.md` §10.
 9. Async button, attachment chip, research card and Council view, reusing the same patterns.

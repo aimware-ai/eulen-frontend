@@ -1,6 +1,6 @@
 # Component spec: Toast
 
-status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Not implemented.
+status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Implemented on 2026-11-29 for founder review (`src/components/toast/`, preview at `/preview/toast`); see §Implementation.
 inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, Base UI Toast documentation (v1.9.0), CLAUDE.md §4–§6
 unknowns: 08-interaction.md (not yet written). Color and type values are in 06-color.md and 04-type.md (2026-11-22).
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
@@ -87,12 +87,33 @@ Backend `message` is shown when present. Stream and HTTP error codes map to cata
 ## Variants verified
 | Variant | Light | Dark | More contrast | Reduced motion | RTL | 200% text |
 |---|---|---|---|---|---|---|
-| idle / pending / success / failure | — | — | — | — | — | — |
+| idle / pending / success / failure | e2e exact colors and axe (all three browsers), Chromium screenshot | e2e exact colors and axe (all three browsers), Chromium screenshot | light and dark: e2e exact colors and axe (all three browsers), Chromium screenshot | e2e (all three browsers) and Chromium | e2e position and labels (all three browsers), Chromium screenshot | not yet |
 
-To be filled from `visual-qa` once implemented.
+Forced colors: Chromium screenshot. Accessibility scans (axe, WCAG 2.2 AA, including color contrast) pass in all four appearances, in English and Arabic, collapsed and expanded, in Chromium, Firefox and WebKit (`e2e/appearance.spec.ts`). Each appearance is chosen by the preview's controls with the device set to the opposite, so the checked colors come from the controls alone. The appearance is set on `<html>` as `data-appearance` (light or dark) and `data-contrast` (standard or more), which override the device; where they are absent, the device decides (`src/styles/tokens-color.css`). The full `visual-qa` matrix (200% text, visual baselines) runs when the baselines are added.
 
 ## Visual baseline
-To be added at implementation.
+Not yet committed: the founders review the preview first. Review screenshots were taken on 2026-11-29.
+
+## Implementation (2026-11-29)
+
+**Files.** `src/components/toast/toast.ts` (the `toast()` API over a Base UI toast manager), `Toaster.tsx` (the stack and the card), `StatusBadge.tsx`, `MorphText.tsx`, `ReferenceId.tsx`, `toast.css`. Strings are in `src/lib/i18n/messages.ts` in both languages. Design values come from `src/styles/tokens.css`, a hand-written subset of 04, 06 and 09 that the Phase Two token module replaces.
+
+**Base UI 1.9.0 behavior, confirmed against the installed version** (`FRONTEND_TECH_STACK.md` §3.10 asked for this):
+- The viewport is a `region` with a polite live region; Eulen labels it "Notifications" / "الإشعارات".
+- A failure (`priority: 'high'`) renders as an `alertdialog` and is announced through a separate `role="alert"` element; other toasts are `dialog`s announced politely.
+- Until the reader moves into the stack (F6), Base UI keeps each toast and its close button `aria-hidden`, so screen readers hear the announcement and reach the controls through the region. F6 focuses the region, spreads the stack and exposes every control.
+- Timers pause while the stack is hovered (end-to-end test).
+- Showing an existing id updates that toast in place; an update that leaves out a field clears it (a retry's "Try again" disappears on success).
+
+**Sound (implemented).** `toast()`, `toast.update()` and `toast.promise()` ask for `cue('success')` or `cue('failure')` when a toast reaches that outcome, unless `sound: 'silent'`; idle and pending toasts make no sound. The decision is made in the toast API, not while rendering, and remembered per toast id until the toast is removed, so a toast never sounds twice for the same outcome: not on re-render, not when the same failure is shown again, not when a second toaster mounts. A new attempt (pending, then failure again) is a new outcome and sounds again. Whether a requested cue plays is decided by the sound module (`15-sound.md` §7).
+
+**Deviations, for review:**
+- **Text morph**: changed words animate in; outgoing words are replaced at once rather than fading out.
+- **Close** is always visible, which the accessibility contract allows; Base UI keeps it out of the accessibility tree until the stack is entered.
+- **Card radius, spacing and shadow** are provisional: `05-layout.md` is not written.
+- **Fonts** load with `font-display: swap`; the metric-matched fallbacks come with the token module (04-type §4).
+
+**Tests.** `Toaster.test.tsx`, `toast.sound.test.ts`, `MorphText.test.tsx` and `src/lib/i18n/messages.test.ts` (Vitest, jsdom); `e2e/toast.spec.ts` (Playwright with axe) and `e2e/sound.spec.ts` (the real recordings decoded and played through each browser's Web Audio), in Chromium, Firefox and WebKit.
 
 ## Owner and version introduced
-To be assigned at implementation.
+Introduced on 2026-11-29 as the reference component for the founders' review; owner assigned when it is merged.

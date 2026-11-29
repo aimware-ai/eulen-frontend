@@ -1,4 +1,4 @@
-status: approved 2026-11-21 (founder approval of the final specifications; D5 decided: the Reference Original recordings for processing, success and failure, one recording per state at its recorded level, both defaults confirmed). Production implementation has not started.
+status: approved 2026-11-21 (founder approval of the final specifications; D5 decided: the Reference Original recordings for processing, success and failure, one recording per state at its recorded level, both defaults confirmed). Implemented on 2026-11-29 (founder instruction): `src/lib/sound/`, the Toast's `sound` option, and the backend's `sounds_enabled`; see §9.
 inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, Cuelume v0.2.8 (MIT), eulen-backend accounts/schemas.py (PreferencesPatch), CLAUDE.md §4.4 and §6, founder decisions of 2026-11-21
 unknowns: whether Web Audio respects the iOS silent switch on current iOS (to verify on a device); how students in shared spaces react to default-on sound (needs testing)
 grounding: HIG-MOTION (supplement visual feedback with audio), WCAG 1.4.2, WCAG 1.3.3
@@ -103,3 +103,48 @@ The originals were found, so **no custom engine is built** (D2's fallback was no
 2. **Criteria: done.** The chosen recordings were measured against §3 (2026-11-21).
 3. **Devices (at implementation):** iPhone (silent switch on and off), Android, a Mac with Safari, and Windows with Chrome. Sound after sleep and after backgrounding.
 4. **Setting (at implementation):** silences instantly, persists across devices, and works by keyboard and screen reader in both languages.
+
+## 9. Implementation (2026-11-29)
+
+**Delivery format: the recordings unchanged, as 48 kHz, 24-bit stereo PCM WAV.** Every supported browser decodes PCM WAV through Web Audio's `decodeAudioData` without a codec, verified on the real files in Chromium, Firefox and WebKit (`e2e/sound.spec.ts`). The alternatives were rejected:
+- A lossy format (Opus, AAC, MP3) would re-encode the sounds the founders chose by ear and measured against §3. Its encoder delay and padding would change the onset (`success` sits at the 3 ms limit). No encoder is installed, and adding one is a stack decision.
+- Mono would halve the size, but it is not lossless here: the left and right channels differ in 97–99% of samples (measured).
+
+The cost is size: 474 KB for all three files, fetched once after the first gesture and never on page load. They are served with content-hashed names, so browsers cache them for good.
+
+**Files.**
+- `src/lib/sound/cues.ts`: the three recordings, imported from `playground/sounds/`, so each file has a single copy.
+- `engine.ts`: the playback rules.
+- `preference.ts`: the setting.
+- `sound.tsx`: `cue()`, the `SoundProvider`, and the Web Audio adapter.
+
+The MIT notice ships with every build as `third-party/cuelume-sounds-NOTICE.txt`, read from `playground/sounds/NOTICE` at build time.
+
+**Rules as built** (`engine.ts`):
+
+| Rule | Value |
+|---|---|
+| First gesture | No audio device and no file fetch until the first `pointerdown` or `keydown`. Later gestures resume a device the browser suspended or interrupted. |
+| Stale | A cue that cannot play within 1,000 ms of being asked for is dropped. |
+| One per moment | Cues asked for within 60 ms are one moment; only the most important plays (failure, then success, then processing). Nothing else plays for 2,000 ms after a cue. |
+| Hidden tab | Nothing plays while `document.visibilityState` is `hidden`; this is checked again just before playing. |
+| Mute | Turning sound off stops anything ringing, drops waiting cues and closes the audio device. Turning it back on plays nothing until the next outcome. |
+| Idle | The device is suspended after 30 s with nothing playing. |
+| Unavailable | Where the browser has no Web Audio, or refuses an audio device, the app stays silent and raises no error. |
+
+**The setting** (`preference.ts`):
+- **Before sign-in:** the device value applies. It is on unless this browser has turned it off (`localStorage` key `eulen.sounds.device`), and tabs follow each other's changes. Where storage is unavailable, it stays on.
+- **Signed in:** the account's `sounds_enabled` from `GET /v1/me` takes over through `setAccountSoundsEnabled()`, and the device value applies again on sign-out.
+- **Not yet connected:** the frontend has no sign-in layer or API client yet. Connecting the account value at sign-in, and writing the switch through `PATCH /v1/me/preferences`, belongs to the work that builds sign-in and Settings → Preferences (§5).
+
+**Verified.**
+- Unit tests cover every rule above, the setting, and the Toast's sound decisions.
+- In Chromium and Firefox (and WebKit in CI), the real browser tests check:
+  - the three files decode to their full lengths;
+  - the success and failure recordings each start once per outcome;
+  - silent toasts, the off setting (remembered across reloads) and a hidden tab play nothing;
+  - no page error occurs.
+- Playwright's Windows WebKit build has no Web Audio, so playback is verified on its Linux build in CI; the no-error test runs in both builds.
+
+**Not verified yet:** the device checks in §8.3 (iPhone silent switch, Android, Safari on a Mac, sound after sleep) need real devices, and a person listening.
+
