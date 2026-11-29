@@ -31,6 +31,8 @@ The lockfile is committed; CI installs with `--frozen-lockfile`. pnpm holds back
 
 The app has no screens yet: it renders an empty page at every address until screens are built.
 
+**Design previews.** Run `pnpm dev` and open `/preview/toast` for the Toast preview: every state, in English and Arabic, with full or reduced motion. Previews exist only in the development server and in `pnpm build --mode design-preview` builds (the end-to-end tests use one); a production build compiles them out.
+
 ## Check and test
 
 | Command | What it checks |
@@ -50,6 +52,10 @@ The app has no screens yet: it renders an empty page at every address until scre
 | `src/router.tsx` | Creates the router. |
 | `src/routes/` | One file per route (TanStack Router file-based routing). |
 | `src/routeTree.gen.ts` | Generated from `src/routes/` by the build. Committed; CI fails if it is out of date. |
+| `src/components/` | Components; one folder each, with its styles and tests. |
+| `src/lib/i18n/` | Locales, the English and Arabic message catalogs, and the provider. |
+| `src/styles/` | Fonts, and the design values in use until the token module replaces them. |
+| `src/preview/` | Design previews (development and `design-preview` builds only). |
 | `src/test/setup.ts` | Shared setup for unit tests. |
 | `e2e/` | Playwright tests. |
 | `docs/` | Design and engineering documents. |

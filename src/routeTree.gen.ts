@@ -9,27 +9,51 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PreviewToastRouteImport } from './routes/preview.toast'
 
-export interface FileRoutesByFullPath {}
-export interface FileRoutesByTo {}
+const PreviewToastRoute = PreviewToastRouteImport.update({
+  id: '/preview/toast',
+  path: '/preview/toast',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/preview/toast': typeof PreviewToastRoute
+}
+export interface FileRoutesByTo {
+  '/preview/toast': typeof PreviewToastRoute
+}
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/preview/toast': typeof PreviewToastRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: never
+  fullPaths: '/preview/toast'
   fileRoutesByTo: FileRoutesByTo
-  to: never
-  id: '__root__'
+  to: '/preview/toast'
+  id: '__root__' | '/preview/toast'
   fileRoutesById: FileRoutesById
 }
-export interface RootRouteChildren {}
-
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {}
+export interface RootRouteChildren {
+  PreviewToastRoute: typeof PreviewToastRoute
 }
 
-const rootRouteChildren: RootRouteChildren = {}
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/preview/toast': {
+      id: '/preview/toast'
+      path: '/preview/toast'
+      fullPath: '/preview/toast'
+      preLoaderRoute: typeof PreviewToastRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  PreviewToastRoute: PreviewToastRoute,
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()

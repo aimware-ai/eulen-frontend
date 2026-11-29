@@ -1,0 +1,180 @@
+import { useEffect, useState } from "react";
+import { useIntl } from "react-intl";
+import { I18nProvider } from "../lib/i18n/I18nProvider";
+import { LOCALES, type Locale, isolate } from "../lib/i18n/locales";
+import { Toaster } from "../components/toast/Toaster";
+import { toast } from "../components/toast/toast";
+import "../styles/fonts.css";
+import "../styles/tokens.css";
+import "./preview.css";
+
+/** How long the preview's simulated work takes, so the pending state can be seen. */
+const SIMULATED_WORK_MS = 1600;
+/** The repeated failure shares one id, so showing it again updates the same toast (D9). */
+const UPLOAD_TOAST_ID = "preview-upload-lecture-7";
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function Scenarios() {
+  const intl = useIntl();
+  const t = (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values);
+  const fileName = isolate(t("demo.fileName"));
+
+  async function exportSummary() {
+    const id = toast.pending(t("demo.export.pending"));
+    await wait(SIMULATED_WORK_MS);
+    toast.update(id, {
+      status: "success",
+      title: t("demo.export.success"),
+      description: t("demo.export.successDescription"),
+    });
+  }
+
+  async function uploadThatFails() {
+    toast.pending({ id: UPLOAD_TOAST_ID, title: t("demo.upload.pending", { fileName }) });
+    await wait(SIMULATED_WORK_MS);
+    toast.update(UPLOAD_TOAST_ID, {
+      status: "failure",
+      title: t("demo.upload.failure", { fileName }),
+      description: t("demo.upload.failureDescription"),
+      referenceId: crypto.randomUUID(),
+      action: { label: t("demo.upload.retry"), onAction: () => void retryUpload() },
+    });
+  }
+
+  async function retryUpload() {
+    toast.update(UPLOAD_TOAST_ID, {
+      status: "pending",
+      title: t("demo.upload.pending", { fileName }),
+    });
+    await wait(SIMULATED_WORK_MS);
+    toast.update(UPLOAD_TOAST_ID, {
+      status: "success",
+      title: t("demo.upload.success", { fileName }),
+    });
+  }
+
+  function saveNotes() {
+    void toast.promise(wait(SIMULATED_WORK_MS), {
+      pending: { title: t("demo.notes.pending") },
+      success: () => ({ title: t("demo.notes.success") }),
+      failure: () => ({ title: t("demo.notes.failure") }),
+    });
+  }
+
+  return (
+    <section className="preview-group" aria-labelledby="preview-scenarios">
+      <h2 id="preview-scenarios">{t("preview.scenarios")}</h2>
+      <div className="preview-buttons">
+        <button type="button" onClick={() => toast(t("demo.linkCopied"))}>
+          {t("preview.idle")}
+        </button>
+        <button type="button" onClick={() => void exportSummary()}>
+          {t("preview.export")}
+        </button>
+        <button type="button" onClick={() => void uploadThatFails()}>
+          {t("preview.upload")}
+        </button>
+        <button type="button" onClick={saveNotes}>
+          {t("preview.promise")}
+        </button>
+        <button type="button" className="preview-quiet" onClick={() => toast.dismiss()}>
+          {t("preview.dismissAll")}
+        </button>
+      </div>
+      <p className="preview-note">{t("preview.note")}</p>
+    </section>
+  );
+}
+
+interface SettingsProps {
+  locale: Locale;
+  onLocale: (locale: Locale) => void;
+  reduced: boolean;
+  onReduced: (reduced: boolean) => void;
+}
+
+function Settings({ locale, onLocale, reduced, onReduced }: SettingsProps) {
+  const intl = useIntl();
+  const t = (id: string) => intl.formatMessage({ id });
+  return (
+    <section className="preview-group" aria-labelledby="preview-controls">
+      <h2 id="preview-controls">{t("preview.controls")}</h2>
+      <div className="preview-settings">
+        <fieldset>
+          <legend>{t("preview.language")}</legend>
+          <button
+            type="button"
+            aria-pressed={locale === "en"}
+            lang="en"
+            onClick={() => onLocale("en")}
+          >
+            {t("preview.language.en")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={locale === "ar"}
+            lang="ar"
+            onClick={() => onLocale("ar")}
+          >
+            {t("preview.language.ar")}
+          </button>
+        </fieldset>
+        <fieldset>
+          <legend>{t("preview.motion")}</legend>
+          <button type="button" aria-pressed={!reduced} onClick={() => onReduced(false)}>
+            {t("preview.motion.full")}
+          </button>
+          <button type="button" aria-pressed={reduced} onClick={() => onReduced(true)}>
+            {t("preview.motion.reduced")}
+          </button>
+        </fieldset>
+      </div>
+    </section>
+  );
+}
+
+function PreviewHeader() {
+  const intl = useIntl();
+  return (
+    <header className="preview-header">
+      <h1>{intl.formatMessage({ id: "preview.title" })}</h1>
+      <p>{intl.formatMessage({ id: "preview.intro" })}</p>
+    </header>
+  );
+}
+
+/** The design preview for the Toast component (founder instruction, 2026-11-29). */
+export function ToastPreview() {
+  const [locale, setLocale] = useState<Locale>("en");
+  const [reduced, setReduced] = useState(false);
+
+  // The toast stack renders in a portal on <body>, so language, direction and the reduce-motion
+  // setting are set on <html>, as the app will do (FRONTEND_TECH_STACK.md §5.1, 09-motion.md §5).
+  useEffect(() => {
+    const root = document.documentElement;
+    root.lang = LOCALES[locale].lang;
+    root.dir = LOCALES[locale].dir;
+    root.toggleAttribute("data-reduce-motion", reduced);
+    return () => {
+      root.lang = LOCALES.en.lang;
+      root.dir = LOCALES.en.dir;
+      root.removeAttribute("data-reduce-motion");
+    };
+  }, [locale, reduced]);
+
+  return (
+    <I18nProvider locale={locale}>
+      <main className="preview">
+        <PreviewHeader />
+        <Settings locale={locale} onLocale={setLocale} reduced={reduced} onReduced={setReduced} />
+        <Scenarios />
+      </main>
+      <Toaster />
+    </I18nProvider>
+  );
+}
