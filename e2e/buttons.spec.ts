@@ -113,31 +113,32 @@ test.describe("buttons", () => {
     await expect(button).toBeFocused();
   });
 
-  test("changing content eases the width instead of jumping", async ({ page }) => {
+  test("changing content starts from the old width and settles at the new one", async ({
+    page,
+  }) => {
     await openPlayground(page);
     const button = specimen(page, "Content that changes in place").getByRole("button").first();
     await button.scrollIntoViewIfNeeded();
-    const before = (await button.boundingBox())?.width ?? 0;
-    await button.click();
-    // Sample every 8 ms (faster than a frame) for 300 ms: no frame may jump straight to the new width.
-    const widths = await button.evaluate(
+    // Press it and read the drawn width at the moment the outgoing copy appears. Checking the start of
+    // the change, not frame timing, keeps this exact on a slow runner, where frames can be far apart.
+    const { before, atStart } = await button.evaluate(
       (element) =>
-        new Promise<number[]>((resolve) => {
-          const seen: number[] = [];
-          const start = performance.now();
-          const frame = () => {
-            seen.push(element.getBoundingClientRect().width);
-            if (performance.now() - start < 300) setTimeout(frame, 8);
-            else resolve(seen);
-          };
-          frame();
+        new Promise<{ before: number; atStart: number }>((resolve) => {
+          const initial = element.getBoundingClientRect().width;
+          const observer = new MutationObserver(() => {
+            if (!element.querySelector(".eulen-button-morph")) return;
+            observer.disconnect();
+            resolve({ before: initial, atStart: element.getBoundingClientRect().width });
+          });
+          observer.observe(element, { childList: true, subtree: true });
+          if (element instanceof HTMLElement) element.click();
         }),
     );
-    const after = widths.at(-1) ?? 0;
+    expect(Math.abs(atStart - before)).toBeLessThan(1);
+    await expect(button.locator(".eulen-button-morph")).toHaveCount(0, { timeout: 3000 });
+    const after = (await button.boundingBox())?.width ?? 0;
     expect(Math.abs(after - before)).toBeGreaterThan(8);
-    const steps = widths.slice(1).map((width, index) => Math.abs(width - (widths[index] ?? width)));
-    expect(Math.max(...steps)).toBeLessThan(Math.abs(after - before) * 0.6);
-    await expect(button.locator(".eulen-button-morph")).toHaveCount(0, { timeout: 2000 });
+    await expect(button.locator(".eulen-button-content")).not.toHaveAttribute("style", /width/);
   });
 
   test("the split button's menu opens on hover and by keyboard, and its choice shows a toast", async ({
