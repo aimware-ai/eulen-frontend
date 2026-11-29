@@ -31,7 +31,7 @@ The lockfile is committed; CI installs with `--frozen-lockfile`. pnpm holds back
 
 The app has no screens yet: it renders an empty page at every address until screens are built.
 
-**Design previews.** Run `pnpm dev` and open `/preview/toast` for the Toast preview: every state, in English and Arabic, in light (Ivory) or dark with standard or high contrast, with full or reduced motion and sounds on or off. It opens in light whatever the device prefers. Previews exist only in the development server and in `pnpm build --mode design-preview` builds (the end-to-end tests use one); a production build compiles them out.
+**Design playground.** Run `pnpm dev` and open `/preview` for the design playground: the Toast and the button family (Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button), every variant, size and state, live, in English and Arabic, in light (Ivory) or dark with standard or high contrast, with full or reduced motion and sounds on or off. The old `/preview/toast` address leads there. It opens in light whatever the device prefers. Previews exist only in the development server and in `pnpm build --mode design-preview` builds (the end-to-end tests use one); a production build compiles them out.
 
 ## Check and test
 

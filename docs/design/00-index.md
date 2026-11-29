@@ -16,8 +16,10 @@
 | `brand/` | the founders' mascot source, the mark, its small version, the app icon | approved 2026-11-22 |
 | `illustrations/` | illustration studies (SVG) | approved 2026-11-22 |
 | `components/Toast.md` | first component spec in the language | approved 2026-11-21; implemented 2026-11-29 for founder review |
+| `components/Button.md` | the button family: Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button | implemented 2026-11-30 for founder review (D25) |
 | `components/AuthEmail.md` | account emails: delivery, language and direction, layout, words in both languages, security | approved 2026-11-23 (D20) |
 | `playground/` | non-production playground: motion patterns in Arabic and English, sound comparison, the chosen recordings | reviewed 2026-11-21 (D11) |
+| `research/2026-11-30-button-study.md` | evidence: Reference A's button family, measured | evidence record |
 | `research/2026-11-21-toast-motion-sound-study.md` | evidence: toast measurements, Cuelume sound extraction, engine assessment | evidence record |
 
 Start with `12-design-system.md`: §9 is the decision log, and §10 lists what production still depends on.

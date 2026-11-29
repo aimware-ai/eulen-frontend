@@ -1,6 +1,6 @@
 # Component spec: Toast
 
-status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Implemented on 2026-11-29 for founder review (`src/components/toast/`, preview at `/preview/toast`); see §Implementation.
+status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Implemented on 2026-11-29 for founder review (`src/components/toast/`, live in the design playground at `/preview#toast`); see §Implementation.
 inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, Base UI Toast documentation (v1.9.0), CLAUDE.md §4–§6
 unknowns: 08-interaction.md (not yet written). Color and type values are in 06-color.md and 04-type.md (2026-11-22).
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
@@ -21,7 +21,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | Status badge | a circle at inline-start: an icon by default, a spinner while pending, a check or cross on outcome | `color.status.*`, `toast.badge.size` |
 | Title | one line, wraps when needed; shimmer while pending | type role `label.strong` (04) |
 | Description | optional, quieter | type role `body.small` |
-| Action | optional single action ("Retry", "Open") | async button conventions |
+| Action | optional single action ("Retry", "Open") | an outline `Button`, size `sm` (`components/Button.md`) |
 | Close | a small glyph at block-start inline-end, with a 44 × 44 px hit area | `color.text.secondary` |
 | Reference ID | failures only: the failing response's `X-Correlation-ID` (`FRONTEND_TECH_STACK.md` §4.1), small and copyable, in a secondary position (D9) | type role `caption` (04) |
 
@@ -112,6 +112,8 @@ Not yet committed: the founders review the preview first. Review screenshots wer
 - **Close** is always visible, which the accessibility contract allows; Base UI keeps it out of the accessibility tree until the stack is entered.
 - **Card radius, spacing and shadow** are provisional: `05-layout.md` is not written.
 - **Fonts** load with `font-display: swap`; the metric-matched fallbacks come with the token module (04-type §4).
+
+**Action (2026-11-30).** The action is the family's outline `Button` at size `sm`, rendered through Base UI's `Toast.Action`, so it has the same press, colors, focus ring and 44 px target as every other button.
 
 **Tests.** `Toaster.test.tsx`, `toast.sound.test.ts`, `MorphText.test.tsx` and `src/lib/i18n/messages.test.ts` (Vitest, jsdom); `e2e/toast.spec.ts` (Playwright with axe) and `e2e/sound.spec.ts` (the real recordings decoded and played through each browser's Web Audio), in Chromium, Firefox and WebKit.
 

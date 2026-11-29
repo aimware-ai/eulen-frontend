@@ -188,6 +188,12 @@
   },
   "overrides": [
     {
+      "files": ["src/**/*.test.tsx"],
+      "rules": {
+        "formatjs/no-literal-string-in-jsx": "off"
+      }
+    },
+    {
       "files": ["src/lib/auth/**"],
       "rules": {
         "no-restricted-imports": [

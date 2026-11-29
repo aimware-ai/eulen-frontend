@@ -1,12 +1,10 @@
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { wcagViolations } from "./axe";
 
 /**
- * The preview's appearance controls: each of the four approved appearances (06-color.md) applies its
+ * The playground's appearance controls: each of the four approved appearances (06-color.md) applies its
  * exact values whatever the device prefers, and passes WCAG 2.2 AA in both languages.
  */
-
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 interface Expected {
   background: string;
@@ -17,7 +15,7 @@ interface Expected {
 
 const APPEARANCES: {
   name: string;
-  appearance: "Light (Ivory)" | "Dark";
+  appearance: "Light" | "Dark";
   contrast: "Standard" | "High";
   /** The device is set to the opposite, so only the control can explain the result. */
   device: "light" | "dark";
@@ -25,7 +23,7 @@ const APPEARANCES: {
 }[] = [
   {
     name: "light (Ivory)",
-    appearance: "Light (Ivory)",
+    appearance: "Light",
     contrast: "Standard",
     device: "dark",
     expected: {
@@ -49,7 +47,7 @@ const APPEARANCES: {
   },
   {
     name: "light, high contrast",
-    appearance: "Light (Ivory)",
+    appearance: "Light",
     contrast: "High",
     device: "dark",
     expected: {
@@ -74,7 +72,7 @@ const APPEARANCES: {
 ];
 
 const ARABIC: Record<string, string> = {
-  "Light (Ivory)": "فاتح (عاجي)",
+  Light: "فاتح",
   Dark: "داكن",
   Standard: "عادي",
   High: "مرتفع",
@@ -92,8 +90,8 @@ async function choose(page: Page, language: "en" | "ar", label: string) {
 test.describe("appearance", () => {
   test("opens in light (Ivory) even when the device prefers dark", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", contrast: "more" });
-    await page.goto("/preview/toast");
-    await expect(page.getByRole("button", { name: "Light (Ivory)" })).toHaveAttribute(
+    await page.goto("/preview");
+    await expect(page.getByRole("button", { name: "Light" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -108,9 +106,11 @@ test.describe("appearance", () => {
     test(`${name}: approved colors and no WCAG 2.2 AA violations, in English and Arabic`, async ({
       page,
     }) => {
+      // Scans the whole playground several times, in two languages: more than the default 30 s in WebKit.
+      test.slow();
       await page.emulateMedia({ colorScheme: device });
       for (const language of ["en", "ar"] as const) {
-        await page.goto("/preview/toast");
+        await page.goto("/preview");
         if (language === "ar") {
           await page.getByRole("button", { name: "العربية" }).click();
           await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -127,7 +127,7 @@ test.describe("appearance", () => {
         await expect(success).toHaveCount(1, { timeout: 5000 });
 
         await expect(page.locator("body")).toHaveCSS("background-color", expected.background);
-        await expect(page.locator(".preview")).toHaveCSS("color", expected.text);
+        await expect(page.locator(".pg")).toHaveCSS("color", expected.text);
         await expect(page.locator(".eulen-toast").first()).toHaveCSS(
           "background-color",
           expected.background,
@@ -136,18 +136,16 @@ test.describe("appearance", () => {
         await expect(success).toHaveCSS("background-color", expected.success);
 
         // Collapsed, then with the stack entered (F6), where every control is exposed.
-        const collapsed = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-        expect(collapsed.violations).toEqual([]);
+        expect(await wcagViolations(page)).toEqual([]);
         await page.keyboard.press("F6");
         await expect(page.locator(".eulen-toast-viewport")).toBeFocused();
-        const expanded = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-        expect(expanded.violations).toEqual([]);
+        expect(await wcagViolations(page)).toEqual([]);
       }
     });
   }
 
   test("switches by keyboard and keeps the choice while toasts are open", async ({ page }) => {
-    await page.goto("/preview/toast");
+    await page.goto("/preview");
     await page.getByRole("button", { name: "Export that fails" }).click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toHaveCount(1, {
       timeout: 5000,

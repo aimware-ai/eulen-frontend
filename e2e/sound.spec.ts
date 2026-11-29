@@ -31,7 +31,7 @@ function starts(page: Page) {
 
 /** Playwright's WebKit build for Windows has no Web Audio; its Linux build, which CI runs, does. */
 async function skipWithoutWebAudio(page: Page) {
-  await page.goto("/preview/toast");
+  await page.goto("/preview");
   const supported = await page.evaluate<boolean>('typeof AudioContext !== "undefined"');
   test.skip(
     !supported,
@@ -49,8 +49,8 @@ async function openPreview(page: Page) {
   page.on("request", (request) => {
     if (request.url().endsWith(".wav")) cueRequests.push(request.url());
   });
-  await page.goto("/preview/toast");
-  await expect(page.getByRole("heading", { name: "Toast preview" })).toBeVisible();
+  await page.goto("/preview");
+  await expect(page.getByRole("heading", { name: "Design Playground" })).toBeVisible();
   return cueRequests;
 }
 
@@ -125,14 +125,17 @@ test.describe("sound", () => {
     page,
   }) => {
     await openPreview(page);
-    await page.getByRole("button", { name: "Off" }).click();
+    await page.getByRole("button", { name: "Off", exact: true }).click();
     await page.getByRole("button", { name: "Export a summary" }).click();
     await expect(success(page)).toHaveCount(1, { timeout: 5000 });
     await page.waitForTimeout(300);
     expect(await starts(page)).toEqual([]);
 
     await page.reload();
-    await expect(page.getByRole("button", { name: "Off" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Off", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   test("stays silent while the tab is hidden", async ({ page }) => {
@@ -155,8 +158,8 @@ test.describe("sound", () => {
     await page.getByRole("button", { name: "Export a summary" }).click();
     await page.getByRole("button", { name: "Export that fails" }).click();
     await expect(failure(page)).toHaveCount(1, { timeout: 5000 });
-    await page.getByRole("button", { name: "Off" }).click();
-    await page.getByRole("button", { name: "On" }).click();
+    await page.getByRole("button", { name: "Off", exact: true }).click();
+    await page.getByRole("button", { name: "On", exact: true }).click();
     await page.keyboard.press("F6");
     await page.waitForTimeout(300);
     expect(errors).toEqual([]);

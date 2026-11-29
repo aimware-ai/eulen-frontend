@@ -1,0 +1,109 @@
+/*
+ * ButtonGroup and SplitButton (docs/design/components/Button.md): segments joined into one pill. Only the
+ * outer corners are round; neighbors overlap by one border, so the outline stays one hairline.
+ */
+
+.eulen-button-group,
+.eulen-split-button {
+  /* A fieldset, for its group semantics; its own box is reset. */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-button-group > .eulen-button {
+  margin-inline-start: -1px;
+  border-radius: 0;
+  /* A solid ground, so the group reads the same on any surface. */
+  background-color: var(--color-background);
+}
+
+.eulen-button-group > .eulen-button:first-child {
+  margin-inline-start: 0;
+  border-start-start-radius: var(--radius-pill);
+  border-end-start-radius: var(--radius-pill);
+}
+
+.eulen-button-group > .eulen-button:last-child {
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
+}
+
+.eulen-button-group > .eulen-button[data-selected]:not([data-disabled]) {
+  background-color: var(--color-fill);
+}
+
+.eulen-button-group > .eulen-button:not([data-disabled]):hover {
+  background-color: var(--button-hover);
+}
+
+.eulen-button-group > .eulen-button:not([data-disabled]):active {
+  background-color: var(--button-active);
+}
+
+.eulen-button-group > .eulen-button:focus-visible,
+.eulen-split-button > .eulen-button:focus-visible {
+  z-index: 1;
+}
+
+/* ---------- Split button ---------- */
+
+.eulen-split-action {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.eulen-split-trigger {
+  inline-size: calc(var(--button-height) * 0.9);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* Filled segments are divided by an inset hairline of the label color; outlined ones share a border. */
+.eulen-split-button:not([data-variant="outline"]) > .eulen-split-action {
+  border-inline-end-width: 0;
+}
+
+.eulen-split-button:not([data-variant="outline"]) > .eulen-split-trigger {
+  border-inline-start-width: 0;
+  box-shadow: inset 1px 0 0 color-mix(in oklab, currentColor 22%, transparent);
+}
+
+.eulen-split-button:not([data-variant="outline"]) > .eulen-split-trigger:dir(rtl) {
+  box-shadow: inset -1px 0 0 color-mix(in oklab, currentColor 22%, transparent);
+}
+
+.eulen-split-button[data-variant="outline"] > .eulen-split-trigger {
+  margin-inline-start: -1px;
+}
+
+.eulen-split-chevron {
+  transition: rotate var(--motion-chevron) var(--ease-out-strong);
+}
+
+.eulen-split-trigger[data-popup-open] .eulen-split-chevron {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-split-chevron {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-split-chevron {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .eulen-split-button:not([data-variant="outline"]) > .eulen-split-trigger {
+    border-inline-start-width: 1px;
+  }
+}

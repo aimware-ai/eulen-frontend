@@ -1,0 +1,130 @@
+/* LinkButton (docs/design/components/Button.md §LinkButton): a text action with an optional underline. */
+
+.eulen-link-button {
+  --link-icon: 16px;
+
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  vertical-align: baseline;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: var(--weight-regular);
+  line-height: 1.25rem;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-link);
+  corner-shape: var(--corner-shape);
+  text-decoration-line: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--motion-link-color) var(--ease-standard);
+}
+
+/* The hit area reaches 44 px tall without moving the text. */
+.eulen-link-button::after {
+  content: "";
+  position: absolute;
+  inset-block: min(0px, calc((100% - var(--target-min)) / 2));
+  inset-inline: -2px;
+}
+
+.eulen-link-button:lang(ar) {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+.eulen-link-button[data-size="sm"] {
+  --link-icon: 14px;
+
+  gap: 4px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.eulen-link-button[data-size="xs"] {
+  --link-icon: 12px;
+
+  gap: 4px;
+  font-size: 0.6875rem;
+  line-height: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+.eulen-link-button[data-size="sm"]:lang(ar) {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.eulen-link-button[data-size="xs"]:lang(ar) {
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  letter-spacing: 0;
+}
+
+.eulen-link-button[data-variant="secondary"] {
+  color: var(--color-text-secondary);
+}
+
+.eulen-link-button[data-variant="secondary"]:not([data-disabled]):hover {
+  color: var(--color-text-primary);
+}
+
+.eulen-link-button[data-underline="always"],
+.eulen-link-button[data-underline="hover"]:not([data-disabled]):hover {
+  text-decoration-line: underline;
+}
+
+.eulen-link-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-link-button[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.eulen-link-button-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.eulen-link-button svg {
+  flex-shrink: 0;
+  inline-size: var(--link-icon);
+  block-size: var(--link-icon);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-link-button {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-link-button {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .eulen-link-button {
+    color: LinkText;
+    text-decoration-line: underline;
+  }
+
+  .eulen-link-button[data-disabled] {
+    color: GrayText;
+  }
+}

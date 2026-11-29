@@ -2,6 +2,7 @@ import { useDirection } from "@base-ui/react/direction-provider";
 import { Toast } from "@base-ui/react/toast";
 import { X } from "lucide-react";
 import { useIntl } from "react-intl";
+import { Button } from "../button/Button";
 import { MorphText } from "./MorphText";
 import { ReferenceId } from "./ReferenceId";
 import { StatusBadge } from "./StatusBadge";
@@ -50,7 +51,11 @@ function ToastCard({ toast }: { toast: ToastObject }) {
               <MorphText text={description} />
             </Toast.Description>
           ) : null}
-          {toast.actionProps ? <Toast.Action className="eulen-toast-action" /> : null}
+          {toast.actionProps ? (
+            <Toast.Action
+              render={<Button variant="outline" size="sm" className="eulen-toast-action" />}
+            />
+          ) : null}
           {referenceId ? <ReferenceId id={referenceId} /> : null}
         </div>
         <Toast.Close

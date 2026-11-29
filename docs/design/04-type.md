@@ -36,7 +36,8 @@ Sizes are `rem` (16 px root), so the reader's text-size setting scales everythin
 | `title-1` | 600 | 1.75 / 2.125 | 1.875 / 2.75 | Major sections |
 | `title-2` | 600 | 1.375 / 1.75 | 1.5 / 2.25 | Section titles, dialog titles |
 | `title-3` | 600 | 1.25 / 1.5625 | 1.3125 / 2 | Group titles |
-| `headline` | 600 | 1.0625 / 1.375 | 1.125 / 1.75 | Button labels, emphasized labels, list item titles |
+| `headline` | 600 | 1.0625 / 1.375 | 1.125 / 1.75 | Emphasized labels, list item titles |
+| `button.xs` / `.sm` / `.md` / `.lg` | 600 | 0.6875 / 0.75 / 0.875 / 1, line height 1 | 0.75 / 0.8125 / 0.9375 / 1.0625, line height 1 | Button labels, by button size (D25, `components/Button.md`); Latin tracking +0.02em / 0 / −0.006em / −0.011em, Arabic none |
 | `body` | 400 | 1.0625 / 1.375 | 1.125 / 1.875 | Interface text, the composer, tabs and segmented controls (selection shows by fill, not weight, so labels never change width) |
 | `callout` | 400 | 1 / 1.3125 | 1.0625 / 1.75 | Secondary interface text |
 | `subhead` | 400 | 0.9375 / 1.25 | 1 / 1.625 | Metadata, source chips |

@@ -36,7 +36,10 @@ Values were derived from the measured references (study §3–§5), moved toward
 
 | Token | Job | Value | Reference measurement |
 |---|---|---|---|
-| `motion.feedback` | press, hover, focus, small color and opacity changes | 120 ms, ease-out | 120 ms in / 120 ms out |
+| `motion.feedback` | hover, focus, small color and opacity changes (buttons: see `motion.control`) | 120 ms, ease-out | 120 ms in / 120 ms out |
+| `motion.control` | a button's background, border and label color (D25) | 300 ms, ease-out | 300 ms (Reference A's buttons) |
+| `motion.press` | a button settling while pressed (D25) | scale 0.97 over 150 ms, ease-out, both ways | 150 ms, 0.97 |
+| `motion.button.content` | a button's label or icon changing in place (D25, §4.9) | text 150 ms, 4 px, 2 px blur (180 ms with a resize); icon 250 ms from 0.25 with a 2 px blur; width 240 ms | the same |
 | `motion.text` | a label or status line changing words | out 150 ms (fade, blur to 2 px); in 200 ms starting 60 ms later (from a 2 px blur); 40 ms between words; at most 4 words staggered | out 340 ms, in 440 ms, 80 ms between words, 3 px blur |
 | `motion.icon` | an icon or glyph swapping | 200 ms cross-fade, scale 0.8 → 1 | 250 ms |
 | `motion.resize` | a surface changing height or width | 240 ms, strong ease-out | 240 ms |
@@ -113,7 +116,10 @@ Each bout of motion lasts about 3 s and then stops, so the light stays under WCA
 Newer surfaces sit in front. Each step back dims and shrinks per `motion.stack`, and hover or keyboard focus spreads the stack. Swipe-to-dismiss follows the pointer 1:1, carries its release velocity, and goes toward inline-end or down.
 
 ### 4.8 Press and toggle
-Press: `motion.feedback`, scale to 98% at most, released instantly. Toggle: the thumb or indicator travels on `motion.toggle`. The Gooey indicator for the reasoning dial (`02-direction.md` §8) is the one candidate for a richer toggle: the `liquid-gooey` SVG blur-and-threshold technique, driven by Motion (`FRONTEND_TECH_STACK.md` §6.2).
+Press: `motion.press`, the scale settles to 97% over 150 ms and returns the same way when the pointer lifts; the color changes on `motion.control` (amended 2026-11-30, D25, from 98% on `motion.feedback`). Toggle: the thumb or indicator travels on `motion.toggle`. The Gooey indicator for the reasoning dial (`02-direction.md` §8) is the one candidate for a richer toggle: the `liquid-gooey` SVG blur-and-threshold technique, driven by Motion (`FRONTEND_TECH_STACK.md` §6.2).
+
+### 4.9 Button content
+A button whose label or icon changes keeps the previous content as an inert copy that fades out while the new content fades in: text slides 4 px with a 2 px cross-blur, icons scale from a quarter with a 2 px cross-blur, and the button eases to its new width, carrying an unchanged icon with its edge. A change during a change continues from what is on screen. Its menu enters from 95% scale and a 2 px blur over 150 ms, leaves 4 px down over 100 ms, and a highlight slides between its rows over 240 ms (`components/Button.md` §Motion). Reduced form: an instant swap.
 
 ## 5. Reduced motion
 

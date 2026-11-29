@@ -51,6 +51,7 @@ Founder values are plain hex; derived values also show their OKLCH source. All v
 | `color.action.on-primary` | `#FAF9F7` | `#171613` (oklch 0.2 0.006 85) | `#FAF9F7` | `#0A0907` (oklch 0.14 0.005 85) |
 | `color.focus` | `#1F1E1B` (oklch 0.235 0.006 85) | `#FAF9F7` | `#110F0C` (oklch 0.17 0.006 85) | `#FAF9F7` |
 | `color.brand` | `#0035D0` | `#4F90F5` | `#0035D0` | `#869EFC` |
+| `color.brand.on` | `#FAF9F7` | `#171613` | `#FAF9F7` | `#0A0907` |
 | `color.brand.wash` | `#E7EFFE` (oklch 0.95 0.022 264) | `#1E2D4C` (oklch 0.3 0.06 264) | `#E2ECFF` (oklch 0.94 0.028 264) | `#1C2A49` (oklch 0.29 0.06 264) |
 
 
@@ -150,12 +151,12 @@ The dark background is Ivory's dark counterpart, a near-neutral dark in the same
 
 ## 4. Rules
 
-1. **Brand and semantic never swap jobs.** Royal Blue appears only where Eulen is (the mascot, the app icon, evidence, work in progress, the first series of a chart Eulen draws), never as a status. Semantic colors appear only where a state is shown, never as decoration, brand or a chart's series (§5.6).
+1. **Brand and semantic never swap jobs.** Royal Blue appears only where Eulen is (the mascot, the app icon, evidence, work in progress, the first series of a chart Eulen draws, and the Accent button, for the one action that carries Eulen itself, with `color.brand.on` as its label; D25), never as a status. Semantic colors appear only where a state is shown, never as decoration, brand or a chart's series (§5.6).
 2. **Never color alone.** Every state shows its icon and words; evidence is a numbered marker or a rule as well as Royal Blue. Everything passes the grayscale test.
 3. **The primary button is the text color** (near-black in light mode, Ivory in dark): plain and unmistakable, as the direction requires. **Destructive actions** use the failure solid with its label and a clear verb ("Delete").
 4. **Limits are warnings, not failures.** Approaching or reaching a usage limit is shown in warning, never in red: it is not the student's mistake (`CLAUDE.md` §6, item 3, no alarm or guilt).
 5. **Banners and inline alerts** use the subtle tint as their ground, the foreground for the icon and a rule at inline-start, and the primary text color for the message.
-6. **Focus** is a 2 px ring in `color.focus` with a 2 px offset in the background color, so it shows on the primary and destructive buttons too.
+6. **Focus** is a 2 px ring in `color.focus` with a 2 px offset in the background color, so it shows on the primary and destructive buttons too; buttons use a 3 px offset (D25, `components/Button.md`).
 7. **One background:** floating layers use `color.background` with `color.border.hairline` and their shadow. Fills (`color.fill`) are shades for selected rows, chips and the student's own messages, not a second background.
 8. **Increased contrast** (`prefers-contrast: more`) switches to the "more contrast" columns: text floors rise to 7:1, hairlines become visible rules and borders darken.
 9. **Forced colors:** components keep their borders, shapes and icons and use system colors; citation markers keep their numbered box in `LinkText`; the mark uses `CanvasText` (`16-brand.md`); a chart or diagram is a picture, kept on a plate of its own ground, whose parts are told apart by shape and words as well as color (§5.3, §5.4).
