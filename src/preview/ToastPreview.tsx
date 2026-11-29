@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useIntl } from "react-intl";
 import { I18nProvider } from "../lib/i18n/I18nProvider";
-import { LOCALES, type Locale, isolate } from "../lib/i18n/locales";
+import { LOCALES, type Locale } from "../lib/i18n/locales";
+import {
+  deviceSoundsEnabled,
+  setDeviceSoundsEnabled,
+  subscribeSoundPreference,
+} from "../lib/sound/preference";
+import { SoundProvider } from "../lib/sound/sound";
 import { Toaster } from "../components/toast/Toaster";
 import { toast } from "../components/toast/toast";
 import "../styles/fonts.css";
@@ -11,7 +17,7 @@ import "./preview.css";
 /** How long the preview's simulated work takes, so the pending state can be seen. */
 const SIMULATED_WORK_MS = 1600;
 /** The repeated failure shares one id, so showing it again updates the same toast (D9). */
-const UPLOAD_TOAST_ID = "preview-upload-lecture-7";
+const FAILED_EXPORT_TOAST_ID = "preview-failed-export";
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -21,9 +27,9 @@ function wait(ms: number): Promise<void> {
 
 function Scenarios() {
   const intl = useIntl();
-  const t = (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values);
-  const fileName = isolate(t("demo.fileName"));
+  const t = (id: string) => intl.formatMessage({ id });
 
+  // Exports make sound when they finish or fail (15-sound.md §4).
   async function exportSummary() {
     const id = toast.pending(t("demo.export.pending"));
     await wait(SIMULATED_WORK_MS);
@@ -34,33 +40,32 @@ function Scenarios() {
     });
   }
 
-  async function uploadThatFails() {
-    toast.pending({ id: UPLOAD_TOAST_ID, title: t("demo.upload.pending", { fileName }) });
+  async function exportThatFails() {
+    toast.pending({ id: FAILED_EXPORT_TOAST_ID, title: t("demo.export.pending") });
     await wait(SIMULATED_WORK_MS);
-    toast.update(UPLOAD_TOAST_ID, {
+    toast.update(FAILED_EXPORT_TOAST_ID, {
       status: "failure",
-      title: t("demo.upload.failure", { fileName }),
-      description: t("demo.upload.failureDescription"),
+      title: t("demo.export.failure"),
+      description: t("demo.export.failureDescription"),
       referenceId: crypto.randomUUID(),
-      action: { label: t("demo.upload.retry"), onAction: () => void retryUpload() },
+      action: { label: t("demo.export.retry"), onAction: () => void retryExport() },
     });
   }
 
-  async function retryUpload() {
-    toast.update(UPLOAD_TOAST_ID, {
-      status: "pending",
-      title: t("demo.upload.pending", { fileName }),
-    });
+  async function retryExport() {
+    toast.update(FAILED_EXPORT_TOAST_ID, { status: "pending", title: t("demo.export.pending") });
     await wait(SIMULATED_WORK_MS);
-    toast.update(UPLOAD_TOAST_ID, {
+    toast.update(FAILED_EXPORT_TOAST_ID, {
       status: "success",
-      title: t("demo.upload.success", { fileName }),
+      title: t("demo.export.success"),
+      description: t("demo.export.successDescription"),
     });
   }
 
+  // Saving notes is a quick action the student is watching: silent by the sound budget.
   function saveNotes() {
     void toast.promise(wait(SIMULATED_WORK_MS), {
-      pending: { title: t("demo.notes.pending") },
+      pending: { title: t("demo.notes.pending"), sound: "silent" },
       success: () => ({ title: t("demo.notes.success") }),
       failure: () => ({ title: t("demo.notes.failure") }),
     });
@@ -76,8 +81,8 @@ function Scenarios() {
         <button type="button" onClick={() => void exportSummary()}>
           {t("preview.export")}
         </button>
-        <button type="button" onClick={() => void uploadThatFails()}>
-          {t("preview.upload")}
+        <button type="button" onClick={() => void exportThatFails()}>
+          {t("preview.exportFails")}
         </button>
         <button type="button" onClick={saveNotes}>
           {t("preview.promise")}
@@ -101,6 +106,7 @@ interface SettingsProps {
 function Settings({ locale, onLocale, reduced, onReduced }: SettingsProps) {
   const intl = useIntl();
   const t = (id: string) => intl.formatMessage({ id });
+  const sounds = useSyncExternalStore(subscribeSoundPreference, deviceSoundsEnabled);
   return (
     <section className="preview-group" aria-labelledby="preview-controls">
       <h2 id="preview-controls">{t("preview.controls")}</h2>
@@ -131,6 +137,19 @@ function Settings({ locale, onLocale, reduced, onReduced }: SettingsProps) {
           </button>
           <button type="button" aria-pressed={reduced} onClick={() => onReduced(true)}>
             {t("preview.motion.reduced")}
+          </button>
+        </fieldset>
+        <fieldset>
+          <legend>{t("preview.sounds")}</legend>
+          <button type="button" aria-pressed={sounds} onClick={() => setDeviceSoundsEnabled(true)}>
+            {t("preview.sounds.on")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={!sounds}
+            onClick={() => setDeviceSoundsEnabled(false)}
+          >
+            {t("preview.sounds.off")}
           </button>
         </fieldset>
       </div>
@@ -168,13 +187,15 @@ export function ToastPreview() {
   }, [locale, reduced]);
 
   return (
-    <I18nProvider locale={locale}>
-      <main className="preview">
-        <PreviewHeader />
-        <Settings locale={locale} onLocale={setLocale} reduced={reduced} onReduced={setReduced} />
-        <Scenarios />
-      </main>
-      <Toaster />
-    </I18nProvider>
+    <SoundProvider>
+      <I18nProvider locale={locale}>
+        <main className="preview">
+          <PreviewHeader />
+          <Settings locale={locale} onLocale={setLocale} reduced={reduced} onReduced={setReduced} />
+          <Scenarios />
+        </main>
+        <Toaster />
+      </I18nProvider>
+    </SoundProvider>
   );
 }

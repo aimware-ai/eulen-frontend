@@ -1,7 +1,15 @@
 import { Toast } from "@base-ui/react/toast";
+import { cue } from "../../lib/sound/sound";
 
 /** From the shared state model (docs/design/12-design-system.md §2). Toasts have no `working` state (D8). */
 export type ToastStatus = "idle" | "pending" | "success" | "failure";
+
+/**
+ * `auto` plays the outcome's sound when the toast settles, under the sound rules (15-sound.md §4).
+ * `silent` is for outcomes the budget keeps quiet: quick uploads, autosave, anything the student is
+ * watching closely. Pending and idle toasts make no sound either way.
+ */
+export type ToastSound = "auto" | "silent";
 
 export interface ToastAction {
   label: string;
@@ -22,6 +30,8 @@ export interface ToastInput {
   action?: ToastAction;
   /** Failures only: the failing response's `X-Correlation-ID`, shown small and copyable (D9). */
   referenceId?: string;
+  /** Defaults to `auto`. */
+  sound?: ToastSound;
 }
 
 export interface ToastData {
@@ -34,7 +44,22 @@ export const SETTLED_TIMEOUT_MS = 5000;
 
 export const toastManager = Toast.createToastManager();
 
-function toOptions(input: ToastInput) {
+/**
+ * The last status each open toast sounded for. A toast sounds when it reaches a new outcome, never
+ * twice for the same one: not on re-render, not when the same failure is shown again, and not when a
+ * second toaster mounts, because the decision is made here rather than while rendering (Toast.md §Sound).
+ */
+const soundedStatus = new Map<string, ToastStatus>();
+
+function soundFor(id: string, status: ToastStatus, sound: ToastSound): void {
+  const previous = soundedStatus.get(id);
+  soundedStatus.set(id, status);
+  if (sound === "silent" || previous === status) return;
+  if (status === "success") cue("success");
+  if (status === "failure") cue("failure");
+}
+
+function toOptions(id: string, input: ToastInput) {
   const status = input.status ?? "idle";
   const data: ToastData = { status };
   if (status === "failure" && input.referenceId) data.referenceId = input.referenceId;
@@ -48,6 +73,7 @@ function toOptions(input: ToastInput) {
     actionProps: input.action
       ? { children: input.action.label, onClick: input.action.onAction }
       : undefined,
+    onRemove: () => soundedStatus.delete(id),
     data,
   };
 }
@@ -58,16 +84,17 @@ function normalize(input: string | ToastInput): ToastInput {
 
 function show(input: string | ToastInput): string {
   const toastInput = normalize(input);
-  return toastManager.add({
-    ...(toastInput.id ? { id: toastInput.id } : {}),
-    ...toOptions(toastInput),
-  });
+  const id = toastInput.id ?? crypto.randomUUID();
+  toastManager.add({ id, ...toOptions(id, toastInput) });
+  soundFor(id, toastInput.status ?? "idle", toastInput.sound ?? "auto");
+  return id;
 }
 
 interface PromiseMessages<Value> {
+  /** The pending toast. Its `sound` applies to the outcome as well. */
   pending: Omit<ToastInput, "status">;
-  success: (value: Value) => Omit<ToastInput, "status" | "id">;
-  failure: (error: unknown) => Omit<ToastInput, "status" | "id">;
+  success: (value: Value) => Omit<ToastInput, "status" | "id" | "sound">;
+  failure: (error: unknown) => Omit<ToastInput, "status" | "id" | "sound">;
 }
 
 /**
@@ -80,17 +107,19 @@ export const toast = Object.assign(show, {
   },
   /** Changes a toast in place: the only way to show an outcome for something already shown. */
   update(id: string, input: ToastInput): void {
-    toastManager.update(id, toOptions(input));
+    toastManager.update(id, toOptions(id, input));
+    soundFor(id, input.status ?? "idle", input.sound ?? "auto");
   },
   /** Pending while the promise runs, then success or failure in place. */
   async promise<Value>(promise: Promise<Value>, messages: PromiseMessages<Value>): Promise<Value> {
     const id = toast.pending(messages.pending);
+    const sound = messages.pending.sound ?? "auto";
     try {
       const value = await promise;
-      toast.update(id, { ...messages.success(value), status: "success" });
+      toast.update(id, { ...messages.success(value), status: "success", sound });
       return value;
     } catch (error) {
-      toast.update(id, { ...messages.failure(error), status: "failure" });
+      toast.update(id, { ...messages.failure(error), status: "failure", sound });
       throw error;
     }
   },

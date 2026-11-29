@@ -9,9 +9,3 @@ export const LOCALES = {
 } as const;
 
 export type Locale = keyof typeof LOCALES;
-export type Direction = (typeof LOCALES)[Locale]["dir"];
-
-/** Wraps an interpolated value in Unicode isolates so it keeps its own direction (§5.2). */
-export function isolate(value: string): string {
-  return `⁨${value}⁩`;
-}

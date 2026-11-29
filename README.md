@@ -54,6 +54,7 @@ The app has no screens yet: it renders an empty page at every address until scre
 | `src/routeTree.gen.ts` | Generated from `src/routes/` by the build. Committed; CI fails if it is out of date. |
 | `src/components/` | Components; one folder each, with its styles and tests. |
 | `src/lib/i18n/` | Locales, the English and Arabic message catalogs, and the provider. |
+| `src/lib/sound/` | Interface sounds: playback rules, the on/off setting, and `cue()`. |
 | `src/styles/` | Fonts, and the design values in use until the token module replaces them. |
 | `src/preview/` | Design previews (development and `design-preview` builds only). |
 | `src/test/setup.ts` | Shared setup for unit tests. |

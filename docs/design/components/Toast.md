@@ -105,14 +105,15 @@ Not yet committed: the founders review the preview first. Review screenshots wer
 - Timers pause while the stack is hovered (end-to-end test).
 - Showing an existing id updates that toast in place; an update that leaves out a field clears it (a retry's "Try again" disappears on success).
 
+**Sound (implemented).** `toast()`, `toast.update()` and `toast.promise()` ask for `cue('success')` or `cue('failure')` when a toast reaches that outcome, unless `sound: 'silent'`; idle and pending toasts make no sound. The decision is made in the toast API, not while rendering, and remembered per toast id until the toast is removed, so a toast never sounds twice for the same outcome: not on re-render, not when the same failure is shown again, not when a second toaster mounts. A new attempt (pending, then failure again) is a new outcome and sounds again. Whether a requested cue plays is decided by the sound module (`15-sound.md` §7).
+
 **Deviations, for review:**
-- **Sound** is not wired: the sound module is a later step (`12-design-system.md` §10, step 7), so `ToastInput.sound` is not in the API yet.
 - **Text morph**: changed words animate in; outgoing words are replaced at once rather than fading out.
 - **Close** is always visible, which the accessibility contract allows; Base UI keeps it out of the accessibility tree until the stack is entered.
 - **Card radius, spacing and shadow** are provisional: `05-layout.md` is not written.
 - **Fonts** load with `font-display: swap`; the metric-matched fallbacks come with the token module (04-type §4).
 
-**Tests.** `Toaster.test.tsx`, `MorphText.test.tsx` and `src/lib/i18n/messages.test.ts` (Vitest, jsdom); `e2e/toast.spec.ts` (Playwright with axe, in Chromium, Firefox and WebKit).
+**Tests.** `Toaster.test.tsx`, `toast.sound.test.ts`, `MorphText.test.tsx` and `src/lib/i18n/messages.test.ts` (Vitest, jsdom); `e2e/toast.spec.ts` (Playwright with axe) and `e2e/sound.spec.ts` (the real recordings decoded and played through each browser's Web Audio), in Chromium, Firefox and WebKit.
 
 ## Owner and version introduced
 Introduced on 2026-11-29 as the reference component for the founders' review; owner assigned when it is merged.

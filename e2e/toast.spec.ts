@@ -35,7 +35,7 @@ test.describe("toast", () => {
         .click();
       await page
         .getByRole("button", {
-          name: isEnglish ? "Upload a file that fails" : "رفع ملف يتعذّر رفعه",
+          name: isEnglish ? "Export that fails" : "تصدير يتعذّر إتمامه",
         })
         .click();
       // Waits by count, not `toBeVisible`: in Playwright's Firefox, a visibility check on the failure
@@ -59,7 +59,7 @@ test.describe("toast", () => {
   }) => {
     await openPreview(page);
     await page.getByRole("button", { name: "Copy a link" }).click();
-    await page.getByRole("button", { name: "Upload a file that fails" }).click();
+    await page.getByRole("button", { name: "Export that fails" }).click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toBeVisible();
     await page.mouse.move(0, 0);
 
@@ -85,7 +85,7 @@ test.describe("toast", () => {
 
   test("turns a failure into a success in place when the retry works", async ({ page }) => {
     await openPreview(page);
-    await page.getByRole("button", { name: "Upload a file that fails" }).click();
+    await page.getByRole("button", { name: "Export that fails" }).click();
     const failure = page.locator('.eulen-toast[data-status="failure"]');
     await expect(failure).toBeVisible();
     await expect(failure.getByText("Reference")).toBeVisible();
@@ -99,17 +99,17 @@ test.describe("toast", () => {
 
   test("updates the same failure instead of stacking a second one", async ({ page }) => {
     await openPreview(page);
-    const upload = page.getByRole("button", { name: "Upload a file that fails" });
-    await upload.click();
+    const failingExport = page.getByRole("button", { name: "Export that fails" });
+    await failingExport.click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toBeVisible();
-    await upload.click();
+    await failingExport.click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toBeVisible();
     await expect(cards(page)).toHaveCount(1);
   });
 
   test("dismisses the focused toast with Escape", async ({ page }) => {
     await openPreview(page);
-    await page.getByRole("button", { name: "Upload a file that fails" }).click();
+    await page.getByRole("button", { name: "Export that fails" }).click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toBeVisible();
     await page.keyboard.press("F6");
     await page.keyboard.press("Tab");
