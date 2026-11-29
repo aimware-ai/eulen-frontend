@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
@@ -36,6 +37,16 @@ function withoutCollapsedToasts(violations: Violation[]): Violation[] {
  * case above. Nothing else is filtered.
  */
 export async function wcagViolations(page: Page): Promise<Violation[]> {
+  // Text caught mid-fade (a toast title changing words) would be measured at a fraction of its
+  // contrast, so finite animations finish first; endless ones (spinners, the pending shimmer) do not.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const scan = () =>
     new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude("[data-base-ui-focus-guard]");
   const contrast = await scan().withRules(["color-contrast"]).analyze();
