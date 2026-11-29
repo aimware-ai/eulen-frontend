@@ -51,7 +51,21 @@ export const toastManager = Toast.createToastManager();
  */
 const soundedStatus = new Map<string, ToastStatus>();
 
+/**
+ * Toasts that are on screen and not closing. Base UI ignores an update to a toast that is gone or
+ * closing, so an outcome for one of those must not sound either: a sound always goes with a visible
+ * state (15-sound.md §6).
+ */
+const openToasts = new Set<string>();
+
+/** The toast started closing (or was removed): it can no longer sound, and its memory is cleared. */
+function forget(id: string): void {
+  openToasts.delete(id);
+  soundedStatus.delete(id);
+}
+
 function soundFor(id: string, status: ToastStatus, sound: ToastSound): void {
+  if (!openToasts.has(id)) return;
   const previous = soundedStatus.get(id);
   soundedStatus.set(id, status);
   if (sound === "silent" || previous === status) return;
@@ -73,7 +87,8 @@ function toOptions(id: string, input: ToastInput) {
     actionProps: input.action
       ? { children: input.action.label, onClick: input.action.onAction }
       : undefined,
-    onRemove: () => soundedStatus.delete(id),
+    onClose: () => forget(id),
+    onRemove: () => forget(id),
     data,
   };
 }
@@ -86,6 +101,7 @@ function show(input: string | ToastInput): string {
   const toastInput = normalize(input);
   const id = toastInput.id ?? crypto.randomUUID();
   toastManager.add({ id, ...toOptions(id, toastInput) });
+  openToasts.add(id);
   soundFor(id, toastInput.status ?? "idle", toastInput.sound ?? "auto");
   return id;
 }

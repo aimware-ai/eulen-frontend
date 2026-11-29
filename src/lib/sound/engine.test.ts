@@ -281,6 +281,36 @@ describe("SoundEngine", () => {
     expect(fetched).toEqual([]);
   });
 
+  it("leaves no unhandled rejection when the first gesture's load fails, and retries on the next", async () => {
+    // Vitest fails the run on any unhandled rejection, so waiting real macrotasks is the check.
+    t.state.fetchFails = true;
+    t.engine.onGesture();
+    // Real macrotasks, so Node reports any rejection nobody handled.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    t.state.fetchFails = false;
+    t.engine.onGesture();
+    t.engine.cue("success");
+    await t.advance(COALESCE_MS + 1);
+    expect(t.played()).toEqual(["success"]);
+  });
+
+  it("opens no audio device again when sound is turned off during the first load", async () => {
+    t.state.fetchDelayMs = 500;
+    t.engine.onGesture();
+    t.engine.cue("success");
+    await t.advance(COALESCE_MS + 1);
+
+    t.state.enabled = false;
+    t.engine.mute();
+    await t.advance(600);
+
+    expect(t.contexts).toHaveLength(1);
+    expect(t.contexts[0]?.closed).toBe(true);
+    expect(t.played()).toEqual([]);
+  });
+
   it("fails quietly when the cue files cannot be loaded", async () => {
     t.state.fetchFails = true;
     t.engine.onGesture();

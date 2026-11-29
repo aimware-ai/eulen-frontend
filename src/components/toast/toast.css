@@ -318,7 +318,15 @@
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: background-color var(--motion-feedback) ease-out;
+  transition:
+    background-color var(--motion-feedback) ease-out,
+    transform var(--motion-feedback) ease-out;
+}
+
+/* Press feedback (09-motion.md §4.8): at most 98%, released at once. */
+.eulen-toast-action:active {
+  transform: scale(0.98);
+  transition-duration: 0s;
 }
 
 .eulen-toast-action:hover {
@@ -489,4 +497,15 @@
     background: none;
     color: CanvasText;
   }
+}
+
+/* Reduced motion: the press responds by color alone (09-motion.md §5). */
+@media (prefers-reduced-motion: reduce) {
+  .eulen-toast-action:active {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-toast-action:active {
+  transform: none;
 }

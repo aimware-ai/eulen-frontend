@@ -75,7 +75,7 @@ export class SoundEngine<Buffer> {
     const output = this.ensureOutput();
     if (!output) return;
     if (output.state !== "running") output.resume().catch(() => undefined);
-    this.loading ??= this.load(output);
+    this.loading ??= this.startLoad(output);
   }
 
   /** Asks for a cue. It plays at most once, and only if every rule allows it. */
@@ -130,27 +130,34 @@ export class SoundEngine<Buffer> {
 
     const output = this.ensureOutput();
     if (!output) return;
-    this.loading ??= this.load(output);
     try {
-      await this.loading;
+      await (this.loading ?? this.startLoad(output));
     } catch {
-      // The cue files could not be loaded; sound is the third channel, so nothing is lost. The next
-      // gesture tries again.
-      this.loading = null;
+      // The cue files could not be loaded; sound is the third channel, so nothing is lost.
+      // `startLoad` has already cleared the failed load, so the next gesture or cue tries again.
       return;
     }
     // The rules are checked again: decoding takes time, and things may have changed meanwhile.
+    // Nothing reopens the device here: if sound was turned off meanwhile, it stays released.
     const buffer = this.buffers.get(chosen.cue);
-    const current = this.ensureOutput();
-    if (
-      !current ||
-      buffer === undefined ||
-      !this.allowed() ||
-      this.env.now() - chosen.at > STALE_MS
-    ) {
-      return;
-    }
+    if (buffer === undefined || !this.allowed() || this.env.now() - chosen.at > STALE_MS) return;
+    const current = this.output;
+    if (!current) return;
     this.play(current, buffer);
+  }
+
+  /**
+   * Starts loading the cues and records the load as the current one. Its failure is handled here,
+   * where the promise is created, so no rejection goes unhandled; a failed load is forgotten only if
+   * it is still the current one, so a stale failure never clears a newer load.
+   */
+  private startLoad(output: AudioOutput<Buffer>): Promise<void> {
+    const loading = this.load(output);
+    this.loading = loading;
+    loading.catch(() => {
+      if (this.loading === loading) this.loading = null;
+    });
+    return loading;
   }
 
   private play(output: AudioOutput<Buffer>, buffer: Buffer): void {

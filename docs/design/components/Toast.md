@@ -87,9 +87,9 @@ Backend `message` is shown when present. Stream and HTTP error codes map to cata
 ## Variants verified
 | Variant | Light | Dark | More contrast | Reduced motion | RTL | 200% text |
 |---|---|---|---|---|---|---|
-| idle / pending / success / failure | Chromium screenshot | Chromium screenshot | not yet | e2e (all three browsers) and Chromium | e2e position and labels (all three browsers), Chromium screenshot | not yet |
+| idle / pending / success / failure | e2e exact colors and axe (all three browsers), Chromium screenshot | e2e exact colors and axe (all three browsers), Chromium screenshot | light and dark: e2e exact colors and axe (all three browsers), Chromium screenshot | e2e (all three browsers) and Chromium | e2e position and labels (all three browsers), Chromium screenshot | not yet |
 
-Forced colors: Chromium screenshot. Accessibility scans (axe, WCAG 2.2 AA) pass in English and Arabic, collapsed and expanded, in Chromium, Firefox and WebKit. The full `visual-qa` matrix (more contrast, 200% text, every browser) runs when the visual baselines are added.
+Forced colors: Chromium screenshot. Accessibility scans (axe, WCAG 2.2 AA, including color contrast) pass in all four appearances, in English and Arabic, collapsed and expanded, in Chromium, Firefox and WebKit (`e2e/appearance.spec.ts`). Each appearance is chosen by the preview's controls with the device set to the opposite, so the checked colors come from the controls alone. The appearance is set on `<html>` as `data-appearance` (light or dark) and `data-contrast` (standard or more), which override the device; where they are absent, the device decides (`src/styles/tokens-color.css`). The full `visual-qa` matrix (200% text, visual baselines) runs when the baselines are added.
 
 ## Visual baseline
 Not yet committed: the founders review the preview first. Review screenshots were taken on 2026-11-29.

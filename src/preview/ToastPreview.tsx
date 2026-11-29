@@ -87,7 +87,7 @@ function Scenarios() {
         <button type="button" onClick={saveNotes}>
           {t("preview.promise")}
         </button>
-        <button type="button" className="preview-quiet" onClick={() => toast.dismiss()}>
+        <button type="button" onClick={() => toast.dismiss()}>
           {t("preview.dismissAll")}
         </button>
       </div>
@@ -96,14 +96,31 @@ function Scenarios() {
   );
 }
 
+/** The four approved appearances (06-color.md): light (Ivory) or dark, each with standard or high contrast. */
+type Appearance = "light" | "dark";
+type Contrast = "standard" | "more";
+
 interface SettingsProps {
   locale: Locale;
   onLocale: (locale: Locale) => void;
+  appearance: Appearance;
+  onAppearance: (appearance: Appearance) => void;
+  contrast: Contrast;
+  onContrast: (contrast: Contrast) => void;
   reduced: boolean;
   onReduced: (reduced: boolean) => void;
 }
 
-function Settings({ locale, onLocale, reduced, onReduced }: SettingsProps) {
+function Settings({
+  locale,
+  onLocale,
+  appearance,
+  onAppearance,
+  contrast,
+  onContrast,
+  reduced,
+  onReduced,
+}: SettingsProps) {
   const intl = useIntl();
   const t = (id: string) => intl.formatMessage({ id });
   const sounds = useSyncExternalStore(subscribeSoundPreference, deviceSoundsEnabled);
@@ -128,6 +145,40 @@ function Settings({ locale, onLocale, reduced, onReduced }: SettingsProps) {
             onClick={() => onLocale("ar")}
           >
             {t("preview.language.ar")}
+          </button>
+        </fieldset>
+        <fieldset>
+          <legend>{t("preview.appearance")}</legend>
+          <button
+            type="button"
+            aria-pressed={appearance === "light"}
+            onClick={() => onAppearance("light")}
+          >
+            {t("preview.appearance.light")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={appearance === "dark"}
+            onClick={() => onAppearance("dark")}
+          >
+            {t("preview.appearance.dark")}
+          </button>
+        </fieldset>
+        <fieldset>
+          <legend>{t("preview.contrast")}</legend>
+          <button
+            type="button"
+            aria-pressed={contrast === "standard"}
+            onClick={() => onContrast("standard")}
+          >
+            {t("preview.contrast.standard")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={contrast === "more"}
+            onClick={() => onContrast("more")}
+          >
+            {t("preview.contrast.more")}
           </button>
         </fieldset>
         <fieldset>
@@ -170,28 +221,46 @@ function PreviewHeader() {
 /** The design preview for the Toast component (founder instruction, 2026-11-29). */
 export function ToastPreview() {
   const [locale, setLocale] = useState<Locale>("en");
+  // The preview opens in light (Ivory) whatever the device prefers, so it always starts from the
+  // approved identity; the controls switch it explicitly.
+  const [appearance, setAppearance] = useState<Appearance>("light");
+  const [contrast, setContrast] = useState<Contrast>("standard");
   const [reduced, setReduced] = useState(false);
 
-  // The toast stack renders in a portal on <body>, so language, direction and the reduce-motion
-  // setting are set on <html>, as the app will do (FRONTEND_TECH_STACK.md §5.1, 09-motion.md §5).
+  // The toast stack renders in a portal on <body>, so language, direction, appearance, contrast and
+  // the reduce-motion setting are set on <html>, as the app will do (FRONTEND_TECH_STACK.md §5.1,
+  // 06-color.md, 09-motion.md §5).
   useEffect(() => {
     const root = document.documentElement;
     root.lang = LOCALES[locale].lang;
     root.dir = LOCALES[locale].dir;
+    root.dataset.appearance = appearance;
+    root.dataset.contrast = contrast;
     root.toggleAttribute("data-reduce-motion", reduced);
     return () => {
       root.lang = LOCALES.en.lang;
       root.dir = LOCALES.en.dir;
+      delete root.dataset.appearance;
+      delete root.dataset.contrast;
       root.removeAttribute("data-reduce-motion");
     };
-  }, [locale, reduced]);
+  }, [locale, appearance, contrast, reduced]);
 
   return (
     <SoundProvider>
       <I18nProvider locale={locale}>
         <main className="preview">
           <PreviewHeader />
-          <Settings locale={locale} onLocale={setLocale} reduced={reduced} onReduced={setReduced} />
+          <Settings
+            locale={locale}
+            onLocale={setLocale}
+            appearance={appearance}
+            onAppearance={setAppearance}
+            contrast={contrast}
+            onContrast={setContrast}
+            reduced={reduced}
+            onReduced={setReduced}
+          />
           <Scenarios />
         </main>
         <Toaster />
