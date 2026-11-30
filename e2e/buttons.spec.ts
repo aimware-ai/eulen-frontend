@@ -201,6 +201,23 @@ test.describe("buttons", () => {
     await expect(page.locator(".eulen-icon-directional").first()).toHaveCSS("scale", "-1 1");
   });
 
+  test("sets English in Inter and Arabic in Rubik", async ({ page }) => {
+    const loadedFaces = () =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts]
+          .filter((face) => face.status === "loaded")
+          .map((face) => face.family.replaceAll('"', ""));
+      });
+    await openPlayground(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /^Inter/);
+    await expect.poll(loadedFaces).toContain("Inter");
+
+    await openPlayground(page, "ar");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /^Rubik/);
+    await expect.poll(loadedFaces).toContain("Rubik");
+  });
+
   test("the whole playground passes WCAG 2.2 AA in English and Arabic", async ({ page }) => {
     // Scans the whole playground several times, in two languages: more than the default 30 s in WebKit.
     test.slow();

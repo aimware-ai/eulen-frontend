@@ -45,7 +45,7 @@ Email clients do not reliably support `rem`, so sizes are in px; mail clients' o
 | Rule | 1 px | 1 px | `#DEDCD8` · `#302F2C` |
 
 - **Content width:** at most 560 px, centered. **Padding:** 32 px top and bottom, 24 px at the sides. **Gaps:** 24 px between blocks.
-- **Fonts:** English `"IBM Plex Sans", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`; Arabic `"IBM Plex Sans Arabic", "Segoe UI", Tahoma, "Geeza Pro", Arial, sans-serif`. Nothing is downloaded: a reader who has the brand faces sees them, and everyone else gets the system face.
+- **Fonts:** English `"Inter", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`; Arabic `"Rubik", "Segoe UI", Tahoma, "Geeza Pro", Arial, sans-serif`. Nothing is downloaded: a reader who has the brand faces sees them, and everyone else gets the system face.
 - **Dark appearance:** the document declares `color-scheme: light dark` and supplies the dark values under `prefers-color-scheme: dark` for clients that honor it. Clients that recolor messages on their own still keep the app icon readable, because the tile has its own ground.
 - **The button is the text color, never Royal Blue**, as in the product (`06-color.md` §4, rule 3). It is a table-based button that works without images or CSS support for `border-radius`.
 - **Contrast:** body text 15.84:1, secondary text 6.52:1, button label 15.84:1 in light; 17.20:1, 9.05:1 and 17.20:1 in dark (the token values in `06-color.md`).

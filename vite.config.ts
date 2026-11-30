@@ -17,9 +17,8 @@ const THIRD_PARTY_NOTICES: Record<string, string> = {
   "third-party/cuelume-NOTICE.txt": fileURLToPath(
     new URL("./src/lib/sound/cuelume-NOTICE", import.meta.url),
   ),
-  "third-party/ibm-plex-sans-LICENSE.txt": require.resolve("@ibm/plex-sans/LICENSE.txt"),
-  "third-party/ibm-plex-sans-arabic-LICENSE.txt":
-    require.resolve("@ibm/plex-sans-arabic/LICENSE.txt"),
+  "third-party/inter-LICENSE.txt": require.resolve("@fontsource/inter/LICENSE"),
+  "third-party/rubik-LICENSE.txt": require.resolve("@fontsource/rubik/LICENSE"),
 };
 
 function thirdPartyNotices(): Plugin {
