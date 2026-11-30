@@ -1,6 +1,7 @@
 import { Check, Copy } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
+import { cue } from "../../lib/sound/sound";
 
 interface ReferenceIdProps {
   id: string;
@@ -19,6 +20,7 @@ export function ReferenceId({ id }: ReferenceIdProps) {
     try {
       await navigator.clipboard.writeText(id);
       setCopied(true);
+      cue("success", { emphasis: "subtle" });
     } catch {
       // Some browsers refuse clipboard access; select the value so it can be copied by hand.
       const value = valueRef.current;

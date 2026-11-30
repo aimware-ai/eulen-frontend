@@ -1,16 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { lazy } from "react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/**
- * Internal design preview (founder instruction, 2026-11-29). It exists in the development server and
- * in builds made with `--mode design-preview` (the end-to-end tests). In a production build the branch
- * below is compiled out, with the preview's code, styles and fonts, so it never reaches students.
- */
-const ToastPreview =
-  import.meta.env.VITE_DESIGN_PREVIEW === "true"
-    ? lazy(async () => ({ default: (await import("../preview/ToastPreview")).ToastPreview }))
-    : null;
-
+/** The Toast preview moved into the design playground; links to its old address still arrive there. */
 export const Route = createFileRoute("/preview/toast")({
-  component: () => (ToastPreview ? <ToastPreview /> : null),
+  beforeLoad: () => {
+    if (import.meta.env.VITE_DESIGN_PREVIEW === "true") {
+      // TanStack Router's redirects are thrown by design.
+      // oxlint-disable-next-line typescript/only-throw-error
+      throw redirect({ to: "/preview", hash: "toast" });
+    }
+  },
+  component: () => null,
 });

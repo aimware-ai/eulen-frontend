@@ -9,13 +9,17 @@ import { defineConfig } from "vitest/config";
 const require = createRequire(import.meta.url);
 
 /**
- * Third-party notices that must ship with what the app delivers: the MIT notice of the interface
- * sounds (docs/design/15-sound.md §7) and the SIL Open Font License texts of the fonts
+ * Third-party notices that must ship with what the app delivers: the MIT notice of Cuelume, which
+ * synthesizes the interface sounds (docs/design/15-sound.md §7), the MIT notice of the button's loading indicator
+ * (docs/design/components/Button.md), and the SIL Open Font License texts of the fonts
  * (docs/design/04-type.md §5). Each is read from its source at build time, so there is one copy.
  */
 const THIRD_PARTY_NOTICES: Record<string, string> = {
-  "third-party/cuelume-sounds-NOTICE.txt": fileURLToPath(
-    new URL("./docs/design/playground/sounds/NOTICE", import.meta.url),
+  "third-party/cuelume-NOTICE.txt": fileURLToPath(
+    new URL("./src/lib/sound/cuelume-NOTICE", import.meta.url),
+  ),
+  "third-party/loading-spinner-NOTICE.txt": fileURLToPath(
+    new URL("./src/components/button/spinner-NOTICE", import.meta.url),
   ),
   "third-party/ibm-plex-sans-LICENSE.txt": require.resolve("@ibm/plex-sans/LICENSE.txt"),
   "third-party/ibm-plex-sans-arabic-LICENSE.txt":

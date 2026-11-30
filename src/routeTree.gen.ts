@@ -9,8 +9,14 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PreviewIndexRouteImport } from './routes/preview.index'
 import { Route as PreviewToastRouteImport } from './routes/preview.toast'
 
+const PreviewIndexRoute = PreviewIndexRouteImport.update({
+  id: '/preview/',
+  path: '/preview/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PreviewToastRoute = PreviewToastRouteImport.update({
   id: '/preview/toast',
   path: '/preview/toast',
@@ -19,28 +25,39 @@ const PreviewToastRoute = PreviewToastRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/preview/toast': typeof PreviewToastRoute
+  '/preview/': typeof PreviewIndexRoute
 }
 export interface FileRoutesByTo {
   '/preview/toast': typeof PreviewToastRoute
+  '/preview': typeof PreviewIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/preview/toast': typeof PreviewToastRoute
+  '/preview/': typeof PreviewIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/preview/toast'
+  fullPaths: '/preview/toast' | '/preview/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/preview/toast'
-  id: '__root__' | '/preview/toast'
+  to: '/preview/toast' | '/preview'
+  id: '__root__' | '/preview/toast' | '/preview/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   PreviewToastRoute: typeof PreviewToastRoute
+  PreviewIndexRoute: typeof PreviewIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/preview/': {
+      id: '/preview/'
+      path: '/preview'
+      fullPath: '/preview/'
+      preLoaderRoute: typeof PreviewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/preview/toast': {
       id: '/preview/toast'
       path: '/preview/toast'
@@ -53,6 +70,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   PreviewToastRoute: PreviewToastRoute,
+  PreviewIndexRoute: PreviewIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

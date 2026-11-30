@@ -1,11 +1,11 @@
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+import { wcagViolations } from "./axe";
 
 async function openPreview(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview/toast");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/preview");
+  // Waits by count, not `toBeVisible`: in Playwright's Firefox, a visibility check followed by axe's
+  // geometry rules crashes the page (see the Toast test below).
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   if (language === "ar") {
     await page.getByRole("button", { name: "العربية" }).click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -18,14 +18,15 @@ function cards(page: Page) {
 }
 
 async function expectNoViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  expect(results.violations).toEqual([]);
+  expect(await wcagViolations(page)).toEqual([]);
 }
 
 test.describe("toast", () => {
   test("shows every state without WCAG 2.2 AA violations, in English and Arabic", async ({
     page,
   }) => {
+    // Scans the whole playground several times, in two languages: more than the default 30 s in WebKit.
+    test.slow();
     for (const language of ["en", "ar"] as const) {
       await openPreview(page, language);
       const isEnglish = language === "en";
@@ -49,7 +50,6 @@ test.describe("toast", () => {
       const region = page.locator(".eulen-toast-viewport");
       await expect(region).toBeFocused();
       await expect(region).toHaveAttribute("data-expanded", "");
-      await expect(region).toBeVisible();
       await expectNoViolations(page);
     }
   });

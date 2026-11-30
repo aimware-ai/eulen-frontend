@@ -31,7 +31,7 @@ The lockfile is committed; CI installs with `--frozen-lockfile`. pnpm holds back
 
 The app has no screens yet: it renders an empty page at every address until screens are built.
 
-**Design previews.** Run `pnpm dev` and open `/preview/toast` for the Toast preview: every state, in English and Arabic, in light (Ivory) or dark with standard or high contrast, with full or reduced motion and sounds on or off. It opens in light whatever the device prefers. Previews exist only in the development server and in `pnpm build --mode design-preview` builds (the end-to-end tests use one); a production build compiles them out.
+**Design playground.** Run `pnpm dev` and open `/preview` for the design playground: the Toast, the button family (Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button) and the sound library, every variant, size, state and cue, live, in English and Arabic, in light (Ivory) or dark with standard or high contrast, with full or reduced motion and sounds on or off. It opens in light whatever the device prefers. Previews exist only in the development server and in `pnpm build --mode design-preview` builds (the end-to-end tests use one); a production build compiles them out.
 
 ## Check and test
 
@@ -54,7 +54,7 @@ The app has no screens yet: it renders an empty page at every address until scre
 | `src/routeTree.gen.ts` | Generated from `src/routes/` by the build. Committed; CI fails if it is out of date. |
 | `src/components/` | Components; one folder each, with its styles and tests. |
 | `src/lib/i18n/` | Locales, the English and Arabic message catalogs, and the provider. |
-| `src/lib/sound/` | Interface sounds: playback rules, the on/off setting, and `cue()`. |
+| `src/lib/sound/` | Interface sounds: the fourteen cues (Cuelume), their timing rules, the on/off setting, and `cue()`. |
 | `src/styles/` | Fonts, and the design values in use until the token module replaces them. |
 | `src/preview/` | Design previews (development and `design-preview` builds only). |
 | `src/test/setup.ts` | Shared setup for unit tests. |

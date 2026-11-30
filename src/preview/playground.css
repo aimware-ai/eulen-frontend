@@ -1,0 +1,425 @@
+/*
+ * The design playground's own layout (src/preview/), built only from the approved values
+ * (src/styles/tokens.css). It is a review tool, not a product surface: it frames the components on the
+ * one background, with hairlines and spacing for structure (02-direction.md §5).
+ */
+
+html:has(.pg),
+body:has(.pg) {
+  margin: 0;
+  background: var(--color-background);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.pg) {
+    scroll-behavior: auto;
+  }
+}
+
+:root[data-reduce-motion]:has(.pg) {
+  scroll-behavior: auto;
+}
+
+.pg {
+  --pg-gutter: max(16px, env(safe-area-inset-left, 0px));
+  --pg-bar-height: 64px;
+
+  min-block-size: 100vh;
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ---------- Settings bar ---------- */
+
+.pg-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  padding-block: 10px;
+  padding-inline: var(--pg-gutter);
+  background: var(--color-background);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+/* On a phone the settings wrap to several lines; held at the top they would cover the examples. */
+@media (max-width: 719px) {
+  .pg-bar {
+    position: static;
+  }
+}
+
+.pg-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 24px;
+  max-inline-size: 1200px;
+  margin-inline: auto;
+}
+
+.pg-setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pg-setting-label {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Layout ---------- */
+
+.pg-layout {
+  box-sizing: border-box;
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  padding-inline: var(--pg-gutter);
+}
+
+.pg-main {
+  min-inline-size: 0;
+  padding-block-end: 160px;
+}
+
+@media (min-width: 1024px) {
+  .pg-layout {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 56px;
+    padding-inline: 32px;
+  }
+}
+
+/* ---------- Navigation ---------- */
+
+.pg-nav {
+  padding-block: 24px 0;
+}
+
+.pg-nav-title {
+  margin: 0 0 8px;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.pg-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-nav a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  box-sizing: border-box;
+  padding-inline: 12px;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  transition:
+    color var(--motion-link-color) var(--ease-standard),
+    background-color var(--motion-link-color) var(--ease-standard);
+}
+
+.pg-nav a:hover {
+  color: var(--color-text-primary);
+  background: var(--color-fill);
+}
+
+.pg-nav a[aria-current] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  background: var(--color-fill);
+}
+
+.pg-nav a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .pg-nav {
+    position: sticky;
+    inset-block-start: var(--pg-bar-height);
+    align-self: start;
+    padding-block: 48px;
+  }
+
+  .pg-nav ul {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+}
+
+/* ---------- Header ---------- */
+
+.pg-header {
+  padding-block: 40px 24px;
+}
+
+.pg-eyebrow {
+  margin: 0 0 8px;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.pg-header h1 {
+  margin: 0 0 16px;
+  font-size: 2.5rem;
+  line-height: 3rem;
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+}
+
+.pg-header h1:lang(ar) {
+  font-size: 2.625rem;
+  line-height: 3.5rem;
+}
+
+.pg-intro {
+  margin: 0;
+  max-inline-size: 62ch;
+  font-size: var(--type-headline-size);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+@media (min-width: 1024px) {
+  .pg-header {
+    padding-block: 56px 32px;
+  }
+}
+
+/* ---------- Sections and specimens ---------- */
+
+.pg-section {
+  padding-block: 48px 8px;
+  border-block-start: 1px solid var(--color-border-hairline);
+  scroll-margin-block-start: calc(var(--pg-bar-height) + 16px);
+}
+
+.pg-section-header {
+  margin-block-end: 24px;
+}
+
+.pg-section h2 {
+  margin: 0 0 8px;
+  font-size: 1.625rem;
+  line-height: 2.125rem;
+  font-weight: var(--weight-semibold);
+}
+
+.pg-section h2:lang(ar) {
+  font-size: 1.75rem;
+  line-height: 2.5rem;
+}
+
+.pg-section-header p {
+  margin: 0;
+  max-inline-size: 64ch;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.pg-specimens {
+  display: grid;
+  gap: 20px;
+}
+
+.pg-specimen {
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: 16px;
+  corner-shape: var(--corner-shape);
+}
+
+.pg-specimen-caption {
+  padding: 14px 20px;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.pg-specimen-caption h3 {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.pg-specimen-caption p {
+  margin: 4px 0 0;
+  max-inline-size: 70ch;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-text-secondary);
+}
+
+.pg-specimen-caption p:lang(ar) {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+/* The canvas: a quiet dot grid marks where the live examples are. */
+.pg-canvas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-block-size: 128px;
+  box-sizing: border-box;
+  padding: 36px 24px;
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--color-text-primary) 11%, transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 16px 16px;
+  background-position: center;
+}
+
+.pg-canvas[data-layout="stack"] {
+  display: grid;
+  justify-content: stretch;
+  gap: 16px;
+}
+
+.pg-canvas[data-layout="start"] {
+  display: block;
+}
+
+.pg-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.pg-row-label {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.pg-row-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .pg-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+.pg-table-scroll {
+  overflow-x: auto;
+}
+
+.pg-matrix {
+  border-collapse: collapse;
+  margin-inline: auto;
+}
+
+.pg-matrix th {
+  padding: 8px 12px;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.pg-matrix td {
+  padding: 8px 12px;
+  vertical-align: middle;
+}
+
+.pg-narrow {
+  display: grid;
+  gap: 12px;
+  inline-size: 100%;
+  max-inline-size: 320px;
+}
+
+.pg-sentence {
+  margin: 0 auto;
+  max-inline-size: 52ch;
+  font-size: var(--type-headline-size);
+  line-height: 1.7;
+  text-align: center;
+}
+
+.pg-field {
+  display: grid;
+  gap: 8px;
+  inline-size: 100%;
+  max-inline-size: 420px;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.pg-field textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-control);
+  border-radius: 12px;
+  resize: vertical;
+}
+
+.pg-field textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.pg-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-text-secondary);
+}
+
+@media (forced-colors: active) {
+  .pg-canvas {
+    background-image: none;
+  }
+
+  .pg-nav a[aria-current] {
+    outline: 2px solid Highlight;
+  }
+}

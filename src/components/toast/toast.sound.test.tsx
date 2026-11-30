@@ -5,7 +5,10 @@ import { I18nProvider } from "../../lib/i18n/I18nProvider";
 // The toast decides which sound to ask for; the sound layer decides whether it plays. These tests
 // record what the toast asks for, with a real toaster mounted so closing behaves as in the app.
 const cues = vi.hoisted(() => [] as string[]);
-vi.mock("../../lib/sound/sound", () => ({ cue: (name: string) => cues.push(name) }));
+vi.mock("../../lib/sound/sound", () => ({
+  cue: (name: string) => cues.push(name),
+  soundInput: () => "mouse",
+}));
 
 const { toast } = await import("./toast");
 const { Toaster } = await import("./Toaster");
@@ -24,27 +27,26 @@ afterEach(() => {
 });
 
 describe("toast sounds", () => {
-  it("asks for the success sound when a toast settles successfully", () => {
+  it("asks for loading when work starts and success when it settles", () => {
     let id = "";
     act(() => {
       id = toast.pending("Exporting your summary");
     });
-    expect(cues).toEqual([]);
+    expect(cues).toEqual(["loading"]);
     act(() => toast.update(id, { status: "success", title: "Summary exported" }));
-    expect(cues).toEqual(["success"]);
+    expect(cues).toEqual(["loading", "success"]);
   });
 
-  it("asks for the failure sound when a toast fails", () => {
+  it("asks for the error cue when a toast fails", () => {
     act(() => {
       toast({ status: "failure", title: "Couldn’t export your summary" });
     });
-    expect(cues).toEqual(["failure"]);
+    expect(cues).toEqual(["error"]);
   });
 
-  it("makes no sound for idle or pending toasts", () => {
+  it("adds no sound to an idle toast", () => {
     act(() => {
       toast("Link copied");
-      toast.pending("Saving your notes");
     });
     expect(cues).toEqual([]);
   });
@@ -55,7 +57,7 @@ describe("toast sounds", () => {
       toast({ id: "export-1", status: "failure", title: "Couldn’t export" });
       toast.update("export-1", { status: "failure", title: "Couldn’t export" });
     });
-    expect(cues).toEqual(["failure"]);
+    expect(cues).toEqual(["error"]);
   });
 
   it("sounds for each new outcome of the same toast: a failure, then a successful retry", () => {
@@ -64,13 +66,13 @@ describe("toast sounds", () => {
       toast.update("export-2", { status: "pending", title: "Exporting" });
       toast.update("export-2", { status: "success", title: "Exported" });
     });
-    expect(cues).toEqual(["failure", "success"]);
+    expect(cues).toEqual(["error", "loading", "success"]);
   });
 
   it("stays silent when the caller asks for silence", () => {
     act(() => {
       toast({ status: "failure", title: "Couldn’t save", sound: "silent" });
-      const id = toast.pending("Saving");
+      const id = toast.pending({ title: "Saving", sound: "silent" });
       toast.update(id, { status: "success", title: "Saved", sound: "silent" });
     });
     expect(cues).toEqual([]);
@@ -89,7 +91,7 @@ describe("toast sounds", () => {
         failure: () => ({ title: "Couldn’t export" }),
       });
     });
-    expect(cues).toEqual(["success"]);
+    expect(cues).toEqual(["loading", "success"]);
   });
 
   it("makes no sound for an outcome whose toast the student already closed", () => {
@@ -98,7 +100,7 @@ describe("toast sounds", () => {
     });
     act(() => toast.dismiss("export-3"));
     act(() => toast.update("export-3", { status: "success", title: "Exported" }));
-    expect(cues).toEqual([]);
+    expect(cues).toEqual(["loading"]);
   });
 
   it("sounds again for a fresh toast that reuses the id of one that was closed", () => {
@@ -109,6 +111,6 @@ describe("toast sounds", () => {
     act(() => {
       toast({ id: "export-4", status: "failure", title: "Couldn’t export" });
     });
-    expect(cues).toEqual(["failure", "failure"]);
+    expect(cues).toEqual(["error", "error"]);
   });
 });

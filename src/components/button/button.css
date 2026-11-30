@@ -1,0 +1,453 @@
+/*
+ * Button, IconButton, ButtonLink, and the segments of ButtonGroup and SplitButton
+ * (docs/design/components/Button.md). One recipe: a pill with continuous corners, six variants and four
+ * sizes. Colors come from the four approved appearances (src/styles/tokens-color.css); hover and
+ * pressed colors are mixed from each variant's own color, so they follow every appearance.
+ */
+
+.eulen-button {
+  /* Size (md by default) */
+  --button-height: 2.25rem;
+  --button-padding: 0.8125rem;
+  --button-icon: 1rem;
+  --button-gap: 0.5rem;
+  --button-font-size: 0.875rem;
+  --button-tracking: -0.006em;
+
+  /* Variant (primary by default) */
+  --button-bg: var(--color-text-primary);
+  --button-fg: var(--color-background);
+  --button-border: transparent;
+  --button-hover: color-mix(in oklch, var(--button-bg), white 12%);
+  --button-active: color-mix(in oklch, var(--button-bg), black 15%);
+
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  block-size: var(--button-height);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--button-padding);
+  gap: var(--button-gap);
+  vertical-align: middle;
+
+  font-family: var(--font-ui);
+  font-size: var(--button-font-size);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  letter-spacing: var(--button-tracking);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--button-fg);
+
+  background-color: var(--button-bg);
+  background-clip: padding-box;
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  outline: none;
+
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, border-color, color, scale;
+  transition-duration:
+    var(--motion-control-color), var(--motion-control-color), var(--motion-control-color),
+    var(--motion-press);
+  transition-timing-function: var(--ease-out);
+}
+
+/* The hit area reaches 44 × 44 px (CLAUDE.md §4.2) without changing the drawn size. */
+.eulen-button::after {
+  content: "";
+  position: absolute;
+  inset-block: min(-1px, calc((var(--button-height) - var(--target-min)) / 2 - 1px));
+  inset-inline: -1px;
+}
+
+.eulen-button[data-icon-only]::after {
+  inset-inline: min(-1px, calc((var(--button-height) - var(--target-min)) / 2 - 1px));
+}
+
+/* Joined segments sit edge to edge: their hit areas grow only vertically. */
+.eulen-button-group .eulen-button[data-icon-only]::after,
+.eulen-split-button .eulen-button[data-icon-only]::after {
+  inset-inline: -1px;
+}
+
+.eulen-button:lang(ar) {
+  --button-tracking: 0;
+}
+
+/* ---------- Sizes ----------
+ * In rem, so a button grows with the reader's text size; at the default size they draw at 28, 32, 36 and
+ * 48 px. */
+
+.eulen-button[data-size="xs"] {
+  --button-height: 1.75rem;
+  --button-padding: 0.6875rem;
+  --button-icon: 0.8125rem;
+  --button-gap: 0.3125rem;
+  --button-font-size: 0.6875rem;
+  --button-tracking: 0.02em;
+}
+
+.eulen-button[data-size="sm"] {
+  --button-height: 2rem;
+  --button-padding: 0.75rem;
+  --button-icon: 0.875rem;
+  --button-gap: 0.375rem;
+  --button-font-size: 0.75rem;
+  --button-tracking: 0;
+}
+
+.eulen-button[data-size="lg"] {
+  --button-height: 3rem;
+  --button-padding: 1.5rem;
+  --button-icon: 1.125rem;
+  --button-gap: 0.625rem;
+  --button-font-size: 1rem;
+  --button-tracking: -0.011em;
+}
+
+/* Arabic is set one pixel larger at every size, and never tracked (04-type.md §2.1, CLAUDE.md §5). */
+.eulen-button:lang(ar) {
+  --button-font-size: 0.9375rem;
+}
+
+.eulen-button[data-size="xs"]:lang(ar) {
+  --button-font-size: 0.75rem;
+  --button-tracking: 0;
+}
+
+.eulen-button[data-size="sm"]:lang(ar) {
+  --button-font-size: 0.8125rem;
+}
+
+.eulen-button[data-size="lg"]:lang(ar) {
+  --button-font-size: 1.0625rem;
+  --button-tracking: 0;
+}
+
+/* An icon beside the label takes 3 px of padding on its side. */
+.eulen-button:not([data-icon-only]):has(> .eulen-button-content > [data-icon="start"]) {
+  padding-inline-start: calc(var(--button-padding) - 0.1875rem);
+}
+
+.eulen-button:not([data-icon-only]):has(> .eulen-button-content > [data-icon="end"]) {
+  padding-inline-end: calc(var(--button-padding) - 0.1875rem);
+}
+
+.eulen-button[data-icon-only] {
+  inline-size: var(--button-height);
+  padding: 0;
+  gap: 0;
+}
+
+.eulen-button[data-full-width] {
+  inline-size: 100%;
+}
+
+/* ---------- Variants ---------- */
+
+.eulen-button[data-variant="secondary"] {
+  --button-bg: var(--color-fill);
+  --button-fg: var(--color-text-primary);
+  --button-hover: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 6%);
+  --button-active: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 10%);
+}
+
+.eulen-button[data-variant="outline"] {
+  --button-bg: transparent;
+  --button-fg: var(--color-text-primary);
+  --button-border: var(--color-border-hairline);
+  --button-hover: var(--color-fill);
+  --button-active: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 10%);
+}
+
+.eulen-button[data-variant="ghost"] {
+  --button-bg: transparent;
+  --button-fg: var(--color-text-primary);
+  --button-hover: var(--color-fill);
+  --button-active: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 10%);
+}
+
+/* Royal Blue, for the one action that carries Eulen itself (06-color.md §4, rule 1). */
+.eulen-button[data-variant="accent"] {
+  --button-bg: var(--color-brand);
+  --button-fg: var(--color-brand-on);
+  --button-hover: color-mix(in oklch, var(--color-brand), black 15%);
+  --button-active: color-mix(in oklch, var(--color-brand), black 28%);
+}
+
+.eulen-button[data-variant="destructive"] {
+  --button-bg: var(--color-status-failure-solid);
+  --button-fg: var(--color-status-failure-on-solid);
+  --button-hover: color-mix(in oklch, var(--color-status-failure-solid), black 12%);
+  --button-active: color-mix(in oklch, var(--color-status-failure-solid), black 22%);
+}
+
+/*
+ * On the dark ground, Royal Blue and the failure solid are light fills under a dark label, so darkening
+ * them would pull the label below 4.5:1 (7:1 with more contrast). There, hover lifts the fill and
+ * pressing lifts it less: the label clears its floor in every state (Button.md §Color).
+ */
+:root[data-appearance="dark"] .eulen-button[data-variant="accent"] {
+  --button-hover: color-mix(in oklch, var(--color-brand), white 25%);
+  --button-active: color-mix(in oklch, var(--color-brand), white 10%);
+}
+
+:root[data-appearance="dark"] .eulen-button[data-variant="destructive"] {
+  --button-hover: color-mix(in oklch, var(--color-status-failure-solid), white 15%);
+  --button-active: color-mix(in oklch, var(--color-status-failure-solid), white 6%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) .eulen-button[data-variant="accent"] {
+    --button-hover: color-mix(in oklch, var(--color-brand), white 25%);
+    --button-active: color-mix(in oklch, var(--color-brand), white 10%);
+  }
+
+  :root:not([data-appearance]) .eulen-button[data-variant="destructive"] {
+    --button-hover: color-mix(in oklch, var(--color-status-failure-solid), white 15%);
+    --button-active: color-mix(in oklch, var(--color-status-failure-solid), white 6%);
+  }
+}
+
+/* ---------- States ---------- */
+
+.eulen-button:not([data-disabled]):hover,
+.eulen-button[aria-expanded="true"]:not([data-disabled]),
+.eulen-button[data-popup-open]:not([data-disabled]) {
+  background-color: var(--button-hover);
+}
+
+.eulen-button:not([data-disabled]):active {
+  background-color: var(--button-active);
+}
+
+/* Press: a quick settle to 97%, released as soon as the pointer lifts (09-motion.md §4.8). */
+.eulen-button:not([data-static], [data-disabled]):active {
+  scale: var(--motion-press-scale);
+}
+
+.eulen-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.eulen-button[aria-invalid="true"] {
+  border-color: var(--color-status-failure);
+}
+
+.eulen-button[aria-invalid="true"]:focus-visible {
+  outline-color: var(--color-status-failure);
+}
+
+.eulen-button[data-disabled]:not([data-loading]) {
+  --button-disabled: color-mix(in oklch, var(--color-fill) 55%, var(--color-background));
+
+  color: color-mix(in oklch, var(--color-text-secondary), var(--button-disabled) 30%);
+  background-color: var(--button-disabled);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+.eulen-button[data-variant="outline"][data-disabled]:not([data-loading]) {
+  background-color: transparent;
+  border-color: var(--color-border-hairline);
+}
+
+.eulen-button[data-variant="ghost"][data-disabled]:not([data-loading]) {
+  background-color: transparent;
+}
+
+.eulen-button[data-loading] {
+  cursor: progress;
+}
+
+/* ---------- Content ---------- */
+
+.eulen-button-content {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: inherit;
+  margin-block: -4px;
+  padding-block: 4px;
+}
+
+.eulen-button-label {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+
+.eulen-button-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.eulen-button svg {
+  flex-shrink: 0;
+  inline-size: var(--button-icon);
+  block-size: var(--button-icon);
+  pointer-events: none;
+}
+
+/* Directional icons (arrows, chevrons that point along the line) mirror in RTL (CLAUDE.md §5). */
+.eulen-icon-directional:dir(rtl) {
+  scale: -1 1;
+}
+
+/* The previous content, fading out on top while the new content comes in (Button.md §Motion). */
+.eulen-button-morph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: inherit;
+  pointer-events: none;
+}
+
+.eulen-visually-hidden-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Loading indicator ---------- */
+
+.eulen-spinner {
+  --spinner-size: var(--button-icon, 1em);
+  --spinner-turn: 1000ms;
+
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: var(--spinner-size);
+  block-size: var(--spinner-size);
+}
+
+.eulen-spinner-shell,
+.eulen-spinner-orbit,
+.eulen-spinner-turn,
+.eulen-spinner-ring {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+}
+
+.eulen-spinner-shell {
+  border: calc(var(--spinner-size) * 0.055) solid currentColor;
+  border-radius: 50%;
+}
+
+/* The orbits follow the shell: tilted 0°, 60° and 120°, each a third of a turn ahead of the last. */
+.eulen-spinner-orbit:nth-child(2) {
+  --orbit-tilt: 0deg;
+  --orbit-step: 0;
+}
+
+.eulen-spinner-orbit:nth-child(3) {
+  --orbit-tilt: 60deg;
+  --orbit-step: 1;
+}
+
+.eulen-spinner-orbit:nth-child(4) {
+  --orbit-tilt: 120deg;
+  --orbit-step: 2;
+}
+
+.eulen-spinner-orbit {
+  transform-style: preserve-3d;
+  transform: rotate(var(--orbit-tilt)) rotateX(90deg);
+}
+
+.eulen-spinner-turn {
+  transform-style: preserve-3d;
+  transform-origin: center;
+  animation: eulen-spinner-turn var(--spinner-turn) linear infinite;
+  animation-delay: calc(var(--spinner-turn) * (var(--orbit-step) - 3) / 3);
+}
+
+.eulen-spinner-ring {
+  border: calc(var(--spinner-size) * 0.045) solid currentColor;
+  border-radius: 50%;
+  transform: rotateX(90deg);
+}
+
+@keyframes eulen-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Reduced motion (09-motion.md §5): color changes stay, movement goes ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-button {
+    transition: none;
+  }
+
+  .eulen-button:active {
+    scale: none !important;
+  }
+
+  .eulen-spinner-turn {
+    animation: none;
+    transform: rotate(60deg);
+  }
+}
+
+:root[data-reduce-motion] .eulen-button,
+.eulen-button[data-reduced-motion] {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-button:active,
+.eulen-button[data-reduced-motion]:active {
+  scale: none !important;
+}
+
+:root[data-reduce-motion] .eulen-spinner-turn,
+.eulen-button[data-reduced-motion] .eulen-spinner-turn {
+  animation: none;
+  transform: rotate(60deg);
+}
+
+/* ---------- Forced colors: every button keeps a visible edge ---------- */
+
+@media (forced-colors: active) {
+  .eulen-button {
+    border-color: ButtonText;
+  }
+
+  .eulen-button[data-disabled]:not([data-loading]) {
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  .eulen-button:focus-visible {
+    outline-color: Highlight;
+  }
+}

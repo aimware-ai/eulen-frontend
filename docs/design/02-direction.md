@@ -52,7 +52,7 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 
 ## 6. Non-negotiables (checkable in a screenshot or in code)
 
-1. **Royal Blue is Eulen's one brand colour.** It appears on the mascot, citations, source chips, quoted-passage highlights, source panels, the working light and the first series of a chart Eulen draws (amended 2026-11-22, §11), and nowhere else. Primary buttons are ink (the text colour), not Royal Blue. A code search for the brand token outside these components finds nothing.
+1. **Royal Blue is Eulen's one brand colour.** It appears on the mascot, citations, source chips, quoted-passage highlights, source panels, the working light and the first series of a chart Eulen draws (amended 2026-11-22, §11), and nowhere else, except the Accent button variant, kept for the one action that carries Eulen itself (D25; `components/Button.md`). Primary buttons are ink (the text colour), not Royal Blue. A code search for the brand token outside these components finds nothing.
 2. **Bilingual typographic parity.** Every type role has an English and an Arabic face with tuned size and line height. No `letter-spacing` on Arabic text, no synthetic italics, no case transforms. Side-by-side LTR/RTL screenshots read as one design.
 3. **Spacing and hairlines group content.** Cards with shadows are not used for grouping. Shadow appears only on layers that float above content.
 4. **Illustration only where there is nothing to read yet**: marketing pages, onboarding, empty states. No illustration in chat answers, the Library, the Writer or the PDF viewer.
