@@ -2,6 +2,7 @@ import { Menu } from "@base-ui/react/menu";
 import { ChevronDown } from "lucide-react";
 import { createContext, type HTMLAttributes, type ReactNode, type Ref, use, useState } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
+import { cue, soundInput } from "../../lib/sound/sound";
 import {
   Button,
   ButtonLink,
@@ -126,8 +127,13 @@ export function SplitButtonMenu({
         // Measured in the event, not while rendering: the row is in the document by then.
         setHighlight((previous) => nextHighlight(previous, element));
       }}
-      onOpenChange={(open) => {
+      onOpenChange={(open, details) => {
         if (!open) setHighlight(null);
+        // Opening sounds like picking (`select`); closing is a quiet `close`. A choice closes the
+        // menu too, and its own `select` outranks the close.
+        if (details.isCanceled) return;
+        if (open) cue("select");
+        else cue("close", { emphasis: "subtle" });
       }}
     >
       <Menu.Trigger
@@ -178,10 +184,19 @@ export function SplitButtonMenuItem({
   icon,
   variant = "default",
   children,
+  onClick,
   ...props
 }: SplitButtonMenuItemProps) {
   return (
-    <Menu.Item {...props} data-variant={variant} className="eulen-menu-item">
+    <Menu.Item
+      {...props}
+      data-variant={variant}
+      className="eulen-menu-item"
+      onClick={(event) => {
+        onClick?.(event);
+        cue("select", { input: soundInput(event) });
+      }}
+    >
       {icon ? (
         <span className="eulen-menu-item-icon" aria-hidden="true">
           {icon}

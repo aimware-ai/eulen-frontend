@@ -1,5 +1,6 @@
 import { useRender } from "@base-ui/react/use-render";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
+import { cue, soundInput } from "../../lib/sound/sound";
 import "./link-button.css";
 
 export type LinkButtonVariant = "primary" | "secondary";
@@ -52,6 +53,7 @@ export function LinkButton({
   className,
   children,
   href,
+  onClick,
   ...props
 }: LinkButtonProps) {
   const isLink = href !== undefined || render !== undefined;
@@ -60,7 +62,16 @@ export function LinkButton({
       ? // A disabled link must not navigate: it keeps its role, loses its address and its tab stop.
         { "aria-disabled": true, role: "link", tabIndex: -1, onClick: preventNavigation }
       : { disabled: true }
-    : { href };
+    : {
+        href,
+        // A quiet action: a link travels, an action presses, both at subtle emphasis.
+        onClick: (event: MouseEvent<HTMLAnchorElement & HTMLButtonElement>) => {
+          onClick?.(event);
+          if (!event.defaultPrevented) {
+            cue(isLink ? "navigate" : "tap", { input: soundInput(event), emphasis: "subtle" });
+          }
+        },
+      };
   return useRender({
     defaultTagName: href === undefined ? "button" : "a",
     render,

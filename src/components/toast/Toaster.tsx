@@ -2,6 +2,7 @@ import { useDirection } from "@base-ui/react/direction-provider";
 import { Toast } from "@base-ui/react/toast";
 import { X } from "lucide-react";
 import { useIntl } from "react-intl";
+import { cue, soundInput } from "../../lib/sound/sound";
 import { Button } from "../button/Button";
 import { MorphText } from "./MorphText";
 import { ReferenceId } from "./ReferenceId";
@@ -61,6 +62,7 @@ function ToastCard({ toast }: { toast: ToastObject }) {
         <Toast.Close
           className="eulen-toast-close"
           aria-label={intl.formatMessage({ id: "toast.close" })}
+          onClick={(event) => cue("close", { emphasis: "subtle", input: soundInput(event) })}
         >
           <X aria-hidden="true" />
         </Toast.Close>

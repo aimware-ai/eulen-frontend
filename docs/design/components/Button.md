@@ -1,8 +1,8 @@
 # Component spec: Button family
 
-status: implemented 2026-11-30 for founder review (founder instruction of 2026-11-30, D25): Button, IconButton, ButtonLink, ButtonGroup, SplitButton and Link Button, in `src/components/button/`, live in the design playground at `/preview`. Not yet approved.
+status: approved by the founders (D25): Button, IconButton, ButtonLink, ButtonGroup, SplitButton and Link Button, in `src/components/button/`, live in the design playground at `/preview`.
 inputs: founder instruction of 2026-11-30; `research/2026-11-30-button-study.md` (Reference A's button family, studied hands-on and from its MIT source); 02-direction.md, 04-type.md, 06-color.md, 09-motion.md, 12-design-system.md, 15-sound.md; FRONTEND_TECH_STACK.md §2.1, §3.4; Base UI 1.9 Button, Menu and `useRender`; CLAUDE.md §4–§6
-unknowns: 05-layout.md (not yet written) for the menu's radius and spacing; whether buttons should make sound (see §Sound)
+unknowns: 05-layout.md (not yet written) for the menu's radius and spacing
 grounding: WCAG 2.2 (1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8), HIG-PRINCIPLES
 
 ## Direction
@@ -100,7 +100,18 @@ Content changes run on Motion (FRONTEND_TECH_STACK §2.1 rule 2); everything els
 
 ## Sound
 
-Silent, per the budget (15-sound.md §4): a press is interface chatter, not an outcome. Reference A plays a soft "tap" on presses, "navigate" on links and "toggle" in groups; that was **not** adopted, because it would reverse an approved sound decision (D3) the founders made by ear. It is listed for their decision in the review.
+Every press is heard, by its job (15-sound.md §4), in Eulen's `bubble` material:
+
+| Member | Cue |
+|---|---|
+| `Button`, `IconButton`, `SplitButtonAction` | `tap`: normal for primary, accent and destructive; subtle for secondary, outline, ghost and any icon-only button |
+| `ButtonLink`, `SplitButtonLink` | `navigate`, with the same emphasis rule |
+| `LinkButton` | `navigate` (link) or `tap` (action), subtle |
+| `ButtonGroupItem` with `selected` | `toggle`, subtle, going back when it turns off; it outranks the press |
+| `SplitButtonMenu` | `select` when the menu opens, `close`, subtle, when it closes |
+| `SplitButtonMenuItem` | `select`; it outranks the menu's close |
+
+The cue carries how the press was made (mouse, touch, pen or keyboard), so touch sounds softer and keyboard shorter. A handler that calls `event.preventDefault()` plays its own cue instead of the press. A disabled or loading button plays nothing, because it does not respond.
 
 ## Accessibility contract
 
@@ -113,8 +124,8 @@ Silent, per the budget (15-sound.md §4): a press is interface chatter, not an o
 
 ## Tests
 
-`Button.test.tsx` and `ButtonGroup.test.tsx` (Vitest): elements, defaults, form submission, icons, loading (name, focus, ignored presses), disabled and focusable-disabled, names, reduced motion, the content-change copy, IconButton, ButtonLink and `render`, group pressed state, the split button by pointer and keyboard, Link Button as link, action and disabled link. `e2e/buttons.spec.ts` (Playwright, Chromium, Firefox and WebKit): drawn sizes, colors and radius; 44 px targets; the press and its reduced form; loading by keyboard; frame-by-frame width easing; the menu by hover and keyboard with its toast; group state; RTL mirroring; and axe (WCAG 2.2 AA) over the whole playground in English and Arabic. The Toast and appearance specs scan the playground in all four appearances.
+`Button.test.tsx` and `ButtonGroup.test.tsx` (Vitest): elements, defaults, form submission, icons, loading (name, focus, ignored presses), disabled and focusable-disabled, names, reduced motion, the content-change copy, IconButton, ButtonLink and `render`, group pressed state, the split button by pointer and keyboard, Link Button as link, action and disabled link. `e2e/buttons.spec.ts` (Playwright, Chromium, Firefox and WebKit): drawn sizes, colors and radius; 44 px targets; the press and its reduced form; loading by keyboard; frame-by-frame width easing; the menu by hover and keyboard with its toast; group state; RTL mirroring; the cue each member asks for (`button.sound.test.tsx`); and axe (WCAG 2.2 AA) over the whole playground in English and Arabic. The Toast and appearance specs scan the playground in all four appearances.
 
 ## Owner and version introduced
 
-Introduced on 2026-11-30 for the founders' review; owner assigned when it is merged.
+Introduced on 2026-11-30; owned by the frontend design system.

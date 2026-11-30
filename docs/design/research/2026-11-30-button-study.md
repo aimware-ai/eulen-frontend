@@ -48,6 +48,6 @@ Evidence behind `components/Button.md`. Reference A is the same public React com
 | 36 px menu rows | 44 px rows | the same target floor |
 | dark accent and destructive darken on press | they lighten | darkening a light fill under a dark label falls below 4.5:1 |
 | link and menu weight 500 | 400 | Eulen loads Plex at 400 and 600 only; 500 renders as 400 |
-| button sounds | silent | the approved sound budget (15 §4, D3); left for the founders |
+| a button's "tap" in the woody `select` detent of the default material | `tap` in Eulen's `bubble` material | one material for every cue (15 §3) |
 | px sizes | rem sizes, equal at the default text size | buttons grow with the reader's text size |
 | a group surface of the card color | the one background | one background (06 §4, rule 7) |

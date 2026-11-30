@@ -1,7 +1,8 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { useRender } from "@base-ui/react/use-render";
-import type { AnchorHTMLAttributes, ReactNode, Ref } from "react";
+import type { AnchorHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
+import { cue, soundInput } from "../../lib/sound/sound";
 import { ButtonContent } from "./ButtonContent";
 import "./button.css";
 
@@ -59,6 +60,22 @@ export function buttonAttributes({
   };
 }
 
+/**
+ * How much a press matters (15-sound.md §4): a filled action plays at normal emphasis; a quiet
+ * variant, or a button that holds only an icon (toolbars, dismiss), plays subtle.
+ */
+export function pressEmphasis(
+  variant: ButtonVariant | undefined,
+  iconOnly: boolean | undefined,
+): "subtle" | "normal" {
+  const filled =
+    variant === undefined ||
+    variant === "primary" ||
+    variant === "accent" ||
+    variant === "destructive";
+  return filled && !iconOnly ? "normal" : "subtle";
+}
+
 function joinClasses(...classes: (string | false | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
 }
@@ -98,6 +115,7 @@ export function Button({
   children,
   disabled,
   focusableWhenDisabled,
+  onClick,
   ...props
 }: ButtonProps) {
   const reduced = useReducedMotion() || reduceMotion === true;
@@ -105,6 +123,14 @@ export function Button({
     <BaseButton
       {...props}
       ref={ref}
+      // Base UI calls this only while the button is enabled. A handler that prevents the default
+      // plays its own cue instead of the press.
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) {
+          cue("tap", { input: soundInput(event), emphasis: pressEmphasis(variant, iconOnly) });
+        }
+      }}
       disabled={disabled === true || loading}
       focusableWhenDisabled={loading || focusableWhenDisabled === true}
       aria-busy={loading || undefined}
@@ -182,6 +208,7 @@ export function ButtonLink({
   render,
   className,
   children,
+  onClick,
   ...props
 }: ButtonLinkProps) {
   const reduced = useReducedMotion() || reduceMotion === true;
@@ -191,6 +218,12 @@ export function ButtonLink({
     ref,
     props: {
       ...props,
+      onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) {
+          cue("navigate", { input: soundInput(event), emphasis: pressEmphasis(variant, iconOnly) });
+        }
+      },
       ...buttonAttributes({ variant, size, fullWidth, static: isStatic, reduced, iconOnly }),
       className: joinClasses("eulen-button", className),
       children: (

@@ -1,150 +1,145 @@
-status: approved 2026-11-21 (founder approval of the final specifications; D5 decided: the Reference Original recordings for processing, success and failure, one recording per state at its recorded level, both defaults confirmed). Implemented on 2026-11-29 (founder instruction): `src/lib/sound/`, the Toast's `sound` option, and the backend's `sounds_enabled`; see §9.
-inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, Cuelume v0.2.8 (MIT), eulen-backend accounts/schemas.py (PreferencesPatch), CLAUDE.md §4.4 and §6, founder decisions of 2026-11-21
-unknowns: whether Web Audio respects the iOS silent switch on current iOS (to verify on a device); how students in shared spaces react to default-on sound (needs testing)
+status: approved by the founders (D2–D5): Eulen's sound library is the complete Reference A sound library, Cuelume's fourteen cues in all four materials, played under the philosophy below. Implemented in `src/lib/sound/`, the Toast and the button family; the account setting is the backend's `sounds_enabled`. See §9.
+inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, research/2026-11-30-button-study.md, Cuelume 0.2.10 (MIT), eulen-backend accounts/schemas.py (PreferencesPatch), CLAUDE.md §4.4 and §6
+unknowns: whether Web Audio respects the iOS silent switch on current iOS (to verify on a device)
 grounding: HIG-MOTION (supplement visual feedback with audio), WCAG 1.4.2, WCAG 1.3.3
 
 # Eulen sound language
 
-Sound tells a student, without looking, that something they started has finished or failed. It is the third feedback channel, after the visual state and the text announcement, and never the only one.
+Eulen sounds the way it feels to use: every control answers the hand that uses it, every place and surface has a sound for arriving and leaving, and every result the student waits for is heard. Sound is the third feedback channel, after the visual state and the text announcement, and never the only one.
 
 ## 1. Principles
 
 | # | Principle | Test |
 |---|---|---|
-| S1 | **Supplement, never substitute.** Every sound accompanies a visible state change and a text announcement `[D:HIG-MOTION]` `[S:WCAG 1.3.3]`. | With sound off, no information is lost. |
-| S2 | **A cue names a job.** The same job sounds the same everywhere: a finished upload and a finished deep research both play `success`. | Cues come only from the palette in §2. |
-| S3 | **Outcomes of real work, not interface chatter** (the budget, §4). | A session of ordinary chatting plays no sounds except outcomes the student was waiting for. |
-| S4 | **Buttery** (§3): smooth, rounded, warm, quiet and short. | Each cue passes the criteria in §3. |
-| S5 | **Calm on failure.** Lower and softer than success, never an alarm, matching Eulen's voice for errors. | No buzzers, no dissonance, no repeats. |
-| S6 | **The student is in control.** One setting turns sound off everywhere, takes effect at once, and is remembered. | Turning it off silences anything ringing within milliseconds. |
+| S1 | **Supplement, never substitute.** Every sound accompanies a visible change and, where it matters, a text announcement `[D:HIG-MOTION]` `[S:WCAG 1.3.3]`. | With sound off, no information is lost. |
+| S2 | **A cue names a job, not a component.** The same job sounds the same everywhere: confirming a choice is `select` in a menu, a list or a settings page. | Every sound comes from the library in §2, chosen by the job table in §4. |
+| S3 | **The interface is heard.** Direct actions (pressing, choosing, toggling, typing), movement (opening, closing, going somewhere) and outcomes (finished, failed, ready) all sound. | A session with sound on feels tactile from the first press to the last result. |
+| S4 | **Importance is emphasis, not volume.** How much an action matters picks `subtle`, `normal` or `strong`, each its own arrangement of the cue. | Routine actions are subtle; consequential ones are strong; nothing is made louder to matter more. |
+| S5 | **One sound per moment.** A gesture or a moment plays one cue, the most specific one; nothing repeats into a buzz; outcomes never pile up. | No two cues are heard for one press, and no burst is heard when several things finish together. |
+| S6 | **The student is in control.** One setting turns every sound off, at once, everywhere, and is remembered. | Turning it off silences anything ringing within milliseconds. |
 
-## 2. Palette (D5, decided)
+## 2. The library
 
-| Cue | Job | Recording |
+Eulen's library is the complete Reference A sound library: **Cuelume's fourteen cues** (MIT), synthesized live with Web Audio, with no audio files. Each cue exists in three emphases (`subtle`, `normal`, `strong`, 42 arrangements per material) and in **four materials** (`default`, `mech`, `bubble`, `press`). Cues that move (`select`, `toggle`, `navigate`, `count`) also play going back, and `tap` and `type` adapt to how they were played.
+
+| Family | Cue | Job |
 |---|---|---|
-| `processing` | work the student started has begun (a long task, a file upload) | `playground/sounds/reference-loading-subtle.wav`: a soft rising breath, low-passed air plus a tone sliding up a fifth over 350 ms |
-| `success` | that work finished well | `playground/sounds/reference-success-subtle.wav`: a tone sliding up a perfect fifth in 80 ms |
-| `failure` | that work did not finish; the student can act | `playground/sounds/reference-error-subtle.wav`: a tone sliding down a perfect fourth in 140 ms |
-| `attention` *(reserved)* | Eulen needs an answer to continue | designed only when a surface first needs it |
+| Input | `tap` | a button or direct activation |
+| | `type` | a keystroke that edits text |
+| | `select` | choosing an option: a menu item, a list row, a tab, a segment |
+| | `toggle` | switching a state on or off |
+| Movement | `open` | a menu, popover, dialog, drawer or disclosure opening |
+| | `close` | closing, dismissing, cancelling, a destructive confirm |
+| | `navigate` | going to another page, route or step; back reverses it |
+| Outcome | `success` | work confirmed done |
+| | `warning` | done, but it needs a look |
+| | `error` | a recoverable failure or refusal |
+| | `ready` | a result is there to open, nothing to confirm |
+| | `attention` | Eulen is blocked until the student answers |
+| Progress | `loading` | slow work started |
+| | `count` | a number animating to a new value |
 
-**Source.** The three recordings are Cuelume's `bubble` palette at subtle emphasis (v0.2.8, MIT), the sounds the founder first chose on the reference toast. They were extracted losslessly from Cuelume's unmodified engine (study §7–§8), and the MIT notice is kept with them (`playground/sounds/NOTICE`).
+The material says what kind of event it is before the student knows which one: knocks and drips for input, air for movement, rounded tones for outcomes.
 
-**Chosen by ear** in the playground on 2026-11-21 (D5), from the Reference Original, the fuller normal-emphasis version, and three Eulen variants per cue. The fuller versions and the Eulen variants were not adopted.
+## 3. Material
 
-**One recording per cue.** Every event that makes sound plays the same recording for its cue, at the same level. There are no emphasis levels.
+**Every cue, everywhere in the product, plays in `bubble`**: rounded, soft and short, the material of the sounds Eulen's outcomes were first heard in. The other three materials are part of the library, available through the sound module (`setSoundMaterial`), and compared in the design playground; the product plays `bubble` only.
 
-## 3. "Buttery": the criteria and the chosen set
+Materials are matched by how loud they sound, so the material never changes the level. Volume is the library's own (full), and the student's only control is on or off (§6).
 
-The chosen recordings were measured on 2026-11-21 (48 kHz, 24-bit; onset at 0.25 ms resolution; energy above 4 kHz through a 2nd-order high-pass; tail as the level, relative to peak, over the last 120 ms before each sound falls below −60 dB). Rounded and Consonant come from the synthesis recipes intercepted in the study (§7).
+## 4. Where sound is used
 
-| Quality | Criterion | `processing` | `success` | `failure` |
-|---|---|---|---|---|
-| Smooth onset | No click. Attack ≥ 3 ms. | 324 ms | 3.0 ms (at the limit) | 4.5 ms |
-| Rounded | Sine-dominant; added partials ≥ 12 dB below the fundamental; continuous glides. | air plus one sine | one sine | one sine |
-| Warm | Fundamentals between 200 Hz and 1 kHz; energy above 4 kHz ≥ 24 dB down. | 406 → 594 Hz; −29 dB | 563 → 781 Hz; −33 dB | 344 → 281 Hz; −43 dB |
-| Soft tail | Exponential decay to silence, with no abrupt stop; any room ≤ 250 ms. | steady decay, −48 → −55 dB, no abrupt stop (its air layer and any room cannot be measured apart) | steady decay, −31 → −53 dB, no abrupt stop; the whole sound, room included, ends within 261 ms | steady decay, −26 → −62 dB, no abrupt stop; the whole sound ends within 183 ms |
-| Short | Outcomes ≤ 400 ms; processing ≤ 1.2 s (audible span). | 1,048 ms | 261 ms | 183 ms |
-| Quiet | Peak ≤ −12 dBFS. | −32.0 dBFS | −20.5 dBFS | −22.7 dBFS |
-| Balanced | Failure 2–3 dB below success; processing, a background cue, well below both. | −46.5 dB RMS | −34.3 dB RMS | −36.5 dB RMS (2.2 dB below success) |
-| Consonant | Success rises; failure falls; no dissonant intervals. | rising fifth | rising fifth | falling fourth |
+Pick the cue by the job, then the emphasis by the consequence.
 
-**Level.** The recordings ship at their recorded level, which is exactly what the reference toast plays. (The playground's default "Matched" view played them 3–5 dB louder for comparison.)
+**Emphasis.** `subtle` for routine, frequent or secondary actions (quiet button variants, icon-only buttons, toolbars, group items, links in text, toasts, autosave); `normal` for ordinary primary actions; `strong` for consequential moments (publishing, paying, a destructive confirm, a long job that finished while the student was elsewhere).
 
-## 4. Budget: what makes sound (D3, decided by design judgment)
-
-| Event | Sound | Why |
-|---|---|---|
-| A deep research run or Council session the student starts | `processing` | Acknowledges a long job the student chose to start. |
-| …finishes | `success` | They have probably looked away. |
-| …fails | `failure` | They need to know, and can act. |
-| File upload and processing, when it takes over 10 s | `success` / `failure` | Usually watched, but long enough to look away. |
-| Export finished or failed (a document or slides) | `success` / `failure` | A deliberate action with a delayed result. |
-| A scheduled agent task produces a result | silent | It runs on a schedule, so the student was not waiting; the result arrives as a notification. |
-| A chat answer finishes streaming | silent | It happens constantly, so it fails the frequency test. |
-| Taps, typing, menus, navigation, toggles | silent | Interface chatter; quiet study spaces. |
-| Validation, limit and connectivity messages | silent | Shown in place. Sound would add stress without adding information. |
-| Anything while the tab is hidden | silent | In-app and email notifications cover it, and a sound from a background tab is a surprise. |
-| The same outcome again within 2 s | silent | Prevents chatter when several things finish together. Only the most important cue plays: failure over success over processing. |
-
-## 5. Default and the setting
-
-**Decided: on by default, with a clear setting to turn it off (founder direction), stored per account (D4).**
-
-| Element | Specification |
+| Moment | Cue |
 |---|---|
-| Setting | Settings → Preferences → "Sounds", a switch with one line of explanation, alongside language and the reasoning default (`EULEN_UX_BLUEPRINT.md` §9.5). Copy is written in both languages with `ux-writing` at implementation time. |
-| Effect | Immediate. Off silences anything ringing and releases the audio device; on plays nothing until the next real outcome. |
-| Storage | `sounds_enabled` on `PATCH /v1/me/preferences`, default `true`. A backend enhancement under `CLAUDE.md` §1.3, implemented by a subagent when production implementation begins. Before sign-in, a device-level value is used, defaulting to on. |
-| Browser rule | Audio starts only after the page's first user gesture. Cues asked for before then, or older than 1 s, are dropped, never played late. |
+| Primary, accent or destructive button | `tap`, normal |
+| Secondary, outline or ghost button; icon-only button | `tap`, subtle |
+| Link styled as a button; split button's link | `navigate`, normal (subtle for quiet variants) |
+| Text link or Link Button: link / action | `navigate`, subtle / `tap`, subtle |
+| Group item that holds a choice (view switch, toolbar mark) | `toggle`, subtle, back when turning off |
+| Checkbox, switch | `toggle`, back when turning off |
+| Tab, segmented control, radio | `select`, with the direction of the move |
+| Menu or dropdown opens / closes | `select` / `close`, subtle |
+| Menu item chosen | `select` |
+| Dialog or drawer opens / closes | `open` / `close` |
+| Disclosure, accordion expands / collapses | `open` / `close`, subtle |
+| Destructive confirm (delete, remove) | `close`, strong |
+| Page, route or step change; back | `navigate`; `navigate`, back |
+| Carousel, pagination | `navigate`, subtle, with direction |
+| Keystroke in a text field or the composer | `type` (lighter when fast; never in passwords, shortcuts or IME composition) |
+| Message sent; generation started | `tap`; `loading`, subtle |
+| Generation stopped | `close` |
+| Answer finished streaming | `ready`, subtle |
+| Upload, export, deep research or Council started | `loading`, subtle |
+| …finished | `success` (a file to open: `ready`) |
+| …finished while the student was in another part of Eulen | `ready`, strong |
+| …failed | `error` |
+| Partial failure, connection retrying, a limit approaching | `warning` |
+| Form rejected, permission refused | `error` |
+| Field fails validation | `error`, subtle |
+| Saved, synced, copied | `success`, subtle |
+| Eulen needs an answer to continue (approval, a question) | `attention` |
+| Reminder due | `attention` |
+| A scheduled agent task's result arrives while the student is in Eulen | `ready` |
+| A number animates to a new value (a counter, the usage meter) | `count`, with the animation's duration; back when it falls |
+| Toast | the cue for what it reports, subtle: `loading` when work starts, `success` or `error` when it settles; dismissing it is `close`, subtle |
 
-## 6. Accessibility
+**Never sounded:** hover; every streamed token or step inside a run (one cue when the run ends); a live number that changes more than about once a second; a toast that repeats what the control on screen already said (`sound: 'silent'`); anything while the tab is hidden.
 
-- Cues are under 3 s, so WCAG 1.4.2 does not strictly apply; the setting gives control anyway.
-- Short, quiet cues limit collisions with screen-reader speech. Nothing is detected or inferred about assistive technology.
-- Reduced motion does not silence sound. They are separate preferences.
-- Sound never replaces the live-region announcement or the visible state (S1).
-
-## 7. Delivery (decided)
-
-The originals were found, so **no custom engine is built** (D2's fallback was not triggered), and Cuelume's engine is not adopted either: Eulen plays three files.
-
-- **Files:** the three recordings in §2, encoded from the WAV masters for delivery. The format is chosen at implementation and verified to decode in every browser `FRONTEND_TECH_STACK.md` supports. The MIT notice ships with them.
-- **Eulen's sound module** is a small playback layer. It decodes the cue files once and plays them through Web Audio, applying the platform lessons from Cuelume's engine (study §9):
-  - start on the first real gesture, and drop stale cues;
-  - never let waiting cues pile up into one loud burst;
-  - suspend after idle;
-  - recover after the device sleeps;
-  - mute instantly.
-- **Components never touch audio.** They call `cue('success')` through a provider at the app root, which applies the preference, the budget and the hidden-tab rule.
-
-## 8. Verification
-
-1. **Playground (D11): done.** The founders listened to every candidate and chose the Reference Original for all three cues (2026-11-21).
-2. **Criteria: done.** The chosen recordings were measured against §3 (2026-11-21).
-3. **Devices (at implementation):** iPhone (silent switch on and off), Android, a Mac with Safari, and Windows with Chrome. Sound after sleep and after backgrounding.
-4. **Setting (at implementation):** silences instantly, persists across devices, and works by keyboard and screen reader in both languages.
-
-## 9. Implementation (2026-11-29)
-
-**Delivery format: the recordings unchanged, as 48 kHz, 24-bit stereo PCM WAV.** Every supported browser decodes PCM WAV through Web Audio's `decodeAudioData` without a codec, verified on the real files in Chromium, Firefox and WebKit (`e2e/sound.spec.ts`). The alternatives were rejected:
-- A lossy format (Opus, AAC, MP3) would re-encode the sounds the founders chose by ear and measured against §3. Its encoder delay and padding would change the onset (`success` sits at the 3 ms limit). No encoder is installed, and adding one is a stack decision.
-- Mono would halve the size, but it is not lossless here: the left and right channels differ in 97–99% of samples (measured).
-
-The cost is size: 474 KB for all three files, fetched once after the first gesture and never on page load. They are served with content-hashed names, so browsers cache them for good.
-
-**Files.**
-- `src/lib/sound/cues.ts`: the three recordings, imported from `playground/sounds/`, so each file has a single copy.
-- `engine.ts`: the playback rules.
-- `preference.ts`: the setting.
-- `sound.tsx`: `cue()`, the `SoundProvider`, and the Web Audio adapter.
-
-The MIT notice ships with every build as `third-party/cuelume-sounds-NOTICE.txt`, read from `playground/sounds/NOTICE` at build time.
-
-**Rules as built** (`engine.ts`):
+## 5. Timing and frequency
 
 | Rule | Value |
 |---|---|
-| First gesture | No audio device and no file fetch until the first `pointerdown` or `keydown`. Later gestures resume a device the browser suspended or interrupted. |
-| Stale | A cue that cannot play within 1,000 ms of being asked for is dropped. |
-| One per moment | Cues asked for within 60 ms are one moment; only the most important plays (failure, then success, then processing). Nothing else plays for 2,000 ms after a cue. |
-| Hidden tab | Nothing plays while `document.visibilityState` is `hidden`; this is checked again just before playing. |
-| Mute | Turning sound off stops anything ringing, drops waiting cues and closes the audio device. Turning it back on plays nothing until the next outcome. |
-| Idle | The device is suspended after 30 s with nothing playing. |
-| Unavailable | Where the browser has no Web Audio, or refuses an audio device, the app stays silent and raises no error. |
+| **On the act.** A control sounds on the activation itself (pointer, touch, pen or Enter / Space), with the visible response, never after a delay. An outcome sounds in the same frame its visible state changes. | ≤ 24 ms after the event |
+| **One cue per gesture.** The cues one gesture raises compete, and the most specific plays: an item that is chosen also closes its menu (`select` wins), an item that is toggled was also pressed (`toggle` wins). A press waits one frame for a richer cue. | rank: tap, type < count < navigate < close < open < select, toggle < loading, ready < success, warning, error < attention |
+| **One press, one sound.** A `tap` that follows a richer cue of the same gesture stays silent. | 250 ms |
+| **No buzz.** The same cue again faster than a tick is dropped, so a dragged slider ticks and fast typing stays light. | 50 ms (typing: one sound per 40 ms at most) |
+| **One report per moment.** After an outcome, outcomes of no higher rank stay silent, so several things finishing together are one sound; something more urgent (`attention`) still sounds. | 2,000 ms |
+| **Never late.** A cue the browser cannot start (before the first gesture, or after an interruption) is dropped, not queued. | — |
 
-**The setting** (`preference.ts`):
-- **Before sign-in:** the device value applies. It is on unless this browser has turned it off (`localStorage` key `eulen.sounds.device`), and tabs follow each other's changes. Where storage is unavailable, it stays on.
-- **Signed in:** the account's `sounds_enabled` from `GET /v1/me` takes over through `setAccountSoundsEnabled()`, and the device value applies again on sign-out.
-- **Not yet connected:** the frontend has no sign-in layer or API client yet. Connecting the account value at sign-in, and writing the switch through `PATCH /v1/me/preferences`, belongs to the work that builds sign-in and Settings → Preferences (§5).
+## 6. Contexts and the setting
 
-**Verified.**
-- Unit tests cover every rule above, the setting, and the Toast's sound decisions.
-- In Chromium and Firefox (and WebKit in CI), the real browser tests check:
-  - the three files decode to their full lengths;
-  - the success and failure recordings each start once per outcome;
-  - silent toasts, the off setting (remembered across reloads) and a hidden tab play nothing;
-  - no page error occurs.
-- Playwright's Windows WebKit build has no Web Audio, so playback is verified on its Linux build in CI; the no-error test runs in both builds.
+**Decided: on by default, with a clear setting to turn it off, stored per account (D4).**
 
-**Not verified yet:** the device checks in §8.3 (iPhone silent switch, Android, Safari on a Mac, sound after sleep) need real devices, and a person listening.
+| Context | Behavior |
+|---|---|
+| Setting | Settings → Preferences → "Sounds", a switch with one line of explanation, alongside language and the reasoning default (`EULEN_UX_BLUEPRINT.md` §9.5). Off silences anything ringing and releases the audio device at once; on starts audio inside that same click. |
+| Storage | `sounds_enabled` on `PATCH /v1/me/preferences`, default `true`, returned on `GET /v1/me`. Before sign-in, a device-level value applies, on unless this browser turned it off. |
+| First gesture | Audio starts inside the page's first pointer or key gesture, as browsers require. Nothing sounds before it. |
+| Hidden tab | Silent. In-app and email notifications carry what happened while the student was away. |
+| Reduced motion | Does not silence sound: they are separate preferences. |
+| Assistive technology | Cues are short and quiet, so they do not mask screen-reader speech; nothing is inferred about assistive technology, and sound never replaces the live-region announcement or the visible state (S1). Cues are under 3 s, so WCAG 1.4.2 does not strictly apply; the setting gives control anyway. |
+| No Web Audio | Every cue is a silent no-op; nothing errors. |
 
+## 7. Delivery
+
+- **Synthesis:** Cuelume 0.2.10 (MIT), a dependency (`FRONTEND_TECH_STACK.md`); its notice ships with every build as `third-party/cuelume-NOTICE.txt`. One shared `AudioContext`, created on first use and suspended a second after the last cue; a context the browser closed or froze is replaced.
+- **Eulen's sound module** (`src/lib/sound/`) is the only code that touches audio. Components call `cue(name, options)`; the module applies the setting, the hidden-tab rule and the timing rules (§5), then hands the cue to Cuelume in Eulen's material.
+- **Typing:** a text field spreads `TYPING_FIELD_PROPS`; Cuelume sounds its keystrokes under the same setting.
+
+## 8. Verification
+
+1. **Unit:** every rule in §5 and the setting (`engine.test.ts`, `preference.test.ts`); the Toast's cue choices (`toast.sound.test.tsx`).
+2. **Browsers:** in Chromium, Firefox and WebKit (`e2e/sound.spec.ts`): nothing on load; a press and an outcome start Web Audio; nothing while Sounds is off, remembered across reloads; no page error.
+3. **Devices:** iPhone (silent switch on and off), Android, Safari on a Mac and Chrome on Windows, by a person listening.
+
+## 9. Implementation
+
+**Files.**
+- `cues.ts`: the fourteen cues, the four materials, Eulen's material and the ranks.
+- `engine.ts`: the timing and frequency rules.
+- `preference.ts`: the setting.
+- `sound.tsx`: `cue()`, `soundInput()`, `TYPING_FIELD_PROPS`, `setSoundMaterial()` and the `SoundProvider`.
+
+**Wired:**
+- **Button family:** presses, links, group choices, the split button's menu and its items (`components/Button.md` §Sound).
+- **Toast:** work started and settled, dismissal, and copying a reference (`components/Toast.md` §Sound).
+- **Design playground:** every control sounds as in the product, its settings bar included. The Sound section plays every cue at each emphasis and direction in each material, with a field for typing.
+
+**The setting:**
+- **Before sign-in:** the device value (`localStorage` key `eulen.sounds.device`) applies, and tabs follow each other's changes.
+- **Signed in:** `setAccountSoundsEnabled()` hands control to the account's `sounds_enabled`, and the device value applies again on sign-out.
+- **Settings → Preferences:** its "Sounds" switch writes `sounds_enabled` through `PATCH /v1/me/preferences` (§6).

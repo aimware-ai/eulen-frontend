@@ -1,6 +1,6 @@
 # Component spec: Toast
 
-status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Implemented on 2026-11-29 for founder review (`src/components/toast/`, live in the design playground at `/preview#toast`); see §Implementation.
+status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Implemented (`src/components/toast/`, live in the design playground at `/preview#toast`); see §Implementation.
 inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, Base UI Toast documentation (v1.9.0), CLAUDE.md §4–§6
 unknowns: 08-interaction.md (not yet written). Color and type values are in 06-color.md and 04-type.md (2026-11-22).
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
@@ -9,7 +9,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 **Used in:** feedback after an action ("Saved", "Copied"); async work that resolves (export, upload processing); the outcome of a long job that finishes while the student works elsewhere; failures that come with a next step.
 **Not for:** field validation (show it beside the field), blocking confirmations (use a dialog), or messages that must stay on screen (use a banner).
 **Primitive:** Base UI Toast (decided, D1, replacing Sonner): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in the study (§3).
-**Why a component:** required by the design language. It is the reference implementation of change in place, the outcome motion and the sound budget.
+**Why a component:** required by the design language. It is the reference implementation of change in place, the outcome motion and outcome sounds.
 
 **Recreated from the study** (behavior and choreography, re-specified; no code copied): the in-place story pending → processing → resolved, the stack with hover/focus spread, the loading shimmer, the outcome badge with the check draw, and the changed-words morph.
 **Deliberately different from the reference:** logical positions and swipe directions (RTL-safe); a 44 × 44 px close target; text slots with `dir="auto"`; no card wash, ripple, nudge, glow or shake; failure toasts that persist; Eulen tokens and palette, not the reference's look.
@@ -37,7 +37,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | `ToastInput.status` | `'idle' \| 'pending' \| 'success' \| 'failure'` | `'idle'` | From the shared state model (12 §2). Toasts have no `working` state: long jobs show their progress on their own surface (D8). |
 | `ToastInput.title` / `.description` | message key with values | — | Whole-message keys, or backend copy (FRONTEND_TECH_STACK §4.3). |
 | `ToastInput.action` | `{ label, onAction }` | — | At most one action. |
-| `ToastInput.sound` | `'auto' \| 'silent'` | `'auto'` | `auto` follows the budget (15 §4); `silent` for toasts the student is watching closely. |
+| `ToastInput.sound` | `'auto' \| 'silent'` | `'auto'` | `auto` plays the cue for what the toast reports (15 §4); `silent` for a toast that repeats what a control on screen already sounded. |
 | `<Toaster position>` | `'block-end inline-end' \| 'block-end center'` | `'block-end inline-end'` | Logical positions only. |
 | `<Toaster limit>` | number | 3 | Older toasts wait out of sight. |
 
@@ -45,9 +45,9 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | Status | Trigger | Visual | Timing | Sound (`auto`) |
 |---|---|---|---|---|
 | idle | `toast()` | default icon in the badge | closes after 5 s (paused while hovered or focused) | none |
-| pending | `toast.pending()` or a promise | spinner badge, title shimmer | never closes on its own | none |
-| success | update or promise resolve | badge fills and the check draws; changed words morph | closes 5 s after it settles | `success` |
-| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step; copyable reference ID | **stays until the student dismisses it or the failure is resolved (D9); never closes on a timer.** A retry that succeeds turns it into a success in place, which then closes 5 s after it settles. | `failure` |
+| pending | `toast.pending()` or a promise | spinner badge, title shimmer | never closes on its own | `loading`, subtle |
+| success | update or promise resolve | badge fills and the check draws; changed words morph | closes 5 s after it settles | `success`, subtle |
+| failure | update or promise reject | badge fills and the cross draws; changed words morph; next step; copyable reference ID | **stays until the student dismisses it or the failure is resolved (D9); never closes on a timer.** A retry that succeeds turns it into a success in place, which then closes 5 s after it settles. | `error`, subtle |
 
 All attributes are rendered as `data-status`. Failure toasts use Base UI Toast's `timeout: 0` and `priority: 'high'`.
 
@@ -67,7 +67,7 @@ All attributes are rendered as `data-status`. Failure toasts use Base UI Toast's
 | Swipe dismiss | follows the pointer 1:1, releases with its velocity, toward inline-end or block-end | — | dismiss without travel |
 
 ## Sound
-Only through `cue()` from the sound provider, per the budget in 15 §4. Closing is silent. A toast never sounds twice for the same state, even if it re-renders or a second toaster mounts (as the reference does).
+Only through `cue()` from the sound provider (15 §4–§5): `loading` when work starts, `success` or `error` when it settles, all subtle; an idle toast adds none, because the control that raised it already sounded. Dismissing a toast with its close button is `close`, subtle; closing on its timer is silent. Copying the reference is `success`, subtle. A toast never sounds twice for the same state, even if it re-renders or a second toaster mounts.
 
 ## Accessibility contract
 - **Region:** the toaster is a labeled region ("Notifications", localized) with a polite live region. Failures are announced urgently, through Base UI Toast's `priority: 'high'`.
@@ -105,17 +105,17 @@ Not yet committed: the founders review the preview first. Review screenshots wer
 - Timers pause while the stack is hovered (end-to-end test).
 - Showing an existing id updates that toast in place; an update that leaves out a field clears it (a retry's "Try again" disappears on success).
 
-**Sound (implemented).** `toast()`, `toast.update()` and `toast.promise()` ask for `cue('success')` or `cue('failure')` when a toast reaches that outcome, unless `sound: 'silent'`; idle and pending toasts make no sound. The decision is made in the toast API, not while rendering, and remembered per toast id until the toast is removed, so a toast never sounds twice for the same outcome: not on re-render, not when the same failure is shown again, not when a second toaster mounts. A new attempt (pending, then failure again) is a new outcome and sounds again. Whether a requested cue plays is decided by the sound module (`15-sound.md` §7).
+**Sound.** `toast()`, `toast.update()` and `toast.promise()` ask for `cue('loading')`, `cue('success')` or `cue('error')` (subtle) when a toast reaches that state, unless `sound: 'silent'`; idle toasts make no sound. The decision is made in the toast API, not while rendering, and remembered per toast id until the toast is removed, so a toast never sounds twice for the same outcome: not on re-render, not when the same failure is shown again, not when a second toaster mounts. A new attempt (pending, then failure again) is a new outcome and sounds again. Whether a requested cue plays is decided by the sound module (`15-sound.md` §5).
 
-**Deviations, for review:**
+**Notes:**
 - **Text morph**: changed words animate in; outgoing words are replaced at once rather than fading out.
 - **Close** is always visible, which the accessibility contract allows; Base UI keeps it out of the accessibility tree until the stack is entered.
 - **Card radius, spacing and shadow** are provisional: `05-layout.md` is not written.
 - **Fonts** load with `font-display: swap`; the metric-matched fallbacks come with the token module (04-type §4).
 
-**Action (2026-11-30).** The action is the family's outline `Button` at size `sm`, rendered through Base UI's `Toast.Action`, so it has the same press, colors, focus ring and 44 px target as every other button.
+**Action.** The action is the family's outline `Button` at size `sm`, rendered through Base UI's `Toast.Action`, so it has the same press, colors, focus ring and 44 px target as every other button.
 
-**Tests.** `Toaster.test.tsx`, `toast.sound.test.ts`, `MorphText.test.tsx` and `src/lib/i18n/messages.test.ts` (Vitest, jsdom); `e2e/toast.spec.ts` (Playwright with axe) and `e2e/sound.spec.ts` (the real recordings decoded and played through each browser's Web Audio), in Chromium, Firefox and WebKit.
+**Tests.** `Toaster.test.tsx`, `toast.sound.test.ts`, `MorphText.test.tsx` and `src/lib/i18n/messages.test.ts` (Vitest, jsdom); `e2e/toast.spec.ts` (Playwright with axe) and `e2e/sound.spec.ts` (cues synthesized through each browser's Web Audio), in Chromium, Firefox and WebKit.
 
 ## Owner and version introduced
-Introduced on 2026-11-29 as the reference component for the founders' review; owner assigned when it is merged.
+Introduced on 2026-11-29 as the reference component; owned by the frontend design system.

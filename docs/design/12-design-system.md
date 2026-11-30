@@ -16,11 +16,11 @@ Eulen's components are built for Eulen. What makes them one family is a shared *
 | L1 | **One state vocabulary.** | Every surface that does work speaks the same states (§2), with the same names in code, copy, motion and sound. |
 | L2 | **Change in place.** | A pending toast, button or card becomes its outcome; it is never swapped for a new element elsewhere. |
 | L3 | **Only what changed moves.** | Shared words, icons and layout stay still; only the difference animates. |
-| L4 | **Three channels, never one.** | Every state change is visible, announced in text, and (within the sound budget) heard. Removing any one channel loses no information. |
+| L4 | **Three channels, never one.** | Every state change is visible, announced in text, and heard (`15-sound.md`). Removing any one channel loses no information. |
 | L5 | **Spend expression on genuine work.** | The one expressive moment is a long job in progress. Outcomes are brief. Nothing celebrates routine. |
 | L6 | **Color has one meaning each.** | Royal Blue is Eulen's one brand color: the mascot, evidence, the working light and the first series of a chart Eulen draws. Semantic colors mean states (success, warning, failure, information), each always with its icon and words, and never mark a chart's series (`06-color.md`). |
 | L7 | **Direction-aware by construction.** | Every spatial rule is logical (inline-start or inline-end, block-start or block-end), so Arabic mirrors without special cases. |
-| L8 | **Quiet in shared spaces.** | Interaction chatter is silent. Sound is for outcomes the student was waiting for. |
+| L8 | **Heard in proportion.** | Controls, movement and outcomes each have their cue; emphasis follows consequence; one sound per moment (`15-sound.md` §4–§5). |
 | L9 | **Same job, same component, same tokens.** | Tokens are named by job (`motion.enter`, `cue.success`, `color.status.failure`), never by value `[D:WWDC26-250]`. |
 | L10 | **Every state is designed.** | Empty, loading, partial, error, offline, over-limit and success are specified for every surface (`CLAUDE.md` §4.1). |
 
@@ -31,11 +31,11 @@ Async and status-bearing components use this vocabulary, as a typed `status` pro
 | Status | Meaning | Visual | Text / announcement | Motion | Sound |
 |---|---|---|---|---|---|
 | `idle` | nothing in progress | default | — | — | — |
-| `pending` | a short or unknown wait, over ~1 s (`CLAUDE.md` §4.2) | spinner in the status badge; shimmer on the status label | label in the progressive form ("Saving…"); polite announcement if the student started it | `motion.pending` | none |
-| `working` | a long, genuine job: over ~10 s, or a task type (deep research, Council, agent task, file processing) | on deep research and Council surfaces, the working light in single laps tied to real progress (D8); elsewhere a still working edge; progress exactly as the backend reports it, never invented; a cancel action | progress in user terms (`CLAUDE.md` §4.3), announced politely at start and end | `motion.working`, never two laps at once | `processing`, when the student started it |
-| `success` | finished well | badge fills; the check draws | label in the past tense; polite announcement | `motion.outcome` | `success`, within budget |
-| `failure` | did not finish; the student can act | badge fills; the cross draws; a next step is shown | plain-language message with a next step; the failing response's `X-Correlation-ID` as a copyable reference ID in a secondary position (D9); urgent announcement; failure toasts stay until dismissed or resolved (D9) | `motion.outcome`, no shake | `failure`, within budget |
-| `attention` *(reserved)* | Eulen needs an answer to continue | to design when first needed | — | — | reserved |
+| `pending` | a short or unknown wait, over ~1 s (`CLAUDE.md` §4.2) | spinner in the status badge; shimmer on the status label | label in the progressive form ("Saving…"); polite announcement if the student started it | `motion.pending` | `loading`, subtle, when the student started it |
+| `working` | a long, genuine job: over ~10 s, or a task type (deep research, Council, agent task, file processing) | on deep research and Council surfaces, the working light in single laps tied to real progress (D8); elsewhere a still working edge; progress exactly as the backend reports it, never invented; a cancel action | progress in user terms (`CLAUDE.md` §4.3), announced politely at start and end | `motion.working`, never two laps at once | `loading`, when the student started it |
+| `success` | finished well | badge fills; the check draws | label in the past tense; polite announcement | `motion.outcome` | `success` |
+| `failure` | did not finish; the student can act | badge fills; the cross draws; a next step is shown | plain-language message with a next step; the failing response's `X-Correlation-ID` as a copyable reference ID in a secondary position (D9); urgent announcement; failure toasts stay until dismissed or resolved (D9) | `motion.outcome`, no shake | `error` |
+| `attention` *(reserved)* | Eulen needs an answer to continue | to design when first needed | — | — | `attention` |
 
 Transitions: `idle → pending → success | failure`, with `pending → working` once the wait crosses the threshold or the job is a task type.
 
@@ -46,7 +46,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | ≤ 100 ms | Press feedback on the control (`motion.feedback`). |
 | > 1 s | `pending`, in place. |
 | > 10 s, or a known long job | `working`: determinate progress where possible, the student can keep working, and a cancel action. |
-| Settled | `success` or `failure`, in place, with the outcome motion and a budgeted sound. |
+| Settled | `success` or `failure`, in place, with the outcome motion and its outcome cue. |
 
 ## 4. Expressive budget
 
@@ -91,19 +91,19 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 
 | Component | States | Patterns | Sound |
 |---|---|---|---|
-| Toast | idle, pending, success, failure (long jobs are not shown in toasts while they run, D8) | enter/exit, change in place, text morph, outcome, pending, stack | per budget (`components/Toast.md`) |
-| Button family (`components/Button.md`, D25), including the async button (Save, Export, Send) | pending, success, failure | press; change in place (spinner replaces the icon); text morph ("Export" → "Exporting…" → "Exported"); outcome on the icon | silent unless it starts a long job |
-| Deep research run, Council session | working, success, failure | working light (D8); progress as the backend reports it (research: rounds completed, with no total; Council: its stage, take, review or synthesis); outcome; status-line text morph | `processing` on start; `success` / `failure` on finish |
-| Agent task (runs on its schedule) | working, success, failure | still working state while a run is in progress; outcome | silent; the result arrives as a notification |
-| Attachment chip | pending, working, success, failure | change in place, outcome on the chip icon, retry on failure | `success` / `failure`, when processing takes over 10 s |
-| Writer autosave indicator | pending, success, failure | text morph only ("Saving…" → "Saved") | silent |
-| Chat status line ("Searching sources") | pending, working | shimmer; text morph between phrases | silent |
-| Chat answer completion | success | the streamed text settling, nothing more | silent |
-| Usage meter / counters | idle | number morph (only changed digits move, in Arabic-Indic digits for Arabic) | silent |
-| Dialog, sheet, menu | idle | enter/exit from origin; faster exit | silent |
-| Switch, checkbox, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | silent |
-| Inline citation / source chip | idle | feedback highlight in the evidence accent | silent |
-| Limits and connectivity banners | failure | enter in place; no shake | silent |
+| Toast | idle, pending, success, failure (long jobs are not shown in toasts while they run, D8) | enter/exit, change in place, text morph, outcome, pending, stack | the cue for what it reports, subtle; dismissing is `close` (`components/Toast.md`) |
+| Button family (`components/Button.md`, D25), including the async button (Save, Export, Send) | pending, success, failure | press; change in place (spinner replaces the icon); text morph ("Export" → "Exporting…" → "Exported"); outcome on the icon | `tap`, `navigate`, `toggle`, `select`, `close` by job (`components/Button.md` §Sound) |
+| Deep research run, Council session | working, success, failure | working light (D8); progress as the backend reports it (research: rounds completed, with no total; Council: its stage, take, review or synthesis); outcome; status-line text morph | `loading` on start; `success` / `error` on finish; `ready`, strong, when it finishes while the student is elsewhere in Eulen |
+| Agent task (runs on its schedule) | working, success, failure | still working state while a run is in progress; outcome | `ready` when its result arrives while the student is in Eulen; it also arrives as a notification |
+| Attachment chip | pending, working, success, failure | change in place, outcome on the chip icon, retry on failure | `loading` when processing starts; `success` / `error` when it ends |
+| Writer autosave indicator | pending, success, failure | text morph only ("Saving…" → "Saved") | `success`, subtle |
+| Chat status line ("Searching sources") | pending, working | shimmer; text morph between phrases | none: the run sounds once, when it ends |
+| Chat answer completion | success | the streamed text settling, nothing more | `ready`, subtle |
+| Usage meter / counters | idle | number morph (only changed digits move, in Arabic-Indic digits for Arabic) | `count`, with the animation's duration |
+| Dialog, sheet, menu | idle | enter/exit from origin; faster exit | `open` / `close` (menus: `select` / `close`, subtle) |
+| Switch, checkbox, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | `toggle` (switch, checkbox) or `select` (segments, dial), with direction |
+| Inline citation / source chip | idle | feedback highlight in the evidence accent | `open`, subtle, when it opens its source |
+| Limits and connectivity banners | failure | enter in place; no shake | `warning` (a limit, a retrying connection); `error` (a refusal) |
 
 ## 9. Decision log
 
@@ -116,10 +116,10 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | — | Study and recreate; never buy or depend on reference libraries | 2026-11-21 | — |
 | — | Sounds on by default, with a clear setting to turn them off | 2026-11-21 | `15-sound.md` §5 |
 | D1 | Toasts use Base UI Toast, replacing Sonner | 2026-11-21 | `FRONTEND_TECH_STACK.md` §2, §3.10; `components/Toast.md` |
-| D2 | Use the original reference sounds if they can be found; build a custom engine only if not | 2026-11-21 | **Outcome:** found (Cuelume's `bubble` palette, v0.2.8), extracted and license-verified (MIT), so no custom engine is built. Delivery: `15-sound.md` §7. |
-| D3 | Which events make sound, decided by design judgment | 2026-11-21 | `15-sound.md` §4. Corrected the same day to match the backend: agent tasks run on a schedule (there is no "run now"), so they are silent and their results arrive as notifications. |
+| D2 | Eulen's sound library is the complete Reference A sound library: Cuelume's fourteen cues, in all three emphases and all four materials, synthesized live (MIT) | 2026-11-30 | `15-sound.md` §2, §7 |
+| D3 | Where, when and how often sound plays is one philosophy, by job and consequence: every control, movement and outcome has its cue; emphasis follows consequence; one sound per moment | 2026-11-30 | `15-sound.md` §4–§6 |
 | D4 | Persist each account's sound preference in the backend | 2026-11-21 | `sounds_enabled` on `PATCH /v1/me/preferences`, default `true`, returned on `GET /v1/me`; built by a subagent on 2026-11-29 (eulen-backend PR #133, migration `0062`) |
-| D5 | Final sounds chosen by ear, and must be buttery | 2026-11-21 | **Outcome:** the Reference Original recordings for `processing`, `success` and `failure`: one recording per state, at its recorded level (both defaults confirmed by the founders). They pass the criteria (`15-sound.md` §2–§3). |
+| D5 | Eulen's material is `bubble`, for every cue in the product | 2026-11-30 | `15-sound.md` §3 |
 | D6 | Subtle blur allowed in motion | 2026-11-21 | Limits in `09-motion.md` §2 |
 | D7 | Motion effects selected by design judgment | 2026-11-21 | `09-motion.md` §4.4 |
 | D8 | Where the working light appears, and how long it moves | 2026-11-21 | Deep research runs and Council sessions only, on the work's own surface. One lap when the run starts and one each time real progress arrives, at most one every 15 s; a still working edge between laps; never two laps at once. Never on toasts, agent tasks, uploads, exports or chat. Every bout of motion stays under WCAG 2.2.2's 5-second line. `09-motion.md` §4.6 |
@@ -139,8 +139,8 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D22 | Notification emails (usage, billing and others) will adopt a unified design aligned with Eulen's identity in a future phase; until then they stay plain text. Not implemented now (founder decision) | 2026-11-28 | `components/AuthEmail.md` §7 |
 | D23 | The language saved at sign-up decides the language of every email the backend sends until the student changes their preference; this formally adopts the implemented behavior (founder decision) | 2026-11-28 | `components/AuthEmail.md` §2, §6 |
 | D24 | Account emails go live only in this order: deploy the backend with its four settings (hook secret, client origin, email API key, sender address); verify it is ready; update the auth server's configuration; remove the obsolete mail settings. Three acceptance tests are mandatory before real delivery is enabled (founder decision) | 2026-11-28 | `components/AuthEmail.md` §8; `eulen-backend` `OPERATIONS.md` |
-| D25 | The button family (Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button) follows Reference A's buttons as closely as possible: flat pills with continuous corners, its sizes, states, press, timings, loading indicator and animated content; Eulen's specifications updated where they disagreed (press 97% over 150 ms, control color over 300 ms, the Accent variant in Royal Blue, a 3 px focus offset, button label sizes). Eulen's palette, typefaces, icons, focus color, 44 px targets and sound budget are kept (founder instruction) | 2026-11-30 | `components/Button.md`, `research/2026-11-30-button-study.md` |
-| — | Final specifications approved: principles L1–L10, the state model, the feedback ladder and the expressive budget (§1–§4); token architecture, component conventions and the application map (§6–§8); motion principles, values, patterns and reduced forms (`09-motion.md`); sound principles, palette and budget (`15-sound.md`); the Toast spec (`components/Toast.md`) | 2026-11-21 | — |
+| D25 | The button family (Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button) follows Reference A's buttons as closely as possible: flat pills with continuous corners, its sizes, states, press, timings, loading indicator and animated content: press 97% over 150 ms, control color over 300 ms, the Accent variant in Royal Blue, a 3 px focus offset and button label sizes, with Eulen's palette, typefaces, icons, focus color and 44 px targets; buttons sound by job (`15-sound.md` §4) (founder instruction) | 2026-11-30 | `components/Button.md`, `research/2026-11-30-button-study.md` |
+| — | Final specifications approved: principles L1–L10, the state model, the feedback ladder and the expressive budget (§1–§4); token architecture, component conventions and the application map (§6–§8); motion principles, values, patterns and reduced forms (`09-motion.md`); sound principles, library and philosophy (`15-sound.md`); the Toast spec (`components/Toast.md`) | 2026-11-21 | — |
 
 ### Open
 
@@ -152,12 +152,12 @@ The decisions production still depends on lie outside the design language, and a
 
 ## 10. Order of work
 
-1. **Playground (D11): done.** The founders chose the sounds (D5) and approved the specifications.
+1. **Playground (D11): done.** The founders reviewed motion and sound and approved the specifications.
 2. **D8–D10: decided** on 2026-11-21.
 3. **Tooling, sign-in client, performance budgets and hosting: decided** on 2026-11-21. The first three were decided under the founders' delegation and approved by them, with token protection set as a mandatory requirement; hosting on Railway (EU West, Pro) is a founder decision (`FRONTEND_TECH_STACK.md` §2.2, §3.12–§3.17, §8.1–§8.3). Production implementation waits for the founders' separate instruction.
 4. **Identity: decided** on 2026-11-22 (D12–D16): typefaces, one brand color and one background, semantic colors, name, logo and illustration.
 5. **`04-type.md`, `06-color.md`, `16-brand.md` and `17-illustration.md`: approved** by the founders on 2026-11-22. First-paint fonts fit the budget: 83.6 KB English, 144.8 KB Arabic. This approval covers adopting and documenting the identity only; the production hold in step 3 stays in effect until the founders authorize implementation separately.
 6. **Project scaffolding with the step 3 toolchain: done** on 2026-11-28 at the founders' instruction (`FRONTEND_TECH_STACK.md` §2.3, `README.md`). Next, the token module and generated CSS, which wait for the founders' instruction.
-7. The sound module, and the backend preferences, made by a subagent: `sounds_enabled` (D4) and `reduce_motion` (D10). **Sound done on 2026-11-29**, at the founders' instruction, with the Toast: `src/lib/sound/` and `sounds_enabled` (`15-sound.md` §9). `reduce_motion` (D10) remains.
+7. The sound module and the backend preferences, made by a subagent: `sounds_enabled` (D4), done (`src/lib/sound/`, `15-sound.md` §9); `reduce_motion` (D10) is the remaining preference.
 8. Toast, as the reference component, via the full workflow in `CLAUDE.md` §10.
 9. Async button, attachment chip, research card and Council view, reusing the same patterns.

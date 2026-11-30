@@ -1,22 +1,81 @@
-import failureUrl from "../../../docs/design/playground/sounds/reference-error-subtle.wav?url";
-import processingUrl from "../../../docs/design/playground/sounds/reference-loading-subtle.wav?url";
-import successUrl from "../../../docs/design/playground/sounds/reference-success-subtle.wav?url";
+import type { PlayOptions, SoundName, ThemeName } from "cuelume";
 
 /**
- * Eulen's three interface sounds (docs/design/15-sound.md §2, D5): the recordings the founders chose
- * by ear, delivered unchanged. They are 48 kHz, 24-bit stereo PCM WAV, which Web Audio decodes in
- * every supported browser without a codec (§7); they are imported from where they are committed, so
- * there is one copy of each.
+ * Eulen's sound library (docs/design/15-sound.md §2): fourteen cues, one per interface job,
+ * synthesized live by Cuelume (MIT) in four materials. Components ask for a cue by its job.
  */
-export const CUE_URLS = {
-  processing: processingUrl,
-  success: successUrl,
-  failure: failureUrl,
-} as const;
+export type Cue = Extract<
+  SoundName,
+  | "tap"
+  | "type"
+  | "select"
+  | "toggle"
+  | "open"
+  | "close"
+  | "navigate"
+  | "success"
+  | "warning"
+  | "error"
+  | "loading"
+  | "ready"
+  | "attention"
+  | "count"
+>;
 
-export type Cue = keyof typeof CUE_URLS;
+export const CUES: readonly Cue[] = [
+  "tap",
+  "type",
+  "select",
+  "toggle",
+  "open",
+  "close",
+  "navigate",
+  "success",
+  "warning",
+  "error",
+  "loading",
+  "ready",
+  "attention",
+  "count",
+];
 
-export const CUES: readonly Cue[] = ["processing", "success", "failure"];
+/** How a cue is shaped for this moment: how much it matters, which way it moved, what did it. */
+export type CueOptions = Pick<PlayOptions, "emphasis" | "direction" | "input" | "key" | "duration">;
 
-/** When several cues are asked for together, only the most important one plays (§4). */
-export const CUE_PRIORITY: Record<Cue, number> = { processing: 0, success: 1, failure: 2 };
+export type Material = ThemeName;
+
+export const MATERIALS: readonly Material[] = ["default", "mech", "bubble", "press"];
+
+/** Eulen's material (§3): every cue, everywhere in the product. */
+export const EULEN_MATERIAL: Material = "bubble";
+
+/**
+ * The cues one moment can raise compete, and the most specific plays (§5): a menu item that is chosen
+ * also closes its menu, an item that is toggled was also pressed. Outcomes outrank interaction, and a
+ * question that blocks the student outranks everything.
+ */
+export const CUE_RANK: Record<Cue, number> = {
+  tap: 0,
+  type: 0,
+  count: 1,
+  navigate: 2,
+  close: 3,
+  open: 4,
+  select: 5,
+  toggle: 5,
+  loading: 6,
+  ready: 6,
+  success: 7,
+  warning: 7,
+  error: 7,
+  attention: 8,
+};
+
+/** Cues that report what the system did, rather than what the student touched (§2). */
+export const OUTCOMES: ReadonlySet<Cue> = new Set<Cue>([
+  "success",
+  "warning",
+  "error",
+  "ready",
+  "attention",
+]);

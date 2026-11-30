@@ -10,15 +10,15 @@
 | `08-interaction.md` | interaction states and patterns | not yet written |
 | `09-motion.md` | motion language, tokens, patterns, reduced motion | approved 2026-11-21 |
 | `12-design-system.md` | behavioral language, state model, tokens, conventions, decision log, order of work | approved 2026-11-21; identity decisions D12–D16 and chart and diagram colors (D17) added 2026-11-22; D18 and D19 added 2026-11-23, closing O1; no design question open |
-| `15-sound.md` | sound language, chosen recordings, buttery criteria, budget, delivery | approved 2026-11-21 |
+| `15-sound.md` | sound language: the library, material, where sound is used, timing and frequency, contexts, delivery | approved (D2–D5) |
 | `16-brand.md` | the name, the mark (the founders' mascot), treatment, usage | approved 2026-11-22 |
 | `17-illustration.md` | where illustration appears, its style, files and theming | approved 2026-11-22 |
 | `brand/` | the founders' mascot source, the mark, its small version, the app icon | approved 2026-11-22 |
 | `illustrations/` | illustration studies (SVG) | approved 2026-11-22 |
-| `components/Toast.md` | first component spec in the language | approved 2026-11-21; implemented 2026-11-29 for founder review |
-| `components/Button.md` | the button family: Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button | implemented 2026-11-30 for founder review (D25) |
+| `components/Toast.md` | first component spec in the language | approved (D1, D8, D9); implemented in `src/components/toast/` |
+| `components/Button.md` | the button family: Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button | approved (D25); implemented in `src/components/button/` |
 | `components/AuthEmail.md` | account emails: delivery, language and direction, layout, words in both languages, security | approved 2026-11-23 (D20) |
-| `playground/` | non-production playground: motion patterns in Arabic and English, sound comparison, the chosen recordings | reviewed 2026-11-21 (D11) |
+| `playground/` | non-production playground: motion patterns in Arabic and English, sound comparison | reviewed 2026-11-21 (D11) |
 | `research/2026-11-30-button-study.md` | evidence: Reference A's button family, measured | evidence record |
 | `research/2026-11-21-toast-motion-sound-study.md` | evidence: toast measurements, Cuelume sound extraction, engine assessment | evidence record |
 

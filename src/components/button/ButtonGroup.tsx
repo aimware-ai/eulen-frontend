@@ -1,4 +1,5 @@
 import { createContext, type HTMLAttributes, type ReactNode, type Ref, use } from "react";
+import { cue, soundInput } from "../../lib/sound/sound";
 import { Button, type ButtonProps, type ButtonSize } from "./Button";
 import "./button-group.css";
 
@@ -45,12 +46,24 @@ export function ButtonGroupItem({
   iconOnly,
   className,
   children,
+  onClick,
   ...props
 }: ButtonGroupItemProps) {
   const size = use(GroupSize);
   return (
     <Button
       {...props}
+      // A choice outranks the press: the click flips it, so a selected item is turning off.
+      onClick={(event) => {
+        onClick?.(event);
+        if (selected !== undefined && !event.defaultPrevented) {
+          cue("toggle", {
+            input: soundInput(event),
+            emphasis: "subtle",
+            direction: selected ? "back" : "forward",
+          });
+        }
+      }}
       aria-pressed={selected}
       data-selected={selected ? "" : undefined}
       variant="outline"

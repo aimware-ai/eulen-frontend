@@ -9,7 +9,7 @@ const FAILED_EXPORT_TOAST_ID = "preview-failed-export";
 export function ToastSection() {
   const t = useT();
 
-  // Exports make sound when they finish or fail (15-sound.md §4).
+  // An export sounds when it starts, finishes or fails (15-sound.md §4).
   async function exportSummary() {
     const id = toast.pending(t("demo.export.pending"));
     await wait(SIMULATED_WORK_MS);
@@ -42,7 +42,7 @@ export function ToastSection() {
     });
   }
 
-  // Saving notes is a quick action the student is watching: silent by the sound budget.
+  // The Save notes button already sounded its press, so this toast repeats nothing (15-sound.md §4).
   function saveNotes() {
     void toast.promise(wait(SIMULATED_WORK_MS), {
       pending: { title: t("demo.notes.pending"), sound: "silent" },

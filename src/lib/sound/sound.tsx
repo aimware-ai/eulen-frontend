@@ -1,81 +1,86 @@
-import { type ReactNode, useEffect } from "react";
-import type { Cue } from "./cues";
-import { type AudioOutput, SoundEngine } from "./engine";
+import { bind, play, setEnabled, setTheme, unlock } from "cuelume";
+import { type ReactNode, type SyntheticEvent, useEffect } from "react";
+import { type Cue, type CueOptions, EULEN_MATERIAL, type Material } from "./cues";
+import { SoundEngine } from "./engine";
 import { soundsEnabled, subscribeSoundPreference } from "./preference";
 
 /**
- * The audio device on Web Audio: decoded buffers played straight to the speakers, at their recorded
- * level. Where the browser has no Web Audio, or refuses to open a device, sound is unavailable and the
- * app stays silent: sound is the third channel, never the only one (15-sound.md §6).
+ * Eulen's sounds, synthesized live by Cuelume (MIT) in Eulen's material (15-sound.md §2–§3). Where the
+ * browser has no Web Audio, or blocks it, every cue is a silent no-op: sound is the third channel,
+ * never the only one (§6).
  */
-function webAudioOutput(): AudioOutput<AudioBuffer> | null {
-  if (typeof AudioContext === "undefined") return null;
-  let context: AudioContext;
-  try {
-    context = new AudioContext();
-  } catch {
-    return null;
-  }
-  return {
-    get state() {
-      return context.state;
-    },
-    resume: () => context.resume(),
-    suspend: () => context.suspend(),
-    close: () => context.close(),
-    decode: (data) => context.decodeAudioData(data),
-    start(buffer, onEnded) {
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.connect(context.destination);
-      source.addEventListener("ended", onEnded, { once: true });
-      source.start();
-      return { stop: () => source.stop() };
-    },
-  };
-}
+setTheme(EULEN_MATERIAL);
 
-/** The one engine for the app, on the real browser APIs. */
 const engine = new SoundEngine({
-  createOutput: webAudioOutput,
-  fetchBytes: async (url) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Sound file request failed with status ${response.status}`);
-    return response.arrayBuffer();
-  },
+  play: (name, options) => play(name, options),
+  setEnabled,
   now: () => performance.now(),
-  isHidden: () => document.visibilityState === "hidden",
+  isHidden: () => typeof document !== "undefined" && document.visibilityState === "hidden",
   isEnabled: soundsEnabled,
   setTimer: (run, ms) => window.setTimeout(run, ms),
   clearTimer: (id) => window.clearTimeout(id),
 });
 
 /**
- * Asks for one of Eulen's sounds. Components call this and nothing else; whether it plays is
- * decided here, by the preference and the rules in docs/design/15-sound.md §4–§5.
+ * Asks for one of Eulen's cues. Components call this and nothing else; whether and how it plays is
+ * decided here, by the setting and the rules in docs/design/15-sound.md §5.
  */
-export function cue(name: Cue): void {
-  engine.cue(name);
+export function cue(name: Cue, options?: CueOptions): void {
+  engine.cue(name, options);
+}
+
+/** What did the activating, read from a click or key event, so a cue fits the input (§4). */
+export function soundInput(event: SyntheticEvent): NonNullable<CueOptions["input"]> {
+  const native = event.nativeEvent;
+  if ("pointerType" in native) {
+    const { pointerType } = native;
+    if (pointerType === "mouse" || pointerType === "touch" || pointerType === "pen") {
+      return pointerType;
+    }
+  }
+  return "detail" in native && native.detail === 0 ? "keyboard" : "mouse";
+}
+
+/**
+ * Spread on a text field (input, textarea) so each keystroke sounds the `type` cue (§4): lighter when
+ * typing fast, never in a password field, never for shortcuts or IME composition.
+ */
+export const TYPING_FIELD_PROPS = { "data-cuelume-type": "" } as const;
+
+/**
+ * Plays every cue in another material, for comparing them in the design playground; the product
+ * plays Eulen's material only (§3).
+ */
+export function setSoundMaterial(material: Material): void {
+  setTheme(material);
 }
 
 const GESTURES = ["pointerdown", "keydown"] as const;
 
 /**
- * Mount once at the app root. It lets audio start on the first user gesture (and resume after the
- * browser suspends it), and silences everything the moment sound is turned off.
+ * Mount once at the app root. It starts audio inside the first gesture (as browsers require), sounds
+ * typing in marked text fields, and applies the Sounds setting the moment it changes.
  */
 export function SoundProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
-    const onGesture = () => engine.onGesture();
+    engine.setEnabled(soundsEnabled());
+    const unbind = bind();
+    const onGesture = () => {
+      if (soundsEnabled()) void unlock();
+    };
     for (const type of GESTURES) {
       window.addEventListener(type, onGesture, { capture: true, passive: true });
     }
     const unsubscribe = subscribeSoundPreference(() => {
-      if (!soundsEnabled()) engine.mute();
+      const enabled = soundsEnabled();
+      engine.setEnabled(enabled);
+      // Turning sound on is a gesture of its own: start audio inside it.
+      if (enabled) void unlock();
     });
     return () => {
       for (const type of GESTURES) window.removeEventListener(type, onGesture, { capture: true });
       unsubscribe();
+      unbind();
     };
   }, []);
 

@@ -25,6 +25,7 @@
     "@ibm/plex-sans": "^2.0.0",
     "@ibm/plex-sans-arabic": "^1.1.0",
     "@tanstack/react-router": "^1.170.46",
+    "cuelume": "0.2.10",
     "lucide-react": "^1.81.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",

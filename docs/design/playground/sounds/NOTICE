@@ -1,7 +1,7 @@
 The files reference-*.wav in this folder are audio renders of the "bubble" palette of
 Cuelume (https://github.com/danielwh2/cuelume, npm package "cuelume", version 0.2.8),
-captured from its unmodified engine on 2026-11-21. The three *-subtle.wav renders are
-Eulen's chosen interface sounds. Cuelume is distributed under the MIT License,
+captured from its unmodified engine. They are the sound comparison of the design review
+playground (index.html). Cuelume is distributed under the MIT License,
 reproduced below as its terms require.
 
 MIT License

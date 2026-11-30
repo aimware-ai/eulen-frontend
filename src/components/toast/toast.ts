@@ -5,9 +5,10 @@ import { cue } from "../../lib/sound/sound";
 export type ToastStatus = "idle" | "pending" | "success" | "failure";
 
 /**
- * `auto` plays the outcome's sound when the toast settles, under the sound rules (15-sound.md §4).
- * `silent` is for outcomes the budget keeps quiet: quick uploads, autosave, anything the student is
- * watching closely. Pending and idle toasts make no sound either way.
+ * `auto` plays the cue for what the toast reports, at subtle emphasis (15-sound.md §4): `loading` when
+ * work starts, `success` or `error` when it settles. `silent` is for a toast that repeats what a
+ * control on screen already said with its own sound. Idle toasts confirm an action whose control
+ * already sounded, so they add none.
  */
 export type ToastSound = "auto" | "silent";
 
@@ -69,8 +70,9 @@ function soundFor(id: string, status: ToastStatus, sound: ToastSound): void {
   const previous = soundedStatus.get(id);
   soundedStatus.set(id, status);
   if (sound === "silent" || previous === status) return;
-  if (status === "success") cue("success");
-  if (status === "failure") cue("failure");
+  const cueFor = { idle: null, pending: "loading", success: "success", failure: "error" } as const;
+  const name = cueFor[status];
+  if (name) cue(name, { emphasis: "subtle" });
 }
 
 function toOptions(id: string, input: ToastInput) {

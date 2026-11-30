@@ -12,6 +12,7 @@ import {
 import { SoundProvider } from "../lib/sound/sound";
 import { ButtonLinkSection, ButtonSection, IconButtonSection } from "./ButtonSections";
 import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./GroupSections";
+import { SoundSection } from "./SoundSection";
 import { useT } from "./Specimen";
 import { ToastSection } from "./ToastSection";
 import "../styles/fonts.css";
@@ -30,6 +31,7 @@ const SECTIONS = [
   { id: "button-group", title: "section.buttonGroup.title" },
   { id: "split-button", title: "section.splitButton.title" },
   { id: "link-button", title: "section.linkButton.title" },
+  { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
 interface Choice<Value extends string> {
@@ -257,6 +259,7 @@ export function Playground() {
               <ButtonGroupSection />
               <SplitButtonSection />
               <LinkButtonSection />
+              <SoundSection />
             </main>
           </div>
         </div>
