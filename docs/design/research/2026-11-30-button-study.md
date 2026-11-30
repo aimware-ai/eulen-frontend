@@ -51,3 +51,4 @@ Evidence behind `components/Button.md`. Reference A is the same public React com
 | a button's "tap" in the woody `select` detent of the default material | `tap` in Eulen's `bubble` material | one material for every cue (15 §3) |
 | px sizes | rem sizes, equal at the default text size | buttons grow with the reader's text size |
 | a group surface of the card color | the one background | one background (06 §4, rule 7) |
+| the Atom spinner | Eulen's ring spinner, shared with the Toast | one loading indicator in Eulen's identity (09 §4.5) |

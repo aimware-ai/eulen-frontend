@@ -1,7 +1,7 @@
 import { animate } from "motion";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { BUTTON_MOTION } from "./motion";
-import { Spinner } from "./Spinner";
+import { Spinner } from "../spinner/Spinner";
 
 /** The parts of a button's content that change on their own: the label (or icon) and the two icons. */
 type SlotName = "leading" | "text" | "icon" | "trailing";

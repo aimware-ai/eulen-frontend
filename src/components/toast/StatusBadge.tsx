@@ -1,4 +1,5 @@
-import { Check, Info, LoaderCircle, X } from "lucide-react";
+import { Check, Info, X } from "lucide-react";
+import { Spinner } from "../spinner/Spinner";
 import type { ToastStatus } from "./toast";
 
 interface StatusBadgeProps {
@@ -16,7 +17,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
       {/* The key restarts the glyph's entrance whenever the status changes. */}
       <span className="eulen-toast-badge-glyph" key={status}>
         {status === "idle" ? <Info /> : null}
-        {status === "pending" ? <LoaderCircle /> : null}
+        {status === "pending" ? <Spinner /> : null}
         {status === "success" ? <Check /> : null}
         {status === "failure" ? <X /> : null}
       </span>

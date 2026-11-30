@@ -47,6 +47,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.exit` | a surface leaving | 200 ms, ease-in; travel 8 px; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
 | `motion.outcome` | pending resolving to success or failure (§4.4) | 450 ms in total | 150–200 ms swap (A); ~950 ms badge plus ~2.6 s card effects (A+) |
 | `motion.pending` | a shimmer across a status label while waiting | 2,000 ms loop, linear | 2,000 ms |
+| `motion.spinner` | the ring spinner turning (`src/components/spinner/`) | one turn every 800 ms, linear | — |
 | `motion.working` | the long-work border light (§4.6) | one lap of about 3 s, linear, fading in and out; at the start and on each real progress step, at most one lap every 15 s; a still working edge between laps; the edge fades out over 300 ms on settle | the `border-beam` package, circling continuously; fades on settle |
 | `motion.stack` | stacked surfaces dimming and stepping back | 320 ms; each depth −8% opacity, scale −3% | 350 ms |
 | `motion.toggle` | a thumb or indicator travelling | 300 ms; overshoot ≤ 1 px, then land | 350 ms, 1 px overshoot |
@@ -96,7 +97,7 @@ Selected by design judgment: Reference A's restraint, plus two details from Refe
 | Shake on failure | Reads as blame, against Eulen's voice for errors (`EULEN_VOICE.md` §4.4: plain, never blaming). |
 
 ### 4.5 Pending (short waits)
-A spinner in the badge and a `motion.pending` shimmer across the status label. Reduced form: a static spinner glyph and the label "…".
+The ring spinner, Eulen's one loading indicator (a faint full ring with a rounded arc a quarter of the ring long, turning on `motion.spinner`), in the badge or in place of a button's icon, and a `motion.pending` shimmer across the status label. Reduced form: the ring held still, and the label "…".
 
 ### 4.6 Working (long, genuine work)
 The one expressive moment the direction allows: a slow light travelling around the border of the surface doing the work. It is a CSS port of the `border-beam` technique (MIT, notice kept; `FRONTEND_TECH_STACK.md` §6.2): a conic gradient masked to the border and animated through a registered custom property, in Eulen's palette (never rainbow).
@@ -142,7 +143,7 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Change in place / resize | Instant height change. |
 | Text morph | Instant swap. |
 | Outcome | Instant badge and glyph change; the color still changes and the text still announces. |
-| Pending shimmer | Off; static spinner glyph. |
+| Pending shimmer | Off; the ring spinner held still. |
 | Working light | No laps; the still working edge, plus progress text. |
 | Stack, toggle | Instant. |
 

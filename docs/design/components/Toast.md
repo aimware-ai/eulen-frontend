@@ -60,7 +60,7 @@ All attributes are rendered as `data-status`. Failure toasts use Base UI Toast's
 | Leave | exit | `motion.exit` | opacity 150 ms |
 | Stack depth | stack | `motion.stack` | instant |
 | Hover/focus spread | stack | `motion.stack` | instant |
-| Pending | pending | `motion.pending` | static spinner glyph |
+| Pending | pending | `motion.pending` | the ring spinner held still |
 | Resolve | outcome | `motion.outcome` | instant badge and glyph change |
 | Text change | text morph (changed words only) | `motion.text` | instant swap |
 | Height change | change in place / resize | `motion.resize` | instant |

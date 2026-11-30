@@ -90,7 +90,7 @@ Every value clears 4.5:1, and 7:1 with more contrast. **Focus:** a 2 px ring in 
 | Color (hover, press, focus) | background, border and label color over 300 ms, ease-out | instant |
 | Press | scale to 0.97 over 150 ms, ease-out; back the same way on release | color only |
 | Content change | the previous content stays as an inert copy and fades out while the new content fades in. Text: slides 4 px (old up, new from below) with a 2 px cross-blur over 150 ms (quadratic in-out); 180 ms on the resize curve when the width also changes. Icons: scale from 0.25 with a 2 px cross-blur over 250 ms. The width eases to fit over 240 ms (quintic out), with the padding when an icon comes or goes; an icon that did not change travels with the edge. A change during a change continues from what is on screen. | instant swap |
-| Spinner | a ring with three orbits tilted 60° apart, each a third of a turn out of step; one turn per second, linear | still, at a 60° turn |
+| Spinner | the ring spinner (`src/components/spinner/`): a faint full ring with a rounded quarter arc, one turn every 800 ms, linear, at the icon's size | the ring held still |
 | Chevron | turns 180° over 200 ms, strong ease-out | instant |
 | Menu | in: from 95% scale, 2 px blur and transparent over 150 ms (`cubic-bezier(0.2, 0, 0, 1)`), from its trigger; out: down 4 px with a 1 px blur over 100 ms | opacity only |
 | Menu highlight | slides between rows over 240 ms (quartic out); the first highlight fades in over 120 ms where it is; leaving the rows fades it out where it was | each row paints its own highlight |

@@ -197,10 +197,6 @@
   animation: eulen-badge-outcome var(--motion-outcome) var(--ease-out-strong);
 }
 
-.eulen-toast-badge[data-status="pending"] svg {
-  animation: eulen-spin 900ms linear infinite;
-}
-
 /* The check and cross draw themselves; the cross one stroke after the other. */
 .eulen-toast-badge[data-status="success"] svg path,
 .eulen-toast-badge[data-status="failure"] svg path {
@@ -235,12 +231,6 @@
 @keyframes eulen-draw {
   to {
     stroke-dashoffset: 0;
-  }
-}
-
-@keyframes eulen-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 
