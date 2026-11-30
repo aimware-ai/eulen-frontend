@@ -1,34 +1,33 @@
-status: approved by the founders on 2026-11-22. The typefaces are a founder decision (IBM Plex Sans, IBM Plex Sans Arabic, Source Serif 4, adopted 2026-11-22); the distribution of roles, the scale and the loading plan below were delegated to design judgment.
-inputs: founder instruction of 2026-11-22, 02-direction.md, 12-design-system.md, FRONTEND_TECH_STACK.md §5.3 and §8.1, CLAUDE.md §5
-unknowns: metric-matched fallback values (computed from the shipped files when the token module is built); rendering at 200% and 300% text size and in WebKit and Firefox (need production screens)
+status: approved by the founders. The typefaces are a founder decision: **Inter** for English and **Rubik** for Arabic. The distribution of roles, the scale and the loading plan below follow from it by design judgment.
+inputs: founder decisions on the typefaces, 02-direction.md, 12-design-system.md, FRONTEND_TECH_STACK.md §5.3 and §8.1, CLAUDE.md §5
+unknowns: metric-matched fallback values (computed from the shipped files when the token module is built); rendering at 200% and 300% text size on production screens
 grounding: HIG-TYPOGRAPHY, HIG-LAYOUT, ASC-LARGER-TEXT, WCAG 1.4.4, 1.4.8, 1.4.10, 1.4.12
 
 # Eulen — Type
 
 ## 1. Faces and their jobs
 
-**The interface speaks in Plex; content reads in each script's reading face.**
+**English speaks and reads in Inter; Arabic speaks and reads in Rubik.**
 
 | Face | Licence | Job |
 |---|---|---|
-| **IBM Plex Sans** | OFL 1.1, reserved name "Plex" | Every interface string in English: navigation, labels, buttons, forms, status, toasts, settings, page titles. |
-| **IBM Plex Sans Arabic** | OFL 1.1, reserved name "Plex" | The same interface roles in Arabic, **and** Arabic reading text (answers, documents, quotes, their headings). |
-| **Source Serif 4** | OFL 1.1 (Google Fonts distribution; Adobe's upstream licence reserves "Source") | English reading text: answers, documents, quoted source passages and their headings; English marketing headlines. |
+| **Inter** | OFL 1.1 | Everything in English: the interface (navigation, labels, buttons, forms, status, toasts, settings, page titles) and reading text (answers, documents, quoted passages, their headings, marketing headlines). |
+| **Rubik** | OFL 1.1 | The same roles in Arabic: the interface and reading text. |
 | System monospace | — | Code and formulas, in both languages, always left-to-right. |
 
-Why this split:
+Why this pairing:
 
-- **Plex Sans and Plex Sans Arabic are designed as one family**, so the interface reads as one design in both directions (`02-direction.md` §6, item 2).
-- **Source Serif 4 is a text face built for long reading**, which is where Eulen's answers live. Its serif carries the direction's "well-made study book".
-- **Source Serif has no Arabic.** The Arabic reading role goes to Plex Sans Arabic at a reading size and leading. Adding an Arabic Naskh for that role (the direction's seed) does not fit the Arabic budget: the two Plex Sans Arabic weights already use 144.8 of 150 KB (§4).
-- **Two weights only, the same in both scripts:** Regular (400) and SemiBold (600). IBM ships Plex Sans Arabic only as complete files, so a third Arabic weight would break the budget, and a weight that exists in one script but not the other breaks parity.
-- **Code uses the system monospace**, with nothing to download. IBM Plex Mono is the drop-in if consistent code rendering across platforms is ever wanted.
+- **One face per script, for every role.** A student meets one voice in each language, from a button label to a long answer, and the two faces share an open, contemporary build, so the interface reads as one design in both directions (`02-direction.md` §6, item 2).
+- **Inter is drawn for screens:** a tall x-height, open apertures and tabular figures, clear at small interface sizes and comfortable in long reading.
+- **Rubik's Arabic** is a clean, low-contrast design with softly rounded terminals that stays legible from captions to headlines. Its Latin, drawn with it, carries Latin words inside Arabic text without a change of voice.
+- **Two weights only, the same in both scripts:** Regular (400) and SemiBold (600). A weight that exists in one script but not the other breaks parity.
+- **Code uses the system monospace**, with nothing to download.
 
 ## 2. Roles
 
-Sizes are `rem` (16 px root), so the reader's text-size setting scales everything. The Latin interface scale is Apple's Large (default) text styles mapped to `rem`. Arabic sizes sit one step larger with more leading at every role (`FRONTEND_TECH_STACK.md` §5.3). These Arabic values are design judgment, rendered on the review board, and tuned in `visual-qa` on real screens.
+Sizes are `rem` (16 px root), so the reader's text-size setting scales everything. The Latin interface scale is Apple's Large (default) text styles mapped to `rem`. Arabic sizes sit one step larger with more leading at every role (`FRONTEND_TECH_STACK.md` §5.3), tuned in `visual-qa` on real screens.
 
-### 2.1 Interface (Plex)
+### 2.1 Interface
 
 | Role | Weight | Latin size / leading | Arabic size / leading | Used for |
 |---|---|---|---|---|
@@ -44,7 +43,7 @@ Sizes are `rem` (16 px root), so the reader's text-size setting scales everythin
 | `footnote` | 400 | 0.8125 / 1.125 | 0.875 / 1.375 | Help text under fields |
 | `caption` | 400 | 0.75 / 1 | 0.8125 / 1.25 | Timestamps, counts |
 
-### 2.2 Reading (Source Serif 4 in English, Plex Sans Arabic in Arabic)
+### 2.2 Reading
 
 | Role | Weight | English size / leading | Arabic size / leading | Used for |
 |---|---|---|---|---|
@@ -54,13 +53,13 @@ Sizes are `rem` (16 px root), so the reader's text-size setting scales everythin
 | `reading-heading-2` | 600 | 1.375 / 1.875 | 1.375 / 2.125 | |
 | `reading-heading-3` | 600 | 1.1875 / 1.625 | 1.25 / 1.875 | |
 
-Reading text keeps a maximum line length of `40rem` (about 66 Latin characters at reading size; WCAG 1.4.8 advises at most 80). Quotes are never italic, in either language: Arabic has no italic, and a quote is marked by the evidence rule and wash instead (`06-color.md` §1).
+Reading text keeps a maximum line length of `40rem` (about 70 Latin characters at reading size; WCAG 1.4.8 advises at most 80). Quotes are never italic, in either language: Arabic has no italic, and a quote is marked by the evidence rule and wash instead (`06-color.md` §1).
 
 ### 2.3 Display and code
 
 | Role | English | Arabic | Used for |
 |---|---|---|---|
-| `display` | Source Serif 4 600, `clamp(2.5rem, 1.75rem + 2.5vw, 3.5rem)` / 1.1 | Plex Sans Arabic 600, same size / 1.45 | Marketing headlines only |
+| `display` | Inter 600, `clamp(2.5rem, 1.75rem + 2.5vw, 3.5rem)` / 1.1, tracking −0.02em | Rubik 600, same size / 1.45, no tracking | Marketing headlines only |
 | `code` | system monospace, 0.9375em | the same, `dir="ltr"` | Inline and block code, formulas |
 
 The `clamp()` keeps a `rem` base so zoom still scales it; it is tested at 200% (WCAG 1.4.4).
@@ -71,10 +70,8 @@ Each element picks its stack from its own language and direction (`FRONTEND_TECH
 
 | Where | Stack |
 |---|---|
-| Interface, English locale | `"IBM Plex Sans", "IBM Plex Sans Arabic", <fallback>` |
-| Interface, Arabic locale | `"IBM Plex Sans Arabic", "IBM Plex Sans", <fallback>` (Plex Sans Arabic carries Plex's Latin, so Latin words in Arabic interface text need no second download) |
-| Reading, a left-to-right message or document | `"Source Serif 4", "IBM Plex Sans Arabic", <fallback>` (Arabic words inside English answers render in Plex Sans Arabic) |
-| Reading, a right-to-left message or document | `"IBM Plex Sans Arabic", <fallback>` (Latin terms inside Arabic answers stay in Plex, matching the Arabic around them) |
+| English locale, and left-to-right messages and documents | `"Inter", "Rubik", system-ui, sans-serif` (Arabic words inside English text render in Rubik) |
+| Arabic locale, and right-to-left messages and documents | `"Rubik", "Inter", system-ui, sans-serif` (Latin words inside Arabic text stay in Rubik's own Latin, matching the Arabic around them) |
 
 The brand name is written **Eulen**, in Latin script, in both languages, isolated with `<bdi>` inside Arabic text (`16-brand.md` §1).
 
@@ -84,33 +81,28 @@ All fonts are self-hosted from Eulen's origin, so `default-src 'self'` covers th
 
 | Package (licence) | Files used | Size (WOFF2) |
 |---|---|---|
-| `@ibm/plex-sans` 2.0.0 (OFL-1.1), IBM's official package | split `Latin1` subsets, Regular and SemiBold; IBM's other split subsets (`Latin2`, `Latin3`, `Pi`) on demand through `unicode-range` | 20.8 + 22.2 KB |
-| `@ibm/plex-sans-arabic` 1.1.0 (OFL-1.1), IBM's official package | complete Regular and SemiBold (IBM publishes no split Arabic files) | 70.2 + 74.6 KB |
-| `@fontsource/source-serif-4` 5.3.1 (OFL-1.1) | `latin` 400 and 600; `latin-ext` and 400 italic on demand | 19.6 + 21.0 KB (italic 19.6 KB) |
+| `@fontsource/inter` 5.3.0 (OFL-1.1) | Regular and SemiBold; the `latin` subset at first paint, the others (`latin-ext`, Cyrillic, Greek, Vietnamese) on demand through `unicode-range` | `latin` 23.7 + 24.5 KB |
+| `@fontsource/rubik` 5.3.0 (OFL-1.1) | Regular and SemiBold; the `arabic` and `latin` subsets, the others on demand through `unicode-range` | `arabic` 17.4 + 17.5 KB; `latin` 18.9 + 19.1 KB |
 
-**First paint, per locale** (budget 150 KB, `FRONTEND_TECH_STACK.md` §8.1), measured from the package listings on 2026-11-22:
+**First paint, per locale** (budget 150 KB, `FRONTEND_TECH_STACK.md` §8.1), measured from the published files:
 
 | Locale | Files | Total |
 |---|---|---|
-| English | Plex Sans Latin1 400 and 600, Source Serif 4 latin 400 and 600 | **83.6 KB** |
-| Arabic | Plex Sans Arabic 400 and 600 | **144.8 KB** (5.2 KB of headroom) |
+| English | Inter `latin` 400 and 600 | **48.1 KB** |
+| Arabic | Rubik `arabic` 400 and 600, and Rubik `latin` 400 and 600 for Latin words such as "Eulen" | **72.9 KB** |
 
-Content in the other script loads its face on demand: an English answer in the Arabic interface fetches Source Serif 4 (40.6 KB), and Arabic text in the English interface fetches Plex Sans Arabic.
+Text in the other script loads its face's subset on demand: Arabic words in the English interface fetch Rubik `arabic` (34.9 KB for both weights).
 
 **Loading rules:**
 
-- `font-display: swap` with metric-matched fallbacks (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`) computed from the shipped files, so the swap does not move text. Checked by a zero layout-shift font swap in the lab run.
+- `src/styles/fonts.css` imports Fontsource's stylesheets for the two weights of each face. Every subset is its own `@font-face` behind a `unicode-range`, so a page downloads only the subsets its text uses.
+- `font-display: swap`, with metric-matched fallbacks (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`) computed from the shipped files by the token module, so the swap does not move text.
 - Preload only the current locale's Regular file.
 - `font-synthesis: none` everywhere: no faux bold, and no synthetic italic on Arabic.
-- Versions are pinned when the project is scaffolded; `@ibm/plex-sans` 2.0.0 was published on 2026-11-18, so it has already cleared the three-day release-age rule (`FRONTEND_TECH_STACK.md` §2.2).
 
 ## 5. Licences
 
-All three faces are SIL Open Font License 1.1. The licence allows commercial use and self-hosting. IBM reserves the name "Plex", and Adobe's upstream licence reserves "Source". Under the OFL, subsetting or converting a font counts as modifying it, and a modified font may not carry a reserved name. So:
-
-- Eulen serves the published files **unmodified**: IBM's own packages for Plex (IBM's split subsets are made by the copyright holder), and Fontsource's files for Source Serif 4 (the Google Fonts distribution, whose licence reserves no name).
-- Eulen never subsets, re-encodes or renames these files itself. If the Arabic budget ever needs relief, the option is a renamed subset ("Eulen Sans Arabic", without the word "Plex"), which is a separate decision.
-- The copyright notices and the full OFL text ship with the app as third-party notices. The OFL FAQ does not address web applications directly; this follows its guidance for apps that bundle fonts (FAQ 1.20), the conservative reading.
+Both faces are SIL Open Font License 1.1, which allows commercial use and self-hosting; neither reserves a font name. Eulen serves the published files unmodified, from Fontsource's packages of the original fonts. The full OFL texts ship with the app as third-party notices (`third-party/inter-LICENSE.txt`, `third-party/rubik-LICENSE.txt`), following the OFL FAQ's guidance for apps that bundle fonts (FAQ 1.20).
 
 ## 6. Rules
 
@@ -120,15 +112,15 @@ All three faces are SIL Open Font License 1.1. The licence allows commercial use
 | No `letter-spacing`, synthetic italics or case transforms on Arabic | `CLAUDE.md` §5 |
 | Hierarchy by size and weight first, color second | `[I]` |
 | Headings `text-wrap: balance`; reading text `text-wrap: pretty` as progressive enhancement | `[I]` |
-| Columns of numbers use `font-variant-numeric: tabular-nums` | `[I]` |
+| Columns of numbers use `font-variant-numeric: tabular-nums` (Inter's and Rubik's tabular figures) | `[I]` |
 | No fixed heights on text containers; wrap instead of truncating essential text | HIG-LAYOUT, HIG-TYPOGRAPHY |
 | Layouts hold at 200% text and 320 px width without two-dimensional scrolling, and primary content is checked at 300% | WCAG 1.4.4, 1.4.10; ASC-LARGER-TEXT |
 
 ## 7. Text the backend renders
 
-Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on purpose, so a diagram's Arabic labels match the exported document around it (`eulen-backend` `eulen/services/diagrams.py`, `eulen/workspace/export/pdf_export.py`, `deploy/diagram-browser/Dockerfile`). Inside the product a diagram is a figure, not running text, so it keeps that face; exports are the student's own documents, not branded surfaces. No backend change is needed for type. A chart's and a diagram's colors are Eulen's (`06-color.md` §5); their faces stay Noto. Every chart and diagram reaches a client as a picture the server drew (`06-color.md` §5.4), so its words are set and shaped by the server in those faces, and never depend on the faces a student's device has.
+Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on purpose, so a diagram's Arabic labels match the exported document around it (`eulen-backend` `eulen/services/diagrams.py`, `eulen/workspace/export/pdf_export.py`, `deploy/diagram-browser/Dockerfile`). Inside the product a diagram is a figure, not running text, so it keeps that face; exports are the student's own documents, not branded surfaces. A chart's and a diagram's colors are Eulen's (`06-color.md` §5); their faces stay Noto. Every chart and diagram reaches a client as a picture the server drew (`06-color.md` §5.4), so its words never depend on the faces a student's device has. Account emails name Inter and Rubik in their font stacks and download nothing (`components/AuthEmail.md`).
 
 ## 8. Verification
 
-- **Verified:** sizes and licences of every file above (package listings and licence texts, 2026-11-22); all six faces load and Arabic shapes correctly on the review board in Chromium; the interface and reading samples render in both directions there.
-- **Not yet verified:** the metric-matched fallbacks (computed when the token module is built), 200% and 300% text size, and WebKit and Firefox rendering. These run in the `visual-qa` matrix on production screens.
+- **Verified:** the file sizes above, from the published packages; Inter and Rubik load and render in the design playground in English and Arabic, in Chromium, Firefox and WebKit (`e2e/buttons.spec.ts`).
+- **On production screens:** the metric-matched fallbacks (computed when the token module is built), and 200% and 300% text size, in the `visual-qa` matrix.

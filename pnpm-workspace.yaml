@@ -1,9 +1,5 @@
 # pnpm settings (FRONTEND_TECH_STACK.md §3.12).
 # Versions published less than three days ago are not installed.
 minimumReleaseAge: 4320
-# Packages allowed to run install scripts. Every addition is reviewed in its pull request.
-# `false` records a reviewed refusal: the IBM Plex packages' only install script is `ibmtelemetry`,
-# IBM's usage telemetry, which must not run. The font files need no build step.
-allowBuilds:
-  "@ibm/plex-sans": false
-  "@ibm/plex-sans-arabic": false
+# No dependency runs an install script; any package that asks to is listed here and reviewed in its
+# pull request.

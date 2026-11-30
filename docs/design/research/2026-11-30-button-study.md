@@ -41,13 +41,13 @@ Evidence behind `components/Button.md`. Reference A is the same public React com
 
 | Reference A | Eulen | Reason |
 |---|---|---|
-| Inter; Hugeicons | IBM Plex Sans and Plex Sans Arabic at 600; Lucide | Eulen's approved typefaces and icon set (04, FRONTEND_TECH_STACK §3.17); the instruction asked for no unnecessary identity change |
+| Inter; Hugeicons | Inter (English) and Rubik (Arabic) at 600; Lucide | Eulen's approved typefaces and icon set (04, FRONTEND_TECH_STACK §3.17); the instruction asked for no unnecessary identity change |
 | its palette, blue focus ring | Eulen's tokens; ink (light) or Ivory (dark) focus ring | the palette and focus color are Eulen's (06) |
 | GSAP | Motion for content changes, CSS for the rest | one animation engine (FRONTEND_TECH_STACK §2.1 rule 2) |
 | 28–36 px targets | the same drawing, with a 44 × 44 px hit area | CLAUDE.md §4.2, a hard floor (§4.4) |
 | 36 px menu rows | 44 px rows | the same target floor |
 | dark accent and destructive darken on press | they lighten | darkening a light fill under a dark label falls below 4.5:1 |
-| link and menu weight 500 | 400 | Eulen loads Plex at 400 and 600 only; 500 renders as 400 |
+| link and menu weight 500 | 400 | Eulen loads Regular (400) and SemiBold (600) only (04 §1) |
 | a button's "tap" in the woody `select` detent of the default material | `tap` in Eulen's `bubble` material | one material for every cue (15 §3) |
 | px sizes | rem sizes, equal at the default text size | buttons grow with the reader's text size |
 | a group surface of the card color | the one background | one background (06 §4, rule 7) |

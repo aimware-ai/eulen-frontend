@@ -46,7 +46,7 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 | Warmth | Warm. Neutrals carry a slight paper tint in light mode and a warm (not blue-black) dark mode. | *Approachable*: a study space, not a lab. |
 | Formality | Middle: plain and friendly, never cute, never institutional. | Matches "dry, not jokey" and simple, clear MSA. |
 | Material model | Mostly flat. Hairline borders and spacing group content. Shadow and translucency only for floating layers (composer over a scrolling thread, menus, sheets). | *Trustworthy*: structure is legible, not decorative. |
-| Type voice | Plex for the interface in both languages; each script's reading face for content: Source Serif 4 for English, IBM Plex Sans Arabic for Arabic (founders' typefaces, 2026-11-22, `04-type.md`). | Editorial warmth in reading, one family across both interfaces. Generous size and leading suit Arabic. |
+| Type voice | Inter for English and Rubik for Arabic, each for the interface and for reading (founders' typefaces, `04-type.md`). | One clear, open voice per language, from labels to long answers. Generous size and leading suit Arabic. |
 | Colour strategy | One background, Ivory, with neutrals in its warm tone for text and primary actions, and **one brand colour, Royal Blue, meaning Eulen**: the mascot and evidence (citations, source chips, the highlight for quoted passages in the PDF viewer). Semantic colours (success, warning, failure, information) show system states, separate from the brand, and are never the only signal (amended 2026-11-22, §11; `06-color.md`). | *Trustworthy*: Eulen's defining trait ("shows its work") becomes its visual signature. Passes the one-colour test. |
 | Motion character | Calm and brief. One expressive moment for real work in progress. | *Calm*; motion confirms, it does not perform. |
 
@@ -70,7 +70,7 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 
 Final values belong to `typography-system`, `color-and-theming` and `motion-design`. These are starting points only.
 
-- **Type voice candidates** (open licences, each with Latin and Arabic coverage or a close Arabic partner; licences to be confirmed): IBM Plex Sans + IBM Plex Sans Arabic for UI; an editorial serif such as Source Serif 4 or Newsreader for Latin display and reading, paired with Noto Naskh Arabic or Amiri for Arabic. Readex Pro is a single-family alternative covering both scripts.
+- **Type voice:** Inter for English and Rubik for Arabic, both OFL 1.1 (`04-type.md`).
 - **Colour strategy:** warm neutral ramp in OKLCH (light and warm-dark), ink text and primary action, one evidence accent. The hue is chosen by `color-and-theming`; it must not be Claude's coral/terracotta, must hold contrast in all four appearances, and must survive the grayscale test because evidence is also marked by shape (numbered markers, underlines).
 - **Motion character:** short ease-out transitions for state changes; streamed text appears without per-word theatrics. **Border Beam** is reserved for one state: a long-running task Eulen is actively working on (deep research, agent tasks), and never decorative. **Gooey** is a candidate for the reasoning Low/Medium/High selector's moving indicator, the product's own distinctive control (`EULEN_UX_BLUEPRINT.md` §6.5). Both are built as ports onto CSS and Motion, not installed as packages, and both have reduced-motion and forced-colours fallbacks (`FRONTEND_TECH_STACK.md` §6.2).
 
@@ -101,7 +101,7 @@ The founders supplied Eulen's identity after this direction was accepted. Where 
 |---|---|---|---|
 | Logo and character | No logo; "No mascot" (§7, item 5) | The founders' mascot is the logo, with no wordmark, and the only character in illustration | `16-brand.md`, `17-illustration.md` |
 | Colour | One chromatic accent meaning evidence; hue open | One brand colour, Royal Blue, for the mascot and evidence, on one background, Ivory; text and borders are neutrals in Ivory's tone; semantic colours for system states (success, warning, failure, information), separate from the brand. Chosen from the founders' options (Ink Blue, Royal Blue, Amber Gold; White, Ivory, Stone) at their instruction to use one of each | `06-color.md` |
-| Typefaces | Candidates only (§8) | IBM Plex Sans, IBM Plex Sans Arabic, Source Serif 4; no Arabic Naskh, because the Arabic budget cannot hold one beside two Plex Sans Arabic weights | `04-type.md` |
+| Typefaces | §8 | Inter for English and Rubik for Arabic, for the interface and reading in each script | `04-type.md` |
 | Illustration | Objects of study; artist and budget open | Drawn in-house as SVG, in the mascot's flat style; still objects of study and no people | `17-illustration.md` |
 | Charts | Not covered | Royal Blue leads the series of a chart Eulen draws (a chart is Eulen's own work); the other series stay clear of every state colour, and chart and diagram structure is neutral. At the founders' instruction (D17) | `06-color.md` §5 |
 

@@ -16,7 +16,7 @@
 
 :root {
   /* Type (04-type.md §2.1), Latin values; Arabic values follow below */
-  --font-ui: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-ui: "Inter", "Rubik", system-ui, sans-serif;
   --type-headline-size: 1.0625rem;
   --type-headline-leading: 1.375rem;
   --type-subhead-size: 0.9375rem;
@@ -79,7 +79,7 @@
 }
 
 :root:lang(ar) {
-  --font-ui: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  --font-ui: "Rubik", "Inter", system-ui, sans-serif;
   --type-headline-size: 1.125rem;
   --type-headline-leading: 1.75rem;
   --type-subhead-size: 1rem;

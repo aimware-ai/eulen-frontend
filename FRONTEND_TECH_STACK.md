@@ -46,7 +46,7 @@ Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitorin
 | Logging | LogTape (`@logtape/logtape`, `@logtape/redaction`, `@logtape/sentry`) | 2.x | **The** logging facility: leveled, structured and redacted (§3.16). |
 | Error and field-performance monitoring | Sentry (`@sentry/react`) | 11.x | Error reports and real-user Web Vitals, under the backend's privacy rules (§3.16, §8.1). |
 | Icons | Lucide (`lucide-react`) | 1.x | **The only** icon set (§3.17). |
-| Fonts | IBM Plex Sans (`@ibm/plex-sans`), IBM Plex Sans Arabic (`@ibm/plex-sans-arabic`), Source Serif 4 (`@fontsource/source-serif-4`), all OFL-1.1 | 2.x / 1.x / 5.x | **The only** typefaces, self-hosted from unmodified published files; chosen by the founders on 2026-11-22 (`docs/design/04-type.md`). |
+| Fonts | Inter (`@fontsource/inter`) for English and Rubik (`@fontsource/rubik`) for Arabic, both OFL-1.1 | 5.x / 5.x | **The only** typefaces, self-hosted from unmodified published files; chosen by the founders (`docs/design/04-type.md`). |
 
 ### 2.1 Rules that keep the stack coherent
 
@@ -97,7 +97,7 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 | `@testing-library/user-event` | the first interaction test |
 | Lighthouse CI | the first screen, so there is a page to measure |
 
-**Added with the Toast preview (2026-11-29, founder instruction):** Base UI, FormatJS / react-intl with `eslint-plugin-formatjs` (the translated-text rule `formatjs/no-literal-string-in-jsx` is on), Lucide, IBM Plex Sans and IBM Plex Sans Arabic, and `@testing-library/user-event`. Tailwind CSS, shadcn/ui and Source Serif 4 still join with the token module (Motion joined with the button family, below): the Toast is styled with plain CSS over a hand-written subset of the approved values (`src/styles/tokens.css`), and its motion uses CSS transitions and keyframes (§2.1 rule 2). The IBM packages declare one install script, `ibmtelemetry` (IBM's usage telemetry); `pnpm-workspace.yaml` records a reviewed refusal for both, so it never runs. The design playground (`src/preview/`, route `/preview`) exists in the development server and in `--mode design-preview` builds, which the end-to-end tests use; a production build compiles it out.
+**Added with the Toast preview (2026-11-29, founder instruction):** Base UI, FormatJS / react-intl with `eslint-plugin-formatjs` (the translated-text rule `formatjs/no-literal-string-in-jsx` is on), Lucide, the fonts (Inter and Rubik, `src/styles/fonts.css`), and `@testing-library/user-event`. Tailwind CSS and shadcn/ui join with the token module (Motion joined with the button family, below): the Toast is styled with plain CSS over a hand-written subset of the approved values (`src/styles/tokens.css`), and its motion uses CSS transitions and keyframes (§2.1 rule 2). No dependency runs an install script (`pnpm-workspace.yaml`). The design playground (`src/preview/`, route `/preview`) exists in the development server and in `--mode design-preview` builds, which the end-to-end tests use; a production build compiles it out.
 
 **Sound:** Cuelume (`cuelume`, 0.2.x, MIT), the library that synthesizes Eulen's fourteen cues live with Web Audio (`docs/design/15-sound.md`). Only `src/lib/sound/` imports it; components call `cue()`. A build step ships its MIT notice and the fonts' licences under `third-party/`.
 
@@ -481,7 +481,7 @@ Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availabi
 
 - No `letter-spacing` on Arabic text. It breaks letter joining. Anara's `letter-spacing: -.02rem` on body text is not copied.
 - No synthetic italics, no `text-transform`.
-- Arabic gets its own type tokens: larger size and line-height than Latin at the same role, verified visually. The Arabic typeface is IBM Plex Sans Arabic, for the interface and for Arabic reading text; Arabic sizes and leading per role are in `docs/design/04-type.md` §2.
+- Arabic gets its own type tokens: larger size and line-height than Latin at the same role, verified visually. The Arabic typeface is Rubik, for the interface and for Arabic reading text; Arabic sizes and leading per role are in `docs/design/04-type.md` §2.
 - Fonts load with `font-display: swap` and size-adjusted fallbacks so text does not shift when the font arrives.
 
 ### 5.4 Strings, plurals and numbers
@@ -858,7 +858,7 @@ The build output stays the same. A `_headers` file (up to 100 rules, 2,000 chara
 | Token protection | Mandatory security requirement set by the founders: CSP, content sanitization and session controls, and authentication tokens never reach logs or monitoring. It blocks the release of sign-in. | 2026-11-21 | §8.2. |
 | Diagrams drawn by the server | Every chart and diagram reaches the client as light and dark pictures the backend drew; the client draws none and loads no Mermaid. The CSP gains `img-src 'self' data: blob:` and nothing else. Founder decision. | 2026-11-23 | §3.6, §8.2. |
 | Frontend hosting | Railway, Pro plan, EU West (Amsterdam), on the stated conditions and acceptance checks, with Cloudflare Workers static assets as the alternative. Founder decision. | 2026-11-21 | §8.3. |
-| Visual identity | Typefaces IBM Plex Sans, IBM Plex Sans Arabic and Source Serif 4; one brand color, Royal Blue, on one background, Ivory, with semantic colors for system states; the name in Latin script in both languages; the founders' mascot as the logo, with no wordmark; illustrations drawn in-house as SVG. Founder decisions; the color and background choice, roles and tokens by design judgment, approved by the founders. | 2026-11-22 | §2; `docs/design/04-type.md`, `06-color.md`, `16-brand.md`, `17-illustration.md`. |
+| Visual identity | Typefaces Inter (English) and Rubik (Arabic); one brand color, Royal Blue, on one background, Ivory, with semantic colors for system states; the name in Latin script in both languages; the founders' mascot as the logo, with no wordmark; illustrations drawn in-house as SVG. Founder decisions; the color and background choice, roles and tokens by design judgment, approved by the founders. | 2026-11-22 | §2; `docs/design/04-type.md`, `06-color.md`, `16-brand.md`, `17-illustration.md`. |
 
 ### 9.2 Open
 
