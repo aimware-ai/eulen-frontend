@@ -40,6 +40,7 @@
   --motion-stack-shrink: 0.03;
   --motion-outcome: 450ms;
   --motion-pending: 2000ms;
+  --motion-spinner: 800ms;
   --motion-text-in: 200ms;
   --motion-text-delay: 60ms;
   --motion-text-stagger: 40ms;

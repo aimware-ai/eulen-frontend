@@ -335,73 +335,6 @@
   border: 0;
 }
 
-/* ---------- Loading indicator ---------- */
-
-.eulen-spinner {
-  --spinner-size: var(--button-icon, 1em);
-  --spinner-turn: 1000ms;
-
-  position: relative;
-  display: inline-block;
-  flex: none;
-  inline-size: var(--spinner-size);
-  block-size: var(--spinner-size);
-}
-
-.eulen-spinner-shell,
-.eulen-spinner-orbit,
-.eulen-spinner-turn,
-.eulen-spinner-ring {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-}
-
-.eulen-spinner-shell {
-  border: calc(var(--spinner-size) * 0.055) solid currentColor;
-  border-radius: 50%;
-}
-
-/* The orbits follow the shell: tilted 0°, 60° and 120°, each a third of a turn ahead of the last. */
-.eulen-spinner-orbit:nth-child(2) {
-  --orbit-tilt: 0deg;
-  --orbit-step: 0;
-}
-
-.eulen-spinner-orbit:nth-child(3) {
-  --orbit-tilt: 60deg;
-  --orbit-step: 1;
-}
-
-.eulen-spinner-orbit:nth-child(4) {
-  --orbit-tilt: 120deg;
-  --orbit-step: 2;
-}
-
-.eulen-spinner-orbit {
-  transform-style: preserve-3d;
-  transform: rotate(var(--orbit-tilt)) rotateX(90deg);
-}
-
-.eulen-spinner-turn {
-  transform-style: preserve-3d;
-  transform-origin: center;
-  animation: eulen-spinner-turn var(--spinner-turn) linear infinite;
-  animation-delay: calc(var(--spinner-turn) * (var(--orbit-step) - 3) / 3);
-}
-
-.eulen-spinner-ring {
-  border: calc(var(--spinner-size) * 0.045) solid currentColor;
-  border-radius: 50%;
-  transform: rotateX(90deg);
-}
-
-@keyframes eulen-spinner-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* ---------- Reduced motion (09-motion.md §5): color changes stay, movement goes ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -411,11 +344,6 @@
 
   .eulen-button:active {
     scale: none !important;
-  }
-
-  .eulen-spinner-turn {
-    animation: none;
-    transform: rotate(60deg);
   }
 }
 
@@ -429,10 +357,9 @@
   scale: none !important;
 }
 
-:root[data-reduce-motion] .eulen-spinner-turn,
-.eulen-button[data-reduced-motion] .eulen-spinner-turn {
+/* A button that turns its own motion off holds its spinner still too. */
+.eulen-button[data-reduced-motion] .eulen-spinner {
   animation: none;
-  transform: rotate(60deg);
 }
 
 /* ---------- Forced colors: every button keeps a visible edge ---------- */
