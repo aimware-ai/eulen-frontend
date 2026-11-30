@@ -19,6 +19,18 @@ const COUNT_STARTS = `
   }
 `;
 
+/**
+ * Whether this machine can start audio after a gesture: a CI runner with no sound device leaves
+ * Firefox's audio context suspended, and Cuelume then drops cues rather than play them late (15 §5).
+ */
+const CAN_START_AUDIO = `(async () => {
+  const context = new AudioContext();
+  await Promise.race([context.resume(), new Promise((done) => setTimeout(done, 1000))]);
+  const running = context.state === "running";
+  await context.close();
+  return running;
+})()`;
+
 function starts(page: Page) {
   return page.evaluate<number>("window.eulenStarts");
 }
@@ -41,6 +53,8 @@ test.describe("sound", () => {
     expect(await starts(page)).toBe(0);
 
     await page.getByRole("button", { name: "Copy a link" }).click();
+    const audible = await page.evaluate<boolean>(CAN_START_AUDIO);
+    test.skip(!audible, "this machine cannot start audio (no sound device)");
     await expect.poll(() => starts(page)).toBeGreaterThan(0);
 
     const afterPress = await starts(page);
