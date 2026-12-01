@@ -73,6 +73,25 @@ test.describe("input", () => {
     await expect(small.getByRole("searchbox")).toBeFocused();
   });
 
+  test("takes a press on its text itself, as the Textarea does, so the caret lands there", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    for (const control of [
+      specimen(page, "input", "Hint and character count").getByRole("textbox").first(),
+      specimen(page, "textarea", "Character count").getByRole("textbox").first(),
+    ]) {
+      await centerInView(control);
+      const box = await control.boundingBox();
+      if (!box) throw new Error("no control");
+      const reached = await control.evaluate(
+        (element, [x, y]) => document.elementFromPoint(x, y) === element,
+        [box.x + box.width / 2, box.y + box.height / 2] as const,
+      );
+      expect(reached).toBe(true);
+    }
+  });
+
   test("says what is missing on submit, never while typing, and clears the error on a fix", async ({
     page,
   }) => {

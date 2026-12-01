@@ -19,6 +19,8 @@
   --field-hover-border: var(--color-text-secondary);
 
   position: relative;
+  /* Its own stacking context, so the hit area below can sit under the control and buttons. */
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -44,10 +46,15 @@
   transition-timing-function: var(--ease-out);
 }
 
-/* The hit area reaches 44 px tall (CLAUDE.md §4.2); a press anywhere in it focuses the control. */
+/*
+ * The hit area reaches 44 px tall (CLAUDE.md §4.2); a press anywhere in it focuses the control.
+ * It lies beneath the shell's content, so a press on the text places the caret there and a press on
+ * a button reaches the button.
+ */
 .eulen-text-field::after {
   content: "";
   position: absolute;
+  z-index: -1;
   inset-block: min(-1px, calc((var(--field-height) - var(--target-min)) / 2 - 1px));
   inset-inline: -1px;
 }
