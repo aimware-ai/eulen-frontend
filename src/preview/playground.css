@@ -414,6 +414,127 @@ body:has(.pg) {
   color: var(--color-text-secondary);
 }
 
+/* A note card: the Dropdown's actions in the place they live in the product. */
+.pg-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 360px;
+  padding-block: 14px;
+  padding-inline: 18px 10px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+}
+
+.pg-card-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.pg-card h4,
+.pg-reading-page h4 {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.pg-card p {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-text-secondary);
+}
+
+.pg-card p:lang(ar) {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+/* The reading settings, beside the page they change: the menu opens into the empty column, so the page
+   stays in view while the choices change it. */
+.pg-reading {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  inline-size: 100%;
+}
+
+@media (min-width: 720px) {
+  .pg-reading {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    align-items: start;
+    justify-items: start;
+    min-block-size: 15rem;
+  }
+}
+
+.pg-reading-page {
+  --pg-reading-size: 1rem;
+  --pg-reading-leading: 1.6;
+
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 460px;
+  padding: 20px 22px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+}
+
+.pg-reading-page[data-size="small"] {
+  --pg-reading-size: 0.875rem;
+}
+
+.pg-reading-page[data-size="large"] {
+  --pg-reading-size: 1.1875rem;
+}
+
+.pg-reading-page[data-spacing="compact"] {
+  --pg-reading-leading: 1.4;
+}
+
+.pg-reading-page[data-spacing="roomy"] {
+  --pg-reading-leading: 1.9;
+}
+
+.pg-reading-page p {
+  margin: 10px 0 0;
+  font-size: var(--pg-reading-size);
+  line-height: var(--pg-reading-leading);
+  text-wrap: pretty;
+}
+
+.pg-reading-page p:lang(ar) {
+  font-size: calc(var(--pg-reading-size) + 0.0625rem);
+  line-height: calc(var(--pg-reading-leading) + 0.15);
+}
+
+.pg-reading-page .pg-reading-summary {
+  color: var(--color-text-secondary);
+}
+
+/* Room below a trigger for its menu and submenu, so they open over the example's own canvas. */
+.pg-menu-room {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-block-size: 15rem;
+}
+
+.pg-form {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 320px;
+}
+
 @media (forced-colors: active) {
   .pg-canvas {
     background-image: none;

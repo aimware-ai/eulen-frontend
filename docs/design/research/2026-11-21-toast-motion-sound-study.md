@@ -110,7 +110,7 @@ The same layers play in red, with the same badge curve, bloom and outline-glow t
 
 **Quality:** 48 kHz, 24-bit, stereo (correlation 0.97–0.99, effectively mono with a faint room), no clipping, DC offset ≤ 1.1 × 10⁻⁵. The pitch paths match the recipes. On-disk headers were re-checked after download: RIFF/WAVE, PCM, size consistent.
 
-**License:** Cuelume is MIT (copyright Daniel Belyi). Use, modification, distribution and commercial use are permitted; the copyright and permission notice must accompany copies. The notice is stored with the files (`playground/sounds/NOTICE`). Reference A only chose the palette and emphasis, which is configuration, not reused expression.
+**License:** Cuelume is MIT (copyright Daniel Belyi). Use, modification, distribution and commercial use are permitted; the copyright and permission notice must accompany copies. The notice is stored with Eulen's sound module (`src/lib/sound/cuelume-NOTICE`) and ships with every build. Reference A only chose the palette and emphasis, which is configuration, not reused expression.
 
 ## 9. Cuelume as an engine (assessment)
 

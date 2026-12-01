@@ -1,6 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { ChevronDown } from "lucide-react";
-import { createContext, type HTMLAttributes, type ReactNode, type Ref, use, useState } from "react";
+import { createContext, type HTMLAttributes, type ReactNode, type Ref, use } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue, soundInput } from "../../lib/sound/sound";
 import {
@@ -11,8 +11,9 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from "./Button";
+import { SlidingHighlight } from "../menu/SlidingHighlight";
+import "../menu/menu.css";
 import "./button-group.css";
-import "./menu.css";
 
 interface SplitLook {
   variant: ButtonVariant;
@@ -117,18 +118,11 @@ export function SplitButtonMenu({
 }: SplitButtonMenuProps) {
   const { variant, size } = use(SplitContext);
   const reduced = useReducedMotion();
-  const [highlight, setHighlight] = useState<Highlight | null>(null);
   return (
     // Non-modal, so the page keeps scrolling while the menu is open.
     <Menu.Root
       modal={false}
-      onItemHighlighted={(item) => {
-        const element = item ?? null;
-        // Measured in the event, not while rendering: the row is in the document by then.
-        setHighlight((previous) => nextHighlight(previous, element));
-      }}
       onOpenChange={(open, details) => {
-        if (!open) setHighlight(null);
         // Opening sounds like picking (`select`); closing is a quiet `close`. A choice closes the
         // menu too, and its own `select` outranks the close.
         if (details.isCanceled) return;
@@ -162,7 +156,7 @@ export function SplitButtonMenu({
             data-reduced-motion={reduced ? "" : undefined}
             data-moving-highlight={reduced ? undefined : ""}
           >
-            {reduced ? null : <MenuHighlight highlight={highlight} />}
+            {reduced ? null : <SlidingHighlight restOnChecked={false} />}
             {children}
           </Menu.Popup>
         </Menu.Positioner>
@@ -204,55 +198,5 @@ export function SplitButtonMenuItem({
       ) : null}
       <span className="eulen-menu-item-label">{children}</span>
     </Menu.Item>
-  );
-}
-
-interface Highlight {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  variant: string | undefined;
-  /** Shown over a row; a hidden surface keeps its place, so the next row glides in from there. */
-  visible: boolean;
-  /** The first placement after opening fades in where it is instead of gliding. */
-  instant: boolean;
-}
-
-/** Where the surface goes when the highlight moves to `item`, or leaves every row. */
-function nextHighlight(previous: Highlight | null, item: HTMLElement | null): Highlight | null {
-  if (!item || item.hasAttribute("data-disabled")) {
-    return previous && { ...previous, visible: false };
-  }
-  return {
-    x: item.offsetLeft,
-    y: item.offsetTop,
-    width: item.offsetWidth,
-    height: item.offsetHeight,
-    variant: item.getAttribute("data-variant") ?? undefined,
-    visible: true,
-    instant: previous === null,
-  };
-}
-
-/** The surface that slides between rows as the highlight moves. */
-function MenuHighlight({ highlight }: { highlight: Highlight | null }) {
-  return (
-    <span
-      className="eulen-menu-highlight"
-      aria-hidden="true"
-      data-visible={highlight?.visible ? "" : undefined}
-      data-instant={highlight?.instant ? "" : undefined}
-      data-variant={highlight?.variant}
-      style={
-        highlight
-          ? {
-              translate: `${highlight.x}px ${highlight.y}px`,
-              width: highlight.width,
-              height: highlight.height,
-            }
-          : undefined
-      }
-    />
   );
 }

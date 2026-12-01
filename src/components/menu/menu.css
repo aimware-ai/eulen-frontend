@@ -1,0 +1,425 @@
+/*
+ * The menu surface, shared by the Dropdown, the Select and the split button's menu
+ * (docs/design/components/Dropdown.md, Select.md, Button.md §SplitButton). A floating layer: the one
+ * background, a hairline edge and its shadow (06-color.md §4, rule 7). It grows from its trigger, and
+ * a highlight slides between its rows.
+ */
+
+.eulen-menu-positioner {
+  isolation: isolate;
+  z-index: 50;
+  outline: none;
+}
+
+.eulen-menu {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  inline-size: var(--menu-width, 14rem);
+  max-inline-size: calc(100vw - 24px);
+  max-block-size: var(--available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-menu);
+  corner-shape: var(--corner-shape);
+  box-shadow: var(--elevation-float);
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition-property: opacity, scale, translate, filter;
+  transition-duration: var(--motion-menu-in);
+  transition-timing-function: var(--ease-standard);
+}
+
+.eulen-menu:lang(ar) {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+.eulen-menu[data-starting-style] {
+  opacity: 0;
+  scale: 0.95;
+  filter: blur(2px);
+}
+
+.eulen-menu[data-ending-style] {
+  opacity: 0;
+  translate: 0 4px;
+  filter: blur(1px);
+  transition-duration: var(--motion-menu-out);
+}
+
+.eulen-menu[data-instant] {
+  transition: none;
+}
+
+/* ---------- Rows ---------- */
+
+.eulen-menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Rows are 44 px tall, the target floor (CLAUDE.md §4.2). */
+  min-block-size: var(--target-min);
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  outline: none;
+  cursor: default;
+  user-select: none;
+  transition:
+    background-color 100ms var(--ease-standard),
+    color 100ms var(--ease-standard);
+}
+
+a.eulen-menu-item {
+  cursor: pointer;
+}
+
+/* A row without an icon lines its label up with the rows that have one (10 + 16 + 8 px). */
+.eulen-menu-item[data-inset] {
+  padding-inline-start: 34px;
+}
+
+.eulen-menu-item[data-variant="destructive"] {
+  color: var(--color-status-failure);
+}
+
+.eulen-menu-item[data-highlighted],
+.eulen-menu-item[data-popup-open] {
+  background-color: var(--color-fill);
+}
+
+.eulen-menu-item[data-variant="destructive"][data-highlighted] {
+  background-color: color-mix(in oklch, var(--color-status-failure) 10%, transparent);
+}
+
+/* With the sliding surface, rows do not paint their own highlight. */
+.eulen-menu[data-moving-highlight] .eulen-menu-item[data-highlighted],
+.eulen-menu[data-moving-highlight] .eulen-menu-item[data-popup-open] {
+  background-color: transparent;
+}
+
+.eulen-menu-item[data-disabled] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.eulen-menu-item-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.eulen-menu-item-icon svg,
+.eulen-menu-item-end svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.eulen-menu-item-label {
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+/* A second, quieter line under the label (Select options). */
+.eulen-menu-item[data-described] {
+  align-items: flex-start;
+}
+
+.eulen-menu-item[data-described] .eulen-menu-item-icon {
+  block-size: 1.25rem;
+}
+
+.eulen-menu-item-text {
+  display: grid;
+  gap: 2px;
+}
+
+.eulen-menu-item-description {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--color-text-secondary);
+}
+
+/* Everything at the inline end: a shortcut, a check, a submenu's chevron, a trailing icon. */
+.eulen-menu-item-end {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  color: var(--color-text-secondary);
+}
+
+.eulen-menu-item[data-variant="destructive"] .eulen-menu-item-end {
+  color: inherit;
+}
+
+.eulen-menu-shortcut {
+  font-family: inherit;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* The check of a chosen row. It appears in place: a quick fade from 80% (09-motion.md, motion.icon). */
+.eulen-menu-check {
+  display: inline-flex;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--color-text-primary);
+  transition:
+    opacity var(--motion-icon) var(--ease-out-strong),
+    scale var(--motion-icon) var(--ease-out-strong);
+}
+
+.eulen-menu-check[data-starting-style],
+.eulen-menu-check[data-ending-style] {
+  opacity: 0;
+  scale: 0.8;
+}
+
+.eulen-menu-check svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* A submenu's chevron points along the line, so it mirrors in Arabic (CLAUDE.md §5). */
+.eulen-menu-chevron:dir(rtl) {
+  scale: -1 1;
+}
+
+/* ---------- Labels and separators ---------- */
+
+.eulen-menu-label {
+  padding: 8px 10px 4px;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+  user-select: none;
+}
+
+.eulen-menu-separator {
+  block-size: 1px;
+  margin: 4px;
+  background: var(--color-border-hairline);
+}
+
+/* ---------- Segmented row: a choice of a few, side by side ---------- */
+
+.eulen-menu-segments {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 2px;
+  margin: 4px 6px;
+  padding: 2px;
+  background: color-mix(in oklch, var(--color-text-primary) 5%, transparent);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-menu-segment {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: var(--target-min);
+  block-size: 2rem;
+  box-sizing: border-box;
+  padding-inline: 8px;
+  font-size: var(--type-caption-size);
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  cursor: default;
+  user-select: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-menu-segment:lang(ar) {
+  font-size: 0.8125rem;
+}
+
+/* Drawn 32 px tall, answering to the whole 44 px row (CLAUDE.md §4.2); neighbors never overlap. */
+.eulen-menu-segment::after {
+  content: "";
+  position: absolute;
+  inset-block: -6px;
+  inset-inline: -1px;
+}
+
+.eulen-menu-segment svg {
+  inline-size: 16px;
+  block-size: 16px;
+  flex-shrink: 0;
+}
+
+.eulen-menu-segment[data-highlighted],
+.eulen-menu-segment[data-checked] {
+  color: var(--color-text-primary);
+}
+
+.eulen-menu-segment[data-highlighted]:not([data-checked]) {
+  background: color-mix(in oklch, var(--color-text-primary) 5%, transparent);
+}
+
+.eulen-menu-segment:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-menu-segment[data-disabled] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Without the sliding indicator (reduced motion), the chosen segment paints its own surface. */
+.eulen-menu-segments:not([data-moving-indicator]) .eulen-menu-segment[data-checked] {
+  background: color-mix(in oklch, var(--color-text-primary) 12%, transparent);
+}
+
+.eulen-menu-segment-indicator {
+  position: absolute;
+  inset-block-start: 0;
+  /* Segments are measured from the physical left (offsetLeft), so the indicator is placed from the left. */
+  left: 0;
+  z-index: -1;
+  background: color-mix(in oklch, var(--color-text-primary) 12%, transparent);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    translate var(--motion-toggle) var(--ease-toggle),
+    width var(--motion-toggle) var(--ease-toggle);
+}
+
+.eulen-menu-segment-indicator[data-visible] {
+  opacity: 1;
+}
+
+.eulen-menu-segment-indicator[data-instant] {
+  transition: none;
+}
+
+/* ---------- The sliding highlight ---------- */
+
+.eulen-menu-highlight {
+  position: absolute;
+  inset-block-start: 0;
+  z-index: -1;
+  /* Rows are measured from the physical left (offsetLeft), so the surface is placed from the left. */
+  left: 0;
+  background-color: var(--color-fill);
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    translate var(--motion-highlight) var(--ease-highlight),
+    width var(--motion-highlight) var(--ease-highlight),
+    height var(--motion-highlight) var(--ease-highlight),
+    opacity var(--motion-highlight-fade) var(--ease-highlight);
+}
+
+.eulen-menu-highlight[data-visible] {
+  opacity: 1;
+}
+
+.eulen-menu-highlight[data-instant] {
+  transition: opacity var(--motion-highlight-fade) ease-out;
+}
+
+.eulen-menu-highlight[data-variant="destructive"] {
+  background-color: color-mix(in oklch, var(--color-status-failure) 10%, transparent);
+}
+
+/* ---------- Reduced motion (09-motion.md §5): opacity only, nothing travels ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-menu,
+  .eulen-menu-item,
+  .eulen-menu-check {
+    transition: none;
+  }
+
+  .eulen-menu[data-starting-style],
+  .eulen-menu[data-ending-style] {
+    scale: none;
+    translate: none;
+    filter: none;
+  }
+}
+
+.eulen-menu[data-reduced-motion],
+.eulen-menu[data-reduced-motion] .eulen-menu-item,
+.eulen-menu[data-reduced-motion] .eulen-menu-check {
+  transition: none;
+}
+
+.eulen-menu[data-reduced-motion][data-starting-style],
+.eulen-menu[data-reduced-motion][data-ending-style] {
+  scale: none;
+  translate: none;
+  filter: none;
+}
+
+/* ---------- Forced colors: edges and outlines replace tints ---------- */
+
+@media (forced-colors: active) {
+  .eulen-menu {
+    border-color: CanvasText;
+  }
+
+  .eulen-menu-item[data-highlighted],
+  .eulen-menu-item[data-popup-open] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .eulen-menu-highlight,
+  .eulen-menu-segment-indicator {
+    display: none;
+  }
+
+  .eulen-menu-separator {
+    background: CanvasText;
+  }
+
+  .eulen-menu-segments {
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-menu-segment[data-checked] {
+    color: HighlightText;
+    background: Highlight;
+  }
+
+  .eulen-menu-segment[data-highlighted] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

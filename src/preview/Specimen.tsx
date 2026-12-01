@@ -1,11 +1,12 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useCallback, useId } from "react";
 import { useIntl } from "react-intl";
 import type { MessageId } from "../lib/i18n/messages";
 
 /** Translates a catalog key. Playground strings are always whole messages (CLAUDE.md §5). */
 export function useT(): (id: MessageId) => string {
   const intl = useIntl();
-  return (id) => intl.formatMessage({ id });
+  // Stable while the language stays the same, so callers can memoize on it.
+  return useCallback((id: MessageId) => intl.formatMessage({ id }), [intl]);
 }
 
 interface SectionProps {
