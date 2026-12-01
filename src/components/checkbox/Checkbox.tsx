@@ -50,9 +50,15 @@ interface CheckboxOwnProps {
   inputRef?: Ref<HTMLInputElement>;
 }
 
-/** A checkbox is named by a visible `label` or, where the context labels it, `aria-label`. */
+/**
+ * A checkbox is named by a visible `label` or, where the context labels it, `aria-label`. A description
+ * sits under a visible label, so a box without one takes none.
+ */
 export type CheckboxProps = CheckboxOwnProps &
-  ({ label: ReactNode; "aria-label"?: never } | { label?: never; "aria-label": string });
+  (
+    | { label: ReactNode; "aria-label"?: never }
+    | { label?: never; "aria-label": string; description?: never }
+  );
 
 /** Lucide's check (ISC), drawn from its short stroke the way a hand draws it. */
 const CHECK_PATH = "M4 12l5 5L20 6";
@@ -132,7 +138,9 @@ export function Checkbox({
   );
 
   return (
-    <div className="eulen-choice-field">
+    <div
+      className={["eulen-choice-field", labelled ? undefined : className].filter(Boolean).join(" ")}
+    >
       {labelled ? (
         <ChoiceFrame
           layout={group?.layout ?? "inline"}

@@ -98,7 +98,8 @@
 .eulen-choice-box[data-standalone]::after {
   content: "";
   position: absolute;
-  inset: min(-1px, calc((var(--choice-size) - var(--target-min)) / 2));
+  /* Measured from inside the 1 px border, as the text field's and the button's. */
+  inset: min(-1px, calc((var(--choice-size) - var(--target-min)) / 2 - 1px));
 }
 
 /* ---------- Hover, press and focus ---------- */
@@ -512,15 +513,26 @@
     --choice-on: Highlight;
     --choice-on-hover: Highlight;
     --choice-mark-color: HighlightText;
+    --choice-border: ButtonText;
+    --choice-hover-border: ButtonText;
 
     background-color: Canvas;
     border-color: ButtonText;
   }
 
+  /* Invalid says so in its message and icon; its edge keeps the system color. */
+  .eulen-choice-box:is([aria-invalid="true"], [data-invalid]),
+  .eulen-choice-group[data-invalid] .eulen-choice-box {
+    --choice-border: ButtonText;
+    --choice-hover-border: ButtonText;
+  }
+
   .eulen-choice-box[data-disabled] {
     --choice-on: GrayText;
     --choice-mark-color: Canvas;
+    --choice-border: GrayText;
 
+    background-color: Canvas;
     border-color: GrayText;
   }
 

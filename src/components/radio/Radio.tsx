@@ -129,7 +129,8 @@ export function RadioGroup({
         const order = radiosOf(group.current);
         const from = previous.current === null ? -1 : order.indexOf(previous.current);
         cue("select", { direction: order.indexOf(next) < from ? "back" : "forward" });
-        previous.current = next;
+        // A controlled choice is remembered when the page takes it (the effect above).
+        if (value === undefined) previous.current = next;
       }}
       className={["eulen-choice-group", className].filter(Boolean).join(" ")}
       data-orientation={orientation}
@@ -175,9 +176,15 @@ interface RadioOwnProps {
   className?: string;
 }
 
-/** A radio is named by a visible `label` or, where the context labels it, `aria-label`. */
+/**
+ * A radio is named by a visible `label` or, where the context labels it, `aria-label`. A description
+ * sits under a visible label, so a radio without one takes none.
+ */
 export type RadioProps = RadioOwnProps &
-  ({ label: ReactNode; "aria-label"?: never } | { label?: never; "aria-label": string });
+  (
+    | { label: ReactNode; "aria-label"?: never }
+    | { label?: never; "aria-label": string; description?: never }
+  );
 
 /** One choice of a `RadioGroup`, with its label. */
 export function Radio({
@@ -215,7 +222,11 @@ export function Radio({
     </BaseRadio.Root>
   );
 
-  if (!labelled) return <div className="eulen-choice-field">{control}</div>;
+  if (!labelled) {
+    return (
+      <div className={["eulen-choice-field", className].filter(Boolean).join(" ")}>{control}</div>
+    );
+  }
   return (
     <div className="eulen-choice-field">
       <ChoiceFrame

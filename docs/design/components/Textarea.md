@@ -16,7 +16,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.10, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4
 | Prop | Type | Default | Intent |
 |---|---|---|---|
 | `label` or `aria-label` | string | — | one is required |
-| `value` / `defaultValue` / `onValueChange` | string | — | controlled or not; the native `onChange` also runs |
+| `value` / `defaultValue` / `onValueChange` | string | — | controlled or not; `onValueChange(value)` takes the text alone (the Input's also passes Base UI's change details, which a native textarea has none of); the native `onChange` also runs |
 | `size` | `sm`, `md`, `lg` | `md` | the Input's sizes |
 | `rows` | number | 3 | lines at rest, and the least it shrinks to when it grows |
 | `autoResize` | boolean | false | grows with its text, a line at a time, to `maxRows`, then scrolls |

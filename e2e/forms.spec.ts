@@ -238,12 +238,13 @@ test.describe("radio", () => {
   test("moves the choice with arrow keys, toward the inline end: right in English, left in Arabic", async ({
     page,
   }) => {
-    for (const [language, legend, next, forward] of [
-      ["en", "Quiz difficulty", "Medium", "ArrowRight"],
-      ["ar", "مستوى الاختبار", "متوسط", "ArrowLeft"],
+    // The Horizontal specimen starts on Easy, so the next choice is Medium.
+    for (const [language, title, legend, next, forward] of [
+      ["en", "Horizontal", "Quiz difficulty", "Medium", "ArrowRight"],
+      ["ar", "أفقي", "مستوى الاختبار", "متوسط", "ArrowLeft"],
     ] as const) {
       await openPlayground(page, language);
-      const group = page.locator("#radio").getByRole("radiogroup", { name: legend }).first();
+      const group = specimen(page, "radio", title).getByRole("radiogroup", { name: legend });
       await centerInView(group);
       await group.getByRole("radio", { checked: true }).focus();
       await page.keyboard.press(forward);
@@ -258,10 +259,10 @@ test.describe("radio", () => {
     const cards = specimen(page, "radio", "Cards");
     await centerInView(cards);
     const summary = cards.getByRole("radio", { name: "Summary" });
-    await expect(summary.locator(".eulen-radio-dot")).toHaveCSS("transition-delay", /0\.12s/);
-
     await cards.getByText("The main ideas on one page.").click();
     await expect(summary).toBeChecked();
+    // A chosen dot lands once the 120 ms fill is done.
+    await expect(summary.locator(".eulen-radio-dot")).toHaveCSS("transition-delay", /0\.12s/);
     const card = summary.locator("xpath=ancestor::label[1]");
     await expect(card).toHaveCSS("border-color", "rgb(31, 30, 27)");
   });

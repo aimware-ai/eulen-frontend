@@ -30,7 +30,7 @@
 
 .eulen-field-messages {
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 /* The hint and the count share a line: the hint at the start, the count at the end. */
