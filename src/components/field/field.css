@@ -1,0 +1,128 @@
+/*
+ * The parts every form field shares (docs/design/components/Input.md §Anatomy): the label above the
+ * control, and the hint, error and character count under it. Used by the Input, the Textarea, the
+ * Select, and the Checkbox and Radio groups, so a form reads as one family.
+ */
+
+.eulen-field {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-family: var(--font-ui);
+}
+
+.eulen-field-label {
+  inline-size: fit-content;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  cursor: default;
+}
+
+.eulen-field-label:lang(ar) {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+/* ---------- Hint, error and count ---------- */
+
+.eulen-field-messages {
+  display: grid;
+  gap: 4px;
+}
+
+/* The hint and the count share a line: the hint at the start, the count at the end. */
+.eulen-field-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.eulen-field-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.eulen-field-message:lang(ar) {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+.eulen-field-message[data-error] {
+  color: var(--color-status-failure);
+}
+
+.eulen-field-message-icon {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1lh;
+}
+
+.eulen-field-count {
+  flex-shrink: 0;
+  margin: 0;
+  margin-inline-start: auto;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-field-count:lang(ar) {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+/* At the limit the count stands out; past it (a value set from outside), it reads as a failure. */
+.eulen-field-count[data-state="limit"] {
+  color: var(--color-text-primary);
+}
+
+.eulen-field-count[data-state="over"] {
+  color: var(--color-status-failure);
+}
+
+.eulen-field[data-disabled] .eulen-field-count,
+.eulen-field[data-disabled] .eulen-field-message:not([data-error]) {
+  color: color-mix(in oklch, var(--color-text-secondary), var(--color-background) 30%);
+}
+
+/* Read by assistive technology, not drawn. */
+.eulen-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-field-count {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-field-count {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .eulen-field-message[data-error],
+  .eulen-field-count[data-state="over"] {
+    color: CanvasText;
+  }
+}

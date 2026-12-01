@@ -98,6 +98,8 @@ The trigger is not a button press, so it plays no `tap`.
 
 ## Implementation note
 
+The label, hint and error are the shared field parts (`src/components/field/`, 2026-12-01), the same under the Input, the Textarea and the choice groups.
+
 The label is Eulen's own element rather than Base UI's `Select.Label`, with the same behavior (it names the trigger and focuses it when clicked). With the list open, computing the trigger's name through Base UI's label element crashed Playwright's Firefox in the end-to-end tests, while the same markup as a plain element did not (bisected on 2026-12-01).
 
 ## Tests

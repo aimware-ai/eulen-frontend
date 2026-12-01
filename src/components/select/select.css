@@ -1,6 +1,7 @@
 /*
- * The Select's field: label, trigger, hint and error (docs/design/components/Select.md). Its list is the
- * shared menu surface (src/components/menu/menu.css), at least as wide as the trigger.
+ * The Select's field (docs/design/components/Select.md): its trigger. The label, hint and error are the
+ * shared field parts (src/components/field/field.css); its list is the shared menu surface
+ * (src/components/menu/menu.css), at least as wide as the trigger.
  */
 
 .eulen-select {
@@ -14,20 +15,6 @@
 .eulen-select[data-full-width] {
   display: grid;
   inline-size: 100%;
-}
-
-.eulen-select-label {
-  inline-size: fit-content;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-primary);
-  cursor: default;
-}
-
-.eulen-select-label:lang(ar) {
-  font-size: 0.9375rem;
-  line-height: 1.5rem;
 }
 
 /* ---------- Trigger ---------- */
@@ -235,34 +222,6 @@
   max-block-size: min(var(--available-height), 22rem);
 }
 
-/* ---------- Hint and error ---------- */
-
-.eulen-select-message {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-}
-
-.eulen-select-message:lang(ar) {
-  font-size: 0.875rem;
-  line-height: 1.5rem;
-}
-
-.eulen-select-message[data-error] {
-  color: var(--color-status-failure);
-}
-
-.eulen-select-message-icon {
-  flex-shrink: 0;
-  inline-size: 1rem;
-  block-size: 1lh;
-}
-
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -293,9 +252,5 @@
 
   .eulen-select-trigger:focus-visible {
     outline-color: Highlight;
-  }
-
-  .eulen-select-message[data-error] {
-    color: CanvasText;
   }
 }

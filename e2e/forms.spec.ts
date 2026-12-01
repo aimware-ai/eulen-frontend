@@ -1,0 +1,282 @@
+/// <reference lib="dom" />
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+/**
+ * The form controls in the design playground (docs/design/components/Input.md, Textarea.md,
+ * Checkbox.md, Radio.md), in Chromium, Firefox and WebKit. Their WCAG 2.2 AA scans run with the whole
+ * playground, in every appearance and both languages (buttons.spec.ts, appearance.spec.ts).
+ */
+
+type Section = "input" | "textarea" | "checkbox" | "radio";
+
+async function openPlayground(page: Page, language: "en" | "ar" = "en") {
+  await page.goto("/preview");
+  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  if (language === "ar") {
+    await page.getByRole("button", { name: "العربية" }).click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  }
+}
+
+/** The first specimen with this title within a section. */
+function specimen(page: Page, section: Section, title: string): Locator {
+  return page
+    .locator(`#${section} figure.pg-specimen`)
+    .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
+    .first();
+}
+
+async function centerInView(locator: Locator) {
+  await locator.evaluate((element) =>
+    element.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+}
+
+/** Whether the point lies on the element or inside it. */
+async function hits(page: Page, element: Locator, x: number, y: number): Promise<boolean> {
+  const handle = await element.elementHandle();
+  return page.evaluate(
+    ([target, px, py]) => {
+      const found = document.elementFromPoint(px, py);
+      return found !== null && target instanceof Element && target.contains(found);
+    },
+    [handle, x, y] as const,
+  );
+}
+
+test.describe("input", () => {
+  test("draws at 32, 36 and 48 px, and its 44 px target focuses the text", async ({ page }) => {
+    await openPlayground(page);
+    const sizes = specimen(page, "input", "Sizes");
+    await centerInView(sizes);
+    const shells = sizes.locator(".eulen-text-field");
+    const heights = await shells.evaluateAll((all) =>
+      all.map((shell) => shell.getBoundingClientRect().height),
+    );
+    expect(heights).toEqual([32, 36, 48]);
+    await expect(shells.first()).toHaveCSS("border-radius", "999px");
+
+    // 21 px above the small field's center is still the field, though it is drawn 32 px tall.
+    const small = shells.first();
+    const box = await small.boundingBox();
+    if (!box) throw new Error("no small field");
+    const x = box.x + 40;
+    const y = box.y + box.height / 2 - 21;
+    expect(await hits(page, small, x, y)).toBe(true);
+    await page.mouse.click(x, y);
+    await expect(small.getByRole("searchbox")).toBeFocused();
+  });
+
+  test("says what is missing on submit, never while typing, and clears the error on a fix", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const form = specimen(page, "input", "In a form");
+    await centerInView(form);
+    const email = form.getByRole("textbox", { name: "Email" });
+    await email.fill("name@");
+    await expect(email).not.toHaveAttribute("aria-invalid");
+
+    await form.getByRole("button", { name: "Save email" }).click();
+    await expect(email).toHaveAttribute("aria-invalid", "true");
+    await expect(email).toHaveAccessibleDescription(
+      "Enter an email address like name@example.com.",
+    );
+    await expect(email).toBeFocused();
+
+    await email.fill("name@example.com");
+    await expect(email).not.toHaveAttribute("aria-invalid");
+    await form.getByRole("button", { name: "Save email" }).click();
+    await expect(page.getByText("Reminders will go to name@example.com")).toHaveCount(1);
+  });
+
+  test("counts toward its limit and announces reaching it, in Arabic-Indic digits in Arabic", async ({
+    page,
+  }) => {
+    await openPlayground(page, "ar");
+    const field = specimen(page, "input", "تلميح وعدد الأحرف").getByRole("textbox", {
+      name: "اسم مجموعة البطاقات",
+    });
+    await centerInView(field);
+    await field.fill("خلية");
+    await expect(field).toHaveAccessibleDescription("٤ أحرف");
+
+    const title = specimen(page, "input", "تلميح وعدد الأحرف").getByRole("textbox", {
+      name: "عنوان الملاحظة",
+    });
+    await title.fill("أ".repeat(40));
+    await expect(specimen(page, "input", "تلميح وعدد الأحرف").locator("output")).toHaveText(
+      "بلغ النص الحد الأقصى: ٤٠ حرفًا.",
+    );
+  });
+
+  test("keeps fixed text before an address in Arabic, in the address's own direction", async ({
+    page,
+  }) => {
+    await openPlayground(page, "ar");
+    const link = specimen(page, "input", "أيقونات ونصوص ثابتة").getByRole("textbox", {
+      name: "رابط المصدر",
+    });
+    await centerInView(link);
+    const prefix = link.locator(
+      "xpath=preceding-sibling::*[contains(@class,'eulen-text-field-affix')]",
+    );
+    const [prefixBox, linkBox] = await Promise.all([prefix.boundingBox(), link.boundingBox()]);
+    if (!prefixBox || !linkBox) throw new Error("no link field");
+    expect(prefixBox.x).toBeLessThan(linkBox.x);
+  });
+});
+
+test.describe("textarea", () => {
+  test("grows a line at a time to eight lines, then scrolls, and shrinks again", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const question = specimen(page, "textarea", "Grows with your words").getByRole("textbox", {
+      name: "Question",
+    });
+    await centerInView(question);
+    const height = () => question.evaluate((element) => element.getBoundingClientRect().height);
+    const oneLine = await height();
+    // At one line it is the Input's height (36 px), less its 4 px inset and 1 px border on each side.
+    expect(oneLine).toBe(26);
+
+    await question.fill("one\ntwo");
+    const twoLines = await height();
+    expect(twoLines).toBeGreaterThan(oneLine);
+
+    await question.fill(Array.from({ length: 12 }, (_, line) => `line ${line}`).join("\n"));
+    const most = await height();
+    const lineHeight = twoLines - oneLine;
+    expect(most).toBeCloseTo(oneLine + 7 * lineHeight, 0);
+    await expect(question).toHaveCSS("overflow-y", "auto");
+
+    await question.fill("");
+    expect(await height()).toBe(oneLine);
+    await expect(question).toHaveCSS("overflow-y", "hidden");
+  });
+
+  test("submits under its name, says when it is too short, and clears with its form", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const form = specimen(page, "textarea", "In a form");
+    await centerInView(form);
+    const suggestion = form.getByRole("textbox", { name: "What would make this guide clearer?" });
+    await suggestion.fill("Add a diagram");
+    await form.getByRole("button", { name: "Send" }).click();
+    await expect(suggestion).toHaveAttribute("aria-invalid", "true");
+
+    await form.getByRole("button", { name: "Clear" }).click();
+    await expect(suggestion).toHaveValue("");
+    await expect(suggestion).not.toHaveAttribute("aria-invalid");
+    await expect(form.getByText("0/500")).toHaveCount(1);
+  });
+});
+
+test.describe("checkbox", () => {
+  test("fills first, then draws its check; reduced motion shows the change at once", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const box = specimen(page, "checkbox", "States").getByRole("checkbox", {
+      name: "Include page numbers",
+    });
+    const check = box.first().locator(".eulen-checkbox-check");
+    // The check waits for the fill: its stroke starts once the 120 ms fill is done.
+    await expect(check).toHaveCSS("transition-delay", /0\.12s/);
+
+    await page.getByRole("button", { name: "Reduced", exact: true }).click();
+    await expect(check).toHaveCSS("transition-delay", "0s, 0s");
+    const unchecked = box.first();
+    await centerInView(unchecked);
+    await unchecked.click();
+    await expect(unchecked).toHaveAttribute("aria-checked", "true");
+    await expect(check).toHaveCSS("stroke-dashoffset", "0px");
+  });
+
+  test("answers to a press anywhere on its 44 px row, and ticks every chapter from one box", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const picker = specimen(page, "checkbox", "Select all");
+    await centerInView(picker);
+    const all = picker.getByRole("checkbox", { name: "All chapters" });
+    await expect(all).toHaveAttribute("aria-checked", "mixed");
+
+    const row = picker.locator("label.eulen-choice").first();
+    const rowBox = await row.boundingBox();
+    if (!rowBox) throw new Error("no row");
+    expect(rowBox.height).toBeGreaterThanOrEqual(44);
+    await picker.getByText("All chapters", { exact: true }).click();
+    await expect(all).toHaveAttribute("aria-checked", "true");
+    for (const chapter of ["Cells", "Genetics", "Evolution"]) {
+      await expect(picker.getByRole("checkbox", { name: chapter })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+    }
+  });
+
+  test("in a form, says what is missing, then saves", async ({ page }) => {
+    await openPlayground(page);
+    const form = specimen(page, "checkbox", "In a form");
+    await centerInView(form);
+    await form.getByRole("button", { name: "Save reminders" }).click();
+    const group = form.getByRole("group", { name: "Remind me about" });
+    await expect(group).toHaveAccessibleDescription("Choose at least one reminder.");
+
+    await form.getByRole("checkbox", { name: "Exam dates" }).click();
+    await expect(group).not.toHaveAccessibleDescription("Choose at least one reminder.");
+    await form.getByRole("button", { name: "Save reminders" }).click();
+    await expect(page.getByText("Reminders saved")).toHaveCount(1);
+  });
+});
+
+test.describe("radio", () => {
+  test("moves the choice with arrow keys, toward the inline end: right in English, left in Arabic", async ({
+    page,
+  }) => {
+    for (const [language, legend, next, forward] of [
+      ["en", "Quiz difficulty", "Medium", "ArrowRight"],
+      ["ar", "مستوى الاختبار", "متوسط", "ArrowLeft"],
+    ] as const) {
+      await openPlayground(page, language);
+      const group = page.locator("#radio").getByRole("radiogroup", { name: legend }).first();
+      await centerInView(group);
+      await group.getByRole("radio", { checked: true }).focus();
+      await page.keyboard.press(forward);
+      const chosen = group.getByRole("radio", { name: next });
+      await expect(chosen).toBeChecked();
+      await expect(chosen).toBeFocused();
+    }
+  });
+
+  test("lands its dot after the fill, and the chosen card is outlined in ink", async ({ page }) => {
+    await openPlayground(page);
+    const cards = specimen(page, "radio", "Cards");
+    await centerInView(cards);
+    const summary = cards.getByRole("radio", { name: "Summary" });
+    await expect(summary.locator(".eulen-radio-dot")).toHaveCSS("transition-delay", /0\.12s/);
+
+    await cards.getByText("The main ideas on one page.").click();
+    await expect(summary).toBeChecked();
+    const card = summary.locator("xpath=ancestor::label[1]");
+    await expect(card).toHaveCSS("border-color", "rgb(31, 30, 27)");
+  });
+
+  test("in a form, says what is missing, then submits the choice", async ({ page }) => {
+    await openPlayground(page);
+    const form = specimen(page, "radio", "In a form");
+    await centerInView(form);
+    await form.getByRole("button", { name: "Start quiz" }).click();
+    const group = form.getByRole("radiogroup", { name: "Quiz difficulty" });
+    await expect(group).toHaveAttribute("aria-invalid", "true");
+
+    await form.getByRole("radio", { name: "Hard" }).click();
+    await expect(group).not.toHaveAttribute("aria-invalid");
+    await form.getByRole("button", { name: "Start quiz" }).click();
+    await expect(page.getByText("Quiz set to Hard")).toHaveCount(1);
+  });
+});
