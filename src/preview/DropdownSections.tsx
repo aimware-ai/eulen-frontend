@@ -371,7 +371,9 @@ export function DropdownSection() {
       </Specimen>
 
       <Specimen title="dropdown.submenus" caption="dropdown.submenus.caption">
-        <OrganizeMenu />
+        <div className="pg-menu-room">
+          <OrganizeMenu />
+        </div>
       </Specimen>
 
       <Specimen title="dropdown.segmented" caption="dropdown.segmented.caption">

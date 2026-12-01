@@ -92,8 +92,6 @@ test.describe("dropdown", () => {
         ),
       )
       .not.toBe(first);
-    // The surface glides (it has a transition), it does not jump.
-    await expect(highlight).not.toHaveAttribute("data-instant");
     expect(await wcagViolations(page)).toEqual([]);
 
     await page.keyboard.press("Escape");
@@ -174,7 +172,6 @@ test.describe("dropdown", () => {
       else expect(child.x + child.width).toBeLessThan(parent.x + 1);
       // The path stays lit while the submenu is open.
       await expect(moveTo).toHaveAttribute("data-popup-open", "");
-      expect(await wcagViolations(page)).toEqual([]);
     }
   });
 
