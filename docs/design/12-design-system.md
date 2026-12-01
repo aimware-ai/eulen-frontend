@@ -100,7 +100,9 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | Chat status line ("Searching sources") | pending, working | shimmer; text morph between phrases | none: the run sounds once, when it ends |
 | Chat answer completion | success | the streamed text settling, nothing more | `ready`, subtle |
 | Usage meter / counters | idle | number morph (only changed digits move, in Arabic-Indic digits for Arabic) | `count`, with the animation's duration |
-| Dialog, sheet, menu | idle | enter/exit from origin; faster exit | `open` / `close` (menus: `select` / `close`, subtle) |
+| Dropdown (`components/Dropdown.md`), and the split button's menu on the same surface | idle (checked rows: selected / unselected) | enter/exit from the trigger; faster exit; the sliding highlight; the check appears in place; the segmented indicator travels (`motion.toggle`) | `select` / `close`, subtle; `select` for a choice; `toggle` for a checked row |
+| Select (`components/Select.md`) | idle; invalid with its error | the Dropdown's surface and highlight; the chevron turns | `select` / `close`, subtle; `select` for a choice |
+| Dialog, sheet | idle | enter/exit from origin; faster exit | `open` / `close` |
 | Switch, checkbox, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | `toggle` (switch, checkbox) or `select` (segments, dial), with direction |
 | Inline citation / source chip | idle | feedback highlight in the evidence accent | `open`, subtle, when it opens its source |
 | Limits and connectivity banners | failure | enter in place; no shake | `warning` (a limit, a retrying connection); `error` (a refusal) |
@@ -125,7 +127,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D8 | Where the working light appears, and how long it moves | 2026-11-21 | Deep research runs and Council sessions only, on the work's own surface. One lap when the run starts and one each time real progress arrives, at most one every 15 s; a still working edge between laps; never two laps at once. Never on toasts, agent tasks, uploads, exports or chat. Every bout of motion stays under WCAG 2.2.2's 5-second line. `09-motion.md` §4.6 |
 | D9 | Failure toasts | 2026-11-21 | Every failure toast stays until the student dismisses it or the failure is resolved; a repeat of the same failure updates the existing toast. Failures show the failing response's `X-Correlation-ID` as a copyable reference ID; the backend already sends it on every response, streams included, and records it in every log line, so no backend change is needed (corrected 2026-11-21: an earlier draft wrongly said error responses carried no reference). `components/Toast.md` |
 | D10 | In-app "Reduce motion" setting | 2026-11-21 | Yes: Settings → Preferences → "Reduce motion", stored per account (`reduce_motion`). It follows the device setting by default and can only reduce motion, never override a device that asks for less. `09-motion.md` §5 |
-| D11 | Build a non-production playground (motion in Arabic and English, plus sound comparison) before values are final | 2026-11-21 | `docs/design/playground/`; **completed and reviewed** on 2026-11-21 |
+| D11 | Build a non-production playground (motion in Arabic and English, plus sound comparison) before values are final | 2026-11-21 | **Completed and reviewed** on 2026-11-21; replaced by the design playground (D26) |
 | D12 | Typefaces: Inter for English and Rubik for Arabic (founder decision), each for the interface and for reading. Roles, scale and loading by design judgment, Regular and SemiBold only | 2026-11-30 | `04-type.md` |
 | D13 | One color and one background, chosen by design judgment from the founders' options at their instruction: Royal Blue (the mascot, evidence, the working light) on Ivory. Text and borders are neutrals in Ivory's tone. Semantic colors for system states (success, warning, failure, information), separate from the brand, each with an icon and words | 2026-11-22 | `06-color.md` |
 | D14 | Name: "Eulen" in Latin script in both languages; أويلن ("OY-len") where Arabic script is required. Trademark cleared by the founders | 2026-11-22 | `16-brand.md` §1 |
@@ -140,6 +142,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | D23 | The language saved at sign-up decides the language of every email the backend sends until the student changes their preference; this formally adopts the implemented behavior (founder decision) | 2026-11-28 | `components/AuthEmail.md` §2, §6 |
 | D24 | Account emails go live only in this order: deploy the backend with its four settings (hook secret, client origin, email API key, sender address); verify it is ready; update the auth server's configuration; remove the obsolete mail settings. Three acceptance tests are mandatory before real delivery is enabled (founder decision) | 2026-11-28 | `components/AuthEmail.md` §8; `eulen-backend` `OPERATIONS.md` |
 | D25 | The button family (Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button) follows Reference A's buttons as closely as possible: flat pills with continuous corners, its sizes, states, press, timings, loading indicator and animated content: press 97% over 150 ms, control color over 300 ms, the Accent variant in Royal Blue, a 3 px focus offset and button label sizes, with Eulen's palette, typefaces, icons, focus color and 44 px targets; buttons sound by job (`15-sound.md` §4) (founder instruction) | 2026-11-30 | `components/Button.md`, `research/2026-11-30-button-study.md` |
+| D26 | The design playground at `/preview` (`src/preview/`) is Eulen's one playground: every core component live, with the language, appearance, contrast, motion and sound settings the app will have. The static playground of D11 is retired (founder instruction) | 2026-11-30 | `README.md` §Design playground |
 | — | Final specifications approved: principles L1–L10, the state model, the feedback ladder and the expressive budget (§1–§4); token architecture, component conventions and the application map (§6–§8); motion principles, values, patterns and reduced forms (`09-motion.md`); sound principles, library and philosophy (`15-sound.md`); the Toast spec (`components/Toast.md`) | 2026-11-21 | — |
 
 ### Open
@@ -152,7 +155,7 @@ The decisions production still depends on lie outside the design language, and a
 
 ## 10. Order of work
 
-1. **Playground (D11): done.** The founders reviewed motion and sound and approved the specifications.
+1. **Playground (D11): done.** The founders reviewed motion and sound and approved the specifications. The design playground at `/preview` replaced it (D26).
 2. **D8–D10: decided** on 2026-11-21.
 3. **Tooling, sign-in client, performance budgets and hosting: decided** on 2026-11-21. The first three were decided under the founders' delegation and approved by them, with token protection set as a mandatory requirement; hosting on Railway (EU West, Pro) is a founder decision (`FRONTEND_TECH_STACK.md` §2.2, §3.12–§3.17, §8.1–§8.3). Production implementation waits for the founders' separate instruction.
 4. **Identity: decided** on 2026-11-22 (D12–D16): typefaces, one brand color and one background, semantic colors, name, logo and illustration.

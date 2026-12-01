@@ -39,7 +39,7 @@ At the default text size (sizes are in rem, so buttons grow with the reader's te
 - `fullWidth` fills the container; `static` turns off the press scale (segments use it).
 - `ButtonGroup` items share edges: only the outer corners are round, and neighbors overlap by one border. Items sit on the background; the selected item is filled.
 - `SplitButton`: the arrow segment is 0.9 × the height wide. Filled segments are divided by an inset 1 px rule of the label color at 22%; outline segments share one border. The chevron turns 180° while the menu is open.
-- **Menu:** 14rem wide (at most the viewport less 24 px), 4 px padding, 14 px radius, the background with a hairline edge and `elevation.float` (06 §4, rule 7: one background). Rows: 44 px tall, 10 px radius, 8 × 10 px padding, 16 px icon, 8 px gap.
+- **Menu:** the Dropdown's surface (`components/Dropdown.md`, `src/components/menu/`): 14rem wide (at most the viewport less 24 px), 4 px padding, 14 px radius, the background with a hairline edge and `elevation.float` (06 §4, rule 7: one background). Rows: 44 px tall, 10 px radius, 8 × 10 px padding, 16 px icon, 8 px gap.
 - `LinkButton`: 14 / 12 / 11 px (15 / 13 / 12 px in Arabic), weight 400, underline 1 px at a 4 px offset, on hover, always or never; 4 px radius for the focus ring; its hit area reaches 44 px tall.
 
 ## Color

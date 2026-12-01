@@ -101,7 +101,7 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 
 **Sound:** Cuelume (`cuelume`, 0.2.x, MIT), the library that synthesizes Eulen's fourteen cues live with Web Audio (`docs/design/15-sound.md`). Only `src/lib/sound/` imports it; components call `cue()`. A build step ships its MIT notice and the fonts' licences under `third-party/`.
 
-**Added with the button family (2026-11-30, founder instruction):** Motion (`motion`, 14.x), the stack's one animation engine, which animates a button's content change; everything else still uses CSS transitions and keyframes. The playground shows the Toast, the button family and the sound library.
+**Added with the button family (2026-11-30, founder instruction):** Motion (`motion`, 14.x), the stack's one animation engine, which animates a button's content change; everything else still uses CSS transitions and keyframes. The playground shows the Toast, the button family, the Dropdown and the Select (Base UI Menu and Select, no new dependency, 2026-11-30) and the sound library.
 
 **Recorded deviations:**
 - Oxlint reserves the plugin name `react-hooks` for its native rules, so `rules-of-hooks` and `exhaustive-deps` run natively and `eslint-plugin-react-hooks` loads under the alias `react-compiler` for the React Compiler rules. It loads and reports under Oxlint (checked on 2026-11-28), so the ESLint fallback in §3.14 is not needed for it.

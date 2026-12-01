@@ -117,10 +117,10 @@ Each bout of motion lasts about 3 s and then stops, so the light stays under WCA
 Newer surfaces sit in front. Each step back dims and shrinks per `motion.stack`, and hover or keyboard focus spreads the stack. Swipe-to-dismiss follows the pointer 1:1, carries its release velocity, and goes toward inline-end or down.
 
 ### 4.8 Press and toggle
-Press: `motion.press`, the scale settles to 97% over 150 ms and returns the same way when the pointer lifts; the color changes on `motion.control` (D25). Toggle: the thumb or indicator travels on `motion.toggle`. The Gooey indicator for the reasoning dial (`02-direction.md` §8) is the one candidate for a richer toggle: the `liquid-gooey` SVG blur-and-threshold technique, driven by Motion (`FRONTEND_TECH_STACK.md` §6.2).
+Press: `motion.press`, the scale settles to 97% over 150 ms and returns the same way when the pointer lifts; the color changes on `motion.control` (D25). Toggle: the thumb or indicator travels on `motion.toggle` (the Dropdown's segmented row is the first, `components/Dropdown.md` §Motion). The Gooey indicator for the reasoning dial (`02-direction.md` §8) is the one candidate for a richer toggle: the `liquid-gooey` SVG blur-and-threshold technique, driven by Motion (`FRONTEND_TECH_STACK.md` §6.2).
 
 ### 4.9 Button content
-A button whose label or icon changes keeps the previous content as an inert copy that fades out while the new content fades in: text slides 4 px with a 2 px cross-blur, icons scale from a quarter with a 2 px cross-blur, and the button eases to its new width, carrying an unchanged icon with its edge. A change during a change continues from what is on screen. Its menu enters from 95% scale and a 2 px blur over 150 ms, leaves 4 px down over 100 ms, and a highlight slides between its rows over 240 ms (`components/Button.md` §Motion). Reduced form: an instant swap.
+A button whose label or icon changes keeps the previous content as an inert copy that fades out while the new content fades in: text slides 4 px with a 2 px cross-blur, icons scale from a quarter with a 2 px cross-blur, and the button eases to its new width, carrying an unchanged icon with its edge. A change during a change continues from what is on screen. Its menu enters from 95% scale and a 2 px blur over 150 ms, leaves 4 px down over 100 ms, and a highlight slides between its rows over 240 ms (`components/Button.md` §Motion); that menu is the Dropdown's surface, shared with the Select (`components/Dropdown.md` §Motion). Reduced form: an instant swap.
 
 ## 5. Reduced motion
 

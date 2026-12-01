@@ -147,7 +147,11 @@ test.describe("buttons", () => {
     await openPlayground(page);
     const split = specimen(page, "Default action and menu");
     const arrow = split.getByRole("button", { name: "More export options" });
-    await arrow.scrollIntoViewIfNeeded();
+    // In the middle of the viewport, so reaching a row never scrolls the page: a scroll would move the
+    // arrow from under the pointer, and a menu opened by hover rightly closes when the pointer leaves.
+    await arrow.evaluate((element) =>
+      element.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
     await arrow.hover();
     const menu = page.getByRole("menu");
     await expect(menu).toHaveCount(1);

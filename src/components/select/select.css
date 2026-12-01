@@ -1,0 +1,301 @@
+/*
+ * The Select's field: label, trigger, hint and error (docs/design/components/Select.md). Its list is the
+ * shared menu surface (src/components/menu/menu.css), at least as wide as the trigger.
+ */
+
+.eulen-select {
+  display: inline-grid;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-family: var(--font-ui);
+}
+
+.eulen-select[data-full-width] {
+  display: grid;
+  inline-size: 100%;
+}
+
+.eulen-select-label {
+  inline-size: fit-content;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  cursor: default;
+}
+
+.eulen-select-label:lang(ar) {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+/* ---------- Trigger ---------- */
+
+.eulen-select-trigger {
+  /* Size (md by default) */
+  --select-height: 2.25rem;
+  --select-padding: 0.875rem;
+  --select-icon: 1rem;
+  --select-font-size: 0.875rem;
+
+  /* Variant (outline by default): a field on the background, its edge at 3:1 (WCAG 1.4.11). */
+  --select-bg: var(--color-background);
+  --select-border: var(--color-border-control);
+  --select-hover-bg: var(--color-background);
+  --select-hover-border: var(--color-text-secondary);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  min-inline-size: 12rem;
+  max-inline-size: 100%;
+  block-size: var(--select-height);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--select-padding) calc(var(--select-padding) - 0.125rem);
+  font-family: inherit;
+  font-size: var(--select-font-size);
+  font-weight: var(--weight-regular);
+  line-height: 1.25;
+  text-align: start;
+  color: var(--color-text-primary);
+  background-color: var(--select-bg);
+  border: 1px solid var(--select-border);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, border-color, color;
+  transition-duration: var(--motion-control-color);
+  transition-timing-function: var(--ease-out);
+}
+
+/* The hit area reaches 44 px tall (CLAUDE.md §4.2) without changing the drawn size. */
+.eulen-select-trigger::after {
+  content: "";
+  position: absolute;
+  inset-block: min(-1px, calc((var(--select-height) - var(--target-min)) / 2 - 1px));
+  inset-inline: -1px;
+}
+
+.eulen-select[data-full-width] .eulen-select-trigger {
+  inline-size: 100%;
+}
+
+.eulen-select-trigger[data-size="sm"] {
+  --select-height: 2rem;
+  --select-padding: 0.75rem;
+  --select-icon: 0.875rem;
+  --select-font-size: 0.75rem;
+}
+
+.eulen-select-trigger[data-size="lg"] {
+  --select-height: 3rem;
+  --select-padding: 1.125rem;
+  --select-icon: 1.125rem;
+  --select-font-size: 1rem;
+}
+
+/* Arabic is set one pixel larger at every size (04-type.md §2.1). */
+.eulen-select-trigger:lang(ar) {
+  --select-font-size: 0.9375rem;
+}
+
+.eulen-select-trigger[data-size="sm"]:lang(ar) {
+  --select-font-size: 0.8125rem;
+}
+
+.eulen-select-trigger[data-size="lg"]:lang(ar) {
+  --select-font-size: 1.0625rem;
+}
+
+.eulen-select-trigger[data-variant="secondary"] {
+  --select-bg: var(--color-fill);
+  --select-border: transparent;
+  --select-hover-bg: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 6%);
+  --select-hover-border: transparent;
+}
+
+.eulen-select-trigger[data-variant="ghost"] {
+  --select-bg: transparent;
+  --select-border: transparent;
+  --select-hover-bg: var(--color-fill);
+  --select-hover-border: transparent;
+
+  min-inline-size: 0;
+}
+
+.eulen-select-trigger:not([data-disabled], [data-readonly]):hover,
+.eulen-select-trigger[data-popup-open] {
+  background-color: var(--select-hover-bg);
+  border-color: var(--select-hover-border);
+}
+
+.eulen-select-trigger:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.eulen-select-trigger[aria-invalid="true"] {
+  --select-border: var(--color-status-failure);
+  --select-hover-border: var(--color-status-failure);
+}
+
+.eulen-select-trigger[aria-invalid="true"]:focus-visible {
+  outline-color: var(--color-status-failure);
+}
+
+.eulen-select-trigger[data-disabled] {
+  --select-disabled: color-mix(in oklch, var(--color-fill) 55%, var(--color-background));
+
+  color: color-mix(in oklch, var(--color-text-secondary), var(--select-disabled) 30%);
+  background-color: var(--select-disabled);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+.eulen-select-trigger[data-variant="outline"][data-disabled] {
+  background-color: transparent;
+  border-color: var(--color-border-hairline);
+}
+
+.eulen-select-trigger[data-variant="ghost"][data-disabled] {
+  background-color: transparent;
+}
+
+/* Read-only: the value stays readable, with nothing that suggests it opens. */
+.eulen-select-trigger[data-readonly] {
+  border-style: dashed;
+  cursor: default;
+}
+
+.eulen-select-trigger[data-readonly] .eulen-select-chevron {
+  visibility: hidden;
+}
+
+.eulen-select-value {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eulen-select-value[data-placeholder] {
+  color: var(--color-text-secondary);
+}
+
+.eulen-select-trigger[data-disabled] .eulen-select-value[data-placeholder] {
+  color: inherit;
+}
+
+.eulen-select-icon,
+.eulen-select-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.eulen-select-icon svg,
+.eulen-select-chevron svg {
+  inline-size: var(--select-icon);
+  block-size: var(--select-icon);
+}
+
+.eulen-select-icon {
+  margin-inline-start: -0.125rem;
+}
+
+.eulen-select-chevron {
+  color: var(--color-text-secondary);
+  transition: rotate var(--motion-chevron) var(--ease-out-strong);
+}
+
+.eulen-select-trigger[data-disabled] .eulen-select-chevron {
+  color: inherit;
+}
+
+/* The chevron turns while the list is open, as on the Dropdown and the split button. */
+.eulen-select-chevron[data-popup-open] {
+  rotate: 180deg;
+}
+
+/* ---------- The list ---------- */
+
+.eulen-menu.eulen-select-popup {
+  inline-size: auto;
+  min-inline-size: var(--anchor-width);
+  max-block-size: min(var(--available-height), 22rem);
+}
+
+/* ---------- Hint and error ---------- */
+
+.eulen-select-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.eulen-select-message:lang(ar) {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+.eulen-select-message[data-error] {
+  color: var(--color-status-failure);
+}
+
+.eulen-select-message-icon {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1lh;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-select-trigger,
+  .eulen-select-chevron {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-select-trigger,
+:root[data-reduce-motion] .eulen-select-chevron,
+.eulen-select-trigger[data-reduced-motion],
+.eulen-select-trigger[data-reduced-motion] .eulen-select-chevron {
+  transition: none;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-select-trigger {
+    border-color: ButtonText;
+  }
+
+  .eulen-select-trigger[data-disabled] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  .eulen-select-trigger:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .eulen-select-message[data-error] {
+    color: CanvasText;
+  }
+}

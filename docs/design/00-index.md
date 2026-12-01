@@ -17,9 +17,11 @@
 | `illustrations/` | illustration studies (SVG) | approved 2026-11-22 |
 | `components/Toast.md` | first component spec in the language | approved (D1, D8, D9); implemented in `src/components/toast/` |
 | `components/Button.md` | the button family: Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button | approved (D25); implemented in `src/components/button/` |
+| `components/Dropdown.md` | the Dropdown: actions and options, the sliding highlight, checked rows, submenus, segmented rows; the shared menu surface | built for founder review; implemented in `src/components/dropdown/` and `src/components/menu/` |
+| `components/Select.md` | the Select: one value from a list, in a form or a toolbar, on the Dropdown's surface | built for founder review; implemented in `src/components/select/` |
 | `components/AuthEmail.md` | account emails: delivery, language and direction, layout, words in both languages, security | approved 2026-11-23 (D20) |
-| `playground/` | non-production playground: motion patterns in Arabic and English, sound comparison | reviewed 2026-11-21 (D11) |
+| `research/2026-11-30-dropdown-select-study.md` | evidence: Reference A's Dropdown and Select, measured | evidence record |
 | `research/2026-11-30-button-study.md` | evidence: Reference A's button family, measured | evidence record |
 | `research/2026-11-21-toast-motion-sound-study.md` | evidence: toast measurements, Cuelume sound extraction, engine assessment | evidence record |
 
-Start with `12-design-system.md`: §9 is the decision log, and §10 lists what production still depends on.
+Start with `12-design-system.md`: §9 is the decision log, and §10 lists what production still depends on. Every component is live in the design playground: run `pnpm dev` and open `/preview` (D26).
