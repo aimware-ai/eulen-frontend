@@ -25,7 +25,7 @@ Evidence behind `components/Input.md`, `Textarea.md`, `Checkbox.md` and `Radio.m
 | a visible count only | the count is also the field's description ("24 of 40 characters"), and reaching the limit is announced once | a screen-reader user needs the same information (WCAG 4.1.3) |
 | menu rows as their own control | a `rows` variant of the radio group on the Dropdown's row geometry | one row in Eulen, whether it acts or chooses (Dropdown.md) |
 | an animated textarea height | the height changes at once | an animated height leaves the text behind the caret |
-| a number input | left out for now | Arabic-Indic and Western digits must both be accepted and normalized (FRONTEND_TECH_STACK §5.4); that is its own piece of work |
+| a number input | `NumberField` (2026-12-02), on Base UI NumberField | Arabic-Indic and Western digits and separators are accepted and normalized (FRONTEND_TECH_STACK §5.4); see `components/NumberField.md` |
 | text below 16 px on phones | typed text at least 16 px on touch screens | mobile browsers zoom the page into smaller fields |
 | — | an LTR field in Arabic keeps its icons and fixed text in the field's direction | `https://` must stay before the link it belongs to |
 

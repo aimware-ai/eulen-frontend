@@ -14,6 +14,7 @@ import { ButtonLinkSection, ButtonSection, IconButtonSection } from "./ButtonSec
 import { CheckboxSection, RadioSection } from "./ChoiceSections";
 import { DropdownSection } from "./DropdownSections";
 import { InputSection, TextareaSection } from "./FieldSections";
+import { NumberFieldSection } from "./NumberFieldSection";
 import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./GroupSections";
 import { SelectSection } from "./SelectSections";
 import { SoundSection } from "./SoundSection";
@@ -39,6 +40,7 @@ const SECTIONS = [
   { id: "select", title: "section.select.title" },
   { id: "input", title: "section.input.title" },
   { id: "textarea", title: "section.textarea.title" },
+  { id: "number-field", title: "section.numberField.title" },
   { id: "checkbox", title: "section.checkbox.title" },
   { id: "radio", title: "section.radio.title" },
   { id: "sound", title: "section.sound.title" },
@@ -273,6 +275,7 @@ export function Playground() {
               <SelectSection />
               <InputSection />
               <TextareaSection />
+              <NumberFieldSection />
               <CheckboxSection />
               <RadioSection />
               <SoundSection />

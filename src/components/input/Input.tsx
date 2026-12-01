@@ -22,7 +22,7 @@ export const INPUT_SIZES = ["sm", "md", "lg"] as const;
 /** Drawn heights of 32, 36 and 48 px, as the Button and the Select; each answers to a 44 px hit area. */
 export type InputSize = (typeof INPUT_SIZES)[number];
 
-/** Text kinds only: a number field needs both digit systems normalized (FRONTEND_TECH_STACK §5.4). */
+/** Text kinds only: numbers have their own field, which reads both digit systems (NumberField.md). */
 export type InputType = "text" | "email" | "search" | "url" | "tel" | "password";
 
 type InputChangeDetails = BaseInput.ChangeEventDetails;
