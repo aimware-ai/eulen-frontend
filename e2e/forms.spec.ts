@@ -224,6 +224,86 @@ test.describe("checkbox", () => {
     }
   });
 
+  test("a box without a visible label answers to 44 × 44 px", async ({ page }) => {
+    await openPlayground(page);
+    const box = specimen(page, "checkbox", "States").locator(".eulen-choice-box[data-standalone]");
+    await centerInView(box);
+    const rect = await box.boundingBox();
+    if (!rect) throw new Error("no unlabelled box");
+    expect(rect.height).toBe(16);
+    const cx = rect.x + rect.width / 2;
+    const cy = rect.y + rect.height / 2;
+    // 21.5 px from the center is inside a 44 px area and outside a 42 px one.
+    for (const [x, y] of [
+      [cx, cy - 21.5],
+      [cx, cy + 21.5],
+      [cx - 21.5, cy],
+      [cx + 21.5, cy],
+    ] as const) {
+      expect(await hits(page, box, x, y)).toBe(true);
+    }
+    await page.mouse.click(cx, cy - 21.5);
+    await expect(box).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("read-only and on keeps its mark and its dashed edge, without the fill", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const box = specimen(page, "checkbox", "States").locator(".eulen-choice-box[data-readonly]");
+    await expect(box).toHaveAttribute("aria-checked", "true");
+    await expect(box).toHaveCSS("border-top-style", "dashed");
+    await expect(box).toHaveCSS("border-top-color", "rgb(31, 30, 27)");
+    expect(await box.evaluate((element) => getComputedStyle(element, "::before").opacity)).toBe(
+      "0",
+    );
+    await expect(box.locator(".eulen-checkbox-indicator")).toHaveCSS("color", "rgb(31, 30, 27)");
+  });
+
+  test("in forced colors, draws every state in system colors", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await openPlayground(page);
+    const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+    test.skip(!forced, "this browser does not emulate forced colors");
+
+    const system = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      document.body.append(probe);
+      const read = (color: string) => {
+        probe.style.color = color;
+        return getComputedStyle(probe).color;
+      };
+      const colors = {
+        canvas: read("Canvas"),
+        canvasText: read("CanvasText"),
+        buttonText: read("ButtonText"),
+        grayText: read("GrayText"),
+      };
+      probe.remove();
+      return colors;
+    });
+
+    const states = specimen(page, "checkbox", "States");
+    await centerInView(states);
+    const boxes = states.locator(".eulen-choice-box");
+    const disabled = states.locator(".eulen-choice-box[data-disabled]:not([data-checked])");
+    await expect(disabled).toHaveCSS("background-color", system.canvas);
+    await expect(disabled).toHaveCSS("border-top-color", system.grayText);
+
+    const unchecked = boxes.first();
+    await unchecked.hover();
+    await expect(unchecked).toHaveCSS("border-top-color", system.buttonText);
+
+    const invalid = states.locator('.eulen-choice-box[aria-invalid="true"]');
+    await expect(invalid).toHaveCSS("border-top-color", system.buttonText);
+
+    const readOnly = states.locator(".eulen-choice-box[data-readonly]");
+    await expect(readOnly.locator(".eulen-checkbox-indicator")).toHaveCSS(
+      "color",
+      system.canvasText,
+    );
+  });
+
   test("in a form, says what is missing, then saves", async ({ page }) => {
     await openPlayground(page);
     const form = specimen(page, "checkbox", "In a form");

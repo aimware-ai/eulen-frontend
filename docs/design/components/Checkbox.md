@@ -50,7 +50,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2), H
 | Focus-visible | a 2 px `color.focus` ring 2 px out (around the card in cards) |
 | Invalid | the edge in `color.status.failure`; the error under the box or the group, with an icon |
 | Disabled | the buttons' disabled colors, the row's text in secondary text |
-| Read-only | a dashed edge |
+| Read-only | a dashed edge; when on, the mark and the edge in ink without the fill, so it never looks editable (forced colors: `CanvasText`) |
 | Forced colors | `Highlight` fill, `HighlightText` mark, `GrayText` disabled |
 
 ## Behavior
@@ -73,7 +73,7 @@ Two beats, on existing tokens: the box **fills** first (scale 50% → 100% with 
 
 ## Tests
 
-`Checkbox.test.tsx`: name and description, toggling by the row and by Space with the cues, mixed, `aria-label` and the lone hit area, error, required, disabled and read-only, label position and the group's size, a group submitting each ticked value, the parent ticking every child with one sound, an uncontrolled parent, the group's error and disabled group. `e2e/forms.spec.ts`: the fill-then-draw timing and its reduced form, a 44 px row pressed on its words ticking every chapter, the form's error and success.
+`Checkbox.test.tsx`: name and description, toggling by the row and by Space with the cues, mixed, `aria-label` and the lone hit area, error, required, disabled and read-only, label position and the group's size, a group submitting each ticked value, the parent ticking every child with one sound, an uncontrolled parent, the group's error and disabled group. `e2e/forms.spec.ts`: the fill-then-draw timing and its reduced form, a 44 px row pressed on its words ticking every chapter, the 44 × 44 px area of a box without a visible label, the read-only look, every state in system colors under forced colors (where the browser emulates them), the form's error and success.
 
 ## Owner and version introduced
 

@@ -173,6 +173,9 @@ export function CheckboxSection() {
         <Row label={t("field.state.readOnly")}>
           <Checkbox label={t("demo.pageNumbers")} defaultChecked readOnly />
         </Row>
+        <Row label={t("checkbox.state.unlabelled")}>
+          <Checkbox aria-label={t("demo.pageNumbers")} />
+        </Row>
       </Specimen>
 
       <Specimen

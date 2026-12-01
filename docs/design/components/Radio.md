@@ -24,7 +24,7 @@ The Checkbox's row, card and group, with a circle: 16 px (14 px), the control ed
 
 ## Color and states
 
-As the Checkbox: hover, focus-visible ring (around the card or row in those variants), invalid edge with the error under the group, disabled, dashed read-only, forced colors.
+As the Checkbox: hover, focus-visible ring (around the card or row in those variants), invalid edge with the error under the group, disabled, dashed read-only (when chosen, the dot and the edge in ink without the fill), forced colors.
 
 ## Behavior
 

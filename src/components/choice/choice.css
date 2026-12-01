@@ -162,6 +162,24 @@
   cursor: default;
 }
 
+/*
+ * A read-only choice that is on keeps its mark without the fill, which would cover the dashed edge:
+ * the mark and the edge in ink, so it reads as set but never as editable.
+ */
+.eulen-choice-box[data-readonly]::before {
+  opacity: 0;
+}
+
+.eulen-choice-box[data-readonly]:is([data-checked], [data-indeterminate]) {
+  --choice-border: var(--color-text-primary);
+  --choice-mark-color: var(--color-text-primary);
+}
+
+.eulen-choice-box[data-readonly][data-disabled] {
+  --choice-border: var(--color-border-hairline);
+  --choice-mark-color: var(--choice-on);
+}
+
 /* ---------- The checkbox's marks: a check, and a dash for "some" ---------- */
 
 .eulen-checkbox-indicator {
@@ -534,6 +552,15 @@
 
     background-color: Canvas;
     border-color: GrayText;
+  }
+
+  /* A read-only choice that is on: the mark in the text color on the canvas, as in the default mode. */
+  .eulen-choice-box[data-readonly]:is([data-checked], [data-indeterminate]) {
+    --choice-mark-color: CanvasText;
+  }
+
+  .eulen-choice-box[data-readonly][data-disabled]:is([data-checked], [data-indeterminate]) {
+    --choice-mark-color: GrayText;
   }
 
   .eulen-choice-box:focus-visible,

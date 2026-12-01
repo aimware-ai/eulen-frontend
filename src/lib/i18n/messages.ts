@@ -355,6 +355,7 @@ const en = {
   "checkbox.state.checked": "Checked",
   "checkbox.state.indeterminate": "Some",
   "checkbox.state.disabledChecked": "Disabled, checked",
+  "checkbox.state.unlabelled": "Without a visible label",
   "checkbox.labelPosition": "Label position",
   "checkbox.labelPosition.caption":
     "The label after the box, or first with the box at the row’s end, as in a list of settings.",
@@ -902,6 +903,7 @@ const ar: Record<MessageId, string> = {
   "checkbox.state.checked": "محدد",
   "checkbox.state.indeterminate": "بعضها",
   "checkbox.state.disabledChecked": "معطّل ومحدد",
+  "checkbox.state.unlabelled": "دون عنوان ظاهر",
   "checkbox.labelPosition": "موضع العنوان",
   "checkbox.labelPosition.caption":
     "العنوان بعد المربع، أو قبله والمربع في نهاية السطر، كما في قائمة الإعدادات.",
