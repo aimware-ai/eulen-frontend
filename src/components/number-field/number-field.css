@@ -1,0 +1,127 @@
+/*
+ * The number field (docs/design/components/NumberField.md): the Input's shell, with − at its inline start
+ * and + at its inline end, each a round ghost button inset 4 px from the edge. Split, the two never share
+ * a hit area, and each answers to 44 × 44 px (CLAUDE.md §4.2). In Arabic the order mirrors with the page.
+ */
+
+.eulen-number-field {
+  /* The shell's inner height, less the 4 px inset on each side. */
+  --step-size: calc(var(--field-height) - 2px - 0.5rem);
+}
+
+.eulen-number-field[data-steppers] {
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.eulen-number-field-control {
+  /* Digits keep their width, so a number does not shift as it steps. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* Between its buttons, the number is centered, as on any stepper. */
+.eulen-number-field[data-steppers] .eulen-number-field-control {
+  text-align: center;
+}
+
+/* ---------- The steppers ---------- */
+
+.eulen-number-field-step {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--step-size);
+  block-size: var(--step-size);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-secondary);
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--motion-control-color) var(--ease-out),
+    color var(--motion-control-color) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+
+/* The 44 × 44 px hit area, centered on the button. */
+.eulen-number-field-step::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((var(--step-size) - var(--target-min)) / 2));
+}
+
+.eulen-number-field-step svg {
+  inline-size: var(--field-icon);
+  block-size: var(--field-icon);
+}
+
+/* The ghost button's hover and press (Button.md). */
+.eulen-number-field-step:not([data-disabled], [data-readonly]):hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-fill);
+}
+
+.eulen-number-field-step:not([data-disabled], [data-readonly]):active {
+  color: var(--color-text-primary);
+  background-color: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 10%);
+  scale: var(--motion-press-scale);
+}
+
+/* At the end of the range, in a read-only or disabled field: the button rests in the disabled color. */
+.eulen-number-field-step:is([data-disabled], [data-readonly]) {
+  color: color-mix(
+    in oklch,
+    var(--color-text-secondary),
+    color-mix(in oklch, var(--color-fill) 55%, var(--color-background)) 30%
+  );
+  cursor: not-allowed;
+}
+
+.eulen-number-field-step[data-readonly] {
+  cursor: default;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-number-field-step {
+    transition: none;
+  }
+
+  /* As specific as the press it undoes. */
+  .eulen-number-field-step:not([data-disabled], [data-readonly]):active {
+    scale: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-number-field-step {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-number-field-step:not([data-disabled], [data-readonly]):active {
+  scale: none;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-number-field-step {
+    color: ButtonText;
+  }
+
+  .eulen-number-field-step:not([data-disabled], [data-readonly]):hover {
+    color: Highlight;
+    background-color: Canvas;
+  }
+
+  .eulen-number-field-step:is([data-disabled], [data-readonly]) {
+    color: GrayText;
+  }
+}

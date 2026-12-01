@@ -72,6 +72,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Page, route or step change; back | `navigate`; `navigate`, back |
 | Carousel, pagination | `navigate`, subtle, with direction |
 | Keystroke in a text field or the composer | `type` (lighter when fast; never in passwords, shortcuts or IME composition) |
+| Number field steps (a button, an arrow key) | `count`, subtle, back when it goes down; once per press or key press, never while held |
 | Message sent; generation started | `tap`; `loading`, subtle |
 | Generation stopped | `close` |
 | Answer finished streaming | `ready`, subtle |

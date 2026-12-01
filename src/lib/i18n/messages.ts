@@ -454,6 +454,44 @@ const en = {
   "demo.difficulty.start": "Start quiz",
   "demo.difficulty.started": "Quiz set to {level}",
 
+  "section.numberField.title": "Number field",
+  "section.numberField.lead":
+    "A number, typed in either digit system or stepped with its buttons and the arrow keys. When you leave the field, it shows the number it understood, in the interface’s digits.",
+  "numberField.increase": "Increase",
+  "numberField.decrease": "Decrease",
+  "numberField.clamped.max": "Changed to {value}, the most allowed.",
+  "numberField.clamped.min": "Changed to {value}, the least allowed.",
+  "numberField.default": "With a range",
+  "numberField.default.caption":
+    "The arrow keys step by one, and by ten with Shift. Home and End go to the ends of the range.",
+  "numberField.sizes": "Sizes",
+  "numberField.digits": "Either digit system",
+  "numberField.digits.caption":
+    "Type 6.5 or ٦٫٥. A comma (, or ٬) separates thousands, and a point (. or ٫) marks decimals.",
+  "numberField.noSteppers": "Without buttons",
+  "numberField.noSteppers.caption":
+    "For a number that is typed rather than stepped. The arrow keys still step it.",
+  "numberField.states": "States",
+  "numberField.controlled": "Controlled",
+  "numberField.controlled.caption":
+    "The page holds the number and puts it into words beside the field.",
+  "numberField.form": "In a form",
+  "numberField.form.caption":
+    "A required number, checked when the form is sent. The range is enforced as you leave the field.",
+  "demo.range": "From {min, number} to {max, number}.",
+  "demo.cards.label": "Cards per session",
+  "demo.hours.label": "Study hours this week",
+  "demo.page.label": "Go to page",
+  "demo.questions.label": "Questions in the quiz",
+  "demo.questions.summary":
+    "{count, plural, one {The quiz will have one question.} other {The quiz will have # questions.}}",
+  "demo.questions.empty": "Enter how many questions the quiz should have.",
+  "demo.goal.label": "Daily study goal, in minutes",
+  "demo.goal.required": "Enter how many minutes a day you want to study.",
+  "demo.goal.save": "Save goal",
+  "demo.goal.saved":
+    "{minutes, plural, one {Daily goal set to # minute} other {Daily goal set to # minutes}}",
+
   "section.sound.title": "Sound",
   "section.sound.lead":
     "Every interface sound in Eulen: fourteen cues, one for each job, in Eulen’s material. Controls sound as you use them, and outcomes as they happen.",
@@ -1001,6 +1039,42 @@ const ar: Record<MessageId, string> = {
   "demo.difficulty.required": "اختر مستوى لتبدأ.",
   "demo.difficulty.start": "بدء الاختبار",
   "demo.difficulty.started": "مستوى الاختبار: {level}",
+
+  "section.numberField.title": "حقل الأرقام",
+  "section.numberField.lead":
+    "رقم تكتبه بأي من نظامَي الأرقام، أو تغيّره بزرَّيه وبمفاتيح الأسهم. وحين تغادر الحقل يعرض الرقم الذي فهمه، بأرقام الواجهة.",
+  "numberField.increase": "زيادة",
+  "numberField.decrease": "إنقاص",
+  "numberField.clamped.max": "تغيّر إلى {value}، وهو الحد الأقصى المسموح.",
+  "numberField.clamped.min": "تغيّر إلى {value}، وهو الحد الأدنى المسموح.",
+  "numberField.default": "مع نطاق",
+  "numberField.default.caption":
+    "تغيّر مفاتيح الأسهم الرقم بواحد، وبعشرة مع Shift. ويأخذه المفتاحان Home وEnd إلى طرفَي النطاق.",
+  "numberField.sizes": "الأحجام",
+  "numberField.digits": "بأي من نظامَي الأرقام",
+  "numberField.digits.caption":
+    "اكتب 6.5 أو ٦٫٥. الفاصلة (, أو ٬) تفصل الآلاف، والنقطة (. أو ٫) تفصل الكسر العشري.",
+  "numberField.noSteppers": "دون أزرار",
+  "numberField.noSteppers.caption": "لرقم يُكتب ولا يُغيَّر خطوةً خطوة. وتظل مفاتيح الأسهم تغيّره.",
+  "numberField.states": "الحالات",
+  "numberField.controlled": "التحكم من الصفحة",
+  "numberField.controlled.caption": "تحتفظ الصفحة بالرقم وتصفه في جملة بجانب الحقل.",
+  "numberField.form": "داخل نموذج",
+  "numberField.form.caption":
+    "رقم مطلوب يُتحقق منه عند إرسال النموذج، ويُلتزم بنطاقه عند مغادرة الحقل.",
+  "demo.range": "من {min, number} إلى {max, number}.",
+  "demo.cards.label": "عدد البطاقات في كل جلسة",
+  "demo.hours.label": "ساعات المذاكرة هذا الأسبوع",
+  "demo.page.label": "الانتقال إلى الصفحة",
+  "demo.questions.label": "عدد أسئلة الاختبار",
+  "demo.questions.summary":
+    "{count, plural, one {سيضم الاختبار سؤالًا واحدًا.} two {سيضم الاختبار سؤالين.} few {سيضم الاختبار # أسئلة.} many {سيضم الاختبار # سؤالًا.} other {سيضم الاختبار # سؤال.}}",
+  "demo.questions.empty": "أدخل عدد الأسئلة التي تريدها في الاختبار.",
+  "demo.goal.label": "هدف المذاكرة اليومي بالدقائق",
+  "demo.goal.required": "أدخل عدد الدقائق التي تريد أن تذاكر فيها يوميًا.",
+  "demo.goal.save": "حفظ الهدف",
+  "demo.goal.saved":
+    "{minutes, plural, one {ضُبط الهدف اليومي على دقيقة واحدة} two {ضُبط الهدف اليومي على دقيقتين} few {ضُبط الهدف اليومي على # دقائق} many {ضُبط الهدف اليومي على # دقيقة} other {ضُبط الهدف اليومي على # دقيقة}}",
 
   "section.sound.title": "الصوت",
   "section.sound.lead":

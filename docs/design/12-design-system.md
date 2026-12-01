@@ -103,6 +103,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | Dropdown (`components/Dropdown.md`), and the split button's menu on the same surface | idle (checked rows: selected / unselected) | enter/exit from the trigger; faster exit; the sliding highlight; the check appears in place; the segmented indicator travels (`motion.toggle`) | `select` / `close`, subtle; `select` for a choice; `toggle` for a checked row |
 | Select (`components/Select.md`) | idle; invalid with its error | the Dropdown's surface and highlight; the chevron turns | `select` / `close`, subtle; `select` for a choice |
 | Input, Textarea (`components/Input.md`, `Textarea.md`) | idle; invalid with its error; at the count's limit | color only; the Textarea grows without animating | `type` per keystroke; the form's `error`, subtle |
+| Number field (`components/NumberField.md`) | idle; invalid with its error; moved into its range | color only; the buttons press | `type` per keystroke; `count`, subtle, per step, back when it goes down |
 | Checkbox, Radio (`components/Checkbox.md`, `Radio.md`) | idle (checked / unchecked / mixed); invalid | press to 90%; fill (`motion.feedback`), then the mark draws or the dot lands (`motion.icon`) | `toggle` (checkbox) or `select` (radio), with direction |
 | Dialog, sheet | idle | enter/exit from origin; faster exit | `open` / `close` |
 | Switch, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | `toggle` (switch) or `select` (segments, dial), with direction |

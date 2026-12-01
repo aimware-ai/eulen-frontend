@@ -2,13 +2,13 @@
 
 status: built for founder review (founder instruction of 2026-12-01), in `src/components/input/`, with the shared field parts in `src/components/field/`, live in the design playground at `/preview#input`. Not yet approved.
 inputs: founder instruction of 2026-12-01; `research/2026-12-01-form-controls-study.md`; `components/Select.md` (the field's label, hint, error, edge and states); `components/Button.md` (sizes, shape, focus); 04-type.md, 06-color.md, 09-motion.md, 15-sound.md; FRONTEND_TECH_STACK.md §2.1, §5.4; Base UI 1.9 Input; CLAUDE.md §4–§6
-unknowns: 05-layout.md (not yet written) for form spacing; the product's forms (03-ia-map.md); a number field (left out: it needs both digit systems normalized, FRONTEND_TECH_STACK §5.4)
+unknowns: 05-layout.md (not yet written) for form spacing; the product's forms (03-ia-map.md)
 grounding: WCAG 2.2 (1.3.1, 1.3.5, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.3.2, 4.1.2, 4.1.3), HIG-PRINCIPLES
 
 ## Purpose and admission
 
 **Used for:** one line of text in a form or a setting: an email address, a title, a link, a search.
-**Not for:** several lines (use `Textarea`), a choice from a known list (use `Select` or radios), numbers (a number field is not built yet).
+**Not for:** several lines (use `Textarea`), a choice from a known list (use `Select` or radios), numbers (use `NumberField`).
 **Primitive:** Base UI Input, a native `<input>`; the label is a native `<label for>`.
 **Why a component:** every form needs it (sign-in, settings, sources, flashcards); one shell keeps its edge, sizes and states equal to the Select's.
 
