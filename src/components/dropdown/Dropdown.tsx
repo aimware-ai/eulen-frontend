@@ -145,7 +145,7 @@ export interface DropdownContentProps extends Omit<
 > {
   /** Default `bottom`; `inline-end` inside a submenu. */
   side?: Menu.Positioner.Props["side"];
-  /** Default `start`. */
+  /** Default `end`, as the split button's menu. */
   align?: Menu.Positioner.Props["align"];
   /** Distance from the trigger in px. Default 8 (6 for a submenu). */
   sideOffset?: number;
@@ -164,7 +164,7 @@ export interface DropdownContentProps extends Omit<
 /** The menu surface, in a portal, positioned against the trigger; it flips when there is no room. */
 export function DropdownContent({
   side,
-  align = "start",
+  align = "end",
   sideOffset,
   alignOffset,
   collisionPadding = 12,
@@ -505,11 +505,6 @@ export function DropdownSeparator() {
 
 // ---------- Submenus ----------
 
-/** Only deliberate moves sound: passing over a submenu's row with the pointer stays silent. */
-function deliberate(reason: string): boolean {
-  return reason === "trigger-press" || reason === "list-navigation" || reason === "escape-key";
-}
-
 export type DropdownSubProps = Menu.SubmenuRoot.Props;
 
 /** A submenu. Put a `DropdownSubTrigger` and a `DropdownContent` inside. */
@@ -520,7 +515,8 @@ export function DropdownSub({ onOpenChange, ...props }: DropdownSubProps) {
         {...props}
         onOpenChange={(open, details) => {
           onOpenChange?.(open, details);
-          if (details.isCanceled || !deliberate(details.reason)) return;
+          // A submenu sounds however it opens, as the split button's menu does on hover.
+          if (details.isCanceled) return;
           if (open) cue("select");
           else cue("close", { emphasis: "subtle" });
         }}

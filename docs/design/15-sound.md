@@ -65,7 +65,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Menu, dropdown or select list opens / closes | `select` / `close`, subtle |
 | Menu item or select option chosen | `select` |
 | Checked row in a menu turns on / off | `toggle` / `toggle`, back |
-| Submenu opens or closes by click or keyboard | `select` / `close`, subtle (silent when the pointer passes over its row: that is hover) |
+| Submenu opens / closes (by hover, click or keyboard) | `select` / `close`, subtle |
 | Dialog or drawer opens / closes | `open` / `close` |
 | Disclosure, accordion expands / collapses | `open` / `close`, subtle |
 | Destructive confirm (delete, remove) | `close`, strong |
@@ -139,7 +139,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 **Wired:**
 - **Button family:** presses, links, group choices, the split button's menu and its items (`components/Button.md` §Sound).
 - **Toast:** work started and settled, dismissal, and copying a reference (`components/Toast.md` §Sound).
-- **Dropdown and Select:** opening and closing, choices, checked rows and segments with their direction, submenus by click or keyboard (`components/Dropdown.md` §Sound, `components/Select.md` §Sound).
+- **Dropdown and Select:** opening and closing, choices, checked rows and segments with their direction, submenus (`components/Dropdown.md` §Sound, `components/Select.md` §Sound).
 - **Design playground:** every control sounds as in the product, its settings bar included. The Sound section plays every cue at each emphasis and direction in each material, with a field for typing.
 
 **The setting:**

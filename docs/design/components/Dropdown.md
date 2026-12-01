@@ -34,7 +34,7 @@ At the default text size:
 | Part | Values |
 |---|---|
 | Surface | 14rem wide by default (at most the viewport less 24 px; `width` changes it), 4 px padding, 14 px radius with continuous corners, the one background, a 1 px hairline and `elevation.float` (06 §4, rule 7). It scrolls inside the space the viewport leaves (`--available-height`). |
-| Placement | below the trigger, lined up with its start, 8 px away, kept 12 px from the viewport's edges; it flips or shifts when there is no room. A submenu opens toward the inline end, 6 px away, its first row lined up with its trigger's row (−5 px). |
+| Placement | below the trigger, lined up with its end (as the split button's menu), 8 px away, kept 12 px from the viewport's edges; it flips or shifts when there is no room. A submenu opens toward the inline end, 6 px away, its first row lined up with its trigger's row (−5 px). |
 | Row | 44 px tall at least (the target floor, CLAUDE.md §4.2), 8 × 10 px padding, 10 px radius, 8 px gap, 16 px icon; 14 px Regular in English, 15 px in Arabic. `inset` lines a row without an icon up with rows that have one (34 px). |
 | Inline end | the shortcut (12 px, secondary text, tabular figures, always left to right), the check (16 px), the submenu's chevron (16 px, secondary text, mirrored in Arabic) or a trailing icon. |
 | Group label | 12 px SemiBold, secondary text, 8 / 10 / 4 px padding. |
@@ -91,8 +91,7 @@ The highlight follows Base UI's `data-highlighted` attribute rather than a callb
 | An item or a link is chosen | `select` |
 | A checkbox row turns on / off | `toggle` / `toggle`, back |
 | A radio row or a segment is chosen | `select`, forward or back by where it moved from the current choice |
-| A submenu opens / closes by click or keyboard | `select` / `close`, subtle |
-| A submenu opens or closes because the pointer passed over its row | silent: passing over is hover, which is never sounded (15 §4) |
+| A submenu opens / closes, by hover, click or keyboard | `select` / `close`, subtle (as the split button's menu opened by hover) |
 
 ## Accessibility contract
 
@@ -100,7 +99,7 @@ The highlight follows Base UI's `data-highlighted` attribute rather than a callb
 - **Names:** every row's name is its visible label (WCAG 2.5.3); icons, checks, chevrons and shortcuts are `aria-hidden`; an icon-only trigger requires `label`, and an icon-only segment requires `aria-label` (give it `label` too, for typeahead).
 - **Focus:** keyboard focus moves into the menu and returns to the trigger on Escape; it is always visible as the highlight; a segment shows a focus ring.
 - **Targets:** rows and segments are at least 44 px tall; segments at least 44 px wide.
-- **Direction:** logical placement, so the menu lines up with the start and submenus open to the left in Arabic; every label sets `dir="auto"`; the submenu chevron mirrors, the check does not.
+- **Direction:** logical placement, so the menu lines up with the trigger's end and submenus open to the left in Arabic; every label sets `dir="auto"`; the submenu chevron mirrors, the check does not.
 - **Large text:** sizes are in rem; rows grow and labels wrap.
 
 ## Copy

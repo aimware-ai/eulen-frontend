@@ -408,7 +408,7 @@ export function DropdownSection() {
       </Specimen>
 
       <Specimen title="dropdown.placement" caption="dropdown.placement.caption">
-        <ActionsMenu label={t("dropdown.placement.start")} />
+        <ActionsMenu label={t("dropdown.placement.start")} content={{ align: "start" }} />
         <ActionsMenu label={t("dropdown.placement.end")} content={{ align: "end" }} />
         <ActionsMenu label={t("dropdown.placement.top")} content={{ side: "top" }} />
       </Specimen>

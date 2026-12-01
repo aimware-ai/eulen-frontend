@@ -145,7 +145,7 @@ const en = {
   "dropdown.sizes": "Sizes",
   "dropdown.placement": "Placement",
   "dropdown.placement.caption":
-    "By default the menu opens below its trigger and lines up with its start. It can line up with the end or open above, and it moves when there is no room.",
+    "By default the menu opens below its trigger and lines up with its end. It can line up with the start or open above, and it moves when there is no room.",
   "dropdown.placement.start": "Start",
   "dropdown.placement.end": "End",
   "dropdown.placement.top": "Above",
@@ -492,7 +492,7 @@ const ar: Record<MessageId, string> = {
   "dropdown.sizes": "الأحجام",
   "dropdown.placement": "الموضع",
   "dropdown.placement.caption":
-    "تُفتح القائمة افتراضيًا أسفل زرها وتحاذي بدايته. ويمكن أن تحاذي نهايته أو تُفتح فوقه، وتتحرك إن لم تجد مساحة كافية.",
+    "تُفتح القائمة افتراضيًا أسفل زرها وتحاذي نهايته. ويمكن أن تحاذي بدايته أو تُفتح فوقه، وتتحرك إن لم تجد مساحة كافية.",
   "dropdown.placement.start": "البداية",
   "dropdown.placement.end": "النهاية",
   "dropdown.placement.top": "في الأعلى",

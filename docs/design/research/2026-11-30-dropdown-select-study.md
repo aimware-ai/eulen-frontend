@@ -39,10 +39,8 @@ Evidence behind `components/Dropdown.md` and `components/Select.md`. Reference A
 | three segment sizes, 24–32 px | one size, drawn 32 px, answering to the 44 px row | the target floor; a menu row has one height |
 | the segmented surface on the highlight's timing | `motion.toggle`, 300 ms with at most 1 px of overshoot | an indicator travelling to a choice is a toggle in Eulen's motion language (09 §4.8) |
 | an unanimated check | the check fades in from 80% over 200 ms | `motion.icon`: only what changed moves (12 L3) |
-| the menu aligned to the trigger's end | aligned to its start | the conventional reading-order default; `align="end"` for a trigger at the end of a card |
 | a highlight measured by a callback and driven by GSAP | measured from Base UI's `data-highlighted` attribute and moved with CSS transitions | one implementation for Menu and Select (Select reports no highlight callback), and no second animation engine (FRONTEND_TECH_STACK §2.1 rule 2) |
 | a disabled row skipped by the highlight | a disabled row reached by the keyboard keeps the highlight | Base UI moves focus onto it (the WAI-ARIA menu pattern), so the highlight must show where focus is |
-| a submenu that sounds when hovered open | silent when the pointer passes over; `select` / `close` by click or keyboard | hover is never sounded (15 §4) |
 | a Select composed from children | a Select given its options as data | the trigger always shows the chosen label and typeahead always reads every label |
 | a Select trigger on the button recipe, weight 560, the field's border | a field: Regular value, `color.border.control` (3:1), a visible label, a hint and an error under it | a form control's edge must meet 3:1 (WCAG 1.4.11), its value is content rather than a command, and a form needs its label, hint and error (WCAG 3.3.1, 3.3.2) |
 | a Select chevron that does not turn | it turns 180° while open | the same glyph behaves the same as on the split button and the Dropdown (12 L9) |
