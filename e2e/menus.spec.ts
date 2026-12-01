@@ -200,7 +200,7 @@ test.describe("dropdown", () => {
         ),
       )
       .not.toBe(before);
-    await expect(page.locator(".pg-reading-page")).toHaveAttribute("data-size", "large");
+    await expect(page.locator("#dropdown .pg-reading-page")).toHaveAttribute("data-size", "large");
     // Icon-only segments are named.
     await expect(menu.getByRole("menuitemradio", { name: "Roomy" })).toHaveCount(1);
     await page.keyboard.press("Escape");

@@ -27,6 +27,11 @@ function specimen(page: Page, section: Section, title: string): Locator {
     .first();
 }
 
+/** The toast that says this (its words are also in its announcement, so match the toast itself). */
+function toast(page: Page, text: string): Locator {
+  return page.locator(".eulen-toast").filter({ hasText: text });
+}
+
 async function centerInView(locator: Locator) {
   await locator.evaluate((element) =>
     element.scrollIntoView({ block: "center", behavior: "instant" }),
@@ -88,7 +93,7 @@ test.describe("input", () => {
     await email.fill("name@example.com");
     await expect(email).not.toHaveAttribute("aria-invalid");
     await form.getByRole("button", { name: "Save email" }).click();
-    await expect(page.getByText("Reminders will go to name@example.com")).toHaveCount(1);
+    await expect(toast(page, "Reminders will go to name@example.com")).toHaveCount(1);
   });
 
   test("counts toward its limit and announces reaching it, in Arabic-Indic digits in Arabic", async ({
@@ -230,7 +235,7 @@ test.describe("checkbox", () => {
     await form.getByRole("checkbox", { name: "Exam dates" }).click();
     await expect(group).not.toHaveAccessibleDescription("Choose at least one reminder.");
     await form.getByRole("button", { name: "Save reminders" }).click();
-    await expect(page.getByText("Reminders saved")).toHaveCount(1);
+    await expect(toast(page, "Reminders saved")).toHaveCount(1);
   });
 });
 
@@ -278,6 +283,6 @@ test.describe("radio", () => {
     await form.getByRole("radio", { name: "Hard" }).click();
     await expect(group).not.toHaveAttribute("aria-invalid");
     await form.getByRole("button", { name: "Start quiz" }).click();
-    await expect(page.getByText("Quiz set to Hard")).toHaveCount(1);
+    await expect(toast(page, "Quiz set to Hard")).toHaveCount(1);
   });
 });
