@@ -1,13 +1,15 @@
 /*
- * The subset of Eulen's approved design values that the Toast, the button family, the Dropdown and the Select use, written by hand
- * for the design playground (founder instructions, 2026-11-29 and 2026-11-30). Phase Two replaces this
+ * The subset of Eulen's approved design values that the Toast, the button family, the Dropdown, the
+ * Select and the form controls (Input, Textarea, Checkbox, Radio) use, written by hand for the design
+ * playground (founder instructions, 2026-11-29, 2026-11-30 and 2026-12-01). Phase Two replaces this
  * file with the token module that generates every value from one typed source
  * (docs/design/12-design-system.md §6).
  *
  * Sources: colors from docs/design/06-color.md, in tokens-color.css (light, dark and both
  * increased-contrast appearances, chosen by attribute or by the device),
  * type from docs/design/04-type.md §2.1, motion from docs/design/09-motion.md §3 to §5, button and menu values
- * from docs/design/components/Button.md, Dropdown.md and Select.md.
+ * from docs/design/components/Button.md, Dropdown.md and Select.md, and form-control values from
+ * Input.md, Textarea.md, Checkbox.md and Radio.md.
  * Not yet specified (05-layout.md is not written): --radius-card, --radius-control, --space-* and
  * --elevation-float are provisional values for this preview only.
  */
@@ -45,6 +47,9 @@
   --motion-text-delay: 60ms;
   --motion-text-stagger: 40ms;
   --motion-icon: 200ms;
+  /* A toast's check or cross drawing itself, after the badge settles; the cross's second stroke follows. */
+  --motion-draw: 280ms;
+  --motion-draw-stagger: 140ms;
   --motion-blur: 2px;
   --motion-reduced-fade: 150ms;
 
@@ -52,10 +57,14 @@
   --motion-control-color: 300ms;
   --motion-press: 150ms;
   --motion-press-scale: 0.97;
+  /* A checkbox or radio is 14–16 px: at 0.97 its press would not be seen, so it settles further. */
+  --motion-press-scale-choice: 0.9;
   --motion-link-color: 150ms;
   --motion-chevron: 200ms;
   --motion-menu-in: 150ms;
   --motion-menu-out: 100ms;
+  /* A list row's hover fill and color, in a menu or a list of choices. */
+  --motion-row: 100ms;
   --motion-highlight: 240ms;
   --motion-highlight-fade: 120ms;
   /* An indicator travelling to a new choice (09-motion.md, motion.toggle): 300 ms, landing with at most

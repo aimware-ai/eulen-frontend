@@ -1,0 +1,248 @@
+/*
+ * The shell of a text field, shared by the Input and the Textarea (docs/design/components/Input.md,
+ * Textarea.md): Eulen's pill with continuous corners, the Select's sizes (32, 36 and 48 px), an edge at
+ * 3:1 (WCAG 1.4.11), and a 44 px tall hit area. The Textarea is the same shell grown taller: it keeps the
+ * Input's corner radius at its size, and at one line it is exactly as tall.
+ */
+
+.eulen-text-field {
+  /* Size (md by default) */
+  --field-height: 2.25rem;
+  --field-padding: 0.875rem;
+  --field-icon: 1rem;
+  --field-font-size: 0.875rem;
+  --field-leading: 1.25rem;
+  --field-radius: 1.125rem;
+
+  /* The edge: a field on the background, at 3:1 against it. */
+  --field-border: var(--color-border-control);
+  --field-hover-border: var(--color-text-secondary);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--field-height);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--field-padding);
+  font-family: var(--font-ui);
+  font-size: var(--field-font-size);
+  line-height: var(--field-leading);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  cursor: text;
+  transition-property: border-color, background-color, color;
+  transition-duration: var(--motion-control-color);
+  transition-timing-function: var(--ease-out);
+}
+
+/* The hit area reaches 44 px tall (CLAUDE.md §4.2); a press anywhere in it focuses the control. */
+.eulen-text-field::after {
+  content: "";
+  position: absolute;
+  inset-block: min(-1px, calc((var(--field-height) - var(--target-min)) / 2 - 1px));
+  inset-inline: -1px;
+}
+
+.eulen-text-field[data-size="sm"] {
+  --field-height: 2rem;
+  --field-padding: 0.75rem;
+  --field-icon: 0.875rem;
+  --field-font-size: 0.75rem;
+  --field-leading: 1rem;
+  --field-radius: 1rem;
+}
+
+.eulen-text-field[data-size="lg"] {
+  --field-height: 3rem;
+  --field-padding: 1.125rem;
+  --field-icon: 1.125rem;
+  --field-font-size: 1rem;
+  --field-leading: 1.5rem;
+  --field-radius: 1.5rem;
+}
+
+/* Arabic is set one pixel larger at every size, with more leading (04-type.md §2.1). */
+.eulen-text-field:lang(ar) {
+  --field-font-size: 0.9375rem;
+  --field-leading: 1.5rem;
+}
+
+.eulen-text-field[data-size="sm"]:lang(ar) {
+  --field-font-size: 0.8125rem;
+  --field-leading: 1.25rem;
+}
+
+.eulen-text-field[data-size="lg"]:lang(ar) {
+  --field-font-size: 1.0625rem;
+  --field-leading: 1.75rem;
+}
+
+/*
+ * On a touch screen, typed text is never smaller than 16 px: it stays readable at arm's length, and a
+ * phone has no reason to zoom the page when the field takes focus.
+ */
+@media (pointer: coarse) {
+  .eulen-text-field,
+  .eulen-text-field:lang(ar) {
+    --field-font-size: 1rem;
+    --field-leading: 1.5rem;
+  }
+
+  .eulen-text-field[data-size="lg"]:lang(ar) {
+    --field-font-size: 1.0625rem;
+    --field-leading: 1.75rem;
+  }
+}
+
+.eulen-text-field:not([data-disabled], [data-readonly]):hover {
+  border-color: var(--field-hover-border);
+}
+
+.eulen-text-field:has(.eulen-text-field-control:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-color: var(--field-hover-border);
+}
+
+.eulen-text-field[data-invalid] {
+  --field-border: var(--color-status-failure);
+  --field-hover-border: var(--color-status-failure);
+}
+
+.eulen-text-field[data-invalid]:has(.eulen-text-field-control:focus-visible) {
+  outline-color: var(--color-status-failure);
+}
+
+.eulen-text-field[data-disabled] {
+  color: color-mix(
+    in oklch,
+    var(--color-text-secondary),
+    color-mix(in oklch, var(--color-fill) 55%, var(--color-background)) 30%
+  );
+  background-color: transparent;
+  border-color: var(--color-border-hairline);
+  cursor: not-allowed;
+}
+
+/* Read-only: the value stays readable and selectable, with a dashed edge, as on the Select. */
+.eulen-text-field[data-readonly] {
+  border-style: dashed;
+  cursor: default;
+}
+
+/* ---------- The native control ---------- */
+
+.eulen-text-field-control {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+}
+
+input.eulen-text-field-control {
+  /* The shell's border box less its border: the whole height is the control, so it is easy to hit. */
+  block-size: calc(var(--field-height) - 2px);
+}
+
+.eulen-text-field-control::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.eulen-text-field-control:disabled {
+  cursor: not-allowed;
+}
+
+.eulen-text-field-control:disabled::placeholder {
+  color: inherit;
+}
+
+/* The browser's own clear button duplicates the keyboard's Escape and has no 44 px target. */
+.eulen-text-field-control::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+/* ---------- Icons, prefix and suffix ---------- */
+
+.eulen-text-field-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.eulen-text-field-icon svg {
+  inline-size: var(--field-icon);
+  block-size: var(--field-icon);
+}
+
+/* An icon takes 2 px off the padding on its side, as on the Select. */
+.eulen-text-field-icon[data-side="start"] {
+  margin-inline-start: -0.125rem;
+}
+
+.eulen-text-field-icon[data-side="end"] {
+  margin-inline-end: -0.125rem;
+}
+
+.eulen-text-field-affix {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.eulen-text-field[data-disabled] .eulen-text-field-icon,
+.eulen-text-field[data-disabled] .eulen-text-field-affix {
+  color: inherit;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-text-field {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-text-field {
+  transition: none;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-text-field {
+    border-color: ButtonText;
+  }
+
+  .eulen-text-field[data-disabled] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  .eulen-text-field:has(.eulen-text-field-control:focus-visible) {
+    outline-color: Highlight;
+  }
+}

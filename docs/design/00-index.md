@@ -19,7 +19,12 @@
 | `components/Button.md` | the button family: Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button | approved (D25); implemented in `src/components/button/` |
 | `components/Dropdown.md` | the Dropdown: actions and options, the sliding highlight, checked rows, submenus, segmented rows; the shared menu surface | built for founder review; implemented in `src/components/dropdown/` and `src/components/menu/` |
 | `components/Select.md` | the Select: one value from a list, in a form or a toolbar, on the Dropdown's surface | built for founder review; implemented in `src/components/select/` |
+| `components/Input.md` | the Input: one line of text, with its label, hint, error, count, icons and fixed text; the shared field parts | built for founder review; implemented in `src/components/input/` and `src/components/field/` |
+| `components/Textarea.md` | the Textarea: several lines, fixed, draggable or growing with its text | built for founder review; implemented in `src/components/textarea/` |
+| `components/Checkbox.md` | the Checkbox: alone, in groups, with Select all, in cards; fills, then draws its check | built for founder review; implemented in `src/components/checkbox/` and `src/components/choice/` |
+| `components/Radio.md` | the Radio: one choice among a few, in lists, cards or rows; fills, then lands its dot | built for founder review; implemented in `src/components/radio/` |
 | `components/AuthEmail.md` | account emails: delivery, language and direction, layout, words in both languages, security | approved 2026-11-23 (D20) |
+| `research/2026-12-01-form-controls-study.md` | evidence: Morphin's Input, Textarea, Checkbox and Radio, observed, and where Eulen differs | evidence record |
 | `research/2026-11-30-dropdown-select-study.md` | evidence: Reference A's Dropdown and Select, measured | evidence record |
 | `research/2026-11-30-button-study.md` | evidence: Reference A's button family, measured | evidence record |
 | `research/2026-11-21-toast-motion-sound-study.md` | evidence: toast measurements, Cuelume sound extraction, engine assessment | evidence record |

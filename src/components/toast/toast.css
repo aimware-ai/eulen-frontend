@@ -202,11 +202,11 @@
 .eulen-toast-badge[data-status="failure"] svg path {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
-  animation: eulen-draw 280ms var(--ease-out-strong) 120ms forwards;
+  animation: eulen-draw var(--motion-draw) var(--ease-out-strong) var(--motion-feedback) forwards;
 }
 
 .eulen-toast-badge[data-status="failure"] svg path:nth-of-type(2) {
-  animation-delay: 260ms;
+  animation-delay: calc(var(--motion-feedback) + var(--motion-draw-stagger));
 }
 
 .eulen-toast-badge[data-status="idle"] .eulen-toast-badge-glyph {

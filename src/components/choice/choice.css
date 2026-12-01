@@ -1,0 +1,581 @@
+/*
+ * The drawing shared by the Checkbox and the Radio (docs/design/components/Checkbox.md, Radio.md): the
+ * control, its row, card and list-row layouts, and the group around them.
+ *
+ * Choosing is drawn in two beats: the control fills with ink first (`motion.feedback`), then its mark
+ * appears inside the fill (`motion.icon`): the check draws itself, the dot lands. Ink, not Royal Blue:
+ * a choice is the student's, and the brand color belongs to Eulen (02-direction.md §6, item 1).
+ */
+
+/* ---------- Timing, by job; reduced motion sets every one to zero (09-motion.md §5) ---------- */
+
+.eulen-choice,
+.eulen-choice-box {
+  --choice-t-fill: var(--motion-feedback);
+  --choice-t-mark: var(--motion-icon);
+  --choice-t-color: var(--motion-control-color);
+  --choice-t-press: var(--motion-press);
+  --choice-t-row: var(--motion-row);
+}
+
+/* ---------- The control: a box (checkbox) or a circle (radio) ---------- */
+
+.eulen-choice-box {
+  /* Size (md by default) */
+  --choice-size: 1rem;
+  --choice-mark: 0.75rem;
+  --choice-dot: 0.375rem;
+  --choice-radius: 5px;
+
+  /* Colors: the outline at 3:1 (WCAG 1.4.11), then ink with the background drawn on it. */
+  --choice-border: var(--color-border-control);
+  --choice-hover-border: var(--color-text-secondary);
+  --choice-on: var(--color-text-primary);
+  --choice-on-hover: color-mix(in oklch, var(--color-text-primary), white 12%);
+  --choice-mark-color: var(--color-background);
+
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--choice-size);
+  block-size: var(--choice-size);
+  margin: 0;
+  padding: 0;
+  vertical-align: middle;
+  background-color: var(--color-background);
+  border: 1px solid var(--choice-border);
+  border-radius: var(--choice-radius);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--choice-t-color) var(--ease-out),
+    scale var(--choice-t-press) var(--ease-out);
+}
+
+.eulen-choice-box[data-size="sm"] {
+  --choice-size: 0.875rem;
+  --choice-mark: 0.625rem;
+  --choice-dot: 0.3125rem;
+  --choice-radius: 4px;
+}
+
+.eulen-radio.eulen-choice-box {
+  --choice-radius: var(--radius-pill);
+}
+
+/* The fill: ink grows into the control from its center, over its edge. */
+.eulen-choice-box::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background-color: var(--choice-on);
+  border-radius: inherit;
+  corner-shape: inherit;
+  opacity: 0;
+  scale: 0.5;
+  /* Emptying waits half a beat, so the mark leaves before the fill does. */
+  transition:
+    opacity var(--choice-t-fill) var(--ease-out-strong) calc(var(--choice-t-fill) / 2),
+    scale var(--choice-t-fill) var(--ease-out-strong) calc(var(--choice-t-fill) / 2),
+    background-color var(--choice-t-color) var(--ease-out);
+}
+
+.eulen-choice-box:is([data-checked], [data-indeterminate])::before {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity var(--choice-t-fill) var(--ease-out-strong),
+    scale var(--choice-t-fill) var(--ease-out-strong),
+    background-color var(--choice-t-color) var(--ease-out);
+}
+
+/* A control without a visible label (in a table row) answers to a 44 × 44 px hit area. */
+.eulen-choice-box[data-standalone]::after {
+  content: "";
+  position: absolute;
+  /* Measured from inside the 1 px border, as the text field's and the button's. */
+  inset: min(-1px, calc((var(--choice-size) - var(--target-min)) / 2 - 1px));
+}
+
+/* ---------- Hover, press and focus ---------- */
+
+:is(.eulen-choice:hover, .eulen-choice-box:hover)
+  .eulen-choice-box:not([data-disabled], [data-readonly], [data-checked], [data-indeterminate]),
+.eulen-choice-box[data-standalone]:hover:not(
+    [data-disabled],
+    [data-readonly],
+    [data-checked],
+    [data-indeterminate]
+  ) {
+  border-color: var(--choice-hover-border);
+}
+
+.eulen-choice:hover .eulen-choice-box:not([data-disabled], [data-readonly]),
+.eulen-choice-box[data-standalone]:hover:not([data-disabled], [data-readonly]) {
+  --choice-on: var(--choice-on-hover);
+}
+
+/* A press on the row, or on the control, settles the control (motion.press, at a small control's scale). */
+.eulen-choice:active .eulen-choice-box:not([data-disabled], [data-readonly]),
+.eulen-choice-box:active:not([data-disabled], [data-readonly]) {
+  scale: var(--motion-press-scale-choice);
+}
+
+.eulen-choice-box:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-choice-box:is([aria-invalid="true"], [data-invalid]):not(
+    [data-checked],
+    [data-indeterminate]
+  ),
+.eulen-choice-group[data-invalid]
+  .eulen-choice-box:not([data-checked], [data-indeterminate], [data-disabled]) {
+  --choice-border: var(--color-status-failure);
+  --choice-hover-border: var(--color-status-failure);
+}
+
+.eulen-choice-box[aria-invalid="true"]:focus-visible,
+.eulen-choice-group[data-invalid] .eulen-choice-box:focus-visible {
+  outline-color: var(--color-status-failure);
+}
+
+/* ---------- Disabled and read-only ---------- */
+
+.eulen-choice-box[data-disabled] {
+  --choice-border: var(--color-border-hairline);
+  --choice-on: color-mix(in oklch, var(--color-text-secondary), var(--color-background) 45%);
+
+  background-color: color-mix(in oklch, var(--color-fill) 55%, var(--color-background));
+  cursor: not-allowed;
+}
+
+/* Read-only: the state stays readable, with the dashed edge every read-only field has. */
+.eulen-choice-box[data-readonly] {
+  border-style: dashed;
+  cursor: default;
+}
+
+/*
+ * A read-only choice that is on keeps its mark without the fill, which would cover the dashed edge:
+ * the mark and the edge in ink, so it reads as set but never as editable.
+ */
+.eulen-choice-box[data-readonly]::before {
+  opacity: 0;
+}
+
+.eulen-choice-box[data-readonly]:is([data-checked], [data-indeterminate]) {
+  --choice-border: var(--color-text-primary);
+  --choice-mark-color: var(--color-text-primary);
+}
+
+.eulen-choice-box[data-readonly][data-disabled] {
+  --choice-border: var(--color-border-hairline);
+  --choice-mark-color: var(--choice-on);
+}
+
+/* ---------- The checkbox's marks: a check, and a dash for "some" ---------- */
+
+.eulen-checkbox-indicator {
+  position: relative;
+  display: grid;
+  inline-size: var(--choice-mark);
+  block-size: var(--choice-mark);
+  color: var(--choice-mark-color);
+  pointer-events: none;
+}
+
+.eulen-checkbox-indicator svg {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.eulen-checkbox-mark {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Each mark is drawn along its own length (pathLength="1"), from where a pen would start. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  /* Undrawn quickly, then hidden. */
+  transition:
+    stroke-dashoffset var(--choice-t-fill) var(--ease-in),
+    opacity 0s linear var(--choice-t-fill);
+}
+
+/* The dash is drawn from the reading start: from the right in Arabic. */
+.eulen-checkbox-dash:dir(rtl) {
+  scale: -1 1;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.eulen-choice-box[data-checked]:not([data-indeterminate]) .eulen-checkbox-check,
+.eulen-choice-box[data-indeterminate] .eulen-checkbox-dash {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  /* Drawn once the fill has arrived. */
+  transition:
+    stroke-dashoffset var(--choice-t-mark) var(--ease-out-strong) var(--choice-t-fill),
+    opacity 0s linear var(--choice-t-fill);
+}
+
+/* ---------- The radio's dot ---------- */
+
+.eulen-radio-dot {
+  position: relative;
+  display: block;
+  inline-size: var(--choice-dot);
+  block-size: var(--choice-dot);
+  background-color: var(--choice-mark-color);
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  scale: 0;
+  pointer-events: none;
+  transition:
+    scale var(--choice-t-fill) var(--ease-in),
+    opacity var(--choice-t-fill) var(--ease-in);
+}
+
+/* The dot lands once the fill has arrived, settling with at most a hair of overshoot (motion.toggle). */
+.eulen-radio-dot[data-checked] {
+  opacity: 1;
+  scale: 1;
+  transition:
+    scale var(--choice-t-mark) var(--ease-toggle) var(--choice-t-fill),
+    opacity var(--choice-t-fill) var(--ease-out) var(--choice-t-fill);
+}
+
+/* ---------- The row: the control and its words, one target ---------- */
+
+.eulen-choice {
+  /* Size (md by default) */
+  --choice-line: 1.25rem;
+  --choice-font-size: 0.875rem;
+
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  /* 44 px tall at the least (CLAUDE.md §4.2), the first line centered in it. */
+  min-block-size: var(--target-min);
+  padding-block: calc((var(--target-min) - var(--choice-line)) / 2);
+  font-family: var(--font-ui);
+  font-size: var(--choice-font-size);
+  line-height: var(--choice-line);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eulen-choice[data-size="sm"] {
+  --choice-line: 1rem;
+  --choice-font-size: 0.75rem;
+
+  gap: 0.625rem;
+}
+
+.eulen-choice:lang(ar) {
+  --choice-line: 1.5rem;
+  --choice-font-size: 0.9375rem;
+}
+
+.eulen-choice[data-size="sm"]:lang(ar) {
+  --choice-line: 1.25rem;
+  --choice-font-size: 0.8125rem;
+}
+
+/* With a second line, the row keeps 8 px above and below. */
+.eulen-choice[data-described]:not([data-layout="card"]) {
+  padding-block: 0.5rem;
+}
+
+/* The control sits on the first line, however many lines the words take. */
+.eulen-choice-control {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  block-size: var(--choice-line);
+}
+
+.eulen-choice-text {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.eulen-choice-description {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.eulen-choice[data-size="sm"] .eulen-choice-description {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
+.eulen-choice[data-size="sm"] .eulen-choice-description:lang(ar) {
+  font-size: 0.75rem;
+}
+
+/* The words first, the control at the row's end, as in a settings list. */
+.eulen-choice[data-label-position="start"] {
+  inline-size: 100%;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+.eulen-choice:has(.eulen-choice-box[data-disabled]) {
+  color: color-mix(
+    in oklch,
+    var(--color-text-secondary),
+    color-mix(in oklch, var(--color-fill) 55%, var(--color-background)) 30%
+  );
+  cursor: not-allowed;
+}
+
+.eulen-choice:has(.eulen-choice-box[data-disabled]) .eulen-choice-description {
+  color: inherit;
+}
+
+.eulen-choice:has(.eulen-choice-box[data-readonly]) {
+  cursor: default;
+}
+
+/* ---------- Card: a choice with room to explain itself ---------- */
+
+.eulen-choice[data-layout="card"] {
+  inline-size: 100%;
+  padding: 0.875rem;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+  transition:
+    background-color var(--choice-t-color) var(--ease-out),
+    border-color var(--choice-t-color) var(--ease-out),
+    box-shadow var(--choice-t-color) var(--ease-out);
+}
+
+.eulen-choice[data-layout="card"] .eulen-choice-label {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-choice[data-layout="card"]:hover:not(
+    :has(.eulen-choice-box:is([data-disabled], [data-readonly]))
+  ) {
+  background-color: var(--color-fill);
+}
+
+/* The chosen card is outlined in ink, two pixels: shape, not only color, marks it. */
+.eulen-choice[data-layout="card"]:has(.eulen-choice-box:is([data-checked], [data-indeterminate])) {
+  border-color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--color-text-primary);
+}
+
+.eulen-choice[data-layout="card"]:has(.eulen-choice-box[data-disabled]) {
+  border-color: var(--color-border-hairline);
+  box-shadow: none;
+}
+
+/* ---------- List row: the Dropdown's row, with the control at its end ---------- */
+
+.eulen-choice[data-layout="row"] {
+  inline-size: 100%;
+  gap: 0.5rem;
+  padding-inline: 0.625rem;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  transition: background-color var(--choice-t-row) var(--ease-standard);
+}
+
+.eulen-choice:is([data-layout="card"], [data-layout="row"]) .eulen-choice-text {
+  flex: 1 1 auto;
+}
+
+/* In a card or a row the words lead, after the icon, and the control closes the first line. */
+.eulen-choice:is([data-layout="card"], [data-layout="row"]) .eulen-choice-control {
+  order: 1;
+}
+
+.eulen-choice[data-layout="row"]:hover:not(
+    :has(.eulen-choice-box:is([data-disabled], [data-readonly]))
+  ) {
+  background-color: var(--color-fill);
+}
+
+.eulen-choice-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  block-size: var(--choice-line);
+  color: var(--color-text-secondary);
+}
+
+.eulen-choice-icon svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* In cards and list rows the focus ring goes around the whole target, not the small control. */
+.eulen-choice:is([data-layout="card"], [data-layout="row"]) .eulen-choice-box:focus-visible {
+  outline: none;
+}
+
+.eulen-choice[data-layout="card"]:has(.eulen-choice-box:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-choice[data-layout="row"]:has(.eulen-choice-box:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* ---------- A control with its own hint or error, and groups ---------- */
+
+.eulen-choice-field {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+/* Cards, list rows and rows with the control at the end fill the width they are given. */
+.eulen-choice-field:has(
+  > .eulen-choice:is([data-layout="card"], [data-layout="row"], [data-label-position="start"])
+) {
+  justify-self: stretch;
+  justify-items: stretch;
+}
+
+.eulen-choice-group {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-ui);
+  border: 0;
+}
+
+.eulen-choice-items {
+  display: grid;
+  justify-items: start;
+  min-inline-size: 0;
+}
+
+.eulen-choice-group[data-orientation="horizontal"] .eulen-choice-items {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+.eulen-choice-group[data-variant="cards"] .eulen-choice-items {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+  justify-items: stretch;
+}
+
+.eulen-choice-group[data-variant="rows"] .eulen-choice-items {
+  justify-items: stretch;
+  gap: 2px;
+}
+
+/* ---------- Reduced motion: the state changes at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-choice,
+  .eulen-choice-box {
+    --choice-t-fill: 0s;
+    --choice-t-mark: 0s;
+    --choice-t-color: 0s;
+    --choice-t-press: 0s;
+    --choice-t-row: 0s;
+    --motion-press-scale-choice: 1;
+  }
+}
+
+:root[data-reduce-motion] :is(.eulen-choice, .eulen-choice-box) {
+  --choice-t-fill: 0s;
+  --choice-t-mark: 0s;
+  --choice-t-color: 0s;
+  --choice-t-press: 0s;
+  --choice-t-row: 0s;
+  --motion-press-scale-choice: 1;
+}
+
+/* ---------- Forced colors: system colors, drawn whole ---------- */
+
+@media (forced-colors: active) {
+  .eulen-choice-box {
+    forced-color-adjust: none;
+
+    --choice-on: Highlight;
+    --choice-on-hover: Highlight;
+    --choice-mark-color: HighlightText;
+    --choice-border: ButtonText;
+    --choice-hover-border: ButtonText;
+
+    background-color: Canvas;
+    border-color: ButtonText;
+  }
+
+  /* Invalid says so in its message and icon; its edge keeps the system color. */
+  .eulen-choice-box:is([aria-invalid="true"], [data-invalid]),
+  .eulen-choice-group[data-invalid] .eulen-choice-box {
+    --choice-border: ButtonText;
+    --choice-hover-border: ButtonText;
+  }
+
+  .eulen-choice-box[data-disabled] {
+    --choice-on: GrayText;
+    --choice-mark-color: Canvas;
+    --choice-border: GrayText;
+
+    background-color: Canvas;
+    border-color: GrayText;
+  }
+
+  /* A read-only choice that is on: the mark in the text color on the canvas, as in the default mode. */
+  .eulen-choice-box[data-readonly]:is([data-checked], [data-indeterminate]) {
+    --choice-mark-color: CanvasText;
+  }
+
+  .eulen-choice-box[data-readonly][data-disabled]:is([data-checked], [data-indeterminate]) {
+    --choice-mark-color: GrayText;
+  }
+
+  .eulen-choice-box:focus-visible,
+  .eulen-choice:has(.eulen-choice-box:focus-visible) {
+    outline-color: Highlight;
+  }
+
+  .eulen-choice[data-layout="card"] {
+    border-color: CanvasText;
+  }
+
+  .eulen-choice[data-layout="card"]:has(
+      .eulen-choice-box:is([data-checked], [data-indeterminate])
+    ) {
+    border-color: Highlight;
+    box-shadow: inset 0 0 0 1px Highlight;
+  }
+}

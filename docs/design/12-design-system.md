@@ -102,8 +102,10 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | Usage meter / counters | idle | number morph (only changed digits move, in Arabic-Indic digits for Arabic) | `count`, with the animation's duration |
 | Dropdown (`components/Dropdown.md`), and the split button's menu on the same surface | idle (checked rows: selected / unselected) | enter/exit from the trigger; faster exit; the sliding highlight; the check appears in place; the segmented indicator travels (`motion.toggle`) | `select` / `close`, subtle; `select` for a choice; `toggle` for a checked row |
 | Select (`components/Select.md`) | idle; invalid with its error | the Dropdown's surface and highlight; the chevron turns | `select` / `close`, subtle; `select` for a choice |
+| Input, Textarea (`components/Input.md`, `Textarea.md`) | idle; invalid with its error; at the count's limit | color only; the Textarea grows without animating | `type` per keystroke; the form's `error`, subtle |
+| Checkbox, Radio (`components/Checkbox.md`, `Radio.md`) | idle (checked / unchecked / mixed); invalid | press to 90%; fill (`motion.feedback`), then the mark draws or the dot lands (`motion.icon`) | `toggle` (checkbox) or `select` (radio), with direction |
 | Dialog, sheet | idle | enter/exit from origin; faster exit | `open` / `close` |
-| Switch, checkbox, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | `toggle` (switch, checkbox) or `select` (segments, dial), with direction |
+| Switch, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | `toggle` (switch) or `select` (segments, dial), with direction |
 | Inline citation / source chip | idle | feedback highlight in the evidence accent | `open`, subtle, when it opens its source |
 | Limits and connectivity banners | failure | enter in place; no shake | `warning` (a limit, a retrying connection); `error` (a refusal) |
 

@@ -11,7 +11,9 @@ import {
 } from "../lib/sound/preference";
 import { SoundProvider } from "../lib/sound/sound";
 import { ButtonLinkSection, ButtonSection, IconButtonSection } from "./ButtonSections";
+import { CheckboxSection, RadioSection } from "./ChoiceSections";
 import { DropdownSection } from "./DropdownSections";
+import { InputSection, TextareaSection } from "./FieldSections";
 import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./GroupSections";
 import { SelectSection } from "./SelectSections";
 import { SoundSection } from "./SoundSection";
@@ -35,6 +37,10 @@ const SECTIONS = [
   { id: "link-button", title: "section.linkButton.title" },
   { id: "dropdown", title: "section.dropdown.title" },
   { id: "select", title: "section.select.title" },
+  { id: "input", title: "section.input.title" },
+  { id: "textarea", title: "section.textarea.title" },
+  { id: "checkbox", title: "section.checkbox.title" },
+  { id: "radio", title: "section.radio.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -265,6 +271,10 @@ export function Playground() {
               <LinkButtonSection />
               <DropdownSection />
               <SelectSection />
+              <InputSection />
+              <TextareaSection />
+              <CheckboxSection />
+              <RadioSection />
               <SoundSection />
             </main>
           </div>

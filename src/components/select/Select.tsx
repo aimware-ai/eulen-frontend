@@ -1,8 +1,10 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { Check, ChevronDown, CircleAlert } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
+import { FieldMessages, joinIds } from "../field/Field";
+import "../field/field.css";
 import { MenuRow } from "../menu/MenuRow";
 import { SlidingHighlight } from "../menu/SlidingHighlight";
 import "../menu/menu.css";
@@ -80,11 +82,6 @@ export type SelectProps = SelectOwnProps &
 
 function isGroup(entry: SelectOption | SelectOptionGroup): entry is SelectOptionGroup {
   return "options" in entry;
-}
-
-function joinIds(...ids: (string | false | undefined)[]): string | undefined {
-  const joined = ids.filter(Boolean).join(" ");
-  return joined === "" ? undefined : joined;
 }
 
 const CHECK = <Check strokeWidth={2} />;
@@ -189,7 +186,7 @@ export function Select({
           // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the trigger it focuses is the keyboard path.
           <div
             id={labelId}
-            className="eulen-select-label"
+            className="eulen-field-label"
             dir="auto"
             onClick={() => document.getElementById(triggerId)?.focus()}
           >
@@ -257,17 +254,12 @@ export function Select({
           </BaseSelect.Positioner>
         </BaseSelect.Portal>
       </BaseSelect.Root>
-      {description ? (
-        <p id={descriptionId} className="eulen-select-message" dir="auto">
-          {description}
-        </p>
-      ) : null}
-      {invalid ? (
-        <p id={errorId} className="eulen-select-message" data-error="">
-          <CircleAlert className="eulen-select-message-icon" strokeWidth={2} aria-hidden="true" />
-          <span dir="auto">{error}</span>
-        </p>
-      ) : null}
+      <FieldMessages
+        description={description}
+        descriptionId={descriptionId}
+        error={error}
+        errorId={errorId}
+      />
     </div>
   );
 }

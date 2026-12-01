@@ -3,11 +3,20 @@ import { describe, expect, it } from "vitest";
 import { LOCALES } from "./locales";
 import { MESSAGES } from "./messages";
 
-/** The named placeholders in a message, in a stable order. */
+/**
+ * A message's arguments: plain `{name}` and typed `{count, number}` or `{max, plural, …}`, wherever they
+ * sit (a plural's branches can hold more). A branch's own text, `{# characters}`, is not an argument.
+ */
+const ARGUMENT = /\{\s*(\w+)\s*(?:\}|,\s*(number|date|time|plural|selectordinal|select)\b)/g;
+const NUMERIC = new Set(["number", "plural", "selectordinal"]);
+
+function argumentsOf(message: string): Map<string, string | undefined> {
+  return new Map([...message.matchAll(ARGUMENT)].map((match) => [match[1] ?? "", match[2]]));
+}
+
+/** The named placeholders in a message, each once, in a stable order. */
 function placeholders(message: string): string[] {
-  return [...message.matchAll(/\{(\w+)\}/g)]
-    .map((match) => match[1] ?? "")
-    .toSorted((a, b) => a.localeCompare(b));
+  return [...argumentsOf(message).keys()].toSorted((a, b) => a.localeCompare(b));
 }
 
 describe("message catalogs", () => {
@@ -20,11 +29,30 @@ describe("message catalogs", () => {
 
   it("format every message in both locales without leaving a placeholder", () => {
     for (const locale of ["en", "ar"] as const) {
-      const intl = createIntl({ locale: LOCALES[locale].intlLocale, messages: MESSAGES[locale] });
+      // A message that fails to format falls back to its id, which would pass unseen: fail instead.
+      const intl = createIntl({
+        locale: LOCALES[locale].intlLocale,
+        messages: MESSAGES[locale],
+        onError: (error) => {
+          throw error;
+        },
+      });
       for (const [id, message] of Object.entries(MESSAGES[locale])) {
-        // Each named placeholder gets a value; a malformed one would still show its brace.
-        const values = Object.fromEntries(placeholders(message).map((name) => [name, "value"]));
-        expect(intl.formatMessage({ id }, values)).not.toContain("{");
+        // Each argument gets a value of its kind, and each tag (`<link>…</link>`) keeps its words; a
+        // malformed argument would still show its brace.
+        const values = Object.fromEntries([
+          ...[...argumentsOf(message)].map(([name, kind]) => [
+            name,
+            kind && NUMERIC.has(kind) ? 3 : "value",
+          ]),
+          ...[...message.matchAll(/<(\w+)>/g)].map((match) => [
+            match[1] ?? "",
+            (chunks: string[]) => chunks.join(""),
+          ]),
+        ]);
+        const formatted = intl.formatMessage({ id }, values);
+        expect(formatted).not.toContain("{");
+        expect(formatted).not.toContain("<");
       }
     }
   });

@@ -376,37 +376,6 @@ body:has(.pg) {
   text-align: center;
 }
 
-.pg-field {
-  display: grid;
-  gap: 8px;
-  inline-size: 100%;
-  max-inline-size: 420px;
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-leading);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-secondary);
-}
-
-.pg-field textarea {
-  box-sizing: border-box;
-  inline-size: 100%;
-  padding: 10px 12px;
-  font: inherit;
-  font-size: var(--type-subhead-size);
-  line-height: var(--type-subhead-leading);
-  font-weight: var(--weight-regular);
-  color: var(--color-text-primary);
-  background: var(--color-background);
-  border: 1px solid var(--color-border-control);
-  border-radius: 12px;
-  resize: vertical;
-}
-
-.pg-field textarea:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
 .pg-hint {
   margin: 0;
   font-size: 0.8125rem;
@@ -533,6 +502,24 @@ body:has(.pg) {
   gap: 16px;
   inline-size: 100%;
   max-inline-size: 320px;
+}
+
+/* A form's fields fill its width; its buttons keep theirs. */
+.pg-form > :is(.eulen-field, .eulen-choice-group) {
+  justify-self: stretch;
+}
+
+.pg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The chapters under their "All chapters" box, lined up with its label (16 px box + 12 px gap). */
+.pg-indent {
+  display: grid;
+  justify-items: start;
+  padding-inline-start: 28px;
 }
 
 @media (forced-colors: active) {

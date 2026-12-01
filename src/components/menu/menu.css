@@ -78,8 +78,8 @@
   cursor: default;
   user-select: none;
   transition:
-    background-color 100ms var(--ease-standard),
-    color 100ms var(--ease-standard);
+    background-color var(--motion-row) var(--ease-standard),
+    color var(--motion-row) var(--ease-standard);
 }
 
 a.eulen-menu-item {

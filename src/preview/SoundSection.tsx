@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ButtonGroup, ButtonGroupItem } from "../components/button";
+import { Textarea } from "../components/textarea";
 import { CUES, type Cue, EULEN_MATERIAL, MATERIALS, type Material } from "../lib/sound/cues";
-import { cue, setSoundMaterial, TYPING_FIELD_PROPS } from "../lib/sound/sound";
+import { cue, setSoundMaterial } from "../lib/sound/sound";
 import type { MessageId } from "../lib/i18n/messages";
 import { Row, Section, Specimen, useT } from "./Specimen";
 
@@ -106,10 +107,9 @@ export function SoundSection() {
       </Specimen>
 
       <Specimen title="sound.typing" caption="sound.typing.caption">
-        <label className="pg-field">
-          <span>{t("sound.typing.label")}</span>
-          <textarea {...TYPING_FIELD_PROPS} rows={3} dir="auto" />
-        </label>
+        <div className="pg-narrow">
+          <Textarea label={t("sound.typing.label")} rows={3} />
+        </div>
       </Specimen>
       <p className="pg-hint">{t("sound.note")}</p>
     </Section>
