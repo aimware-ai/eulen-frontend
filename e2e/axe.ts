@@ -36,7 +36,16 @@ function withoutCollapsedToasts(violations: Violation[]): Violation[] {
  * receives focus it hands focus on, so it is never a stop a reader lands on. And the collapsed-toast
  * case above. Nothing else is filtered.
  */
-export async function wcagViolations(page: Page): Promise<Violation[]> {
+export async function wcagViolations(
+  page: Page,
+  /**
+   * Rules to leave out. Scans with a menu open leave out `target-size`: an open popup covers the
+   * controls beneath it, which axe reports as too small to hit, depending only on where the popup
+   * lands. Menu rows are measured at 44 px by their own tests, and every control's target is scanned
+   * with menus closed in the whole-playground scans.
+   */
+  without: readonly string[] = [],
+): Promise<Violation[]> {
   // Text caught mid-fade (a toast title changing words) would be measured at a fraction of its
   // contrast, so finite animations finish first; endless ones (spinners, the pending shimmer) do not.
   await page.evaluate(() =>
@@ -50,6 +59,8 @@ export async function wcagViolations(page: Page): Promise<Violation[]> {
   const scan = () =>
     new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude("[data-base-ui-focus-guard]");
   const contrast = await scan().withRules(["color-contrast"]).analyze();
-  const rest = await scan().disableRules(["color-contrast"]).analyze();
+  const rest = await scan()
+    .disableRules(["color-contrast", ...without])
+    .analyze();
   return withoutCollapsedToasts([...contrast.violations, ...rest.violations]);
 }

@@ -2,6 +2,9 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { wcagViolations } from "./axe";
 
+/** Scans with a menu open leave out the target-size rule (e2e/axe.ts). */
+const MENU_OPEN = ["target-size"] as const;
+
 /**
  * The Dropdown and the Select in the design playground (docs/design/components/Dropdown.md, Select.md),
  * in Chromium, Firefox and WebKit.
@@ -35,7 +38,7 @@ function specimen(page: Page, title: string, section?: "dropdown" | "select"): L
  */
 async function expectOpenSelectAccessible(page: Page, browserName: string) {
   if (browserName === "firefox") return;
-  expect(await wcagViolations(page)).toEqual([]);
+  expect(await wcagViolations(page, MENU_OPEN)).toEqual([]);
 }
 
 /**
@@ -92,7 +95,7 @@ test.describe("dropdown", () => {
         ),
       )
       .not.toBe(first);
-    expect(await wcagViolations(page)).toEqual([]);
+    expect(await wcagViolations(page, MENU_OPEN)).toEqual([]);
 
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
@@ -315,7 +318,7 @@ test.describe("select", () => {
     await centerInView(view);
     await view.click();
     await page.getByRole("menuitemcheckbox", { name: "Sources" }).hover();
-    expect(await wcagViolations(page)).toEqual([]);
+    expect(await wcagViolations(page, MENU_OPEN)).toEqual([]);
   });
 
   test("an open Select passes WCAG 2.2 AA in dark with high contrast", async ({
