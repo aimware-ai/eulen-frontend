@@ -266,7 +266,8 @@ export function NumberField({
                 separators,
                 fractionDigits,
               );
-              // A second decimal mark, or one in a whole number, is refused: the text stays as it was.
+              // A second decimal mark, one in a whole number, or more decimals than the field keeps
+              // is refused: the text stays as it was.
               if (normalized === null) {
                 event.preventBaseUIHandler();
                 return;

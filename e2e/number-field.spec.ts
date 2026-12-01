@@ -143,6 +143,25 @@ test.describe("number field", () => {
     expect(field.x).toBeGreaterThan(increase.x);
   });
 
+  test("presses its button to a smaller scale, and not at all with reduced motion", async ({
+    page,
+  }) => {
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await openPlayground(page);
+      const increase = specimen(page, "With a range").getByRole("button", { name: "Increase" });
+      await centerInView(increase);
+      const box = await increase.boundingBox();
+      if (!box) throw new Error("no button");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      const scale = await increase.evaluate((element) => getComputedStyle(element).scale);
+      await page.mouse.up();
+      if (reducedMotion === "reduce") expect(scale).toBe("none");
+      else expect(scale).not.toBe("none");
+    }
+  });
+
   test("puts the page's number into a sentence", async ({ page }) => {
     await openPlayground(page);
     const controlled = specimen(page, "Controlled");

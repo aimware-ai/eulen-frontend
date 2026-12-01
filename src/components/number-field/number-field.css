@@ -95,7 +95,8 @@
     transition: none;
   }
 
-  .eulen-number-field-step:active {
+  /* As specific as the press it undoes. */
+  .eulen-number-field-step:not([data-disabled], [data-readonly]):active {
     scale: none;
   }
 }
@@ -104,7 +105,7 @@
   transition: none;
 }
 
-:root[data-reduce-motion] .eulen-number-field-step:active {
+:root[data-reduce-motion] .eulen-number-field-step:not([data-disabled], [data-readonly]):active {
   scale: none;
 }
 
