@@ -299,7 +299,9 @@
     border-color: ButtonText;
   }
 
-  .eulen-chip[data-selected] {
+  /* Hovered or pressed too: the app's own hover colors must not show through a selected chip. */
+  .eulen-chip[data-selected],
+  .eulen-chip[data-interactive][data-selected]:not([data-disabled]):is(:hover, :active) {
     color: HighlightText;
     background-color: Highlight;
     border-color: Highlight;

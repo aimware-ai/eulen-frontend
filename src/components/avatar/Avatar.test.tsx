@@ -33,6 +33,10 @@ describe("Avatar", () => {
     expect(screen.getByRole("img", { name: "Your profile" })).toHaveTextContent("LF");
     named.unmount();
 
+    const blank = renderIn(<Avatar name="  " />);
+    expect(blank.container.querySelector(".eulen-avatar")).toHaveAttribute("aria-hidden", "true");
+    blank.unmount();
+
     const { container } = renderIn(<Avatar />);
     const avatar = container.querySelector(".eulen-avatar");
     expect(avatar).toHaveAttribute("aria-hidden", "true");

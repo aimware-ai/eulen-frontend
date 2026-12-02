@@ -133,7 +133,15 @@ function keepFocusAfterRemoving(chip: HTMLElement) {
   const next = focusable[index + 1] ?? focusable[index - 1];
   requestAnimationFrame(() => {
     if (chip.isConnected) return;
-    next?.focus();
+    if (next) {
+      next.focus();
+      return;
+    }
+    // The last chip is gone: focus rests on the named group, never falls back to the page.
+    if (group instanceof HTMLElement) {
+      group.tabIndex = -1;
+      group.focus();
+    }
   });
 }
 

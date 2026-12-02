@@ -47,7 +47,8 @@ export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, "chil
 export function Avatar({ ref, name, alt, size, shape, className, ...props }: AvatarProps) {
   const intl = useIntl();
   const group = useContext(GroupContext);
-  const label = alt ?? name;
+  // An empty or blank name is no name: the avatar is then decorative rather than an unnamed image.
+  const label = (alt ?? name)?.trim() || undefined;
   const initials = name === undefined ? "" : initialsOf(name, intl.locale);
 
   return (

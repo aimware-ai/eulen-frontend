@@ -83,11 +83,15 @@ function Tags() {
   const next = TAG_POOL.find((tag) => !tags.includes(tag));
 
   const remove = (tag: MessageId) => {
-    const before = tags;
     setTags(tags.filter((item) => item !== tag));
+    // Undo brings back this tag alone, in its place in the list, whatever was removed since.
+    const restore = (current: MessageId[]) =>
+      current.includes(tag)
+        ? current
+        : TAG_POOL.filter((item) => item === tag || current.includes(item));
     toast({
       title: intl.formatMessage({ id: "demo.chip.removed" }, { tag: t(tag) }),
-      action: { label: t("demo.chip.undo"), onAction: () => setTags(before) },
+      action: { label: t("demo.chip.undo"), onAction: () => setTags(restore) },
     });
   };
 

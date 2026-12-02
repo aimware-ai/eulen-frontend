@@ -77,7 +77,7 @@ By job (15-sound.md §4): a filter turning on, `toggle`, subtle, forward; off, b
 
 - **Roles:** text, `button` (with `aria-pressed` as a toggle) or `link` (with `aria-current="page"` when selected); the group is `role="group"` with a name.
 - **Names:** the visible label (WCAG 2.5.3); a removable tag is "Remove {tag}" ("إزالة {tag}"), which contains its visible words.
-- **Keys:** Tab reaches every chip that can be pressed; Enter and Space press it (a link: Enter). Removing a tag moves focus to the next chip in its group, or the one before when it was the last, so the keyboard keeps its place; the playground's toast offers Undo (CLAUDE.md §4.3: prefer undo).
+- **Keys:** Tab reaches every chip that can be pressed; Enter and Space press it (a link: Enter). Removing a tag moves focus to the next chip in its group, or the one before when it was the last, or the group itself when none is left, so the keyboard keeps its place; the playground's toast offers Undo (CLAUDE.md §4.3: prefer undo).
 - **Meaning not by color alone:** selection is also `aria-pressed` and, for subjects, a check icon; the shimmer is decoration of a word that already says "new" or "reading".
 - **Direction:** the label resolves its own direction; the cross sits at inline-end; Arabic is never set in capitals or tracked.
 

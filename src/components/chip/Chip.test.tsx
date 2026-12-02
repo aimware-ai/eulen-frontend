@@ -39,6 +39,16 @@ function Tags() {
   );
 }
 
+/** A group holding one removable tag and nothing else. */
+function LastTag() {
+  const [shown, setShown] = useState(true);
+  return (
+    <ChipGroup aria-label="Tags">
+      {shown ? <Chip onRemove={() => setShown(false)}>Exam</Chip> : null}
+    </ChipGroup>
+  );
+}
+
 describe("Chip", () => {
   it("is inline text by default, with no role and no tab stop", () => {
     const { container } = renderIn(<Chip>Draft</Chip>);
@@ -136,6 +146,15 @@ describe("Chip", () => {
     await user.click(screen.getByRole("button", { name: "Remove Lab" }));
     await vi.waitFor(() => {
       expect(screen.getByRole("button", { name: "Remove Biology" })).toHaveFocus();
+    });
+  });
+
+  it("rests focus on the group when its last tag is removed", async () => {
+    const user = userEvent.setup();
+    renderIn(<LastTag />);
+    await user.click(screen.getByRole("button", { name: "Remove Exam" }));
+    await vi.waitFor(() => {
+      expect(screen.getByRole("group", { name: "Tags" })).toHaveFocus();
     });
   });
 
