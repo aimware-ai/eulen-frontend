@@ -24,21 +24,24 @@
   /* Seven 44 px day cells (the target floor, CLAUDE.md §4.2) need 308 px and the popup's edge 2 px.
      On a narrow screen the room around them gives way first, so the days keep their size: the margin
      to the screen's edges (12 px, down to 0), then the popup's padding (12 px, down to 4). They fit
-     down to a 318 px viewport, which covers the 320 px WCAG reflow width; only narrower than that do the days
-     share the width (still over the 24 px minimum of WCAG 2.5.8). DatePicker.tsx keeps the
-     positioner's margin (`calendarMargin`) equal to `--calendar-margin`. */
-  --calendar-spare: calc((100vw - 7 * var(--target-min) - 2px) / 2);
+     down to 318 px of room, which covers the 320 px WCAG reflow width where scrollbars overlay the
+     page (phones, most touch screens); only narrower than that do the days share the width (still over the 24 px minimum of WCAG 2.5.8). The room is `--calendar-room`,
+     the page's width without a classic scrollbar, set by DatePicker.tsx, which gives the positioner
+     the same margin (`calendarMargin`). */
+  --calendar-spare: calc((var(--calendar-room) - 7 * var(--target-min) - 2px) / 2);
   --calendar-margin: clamp(0px, var(--calendar-spare) - 12px, 12px);
   --calendar-padding: clamp(4px, var(--calendar-spare) - var(--calendar-margin), 12px);
   --calendar-cell: min(
     var(--target-min),
-    calc((100vw - 2px - 2 * var(--calendar-margin) - 2 * var(--calendar-padding)) / 7)
+    calc(
+      (var(--calendar-room) - 2px - 2 * var(--calendar-margin) - 2 * var(--calendar-padding)) / 7
+    )
   );
 
   inline-size: auto;
-  max-inline-size: calc(100vw - 2 * var(--calendar-margin));
-  /* The menu surface's own limit holds: where the space beside the button is short, the calendar
-     scrolls inside it rather than running off the screen. */
+  max-inline-size: calc(var(--calendar-room) - 2 * var(--calendar-margin));
+  /* The menu surface's height limit holds: where the space beside the button is short, the
+     calendar scrolls inside it rather than running off the screen. */
   padding: var(--calendar-padding);
 }
 

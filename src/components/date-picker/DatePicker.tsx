@@ -2,6 +2,7 @@ import { useDirection } from "@base-ui/react/direction-provider";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { CalendarDays } from "lucide-react";
 import {
+  type CSSProperties,
   type ReactNode,
   useEffect,
   useId,
@@ -46,22 +47,40 @@ export const DATE_PICKER_SIZES = ["sm", "md", "lg"] as const;
 export type DatePickerSize = (typeof DATE_PICKER_SIZES)[number];
 
 /**
- * The calendar's margin to the screen's edges for a viewport this wide, in CSS px: 12, giving way
- * first on a narrow screen so the seven 44 px days keep their size (date-picker.css, where
- * `--calendar-margin` is the same value).
+ * The calendar's margin to the screen's edges, in CSS px, for this much room and this day size: 12,
+ * giving way first on a narrow screen so the seven days keep their size (date-picker.css, where
+ * `--calendar-margin` is the same value, from the same width).
  */
-export function calendarMargin(viewportWidth: number): number {
-  const spare = (viewportWidth - 7 * 44 - 2) / 2;
+export function calendarMargin(roomWidth: number, daySize: number): number {
+  const spare = (roomWidth - 7 * daySize - 2) / 2;
   return Math.min(Math.max(spare - 12, 0), 12);
 }
 
-function subscribeToResize(onChange: () => void): () => void {
+/**
+ * The room the calendar is placed in: the page's width without a classic scrollbar, which is where
+ * the popover keeps it. A ResizeObserver also sees a scrollbar come and go, which fires no resize.
+ */
+function subscribeToRoom(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(onChange) : null;
+  observer?.observe(document.documentElement);
+  return () => {
+    window.removeEventListener("resize", onChange);
+    observer?.disconnect();
+  };
 }
 
-function currentViewportWidth(): number {
-  return window.innerWidth;
+function currentRoomWidth(): number {
+  return document.documentElement.clientWidth;
+}
+
+/** The target floor from its token (`--target-min`), the size a day keeps while it fits. */
+function targetDaySize(): number {
+  const token = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--target-min"),
+  );
+  // Only a page without the stylesheet (a unit test) lacks the token; 44 px is its value.
+  return Number.isFinite(token) && token > 0 ? token : 44;
 }
 
 /** Day, short month and year: "Dec 2, 2026" in English, "٢ ديسمبر ٢٠٢٦" in Arabic. */
@@ -170,12 +189,11 @@ export function DatePicker(props: DatePickerProps) {
   const range = props.mode === "range";
   const intl = useIntl();
   const reduced = useReducedMotion();
-  // The viewport's width, kept current, for the calendar's margin to the screen's edges.
-  const viewport = useSyncExternalStore(
-    subscribeToResize,
-    currentViewportWidth,
-    currentViewportWidth,
-  );
+  // The room the calendar is placed in, kept current: its size and margin follow from it.
+  const room = useSyncExternalStore(subscribeToRoom, currentRoomWidth, currentRoomWidth);
+  const roomStyle: CSSProperties & Record<"--calendar-room", string> = {
+    "--calendar-room": `${room}px`,
+  };
   const direction = useDirection();
   const descriptionId = useId();
   const errorId = useId();
@@ -349,10 +367,12 @@ export function DatePicker(props: DatePickerProps) {
             side="bottom"
             align="start"
             sideOffset={6}
-            collisionPadding={calendarMargin(viewport)}
+            collisionPadding={calendarMargin(room, targetDaySize())}
           >
             <BasePopover.Popup
               className="eulen-menu eulen-date-picker-popup"
+              // The CSS sizes the days from the same room the popover is placed in.
+              style={roomStyle}
               // The calendar renders at the end of the page: it keeps the language and direction of
               // the field that opened it, which may differ from the page's.
               lang={new Intl.Locale(intl.locale).language}
