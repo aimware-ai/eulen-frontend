@@ -57,7 +57,7 @@ As the Select it looks like (15-sound.md §4): opening plays `select`, closing a
 
 ## Accessibility contract
 
-- **Button:** named by its label and then the date it holds ("Exam day Dec 14, 2026"), described by the hint and error; `aria-haspopup="dialog"` and `aria-expanded`.
+- **Button:** named by its label and then the date it holds, as one message whose separator is the language's ("Exam day, Dec 14, 2026"; "يوم الاختبار، ١٤ ديسمبر ٢٠٢٦"), described by the hint and error; not through `aria-labelledby`, which crashed Playwright's Firefox (2026-12-02); `aria-haspopup="dialog"` and `aria-expanded`.
 - **Calendar:** a dialog named "Choose a date" (or "Choose the first and last day"); the grid is named by the month and year, which is announced politely as it changes; each day is a button named by its full date, `aria-current="date"` for today, `aria-selected` on the cells of the chosen day or of every day in a chosen range, `aria-disabled` when it cannot be chosen; the range's instruction is a polite live region.
 - **Targets:** 44 px for the button and each day (down to about 348 px of viewport).
 
