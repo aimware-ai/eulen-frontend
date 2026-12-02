@@ -25,9 +25,10 @@
      On a narrow screen the room around them gives way first, so the days keep their size: the margin
      to the screen's edges (12 px, down to 0), then the popup's padding (12 px, down to 4). They fit
      down to 318 px of room, which covers the 320 px WCAG reflow width where scrollbars overlay the
-     page (phones, most touch screens); only narrower than that do the days share the width (still over the 24 px minimum of WCAG 2.5.8). The room is `--calendar-room`,
-     the page's width without a classic scrollbar, set by DatePicker.tsx, which gives the positioner
-     the same margin (`calendarMargin`). */
+     page (phones, most touch screens). Only in less room do the days share the width, still over
+     the 24 px minimum of WCAG 2.5.8. The room is `--calendar-room`, the page's width without a
+     classic scrollbar, set by DatePicker.tsx, which gives the positioner the same margin
+     (`calendarMargin`). */
   --calendar-spare: calc((var(--calendar-room) - 7 * var(--target-min) - 2px) / 2);
   --calendar-margin: clamp(0px, var(--calendar-spare) - 12px, 12px);
   --calendar-padding: clamp(4px, var(--calendar-spare) - var(--calendar-margin), 12px);
