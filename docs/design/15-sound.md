@@ -61,6 +61,9 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Text link or Link Button: link / action | `navigate`, subtle / `tap`, subtle |
 | Group item that holds a choice (view switch, toolbar mark) | `toggle`, subtle, back when turning off |
 | Checkbox, switch | `toggle`, back when turning off |
+| Filter chip turns on / off | `toggle`, subtle / `toggle`, subtle, back |
+| Action chip; chip link | `tap`, subtle; `navigate`, subtle |
+| Tag removed (a removable chip) | `close`, subtle |
 | Tab, segmented control, radio | `select`, with the direction of the move |
 | Menu, dropdown or select list opens / closes | `select` / `close`, subtle |
 | Menu item or select option chosen | `select` |
@@ -92,7 +95,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 | A number animates to a new value (a counter, the usage meter) | `count`, with the animation's duration; back when it falls |
 | Toast | the cue for what it reports, subtle: `loading` when work starts, `success` or `error` when it settles; dismissing it is `close`, subtle |
 
-**Never sounded:** hover; every streamed token or step inside a run (one cue when the run ends); a live number that changes more than about once a second; a toast that repeats what the control on screen already said (`sound: 'silent'`); anything while the tab is hidden.
+**Never sounded:** hover; a badge or an avatar, which are never pressed; every streamed token or step inside a run (one cue when the run ends); a live number that changes more than about once a second; a toast that repeats what the control on screen already said (`sound: 'silent'`); anything while the tab is hidden.
 
 ## 5. Timing and frequency
 

@@ -51,6 +51,9 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.working` | the long-work border light (§4.6) | one lap of about 3 s, linear, fading in and out; at the start and on each real progress step, at most one lap every 15 s; a still working edge between laps; the edge fades out over 300 ms on settle | the `border-beam` package, circling continuously; fades on settle |
 | `motion.stack` | stacked surfaces dimming and stepping back | 320 ms; each depth −8% opacity, scale −3% | 350 ms |
 | `motion.toggle` | a thumb or indicator travelling | 300 ms; overshoot ≤ 1 px, then land | 350 ms, 1 px overshoot |
+| `motion.chip` | a chip's color and press (`components/Chip.md`) | 150 ms, `cubic-bezier(0.2, 0, 0, 1)`; press to 0.97 | 150 ms, the same curve, 0.97 (Reference A's chips) |
+| `motion.avatar-image` | an avatar's picture fading in over its initials | 200 ms opacity, `cubic-bezier(0.2, 0, 0, 1)` | 200 ms, `cubic-bezier(0.4, 0, 0.2, 1)` |
+| `motion.avatar-lift` | a group of avatars lifting under the mouse, and settling | 320 ms, strong ease-out, no overshoot; the pointed avatar rises 4 px and grows to 105%, each step away keeps 45% | 320 ms with a strong overshoot (not adopted, M5) |
 
 **Easing tokens:**
 

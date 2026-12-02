@@ -151,7 +151,7 @@ The dark background is Ivory's dark counterpart, a near-neutral dark in the same
 
 ## 4. Rules
 
-1. **Brand and semantic never swap jobs.** Royal Blue appears only where Eulen is (the mascot, the app icon, evidence, work in progress, the first series of a chart Eulen draws, and the Accent button, for the one action that carries Eulen itself, with `color.brand.on` as its label; D25), never as a status. Semantic colors appear only where a state is shown, never as decoration, brand or a chart's series (§5.6).
+1. **Brand and semantic never swap jobs.** Royal Blue appears only where Eulen is (the mascot, the app icon, evidence, work in progress, the first series of a chart Eulen draws, the Accent button, for the one action that carries Eulen itself, with `color.brand.on` as its label (D25), and the Brand badge, for a label that stands for Eulen or its evidence, with the same label (`components/Badge.md`)), never as a status. Semantic colors appear only where a state is shown, never as decoration, brand or a chart's series (§5.6).
 2. **Never color alone.** Every state shows its icon and words; evidence is a numbered marker or a rule as well as Royal Blue. Everything passes the grayscale test.
 3. **The primary button is the text color** (near-black in light mode, Ivory in dark): plain and unmistakable, as the direction requires. **Destructive actions** use the failure solid with its label and a clear verb ("Delete").
 4. **Limits are warnings, not failures.** Approaching or reaching a usage limit is shown in warning, never in red: it is not the student's mistake (`CLAUDE.md` §6, item 3, no alarm or guilt).

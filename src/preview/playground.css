@@ -565,3 +565,66 @@ body:has(.pg) {
   inline-size: 100%;
   max-inline-size: 640px;
 }
+
+/* The Badge's live count: the buttons that change it on either side. */
+.pg-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pg-count-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 9rem;
+  justify-content: center;
+}
+
+/* The Chip's filters over the list they narrow. */
+.pg-filter {
+  display: grid;
+  gap: 12px;
+  inline-size: 100%;
+  max-inline-size: 460px;
+  margin-inline: auto;
+}
+
+.pg-filter-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+  background: var(--color-background);
+}
+
+.pg-filter-list li {
+  padding-block: 10px;
+  padding-inline: 16px;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+.pg-filter-list li + li {
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+/* A study session: the Avatar group in the place it lives in the product. */
+.pg-session {
+  align-items: flex-start;
+  padding-inline: 18px;
+}
+
+.pg-session .eulen-avatar-group {
+  margin-block-start: 12px;
+}
+
+.pg-session-chip {
+  flex-shrink: 0;
+}
