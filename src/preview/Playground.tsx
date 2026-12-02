@@ -14,11 +14,14 @@ import { ButtonLinkSection, ButtonSection, IconButtonSection } from "./ButtonSec
 import { CheckboxSection, RadioSection } from "./ChoiceSections";
 import { DropdownSection } from "./DropdownSections";
 import { InputSection, TextareaSection } from "./FieldSections";
+import { DatePickerSection } from "./DatePickerSection";
 import { NumberFieldSection } from "./NumberFieldSection";
 import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./GroupSections";
 import { SelectSection } from "./SelectSections";
+import { SliderSection } from "./SliderSection";
 import { SoundSection } from "./SoundSection";
 import { useT } from "./Specimen";
+import { SwitchSection } from "./SwitchSection";
 import { ToastSection } from "./ToastSection";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -43,6 +46,9 @@ const SECTIONS = [
   { id: "number-field", title: "section.numberField.title" },
   { id: "checkbox", title: "section.checkbox.title" },
   { id: "radio", title: "section.radio.title" },
+  { id: "switch", title: "section.switch.title" },
+  { id: "slider", title: "section.slider.title" },
+  { id: "date-picker", title: "section.datePicker.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -278,6 +284,9 @@ export function Playground() {
               <NumberFieldSection />
               <CheckboxSection />
               <RadioSection />
+              <SwitchSection />
+              <SliderSection />
+              <DatePickerSection />
               <SoundSection />
             </main>
           </div>

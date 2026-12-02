@@ -24,7 +24,11 @@
 | `components/NumberField.md` | the Number field: a number typed in either digit system or stepped, normalized and shown in the interface's digits | built for founder review; implemented in `src/components/number-field/` |
 | `components/Checkbox.md` | the Checkbox: alone, in groups, with Select all, in cards; fills, then draws its check | built for founder review; implemented in `src/components/checkbox/` and `src/components/choice/` |
 | `components/Radio.md` | the Radio: one choice among a few, in lists, cards or rows; fills, then lands its dot | built for founder review; implemented in `src/components/radio/` |
+| `components/Switch.md` | the Switch: on or off at once, alone or in groups, with thumb icons; the thumb lands with a small bounce | built for founder review; implemented in `src/components/switch/` |
+| `components/Slider.md` | the Slider: a value or a range by feel, with a live value in the interface's digits, horizontal or vertical | built for founder review; implemented in `src/components/slider/` |
+| `components/DatePicker.md` | the Date Picker: one date or a range from a month in a popover, in the interface's language, digits and week | built for founder review; implemented in `src/components/date-picker/` |
 | `components/AuthEmail.md` | account emails: delivery, language and direction, layout, words in both languages, security | approved 2026-11-23 (D20) |
+| `research/2026-12-02-switch-slider-date-picker-study.md` | evidence: Morphin's Switch, Slider and Date Picker, as documented, and where Eulen differs | evidence record |
 | `research/2026-12-01-form-controls-study.md` | evidence: Morphin's Input, Textarea, Checkbox and Radio, observed, and where Eulen differs | evidence record |
 | `research/2026-11-30-dropdown-select-study.md` | evidence: Reference A's Dropdown and Select, measured | evidence record |
 | `research/2026-11-30-button-study.md` | evidence: Reference A's button family, measured | evidence record |

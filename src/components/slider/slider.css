@@ -1,0 +1,260 @@
+/*
+ * The Slider (docs/design/components/Slider.md): a rail in a tint of ink, the chosen part filled with ink,
+ * and round ink thumbs with a ring of the background, so a thumb stays distinct where it meets the fill.
+ * The label sits above the track with the live value at its end, in tabular digits that do not shift as
+ * the value changes. The control is 44 px across, so a press anywhere near the track lands.
+ */
+
+.eulen-slider {
+  /* Size (md by default) */
+  --slider-track: 6px;
+  --slider-thumb: 20px;
+  --slider-ring: 2px;
+  /* A vertical slider's length, unless its container gives it one. */
+  --slider-length: 10rem;
+
+  /* Colors: the fill and the thumbs in ink carry the value, far past 3:1 (WCAG 1.4.11); the rail is a
+     quieter guide to where the thumb can go. */
+  --slider-rail: color-mix(in oklch, var(--color-border-control) 55%, var(--color-background));
+  --slider-fill: var(--color-text-primary);
+  --slider-thumb-color: var(--color-text-primary);
+  --slider-thumb-hover: color-mix(in oklch, var(--color-text-primary), white 12%);
+
+  --slider-t-press: var(--motion-press);
+  --slider-t-color: var(--motion-feedback);
+
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+  touch-action: pan-y;
+}
+
+.eulen-slider[data-size="sm"] {
+  --slider-track: 4px;
+  --slider-thumb: 16px;
+}
+
+.eulen-slider[data-size="lg"] {
+  --slider-track: 8px;
+  --slider-thumb: 24px;
+}
+
+/* ---------- The label line: the label at the start, the live value at the end ---------- */
+
+.eulen-slider-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.eulen-slider-value {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.eulen-slider-value:lang(ar) {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+/* ---------- The control: the 44 px band a press lands in ---------- */
+
+.eulen-slider-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--target-min);
+  /* A thumb is centered on its value, so the track is inset by half a thumb: at either end the thumb
+     stays inside the slider's own box. */
+  padding-inline: calc(var(--slider-thumb) / 2);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.eulen-slider-track {
+  position: relative;
+  inline-size: 100%;
+  block-size: var(--slider-track);
+  background-color: var(--slider-rail);
+  border-radius: var(--radius-pill);
+}
+
+.eulen-slider-indicator {
+  background-color: var(--slider-fill);
+  border-radius: var(--radius-pill);
+  transition: background-color var(--slider-t-color) var(--ease-out);
+}
+
+/* ---------- The thumb ---------- */
+
+.eulen-slider-thumb {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: var(--slider-thumb);
+  block-size: var(--slider-thumb);
+  background-color: var(--slider-thumb-color);
+  border-radius: var(--radius-pill);
+  /* A ring of the background keeps the thumb apart from the fill it sits on. */
+  box-shadow: 0 0 0 var(--slider-ring) var(--color-background);
+  outline: none;
+  cursor: grab;
+  transition:
+    scale var(--slider-t-press) var(--ease-out),
+    background-color var(--slider-t-color) var(--ease-out);
+}
+
+/* Each thumb answers to 44 × 44 px (CLAUDE.md §4.2). */
+.eulen-slider-thumb::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((var(--slider-thumb) - var(--target-min)) / 2));
+  border-radius: var(--radius-pill);
+}
+
+.eulen-slider-control:hover .eulen-slider-thumb:not([data-disabled]),
+.eulen-slider-thumb[data-dragging]:not([data-disabled]) {
+  --slider-thumb-color: var(--slider-thumb-hover);
+}
+
+/* Held, the thumb settles under the finger (motion.press, at a small control's scale). */
+.eulen-slider-thumb:active:not([data-disabled]) {
+  scale: var(--motion-press-scale-choice);
+  cursor: grabbing;
+}
+
+.eulen-slider-thumb:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* ---------- Vertical: from the bottom up, the label and value above ---------- */
+
+.eulen-slider[data-orientation="vertical"] {
+  justify-items: center;
+  inline-size: fit-content;
+}
+
+.eulen-slider[data-orientation="vertical"] .eulen-slider-header {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.eulen-slider[data-orientation="vertical"] .eulen-slider-value {
+  margin-inline-start: 0;
+}
+
+.eulen-slider-control[data-orientation="vertical"] {
+  justify-content: center;
+  inline-size: var(--target-min);
+  block-size: var(--slider-length);
+  padding-inline: 0;
+  padding-block: calc(var(--slider-thumb) / 2);
+}
+
+.eulen-slider-track[data-orientation="vertical"] {
+  inline-size: var(--slider-track);
+  block-size: 100%;
+}
+
+/* ---------- Disabled ---------- */
+
+.eulen-slider[data-disabled] {
+  --slider-rail: color-mix(in oklch, var(--color-fill) 55%, var(--color-background));
+  --slider-fill: color-mix(in oklch, var(--color-text-secondary), var(--color-background) 45%);
+  --slider-thumb-color: color-mix(
+    in oklch,
+    var(--color-text-secondary),
+    var(--color-background) 45%
+  );
+}
+
+.eulen-slider[data-disabled] .eulen-field-label,
+.eulen-slider[data-disabled] .eulen-slider-value {
+  color: color-mix(
+    in oklch,
+    var(--color-text-secondary),
+    color-mix(in oklch, var(--color-fill) 55%, var(--color-background)) 30%
+  );
+}
+
+.eulen-slider-control[data-disabled],
+.eulen-slider-thumb[data-disabled] {
+  cursor: not-allowed;
+}
+
+/* ---------- Reduced motion: no press ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-slider {
+    --slider-t-press: 0s;
+    --slider-t-color: 0s;
+    --motion-press-scale-choice: 1;
+  }
+}
+
+:root[data-reduce-motion] .eulen-slider {
+  --slider-t-press: 0s;
+  --slider-t-color: 0s;
+  --motion-press-scale-choice: 1;
+}
+
+/* ---------- Forced colors: system colors, drawn whole ---------- */
+
+@media (forced-colors: active) {
+  /* The label, value and hint keep the system's own text colors; only the drawn control is set whole. */
+  .eulen-slider-control {
+    forced-color-adjust: none;
+  }
+
+  .eulen-slider {
+    --slider-rail: CanvasText;
+    --slider-fill: Highlight;
+    --slider-thumb-color: Highlight;
+    --slider-thumb-hover: Highlight;
+  }
+
+  .eulen-slider-track {
+    /* The rail as an outline, so the fill inside it reads apart. */
+    background-color: Canvas;
+    outline: 1px solid CanvasText;
+  }
+
+  .eulen-slider-thumb {
+    box-shadow: 0 0 0 var(--slider-ring) Canvas;
+  }
+
+  .eulen-slider[data-disabled] {
+    --slider-rail: GrayText;
+    --slider-fill: GrayText;
+    --slider-thumb-color: GrayText;
+  }
+
+  .eulen-slider[data-disabled] .eulen-slider-track {
+    outline-color: GrayText;
+  }
+
+  .eulen-slider[data-disabled] :is(.eulen-field-label, .eulen-slider-value) {
+    color: GrayText;
+  }
+
+  .eulen-slider-value {
+    color: CanvasText;
+  }
+
+  .eulen-slider-thumb:has(input:focus-visible) {
+    outline-color: Highlight;
+  }
+}

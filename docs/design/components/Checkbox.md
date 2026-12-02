@@ -2,13 +2,13 @@
 
 status: built for founder review (founder instruction of 2026-12-01), in `src/components/checkbox/`, on the shared choice drawing `src/components/choice/`, live in the design playground at `/preview#checkbox`. Not yet approved.
 inputs: founder instruction of 2026-12-01; `research/2026-12-01-form-controls-study.md`; `components/Dropdown.md` (its checked rows); 06-color.md, 09-motion.md, 12-design-system.md §8, 15-sound.md; Base UI 1.9 Checkbox and CheckboxGroup; CLAUDE.md §4–§6
-unknowns: the product's settings pages (03-ia-map.md); the Switch, not yet built, for settings that apply at once
+unknowns: the product's settings pages (03-ia-map.md)
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2), HIG-PRINCIPLES
 
 ## Purpose and admission
 
 **Used for:** a setting that is on or off and takes effect when a form is saved; several independent choices under one legend; ticking every item of a list at once.
-**Not for:** one choice among several (use `Radio`), a setting that applies at once (a Switch, not yet built), actions.
+**Not for:** one choice among several (use `Radio`), a setting that applies at once (use `Switch`), actions.
 **Primitive:** Base UI Checkbox (a `checkbox` with a native input for forms and the mixed state) and CheckboxGroup (a shared value and a parent box that ticks every child).
 
 ## API
