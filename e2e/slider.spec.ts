@@ -49,6 +49,11 @@ async function box(locator: Locator) {
   return found;
 }
 
+/** The thumb's computed `scale`: "none" at rest. */
+async function scale(thumb: Locator): Promise<string> {
+  return thumb.evaluate((element) => getComputedStyle(element).scale);
+}
+
 test.describe("slider", () => {
   test("steps with the keyboard, writing its value as it goes", async ({ page }) => {
     await openPlayground(page);
@@ -80,7 +85,7 @@ test.describe("slider", () => {
 
     const thumb = slider.locator(".eulen-slider-thumb");
     const drawn = await box(thumb);
-    expect(drawn.height).toBe(20);
+    expect(drawn.height).toBe(14);
     const cx = drawn.x + drawn.width / 2;
     const cy = drawn.y + drawn.height / 2;
     for (const [x, y] of [
@@ -88,6 +93,138 @@ test.describe("slider", () => {
       [cx, cy + 21.5],
     ] as const) {
       expect(await hits(page, control, x, y)).toBe(true);
+    }
+  });
+
+  test("draws a capsule as tall as the switch, its thumb inside it at both ends", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const sizes = specimen(page, "Sizes");
+    await centerInView(sizes);
+    const sliders = sizes.locator(".eulen-slider");
+    await expect(sliders).toHaveCount(3);
+    for (const [index, [height, thumbSize]] of [
+      [16, 10],
+      [20, 14],
+      [24, 18],
+    ].entries()) {
+      const slider = sliders.nth(index);
+      const control = slider.locator(".eulen-slider-control");
+      const track = await box(slider.locator(".eulen-slider-track"));
+      expect(track.height).toBe(height);
+      const input = slider.getByRole("slider");
+      for (const key of ["Home", "End"] as const) {
+        await input.focus();
+        await input.press(key);
+        const thumb = await box(slider.locator(".eulen-slider-thumb"));
+        const capsule = await box(control);
+        expect(thumb.height).toBe(thumbSize);
+        expect(thumb.width).toBe(thumbSize);
+        // A 1 px edge and a 2 px inset around the thumb, at the capsule's end as across it.
+        expect(thumb.y - track.y).toBeCloseTo(3, 0);
+        const gap =
+          key === "Home" ? thumb.x - capsule.x : capsule.x + capsule.width - thumb.x - thumb.width;
+        expect(gap).toBeCloseTo(3, 0);
+      }
+    }
+  });
+
+  test("settles only the thumb being moved, and not with reduced motion", async ({ page }) => {
+    await openPlayground(page);
+    const range = specimen(page, "Range");
+    await centerInView(range);
+    const [low, high] = [0, 1].map((index) => range.locator(".eulen-slider-thumb").nth(index));
+
+    // A press on the track past the high thumb, then a drag: the high thumb moves and settles.
+    const dragFromTrack = async () => {
+      const at = await box(high!);
+      await page.mouse.move(at.x + at.width / 2 + 40, at.y + at.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(at.x + at.width / 2 + 80, at.y + at.height / 2, { steps: 4 });
+    };
+
+    await dragFromTrack();
+    await expect.poll(() => scale(high!)).toBe("0.9");
+    expect(await scale(low!)).toBe("none");
+    await page.mouse.up();
+    await expect.poll(() => scale(high!)).toBe("none");
+
+    // A press on a thumb itself settles it before it moves.
+    const at = await box(low!);
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    await expect.poll(() => scale(low!)).toBe("0.9");
+    expect(await scale(high!)).toBe("none");
+    await page.mouse.up();
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await dragFromTrack();
+    await expect(range.locator(".eulen-slider")).toHaveAttribute("data-dragging", "");
+    expect(await scale(high!)).toBe("1");
+    await page.mouse.up();
+  });
+
+  test("its rail, fill and thumb stand 3:1 apart from what they meet, in every appearance", async ({
+    page,
+  }) => {
+    // Colors change at once, so each appearance is measured as it lands.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openPlayground(page);
+    const slider = specimen(page, "With a label and a value");
+    await centerInView(slider);
+    const measure = () =>
+      slider.locator(".eulen-slider").evaluate((root) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const context = canvas.getContext("2d", { willReadFrequently: true })!;
+        // Any CSS color, as sRGB channels, through the canvas.
+        const channels = (color: string) => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          return Array.from(context.getImageData(0, 0, 1, 1).data.subarray(0, 3));
+        };
+        const luminance = (color: string) => {
+          const [r, g, b] = channels(color).map((value) => {
+            const c = value / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        };
+        const ratio = (a: string, b: string) => {
+          const [hi, lo] = [luminance(a), luminance(b)].toSorted((x, y) => y - x);
+          return (hi! + 0.05) / (lo! + 0.05);
+        };
+        const capsule = getComputedStyle(root.querySelector(".eulen-slider-track")!, "::before");
+        const fill = getComputedStyle(
+          root.querySelector(".eulen-slider-indicator")!,
+        ).backgroundColor;
+        const thumb = getComputedStyle(root.querySelector(".eulen-slider-thumb")!).backgroundColor;
+        const ground = getComputedStyle(document.documentElement).getPropertyValue(
+          "--color-background",
+        );
+        return {
+          edge: ratio(capsule.borderTopColor, ground),
+          fill: ratio(fill, ground),
+          fillOnRail: ratio(fill, capsule.backgroundColor),
+          thumb: ratio(thumb, fill),
+        };
+      });
+
+    for (const [appearance, contrast] of [
+      ["Light", "Standard"],
+      ["Dark", "Standard"],
+      ["Light", "High"],
+      ["Dark", "High"],
+    ] as const) {
+      await page.getByRole("button", { name: appearance, exact: true }).click();
+      await page.getByRole("button", { name: contrast, exact: true }).click();
+      const ratios = await measure();
+      for (const [pair, value] of Object.entries(ratios)) {
+        expect(value, `${appearance}, ${contrast}: ${pair}`).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 
@@ -110,9 +247,10 @@ test.describe("slider", () => {
     await openPlayground(page, "ar");
     const slider = specimen(page, "مع عنوان وقيمة");
     await centerInView(slider);
-    const track = await box(slider.locator(".eulen-slider-track"));
+    // The capsule spans the control; the fill starts at its right end.
+    const capsule = await box(slider.locator(".eulen-slider-control"));
     const fill = await box(slider.locator(".eulen-slider-indicator"));
-    expect(Math.abs(fill.x + fill.width - (track.x + track.width))).toBeLessThan(1);
+    expect(Math.abs(fill.x + fill.width - (capsule.x + capsule.width))).toBeLessThan(1);
     await expect(slider.locator(".eulen-slider-value")).toHaveText("٢٠");
 
     const thumb = slider.getByRole("slider");
