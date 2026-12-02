@@ -1,0 +1,306 @@
+/*
+ * The Date Picker (docs/design/components/DatePicker.md). Its button is the Select's trigger
+ * (src/components/select/select.css) with a calendar at its start; its calendar sits on the shared menu
+ * surface (src/components/menu/menu.css). A chosen day is ink, as every chosen control in Eulen; a
+ * range is a quiet band of fill between its two ink ends.
+ */
+
+.eulen-date-picker-trigger {
+  /* Wide enough for a range written in full ("Dec 28, 2026 – Jan 3, 2027"). */
+  min-inline-size: 13rem;
+}
+
+.eulen-date-picker-trigger .eulen-select-icon {
+  color: var(--color-text-secondary);
+}
+
+.eulen-date-picker-trigger[data-disabled] .eulen-select-icon {
+  color: inherit;
+}
+
+/* ---------- The popover ---------- */
+
+.eulen-menu.eulen-date-picker-popup {
+  /* A day cell is 44 px, the target floor (CLAUDE.md §4.2), until the viewport is too narrow for
+     seven of them: then they share what there is. */
+  --calendar-cell: min(var(--target-min), calc((100vw - 24px - 26px) / 7));
+
+  inline-size: auto;
+  max-block-size: none;
+  overflow: visible;
+  padding: 12px;
+}
+
+.eulen-calendar {
+  display: grid;
+  gap: 4px;
+}
+
+.eulen-calendar-header {
+  display: grid;
+  grid-template-columns: var(--target-min) 1fr var(--target-min);
+  align-items: center;
+  justify-items: center;
+  min-block-size: var(--target-min);
+}
+
+.eulen-calendar-title {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-calendar-title:lang(ar) {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.eulen-calendar-grid {
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  table-layout: fixed;
+  inline-size: calc(var(--calendar-cell) * 7);
+}
+
+.eulen-calendar-grid th {
+  block-size: 2rem;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: var(--weight-regular);
+  line-height: 1rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.eulen-calendar-grid th:lang(ar) {
+  font-size: 0.8125rem;
+}
+
+.eulen-calendar-cell {
+  position: relative;
+  padding: 0;
+  inline-size: var(--calendar-cell);
+  block-size: var(--calendar-cell);
+  text-align: center;
+}
+
+/* ---------- A range's band ---------- */
+
+/* The days between a range's ends sit on one strip of fill; its ends are rounded toward the outside. */
+.eulen-calendar-cell[data-band] {
+  background-color: var(--color-fill);
+}
+
+/* A band that runs on past the end of a week is rounded there too, so each row reads as one strip. */
+.eulen-calendar-cell[data-band-start],
+.eulen-calendar-cell[data-band]:first-child {
+  border-start-start-radius: var(--radius-pill);
+  border-end-start-radius: var(--radius-pill);
+}
+
+.eulen-calendar-cell[data-band-end],
+.eulen-calendar-cell[data-band]:last-child {
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
+}
+
+/* ---------- Days ---------- */
+
+.eulen-calendar-day {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--calendar-cell);
+  block-size: var(--calendar-cell);
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-text-primary);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, border-color, color, scale;
+  transition-duration: var(--motion-row), var(--motion-row), var(--motion-row), var(--motion-press);
+  transition-timing-function: var(--ease-standard);
+}
+
+.eulen-calendar-day:lang(ar) {
+  font-size: 0.9375rem;
+}
+
+/* Days of the months either side: quieter, and still a press away. */
+.eulen-calendar-day[data-outside] {
+  color: var(--color-text-secondary);
+}
+
+/* Today is ringed, so it is found without reading every number. */
+.eulen-calendar-day[data-today] {
+  font-weight: var(--weight-semibold);
+  border-color: var(--color-border-control);
+}
+
+.eulen-calendar-day:not([data-unavailable], [data-selected]):hover {
+  background-color: var(--color-fill);
+}
+
+.eulen-calendar-cell[data-band] .eulen-calendar-day:not([data-unavailable], [data-selected]):hover {
+  background-color: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 8%);
+}
+
+.eulen-calendar-day:not([data-unavailable]):active {
+  scale: var(--motion-press-scale-choice);
+}
+
+.eulen-calendar-day[data-selected] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-background);
+  background-color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+}
+
+/* A day that cannot be chosen is struck through, not only paler (WCAG 1.4.1). */
+.eulen-calendar-day[data-unavailable] {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.eulen-calendar-day:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+/* ---------- A new month slides in from the side it came from ---------- */
+
+@keyframes eulen-calendar-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--motion-enter-travel) * var(--calendar-from)) 0;
+  }
+}
+
+.eulen-calendar-grid tbody[data-moved],
+.eulen-calendar-title[data-moved] {
+  --calendar-from: 1;
+
+  animation: eulen-calendar-in var(--motion-enter) var(--ease-out-strong);
+}
+
+.eulen-calendar-grid tbody[data-moved="back"],
+.eulen-calendar-title[data-moved="back"] {
+  --calendar-from: -1;
+}
+
+.eulen-calendar-grid tbody[data-moved]:dir(rtl),
+.eulen-calendar-title[data-moved]:dir(rtl) {
+  --calendar-from: -1;
+}
+
+.eulen-calendar-grid tbody[data-moved="back"]:dir(rtl),
+.eulen-calendar-title[data-moved="back"]:dir(rtl) {
+  --calendar-from: 1;
+}
+
+/* ---------- Footer ---------- */
+
+.eulen-date-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-date-picker-footer > :only-child {
+  margin-inline-start: auto;
+}
+
+.eulen-date-picker-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--color-text-secondary);
+}
+
+.eulen-date-picker-hint:lang(ar) {
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-calendar-day {
+    transition-property: background-color, border-color, color;
+  }
+
+  .eulen-calendar-day:not([data-unavailable]):active {
+    scale: none;
+  }
+
+  .eulen-calendar-grid tbody[data-moved],
+  .eulen-calendar-title[data-moved] {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-calendar-day,
+.eulen-date-picker-popup[data-reduced-motion] .eulen-calendar-day {
+  transition-property: background-color, border-color, color;
+}
+
+:root[data-reduce-motion] .eulen-calendar-day:not([data-unavailable]):active,
+.eulen-date-picker-popup[data-reduced-motion] .eulen-calendar-day:not([data-unavailable]):active {
+  scale: none;
+}
+
+:root[data-reduce-motion] .eulen-calendar-grid tbody[data-moved],
+:root[data-reduce-motion] .eulen-calendar-title[data-moved],
+.eulen-date-picker-popup[data-reduced-motion] tbody[data-moved],
+.eulen-date-picker-popup[data-reduced-motion] .eulen-calendar-title[data-moved] {
+  animation: none;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-calendar-cell[data-band] {
+    background-color: Canvas;
+    border-block: 1px solid CanvasText;
+  }
+
+  .eulen-calendar-day[data-today] {
+    border-color: CanvasText;
+  }
+
+  .eulen-calendar-day[data-selected] {
+    color: HighlightText;
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+
+  .eulen-calendar-day[data-unavailable] {
+    color: GrayText;
+  }
+
+  .eulen-calendar-day:focus-visible {
+    outline-color: Highlight;
+  }
+}

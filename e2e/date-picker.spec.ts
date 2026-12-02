@@ -1,0 +1,213 @@
+/// <reference lib="dom" />
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { wcagViolations } from "./axe";
+
+/**
+ * The date picker in the design playground (docs/design/components/DatePicker.md), in Chromium,
+ * Firefox and WebKit. The clock is fixed, so the calendar opens on a known month. Its WCAG 2.2 AA scans
+ * run with the whole playground, in every appearance and both languages (buttons.spec.ts,
+ * appearance.spec.ts); the open calendar is scanned here.
+ */
+
+async function openPlayground(page: Page, language: "en" | "ar" = "en") {
+  await page.clock.setFixedTime(new Date(2026, 11, 2, 10, 0));
+  await page.goto("/preview");
+  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  if (language === "ar") {
+    await page.getByRole("button", { name: "العربية" }).click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  }
+}
+
+/** The first specimen with this title in the date picker's section. */
+function specimen(page: Page, title: string): Locator {
+  return page
+    .locator("#date-picker figure.pg-specimen")
+    .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
+    .first();
+}
+
+async function centerInView(locator: Locator) {
+  await locator.evaluate((element) =>
+    element.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+}
+
+function day(page: Page, name: string): Locator {
+  return page.getByRole("grid").getByRole("button", { name, exact: true });
+}
+
+test.describe("date picker", () => {
+  test("draws at 32, 36 and 48 px, each answering to a 44 px tall press", async ({ page }) => {
+    await openPlayground(page);
+    const sizes = specimen(page, "Sizes");
+    await centerInView(sizes);
+    const triggers = sizes.locator(".eulen-date-picker-trigger");
+    const heights = await triggers.evaluateAll((all) =>
+      all.map((trigger) => trigger.getBoundingClientRect().height),
+    );
+    expect(heights).toEqual([32, 36, 48]);
+    // 21.5 px above the small button's center is still the button.
+    const small = await triggers.first().boundingBox();
+    if (!small) throw new Error("no trigger");
+    await page.mouse.click(small.x + small.width / 2, small.y + small.height / 2 - 21.5);
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+  });
+
+  test("opens on today, moves by keyboard, chooses with Enter and returns to its button", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const single = specimen(page, "A single date");
+    await centerInView(single);
+    const trigger = single.getByRole("button", { name: /Exam day/ });
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: "Choose a date" });
+    await expect(dialog).toHaveCount(1);
+    await expect(page.getByRole("grid", { name: "December 2026" })).toHaveCount(1);
+    const today = day(page, "Wednesday, December 2, 2026");
+    await expect(today).toBeFocused();
+    await expect(today).toHaveAttribute("aria-current", "date");
+
+    // Each day is a 44 px target, measured once the calendar has finished growing in.
+    await page
+      .locator(".eulen-date-picker-popup")
+      .evaluate((popup) =>
+        Promise.all(popup.getAnimations().map((animation) => animation.finished)),
+      );
+    const cell = await today.boundingBox();
+    expect(cell?.width).toBe(44);
+    expect(cell?.height).toBe(44);
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    await expect(day(page, "Thursday, December 10, 2026")).toBeFocused();
+    await page.keyboard.press("PageDown");
+    await expect(page.getByRole("grid", { name: "January 2027" })).toHaveCount(1);
+    await expect(day(page, "Sunday, January 10, 2027")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveText("Jan 10, 2027");
+  });
+
+  test("passes WCAG 2.2 AA with the calendar open", async ({ page }) => {
+    await openPlayground(page);
+    const range = specimen(page, "Range");
+    await centerInView(range);
+    await range.getByRole("button", { name: /Study break/ }).click();
+    await expect(page.getByRole("grid")).toHaveCount(1);
+    // An open popup covers the controls beneath it (see axe.ts); each day is measured at 44 px above.
+    expect(await wcagViolations(page, ["target-size"])).toEqual([]);
+  });
+
+  test("chooses a range in two presses, shading the days between", async ({ page }) => {
+    await openPlayground(page);
+    const form = specimen(page, "In a form");
+    await centerInView(form);
+    const trigger = form.getByRole("button", { name: /Study break/ });
+    await trigger.click();
+    await day(page, "Friday, December 18, 2026").click();
+    await expect(page.getByText("Now choose the last day.")).toHaveCount(1);
+    await day(page, "Monday, December 14, 2026").hover();
+    await expect(page.locator(".eulen-calendar-cell[data-band]")).toHaveCount(5);
+    await day(page, "Monday, December 14, 2026").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(trigger).toHaveText("Dec 14 – 18, 2026");
+  });
+
+  test("starts the week on Saturday in Arabic, where the left arrow is the next day", async ({
+    page,
+  }) => {
+    await openPlayground(page, "ar");
+    const single = specimen(page, "تاريخ واحد");
+    await centerInView(single);
+    await single.getByRole("button", { name: /يوم الاختبار/ }).click();
+    const grid = page.getByRole("grid", { name: "ديسمبر ٢٠٢٦" });
+    await expect(grid.getByRole("columnheader").first()).toHaveAttribute("abbr", "السبت");
+    // The week runs from the right: Saturday's column is the rightmost.
+    const [first, last] = await Promise.all([
+      grid.getByRole("columnheader").first().boundingBox(),
+      grid.getByRole("columnheader").last().boundingBox(),
+    ]);
+    if (!first || !last) throw new Error("no header");
+    expect(first.x).toBeGreaterThan(last.x);
+    await expect(day(page, "الأربعاء، ٢ ديسمبر ٢٠٢٦")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(day(page, "الخميس، ٣ ديسمبر ٢٠٢٦")).toBeFocused();
+  });
+
+  test("writes the same date in each language's digits and month names", async ({ page }) => {
+    await openPlayground(page);
+    const formats = specimen(page, "Formats and locales");
+    await centerInView(formats);
+    await expect(formats.getByRole("button", { name: /^Full/ })).toHaveText(
+      "Monday, December 14, 2026",
+    );
+    await expect(formats.getByRole("button", { name: /^كامل/ })).toHaveText(
+      "الاثنين، ١٤ ديسمبر ٢٠٢٦",
+    );
+    // The Arabic column's calendar is laid out right to left inside the English page.
+    await formats.getByRole("button", { name: /^كامل/ }).click();
+    await expect(page.locator(".eulen-date-picker-popup")).toHaveAttribute("dir", "rtl");
+    await expect(page.getByRole("grid").getByRole("columnheader").first()).toHaveAttribute(
+      "abbr",
+      "السبت",
+    );
+  });
+
+  test("slides a new month in, and not with reduced motion", async ({ page }) => {
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await openPlayground(page);
+      const single = specimen(page, "A single date");
+      await centerInView(single);
+      await single.getByRole("button", { name: /Exam day/ }).click();
+      await page.getByRole("button", { name: "Next month" }).click();
+      const animation = await page
+        .locator(".eulen-calendar-grid tbody")
+        .evaluate((element) => getComputedStyle(element).animationName);
+      if (reducedMotion === "reduce") expect(animation).toBe("none");
+      else expect(animation).toBe("eulen-calendar-in");
+      await page.keyboard.press("Escape");
+    }
+  });
+
+  test("does not open when read only or disabled, and keeps days outside its span", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const states = specimen(page, "States");
+    await centerInView(states);
+    const triggers = states.locator(".eulen-date-picker-trigger");
+    await triggers.nth(0).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(triggers.nth(1)).toBeDisabled();
+
+    await triggers.nth(3).click();
+    await expect(page.getByRole("button", { name: "Previous month" })).toBeDisabled();
+    await expect(day(page, "Tuesday, December 1, 2026")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  test("in a form, says what is missing, then saves", async ({ page }) => {
+    await openPlayground(page);
+    const form = specimen(page, "In a form");
+    await centerInView(form);
+    const exam = form.getByRole("button", { name: /Exam day/ });
+    await form.getByRole("button", { name: "Save plan" }).click();
+    await expect(exam).toHaveAttribute("aria-invalid", "true");
+    await expect(exam).toBeFocused();
+    await expect(exam).toHaveAccessibleDescription(
+      "The day you sit the exam. Choose the day of your exam.",
+    );
+
+    await exam.click();
+    await day(page, "Monday, December 14, 2026").click();
+    await expect(exam).not.toHaveAttribute("aria-invalid");
+    await form.getByRole("button", { name: "Save plan" }).click();
+    await expect(
+      page.locator(".eulen-toast").filter({ hasText: "Plan saved for December 14, 2026" }),
+    ).toHaveCount(1);
+  });
+});

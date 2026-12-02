@@ -1,0 +1,307 @@
+/*
+ * The Switch (docs/design/components/Switch.md): a pill track with a round thumb inside it. Off, the
+ * track is the fill with the control edge and the thumb is secondary ink; on, the track fills with ink
+ * and the thumb takes the background color. Ink, not Royal Blue: a setting is the student's, and the
+ * brand color belongs to Eulen (06-color.md). The thumb travels on `motion.toggle` and lands with a
+ * small bounce, under a pixel at every size; while pressed it stretches toward where it will go.
+ */
+
+.eulen-switch {
+  /* Size (md by default): the thumb is the track's height less its edge and a 2 px inset. */
+  --switch-width: 2.25rem;
+  --switch-height: 1.25rem;
+  --switch-thumb: calc(var(--switch-height) - 6px);
+  --switch-travel: calc(var(--switch-width) - var(--switch-height));
+  --switch-stretch: 4px;
+  --switch-icon: 10px;
+  /* Travel runs along the reading direction: to the left in Arabic. */
+  --switch-direction: 1;
+
+  /* Colors */
+  --switch-track: var(--color-fill);
+  --switch-border: var(--color-border-control);
+  --switch-hover-border: var(--color-text-secondary);
+  --switch-thumb-color: var(--color-text-secondary);
+  --switch-icon-color: var(--color-background);
+  --switch-on: var(--color-text-primary);
+  --switch-on-hover: color-mix(in oklch, var(--color-text-primary), white 12%);
+
+  /* Timing, by job; reduced motion sets each to zero (09-motion.md §5) */
+  --switch-t-travel: var(--motion-toggle);
+  --switch-t-color: var(--motion-control-color);
+  --switch-t-press: var(--motion-press);
+  --switch-t-icon: var(--motion-icon);
+
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  inline-size: var(--switch-width);
+  block-size: var(--switch-height);
+  margin: 0;
+  padding: 0;
+  vertical-align: middle;
+  background-color: var(--switch-track);
+  border: 1px solid var(--switch-border);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--switch-t-color) var(--ease-out),
+    border-color var(--switch-t-color) var(--ease-out);
+}
+
+.eulen-switch:dir(rtl) {
+  --switch-direction: -1;
+}
+
+.eulen-switch[data-size="sm"] {
+  --switch-width: 1.75rem;
+  --switch-height: 1rem;
+  --switch-stretch: 3px;
+  --switch-icon: 7px;
+}
+
+.eulen-switch[data-size="lg"] {
+  --switch-width: 2.75rem;
+  --switch-height: 1.5rem;
+  --switch-stretch: 5px;
+  --switch-icon: 12px;
+}
+
+.eulen-switch[data-checked] {
+  --switch-track: var(--switch-on);
+  --switch-border: var(--switch-on);
+  --switch-hover-border: var(--switch-on);
+  --switch-thumb-color: var(--color-background);
+  --switch-icon-color: var(--color-text-primary);
+}
+
+/* A switch without a visible label (in a table row) answers to a 44 × 44 px hit area. */
+.eulen-switch[data-standalone]::after {
+  content: "";
+  position: absolute;
+  /* Measured from inside the 1 px border, as the checkbox's and the button's. */
+  inset-block: min(-1px, calc((var(--switch-height) - var(--target-min)) / 2 - 1px));
+  inset-inline: min(-1px, calc((var(--switch-width) - var(--target-min)) / 2 - 1px));
+}
+
+/* ---------- The thumb ---------- */
+
+.eulen-switch-thumb {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--switch-thumb);
+  block-size: var(--switch-thumb);
+  background-color: var(--switch-thumb-color);
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+  translate: 0 0;
+  transition:
+    translate var(--switch-t-travel) var(--ease-toggle-land),
+    inline-size var(--switch-t-press) var(--ease-out),
+    background-color var(--switch-t-color) var(--ease-out);
+}
+
+.eulen-switch-thumb[data-checked] {
+  translate: calc(var(--switch-travel) * var(--switch-direction)) 0;
+}
+
+/* ---------- Thumb icons: the one for the state fades in, the other out (motion.icon) ---------- */
+
+.eulen-switch-icon {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  color: var(--switch-icon-color);
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity var(--switch-t-icon) var(--ease-out-strong),
+    scale var(--switch-t-icon) var(--ease-out-strong),
+    color var(--switch-t-color) var(--ease-out);
+}
+
+.eulen-switch-icon svg {
+  inline-size: var(--switch-icon);
+  block-size: var(--switch-icon);
+  stroke-width: 3;
+}
+
+.eulen-switch-thumb[data-checked] .eulen-switch-icon[data-when="on"],
+.eulen-switch-thumb[data-unchecked] .eulen-switch-icon[data-when="off"] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* ---------- Hover, press and focus ---------- */
+
+:is(.eulen-switch-row:hover, .eulen-switch[data-standalone]:hover)
+  .eulen-switch:not([data-disabled], [data-readonly]),
+.eulen-switch[data-standalone]:hover:not([data-disabled], [data-readonly]) {
+  --switch-border: var(--switch-hover-border);
+  --switch-on: var(--switch-on-hover);
+}
+
+/*
+ * A press stretches the thumb toward where it will go, as a finger pushes it; an "on" thumb stretches
+ * back toward the start, so it stays inside the track.
+ */
+.eulen-switch-row:active .eulen-switch:not([data-disabled], [data-readonly]) .eulen-switch-thumb,
+.eulen-switch:active:not([data-disabled], [data-readonly]) .eulen-switch-thumb {
+  inline-size: calc(var(--switch-thumb) + var(--switch-stretch));
+}
+
+.eulen-switch-row:active
+  .eulen-switch:not([data-disabled], [data-readonly])
+  .eulen-switch-thumb[data-checked],
+.eulen-switch:active:not([data-disabled], [data-readonly]) .eulen-switch-thumb[data-checked] {
+  translate: calc((var(--switch-travel) - var(--switch-stretch)) * var(--switch-direction)) 0;
+}
+
+.eulen-switch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-switch[aria-invalid="true"]:not([data-checked]) {
+  --switch-border: var(--color-status-failure);
+  --switch-hover-border: var(--color-status-failure);
+}
+
+.eulen-switch[aria-invalid="true"]:focus-visible {
+  outline-color: var(--color-status-failure);
+}
+
+/* ---------- Disabled and read-only ---------- */
+
+.eulen-switch[data-disabled] {
+  --switch-track: color-mix(in oklch, var(--color-fill) 55%, var(--color-background));
+  --switch-border: var(--color-border-hairline);
+  --switch-thumb-color: color-mix(
+    in oklch,
+    var(--color-text-secondary),
+    color-mix(in oklch, var(--color-fill) 55%, var(--color-background)) 45%
+  );
+
+  cursor: not-allowed;
+}
+
+.eulen-switch[data-disabled][data-checked] {
+  --switch-track: color-mix(in oklch, var(--color-text-secondary), var(--color-background) 45%);
+  --switch-border: transparent;
+  --switch-thumb-color: var(--color-background);
+}
+
+/*
+ * Read-only: the dashed edge every read-only field has, and no fill when on, which would cover it. On
+ * reads as the thumb at the end in ink, so it looks set but never editable.
+ */
+.eulen-switch[data-readonly] {
+  border-style: dashed;
+  cursor: default;
+}
+
+.eulen-switch[data-readonly][data-checked] {
+  --switch-track: var(--color-background);
+  --switch-border: var(--color-text-primary);
+  --switch-thumb-color: var(--color-text-primary);
+  --switch-icon-color: var(--color-background);
+}
+
+/* ---------- The row: the switch and its words, one target (choice.css) ---------- */
+
+.eulen-choice:has(.eulen-switch[data-disabled]) {
+  color: color-mix(
+    in oklch,
+    var(--color-text-secondary),
+    color-mix(in oklch, var(--color-fill) 55%, var(--color-background)) 30%
+  );
+  cursor: not-allowed;
+}
+
+.eulen-choice:has(.eulen-switch[data-disabled]) .eulen-choice-description {
+  color: inherit;
+}
+
+.eulen-choice:has(.eulen-switch[data-readonly]) {
+  cursor: default;
+}
+
+/* The track is wider than a box: the words sit 12 px from it, on the first line. */
+.eulen-switch-group[data-orientation="horizontal"] .eulen-choice-items {
+  column-gap: 2rem;
+}
+
+/* ---------- Reduced motion: the state changes at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-switch {
+    --switch-t-travel: 0s;
+    --switch-t-color: 0s;
+    --switch-t-press: 0s;
+    --switch-t-icon: 0s;
+    --switch-stretch: 0px;
+  }
+}
+
+:root[data-reduce-motion] .eulen-switch {
+  --switch-t-travel: 0s;
+  --switch-t-color: 0s;
+  --switch-t-press: 0s;
+  --switch-t-icon: 0s;
+  --switch-stretch: 0px;
+}
+
+/* ---------- Forced colors: system colors, drawn whole ---------- */
+
+@media (forced-colors: active) {
+  .eulen-switch {
+    forced-color-adjust: none;
+
+    --switch-track: Canvas;
+    --switch-border: ButtonText;
+    --switch-hover-border: ButtonText;
+    --switch-thumb-color: ButtonText;
+    --switch-icon-color: Canvas;
+    --switch-on: Highlight;
+    --switch-on-hover: Highlight;
+  }
+
+  .eulen-switch[data-checked] {
+    --switch-track: Highlight;
+    --switch-border: Highlight;
+    --switch-thumb-color: HighlightText;
+    --switch-icon-color: Highlight;
+  }
+
+  .eulen-switch[aria-invalid="true"]:not([data-checked]) {
+    --switch-border: ButtonText;
+    --switch-hover-border: ButtonText;
+  }
+
+  .eulen-switch[data-disabled],
+  .eulen-switch[data-disabled][data-checked] {
+    --switch-track: Canvas;
+    --switch-border: GrayText;
+    --switch-thumb-color: GrayText;
+    --switch-icon-color: Canvas;
+  }
+
+  .eulen-switch[data-readonly][data-checked] {
+    --switch-track: Canvas;
+    --switch-border: CanvasText;
+    --switch-thumb-color: CanvasText;
+    --switch-icon-color: Canvas;
+  }
+
+  .eulen-switch:focus-visible {
+    outline-color: Highlight;
+  }
+}

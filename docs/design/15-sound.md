@@ -73,6 +73,8 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Carousel, pagination | `navigate`, subtle, with direction |
 | Keystroke in a text field or the composer | `type` (lighter when fast; never in passwords, shortcuts or IME composition) |
 | Number field steps (a button, an arrow key) | `count`, subtle, back when it goes down; once per press or key press, never while held |
+| Slider moves (a key, a press on the track, a drag) | `count`, subtle, back when it falls; a drag ticks per step, at most one per 50 ms |
+| Date picker opens / closes; a day chosen; month changes | `select` / `close`, subtle; `select`; `navigate`, subtle, with direction |
 | Message sent; generation started | `tap`; `loading`, subtle |
 | Generation stopped | `close` |
 | Answer finished streaming | `ready`, subtle |

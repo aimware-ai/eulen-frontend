@@ -105,6 +105,9 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | Input, Textarea (`components/Input.md`, `Textarea.md`) | idle; invalid with its error; at the count's limit | color only; the Textarea grows without animating | `type` per keystroke; the form's `error`, subtle |
 | Number field (`components/NumberField.md`) | idle; invalid with its error; moved into its range | color only; the buttons press | `type` per keystroke; `count`, subtle, per step, back when it goes down |
 | Checkbox, Radio (`components/Checkbox.md`, `Radio.md`) | idle (checked / unchecked / mixed); invalid | press to 90%; fill (`motion.feedback`), then the mark draws or the dot lands (`motion.icon`) | `toggle` (checkbox) or `select` (radio), with direction |
+| Switch (`components/Switch.md`) | idle (on / off); invalid; read only | the thumb travels (`motion.toggle`) and lands with a small bounce (`--ease-toggle-land`), stretching while pressed; thumb icons fade (`motion.icon`) | `toggle`, back when turning off |
+| Slider (`components/Slider.md`) | idle; dragging; disabled | the thumb presses to 90%; colors only (`motion.feedback`); no value roll | `count`, subtle, per step, back when it falls |
+| Date Picker (`components/DatePicker.md`) | idle; open; choosing a range's last day; invalid; read only | the menu surface grows in; a new month slides in from its side (`motion.enter`); days press to 90% | `select` to open and per day; `close`, subtle; `navigate`, subtle, per month |
 | Dialog, sheet | idle | enter/exit from origin; faster exit | `open` / `close` |
 | Switch, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | `toggle` (switch) or `select` (segments, dial), with direction |
 | Inline citation / source chip | idle | feedback highlight in the evidence accent | `open`, subtle, when it opens its source |

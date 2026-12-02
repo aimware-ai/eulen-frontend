@@ -505,7 +505,7 @@ body:has(.pg) {
 }
 
 /* A form's fields fill its width; its buttons keep theirs. */
-.pg-form > :is(.eulen-field, .eulen-choice-group) {
+.pg-form > :is(.eulen-field, .eulen-choice-group, .eulen-slider) {
   justify-self: stretch;
 }
 
@@ -530,4 +530,38 @@ body:has(.pg) {
   .pg-nav a[aria-current] {
     outline: 2px solid Highlight;
   }
+}
+
+/* A flashcard whose answer a switch shows: the Switch's controlled example. */
+.pg-flashcard {
+  display: grid;
+  gap: 6px;
+  box-sizing: border-box;
+  padding-block: 14px;
+  padding-inline: 18px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+}
+
+.pg-flashcard-question {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
+/* Text set at the size the Slider's controlled example holds. */
+.pg-text-sample {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* The Date Picker in each language, side by side, each column in its own direction. */
+.pg-locales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 32px;
+  inline-size: 100%;
+  max-inline-size: 640px;
 }
