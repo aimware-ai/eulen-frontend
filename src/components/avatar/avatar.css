@@ -1,0 +1,157 @@
+/*
+ * Avatar and AvatarGroup (docs/design/components/Avatar.md). A flat surface in the button family's
+ * drawing: continuous corners (a round soft squircle, or a square with 28% corners) and initials on the
+ * quiet fill. In a group each avatar is ringed in the surface it sits on (`--avatar-ring`, the
+ * background by default). Sizes are in rem, so an avatar grows with the reader's text size; at the
+ * default size they draw at 24 to 96 px.
+ */
+
+.eulen-avatar {
+  /* Size (md by default) */
+  --avatar-size: 2.5rem;
+  --avatar-font-size: 0.875rem;
+  --avatar-tracking: -0.006em;
+  --avatar-ring-width: 2px;
+  --avatar-radius: var(--radius-pill);
+
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  inline-size: var(--avatar-size);
+  block-size: var(--avatar-size);
+  vertical-align: middle;
+  border-radius: var(--avatar-radius);
+  corner-shape: var(--corner-shape);
+
+  font-family: var(--font-ui);
+  font-size: var(--avatar-font-size);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: var(--avatar-tracking);
+  color: var(--color-text-primary);
+  user-select: none;
+}
+
+/* ---------- Sizes: 24, 32, 40, 48, 64 and 96 px ---------- */
+
+.eulen-avatar[data-size="xs"] {
+  --avatar-size: 1.5rem;
+  --avatar-font-size: 0.6875rem;
+  --avatar-tracking: 0.02em;
+}
+
+.eulen-avatar[data-size="sm"] {
+  --avatar-size: 2rem;
+  --avatar-font-size: 0.75rem;
+  --avatar-tracking: 0;
+}
+
+.eulen-avatar[data-size="lg"] {
+  --avatar-size: 3rem;
+  --avatar-font-size: 1rem;
+  --avatar-tracking: -0.011em;
+}
+
+.eulen-avatar[data-size="xl"] {
+  --avatar-size: 4rem;
+  --avatar-font-size: 1.25rem;
+  --avatar-tracking: -0.011em;
+}
+
+.eulen-avatar[data-size="2xl"] {
+  --avatar-size: 6rem;
+  --avatar-font-size: 2rem;
+  --avatar-tracking: -0.005em;
+  --avatar-ring-width: 3px;
+}
+
+/* Arabic initials are set one pixel larger, and never tracked (04-type.md §2.1, CLAUDE.md §5). */
+.eulen-avatar:lang(ar) {
+  font-size: calc(var(--avatar-font-size) + 0.0625rem);
+  letter-spacing: 0;
+}
+
+/* ---------- Shapes ---------- */
+
+.eulen-avatar[data-shape="square"] {
+  --avatar-radius: 28%;
+}
+
+/* ---------- Surface and initials ---------- */
+
+.eulen-avatar-surface {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  background-color: var(--color-fill);
+  border-radius: inherit;
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.eulen-avatar-person {
+  inline-size: calc(var(--avatar-size) * 0.55);
+  block-size: calc(var(--avatar-size) * 0.55);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Group ---------- */
+
+.eulen-avatar-group {
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* Each avatar overlaps the one before by 28% of its size, set apart by a ring of the surface. */
+.eulen-avatar-group > .eulen-avatar {
+  box-shadow: 0 0 0 var(--avatar-ring-width) var(--avatar-ring, var(--color-background));
+  transform: translateY(var(--avatar-shift, 0)) scale(var(--avatar-active-scale, 1));
+  transition: transform var(--motion-avatar-lift) var(--ease-out-strong);
+}
+
+.eulen-avatar-group > .eulen-avatar:not(:first-child) {
+  margin-inline-start: calc(var(--avatar-size) * -0.28);
+}
+
+/* The avatar under a mouse comes to the front as it rises, so its whole face shows. */
+@media (hover: hover) and (pointer: fine) {
+  .eulen-avatar-group > .eulen-avatar:hover {
+    z-index: 100 !important;
+  }
+}
+
+/* ---------- Reduced motion (09-motion.md §5): the group holds still ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-avatar-group > .eulen-avatar {
+    transform: none;
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-avatar-group > .eulen-avatar {
+  transform: none;
+  transition: none;
+}
+
+/* ---------- Forced colors: the surface keeps an edge ---------- */
+
+@media (forced-colors: active) {
+  .eulen-avatar-surface {
+    border: 1px solid CanvasText;
+  }
+}

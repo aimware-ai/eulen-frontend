@@ -5,14 +5,7 @@
  * "Reduce motion" setting through `:root[data-reduce-motion]` (09-motion.md §5).
  */
 
-.eulen-visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+@import "../../styles/visually-hidden.css";
 
 /* ---------- Stack ---------- */
 

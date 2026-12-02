@@ -23,6 +23,13 @@
   --color-status-failure-solid: #ba2b28;
   --color-status-failure-on-solid: #faf9f7;
   --color-status-failure: #ba2b28;
+  --color-status-failure-subtle: #feebe9;
+  --color-status-success: #2b7440;
+  --color-status-success-subtle: #e3f6e6;
+  --color-status-warning: #895709;
+  --color-status-warning-subtle: #feefcb;
+  --color-status-info: #046f87;
+  --color-status-info-subtle: #e1f4fa;
   --color-brand: #0035d0;
   --color-brand-on: #faf9f7;
   --elevation-float: 0 1px 2px rgb(31 30 27 / 0.06), 0 8px 24px rgb(31 30 27 / 0.1);
@@ -45,6 +52,13 @@
   --color-status-failure-solid: #f6857a;
   --color-status-failure-on-solid: #171613;
   --color-status-failure: #f6857a;
+  --color-status-failure-subtle: #47211d;
+  --color-status-success: #76cf8a;
+  --color-status-success-subtle: #1a321f;
+  --color-status-warning: #f1bf5b;
+  --color-status-warning-subtle: #3b2b0d;
+  --color-status-info: #71c5df;
+  --color-status-info-subtle: #113039;
   --color-brand: #4f90f5;
   --color-brand-on: #171613;
   --elevation-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
@@ -66,6 +80,13 @@
     --color-status-failure-solid: #f6857a;
     --color-status-failure-on-solid: #171613;
     --color-status-failure: #f6857a;
+    --color-status-failure-subtle: #47211d;
+    --color-status-success: #76cf8a;
+    --color-status-success-subtle: #1a321f;
+    --color-status-warning: #f1bf5b;
+    --color-status-warning-subtle: #3b2b0d;
+    --color-status-info: #71c5df;
+    --color-status-info-subtle: #113039;
     --color-brand: #4f90f5;
     --color-brand-on: #171613;
     --elevation-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
@@ -84,6 +105,13 @@
   --color-status-success-solid: #115126;
   --color-status-failure-solid: #8a1616;
   --color-status-failure: #8a1616;
+  --color-status-failure-subtle: #fde9e7;
+  --color-status-success: #115126;
+  --color-status-success-subtle: #e1f5e4;
+  --color-status-warning: #6e4108;
+  --color-status-warning-subtle: #fdedc9;
+  --color-status-info: #0c4b5c;
+  --color-status-info-subtle: #dff2f9;
 }
 
 @media (prefers-contrast: more) {
@@ -97,6 +125,13 @@
     --color-status-success-solid: #115126;
     --color-status-failure-solid: #8a1616;
     --color-status-failure: #8a1616;
+    --color-status-failure-subtle: #fde9e7;
+    --color-status-success: #115126;
+    --color-status-success-subtle: #e1f5e4;
+    --color-status-warning: #6e4108;
+    --color-status-warning-subtle: #fdedc9;
+    --color-status-info: #0c4b5c;
+    --color-status-info-subtle: #dff2f9;
   }
 }
 
@@ -115,6 +150,13 @@
   --color-status-failure-solid: #fbb7af;
   --color-status-failure-on-solid: #0a0907;
   --color-status-failure: #fbb7af;
+  --color-status-failure-subtle: #421c18;
+  --color-status-success: #9ce6ab;
+  --color-status-success-subtle: #152d1a;
+  --color-status-warning: #f9d280;
+  --color-status-warning-subtle: #362607;
+  --color-status-info: #9ddcf1;
+  --color-status-info-subtle: #0b2b34;
   --color-brand: #869efc;
   --color-brand-on: #0a0907;
 }
@@ -133,6 +175,13 @@
     --color-status-failure-solid: #fbb7af;
     --color-status-failure-on-solid: #0a0907;
     --color-status-failure: #fbb7af;
+    --color-status-failure-subtle: #421c18;
+    --color-status-success: #9ce6ab;
+    --color-status-success-subtle: #152d1a;
+    --color-status-warning: #f9d280;
+    --color-status-warning-subtle: #362607;
+    --color-status-info: #9ddcf1;
+    --color-status-info-subtle: #0b2b34;
     --color-brand: #869efc;
     --color-brand-on: #0a0907;
   }
@@ -152,6 +201,13 @@
     --color-status-failure-solid: #fbb7af;
     --color-status-failure-on-solid: #0a0907;
     --color-status-failure: #fbb7af;
+    --color-status-failure-subtle: #421c18;
+    --color-status-success: #9ce6ab;
+    --color-status-success-subtle: #152d1a;
+    --color-status-warning: #f9d280;
+    --color-status-warning-subtle: #362607;
+    --color-status-info: #9ddcf1;
+    --color-status-info-subtle: #0b2b34;
     --color-brand: #869efc;
     --color-brand-on: #0a0907;
   }
@@ -171,6 +227,13 @@
     --color-status-failure-solid: #fbb7af;
     --color-status-failure-on-solid: #0a0907;
     --color-status-failure: #fbb7af;
+    --color-status-failure-subtle: #421c18;
+    --color-status-success: #9ce6ab;
+    --color-status-success-subtle: #152d1a;
+    --color-status-warning: #f9d280;
+    --color-status-warning-subtle: #362607;
+    --color-status-info: #9ddcf1;
+    --color-status-info-subtle: #0b2b34;
     --color-brand: #869efc;
     --color-brand-on: #0a0907;
   }

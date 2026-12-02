@@ -1,0 +1,177 @@
+/*
+ * Badge (docs/design/components/Badge.md): a static pill drawn in the button family's language
+ * (components/Button.md, "The drawing style"): flat fills, continuous fully round corners, and a 1 px
+ * border on every variant (transparent but for outline) so all variants have the same box. Sizes are in
+ * rem, so a badge grows with the reader's text size; at the default size they draw at 16, 20 and 24 px.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-badge {
+  /* Size (md by default) */
+  --badge-height: 1.25rem;
+  --badge-padding: 0.375rem;
+  --badge-gap: 0.25rem;
+  --badge-icon: 0.75rem;
+  --badge-dot: 0.375rem;
+  --badge-font-size: 0.75rem;
+  --badge-tracking: 0;
+
+  /* Variant (neutral by default) */
+  --badge-bg: var(--color-fill);
+  --badge-fg: var(--color-text-primary);
+  --badge-border: transparent;
+
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  block-size: var(--badge-height);
+  min-inline-size: var(--badge-height);
+  padding-block: 0;
+  padding-inline: calc(var(--badge-padding) - 1px);
+  gap: var(--badge-gap);
+  vertical-align: middle;
+
+  font-family: var(--font-ui);
+  font-size: var(--badge-font-size);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: var(--badge-tracking);
+  white-space: nowrap;
+  color: var(--badge-fg);
+
+  background-color: var(--badge-bg);
+  background-clip: padding-box;
+  border: 1px solid var(--badge-border);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+/* One character (an unread count under ten) is a circle. */
+.eulen-badge[data-circle] {
+  inline-size: var(--badge-height);
+  padding-inline: 0;
+}
+
+/* ---------- Sizes ---------- */
+
+.eulen-badge[data-size="sm"] {
+  --badge-height: 1rem;
+  --badge-padding: 0.25rem;
+  --badge-gap: 0.1875rem;
+  --badge-icon: 0.625rem;
+  --badge-font-size: 0.6875rem;
+  --badge-tracking: 0.02em;
+}
+
+.eulen-badge[data-size="lg"] {
+  --badge-height: 1.5rem;
+  --badge-padding: 0.4375rem;
+  --badge-gap: 0.3125rem;
+  --badge-icon: 0.875rem;
+  --badge-font-size: 0.875rem;
+  --badge-tracking: -0.006em;
+}
+
+/* Arabic is set one pixel larger at every size, and never tracked (04-type.md §2.1, CLAUDE.md §5). */
+.eulen-badge:lang(ar) {
+  --badge-font-size: 0.8125rem;
+  --badge-tracking: 0;
+}
+
+.eulen-badge[data-size="sm"]:lang(ar) {
+  --badge-font-size: 0.75rem;
+}
+
+.eulen-badge[data-size="lg"]:lang(ar) {
+  --badge-font-size: 0.9375rem;
+}
+
+/* ---------- Variants ---------- */
+
+.eulen-badge[data-variant="primary"] {
+  --badge-bg: var(--color-text-primary);
+  --badge-fg: var(--color-background);
+}
+
+.eulen-badge[data-variant="outline"] {
+  --badge-bg: transparent;
+  --badge-border: var(--color-border-hairline);
+}
+
+/* Royal Blue: only where the badge stands for Eulen itself (06-color.md §4, rule 1). */
+.eulen-badge[data-variant="brand"] {
+  --badge-bg: var(--color-brand);
+  --badge-fg: var(--color-brand-on);
+}
+
+/* A state: its tint as the ground, its color as the text (06-color.md §2). */
+.eulen-badge[data-variant="success"] {
+  --badge-bg: var(--color-status-success-subtle);
+  --badge-fg: var(--color-status-success);
+}
+
+.eulen-badge[data-variant="warning"] {
+  --badge-bg: var(--color-status-warning-subtle);
+  --badge-fg: var(--color-status-warning);
+}
+
+.eulen-badge[data-variant="info"] {
+  --badge-bg: var(--color-status-info-subtle);
+  --badge-fg: var(--color-status-info);
+}
+
+.eulen-badge[data-variant="destructive"] {
+  --badge-bg: var(--color-status-failure-subtle);
+  --badge-fg: var(--color-status-failure);
+}
+
+/* A neutral badge on a secondary button or a selected group item would be fill on fill: it takes a
+   deeper shade there. */
+.eulen-button:is([data-variant="secondary"], [aria-pressed="true"])
+  .eulen-badge[data-variant="neutral"] {
+  --badge-bg: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 12%);
+}
+
+/* ---------- Parts ---------- */
+
+.eulen-badge-label {
+  display: inline-flex;
+  align-items: center;
+}
+
+.eulen-badge-dot {
+  flex-shrink: 0;
+  inline-size: var(--badge-dot);
+  block-size: var(--badge-dot);
+  background-color: currentColor;
+  border-radius: 50%;
+}
+
+.eulen-badge-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.eulen-badge-icon svg {
+  inline-size: var(--badge-icon);
+  block-size: var(--badge-icon);
+}
+
+/* ---------- Forced colors: the pill keeps its edge, the dot its shape ---------- */
+
+@media (forced-colors: active) {
+  .eulen-badge {
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+
+  .eulen-badge-dot {
+    background-color: CanvasText;
+  }
+}
