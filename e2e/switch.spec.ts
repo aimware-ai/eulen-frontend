@@ -61,7 +61,10 @@ test.describe("switch", () => {
     await openPlayground(page);
     const sizes = specimen(page, "Sizes");
     await centerInView(sizes);
-    const alone = sizes.getByRole("switch", { name: "Study reminders" });
+    // By class, not by role and name: in Playwright's Firefox, collecting several elements named
+    // through `aria-labelledby` crashes the page (bisected 2026-12-02, the Checkbox's rows too).
+    // Their names are tested in Switch.test.tsx.
+    const alone = sizes.locator(".eulen-switch");
     const heights = await alone.evaluateAll((all) =>
       all.map((control) => control.getBoundingClientRect().height),
     );

@@ -40,14 +40,14 @@ describe("DatePicker", () => {
     renderIn(
       <DatePicker label="Exam day" description="The day of your exam." defaultValue="2026-12-14" />,
     );
-    const trigger = screen.getByRole("button", { name: "Exam day Dec 14, 2026" });
+    const trigger = screen.getByRole("button", { name: "Exam day, Dec 14, 2026" });
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
     expect(trigger).toHaveAccessibleDescription("The day of your exam.");
   });
 
   it("shows its placeholder while nothing is chosen", () => {
     renderIn(<DatePicker label="Exam day" />);
-    expect(screen.getByRole("button", { name: "Exam day Choose a date" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exam day, Choose a date" })).toBeInTheDocument();
   });
 
   it("opens on today's month with today marked and focused, and chooses a day", async () => {
@@ -72,7 +72,7 @@ describe("DatePicker", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("2026-12-14");
     expect(cue).toHaveBeenCalledWith("select");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "Exam day Dec 14, 2026" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Exam day, Dec 14, 2026" })).toHaveFocus();
   });
 
   it("moves through days, weeks and months by keyboard, and chooses with Enter", async () => {
@@ -97,7 +97,7 @@ describe("DatePicker", () => {
     await user.keyboard("{Shift>}{PageUp}{/Shift}");
     expect(day("Monday, January 26, 2026")).toHaveFocus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("button", { name: "Exam day Jan 26, 2026" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Exam day, Jan 26, 2026" })).toHaveFocus();
   });
 
   it("moves left to the next day in Arabic, starts the week on Saturday, and writes Arabic digits", async () => {
@@ -108,7 +108,8 @@ describe("DatePicker", () => {
       </div>,
       "ar",
     );
-    const trigger = screen.getByRole("button", { name: /يوم الاختبار/ });
+    // Named with the Arabic comma between the label and the date.
+    const trigger = screen.getByRole("button", { name: "يوم الاختبار، ١٤ ديسمبر ٢٠٢٦" });
     expect(trigger).toHaveTextContent("١٤ ديسمبر ٢٠٢٦");
     await user.click(trigger);
     const grid = screen.getByRole("grid");
@@ -197,7 +198,7 @@ describe("DatePicker", () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn<(value: { start: string; end: string } | null) => void>();
     renderIn(<DatePicker mode="range" label="Study break" onValueChange={onValueChange} />);
-    await user.click(screen.getByRole("button", { name: "Study break Choose dates" }));
+    await user.click(screen.getByRole("button", { name: "Study break, Choose dates" }));
     expect(
       screen.getByRole("dialog", { name: "Choose the first and last day" }),
     ).toBeInTheDocument();
@@ -218,7 +219,7 @@ describe("DatePicker", () => {
     const view = renderIn(<DatePicker label="Exam day" defaultValue="2026-12-14" />);
     await user.click(screen.getByRole("button", { name: /Exam day/ }));
     await user.click(screen.getByRole("button", { name: "Clear" }));
-    expect(screen.getByRole("button", { name: "Exam day Choose a date" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exam day, Choose a date" })).toBeInTheDocument();
     view.unmount();
     renderIn(<DatePicker label="Exam day" defaultValue="2026-12-14" required />);
     await user.click(screen.getByRole("button", { name: /Exam day/ }));

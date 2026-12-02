@@ -144,8 +144,6 @@ export function DatePicker(props: DatePickerProps) {
   const intl = useIntl();
   const reduced = useReducedMotion();
   const direction = useDirection();
-  const labelId = useId();
-  const valueId = useId();
   const descriptionId = useId();
   const errorId = useId();
   const generatedTriggerId = useId();
@@ -238,6 +236,11 @@ export function DatePicker(props: DatePickerProps) {
         ? `${isoFromDay(selection.start)}/${isoFromDay(selection.end)}`
         : isoFromDay(selection.start);
 
+  const shown =
+    written ??
+    placeholder ??
+    intl.formatMessage({ id: range ? "datePicker.placeholder.range" : "datePicker.placeholder" });
+
   const unavailable = (day: number) => isDateUnavailable?.(isoFromDay(day)) === true;
 
   return (
@@ -249,7 +252,6 @@ export function DatePicker(props: DatePickerProps) {
         // As on the Select: a press on the label focuses the button without opening the calendar.
         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the button it focuses is the keyboard path.
         <div
-          id={labelId}
           className="eulen-field-label"
           dir="auto"
           onClick={() => document.getElementById(triggerId)?.focus()}
@@ -282,9 +284,13 @@ export function DatePicker(props: DatePickerProps) {
           data-full-width={fullWidth ? "" : undefined}
           data-readonly={readOnly ? "" : undefined}
           data-reduced-motion={reduced ? "" : undefined}
-          aria-label={ariaLabel}
-          // Named by its label (or its own aria-label) and then the date it holds.
-          aria-labelledby={`${label ? labelId : triggerId} ${valueId}`}
+          // Named by its label, then the date it holds, as one message, so the separator is the
+          // language's. Not through `aria-labelledby`, which crashed Playwright's Firefox in the
+          // whole-playground scans (bisected 2026-12-02).
+          aria-label={intl.formatMessage(
+            { id: "datePicker.trigger" },
+            { label: label ?? ariaLabel, value: shown },
+          )}
           aria-invalid={invalid || undefined}
           aria-describedby={joinIds(description ? descriptionId : undefined, invalid && errorId)}
         >
@@ -292,16 +298,11 @@ export function DatePicker(props: DatePickerProps) {
             <CalendarDays strokeWidth={2} />
           </span>
           <span
-            id={valueId}
             className="eulen-select-value"
             data-placeholder={written === null ? "" : undefined}
             dir="auto"
           >
-            {written ??
-              placeholder ??
-              intl.formatMessage({
-                id: range ? "datePicker.placeholder.range" : "datePicker.placeholder",
-              })}
+            {shown}
           </span>
         </BasePopover.Trigger>
         <BasePopover.Portal>

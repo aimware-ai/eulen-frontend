@@ -569,6 +569,7 @@ const en = {
   "section.datePicker.title": "Date picker",
   "section.datePicker.lead":
     "A field that opens a month to choose one date or a range. Dates are written in the interface's language and digits, and the week starts on the day the language expects.",
+  "datePicker.trigger": "{label}, {value}",
   "datePicker.placeholder": "Choose a date",
   "datePicker.placeholder.range": "Choose dates",
   "datePicker.dialog": "Choose a date",
@@ -1264,6 +1265,7 @@ const ar: Record<MessageId, string> = {
   "section.datePicker.title": "منتقي التاريخ",
   "section.datePicker.lead":
     "حقل يفتح شهرًا لاختيار تاريخ واحد أو نطاق. تُكتب التواريخ بلغة الواجهة وأرقامها، ويبدأ الأسبوع باليوم الذي تعتاده اللغة.",
+  "datePicker.trigger": "{label}، {value}",
   "datePicker.placeholder": "اختر تاريخًا",
   "datePicker.placeholder.range": "اختر التاريخين",
   "datePicker.dialog": "اختر تاريخًا",
