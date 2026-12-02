@@ -1,24 +1,29 @@
 /*
- * The Slider (docs/design/components/Slider.md): a rail in a tint of ink, the chosen part filled with ink,
- * and round ink thumbs with a ring of the background, so a thumb stays distinct where it meets the fill.
- * The label sits above the track with the live value at its end, in tabular digits that do not shift as
+ * The Slider (docs/design/components/Slider.md): the Switch's capsule, drawn as long as the slider. The
+ * rail is the fill with the control edge; the chosen part fills it with ink, a pill that runs from the
+ * rail's start (a range: from one thumb to the other) and closes around the thumb; each thumb is a round
+ * knob in the background color inside that fill, inset as the Switch's thumb is, so the ink around it is
+ * its ring. The label sits above with the live value at its end, in tabular digits that do not shift as
  * the value changes. The control is 44 px across, so a press anywhere near the track lands.
  */
 
 .eulen-slider {
-  /* Size (md by default) */
-  --slider-track: 6px;
-  --slider-thumb: 20px;
-  --slider-ring: 2px;
+  /* Size (md by default): the Switch's heights; the thumb is the height less a 1 px edge and a 2 px
+     inset on each side, and its center travels from half a height inside each end. */
+  --slider-height: 1.25rem;
+  --slider-thumb: calc(var(--slider-height) - 6px);
+  --slider-inset: calc(var(--slider-height) / 2);
   /* A vertical slider's length, unless its container gives it one. */
   --slider-length: 10rem;
 
-  /* Colors: the fill and the thumbs in ink carry the value, far past 3:1 (WCAG 1.4.11); the rail is a
-     quieter guide to where the thumb can go. */
-  --slider-rail: color-mix(in oklch, var(--color-border-control) 55%, var(--color-background));
+  /* Colors, as the Switch's: the rail's control edge stands 3:1 apart from the page and the ink fill
+     far more (WCAG 1.4.11); the knob in the background color stands apart from the fill around it. */
+  --slider-rail: var(--color-fill);
+  --slider-edge: var(--color-border-control);
+  --slider-hover-edge: var(--color-text-secondary);
   --slider-fill: var(--color-text-primary);
-  --slider-thumb-color: var(--color-text-primary);
-  --slider-thumb-hover: color-mix(in oklch, var(--color-text-primary), white 12%);
+  --slider-fill-hover: color-mix(in oklch, var(--color-text-primary), white 12%);
+  --slider-thumb-color: var(--color-background);
 
   --slider-t-press: var(--motion-press);
   --slider-t-color: var(--motion-feedback);
@@ -33,13 +38,11 @@
 }
 
 .eulen-slider[data-size="sm"] {
-  --slider-track: 4px;
-  --slider-thumb: 16px;
+  --slider-height: 1rem;
 }
 
 .eulen-slider[data-size="lg"] {
-  --slider-track: 8px;
-  --slider-thumb: 24px;
+  --slider-height: 1.5rem;
 }
 
 /* ---------- The label line: the label at the start, the live value at the end ---------- */
@@ -75,25 +78,55 @@
   align-items: center;
   box-sizing: border-box;
   inline-size: 100%;
-  block-size: var(--target-min);
-  /* A thumb is centered on its value, so the track is inset by half a thumb: at either end the thumb
-     stays inside the slider's own box. */
-  padding-inline: calc(var(--slider-thumb) / 2);
+  /* The capsule is in rem, so with larger text it may outgrow the 44 px band; the band grows with it. */
+  block-size: max(var(--target-min), var(--slider-height));
+  /* A thumb is centered on its value, so the track (the thumbs' travel) is inset by half a height: at
+     either end the thumb sits inside the capsule, which the track draws out to the control's edges. */
+  padding-inline: var(--slider-inset);
   touch-action: none;
   cursor: pointer;
 }
 
+/* Under the pointer, or while a thumb is dragged, the edge darkens and the ink lifts (as the Switch). */
+.eulen-slider:not([data-disabled]) .eulen-slider-control:hover,
+.eulen-slider[data-dragging]:not([data-disabled]) .eulen-slider-control {
+  --slider-edge: var(--slider-hover-edge);
+  --slider-fill: var(--slider-fill-hover);
+}
+
+/* ---------- The track: the thumbs' travel, and the capsule drawn around it ---------- */
+
 .eulen-slider-track {
   position: relative;
   inline-size: 100%;
-  block-size: var(--slider-track);
-  background-color: var(--slider-rail);
-  border-radius: var(--radius-pill);
+  block-size: var(--slider-height);
 }
 
+.eulen-slider-track::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--slider-inset));
+  box-sizing: border-box;
+  background-color: var(--slider-rail);
+  border: 1px solid var(--slider-edge);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  transition: border-color var(--slider-t-color) var(--ease-out);
+}
+
+/*
+ * The fill: Base UI sets its start and its length between thumb centers (a single thumb: from the
+ * track's start); half a height more on each side carries it to the capsule's start and closes it
+ * around the thumb.
+ */
 .eulen-slider-indicator {
+  box-sizing: content-box;
+  margin-inline-start: calc(-1 * var(--slider-inset));
+  padding-inline: var(--slider-inset);
   background-color: var(--slider-fill);
   border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
   transition: background-color var(--slider-t-color) var(--ease-out);
 }
 
@@ -106,8 +139,6 @@
   block-size: var(--slider-thumb);
   background-color: var(--slider-thumb-color);
   border-radius: var(--radius-pill);
-  /* A ring of the background keeps the thumb apart from the fill it sits on. */
-  box-shadow: 0 0 0 var(--slider-ring) var(--color-background);
   outline: none;
   cursor: grab;
   transition:
@@ -123,20 +154,22 @@
   border-radius: var(--radius-pill);
 }
 
-.eulen-slider-control:hover .eulen-slider-thumb:not([data-disabled]),
-.eulen-slider-thumb[data-dragging]:not([data-disabled]) {
-  --slider-thumb-color: var(--slider-thumb-hover);
-}
-
-/* Held, the thumb settles under the finger (motion.press, at a small control's scale). */
-.eulen-slider-thumb:active:not([data-disabled]) {
+/*
+ * Held, the thumb settles under the finger (motion.press, at a small control's scale): pressed itself,
+ * or dragged from a press on the track. Base UI marks every thumb of a range while one is dragged, and
+ * focuses the one that moves, so only that one settles.
+ */
+.eulen-slider-thumb:active:not([data-disabled]),
+.eulen-slider[data-dragging] .eulen-slider-thumb:focus-within {
   scale: var(--motion-press-scale-choice);
   cursor: grabbing;
 }
 
+/* The focus ring circles the thumb 2 px outside the capsule, so it reads over the fill, the rail and
+   the page alike. */
 .eulen-slider-thumb:has(input:focus-visible) {
   outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline-offset: calc(var(--slider-inset) - var(--slider-thumb) / 2 + 2px);
 }
 
 /* ---------- Vertical: from the bottom up, the label and value above ---------- */
@@ -161,24 +194,32 @@
   inline-size: var(--target-min);
   block-size: var(--slider-length);
   padding-inline: 0;
-  padding-block: calc(var(--slider-thumb) / 2);
+  padding-block: var(--slider-inset);
 }
 
 .eulen-slider-track[data-orientation="vertical"] {
-  inline-size: var(--slider-track);
+  inline-size: var(--slider-height);
   block-size: 100%;
 }
 
-/* ---------- Disabled ---------- */
+.eulen-slider-track[data-orientation="vertical"]::before {
+  inset-inline: 0;
+  inset-block: calc(-1 * var(--slider-inset));
+}
+
+.eulen-slider-indicator[data-orientation="vertical"] {
+  margin-inline-start: 0;
+  margin-block-end: calc(-1 * var(--slider-inset));
+  padding-inline: 0;
+  padding-block: var(--slider-inset);
+}
+
+/* ---------- Disabled: as the Switch's, a muted rail and fill around the knob ---------- */
 
 .eulen-slider[data-disabled] {
   --slider-rail: color-mix(in oklch, var(--color-fill) 55%, var(--color-background));
+  --slider-edge: var(--color-border-hairline);
   --slider-fill: color-mix(in oklch, var(--color-text-secondary), var(--color-background) 45%);
-  --slider-thumb-color: color-mix(
-    in oklch,
-    var(--color-text-secondary),
-    var(--color-background) 45%
-  );
 }
 
 .eulen-slider[data-disabled] .eulen-field-label,
@@ -211,7 +252,7 @@
   --motion-press-scale-choice: 1;
 }
 
-/* ---------- Forced colors: system colors, drawn whole ---------- */
+/* ---------- Forced colors: system colors, drawn whole, as the Switch ---------- */
 
 @media (forced-colors: active) {
   /* The label, value and hint keep the system's own text colors; only the drawn control is set whole. */
@@ -220,30 +261,18 @@
   }
 
   .eulen-slider {
-    --slider-rail: CanvasText;
+    --slider-rail: Canvas;
+    --slider-edge: ButtonText;
+    --slider-hover-edge: ButtonText;
     --slider-fill: Highlight;
-    --slider-thumb-color: Highlight;
-    --slider-thumb-hover: Highlight;
-  }
-
-  .eulen-slider-track {
-    /* The rail as an outline, so the fill inside it reads apart. */
-    background-color: Canvas;
-    outline: 1px solid CanvasText;
-  }
-
-  .eulen-slider-thumb {
-    box-shadow: 0 0 0 var(--slider-ring) Canvas;
+    --slider-fill-hover: Highlight;
+    --slider-thumb-color: HighlightText;
   }
 
   .eulen-slider[data-disabled] {
-    --slider-rail: GrayText;
+    --slider-edge: GrayText;
     --slider-fill: GrayText;
-    --slider-thumb-color: GrayText;
-  }
-
-  .eulen-slider[data-disabled] .eulen-slider-track {
-    outline-color: GrayText;
+    --slider-thumb-color: Canvas;
   }
 
   .eulen-slider[data-disabled] :is(.eulen-field-label, .eulen-slider-value) {
