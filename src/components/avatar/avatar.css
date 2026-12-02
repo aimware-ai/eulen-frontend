@@ -94,6 +94,12 @@
   corner-shape: var(--corner-shape);
 }
 
+/* On a filled card the avatar would be fill on fill: it takes a deeper shade there, as a neutral badge
+   on a secondary button does (components/Card.md). */
+.eulen-card[data-variant="filled"] .eulen-avatar-surface {
+  background-color: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 12%);
+}
+
 .eulen-avatar-fallback {
   display: flex;
   align-items: center;
