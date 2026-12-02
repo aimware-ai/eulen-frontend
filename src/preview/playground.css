@@ -628,3 +628,212 @@ body:has(.pg) {
 .pg-session-chip {
   flex-shrink: 0;
 }
+
+/* ---------- Illustrations drawn inline (Scenes.tsx), in the tokens (17-illustration.md §2–§3) ---------- */
+
+.pg-scene .pg-ill-page,
+.pg-scene .pg-ill-ground {
+  fill: var(--color-fill);
+}
+
+.pg-scene .pg-ill-sheet {
+  fill: var(--color-border-hairline);
+}
+
+.pg-scene .pg-ill-rule {
+  fill: var(--color-border-control);
+}
+
+.pg-scene .pg-ill-ink {
+  fill: var(--color-text-primary);
+}
+
+.pg-scene .pg-ill-brand,
+.pg-scene .pg-ill-evidence {
+  fill: var(--color-brand);
+}
+
+.pg-scene .pg-ill-eye {
+  fill: var(--color-background);
+}
+
+/* On a filled surface the pages would vanish into it, so the drawing sits on the background. */
+.pg-scene {
+  background-color: var(--color-background);
+}
+
+@media (forced-colors: active) {
+  .pg-scene :is(.pg-ill-page, .pg-ill-sheet, .pg-ill-ground) {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 4;
+  }
+
+  .pg-scene :is(.pg-ill-rule, .pg-ill-ink, .pg-ill-evidence, .pg-ill-brand) {
+    fill: CanvasText;
+  }
+
+  .pg-scene .pg-ill-eye {
+    fill: Canvas;
+  }
+}
+
+/* ---------- Cards ---------- */
+
+/* Compact cards in a row that shares one height; on a phone they stack. */
+.pg-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 12px;
+  inline-size: 100%;
+  max-inline-size: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-card-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 640px;
+}
+
+.pg-card-sample {
+  inline-size: 100%;
+  max-inline-size: 400px;
+}
+
+/* ---------- Announcements ---------- */
+
+.pg-announcement-width {
+  inline-size: 100%;
+  max-inline-size: 320px;
+}
+
+.pg-announcement-width[data-size="sm"] {
+  max-inline-size: 240px;
+}
+
+.pg-announcement-slot {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.pg-announcement-controlled {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 320px;
+}
+
+.pg-announcement-column {
+  display: grid;
+  gap: 12px;
+  inline-size: 100%;
+}
+
+/* A sidebar: the navigation at the top, the announcement at its foot. */
+.pg-sidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 256px;
+  min-block-size: 22rem;
+  padding: 12px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+}
+
+.pg-sidebar ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: var(--target-min);
+  box-sizing: border-box;
+  padding-inline: 12px;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+  transition:
+    color var(--motion-link-color) var(--ease-standard),
+    background-color var(--motion-link-color) var(--ease-standard);
+}
+
+.pg-sidebar a svg {
+  display: block;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.pg-sidebar a:hover {
+  color: var(--color-text-primary);
+  background: var(--color-fill);
+}
+
+.pg-sidebar a[aria-current] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  background: var(--color-fill);
+}
+
+.pg-sidebar a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* A page with a corner: the announcement floats at its block end and inline end. */
+.pg-corner-page {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 640px;
+  min-block-size: 18rem;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+}
+
+.pg-corner {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  inline-size: min(320px, calc(100% - 2 * var(--space-4)));
+}
+
+/* ---------- Action cards ---------- */
+
+.pg-action-cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+}
+
+@media (forced-colors: active) {
+  .pg-sidebar a[aria-current] {
+    outline: 2px solid Highlight;
+  }
+}
