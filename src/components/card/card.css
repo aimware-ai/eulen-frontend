@@ -1,0 +1,271 @@
+/*
+ * Card (docs/design/components/Card.md): a flat surface for grouped content. Structure comes from a
+ * hairline and spacing, never a shadow (02-direction.md §6, item 3). A card that is one link or one
+ * button carries it in its title (`.eulen-card-primary`), whose hit area stretches over the card.
+ */
+
+.eulen-card {
+  /* Size (md by default) */
+  --card-padding: var(--space-4);
+  --card-gap: var(--space-3);
+  --card-title-size: var(--type-headline-size);
+  --card-title-leading: var(--type-headline-leading);
+  --card-text-size: var(--type-subhead-size);
+  --card-text-leading: var(--type-subhead-leading);
+  --card-radius: var(--radius-card);
+
+  /* Variant (outline by default) */
+  --card-bg: var(--color-background);
+  --card-border: var(--color-border-hairline);
+  --card-hover: var(--color-fill);
+  --card-active: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 10%);
+  /* What the card is drawn in now; an avatar group on the card rings itself in it. */
+  --card-surface: var(--card-bg);
+  --avatar-ring: var(--card-surface);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--card-padding);
+
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+  text-align: start;
+
+  background-color: var(--card-surface);
+  background-clip: padding-box;
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  corner-shape: var(--corner-shape);
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+/* ---------- Sizes ---------- */
+
+.eulen-card[data-size="sm"] {
+  --card-padding: var(--space-3);
+  --card-gap: var(--space-2);
+  --card-title-size: var(--type-subhead-size);
+  --card-title-leading: var(--type-subhead-leading);
+  --card-text-size: var(--type-footnote-size);
+  --card-text-leading: var(--type-footnote-leading);
+}
+
+.eulen-card[data-size="lg"] {
+  --card-padding: var(--space-6);
+  --card-gap: var(--space-4);
+  --card-title-size: var(--type-title-3-size);
+  --card-title-leading: var(--type-title-3-leading);
+  --card-text-size: var(--type-callout-size);
+  --card-text-leading: var(--type-callout-leading);
+}
+
+/* ---------- Variants ---------- */
+
+.eulen-card[data-variant="filled"] {
+  --card-bg: var(--color-fill);
+  --card-border: transparent;
+  --card-hover: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 8%);
+  --card-active: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 14%);
+}
+
+/* ---------- Parts ---------- */
+
+.eulen-card-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.eulen-card-title,
+.eulen-card-description {
+  grid-column: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-card-title {
+  font-size: var(--card-title-size);
+  line-height: var(--card-title-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: pretty;
+}
+
+.eulen-card-description {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.eulen-card-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.eulen-card-content {
+  min-inline-size: 0;
+  font-size: var(--card-text-size);
+  line-height: var(--card-text-leading);
+  overflow-wrap: anywhere;
+}
+
+.eulen-card-content > :is(p, ul, ol) {
+  margin: 0;
+}
+
+.eulen-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  /* In a row of cards that share a height, the actions keep to the card's end. */
+  margin-block-start: auto;
+}
+
+/* Controls in the header, the content and the footer sit above a stretched primary action, so each
+   stays its own. */
+.eulen-card-action > *,
+.eulen-card-footer > *,
+.eulen-card-content :is(a[href], button, input, select, textarea, [tabindex]) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Media ---------- */
+
+.eulen-card-media {
+  display: block;
+  flex-shrink: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  background-color: var(--color-fill);
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-card-media > :is(img, video, svg, picture) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Bleeding media runs to the card's inner edge; at the card's start or end it takes the card's corners. */
+.eulen-card-media[data-bleed] {
+  margin-inline: calc(-1 * var(--card-padding));
+  border-radius: 0;
+}
+
+.eulen-card-media[data-bleed]:first-child {
+  margin-block-start: calc(-1 * var(--card-padding));
+  border-start-start-radius: calc(var(--card-radius) - 1px);
+  border-start-end-radius: calc(var(--card-radius) - 1px);
+}
+
+.eulen-card-media[data-bleed]:last-child {
+  margin-block-end: calc(-1 * var(--card-padding));
+  border-end-start-radius: calc(var(--card-radius) - 1px);
+  border-end-end-radius: calc(var(--card-radius) - 1px);
+}
+
+/* ---------- The primary action: one link or one button over the whole card ---------- */
+
+.eulen-card-primary {
+  /* Drawn as the title's words; the card shows the hover, press and focus. */
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The hit area: the whole card, its border included (a native link keeps its own menu and middle click). */
+.eulen-card-primary::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--card-radius);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-card-primary[data-disabled] {
+  cursor: not-allowed;
+}
+
+.eulen-card:has(.eulen-card-primary:not([data-disabled]):hover) {
+  --card-surface: var(--card-hover);
+}
+
+.eulen-card:has(.eulen-card-primary:not([data-disabled]):active) {
+  --card-surface: var(--card-active);
+}
+
+.eulen-card:has(.eulen-card-primary:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Disabled: the title takes the button family's disabled colors (components/Button.md §Color); the
+   description keeps its contrast, since it says why the card cannot be used. */
+.eulen-card:has(.eulen-card-primary[data-disabled]) .eulen-card-title {
+  color: color-mix(in oklch, var(--color-text-secondary), var(--card-bg) 30%);
+}
+
+/* ---------- Reduced motion (09-motion.md §5): colors change at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-card {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-card {
+  transition: none;
+}
+
+/* ---------- Forced colors: every card keeps an edge; a card that is pressed is marked as one ---------- */
+
+@media (forced-colors: active) {
+  .eulen-card {
+    border-color: CanvasText;
+  }
+
+  .eulen-card:has(.eulen-card-primary) {
+    border-color: ButtonText;
+  }
+
+  .eulen-card:has(.eulen-card-primary:focus-visible) {
+    outline-color: Highlight;
+  }
+
+  .eulen-card:has(.eulen-card-primary[data-disabled]) {
+    border-color: GrayText;
+  }
+
+  .eulen-card:has(.eulen-card-primary[data-disabled]) .eulen-card-title {
+    color: GrayText;
+  }
+
+  .eulen-card-media {
+    border: 1px solid CanvasText;
+  }
+}

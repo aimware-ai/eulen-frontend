@@ -1,0 +1,206 @@
+/*
+ * Action Card (docs/design/components/ActionCard.md): a small tile that is one action, in the chip's
+ * drawing at a card's scale: a quiet fill holding a background-colored preview tile above its label.
+ * Selected takes the inverse colors, as a selected chip does. Sizes are in rem, so the card grows with
+ * the text; at the default text size it draws at 96 × 104 and 120 × 128 px.
+ */
+
+.eulen-action-card {
+  /* Size (md by default) */
+  --action-card-width: 7.5rem;
+  --action-card-preview: 5.75rem;
+  --action-card-icon: 1.5rem;
+
+  /* Colors: the chip's filled colors (components/Chip.md §Color) */
+  --action-card-bg: var(--color-fill);
+  --action-card-fg: var(--color-text-secondary);
+  --action-card-hover: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 8%);
+  --action-card-active: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 14%);
+
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: stretch;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  inline-size: var(--action-card-width);
+  margin: 0;
+  padding: var(--space-1);
+  vertical-align: top;
+
+  font: inherit;
+  font-family: var(--font-ui);
+  text-align: center;
+  text-decoration: none;
+  color: var(--action-card-fg);
+
+  background-color: var(--action-card-bg);
+  background-clip: padding-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  transition-property: background-color, border-color, color, scale;
+  transition-duration: var(--motion-chip);
+  transition-timing-function: var(--ease-standard);
+}
+
+.eulen-action-card[data-size="sm"] {
+  --action-card-width: 6rem;
+  --action-card-preview: 4.25rem;
+  --action-card-icon: 1.25rem;
+}
+
+/* ---------- Parts ---------- */
+
+.eulen-action-card-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: var(--action-card-preview);
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  background-color: var(--color-background);
+  /* The card's corner less its 4 px padding, so the two curves run parallel. */
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+  pointer-events: none;
+}
+
+.eulen-action-card-preview > svg {
+  inline-size: var(--action-card-icon);
+  block-size: var(--action-card-icon);
+}
+
+.eulen-action-card-media {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* One or two lines, then an ellipsis; the whole label stays the card's name. The space around it is a
+   margin, not padding, so a third line never shows inside it. */
+.eulen-action-card-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-block: 0.125rem 0.25rem;
+  margin-inline: var(--space-1);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- States ---------- */
+
+/* Hovered or pressed, the label comes up to the text color, as a chip's does. */
+.eulen-action-card:not([data-disabled]):hover {
+  color: var(--color-text-primary);
+  background-color: var(--action-card-hover);
+}
+
+.eulen-action-card:not([data-disabled]):active,
+.eulen-action-card[data-popup-open] {
+  color: var(--color-text-primary);
+  background-color: var(--action-card-active);
+}
+
+/* Press: a quick settle to 97%, released as soon as the pointer lifts (09-motion.md §4.8). */
+.eulen-action-card:not([data-disabled]):active {
+  scale: var(--motion-press-scale);
+}
+
+.eulen-action-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Selected (a filter that is on, or the page you are on): the inverse colors, a selected chip's pair. */
+.eulen-action-card[data-selected] {
+  --action-card-bg: var(--color-text-primary);
+  --action-card-fg: var(--color-background);
+  --action-card-hover: color-mix(in oklch, var(--color-text-primary), white 12%);
+  --action-card-active: color-mix(in oklch, var(--color-text-primary), black 15%);
+}
+
+.eulen-action-card[data-selected]:not([data-disabled]):is(:hover, :active) {
+  color: var(--color-background);
+}
+
+/* Disabled: the button family's disabled colors (components/Button.md §Color). */
+.eulen-action-card[data-disabled] {
+  --action-card-disabled: color-mix(in oklch, var(--color-fill) 55%, var(--color-background));
+
+  color: color-mix(in oklch, var(--color-text-secondary), var(--action-card-disabled) 30%);
+  background-color: var(--action-card-disabled);
+  cursor: not-allowed;
+}
+
+.eulen-action-card[data-disabled] .eulen-action-card-preview {
+  color: color-mix(in oklch, var(--color-text-secondary), var(--action-card-disabled) 30%);
+}
+
+/* ---------- Reduced motion (09-motion.md §5): colors still change; the press stops ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-action-card {
+    transition: none;
+  }
+
+  .eulen-action-card:active {
+    scale: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-action-card,
+.eulen-action-card[data-reduced-motion] {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-action-card:active,
+.eulen-action-card[data-reduced-motion]:active {
+  scale: none;
+}
+
+/* ---------- Forced colors: every card keeps an edge; the selected one is marked ---------- */
+
+@media (forced-colors: active) {
+  .eulen-action-card {
+    border-color: ButtonText;
+  }
+
+  .eulen-action-card-preview {
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-action-card[data-selected],
+  .eulen-action-card[data-selected]:not([data-disabled]):is(:hover, :active) {
+    color: HighlightText;
+    background-color: Highlight;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .eulen-action-card[data-selected] .eulen-action-card-preview {
+    color: CanvasText;
+    background-color: Canvas;
+  }
+
+  .eulen-action-card[data-disabled] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  .eulen-action-card:focus-visible {
+    outline-color: Highlight;
+  }
+}
