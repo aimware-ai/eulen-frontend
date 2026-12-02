@@ -864,6 +864,133 @@ const en = {
   "demo.session.when": "Thursday, 3:00 pm",
   "demo.session.attending": "Attending",
   "demo.session.going": "{count, number} going",
+  "announcement.close": "Close",
+  "section.card.title": "Card",
+  "section.card.lead":
+    "A surface for grouped content: media, a title with its description, content and actions. A whole card can also be one link or one button.",
+  "card.compact": "Compact cards",
+  "card.compact.caption":
+    "The small size, in a row that shares one height. Each card is a link, and what sits at its end stays at its end.",
+  "card.anatomy": "Parts",
+  "card.anatomy.caption":
+    "Media, a header with a title, a description and a menu, then content and a footer of actions. Every part is optional.",
+  "card.variants": "Variants",
+  "card.variants.caption":
+    "Outline, a hairline on the background; Filled, a quiet fill. Neither casts a shadow: cards are set apart by spacing and edges.",
+  "card.variant.outline": "Outline",
+  "card.variant.filled": "Filled",
+  "card.sizes": "Sizes",
+  "card.sizes.caption": "Padding of 12, 16 and 24 px, with the title growing to match.",
+  "card.media": "Media",
+  "card.media.caption":
+    "Inset in a rounded box of its own, or to the card’s edges, where it takes the card’s corners.",
+  "card.media.inset": "Inset",
+  "card.media.bleed": "To the edges",
+  "card.interactive": "As a link or a button",
+  "card.interactive.caption":
+    "The title is the card’s one link or button, and its target covers the whole card. The menu in the corner stays a button of its own, so no control sits inside another.",
+  "card.avatars": "With avatars and actions",
+  "card.avatars.caption":
+    "An avatar group rings itself in the card’s own color, beside the card’s actions.",
+  "card.states": "States",
+  "card.state.static": "Content only",
+  "card.state.link": "Link",
+  "card.state.button": "Button",
+  "demo.card.kind.summary": "Summary",
+  "demo.card.kind.flashcards": "Flashcards",
+  "demo.card.kind.notes": "Notes",
+  "demo.card.opened": "Opened {name}",
+  "demo.card.more": "More actions for {name}",
+  "demo.card.ask.title": "Ask about a reading",
+  "demo.card.ask.description": "Each answer marks the passage it came from, so you can check it.",
+  "demo.card.library.title": "Your Library",
+  "demo.card.library.description": "Notes, readings and slides for each course, in one place.",
+  "demo.card.review.title": "Review your flashcards",
+  "demo.card.review.description": "Enzymes · Cell Biology",
+  "demo.card.review.started": "Review started",
+  "demo.card.join": "Join",
+  "demo.card.joined": "You’re going",
+  "demo.card.quiz.title": "Practice quiz",
+  "demo.card.quiz.reason": "Add a reading to this course first.",
+  "section.announcement.title": "Announcement",
+  "section.announcement.lead":
+    "A compact card that stays until you close it: a tip or a change worth knowing, in a sidebar footer or a corner of the page.",
+  "announcement.parts": "Parts",
+  "announcement.parts.caption":
+    "An icon, a title, a description, one action and a close button. Only the title is required: it names the card for screen readers.",
+  "announcement.parts.full": "Every part",
+  "announcement.parts.noAction": "Without an action",
+  "announcement.parts.titleOnly": "Title only",
+  "announcement.media": "With media",
+  "announcement.media.caption":
+    "A picture or a drawing across the top, to the card’s edges. The close button takes a fill of its own there, so it stays visible.",
+  "announcement.sizes": "Sizes",
+  "announcement.sizes.caption": "Small for a narrow sidebar, medium for a corner of the page.",
+  "announcement.size.sm": "Small",
+  "announcement.size.md": "Medium",
+  "announcement.variants": "Variants",
+  "announcement.variants.caption":
+    "Filled by default; Outline where the surface around it is already filled.",
+  "announcement.link": "Action as a link",
+  "announcement.link.caption": "An action with an address is a link drawn as a button.",
+  "announcement.controlled": "Controlled",
+  "announcement.controlled.caption":
+    "The page decides whether it shows. Closing fades the card, then closes its space so what is below glides up; showing it again runs the other way. With reduced motion it only fades.",
+  "announcement.controlled.switch": "Show the tip",
+  "announcement.controlled.below": "What sits below the announcement moves up when it closes.",
+  "announcement.sidebar": "In a sidebar footer",
+  "announcement.sidebar.caption":
+    "Below the navigation, at the sidebar’s width. Closing it gives the space back to the navigation, and focus moves to the next control.",
+  "announcement.corner": "In a page corner",
+  "announcement.corner.caption":
+    "Above the page, with the shadow of layers that float over content. The page places it; the card only lifts.",
+  "announcement.reopen": "Show it again",
+  "demo.announcement.sounds.title": "Sounds you can turn off",
+  "demo.announcement.sounds.description":
+    "Controls and finished work make a short sound. You can turn sounds off at any time.",
+  "demo.announcement.sounds.action": "Sound settings",
+  "demo.announcement.motion.title": "Less motion, if you prefer",
+  "demo.announcement.motion.description":
+    "With Reduce motion on, every animation becomes a simple fade.",
+  "demo.announcement.motion.action": "Motion settings",
+  "demo.announcement.sources.title": "Answers show their sources",
+  "demo.announcement.sources.description":
+    "Each answer marks the passages it drew on, so you can check them.",
+  "demo.nav.label": "Main",
+  "demo.nav.chats": "Chats",
+  "demo.nav.library": "Library",
+  "demo.nav.writer": "Writer",
+  "section.actionCard.title": "Action Card",
+  "section.actionCard.lead":
+    "A small card that is one action: an icon, a picture or a video above a label. A link, a button, a filter, or a menu that opens where the card stands.",
+  "actionCard.actions": "As buttons",
+  "actionCard.actions.caption":
+    "A card that starts something. Pressing it settles to 97%, as a chip does, and lets go at once.",
+  "actionCard.filter": "As a filter",
+  "actionCard.filter.caption":
+    "Each card is a button that reports whether it is on, as a chip does. One at a time narrows the list below.",
+  "actionCard.links": "As links",
+  "actionCard.links.caption":
+    "With an address the card is a link. The one for the page you are on is marked as current.",
+  "actionCard.media": "Icon, picture and video",
+  "actionCard.media.caption":
+    "The tile holds an icon, a picture or a short video. A video is muted, plays once for at most five seconds, and holds still when motion is reduced.",
+  "actionCard.menu": "Opens a menu",
+  "actionCard.menu.caption":
+    "The menu opens over the card, where it stands, and closing it returns focus to the card. Its rows are the Dropdown’s.",
+  "actionCard.sizes": "Sizes",
+  "actionCard.sizes.caption":
+    "Drawn at 96 and 120 px wide, and growing with your text size. A long label wraps to a second line.",
+  "actionCard.disabled": "Disabled",
+  "actionCard.disabled.caption":
+    "A disabled button cannot be pressed; a disabled link loses its address and its tab stop.",
+  "actionCard.size.sm": "Small",
+  "actionCard.size.md": "Medium",
+  "demo.actionCard.newConversation": "New conversation",
+  "demo.actionCard.started": "Started: {name}",
+  "demo.actionCard.sortLabel": "Sort by: {order}",
+  "demo.actionCard.viewLabel": "View: {view}",
+  "demo.actionCard.longLabel": "Practice questions for Chapter 4",
 } as const;
 
 export type MessageId = keyof typeof en;
@@ -1726,6 +1853,129 @@ const ar: Record<MessageId, string> = {
   "demo.session.attending": "الحاضرون",
   "demo.session.going":
     "{count, plural, one {مشارك واحد} two {مشاركان} few {# مشاركين} many {# مشاركًا} other {# مشارك}}",
+  "announcement.close": "إغلاق",
+  "section.card.title": "البطاقة",
+  "section.card.lead":
+    "سطح يجمع محتوى مترابطًا: وسائط، وعنوان مع وصفه، ومحتوى، وإجراءات. ويمكن أن تكون البطاقة كلها رابطًا واحدًا أو زرًا واحدًا.",
+  "card.compact": "بطاقات مدمجة",
+  "card.compact.caption":
+    "الحجم الصغير، في صف بارتفاع واحد. كل بطاقة رابط، وما في آخرها يبقى في آخرها.",
+  "card.anatomy": "الأجزاء",
+  "card.anatomy.caption":
+    "وسائط، ثم رأس فيه عنوان ووصف وقائمة، ثم محتوى وتذييل للإجراءات. كل جزء اختياري.",
+  "card.variants": "الأنماط",
+  "card.variants.caption":
+    "المحدَّدة: خط رفيع على الخلفية؛ والمعبّأة: تعبئة هادئة. لا ظل لأيٍّ منهما: تتمايز البطاقات بالمسافات والحواف.",
+  "card.variant.outline": "محدَّدة",
+  "card.variant.filled": "معبّأة",
+  "card.sizes": "الأحجام",
+  "card.sizes.caption": "حشوة ١٢ و١٦ و٢٤ بكسل، ويكبر العنوان معها.",
+  "card.media": "الوسائط",
+  "card.media.caption": "داخل إطار مستدير خاص بها، أو حتى حواف البطاقة فتأخذ زواياها.",
+  "card.media.inset": "داخلية",
+  "card.media.bleed": "حتى الحواف",
+  "card.interactive": "رابطًا أو زرًا",
+  "card.interactive.caption":
+    "العنوان هو رابط البطاقة أو زرها الوحيد، ومساحة الضغط عليه تغطي البطاقة كلها. وتبقى القائمة في الزاوية زرًا مستقلًا، فلا يقع عنصر تحكم داخل آخر.",
+  "card.avatars": "مع صور رمزية وإجراءات",
+  "card.avatars.caption": "تحيط مجموعة الصور الرمزية نفسها بلون البطاقة، بجانب إجراءات البطاقة.",
+  "card.states": "الحالات",
+  "card.state.static": "محتوى فقط",
+  "card.state.link": "رابط",
+  "card.state.button": "زر",
+  "demo.card.kind.summary": "ملخص",
+  "demo.card.kind.flashcards": "بطاقات تعليمية",
+  "demo.card.kind.notes": "ملاحظات",
+  "demo.card.opened": "تم فتح {name}",
+  "demo.card.more": "إجراءات أخرى لـ{name}",
+  "demo.card.ask.title": "اسأل عن قراءة",
+  "demo.card.ask.description": "تشير كل إجابة إلى المقطع الذي جاءت منه، لتتحقق منه بنفسك.",
+  "demo.card.library.title": "مكتبتك",
+  "demo.card.library.description": "ملاحظات كل مقرر وقراءاته وشرائحه، في مكان واحد.",
+  "demo.card.review.title": "راجِع بطاقاتك التعليمية",
+  "demo.card.review.description": "الإنزيمات · بيولوجيا الخلية",
+  "demo.card.review.started": "بدأت المراجعة",
+  "demo.card.join": "انضمام",
+  "demo.card.joined": "ستحضر",
+  "demo.card.quiz.title": "اختبار تدريبي",
+  "demo.card.quiz.reason": "أضف قراءة إلى هذا المقرر أولًا.",
+  "section.announcement.title": "الإعلان",
+  "section.announcement.lead":
+    "بطاقة مدمجة تبقى حتى تغلقها: نصيحة أو تغيير يستحق المعرفة، في أسفل الشريط الجانبي أو في زاوية الصفحة.",
+  "announcement.parts": "الأجزاء",
+  "announcement.parts.caption":
+    "أيقونة وعنوان ووصف وإجراء واحد وزر إغلاق. العنوان وحده مطلوب: فهو يسمّي البطاقة لقارئات الشاشة.",
+  "announcement.parts.full": "كل الأجزاء",
+  "announcement.parts.noAction": "بلا إجراء",
+  "announcement.parts.titleOnly": "العنوان فقط",
+  "announcement.media": "مع وسائط",
+  "announcement.media.caption":
+    "صورة أو رسم في الأعلى حتى حواف البطاقة. ويأخذ زر الإغلاق هناك تعبئة خاصة به ليبقى ظاهرًا.",
+  "announcement.sizes": "الأحجام",
+  "announcement.sizes.caption": "الصغير لشريط جانبي ضيق، والمتوسط لزاوية الصفحة.",
+  "announcement.size.sm": "صغير",
+  "announcement.size.md": "متوسط",
+  "announcement.variants": "الأنماط",
+  "announcement.variants.caption": "معبّأ افتراضيًا؛ ومحدَّد حيث يكون السطح حوله معبّأً أصلًا.",
+  "announcement.link": "الإجراء رابطًا",
+  "announcement.link.caption": "الإجراء الذي له عنوان رابطٌ مرسوم كزر.",
+  "announcement.controlled": "التحكم من الخارج",
+  "announcement.controlled.caption":
+    "الصفحة تقرر متى يظهر. عند الإغلاق تتلاشى البطاقة ثم تُغلق مساحتها فيصعد ما تحتها بسلاسة؛ وعند إظهارها مجددًا يحدث العكس. ومع تقليل الحركة تتلاشى فقط.",
+  "announcement.controlled.switch": "إظهار النصيحة",
+  "announcement.controlled.below": "ما تحت الإعلان يصعد عند إغلاقه.",
+  "announcement.sidebar": "في أسفل الشريط الجانبي",
+  "announcement.sidebar.caption":
+    "تحت التنقل، بعرض الشريط الجانبي. إغلاقه يعيد المساحة إلى التنقل، وينتقل التركيز إلى عنصر التحكم التالي.",
+  "announcement.corner": "في زاوية الصفحة",
+  "announcement.corner.caption":
+    "فوق الصفحة، بظل الطبقات التي تطفو فوق المحتوى. الصفحة تحدد موضعه؛ والبطاقة ترتفع فقط.",
+  "announcement.reopen": "إظهاره مجددًا",
+  "demo.announcement.sounds.title": "أصوات يمكنك إيقافها",
+  "demo.announcement.sounds.description":
+    "تُصدر عناصر التحكم والأعمال المكتملة صوتًا قصيرًا. يمكنك إيقاف الأصوات في أي وقت.",
+  "demo.announcement.sounds.action": "إعدادات الصوت",
+  "demo.announcement.motion.title": "حركة أقل، إن كنت تفضّل ذلك",
+  "demo.announcement.motion.description": "مع تفعيل تقليل الحركة، تصبح كل حركة تلاشيًا بسيطًا.",
+  "demo.announcement.motion.action": "إعدادات الحركة",
+  "demo.announcement.sources.title": "الإجابات تُظهر مصادرها",
+  "demo.announcement.sources.description":
+    "تشير كل إجابة إلى المقاطع التي استندت إليها، لتتحقق منها بنفسك.",
+  "demo.nav.label": "الرئيسية",
+  "demo.nav.chats": "المحادثات",
+  "demo.nav.library": "المكتبة",
+  "demo.nav.writer": "المحرّر",
+  "section.actionCard.title": "بطاقة الإجراء",
+  "section.actionCard.lead":
+    "بطاقة صغيرة هي إجراء واحد: أيقونة أو صورة أو فيديو فوق تسمية. رابط أو زر أو عامل تصفية، أو قائمة تنفتح حيث تقف البطاقة.",
+  "actionCard.actions": "أزرارًا",
+  "actionCard.actions.caption":
+    "بطاقة تبدأ شيئًا. عند الضغط عليها تنكمش إلى ٩٧٪ كما تفعل الشريحة، وتعود فورًا.",
+  "actionCard.filter": "عاملَ تصفية",
+  "actionCard.filter.caption":
+    "كل بطاقة زر يُعلن إن كان مفعّلًا، كما تفعل الشريحة. واحدة في كل مرة تضيّق القائمة أدناه.",
+  "actionCard.links": "روابطَ",
+  "actionCard.links.caption":
+    "البطاقة التي لها عنوان رابط. والبطاقة الخاصة بالصفحة التي أنت فيها مُعلَّمة بأنها الحالية.",
+  "actionCard.media": "أيقونة وصورة وفيديو",
+  "actionCard.media.caption":
+    "يحمل المربع أيقونة أو صورة أو فيديو قصيرًا. الفيديو صامت، ويُعرض مرة واحدة لخمس ثوانٍ على الأكثر، ويبقى ثابتًا عند تقليل الحركة.",
+  "actionCard.menu": "تفتح قائمة",
+  "actionCard.menu.caption":
+    "تنفتح القائمة فوق البطاقة حيث تقف، وإغلاقها يعيد التركيز إلى البطاقة. صفوفها هي صفوف القائمة المنسدلة.",
+  "actionCard.sizes": "الأحجام",
+  "actionCard.sizes.caption":
+    "بعرض ٩٦ و١٢٠ بكسل، وتكبر مع حجم النص. والتسمية الطويلة تلتفّ إلى سطر ثانٍ.",
+  "actionCard.disabled": "معطّلة",
+  "actionCard.disabled.caption":
+    "الزر المعطّل لا يُضغط؛ والرابط المعطّل يفقد عنوانه وموضعه في التنقل بمفتاح Tab.",
+  "actionCard.size.sm": "صغير",
+  "actionCard.size.md": "متوسط",
+  "demo.actionCard.newConversation": "محادثة جديدة",
+  "demo.actionCard.started": "بدأ: {name}",
+  "demo.actionCard.sortLabel": "الترتيب حسب: {order}",
+  "demo.actionCard.viewLabel": "العرض: {view}",
+  "demo.actionCard.longLabel": "أسئلة تدريبية للفصل الرابع",
 };
 
 export const MESSAGES: Record<Locale, Record<MessageId, string>> = { en, ar };

@@ -10,9 +10,12 @@ import {
   subscribeSoundPreference,
 } from "../lib/sound/preference";
 import { SoundProvider } from "../lib/sound/sound";
+import { ActionCardSection } from "./ActionCardSection";
+import { AnnouncementSection } from "./AnnouncementSection";
 import { AvatarSection } from "./AvatarSection";
 import { BadgeSection } from "./BadgeSection";
 import { ButtonLinkSection, ButtonSection, IconButtonSection } from "./ButtonSections";
+import { CardSection } from "./CardSection";
 import { CheckboxSection, RadioSection } from "./ChoiceSections";
 import { ChipSection } from "./ChipSection";
 import { DropdownSection } from "./DropdownSections";
@@ -55,6 +58,9 @@ const SECTIONS = [
   { id: "badge", title: "section.badge.title" },
   { id: "chip", title: "section.chip.title" },
   { id: "avatar", title: "section.avatar.title" },
+  { id: "card", title: "section.card.title" },
+  { id: "announcement", title: "section.announcement.title" },
+  { id: "action-card", title: "section.actionCard.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -296,6 +302,9 @@ export function Playground() {
               <BadgeSection />
               <ChipSection />
               <AvatarSection />
+              <CardSection />
+              <AnnouncementSection />
+              <ActionCardSection />
               <SoundSection />
             </main>
           </div>

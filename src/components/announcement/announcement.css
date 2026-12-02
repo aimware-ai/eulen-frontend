@@ -1,0 +1,180 @@
+/*
+ * Announcement (docs/design/components/Announcement.md): a compact card that stays until the student
+ * closes it. The outer grid holds the space the card takes; closing fades the card out on motion.exit
+ * and then closes that space on motion.resize, so what sits below glides up. Opening runs the other
+ * way: the space opens, then the card enters on motion.enter.
+ */
+
+.eulen-announcement {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-inline-size: 0;
+  transition: grid-template-rows var(--motion-resize) var(--ease-out-strong);
+}
+
+.eulen-announcement[data-state="closed"] {
+  grid-template-rows: 0fr;
+  /* The card starts to leave before its space starts to close. */
+  transition-delay: calc(var(--motion-exit) / 2);
+}
+
+.eulen-announcement-clip {
+  min-block-size: 0;
+}
+
+/* Only while it moves: at rest a floating card's shadow is never cut. */
+.eulen-announcement[data-state="closed"] .eulen-announcement-clip {
+  overflow: hidden;
+}
+
+/* ---------- The card ---------- */
+
+.eulen-announcement .eulen-announcement-card {
+  --announcement-icon: 2rem;
+
+  gap: var(--space-3);
+  transition-property: opacity, translate, scale, filter;
+  transition-duration: var(--motion-enter);
+  transition-timing-function: var(--ease-out-strong);
+  transition-delay: calc(var(--motion-exit) / 2);
+}
+
+.eulen-announcement[data-size="sm"] .eulen-announcement-card {
+  --announcement-icon: 1.75rem;
+
+  gap: var(--space-2);
+}
+
+/* Leaving (motion.exit): 8 px down, faded and softened, faster than it came. */
+.eulen-announcement[data-state="closed"] .eulen-announcement-card {
+  opacity: 0;
+  translate: 0 var(--motion-exit-travel);
+  scale: 0.98;
+  filter: blur(var(--motion-blur));
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-in);
+  transition-delay: 0s;
+}
+
+.eulen-announcement[data-floating] .eulen-announcement-card {
+  box-shadow: var(--elevation-float);
+}
+
+/* ---------- Parts ---------- */
+
+.eulen-announcement-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.eulen-announcement[data-size="sm"] .eulen-announcement-body {
+  gap: var(--space-2);
+}
+
+/* Room for the close button at the end of the words, when no picture carries it. */
+.eulen-announcement[data-dismissible]:not([data-media]) .eulen-announcement-body {
+  padding-inline-end: var(--space-6);
+}
+
+.eulen-announcement-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--announcement-icon);
+  block-size: var(--announcement-icon);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-announcement-card[data-variant="outline"] .eulen-announcement-icon {
+  background-color: var(--color-fill);
+}
+
+.eulen-announcement-icon svg {
+  inline-size: calc(var(--announcement-icon) / 2);
+  block-size: calc(var(--announcement-icon) / 2);
+}
+
+.eulen-announcement-text {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  /* The words line up with the middle of the icon's disc when they are one line. */
+  padding-block-start: max(0px, calc((var(--announcement-icon) - var(--type-subhead-leading)) / 2));
+}
+
+.eulen-announcement-title,
+.eulen-announcement-description {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.eulen-announcement-title {
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-announcement-description {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-announcement-close {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+}
+
+/* ---------- Reduced motion (09-motion.md §5): a fade only; the space closes at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* The space stays while the card fades, and goes with it. */
+  .eulen-announcement,
+  .eulen-announcement[data-state="closed"] {
+    grid-template-rows: 1fr;
+    transition: none;
+  }
+
+  .eulen-announcement .eulen-announcement-card,
+  .eulen-announcement[data-state="closed"] .eulen-announcement-card {
+    translate: none;
+    scale: none;
+    filter: none;
+    transition: opacity var(--motion-reduced-fade) var(--ease-out);
+  }
+}
+
+:root[data-reduce-motion] .eulen-announcement,
+:root[data-reduce-motion] .eulen-announcement[data-state="closed"] {
+  grid-template-rows: 1fr;
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-announcement .eulen-announcement-card,
+:root[data-reduce-motion] .eulen-announcement[data-state="closed"] .eulen-announcement-card {
+  translate: none;
+  scale: none;
+  filter: none;
+  transition: opacity var(--motion-reduced-fade) var(--ease-out);
+}
+
+/* ---------- Forced colors: the icon's disc keeps an edge ---------- */
+
+@media (forced-colors: active) {
+  .eulen-announcement-icon {
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-announcement[data-floating] .eulen-announcement-card {
+    box-shadow: none;
+  }
+}

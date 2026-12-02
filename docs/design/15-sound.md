@@ -64,6 +64,9 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Filter chip turns on / off | `toggle`, subtle / `toggle`, subtle, back |
 | Action chip; chip link | `tap`, subtle; `navigate`, subtle |
 | Tag removed (a removable chip) | `close`, subtle |
+| Card that is a link / a button | `navigate`, subtle / `tap`, subtle |
+| Action card: filter on / off; action; link | `toggle`, subtle / `toggle`, subtle, back; `tap`, subtle; `navigate`, subtle |
+| Announcement closed | `close`, subtle |
 | Tab, segmented control, radio | `select`, with the direction of the move |
 | Menu, dropdown or select list opens / closes | `select` / `close`, subtle |
 | Menu item or select option chosen | `select` |

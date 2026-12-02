@@ -147,8 +147,12 @@ export interface DropdownContentProps extends Omit<
   side?: Menu.Positioner.Props["side"];
   /** Default `end`, as the split button's menu. */
   align?: Menu.Positioner.Props["align"];
-  /** Distance from the trigger in px. Default 8 (6 for a submenu). */
-  sideOffset?: number;
+  /**
+   * Distance from the trigger in px, or a function of the trigger's and the menu's sizes (a negative
+   * trigger height opens the menu over its trigger, as the Action Card's menu does). Default 8 (6 for
+   * a submenu).
+   */
+  sideOffset?: Menu.Positioner.Props["sideOffset"];
   /** Default 0 (−5 for a submenu, so its first row lines up with the trigger row). */
   alignOffset?: number;
   /** Distance kept from the viewport's edges. Default 12. */

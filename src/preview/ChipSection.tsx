@@ -23,9 +23,9 @@ function Toggle({ label, initial = false }: { label: string; initial?: boolean }
   );
 }
 
-type Kind = "all" | "notes" | "flashcards" | "summaries";
+export type Kind = "all" | "notes" | "flashcards" | "summaries";
 
-const ITEMS: readonly { title: MessageId; kind: Exclude<Kind, "all"> }[] = [
+export const ITEMS: readonly { title: MessageId; kind: Exclude<Kind, "all"> }[] = [
   { title: "demo.chip.item.cell", kind: "notes" },
   { title: "demo.chip.item.enzymes", kind: "flashcards" },
   { title: "demo.chip.item.chapter4", kind: "summaries" },
@@ -33,7 +33,7 @@ const ITEMS: readonly { title: MessageId; kind: Exclude<Kind, "all"> }[] = [
   { title: "demo.chip.item.terms", kind: "flashcards" },
 ];
 
-const KINDS: readonly { value: Kind; label: MessageId }[] = [
+export const KINDS: readonly { value: Kind; label: MessageId }[] = [
   { value: "all", label: "demo.chip.kind.all" },
   { value: "notes", label: "demo.chip.kind.notes" },
   { value: "flashcards", label: "demo.chip.kind.flashcards" },

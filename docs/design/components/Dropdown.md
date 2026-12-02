@@ -18,7 +18,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.3, 2.5.8, 4.1.2), W
 |---|---|---|
 | `Dropdown` | `Menu.Root` | owns the open state; non-modal by default |
 | `DropdownTrigger` | `Menu.Trigger` | an Eulen `Button` (outline by default) with a turning chevron, or your own element through `render`; `iconOnly` requires `label` |
-| `DropdownContent` | `Menu.Portal`, `Positioner`, `Popup` | the surface; `side`, `align`, `sideOffset`, `alignOffset`, `collisionPadding`, `width` (a length, a number of px, or `trigger`), `restOnChecked` |
+| `DropdownContent` | `Menu.Portal`, `Positioner`, `Popup` | the surface; `side`, `align`, `sideOffset` (px, or Base UI's offset function: the Action Card's menu opens over its card with `-anchor.height`), `alignOffset`, `collisionPadding`, `width` (a length, a number of px, or `trigger`), `restOnChecked` |
 | `DropdownItem` | `Menu.Item` | an action; `icon`, `variant` (`default`, `destructive`), `inset`, `shortcut`, `trailingIcon`; closes the menu |
 | `DropdownLinkItem` | `Menu.LinkItem` | a row that is a real link; closes the menu |
 | `DropdownCheckboxItem` | `Menu.CheckboxItem` | a setting that turns on or off; the menu stays open |

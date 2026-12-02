@@ -30,7 +30,11 @@
 | `components/Badge.md` | the Badge: a static pill for a count, a status or a label, with a dot and icons, in eight variants and three sizes, and inside a button | built for founder review; implemented in `src/components/badge/` |
 | `components/Chip.md` | the Chip: a roomy pill for tags, statuses and filters; a toggle, an action, a link or a tag you remove; a shimmering label | built for founder review; implemented in `src/components/chip/` |
 | `components/Avatar.md` | the Avatar: a person or a group by their initials, and a group that overlaps with a +N count; pictures and presence wait on `eulen-backend` | built for founder review; implemented in `src/components/avatar/` |
+| `components/Card.md` | the Card: grouped content in parts (media, header, content, footer), outline or filled, three sizes; one link or button over the whole card through its title | built for founder review; implemented in `src/components/card/` |
+| `components/Announcement.md` | the Announcement: a compact card that stays until closed, in a sidebar footer or a page corner; closing fades it and closes its space | built for founder review; implemented in `src/components/announcement/` |
+| `components/ActionCard.md` | the Action Card: a small tile that is one action, a filter, a link or a menu opened in place, with an icon, a picture or a video | built for founder review; implemented in `src/components/action-card/` |
 | `components/AuthEmail.md` | account emails: delivery, language and direction, layout, words in both languages, security | approved 2026-11-23 (D20) |
+| `research/2026-12-03-card-announcement-action-card-study.md` | evidence: Morphin's Card, Announcement and Action Card, from its documentation and its installed source, and where Eulen differs | evidence record |
 | `research/2026-12-02-badge-chip-avatar-study.md` | evidence: Reference A's Badge, Chip and Avatar, measured, and where Eulen differs | evidence record |
 | `research/2026-12-02-switch-slider-date-picker-study.md` | evidence: Morphin's Switch, Slider and Date Picker, as documented, and where Eulen differs | evidence record |
 | `research/2026-12-01-form-controls-study.md` | evidence: Morphin's Input, Textarea, Checkbox and Radio, observed, and where Eulen differs | evidence record |
