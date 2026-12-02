@@ -1,9 +1,9 @@
 /*
  * Avatar and AvatarGroup (docs/design/components/Avatar.md). A flat surface in the button family's
- * drawing: continuous corners (a round soft squircle, or a square with 28% corners), the picture over
- * initials on the quiet fill, and a presence dot at the lower inline-end corner set in a ring of the
- * surface it sits on (`--avatar-ring`, the background by default). Sizes are in rem, so an avatar
- * grows with the reader's text size; at the default size they draw at 24 to 96 px.
+ * drawing: continuous corners (a round soft squircle, or a square with 28% corners) and initials on the
+ * quiet fill. In a group each avatar is ringed in the surface it sits on (`--avatar-ring`, the
+ * background by default). Sizes are in rem, so an avatar grows with the reader's text size; at the
+ * default size they draw at 24 to 96 px.
  */
 
 .eulen-avatar {
@@ -11,7 +11,6 @@
   --avatar-size: 2.5rem;
   --avatar-font-size: 0.875rem;
   --avatar-tracking: -0.006em;
-  --avatar-dot: 0.6875rem;
   --avatar-ring-width: 2px;
   --avatar-radius: var(--radius-pill);
 
@@ -41,35 +40,30 @@
   --avatar-size: 1.5rem;
   --avatar-font-size: 0.6875rem;
   --avatar-tracking: 0.02em;
-  --avatar-dot: 0.4375rem;
 }
 
 .eulen-avatar[data-size="sm"] {
   --avatar-size: 2rem;
   --avatar-font-size: 0.75rem;
   --avatar-tracking: 0;
-  --avatar-dot: 0.5625rem;
 }
 
 .eulen-avatar[data-size="lg"] {
   --avatar-size: 3rem;
   --avatar-font-size: 1rem;
   --avatar-tracking: -0.011em;
-  --avatar-dot: 0.8125rem;
 }
 
 .eulen-avatar[data-size="xl"] {
   --avatar-size: 4rem;
   --avatar-font-size: 1.25rem;
   --avatar-tracking: -0.011em;
-  --avatar-dot: 1.0625rem;
 }
 
 .eulen-avatar[data-size="2xl"] {
   --avatar-size: 6rem;
   --avatar-font-size: 2rem;
   --avatar-tracking: -0.005em;
-  --avatar-dot: 1.5625rem;
   --avatar-ring-width: 3px;
 }
 
@@ -85,7 +79,7 @@
   --avatar-radius: 28%;
 }
 
-/* ---------- Surface, initials, picture ---------- */
+/* ---------- Surface and initials ---------- */
 
 .eulen-avatar-surface {
   position: relative;
@@ -111,77 +105,6 @@
   inline-size: calc(var(--avatar-size) * 0.55);
   block-size: calc(var(--avatar-size) * 0.55);
   color: var(--color-text-secondary);
-}
-
-/* The picture fades in over the initials, which stay beneath it. */
-.eulen-avatar-image {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity var(--motion-avatar-image) var(--ease-standard);
-}
-
-.eulen-avatar-image[data-loaded] {
-  opacity: 1;
-}
-
-/* ---------- Presence ---------- */
-
-/*
- * The dot sits on the circle's edge at 45° (the lower inline-end corner), or overhangs a square's
- * corner by its ring. Each status has its own shape, so none depends on color (WCAG 1.4.1):
- * online, a solid dot; away, a crescent; busy, a dot with a bar; offline, a hollow ring.
- */
-.eulen-avatar-status {
-  --avatar-status-color: var(--color-status-success);
-
-  position: absolute;
-  inset-inline-end: calc(var(--avatar-size) * 0.1464 - var(--avatar-dot) / 2);
-  inset-block-end: calc(var(--avatar-size) * 0.1464 - var(--avatar-dot) / 2);
-  box-sizing: border-box;
-  inline-size: var(--avatar-dot);
-  block-size: var(--avatar-dot);
-  background-color: var(--avatar-status-color);
-  background-repeat: no-repeat;
-  border-radius: 50%;
-  box-shadow: 0 0 0 var(--avatar-ring-width) var(--avatar-ring, var(--color-background));
-}
-
-.eulen-avatar[data-shape="square"] .eulen-avatar-status {
-  inset-inline-end: calc(var(--avatar-ring-width) * -1);
-  inset-block-end: calc(var(--avatar-ring-width) * -1);
-}
-
-.eulen-avatar[data-status="away"] .eulen-avatar-status {
-  --avatar-status-color: var(--color-status-warning);
-
-  background-image: radial-gradient(
-    circle at 22% 22%,
-    var(--avatar-ring, var(--color-background)) 0 40%,
-    transparent 41%
-  );
-}
-
-.eulen-avatar[data-status="busy"] .eulen-avatar-status {
-  --avatar-status-color: var(--color-status-failure);
-
-  background-image: linear-gradient(
-    var(--avatar-ring, var(--color-background)),
-    var(--avatar-ring, var(--color-background))
-  );
-  background-position: center;
-  background-size: 56% 22%;
-}
-
-.eulen-avatar[data-status="offline"] .eulen-avatar-status {
-  --avatar-status-color: var(--avatar-ring, var(--color-background));
-
-  box-shadow:
-    inset 0 0 0 calc(var(--avatar-dot) * 0.24) var(--color-text-secondary),
-    0 0 0 var(--avatar-ring-width) var(--avatar-ring, var(--color-background));
 }
 
 /* ---------- Group ---------- */
@@ -211,47 +134,24 @@
   }
 }
 
-/* ---------- Reduced motion (09-motion.md §5): the picture appears and the group holds still ---------- */
+/* ---------- Reduced motion (09-motion.md §5): the group holds still ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .eulen-avatar-image,
-  .eulen-avatar-group > .eulen-avatar {
-    transition: none;
-  }
-
   .eulen-avatar-group > .eulen-avatar {
     transform: none;
+    transition: none;
   }
-}
-
-:root[data-reduce-motion] .eulen-avatar-image,
-:root[data-reduce-motion] .eulen-avatar-group > .eulen-avatar {
-  transition: none;
 }
 
 :root[data-reduce-motion] .eulen-avatar-group > .eulen-avatar {
   transform: none;
+  transition: none;
 }
 
-/* ---------- Forced colors: the surface keeps an edge; the dot keeps its shape ---------- */
+/* ---------- Forced colors: the surface keeps an edge ---------- */
 
 @media (forced-colors: active) {
   .eulen-avatar-surface {
     border: 1px solid CanvasText;
-  }
-
-  .eulen-avatar-status {
-    --avatar-ring: Canvas;
-    --avatar-status-color: CanvasText;
-
-    forced-color-adjust: none;
-  }
-
-  .eulen-avatar[data-status="offline"] .eulen-avatar-status {
-    --avatar-status-color: Canvas;
-
-    box-shadow:
-      inset 0 0 0 calc(var(--avatar-dot) * 0.24) CanvasText,
-      0 0 0 var(--avatar-ring-width) Canvas;
   }
 }

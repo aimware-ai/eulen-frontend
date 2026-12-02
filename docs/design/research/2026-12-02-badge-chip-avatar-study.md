@@ -4,7 +4,7 @@ status: complete 2026-12-02
 inputs: founder instruction of 2026-12-02, which names Reference A as inspiration for the aesthetics and interactions of three surface components without adopting its identity; Reference A's documentation pages for its Badge, Chip and Avatar, read in full, and each rendered example measured in Chromium (computed styles, element boxes, CSS custom properties, and the shimmer and hover motion sampled frame by frame), 2026-12-02; Eulen's button family, Switch and Toast
 unknowns: Reference A states no license for these components (a copyright line only), so nothing was copied from its source: Eulen's components are written anew on Eulen's tokens, and only rendered behavior and measurements informed them. Its pages were viewed in their dark appearance only; light values were not measured, and Eulen's come from its own tokens in every appearance.
 
-Evidence behind `components/Badge.md`, `Chip.md` and `Avatar.md`. Nothing was bought, installed or added as a dependency.
+Evidence behind `components/Badge.md`, `Chip.md` and `Avatar.md`. Nothing was bought, installed or added as a dependency. Eulen's Avatar shows initials only for now (founder decision, 2026-12-02); the picture and presence measurements below are kept for when `eulen-backend` supports them (`components/Avatar.md` §Not yet supported).
 
 ## 1. What was measured
 
@@ -45,13 +45,11 @@ Evidence behind `components/Badge.md`, `Chip.md` and `Avatar.md`. Nothing was bo
 | capitals with `text-transform` | capitals in Latin script only | Arabic has no case (CLAUDE.md §5) |
 | a removable tag left to the page for focus | after a removal, focus moves to the next chip in the group (or the one before) | a keyboard or screen-reader user keeps their place |
 | initials as the first two capitals | graphemes; Arabic skips the article "ال" and keeps the two letters apart with a zero-width non-joiner | "نورة الخليل" reads "ن خ", not "ن ا", and two Arabic letters never join into a word nobody wrote |
-| four status dots of one shape | online, solid; away, a crescent; busy, a bar; offline, a hollow ring | status is never told by color alone (WCAG 1.4.1; 06-color.md §4, rule 2) |
-| later avatars on top, covering the dot | earlier avatars on top, so each presence dot stays in view; the avatar under the mouse comes to the front | the dot sits at the inline-end corner, exactly where the next avatar overlaps |
 | a springy overshoot as the group settles | a critically damped return on `--ease-out-strong` | overshoot is reserved for outcome badges (09-motion.md, M5) |
 | the hover wave on every pointer | a mouse only; touch and pen never lift; nothing moves when motion is reduced | hover does not exist on touch, and the wave is decoration of a reveal |
 | initials colored per person | every initials avatar on the same neutral fill | colors carry brand or state in Eulen and nothing else (06-color.md §4, rule 1); a hue per person would be decoration |
-| photographs of people in its examples | the playground shows study groups as abstract pictures, and Eulen's own app icon | Eulen's illustrations never draw people (17-illustration.md §2, item 1) |
+| pictures and presence | initials only, for now | `eulen-backend` holds no profile pictures or presence, and the UI shows only what it reports (CLAUDE.md §1.1); both are a later, separate piece of work |
 
 ## 3. What Eulen adds
 
-Three motion tokens (`--motion-chip`, `--motion-avatar-image`, `--motion-avatar-lift`) and the four states' foreground and subtle tokens that 06-color.md already approves, brought into `src/styles/tokens-color.css`. A badge `count` with a `max` (99 by default), formatted in the interface's digits (Arabic-Indic in Arabic) and read by a `label` such as "3 unread". The shared `.eulen-visually-hidden` rule now lives once, in `src/styles/visually-hidden.css`, for the Toast, the fields and the Badge.
+Two motion tokens (`--motion-chip`, `--motion-avatar-lift`) and the four states' foreground and subtle tokens that 06-color.md already approves, brought into `src/styles/tokens-color.css`. A badge `count` with a `max` (99 by default), formatted in the interface's digits (Arabic-Indic in Arabic) and read by a `label` such as "3 unread". The shared `.eulen-visually-hidden` rule now lives once, in `src/styles/visually-hidden.css`, for the Toast, the fields and the Badge.

@@ -75,10 +75,9 @@
   /* A switch's thumb landing (motion.toggle): a small bounce of 0.52, 0.69 and 0.86 px over its 12, 16
      and 20 px of travel, inside the 1 px the token allows. */
   --ease-toggle-land: cubic-bezier(0.34, 1.36, 0.64, 1);
-  /* Surfaces (components/Badge.md, Chip.md, Avatar.md): a chip's colors and press, an avatar's
-     picture fading in over its initials, and a group of avatars lifting under the pointer. */
+  /* Surfaces (components/Badge.md, Chip.md, Avatar.md): a chip's colors and press, and a group of
+     avatars lifting under the pointer. */
   --motion-chip: 150ms;
-  --motion-avatar-image: 200ms;
   --motion-avatar-lift: 320ms;
   --ease-out: ease-out;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);

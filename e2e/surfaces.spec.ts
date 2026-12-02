@@ -240,31 +240,16 @@ test.describe("avatar", () => {
     );
   });
 
-  test("fades a picture in, and keeps the initials when one fails", async ({ page }) => {
+  test("shows initials only, Arabic letters kept apart, and no pictures", async ({ page }) => {
     await openPlayground(page);
-    const fallbacks = specimen(page, "avatar", "Pictures and fallbacks");
-    await centerInView(fallbacks);
-    const picture = fallbacks.locator(".eulen-avatar-image").first();
-    await expect(picture).toHaveAttribute("data-loaded", "");
-    await expect(picture).toHaveCSS("opacity", "1");
-    const failed = fallbacks.getByRole("img", { name: "Omar Nasser" });
-    await expect(failed.locator(".eulen-avatar-image")).toHaveCount(0);
-    await expect(failed).toHaveText("ON");
-  });
+    const initials = specimen(page, "avatar", "Initials");
+    await centerInView(initials);
+    await expect(initials.getByRole("img", { name: "Omar Nasser" })).toHaveText("ON");
+    await expect(initials.getByRole("img", { name: "Rami" })).toHaveText("R");
+    await expect(page.locator("#avatar img")).toHaveCount(0);
 
-  test("sets the presence dot at the inline-end corner, mirrored in Arabic", async ({ page }) => {
-    for (const language of ["en", "ar"] as const) {
-      await openPlayground(page, language);
-      const avatar = page.locator('#avatar .eulen-avatar[data-status="online"]').first();
-      await centerInView(avatar);
-      const box = await avatar.boundingBox();
-      const dot = await avatar.locator(".eulen-avatar-status").boundingBox();
-      if (!box || !dot) throw new Error("no avatar");
-      const center = dot.x + dot.width / 2;
-      if (language === "en") expect(center).toBeGreaterThan(box.x + box.width / 2);
-      else expect(center).toBeLessThan(box.x + box.width / 2);
-      expect(dot.y + dot.height / 2).toBeGreaterThan(box.y + box.height / 2);
-    }
+    await openPlayground(page, "ar");
+    await expect(page.getByRole("img", { name: "نورة الخليل" }).first()).toHaveText("ن‌خ");
   });
 
   test("counts the rest of a group and lifts the avatar under the mouse", async ({ page }) => {
