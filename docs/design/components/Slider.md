@@ -50,7 +50,7 @@ The thumb is 0.625, 0.7 and 0.75 of the capsule's height, the Switch's ratios. I
 | Pressed thumb | the thumb settles before it moves |
 | Focus (keyboard) | a 2 px `color.focus` ring around the focused thumb, 2 px outside the capsule, so it reads over the fill, the rail and the page |
 | Disabled | the Switch's disabled drawing: a muted rail with a hairline edge, a muted fill, the knob kept; no pointer or keyboard |
-| Read only | not supported: Base UI 1.9's Slider has no read-only state |
+| Read only | none, by decision (D27, 12-design-system.md §9): the Slider is the one form control without a read-only state. Base UI 1.9's Slider has none either |
 
 Contrast (WCAG 1.4.11, in light, dark and both increased-contrast appearances, pinned by `e2e/slider.spec.ts`): the capsule's edge at least 3:1 against the page, the fill at least 3:1 against the page and the rail, the knob at least 3:1 against the fill. Forced colors, as the Switch: `Canvas` rail with a `ButtonText` edge, `Highlight` fill, `HighlightText` knob, `Highlight` focus ring; disabled in `GrayText` with a `Canvas` knob.
 

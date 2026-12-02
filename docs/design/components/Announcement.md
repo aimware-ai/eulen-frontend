@@ -2,7 +2,7 @@
 
 status: built for founder review (founder instruction of 2026-12-02), in `src/components/announcement/`, live in the design playground at `/preview#announcement`. Not yet approved.
 inputs: founder instruction of 2026-12-02; `research/2026-12-03-card-announcement-action-card-study.md`; `components/Card.md`, `Button.md`, `Toast.md`; 09-motion.md §3–§5; 15-sound.md §4; CLAUDE.md §4–§6
-unknowns: which notices the product shows, and where the app remembers a dismissal (a per-account preference in `eulen-backend` or the device; to decide with the first real notice, 03-ia-map.md)
+unknowns: which notices the product shows (03-ia-map.md). Where a dismissal is remembered is decided: per account, in `eulen-backend` (D28, §Remembering a dismissal); building it is deferred
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.3.3, 2.4.3, 2.5.8, 4.1.2, 4.1.3), WAI-ARIA region and status, HIG-PRINCIPLES
 
 ## Purpose and admission
@@ -32,7 +32,22 @@ Media (optional, across the top, to the card's edges) · an icon in a disc (opti
 | `variant` | `filled`, `outline` | `filled` | `outline` where the surface around it is already filled |
 | `floating` | boolean | `false` | for a page corner: the floating layers' shadow (`--elevation-float`) |
 
-The width is the container's: it fills the sidebar or the corner box the page gives it. Remembering a dismissal is the app's job; the component stores nothing.
+The width is the container's: it fills the sidebar or the corner box the page gives it. Remembering a dismissal is the app's job, through `eulen-backend` (§Remembering a dismissal); the component stores nothing.
+
+## Remembering a dismissal
+
+**Decision (D28, founder decision of 2026-12-03):** when a student closes an announcement, the dismissal is stored per account in `eulen-backend`'s database, so it stays closed on every device and in every session. **Status: deferred.** Nothing is built yet; it is built in a later phase, together with the first real notice the product shows. Until then no announcement ships to students.
+
+**Requirements for that phase:**
+
+1. **The backend is the source of truth.** Which announcements a student sees, and which they have closed, comes from `eulen-backend` (CLAUDE.md §1.1). The device never stores a dismissal as its only record: no `localStorage`, cookie or IndexedDB in place of the database.
+2. **Every announcement has a stable identifier** issued by the backend. A dismissal is keyed by account and that identifier. A changed notice that must be seen again is a new announcement with a new identifier; a dismissal never expires or reopens by itself.
+3. **One per-account record, written idempotently.** Closing the same announcement twice, or from two devices at once, leaves one dismissal and returns success. The table follows the backend's per-user pattern (`UserScopedMixin`, as `notification_preferences` in `eulen/services/models.py`): it is included in the account export (`eulen/analytics/account_export.py`) and deleted with the account.
+4. **A dismissed announcement is never drawn, not even for a frame.** The client renders only what the backend reports as open, so a notice closed on one device does not flash on another while data loads. The first render keeps its current rule: an announcement present when the page loads is simply there, with no entrance.
+5. **Closing responds at once.** The close plays and focus moves as today (§Motion, §Accessibility contract); the write happens in the background, not before the animation.
+6. **A failed write is retried and never undoes the close.** The announcement stays closed for the rest of the session, the client retries the write with the API client's retry rules (`handling-errors`), and offline it retries when the connection returns. If the write never lands, the announcement may appear again in a later session; it never reappears in front of the student who just closed it, and the failure shows no error, because nothing the student asked for was lost.
+7. **The component stays storage-free.** `Announcement` keeps its `open` / `onOpenChange` API; the app layer calls the backend from `onOpenChange(false)`. No prop for storage is added.
+8. **Built under the usual rules:** the backend change is delegated to a subagent and reviewed (CLAUDE.md §1.3); the integration is verified against a real running `eulen-backend`, across two sessions, as two devices (§9).
 
 ## Measurements
 
