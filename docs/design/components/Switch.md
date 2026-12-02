@@ -52,6 +52,7 @@ The thumb travels on `motion.toggle` and lands with `--ease-toggle-land`, a boun
 - **Meaning not by color alone:** the thumb's position says the state; icons can say it a second way.
 - **Direction:** the track mirrors in Arabic; icons in the thumb do not.
 - **Targets:** 44 px.
+- **Read only:** `aria-readonly`, and "Read only" after the hint and error in its description (`12-design-system.md` §7, item 8).
 
 ## Tests
 

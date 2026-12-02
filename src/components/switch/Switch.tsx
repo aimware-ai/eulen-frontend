@@ -2,7 +2,7 @@ import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { createContext, type ReactNode, type Ref, use, useId, useMemo } from "react";
 import { cue } from "../../lib/sound/sound";
 import { ChoiceFrame, type ChoiceLabelPosition } from "../choice/Choice";
-import { FieldMessages, joinIds } from "../field/Field";
+import { FieldMessages, joinIds, ReadOnlyNote } from "../field/Field";
 import "../choice/choice.css";
 import "./switch.css";
 
@@ -93,6 +93,7 @@ export function Switch({
   const labelId = useId();
   const descriptionId = useId();
   const errorId = useId();
+  const readOnlyId = useId();
   const drawnSize = size ?? group?.size ?? "md";
   const invalid = error !== undefined && error !== "";
   const labelled = label !== undefined && label !== null && label !== "";
@@ -116,7 +117,11 @@ export function Switch({
       data-icons={hasIcons ? "" : undefined}
       aria-label={ariaLabel}
       aria-labelledby={labelled ? labelId : undefined}
-      aria-describedby={joinIds(description ? descriptionId : undefined, invalid && errorId)}
+      aria-describedby={joinIds(
+        description ? descriptionId : undefined,
+        invalid && errorId,
+        readOnly && readOnlyId,
+      )}
       aria-invalid={invalid || undefined}
       onCheckedChange={(next, details) => {
         onCheckedChange?.(next, details);
@@ -159,6 +164,7 @@ export function Switch({
       ) : (
         control
       )}
+      {readOnly ? <ReadOnlyNote id={readOnlyId} /> : null}
       <FieldMessages error={error} errorId={errorId} descriptionId={descriptionId} />
     </div>
   );

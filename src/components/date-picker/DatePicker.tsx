@@ -1,12 +1,21 @@
 import { useDirection } from "@base-ui/react/direction-provider";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { CalendarDays } from "lucide-react";
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useIntl } from "react-intl";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
 import { Button } from "../button";
-import { FieldMessages, joinIds } from "../field/Field";
+import { FieldMessages, joinIds, ReadOnlyNote } from "../field/Field";
 import { Calendar } from "./Calendar";
 import {
   clampDay,
@@ -36,6 +45,43 @@ export const DATE_PICKER_SIZES = ["sm", "md", "lg"] as const;
 
 /** Drawn heights of 32, 36 and 48 px, as the Select; each answers to a 44 px tall hit area. */
 export type DatePickerSize = (typeof DATE_PICKER_SIZES)[number];
+
+/**
+ * The calendar's margin to the screen's edges, in CSS px, for this much room and this day size: 12,
+ * giving way first on a narrow screen so the seven days keep their size (date-picker.css, where
+ * `--calendar-margin` is the same value, from the same width).
+ */
+export function calendarMargin(roomWidth: number, daySize: number): number {
+  const spare = (roomWidth - 7 * daySize - 2) / 2;
+  return Math.min(Math.max(spare - 12, 0), 12);
+}
+
+/**
+ * The room the calendar is placed in: the page's width without a classic scrollbar, which is where
+ * the popover keeps it. A ResizeObserver also sees a scrollbar come and go, which fires no resize.
+ */
+function subscribeToRoom(onChange: () => void): () => void {
+  window.addEventListener("resize", onChange);
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(onChange) : null;
+  observer?.observe(document.documentElement);
+  return () => {
+    window.removeEventListener("resize", onChange);
+    observer?.disconnect();
+  };
+}
+
+function currentRoomWidth(): number {
+  return document.documentElement.clientWidth;
+}
+
+/** The target floor from its token (`--target-min`), the size a day keeps while it fits. */
+function targetDaySize(): number {
+  const token = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--target-min"),
+  );
+  // Only a page without the stylesheet (a unit test) lacks the token; 44 px is its value.
+  return Number.isFinite(token) && token > 0 ? token : 44;
+}
 
 /** Day, short month and year: "Dec 2, 2026" in English, "٢ ديسمبر ٢٠٢٦" in Arabic. */
 const DEFAULT_FORMAT: Intl.DateTimeFormatOptions = {
@@ -143,9 +189,15 @@ export function DatePicker(props: DatePickerProps) {
   const range = props.mode === "range";
   const intl = useIntl();
   const reduced = useReducedMotion();
+  // The room the calendar is placed in, kept current: its size and margin follow from it.
+  const room = useSyncExternalStore(subscribeToRoom, currentRoomWidth, currentRoomWidth);
+  const roomStyle: CSSProperties & Record<"--calendar-room", string> = {
+    "--calendar-room": `${room}px`,
+  };
   const direction = useDirection();
   const descriptionId = useId();
   const errorId = useId();
+  const readOnlyId = useId();
   const generatedTriggerId = useId();
   const triggerId = id ?? generatedTriggerId;
   const invalid = error !== undefined && error !== "";
@@ -292,7 +344,11 @@ export function DatePicker(props: DatePickerProps) {
             { label: label ?? ariaLabel, value: shown },
           )}
           aria-invalid={invalid || undefined}
-          aria-describedby={joinIds(description ? descriptionId : undefined, invalid && errorId)}
+          aria-describedby={joinIds(
+            description ? descriptionId : undefined,
+            invalid && errorId,
+            readOnly && readOnlyId,
+          )}
         >
           <span className="eulen-select-icon" aria-hidden="true">
             <CalendarDays strokeWidth={2} />
@@ -311,10 +367,12 @@ export function DatePicker(props: DatePickerProps) {
             side="bottom"
             align="start"
             sideOffset={6}
-            collisionPadding={12}
+            collisionPadding={calendarMargin(room, targetDaySize())}
           >
             <BasePopover.Popup
               className="eulen-menu eulen-date-picker-popup"
+              // The CSS sizes the days from the same room the popover is placed in.
+              style={roomStyle}
               // The calendar renders at the end of the page: it keeps the language and direction of
               // the field that opened it, which may differ from the page's.
               lang={new Intl.Locale(intl.locale).language}
@@ -371,6 +429,7 @@ export function DatePicker(props: DatePickerProps) {
       {name === undefined ? null : (
         <input type="hidden" name={name} value={submitted} disabled={disabled} />
       )}
+      {readOnly ? <ReadOnlyNote id={readOnlyId} /> : null}
       <FieldMessages
         description={description}
         descriptionId={descriptionId}

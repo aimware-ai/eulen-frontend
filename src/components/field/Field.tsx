@@ -125,6 +125,22 @@ function LimitAnnouncement({ count }: { count: CharacterCount }) {
   );
 }
 
+/**
+ * "Read only", for assistive technology, on a control whose read-only state browsers do not announce:
+ * Chrome exposes `readonly` for text fields alone, not for `aria-readonly` on a checkbox, radio,
+ * switch or combobox, nor on a spin button, and a button cannot carry the state at all (measured in
+ * the accessibility tree, 2026-12-02). The control adds this id to its `aria-describedby`; text
+ * fields, which announce it themselves, do not, so a text field never says it twice.
+ */
+export function ReadOnlyNote({ id }: { id: string }) {
+  const intl = useIntl();
+  return (
+    <span id={id} hidden>
+      {intl.formatMessage({ id: "field.readOnly" })}
+    </span>
+  );
+}
+
 /** The hint and the count on one line, then the error, and the limit's announcement. */
 export function FieldMessages({
   description,

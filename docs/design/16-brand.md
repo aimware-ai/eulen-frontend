@@ -57,3 +57,11 @@ The source's orange is not used: it is not one of the founders' colors, it sits 
 
 - **Verified:** contrast of every treatment (computed, `06-color.md`); the mark, its sizes from 16 to 48 px, the app icon, the browser tab, grayscale and forced-color simulations rendered on the review board in Chromium on 2026-11-22; the mark and the small version re-rendered in light, dark and dark with more contrast with the new dark colors in Chromium on 2026-11-23.
 - **Not yet verified:** the favicon in real browser chrome across Chromium, WebKit and Firefox, and the app icon under platform masks. Both need the raster sets.
+
+## 6. Deferred: the favicon
+
+**Recorded 2026-12-02 by founder instruction. Deferred, not blocking.**
+
+- **What is missing:** no approved favicon exists. The founders approved the small mark (`brand/eulen-mark-small.svg`) as the drawing for the browser tab. They have not approved the files a browser loads for it: the ICO and PNG sizes, the Apple touch icon, the maskable web-app icons, or which of them the page links. Until they do, nothing is invented in its place.
+- **What it causes:** `index.html` links no icon. Browsers that look for `/favicon.ico` on their own, such as branded Chrome, get a 404. They log it as a console error and show a generic tab icon. Nothing else is affected, and Playwright's bundled browsers do not request the file. So the end-to-end test "loads the production build without errors" (`e2e/app-shell.spec.ts`) passes in CI but fails when run locally in installed Chrome.
+- **To close it:** the founders approve a raster set made from `brand/eulen-mark-small.svg` and `brand/eulen-app-icon.svg`. Then put the files in `public/` and link them from `index.html`. Finally, verify the tab in Chromium, WebKit and Firefox, in light and dark (§5).

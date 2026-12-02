@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
 const cue = vi.fn<(name: string, options?: { direction?: string; emphasis?: string }) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue }));
@@ -23,9 +24,14 @@ function Controlled() {
   );
 }
 
+/** In the interface's language, as the app renders every control. */
+function renderIn(ui: ReactNode) {
+  return render(<I18nProvider locale="en">{ui}</I18nProvider>);
+}
+
 describe("Switch", () => {
   it("is a switch named by its label and described by its description", () => {
-    render(<Switch label="Daily reminder" description="A note each evening." />);
+    renderIn(<Switch label="Daily reminder" description="A note each evening." />);
     const control = screen.getByRole("switch", { name: "Daily reminder" });
     expect(control).toHaveAccessibleDescription("A note each evening.");
     expect(control).not.toBeChecked();
@@ -35,7 +41,7 @@ describe("Switch", () => {
   it("turns on and off from a press on its words, sounding toggle forward and back", async () => {
     const user = userEvent.setup();
     const onCheckedChange = vi.fn<(checked: boolean) => void>();
-    render(<Switch label="Daily reminder" onCheckedChange={onCheckedChange} />);
+    renderIn(<Switch label="Daily reminder" onCheckedChange={onCheckedChange} />);
     const control = screen.getByRole("switch");
     await user.click(screen.getByText("Daily reminder"));
     expect(control).toBeChecked();
@@ -49,7 +55,7 @@ describe("Switch", () => {
 
   it("turns with Space and Enter from the keyboard", async () => {
     const user = userEvent.setup();
-    render(<Switch label="Sounds" />);
+    renderIn(<Switch label="Sounds" />);
     const control = screen.getByRole("switch");
     await user.tab();
     expect(control).toHaveFocus();
@@ -60,7 +66,7 @@ describe("Switch", () => {
   });
 
   it("marks the thumb with the state, and shows the icon for it", () => {
-    const { container } = render(
+    const { container } = renderIn(
       <Switch
         label="Sounds"
         defaultChecked
@@ -77,7 +83,7 @@ describe("Switch", () => {
 
   it("follows the page's state when the page holds it", async () => {
     const user = userEvent.setup();
-    render(<Controlled />);
+    renderIn(<Controlled />);
     expect(screen.getByRole("switch")).toBeChecked();
     await user.click(screen.getByRole("switch"));
     expect(screen.getByText("Off")).toBeInTheDocument();
@@ -85,7 +91,7 @@ describe("Switch", () => {
   });
 
   it("stays disabled inside a disabled group even when it says otherwise", () => {
-    render(
+    renderIn(
       <SwitchGroup legend="Emails" disabled>
         <Switch label="Replies" disabled={false} />
       </SwitchGroup>,
@@ -97,13 +103,13 @@ describe("Switch", () => {
   });
 
   it("takes an aria-label without a visible label, with its own hit area", () => {
-    render(<Switch aria-label="Sounds" />);
+    renderIn(<Switch aria-label="Sounds" />);
     const control = screen.getByRole("switch", { name: "Sounds" });
     expect(control).toHaveAttribute("data-standalone");
   });
 
   it("marks an error and describes the switch with it", () => {
-    render(<Switch label="Share progress" required error="Turn this on to continue." />);
+    renderIn(<Switch label="Share progress" required error="Turn this on to continue." />);
     const control = screen.getByRole("switch", { name: "Share progress" });
     expect(control).toHaveAttribute("aria-invalid", "true");
     expect(control).toHaveAccessibleDescription("Turn this on to continue.");
@@ -111,7 +117,7 @@ describe("Switch", () => {
 
   it("cannot be changed when disabled or read-only, and stays quiet", async () => {
     const user = userEvent.setup();
-    render(
+    renderIn(
       <>
         <Switch label="Off" disabled />
         <Switch label="Read" defaultChecked readOnly />
@@ -131,7 +137,7 @@ describe("Switch", () => {
   it("submits its value under its name only while it is on", async () => {
     const user = userEvent.setup();
     let submitted: FormData | null = null;
-    render(
+    renderIn(
       <form
         aria-label="Privacy"
         onSubmit={(event) => {
@@ -150,7 +156,7 @@ describe("Switch", () => {
   });
 
   it("puts the words first and the switch at the row's end when asked", () => {
-    const { container } = render(<Switch label="Sounds" labelPosition="start" size="lg" />);
+    const { container } = renderIn(<Switch label="Sounds" labelPosition="start" size="lg" />);
     const row = container.querySelector(".eulen-choice");
     expect(row).toHaveAttribute("data-label-position", "start");
     expect(screen.getByRole("switch")).toHaveAttribute("data-size", "lg");
@@ -161,7 +167,7 @@ describe("SwitchGroup", () => {
   it("is a group named by its legend and described by its hint, sizing and naming its switches", async () => {
     const user = userEvent.setup();
     let submitted: FormData | null = null;
-    render(
+    renderIn(
       <form
         aria-label="Settings"
         onSubmit={(event) => {
@@ -192,7 +198,7 @@ describe("SwitchGroup", () => {
   });
 
   it("turns every switch off when the group is disabled", () => {
-    render(
+    renderIn(
       <SwitchGroup aria-label="Privacy" disabled error="Sign in to change these.">
         <Switch label="Profile" />
         <Switch label="Activity" defaultChecked />

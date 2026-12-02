@@ -9,7 +9,7 @@ import {
   type ChoiceSize,
   useChoiceGroup,
 } from "../choice/Choice";
-import { FieldMessages, joinIds } from "../field/Field";
+import { FieldMessages, joinIds, ReadOnlyNote } from "../field/Field";
 
 /**
  * Radio: one choice among a few, all in view (docs/design/components/Radio.md). Built on Base UI
@@ -103,8 +103,9 @@ export function RadioGroup({
             ? ("row" as const)
             : ("inline" as const),
       name: undefined,
+      readOnly,
     }),
-    [size, variant],
+    [size, variant, readOnly],
   );
 
   return (
@@ -202,8 +203,11 @@ export function Radio({
   const group = useChoiceGroup();
   const labelId = useId();
   const descriptionId = useId();
+  const readOnlyId = useId();
   const drawnSize = size ?? group?.size ?? "md";
   const labelled = label !== undefined && label !== null && label !== "";
+  // A choice is read only on its own or with its whole group.
+  const locked = readOnly === true || group?.readOnly === true;
 
   const control = (
     <BaseRadio.Root
@@ -216,7 +220,7 @@ export function Radio({
       data-standalone={labelled ? undefined : ""}
       aria-label={ariaLabel}
       aria-labelledby={labelled ? labelId : undefined}
-      aria-describedby={description ? descriptionId : undefined}
+      aria-describedby={joinIds(description ? descriptionId : undefined, locked && readOnlyId)}
     >
       <BaseRadio.Indicator keepMounted className="eulen-radio-dot" />
     </BaseRadio.Root>
@@ -224,7 +228,10 @@ export function Radio({
 
   if (!labelled) {
     return (
-      <div className={["eulen-choice-field", className].filter(Boolean).join(" ")}>{control}</div>
+      <div className={["eulen-choice-field", className].filter(Boolean).join(" ")}>
+        {control}
+        {locked ? <ReadOnlyNote id={readOnlyId} /> : null}
+      </div>
     );
   }
   return (
@@ -241,6 +248,7 @@ export function Radio({
         control={control}
         className={className}
       />
+      {locked ? <ReadOnlyNote id={readOnlyId} /> : null}
     </div>
   );
 }

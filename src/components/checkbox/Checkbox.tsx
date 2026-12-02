@@ -9,7 +9,7 @@ import {
   type ChoiceSize,
   useChoiceGroup,
 } from "../choice/Choice";
-import { FieldMessages, joinIds } from "../field/Field";
+import { FieldMessages, joinIds, ReadOnlyNote } from "../field/Field";
 
 /**
  * Checkbox: a setting that is on or off, alone or among several (docs/design/components/Checkbox.md).
@@ -100,6 +100,7 @@ export function Checkbox({
   const labelId = useId();
   const descriptionId = useId();
   const errorId = useId();
+  const readOnlyId = useId();
   const drawnSize = size ?? group?.size ?? "md";
   const invalid = error !== undefined && error !== "";
   const labelled = label !== undefined && label !== null && label !== "";
@@ -122,7 +123,11 @@ export function Checkbox({
       data-standalone={labelled ? undefined : ""}
       aria-label={ariaLabel}
       aria-labelledby={labelled ? labelId : undefined}
-      aria-describedby={joinIds(description ? descriptionId : undefined, invalid && errorId)}
+      aria-describedby={joinIds(
+        description ? descriptionId : undefined,
+        invalid && errorId,
+        readOnly && readOnlyId,
+      )}
       aria-invalid={invalid || undefined}
       onCheckedChange={(next, details) => {
         onCheckedChange?.(next, details);
@@ -157,6 +162,7 @@ export function Checkbox({
       ) : (
         control
       )}
+      {readOnly ? <ReadOnlyNote id={readOnlyId} /> : null}
       <FieldMessages error={error} errorId={errorId} descriptionId={descriptionId} />
     </div>
   );

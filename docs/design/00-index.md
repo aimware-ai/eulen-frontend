@@ -11,7 +11,7 @@
 | `09-motion.md` | motion language, tokens, patterns, reduced motion | approved 2026-11-21 |
 | `12-design-system.md` | behavioral language, state model, tokens, conventions, decision log, order of work | approved 2026-11-21; identity decisions D12–D16 and chart and diagram colors (D17) added 2026-11-22; D18 and D19 added 2026-11-23, closing O1; no design question open |
 | `15-sound.md` | sound language: the library, material, where sound is used, timing and frequency, contexts, delivery | approved (D2–D5) |
-| `16-brand.md` | the name, the mark (the founders' mascot), treatment, usage | approved 2026-11-22 |
+| `16-brand.md` | the name, the mark (the founders' mascot), treatment, usage | approved 2026-11-22; the favicon is deferred (§6, 2026-12-02) |
 | `17-illustration.md` | where illustration appears, its style, files and theming | approved 2026-11-22 |
 | `brand/` | the founders' mascot source, the mark, its small version, the app icon | approved 2026-11-22 |
 | `illustrations/` | illustration studies (SVG) | approved 2026-11-22 |

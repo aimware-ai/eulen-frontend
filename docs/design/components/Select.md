@@ -95,6 +95,7 @@ The trigger is not a button press, so it plays no `tap`.
 - **Targets:** 44 px tall at every size; options 44 px tall.
 - **Direction:** the chevron sits at the inline end (the left in Arabic) and does not mirror; every text slot sets `dir="auto"`; times and numbers follow the language's own clock and digits (the playground's reminder times are `Intl` formatted).
 - **Large text:** sizes are in rem; the list's options wrap.
+- **Read only:** `aria-readonly` on the trigger, and "Read only" after the hint and error in its description (`12-design-system.md` §7, item 8); it keeps its focus stop and does not open.
 
 ## Implementation note
 
