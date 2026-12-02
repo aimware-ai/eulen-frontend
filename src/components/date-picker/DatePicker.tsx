@@ -9,6 +9,7 @@ import { Button } from "../button";
 import { FieldMessages, joinIds } from "../field/Field";
 import { Calendar } from "./Calendar";
 import {
+  clampDay,
   type DateRange,
   dayFromIso,
   firstDayOfWeek,
@@ -151,7 +152,7 @@ export function DatePicker(props: DatePickerProps) {
   const triggerId = id ?? generatedTriggerId;
   const invalid = error !== undefined && error !== "";
   const focusRef = useRef<HTMLButtonElement>(null);
-  const hiddenInput = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const minDay = min === undefined ? null : dayFromIso(min);
   const maxDay = max === undefined ? null : dayFromIso(max);
@@ -166,18 +167,20 @@ export function DatePicker(props: DatePickerProps) {
   const isOpen = open ?? ownOpen;
   // In a range, the first day while the last is still to be chosen.
   const [pendingStart, setPendingStart] = useState<number | null>(null);
-  // The day holding the calendar's tab stop, set each time it opens.
-  const [focused, setFocused] = useState<number>(() => today());
+  // It opens on the chosen day, or today, inside the allowed span.
+  const startDay = () => clampDay(selection?.start ?? today(), minDay, maxDay);
+  // The day holding the calendar's tab stop.
+  const [focused, setFocused] = useState<number>(startDay);
+  // Each time it opens, however it is opened (a press, `defaultOpen`, the page's `open`), it starts
+  // afresh on that day.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    setPendingStart(null);
+    if (isOpen) setFocused(startDay());
+  }
 
   const setOpen = (next: boolean) => {
-    if (next) {
-      // It opens on the chosen day, or today, inside the allowed span.
-      const start = selection?.start ?? today();
-      setFocused(
-        Math.min(Math.max(start, minDay ?? start), maxDay ?? Math.max(start, minDay ?? start)),
-      );
-    }
-    setPendingStart(null);
     if (open === undefined) setOwnOpen(next);
     onOpenChange?.(next);
   };
@@ -208,10 +211,10 @@ export function DatePicker(props: DatePickerProps) {
     setOpen(false);
   };
 
-  // A form's reset button brings back the first value, as it does for native fields.
+  // A form's reset button brings back the first value, as it does for native fields, named or not.
   const defaultSelection = useRef(own);
   useEffect(() => {
-    const form = hiddenInput.current?.form;
+    const form = triggerRef.current?.form;
     if (!form || controlled) return undefined;
     const onReset = () => setOwn(defaultSelection.current);
     form.addEventListener("reset", onReset);
@@ -270,6 +273,7 @@ export function DatePicker(props: DatePickerProps) {
         }}
       >
         <BasePopover.Trigger
+          ref={triggerRef}
           id={triggerId}
           className="eulen-select-trigger eulen-date-picker-trigger"
           disabled={disabled}
@@ -364,7 +368,7 @@ export function DatePicker(props: DatePickerProps) {
         </BasePopover.Portal>
       </BasePopover.Root>
       {name === undefined ? null : (
-        <input ref={hiddenInput} type="hidden" name={name} value={submitted} disabled={disabled} />
+        <input type="hidden" name={name} value={submitted} disabled={disabled} />
       )}
       <FieldMessages
         description={description}

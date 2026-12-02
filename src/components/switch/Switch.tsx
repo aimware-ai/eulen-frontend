@@ -105,7 +105,8 @@ export function Switch({
       {...(value === undefined ? {} : { value })}
       {...(id === undefined ? {} : { id })}
       name={name ?? group?.name}
-      disabled={disabled ?? group?.disabled ?? false}
+      // A disabled group disables every switch in it, as its fieldset disables their inputs.
+      disabled={disabled === true || group?.disabled === true}
       required={required}
       readOnly={readOnly}
       inputRef={inputRef}

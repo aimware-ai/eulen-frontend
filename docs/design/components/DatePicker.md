@@ -33,7 +33,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2
 **Button:** the Select's outline trigger, at least 13 rem wide, with a calendar icon at its start and the date or the placeholder; its hit area is 44 px tall at every size.
 **Calendar:** the menu surface, padded 12 px: a header with the previous and next month buttons (ghost icon buttons) around the month and year; a row of narrow weekday letters (each column's full name is its `abbr`); six weeks of 44 px day cells, always six, so the calendar keeps its height; a footer with the range's instruction and Clear, when either applies.
 **Days:** round. Today is ringed and semibold. A chosen day is ink with background-colored digits. A range is a band of `color.fill` between its two ink ends, rounded at its ends and at the end of each week. Days of the months either side are secondary text and can be chosen. A day that cannot be chosen is struck through, not only paler.
-**Narrow screens:** below about 348 px of viewport, the seven cells share the width and fall under 44 px.
+**Narrow screens:** below about 348 px of viewport, the seven cells share the width and fall under 44 px. Where the space beside the button is short, the calendar keeps the menu surface's height limit and scrolls inside it.
 
 ## Color and states
 
@@ -41,8 +41,8 @@ The trigger's are the Select's (outline, focus ring, invalid, disabled, dashed r
 
 ## Behavior
 
-**Opening.** A press, Enter or Space on the button opens the calendar on the chosen day, or on today, inside the span; that day holds the grid's one tab stop and takes focus.
-**Keys (in the grid).** Arrows move by day and week, left and right following the reading direction (in Arabic, left is the next day); Home and End go to the week's first and last day; Page Up and Page Down move by month, and with Shift by year; Enter or Space chooses; Tab moves between the month buttons, the grid and the footer; Escape closes and returns focus to the button.
+**Opening.** A press, Enter or Space on the button (or the page, through `open` or `defaultOpen`) opens the calendar on the chosen day, or on today, inside the span; that day holds the grid's one tab stop and takes focus.
+**Keys (in the grid).** Arrows move by day and week, left and right following the reading direction (in Arabic, left is the next day); Home and End go to the week's first and last day; Page Up and Page Down move by month, and with Shift by year; Enter or Space chooses; Tab moves between the month buttons, the grid and the footer; Escape closes and returns focus to the button. At the first or last month of the span, its button rests (`aria-disabled`) and keeps focus. Choosing a day of the month either side shows that month, and focus stays on the day.
 **Choosing.** One date closes the calendar and returns focus to the button. A range takes two presses in either order: after the first, the band follows the pointer or the focused day, and the footer says "Now choose the last day."; the second closes it. Clear empties an optional date.
 **Language.** Dates, weekday and month names and digits are the interface's (Arabic-Indic in Arabic), in the Gregorian calendar, formatted in UTC from the ISO date so no time zone moves a day. "Today" is the student's own day. The calendar keeps the language and direction of the field that opened it, even inside a page in the other language.
 **Forms.** The date submits under `name` as ISO 8601 through a hidden input; a form's reset brings back the first value. Required is the form's to report on submit (`error`), cleared by the next choice.
@@ -58,7 +58,7 @@ As the Select it looks like (15-sound.md §4): opening plays `select`, closing a
 ## Accessibility contract
 
 - **Button:** named by its label and then the date it holds ("Exam day Dec 14, 2026"), described by the hint and error; `aria-haspopup="dialog"` and `aria-expanded`.
-- **Calendar:** a dialog named "Choose a date" (or "Choose the first and last day"); the grid is named by the month and year, which is announced politely as it changes; each day is a button named by its full date, `aria-current="date"` for today, `aria-selected` on its cell when chosen, `aria-disabled` when it cannot be chosen; the range's instruction is a polite live region.
+- **Calendar:** a dialog named "Choose a date" (or "Choose the first and last day"); the grid is named by the month and year, which is announced politely as it changes; each day is a button named by its full date, `aria-current="date"` for today, `aria-selected` on the cells of the chosen day or of every day in a chosen range, `aria-disabled` when it cannot be chosen; the range's instruction is a polite live region.
 - **Targets:** 44 px for the button and each day (down to about 348 px of viewport).
 
 ## Tests

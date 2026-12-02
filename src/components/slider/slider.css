@@ -214,9 +214,12 @@
 /* ---------- Forced colors: system colors, drawn whole ---------- */
 
 @media (forced-colors: active) {
-  .eulen-slider {
+  /* The label, value and hint keep the system's own text colors; only the drawn control is set whole. */
+  .eulen-slider-control {
     forced-color-adjust: none;
+  }
 
+  .eulen-slider {
     --slider-rail: CanvasText;
     --slider-fill: Highlight;
     --slider-thumb-color: Highlight;

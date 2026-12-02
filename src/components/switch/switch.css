@@ -142,8 +142,7 @@
 
 /* ---------- Hover, press and focus ---------- */
 
-:is(.eulen-switch-row:hover, .eulen-switch[data-standalone]:hover)
-  .eulen-switch:not([data-disabled], [data-readonly]),
+.eulen-switch-row:hover .eulen-switch:not([data-disabled], [data-readonly]),
 .eulen-switch[data-standalone]:hover:not([data-disabled], [data-readonly]) {
   --switch-border: var(--switch-hover-border);
   --switch-on: var(--switch-on-hover);

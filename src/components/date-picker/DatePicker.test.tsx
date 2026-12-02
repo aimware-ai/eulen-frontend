@@ -127,11 +127,15 @@ describe("DatePicker", () => {
     const next = screen.getByRole("button", { name: "Next month" });
     await user.click(next);
     expect(screen.getByRole("grid", { name: "January 2027" })).toBeInTheDocument();
-    expect(next).toBeDisabled();
+    // At the end of the span the button rests, keeping focus rather than dropping it to the page.
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toHaveFocus();
+    await user.click(next);
+    expect(screen.getByRole("grid", { name: "January 2027" })).toBeInTheDocument();
     await user.click(previous);
     await user.click(previous);
     expect(screen.getByRole("grid", { name: "November 2026" })).toBeInTheDocument();
-    expect(previous).toBeDisabled();
+    expect(previous).toHaveAttribute("aria-disabled", "true");
     // A day outside the span is shown but cannot be chosen.
     const early = day("Thursday, November 19, 2026");
     expect(early).toHaveAttribute("aria-disabled", "true");
@@ -150,6 +154,43 @@ describe("DatePicker", () => {
     expect(onValueChange).not.toHaveBeenCalled();
     await user.click(day("Friday, December 4, 2026"));
     expect(onValueChange).toHaveBeenLastCalledWith("2026-12-04");
+  });
+
+  it("opens on the chosen day inside its span, however it is opened", () => {
+    renderIn(
+      <DatePicker label="Exam day" defaultOpen defaultValue="2027-03-10" min="2027-01-01" />,
+    );
+    expect(screen.getByRole("grid", { name: "March 2027" })).toBeInTheDocument();
+    expect(day("Wednesday, March 10, 2027")).toHaveAttribute("tabindex", "0");
+  });
+
+  it("keeps focus on the day chosen from the next month, which the calendar then shows", async () => {
+    const user = userEvent.setup();
+    renderIn(<DatePicker mode="range" label="Study break" />);
+    await user.click(screen.getByRole("button", { name: /Study break/ }));
+    await user.click(day("Saturday, January 2, 2027"));
+    expect(screen.getByRole("grid", { name: "January 2027" })).toBeInTheDocument();
+    expect(day("Saturday, January 2, 2027")).toHaveFocus();
+  });
+
+  it("marks every day of a chosen range selected, and no other day", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <DatePicker
+        mode="range"
+        label="Study break"
+        defaultValue={{ start: "2026-12-14", end: "2026-12-16" }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /Study break/ }));
+    // The grid's cells (`td`, gridcells in a role="grid" table); only selected ones carry the state.
+    const cells = [...screen.getByRole("grid").querySelectorAll("td")];
+    const marked = cells.filter((cell) => cell.hasAttribute("aria-selected"));
+    expect(marked.map((cell) => [cell.textContent, cell.getAttribute("aria-selected")])).toEqual([
+      ["14", "true"],
+      ["15", "true"],
+      ["16", "true"],
+    ]);
   });
 
   it("chooses a range in two presses, either order, and writes it as one span", async () => {
@@ -235,6 +276,20 @@ describe("DatePicker", () => {
     expect(screen.getByRole("button", { name: /Exam day/ })).toHaveTextContent(
       "Monday, December 14, 2026",
     );
+  });
+
+  it("returns to its first date on a form reset without a name", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <form aria-label="Plan">
+        <DatePicker label="Exam day" defaultValue="2026-12-14" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    await user.click(screen.getByRole("button", { name: /Exam day/ }));
+    await user.click(day("Tuesday, December 15, 2026"));
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.getByRole("button", { name: /Exam day/ })).toHaveTextContent("Dec 14, 2026");
   });
 
   it("submits ISO dates under its name, and a form reset brings back the first", async () => {

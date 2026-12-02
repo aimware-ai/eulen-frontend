@@ -45,6 +45,8 @@ function TextSize() {
           variant="secondary"
           size="sm"
           disabled={scale === TEXT_SIZE.initial}
+          // It disables itself once used: focus stays on it rather than falling to the page.
+          focusableWhenDisabled
           onClick={() => setScale(TEXT_SIZE.initial)}
         >
           {t("demo.textSize.reset")}

@@ -186,7 +186,10 @@ test.describe("date picker", () => {
     await expect(triggers.nth(1)).toBeDisabled();
 
     await triggers.nth(3).click();
-    await expect(page.getByRole("button", { name: "Previous month" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Previous month" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await expect(day(page, "Tuesday, December 1, 2026")).toHaveAttribute("aria-disabled", "true");
   });
 

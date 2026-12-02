@@ -98,6 +98,8 @@ export function Calendar({
   /** Moves the tab stop; a move into another month slides that month in from its side. */
   const moveTo = (day: number, byKeyboard: boolean) => {
     const next = clampDay(day, min, max);
+    // At the end of the span nothing moves, and nothing is left waiting to take focus later.
+    if (next === focused) return;
     if (monthStartOf(next) !== monthStart) setMoved(next > focused ? "forward" : "back");
     follow.current = byKeyboard;
     onFocusedChange(next);
@@ -150,6 +152,8 @@ export function Calendar({
           size="sm"
           label={intl.formatMessage({ id: "datePicker.previousMonth" })}
           disabled={!canGoBack}
+          // Reaching the first month disables it under the student's focus: focus stays on it.
+          focusableWhenDisabled
           onClick={(event) => {
             // Moving between months sounds `navigate`, not the button's press (15-sound.md §4).
             event.preventDefault();
@@ -159,20 +163,22 @@ export function Calendar({
           {/* Back points to the reading start, and mirrors in Arabic with every directional icon. */}
           <ChevronLeft className="eulen-icon-directional" />
         </IconButton>
-        <div
-          key={monthStart}
-          id={titleId}
-          className="eulen-calendar-title"
-          data-moved={moved ?? undefined}
-          aria-live="polite"
-        >
-          {formats.title.format(instantOf(monthStart))}
+        {/* The live region stays; only the words inside it are replaced, so each month is announced. */}
+        <div id={titleId} className="eulen-calendar-title" aria-live="polite">
+          <span
+            key={monthStart}
+            className="eulen-calendar-title-text"
+            data-moved={moved ?? undefined}
+          >
+            {formats.title.format(instantOf(monthStart))}
+          </span>
         </div>
         <IconButton
           variant="ghost"
           size="sm"
           label={intl.formatMessage({ id: "datePicker.nextMonth" })}
           disabled={!canGoForward}
+          focusableWhenDisabled
           onClick={(event) => {
             event.preventDefault();
             step(1);
@@ -207,12 +213,17 @@ export function Calendar({
                       (pendingStart === null &&
                         (selection?.start === day || selection?.end === day));
                 const inBand = band !== null && day >= band.start && day <= band.end;
+                // Every day of a chosen range is selected; while choosing, the first day is.
+                const selected =
+                  mode === "single" || pendingStart !== null
+                    ? chosen
+                    : selection !== null && day >= selection.start && day <= selection.end;
                 const isFocused = day === focused;
                 const off = unavailable(day);
                 return (
                   <td
                     key={day}
-                    aria-selected={chosen}
+                    aria-selected={selected || undefined}
                     className="eulen-calendar-cell"
                     data-band={inBand ? "" : undefined}
                     data-band-start={inBand && day === band.start ? "" : undefined}
@@ -239,6 +250,8 @@ export function Calendar({
                         if (off) return;
                         if (monthStartOf(day) !== monthStart) {
                           setMoved(day > focused ? "forward" : "back");
+                          // The new month replaces the pressed button: focus follows to its day.
+                          follow.current = true;
                         }
                         onFocusedChange(day);
                         onChoose(day);

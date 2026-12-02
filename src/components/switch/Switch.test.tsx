@@ -84,6 +84,18 @@ describe("Switch", () => {
     expect(screen.getByRole("switch")).not.toBeChecked();
   });
 
+  it("stays disabled inside a disabled group even when it says otherwise", () => {
+    render(
+      <SwitchGroup legend="Emails" disabled>
+        <Switch label="Replies" disabled={false} />
+      </SwitchGroup>,
+    );
+    expect(screen.getByRole("switch", { name: "Replies" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
   it("takes an aria-label without a visible label, with its own hit area", () => {
     render(<Switch aria-label="Sounds" />);
     const control = screen.getByRole("switch", { name: "Sounds" });

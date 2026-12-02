@@ -1231,7 +1231,7 @@ const ar: Record<MessageId, string> = {
   "demo.privacy.save": "حفظ إعدادات الخصوصية",
   "demo.privacy.saved": "حُفظت إعدادات الخصوصية",
 
-  "section.slider.title": "شريط التمرير",
+  "section.slider.title": "المنزلق",
   "section.slider.lead":
     "قيمة أو نطاق تختاره بالإحساس. تظهر القيمة أثناء التحريك، ويتحرك كل مقبض أيضًا بمفاتيح الأسهم.",
   "slider.thumb.min": "{label}، الحد الأدنى",
