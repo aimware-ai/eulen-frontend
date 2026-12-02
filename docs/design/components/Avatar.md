@@ -43,7 +43,7 @@ Initials at weight 600 in `color.text.primary` on `color.fill` (14.16:1 in light
 
 ## Group
 
-Each avatar overlaps the one before by 28% of its size, ringed in the surface it sits on (`--avatar-ring`, the background by default; set it on the group or an ancestor when the surface differs); later avatars sit on top, and the +N count comes last. Under a mouse, a wave: the pointed avatar rises 4 px, grows to 105% and comes to the front; each step away keeps 45% of the rise (−4, −1.8, −0.81 px), so a partly covered avatar comes into view. It returns on `--ease-out-strong` over 320 ms (`motion.avatar-lift`), without overshoot (09-motion.md, M5). Touch and pen never lift it; nothing moves when motion is reduced.
+Each avatar overlaps the one before by 28% of its size, ringed in the surface it sits on (`--avatar-ring`, the background by default; set it on the group or an ancestor when the surface differs, as a `Card` does with its own surface); later avatars sit on top, and the +N count comes last. Under a mouse, a wave: the pointed avatar rises 4 px, grows to 105% and comes to the front; each step away keeps 45% of the rise (−4, −1.8, −0.81 px), so a partly covered avatar comes into view. It returns on `--ease-out-strong` over 320 ms (`motion.avatar-lift`), without overshoot (09-motion.md, M5). Touch and pen never lift it; nothing moves when motion is reduced. On a filled card the avatar's surface takes a deeper shade (fill + 12% text), as a neutral badge does on a secondary button, so it is never fill on fill (`components/Card.md`).
 
 ## Sound
 

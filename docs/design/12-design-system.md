@@ -118,6 +118,9 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | Badge (`components/Badge.md`) | static: a count, a status or a label | none: what it shows changes in place | none |
 | Chip (`components/Chip.md`) | text; toggle (selected / unselected); action; link (current / not); removable; disabled | press to 97% with color (`motion.chip`); the pending shimmer on a label (`motion.pending`) | `toggle`, subtle, with direction; `tap` or `navigate`, subtle; `close`, subtle, when a tag is removed |
 | Avatar (`components/Avatar.md`) | static: initials; pictures and presence wait on `eulen-backend` | a group lifts under the mouse (`motion.avatar-lift`) | none |
+| Card (`components/Card.md`) | static; link or button (rest, hover, pressed, focus); disabled | color only (`motion.feedback`); no press scale | `navigate` or `tap`, subtle, for a link or button card; silent otherwise |
+| Announcement (`components/Announcement.md`) | open; closing; closed; opening | exit (`motion.exit`), then its space closes (`motion.resize`); opening the other way (`motion.resize`, `motion.enter`); reduced, a fade | `close`, subtle, when closed; its action's own cue |
+| Action Card (`components/ActionCard.md`) | action; filter (selected / unselected); link (current / not); menu (open / closed); disabled | press to 97% with color (`motion.chip`); the Dropdown's surface over the card; a video plays once, at most 5 s | `toggle`, subtle, with direction; `tap` or `navigate`, subtle; the menu's `select` / `close` |
 | Dialog, sheet | idle | enter/exit from origin; faster exit | `open` / `close` |
 | Switch, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | `toggle` (switch) or `select` (segments, dial), with direction |
 | Inline citation / source chip | idle | feedback highlight in the evidence accent | `open`, subtle, when it opens its source |
