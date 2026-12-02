@@ -279,6 +279,7 @@ const en = {
     "Nothing is marked wrong while you type. Submitting says what is missing or what to fix.",
   "field.state.default": "Default",
   "field.state.readOnly": "Read only",
+  "field.readOnly": "Read only",
   "field.state.disabled": "Disabled",
   "field.state.invalid": "Invalid",
 
@@ -977,6 +978,7 @@ const ar: Record<MessageId, string> = {
     "لا يُعلَّم شيء بالخطأ أثناء الكتابة. وعند الإرسال يوضّح الحقل ما ينقصه أو ما يجب تصحيحه.",
   "field.state.default": "الافتراضي",
   "field.state.readOnly": "للقراءة فقط",
+  "field.readOnly": "للقراءة فقط",
   "field.state.disabled": "معطّل",
   "field.state.invalid": "غير صالح",
 

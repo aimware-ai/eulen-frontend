@@ -84,6 +84,12 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 5. **Text:** every text slot sets `dir="auto"`. Labels are whole-message keys (`CLAUDE.md` §5). Text morphs split on spaces only.
 6. **Layout:** logical properties only. Targets are at least 44 × 44 px; a small visible glyph gets an extended hit area.
 7. **Accessibility:** each spec carries a contract covering role, name, live-region behavior, keyboard and focus, forced colors and large text (`CLAUDE.md` §4.4).
+8. **Read only:** a read-only control shows its value and cannot be changed. It keeps its focus stop, so the value can be reached and read. It is drawn with a dashed edge and is silent. Assistive technology hears "Read only" once:
+   - **Text fields** (Input, Textarea) carry the native `readonly`, which browsers announce. They add nothing more.
+   - **Every other control** (Select, Number field, Checkbox, Radio, Switch, Date Picker) keeps the state where the platform allows it (`aria-readonly`, or the native `readonly` on the Number field's input). It also adds `field.readOnly` ("Read only", "للقراءة فقط") to its description, after its own hint, through `ReadOnlyNote` (`src/components/field/Field.tsx`).
+   - **Why:** Chrome's accessibility tree marks none of those controls read only, and a button cannot carry the state at all (measured 2026-12-02).
+   - **Radios:** a radio that is read only on its own, or in a read-only group, carries the note itself, because each radio is the focus stop.
+   - **Tests:** pinned for every control in both languages by `src/components/field/ReadOnly.test.tsx`.
 
 **Spec template:** anatomy · states (from §2) · behavior · motion table · sound mapping · accessibility contract · RTL notes · copy keys · open items.
 

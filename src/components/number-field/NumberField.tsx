@@ -12,7 +12,7 @@ import {
 } from "react";
 import { useIntl } from "react-intl";
 import { cue, TYPING_FIELD_PROPS } from "../../lib/sound/sound";
-import { FieldMessages, joinIds, textControlIn } from "../field/Field";
+import { FieldMessages, joinIds, ReadOnlyNote, textControlIn } from "../field/Field";
 import { normalizeNumberText, readNumberText, separatorsFor } from "./normalize";
 import "../field/field.css";
 import "../field/text-field.css";
@@ -115,6 +115,7 @@ export function NumberField({
   const inputId = id ?? generatedId;
   const descriptionId = useId();
   const errorId = useId();
+  const readOnlyId = useId();
   const invalid = error !== undefined && error !== "";
   const fractionDigits = decimals ?? decimalsOf(step);
   const separators = useMemo(() => separatorsFor(intl.locale), [intl.locale]);
@@ -253,6 +254,7 @@ export function NumberField({
               describedBy,
               description ? descriptionId : undefined,
               invalid && errorId,
+              readOnly && readOnlyId,
             )}
             onKeyDown={onKeyDown}
             onBlur={(event) => {
@@ -298,6 +300,7 @@ export function NumberField({
           ) : null}
         </BaseNumberField.Group>
       </BaseNumberField.Root>
+      {readOnly ? <ReadOnlyNote id={readOnlyId} /> : null}
       <FieldMessages
         description={description}
         descriptionId={descriptionId}

@@ -3,7 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
-import { FieldMessages, joinIds } from "../field/Field";
+import { FieldMessages, joinIds, ReadOnlyNote } from "../field/Field";
 import "../field/field.css";
 import { MenuRow } from "../menu/MenuRow";
 import { SlidingHighlight } from "../menu/SlidingHighlight";
@@ -137,6 +137,7 @@ export function Select({
   const reduced = useReducedMotion();
   const descriptionId = useId();
   const errorId = useId();
+  const readOnlyId = useId();
   const labelId = useId();
   const generatedTriggerId = useId();
   const triggerId = id ?? generatedTriggerId;
@@ -204,7 +205,11 @@ export function Select({
           aria-labelledby={label ? labelId : undefined}
           aria-invalid={invalid || undefined}
           aria-required={required || undefined}
-          aria-describedby={joinIds(description ? descriptionId : undefined, invalid && errorId)}
+          aria-describedby={joinIds(
+            description ? descriptionId : undefined,
+            invalid && errorId,
+            readOnly && readOnlyId,
+          )}
         >
           {leadingIcon ? (
             <span className="eulen-select-icon" aria-hidden="true">
@@ -254,6 +259,7 @@ export function Select({
           </BaseSelect.Positioner>
         </BaseSelect.Portal>
       </BaseSelect.Root>
+      {readOnly ? <ReadOnlyNote id={readOnlyId} /> : null}
       <FieldMessages
         description={description}
         descriptionId={descriptionId}

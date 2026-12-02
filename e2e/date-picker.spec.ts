@@ -38,6 +38,33 @@ function day(page: Page, name: string): Locator {
   return page.getByRole("grid").getByRole("button", { name, exact: true });
 }
 
+/** Opens the first calendar at this viewport width and measures it once it has grown in. */
+async function measureCalendar(page: Page, width: number, language: "en" | "ar") {
+  await page.setViewportSize({ width, height: 720 });
+  await openPlayground(page, language);
+  const single = page.locator("#date-picker figure.pg-specimen").first();
+  await centerInView(single);
+  await single.locator(".eulen-date-picker-trigger").click();
+  const popup = page.locator(".eulen-date-picker-popup");
+  await expect(page.getByRole("grid")).toHaveCount(1);
+  await popup.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
+  return popup.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const days = [...element.querySelectorAll(".eulen-calendar-day")].map((cell) => {
+      const rect = cell.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    });
+    return {
+      start: box.left,
+      end: box.right,
+      days,
+      pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+}
+
 test.describe("date picker", () => {
   test("draws at 32, 36 and 48 px, each answering to a 44 px tall press", async ({ page }) => {
     await openPlayground(page);
@@ -92,6 +119,39 @@ test.describe("date picker", () => {
     await expect(trigger).toHaveText("Jan 10, 2027");
   });
 
+  // The margin to the screen's edges gives way first, then the padding (date-picker.css). One test per
+  // width and language, so each loads the page once.
+  for (const [width, margin] of [
+    [358, 12],
+    [340, 3],
+    [320, 0],
+    [318, 0],
+  ] as const) {
+    for (const language of ["en", "ar"] as const) {
+      test(`keeps every day 44 px wide at ${width} px, inside the screen (${language})`, async ({
+        page,
+      }) => {
+        const calendar = await measureCalendar(page, width, language);
+        expect(calendar.days).toHaveLength(42);
+        for (const size of calendar.days) expect(size).toEqual({ width: 44, height: 44 });
+        expect(calendar.start).toBeGreaterThanOrEqual(margin - 0.5);
+        expect(calendar.end).toBeLessThanOrEqual(width - margin + 0.5);
+        expect(calendar.pageOverflow).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  test("shares the width equally below 318 px, where seven 44 px days cannot fit", async ({
+    page,
+  }) => {
+    const calendar = await measureCalendar(page, 280, "en");
+    // The screen less the popup's 2 px edge and its 4 px padding on each side, over 24 px a day.
+    const expected = (280 - 2 - 2 * 4) / 7;
+    for (const size of calendar.days) expect(size.width).toBeCloseTo(expected, 1);
+    expect(calendar.start).toBeGreaterThanOrEqual(-0.5);
+    expect(calendar.end).toBeLessThanOrEqual(280.5);
+    expect(calendar.pageOverflow).toBeLessThanOrEqual(0);
+  });
   test("passes WCAG 2.2 AA with the calendar open", async ({ page }) => {
     await openPlayground(page);
     const range = specimen(page, "Range");

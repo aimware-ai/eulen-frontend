@@ -44,6 +44,8 @@ Two beats, as the Checkbox: the circle fills (120 ms, `motion.feedback`), then t
 
 `radiogroup` named by its legend, with `aria-required` and `aria-invalid`, described by its hint and error; each `radio` named by its label and described by its description; one tab stop; meaning never by color alone (the dot, the error icon); 44 px targets.
 
+Read only: the group carries `aria-readonly`; each radio in a read-only group, or read only on its own, says "Read only" after its description (`12-design-system.md` §7, item 8).
+
 ## Tests
 
 `Radio.test.tsx`: the group's and options' names and descriptions, arrow keys with the forward and back cues, choosing by the row, a controlled value with an unsounded page change, required and invalid with form submission, skipping an unavailable option, read-only and disabled, the cards and rows layouts and the group's size. `e2e/forms.spec.ts`: arrow keys toward the inline end in English and Arabic, the dot's delay and the inked card, the form's error and success.

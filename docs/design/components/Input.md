@@ -75,6 +75,7 @@ Keystrokes play `type` through the sound layer's typing hook (`data-cuelume-type
 - **Keyboard:** native; focus always visible.
 - **Targets:** 44 px tall at every size.
 - **Large text:** sizes in rem.
+- **Read only:** the native `readonly`, which browsers announce; nothing is added to the description (`12-design-system.md` §7, item 8).
 
 ## Tests
 

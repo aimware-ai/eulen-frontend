@@ -65,6 +65,7 @@ Keystrokes play `type` (the typing hook skips arrows and other non-character key
 - **Announcements:** a number moved into the range is announced through a polite status.
 - **Direction:** the field follows the page; in Arabic − is on the right and + on the left, as the reading order runs.
 - **Targets:** 44 px for the field and each button.
+- **Read only:** the native `readonly` on the input, and "Read only" after the hint and error in its description, since a spin button's read-only state is not announced (`12-design-system.md` §7, item 8); both buttons are unavailable.
 
 ## Tests
 

@@ -1,6 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
 // The Select decides which cue to ask for; the sound layer decides whether it plays (15-sound.md §5).
 const cues = vi.hoisted(() => [] as [string, Record<string, unknown> | undefined][]);
@@ -32,11 +34,16 @@ async function openFromKeyboard(user: ReturnType<typeof userEvent.setup>, trigge
   return screen.findByRole("listbox");
 }
 
+/** In the interface's language, as the app renders every control. */
+function renderIn(ui: ReactNode) {
+  return render(<I18nProvider locale="en">{ui}</I18nProvider>);
+}
+
 describe("Select", () => {
   it("is a combobox named by its visible label, showing the placeholder until a choice", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn<(value: string | null) => void>();
-    render(
+    renderIn(
       <Select
         label="Citation style"
         placeholder="Choose a style"
@@ -68,7 +75,7 @@ describe("Select", () => {
 
   it("checks the current value, and chooses by keyboard with typeahead", async () => {
     const user = userEvent.setup();
-    render(<Select aria-label="Citation style" options={STYLES} defaultValue="mla" />);
+    renderIn(<Select aria-label="Citation style" options={STYLES} defaultValue="mla" />);
     const trigger = screen.getByRole("combobox", { name: "Citation style" });
     expect(trigger).toHaveTextContent("MLA");
     const list = await openFromKeyboard(user, trigger);
@@ -89,7 +96,7 @@ describe("Select", () => {
 
   it("shows groups under their headings, divided by a hairline", async () => {
     const user = userEvent.setup();
-    render(
+    renderIn(
       <Select
         aria-label="Course"
         options={[
@@ -105,7 +112,7 @@ describe("Select", () => {
   });
 
   it("describes an error, marks the field invalid, and submits its value with a form", () => {
-    const { container } = render(
+    const { container } = renderIn(
       <form>
         <Select
           label="Citation style"
@@ -128,7 +135,7 @@ describe("Select", () => {
 
   it("does not open when disabled or read only, and keeps its size and variant", async () => {
     const user = userEvent.setup();
-    render(
+    renderIn(
       <>
         <Select aria-label="Disabled" options={STYLES} defaultValue="apa" disabled />
         <Select

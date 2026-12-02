@@ -51,6 +51,8 @@ Keystrokes play `type` (the typing hook), as the Input.
 
 `textbox`, multi-line; named by its label and described by its hint, error and count; 44 px target floor; the scrollbar is thin but present; large text grows the lines (sizes in rem).
 
+Read only: the native `readonly`, which browsers announce; nothing is added to the description (`12-design-system.md` §7, item 8).
+
 ## Tests
 
 `Textarea.test.tsx`: name, rows and grip, typing with new lines, fixed height and states, growing line by line to `maxRows` then scrolling and shrinking, a controlled value fitted and growth turned off, form submission, the count and form reset, focus from the shell. `e2e/forms.spec.ts`: one line equal to the Input's inner height, growing to eight lines and back in real browsers, the form's error, clear and count.

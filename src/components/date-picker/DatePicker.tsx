@@ -1,12 +1,20 @@
 import { useDirection } from "@base-ui/react/direction-provider";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { CalendarDays } from "lucide-react";
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useIntl } from "react-intl";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
 import { Button } from "../button";
-import { FieldMessages, joinIds } from "../field/Field";
+import { FieldMessages, joinIds, ReadOnlyNote } from "../field/Field";
 import { Calendar } from "./Calendar";
 import {
   clampDay,
@@ -36,6 +44,25 @@ export const DATE_PICKER_SIZES = ["sm", "md", "lg"] as const;
 
 /** Drawn heights of 32, 36 and 48 px, as the Select; each answers to a 44 px tall hit area. */
 export type DatePickerSize = (typeof DATE_PICKER_SIZES)[number];
+
+/**
+ * The calendar's margin to the screen's edges for a viewport this wide, in CSS px: 12, giving way
+ * first on a narrow screen so the seven 44 px days keep their size (date-picker.css, where
+ * `--calendar-margin` is the same value).
+ */
+export function calendarMargin(viewportWidth: number): number {
+  const spare = (viewportWidth - 7 * 44 - 2) / 2;
+  return Math.min(Math.max(spare - 12, 0), 12);
+}
+
+function subscribeToResize(onChange: () => void): () => void {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+}
+
+function currentViewportWidth(): number {
+  return window.innerWidth;
+}
 
 /** Day, short month and year: "Dec 2, 2026" in English, "٢ ديسمبر ٢٠٢٦" in Arabic. */
 const DEFAULT_FORMAT: Intl.DateTimeFormatOptions = {
@@ -143,9 +170,16 @@ export function DatePicker(props: DatePickerProps) {
   const range = props.mode === "range";
   const intl = useIntl();
   const reduced = useReducedMotion();
+  // The viewport's width, kept current, for the calendar's margin to the screen's edges.
+  const viewport = useSyncExternalStore(
+    subscribeToResize,
+    currentViewportWidth,
+    currentViewportWidth,
+  );
   const direction = useDirection();
   const descriptionId = useId();
   const errorId = useId();
+  const readOnlyId = useId();
   const generatedTriggerId = useId();
   const triggerId = id ?? generatedTriggerId;
   const invalid = error !== undefined && error !== "";
@@ -292,7 +326,11 @@ export function DatePicker(props: DatePickerProps) {
             { label: label ?? ariaLabel, value: shown },
           )}
           aria-invalid={invalid || undefined}
-          aria-describedby={joinIds(description ? descriptionId : undefined, invalid && errorId)}
+          aria-describedby={joinIds(
+            description ? descriptionId : undefined,
+            invalid && errorId,
+            readOnly && readOnlyId,
+          )}
         >
           <span className="eulen-select-icon" aria-hidden="true">
             <CalendarDays strokeWidth={2} />
@@ -311,7 +349,7 @@ export function DatePicker(props: DatePickerProps) {
             side="bottom"
             align="start"
             sideOffset={6}
-            collisionPadding={12}
+            collisionPadding={calendarMargin(viewport)}
           >
             <BasePopover.Popup
               className="eulen-menu eulen-date-picker-popup"
@@ -371,6 +409,7 @@ export function DatePicker(props: DatePickerProps) {
       {name === undefined ? null : (
         <input type="hidden" name={name} value={submitted} disabled={disabled} />
       )}
+      {readOnly ? <ReadOnlyNote id={readOnlyId} /> : null}
       <FieldMessages
         description={description}
         descriptionId={descriptionId}

@@ -71,6 +71,8 @@ Two beats, on existing tokens: the box **fills** first (scale 50% → 100% with 
 
 `checkbox` with `aria-checked` (`true`, `false`, `mixed`); named by its label, described by its description and error; groups are a `group` named by their legend and described by their hint and error; meaning never by color alone (the mark, the dash, the error icon); 44 px targets.
 
+Read only: `aria-readonly`, and "Read only" after the description and error in its description (`12-design-system.md` §7, item 8).
+
 ## Tests
 
 `Checkbox.test.tsx`: name and description, toggling by the row and by Space with the cues, mixed, `aria-label` and the lone hit area, error, required, disabled and read-only, label position and the group's size, a group submitting each ticked value, the parent ticking every child with one sound, an uncontrolled parent, the group's error and disabled group. `e2e/forms.spec.ts`: the fill-then-draw timing and its reduced form, a 44 px row pressed on its words ticking every chapter, the 44 × 44 px area of a box without a visible label, the read-only look, every state in system colors under forced colors (where the browser emulates them), the form's error and success.

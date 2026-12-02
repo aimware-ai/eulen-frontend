@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
 // The checkbox decides which cue to ask for; the sound layer decides whether it plays (15-sound.md §5).
 const cues = vi.hoisted(() => [] as [string, Record<string, unknown> | undefined][]);
@@ -31,11 +32,16 @@ function Chapters() {
   );
 }
 
+/** In the interface's language, as the app renders every control. */
+function renderIn(ui: ReactNode) {
+  return render(<I18nProvider locale="en">{ui}</I18nProvider>);
+}
+
 describe("Checkbox", () => {
   it("is named by its label, described by its description, and toggled by its whole row", async () => {
     const user = userEvent.setup();
     const onCheckedChange = vi.fn<(checked: boolean) => void>();
-    render(
+    renderIn(
       <Checkbox
         label="Remind me before each deadline"
         description="One day before, by email."
@@ -61,7 +67,7 @@ describe("Checkbox", () => {
   });
 
   it("reads as mixed when indeterminate, and is named by aria-label when unlabeled", () => {
-    render(
+    renderIn(
       <>
         <Checkbox label="All chapters" indeterminate />
         <Checkbox aria-label="Select this note" />
@@ -78,7 +84,7 @@ describe("Checkbox", () => {
 
   it("describes an error, and cannot be changed when disabled or read only", async () => {
     const user = userEvent.setup();
-    render(
+    renderIn(
       <>
         <Checkbox
           label="I’ve read the sharing guidelines"
@@ -104,7 +110,7 @@ describe("Checkbox", () => {
   });
 
   it("puts its label first when asked, and takes its size from its group", () => {
-    render(
+    renderIn(
       <CheckboxGroup aria-label="Options" size="sm">
         <Checkbox value="numbers" label="Include page numbers" labelPosition="start" />
       </CheckboxGroup>,
@@ -119,7 +125,7 @@ describe("CheckboxGroup", () => {
   it("is a group named by its legend, and submits each ticked box under its name", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn<(data: FormData) => void>();
-    render(
+    renderIn(
       <form
         aria-label="Reminders"
         onSubmit={(event) => {
@@ -146,7 +152,7 @@ describe("CheckboxGroup", () => {
 
   it("ticks or clears every box from its parent, which shows a dash for some", async () => {
     const user = userEvent.setup();
-    render(<Chapters />);
+    renderIn(<Chapters />);
     const all = screen.getByRole("checkbox", { name: "All chapters" });
     expect(all).toHaveAttribute("aria-checked", "mixed");
 
@@ -162,7 +168,7 @@ describe("CheckboxGroup", () => {
 
   it("keeps its own value when uncontrolled, for a parent box too", async () => {
     const user = userEvent.setup();
-    render(
+    renderIn(
       <CheckboxGroup legend="Chapters" allValues={["cells", "genetics"]}>
         <Checkbox parent label="All chapters" />
         <Checkbox value="cells" label="Cells" />
@@ -177,7 +183,7 @@ describe("CheckboxGroup", () => {
   });
 
   it("describes its error on the group, and disables every box", () => {
-    render(
+    renderIn(
       <>
         <CheckboxGroup legend="Remind me about" error="Choose at least one reminder.">
           <Checkbox value="deadlines" label="Assignment deadlines" />

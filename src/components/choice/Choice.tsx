@@ -23,6 +23,8 @@ export interface ChoiceGroupContextValue {
   size: ChoiceSize | undefined;
   layout: ChoiceLayout;
   name: string | undefined;
+  /** The whole group cannot be changed; each choice in it says so to assistive technology. */
+  readOnly?: boolean;
 }
 
 export const ChoiceGroupContext = createContext<ChoiceGroupContextValue | null>(null);

@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
 // The radio group decides which cue to ask for; the sound layer decides whether it plays.
 const cues = vi.hoisted(() => [] as [string, Record<string, unknown> | undefined][]);
@@ -39,9 +40,14 @@ function Controlled() {
   );
 }
 
+/** In the interface's language, as the app renders every control. */
+function renderIn(ui: ReactNode) {
+  return render(<I18nProvider locale="en">{ui}</I18nProvider>);
+}
+
 describe("RadioGroup", () => {
   it("is a radio group named by its legend, with each option named and described", () => {
-    render(
+    renderIn(
       <RadioGroup legend="Answer length" defaultValue="balanced">
         <Lengths />
       </RadioGroup>,
@@ -56,7 +62,7 @@ describe("RadioGroup", () => {
   it("chooses with arrow keys, sounding forward or back by where the choice moved", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn<(value: string) => void>();
-    render(
+    renderIn(
       <RadioGroup legend="Answer length" defaultValue="short" onValueChange={onValueChange}>
         <Lengths />
       </RadioGroup>,
@@ -76,7 +82,7 @@ describe("RadioGroup", () => {
 
   it("chooses by a press anywhere on the row, and follows a controlled value", async () => {
     const user = userEvent.setup();
-    render(<Controlled />);
+    renderIn(<Controlled />);
     await user.click(screen.getByText("The main points, with an example."));
     expect(screen.getByRole("radio", { name: "Balanced" })).toBeChecked();
 
@@ -90,7 +96,7 @@ describe("RadioGroup", () => {
   it("is required and described by its error, and submits the chosen value with a form", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn<(data: FormData) => void>();
-    render(
+    renderIn(
       <form
         aria-label="Quiz"
         onSubmit={(event) => {
@@ -124,7 +130,7 @@ describe("RadioGroup", () => {
 
   it("skips an unavailable option, and cannot be changed when disabled or read only", async () => {
     const user = userEvent.setup();
-    render(
+    renderIn(
       <>
         <RadioGroup legend="Length" defaultValue="short">
           <Radio value="short" label="Short" />
@@ -153,7 +159,7 @@ describe("RadioGroup", () => {
   });
 
   it("draws cards and list rows from its variant, and passes its size to every radio", () => {
-    render(
+    renderIn(
       <>
         <RadioGroup legend="Study mode" variant="cards" size="sm">
           <Radio value="quiz" label="Practice quiz" />

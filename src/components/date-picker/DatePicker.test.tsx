@@ -8,7 +8,7 @@ import type { Locale } from "../../lib/i18n/locales";
 const cue = vi.fn<(name: string, options?: { direction?: string; emphasis?: string }) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
 
-const { DatePicker } = await import("./DatePicker");
+const { calendarMargin, DatePicker } = await import("./DatePicker");
 
 function renderIn(ui: ReactNode, locale: Locale = "en") {
   return render(<I18nProvider locale={locale}>{ui}</I18nProvider>);
@@ -323,5 +323,15 @@ describe("DatePicker", () => {
     await user.click(day("Tuesday, December 15, 2026"));
     await user.click(screen.getByRole("button", { name: "Reset" }));
     expect(screen.getByRole("button", { name: /Exam day/ })).toHaveTextContent("Dec 14, 2026");
+  });
+
+  it("gives up its margin to the screen's edges on narrow screens, before its days' size", () => {
+    // 12 px wherever seven 44 px days fit with room to spare; less, then none, below 358 px.
+    expect(calendarMargin(1024)).toBe(12);
+    expect(calendarMargin(358)).toBe(12);
+    expect(calendarMargin(340)).toBe(3);
+    expect(calendarMargin(334)).toBe(0);
+    expect(calendarMargin(320)).toBe(0);
+    expect(calendarMargin(280)).toBe(0);
   });
 });
