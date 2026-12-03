@@ -1,4 +1,4 @@
-status: approved by the founders on 2026-11-22. Founder decisions: one brand color and one background, chosen from their options; semantic colors for system states are used alongside them and are not limited by that choice; red for errors and destructive actions. The choices below (Royal Blue on Ivory, the semantic hues) and every derived value are design judgment. Amended 2026-11-22 at the founders' instruction: chart and diagram colors (§5, D17), values by design judgment. Amended 2026-11-23 by founder decision: `color.brand`'s dark values (D18); every chart and diagram reaches a client as pictures the server drew, and a specification's own colors are left out of what is drawn (§5, D19). Amended 2026-12-03 by founder decision (D29): not every interface relies on pictures the backend draws; interface charts, such as the Bar Chart, are drawn by the client with the §5 tokens, which for them follow the more-contrast and forced-colors appearances too, while charts and diagrams inside answers stay the server's pictures (§5.7).
+status: approved by the founders on 2026-11-22. Founder decisions: one brand color and one background, chosen from their options; semantic colors for system states are used alongside them and are not limited by that choice; red for errors and destructive actions. The choices below (Royal Blue on Ivory, the semantic hues) and every derived value are design judgment. Amended 2026-11-22 at the founders' instruction: chart and diagram colors (§5, D17), values by design judgment. Amended 2026-11-23 by founder decision: `color.brand`'s dark values (D18); every chart and diagram reaches a client as pictures the server drew, and a specification's own colors are left out of what is drawn (§5, D19). Amended 2026-12-03 by founder decision (D30): not every interface relies on pictures the backend draws; interface charts, such as the Bar Chart, are drawn by the client with the §5 tokens, which for them follow the more-contrast and forced-colors appearances too, while charts and diagrams inside answers stay the server's pictures (§5.7).
 inputs: founder instructions of 2026-11-22, 02-direction.md, 12-design-system.md, 09-motion.md, 16-brand.md, FRONTEND_TECH_STACK.md §3.17 (Lucide), CLAUDE.md §4.4, §6; for §5, `eulen-backend` `eulen/services/diagrams.py` (the chart and diagram renderer) and the founders' chart requirements of 2026-11-22
 unknowns: an in-app appearance setting (not specified; the product follows the device); outdoor and dim-room checks on real phones (need production screens)
 grounding: HIG-COLOR, ASC-CONTRAST, ASC-DIFFERENTIATE, WCAG 1.4.1, 1.4.3, 1.4.6, 1.4.11
@@ -80,9 +80,9 @@ Each state has its own hue, spaced around the color wheel away from Royal Blue (
 
 | State | Means | Icon (Lucide) | Light foreground | Typical uses |
 |---|---|---|---|---|
-| **Success** | It worked | `circle-check` | `#2B7440` | Saved, uploaded, completed, the success toast |
-| **Warning** | Look before you go on | `triangle-alert` | `#895709` | Approaching or reaching a usage limit, unsaved changes, partial results, a source that could not be read |
-| **Failure** | It did not work, or it cannot be undone | `circle-x` | `#BA2B28` | Errors, failed requests, the failure toast, invalid fields, destructive actions (delete) |
+| **Success** | It worked | `circle-check` | `#2B7440` | Saved, uploaded, completed, the success toast, a person online (`components/Avatar.md` §Presence) |
+| **Warning** | Look before you go on | `triangle-alert` | `#895709` | Approaching or reaching a usage limit, unsaved changes, partial results, a source that could not be read, a person away |
+| **Failure** | It did not work, or it cannot be undone | `circle-x` | `#BA2B28` | Errors, failed requests, the failure toast, invalid fields, destructive actions (delete), a person busy ("do not disturb") |
 | **Information** | Worth knowing, nothing is wrong | `info` | `#046F87` | Neutral notices, plan and reset details, tips |
 | **Working** | Eulen is working on it | `loader-circle`, the working light | Royal Blue (`color.brand`) | Long, genuine work (deep research, Council); progress indicators |
 | **Pending** | Waiting a moment | `loader-circle` | `color.text.secondary` | Short waits under the working threshold (`12-design-system.md` §2) |
@@ -164,7 +164,7 @@ The dark background is Ivory's dark counterpart, a near-neutral dark in the same
 
 ## 5. Charts and diagrams
 
-Inside answers, Eulen draws two kinds of figure on the server (`eulen-backend` `eulen/services/diagrams.py`): **charts**, bar, line and pie, and **diagrams**, Mermaid flowcharts and sequence, class and entity-relationship diagrams. A client never draws those: it shows the pictures the server drew (§5.4). **Interface charts** are a separate case (D29): a general component, such as the Bar Chart, that a page fills with its own values (a usage limit, study activity) is drawn by the client with the same tokens (§5.7). A chart's series need colors that tell them apart; everything else in a chart or a diagram is structure, and takes the neutrals.
+Inside answers, Eulen draws two kinds of figure on the server (`eulen-backend` `eulen/services/diagrams.py`): **charts**, bar, line and pie, and **diagrams**, Mermaid flowcharts and sequence, class and entity-relationship diagrams. A client never draws those: it shows the pictures the server drew (§5.4). **Interface charts** are a separate case (D30): a general component, such as the Bar Chart, that a page fills with its own values (a usage limit, study activity) is drawn by the client with the same tokens (§5.7). A chart's series need colors that tell them apart; everything else in a chart or a diagram is structure, and takes the neutrals.
 
 ### 5.1 Series
 
@@ -264,7 +264,7 @@ An export (PDF, DOCX, PPTX) is a document to print or share, so its charts and d
 
 Every series is at least **0.15** from every semantic foreground and solid of its scheme, at both contrast levels (the same distance neighbouring series keep from each other), and its hue at least **30°** from every state's. Measured: light 0.156 (slot 5 from the more-contrast failure `#8A1616`), dark 0.155 (slot 5 from failure `#F6857A`); every hue 32.7° or more from the nearest state's.
 
-### 5.7 Interface charts drawn by the client (D29)
+### 5.7 Interface charts drawn by the client (D30)
 
 A chart that is part of the interface, not of an answer, is drawn by the client from values a page passes in (founder decision, 2026-12-03): a usage limit on a settings page, study time by day, week or month, and more. Nothing about it depends on what the backend sends. It uses the series and structure of §5.1 and §5.2, as tokens (`src/styles/tokens-color.css`) that name the semantic token each one equals, so unlike a picture they follow all four appearances:
 

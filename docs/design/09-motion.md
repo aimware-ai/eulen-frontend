@@ -138,7 +138,7 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Default | Off, which means "follow the device". |
 | Behavior | It can only add reduction. With it off, a device that asks for reduced motion still gets reduced motion; there is no way to force full motion. |
 | Effect | Immediate, with no reload. Animations already running settle to their end state. |
-| Storage | `reduce_motion` on `PATCH /v1/me/preferences`, default `false`, so it follows the student across devices. A backend enhancement under `CLAUDE.md` §1.3, made by a subagent with `sounds_enabled` when production implementation begins. Before sign-in, a device-level value is used, defaulting to off. |
+| Storage | `reduce_motion` on `PATCH /v1/me/preferences` and `GET /v1/me`, default `false`, so it follows the student across devices. Added to the backend on 2026-12-03 (eulen-backend PR #137, migration 0063) under `CLAUDE.md` §1.3. Before sign-in, a device-level value is used, defaulting to off. |
 | Mechanism | The token build emits each reduced form under both the media query and a root attribute set from the preference, and Motion is configured to treat motion as reduced when either applies. Components do not check the preference themselves. |
 
 | Pattern | Reduced form |
@@ -153,6 +153,20 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Number roll, chart bars | Instant: the new value and heights at once. |
 
 No information depends on motion: every state also has text, a shape (check or cross) and an announcement.
+
+**Implementation.**
+- `src/lib/motion/preference.ts`: the setting. Before sign-in, the device value applies (`localStorage` key `eulen.reduce-motion.device`), and tabs follow each other's changes. Once the account's `reduce_motion` is known from `GET /v1/me`, `setAccountReduceMotion()` lets it decide. On sign-out, the device value applies again. This mirrors the Sounds setting (`15-sound.md` §9).
+- `src/lib/motion/reduced-motion.ts`: `applyReducedMotion()` runs once in `src/main.tsx`, before the first render. It does three things:
+  - It keeps `<html data-reduce-motion>` equal to the setting.
+  - It sets Motion's `MotionGlobalConfig.skipAnimations` whenever the setting or `prefers-reduced-motion: reduce` applies. Every pattern driven by Motion (button content, table reorder) has an instant reduced form. A reduced form that fades is written in CSS.
+  - When motion becomes reduced, by either source, it finishes every running animation with an end state (`document.getAnimations()`). Loops have no end state; their reduced form in CSS stops them.
+- Each component's stylesheet writes its reduced form under both `@media (prefers-reduced-motion: reduce)` and `:root[data-reduce-motion]`, or under `[data-reduced-motion]`, which the component sets from `useReducedMotion()`. That hook combines the two sources. No component reads the setting itself. When the token module replaces the hand-written `src/styles/tokens.css` (`12-design-system.md` §6), it emits each reduced form under both selectors.
+- The design playground's Motion setting ("Follow device" or "Reduced") and the "Reduce motion" switch in its Switch section drive the device value.
+- The data table's row glide, the one Motion animation driven from JavaScript, is stopped and its rows placed at once.
+- **The account's value:** `src/features/preferences/`: `useAccountPreferences()` reads `GET /v1/me` for as long as an account is signed in and hands its `sounds_enabled` and `reduce_motion` to `setAccountSoundsEnabled()` and `setAccountReduceMotion()`; unmounting it, at sign-out, gives control back to the device values and closes the feature's failure toasts; after it, nothing more is written and a write that settles late changes nothing. The sign-in layer mounts it; until that exists, the playground's "Saved to your account" switch specimen does, against a real backend. `PreferenceSwitches` is Settings → Preferences' pair of switches, "Sounds" and "Reduce motion", written through `PATCH /v1/me/preferences` (`useSetPreference`):
+  - **States.** Until `GET /v1/me` answers, a status line says the settings are loading, and no switch is drawn from the device's values. If it fails, a message, a next step and "Try again" take their place.
+  - **Optimistic.** The change applies at once and is saved in the background. Writes go one at a time, in the order they were made, so the backend keeps the last choice; an older write that settles late never undoes a newer one, and a read of the account that crosses a write never overrides it. A successful write's answer becomes the cached account.
+  - **Retried, then undone.** Each write is retried by the API client's rules. The body carries the value itself, so a repeat sets the same value, and the write is sent with an `Idempotency-Key`. Writes run whether or not the device reports a connection, so a write made offline fails and is undone rather than waiting unseen. If it still fails, the switch goes back to the value the backend last confirmed, or to the device's value if none is known yet. A failure toast (D9) names the setting and gives a next step: the backend's own message when it sent one (in the language the backend names in `Content-Language`, the account's, which can differ from the interface's; it keeps that language and its direction, isolated), otherwise by cause (check the connection, try again in a moment, sign in again, or that something went wrong on Eulen's side). It offers "Try again", which repeats the choice, only where repeating can help, and shows the `X-Correlation-ID` as the reference. A repeat updates that toast, and a later save turns it into a success in place.
 
 ## 6. Performance
 

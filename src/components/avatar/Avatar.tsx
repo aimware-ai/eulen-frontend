@@ -7,19 +7,42 @@ import {
   type PointerEvent,
   type Ref,
   useContext,
+  useState,
 } from "react";
 import { useIntl } from "react-intl";
+import type { MessageId } from "../../lib/i18n/messages";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { initialsOf } from "./initials";
 import "./avatar.css";
 
 export const AVATAR_SIZES = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
 export const AVATAR_SHAPES = ["circle", "square"] as const;
+export const PRESENCE_STATES = ["online", "away", "busy", "offline"] as const;
 
 /** 24, 32, 40, 48, 64 and 96 px. */
 export type AvatarSize = (typeof AVATAR_SIZES)[number];
 /** Both shapes have continuous corners: a round soft squircle, or a square with 28% corners. */
 export type AvatarShape = (typeof AVATAR_SHAPES)[number];
+/** What `eulen-backend` reports a person's presence as (its §16.6). */
+export type PresenceState = (typeof PRESENCE_STATES)[number];
+
+/** Each size in CSS pixels at the default text size: what a picture is fetched for. */
+export const AVATAR_PIXELS: Record<AvatarSize, number> = {
+  xs: 24,
+  sm: 32,
+  md: 40,
+  lg: 48,
+  xl: 64,
+  "2xl": 96,
+};
+
+/** How each presence is read with the person's name. */
+const PRESENCE_LABEL = {
+  online: "avatar.presence.online",
+  away: "avatar.presence.away",
+  busy: "avatar.presence.busy",
+  offline: "avatar.presence.offline",
+} as const satisfies Record<PresenceState, MessageId>;
 
 interface GroupDefaults {
   size: AvatarSize;
@@ -37,19 +60,54 @@ export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, "chil
   size?: AvatarSize;
   /** Default `circle`, or the group's shape. */
   shape?: AvatarShape;
+  /**
+   * The person's picture: a `blob:`, `data:` or same-origin address (the content policy admits no
+   * other). Shown over the initials once it has loaded; while it loads, or if it fails, the initials
+   * stay, in the same box, so nothing moves.
+   */
+  src?: string;
+  /**
+   * The person's presence, shown by a mark at the avatar's lower inline-end corner whose shape as well
+   * as its color tells the state, and read with the name. Not drawn in a group, where the next avatar
+   * would cover it.
+   */
+  presence?: PresenceState;
   ref?: Ref<HTMLSpanElement>;
 }
 
 /**
- * A person or a group, shown by their initials. Pictures and presence wait on `eulen-backend`, which
- * holds neither yet (components/Avatar.md §Not yet supported).
+ * A person or a group: their picture where they have one, their initials otherwise, and their presence
+ * where it is given (components/Avatar.md).
  */
-export function Avatar({ ref, name, alt, size, shape, className, ...props }: AvatarProps) {
+export function Avatar({
+  ref,
+  name,
+  alt,
+  size,
+  shape,
+  src,
+  presence,
+  className,
+  ...props
+}: AvatarProps) {
   const intl = useIntl();
   const group = useContext(GroupContext);
   // An empty or blank name is no name: the avatar is then decorative rather than an unnamed image.
-  const label = (alt ?? name)?.trim() || undefined;
+  const person = (alt ?? name)?.trim() || undefined;
   const initials = name === undefined ? "" : initialsOf(name, intl.locale);
+  // Presence is not drawn in a group, so it is not read there either: what is heard is what is shown.
+  const shownPresence = group === undefined ? presence : undefined;
+  const label =
+    person === undefined || shownPresence === undefined
+      ? person
+      : intl.formatMessage({ id: PRESENCE_LABEL[shownPresence] }, { name: person });
+
+  // The picture shows only once this very address has loaded, so a new address starts again from the
+  // initials rather than inheriting the last one's state; one that fails leaves the initials.
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const picture = src !== undefined && src !== "" && failed !== src ? src : undefined;
+  const pictureShown = picture !== undefined && loaded === picture;
 
   return (
     <span
@@ -58,9 +116,10 @@ export function Avatar({ ref, name, alt, size, shape, className, ...props }: Ava
       className={["eulen-avatar", className].filter(Boolean).join(" ")}
       data-size={size ?? group?.size ?? "md"}
       data-shape={shape ?? group?.shape ?? "circle"}
+      data-picture={pictureShown ? "shown" : undefined}
       {...(label === undefined
         ? { "aria-hidden": true }
-        : // One image made of a surface and its initials, read as one name.
+        : // One image made of a surface, its picture or initials and its presence, read as one name.
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
           { role: "img", "aria-label": label })}
     >
@@ -72,7 +131,23 @@ export function Avatar({ ref, name, alt, size, shape, className, ...props }: Ava
             <span dir="auto">{initials}</span>
           )}
         </span>
+        {picture === undefined ? null : (
+          <img
+            key={picture}
+            className="eulen-avatar-picture"
+            src={picture}
+            // The avatar is the image and carries the name; the picture is how it is drawn.
+            alt=""
+            draggable={false}
+            decoding="async"
+            onLoad={() => setLoaded(picture)}
+            onError={() => setFailed(picture)}
+          />
+        )}
       </span>
+      {shownPresence === undefined ? null : (
+        <span className="eulen-avatar-presence" data-presence={shownPresence} aria-hidden="true" />
+      )}
     </span>
   );
 }

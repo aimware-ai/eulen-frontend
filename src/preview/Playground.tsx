@@ -5,6 +5,11 @@ import { I18nProvider } from "../lib/i18n/I18nProvider";
 import { LOCALES, type Locale } from "../lib/i18n/locales";
 import type { MessageId } from "../lib/i18n/messages";
 import {
+  deviceReduceMotion,
+  setDeviceReduceMotion,
+  subscribeMotionPreference,
+} from "../lib/motion/preference";
+import {
   deviceSoundsEnabled,
   setDeviceSoundsEnabled,
   subscribeSoundPreference,
@@ -118,13 +123,12 @@ interface SettingsProps {
   onAppearance: (appearance: Appearance) => void;
   contrast: Contrast;
   onContrast: (contrast: Contrast) => void;
-  reduced: boolean;
-  onReduced: (reduced: boolean) => void;
 }
 
 function Settings(props: SettingsProps) {
   const t = useT();
   const sounds = useSyncExternalStore(subscribeSoundPreference, deviceSoundsEnabled);
+  const reduced = useSyncExternalStore(subscribeMotionPreference, deviceReduceMotion);
   return (
     <section className="pg-settings" aria-label={t("playground.settings")}>
       <Setting
@@ -156,10 +160,10 @@ function Settings(props: SettingsProps) {
       />
       <Setting
         label="playground.motion"
-        value={props.reduced ? "reduced" : "full"}
-        onChange={(value) => props.onReduced(value === "reduced")}
+        value={reduced ? "reduced" : "device"}
+        onChange={(value) => setDeviceReduceMotion(value === "reduced")}
         choices={[
-          { value: "full", label: "playground.motion.full" },
+          { value: "device", label: "playground.motion.device" },
           { value: "reduced", label: "playground.motion.reduced" },
         ]}
       />
@@ -241,25 +245,23 @@ export function Playground() {
   // Opens in light (Ivory) whatever the device prefers, so it starts from the approved identity.
   const [appearance, setAppearance] = useState<Appearance>("light");
   const [contrast, setContrast] = useState<Contrast>("standard");
-  const [reduced, setReduced] = useState(false);
 
   // Toasts and menus render in portals on <body>, so these are set on <html>, as the app will do
-  // (FRONTEND_TECH_STACK.md §5.1, 06-color.md, 09-motion.md §5).
+  // (FRONTEND_TECH_STACK.md §5.1, 06-color.md). The motion setting is the app's own "Reduce motion"
+  // preference, which `applyReducedMotion` writes to <html> for the whole app (09-motion.md §5).
   useEffect(() => {
     const root = document.documentElement;
     root.lang = LOCALES[locale].lang;
     root.dir = LOCALES[locale].dir;
     root.dataset.appearance = appearance;
     root.dataset.contrast = contrast;
-    root.toggleAttribute("data-reduce-motion", reduced);
     return () => {
       root.lang = LOCALES.en.lang;
       root.dir = LOCALES.en.dir;
       delete root.dataset.appearance;
       delete root.dataset.contrast;
-      root.removeAttribute("data-reduce-motion");
     };
-  }, [locale, appearance, contrast, reduced]);
+  }, [locale, appearance, contrast]);
 
   // The playground loads after the page, so the browser cannot scroll to an address's #section by
   // itself; this does, once, when the playground first renders.
@@ -282,8 +284,6 @@ export function Playground() {
               onAppearance={setAppearance}
               contrast={contrast}
               onContrast={setContrast}
-              reduced={reduced}
-              onReduced={setReduced}
             />
           </div>
           <div className="pg-layout">

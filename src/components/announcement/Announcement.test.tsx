@@ -29,6 +29,16 @@ function Controlled() {
   );
 }
 
+/** A page that closes the announcement itself, as the app does when it learns it was closed elsewhere. */
+function ClosedElsewhere({ open }: { open: boolean }) {
+  return (
+    <I18nProvider locale="en">
+      <Announcement open={open} title="Tip" />
+      <a href="#library">Library</a>
+    </I18nProvider>
+  );
+}
+
 describe("Announcement", () => {
   it("is a region named by its title, with a hidden icon, words, an action and a close button", async () => {
     const user = userEvent.setup();
@@ -122,6 +132,13 @@ describe("Announcement", () => {
     screen.getByRole("button", { name: "Close" }).focus();
     await user.keyboard("{Enter}");
     expect(screen.getByRole("link", { name: "Chats" })).toHaveFocus();
+  });
+
+  it("keeps the keyboard's place when the page closes it while focus is inside", () => {
+    const { rerender } = render(<ClosedElsewhere open />);
+    screen.getByRole("button", { name: "Close" }).focus();
+    rerender(<ClosedElsewhere open={false} />);
+    expect(screen.getByRole("link", { name: "Library" })).toHaveFocus();
   });
 
   it("can be a status, so one that appears while the student works is announced", () => {

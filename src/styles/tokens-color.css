@@ -36,7 +36,7 @@
   --color-scrim: rgb(31 30 27 / 0.32);
   --elevation-float: 0 1px 2px rgb(31 30 27 / 0.06), 0 8px 24px rgb(31 30 27 / 0.1);
 
-  /* Charts the client draws (06-color.md §5, D29). Each role is its source token, so it follows all
+  /* Charts the client draws (06-color.md §5, D30). Each role is its source token, so it follows all
      four appearances; the pale track takes a visible rule only with more contrast (below). */
   --color-chart-series-1: var(--color-brand);
   --color-chart-track: var(--color-fill);

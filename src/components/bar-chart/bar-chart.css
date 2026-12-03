@@ -3,7 +3,7 @@
  * pale track of the same shape, the Switch's and the Slider's geometry stood on end: the track is the
  * whole scale, so a bar that fills it has reached the top. The bar is as tall as its track and slides
  * up into view (transform only, so its rounded top keeps its shape at every height); the track clips
- * it. Colors come from the chart tokens (06-color.md §5, D29), which follow every appearance.
+ * it. Colors come from the chart tokens (06-color.md §5, D30), which follow every appearance.
  */
 
 @import "../../styles/visually-hidden.css";

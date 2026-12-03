@@ -1,4 +1,5 @@
 import { Toast } from "@base-ui/react/toast";
+import type { Locale } from "../../lib/i18n/locales";
 import { cue } from "../../lib/sound/sound";
 
 /** From the shared state model (docs/design/12-design-system.md §2). Toasts have no `working` state (D8). */
@@ -27,6 +28,13 @@ export interface ToastInput {
   status?: ToastStatus;
   title: string;
   description?: string;
+  /**
+   * The language `description` is written in, when it may not be the interface's: the backend's own
+   * message is in the account's language. The description then keeps that language and its direction,
+   * isolated from the interface around it (CLAUDE.md §5). Without it, the description reads as the
+   * interface's language, with its direction resolved from its own text.
+   */
+  descriptionLanguage?: Locale;
   /** At most one action. */
   action?: ToastAction;
   /** Failures only: the failing response's `X-Correlation-ID`, shown small and copyable (D9). */
@@ -38,6 +46,7 @@ export interface ToastInput {
 export interface ToastData {
   status: ToastStatus;
   referenceId?: string;
+  descriptionLanguage?: Locale;
 }
 
 /** Settled toasts close this long after they settle; pending and failure toasts never close on a timer. */
@@ -79,6 +88,9 @@ function toOptions(id: string, input: ToastInput) {
   const status = input.status ?? "idle";
   const data: ToastData = { status };
   if (status === "failure" && input.referenceId) data.referenceId = input.referenceId;
+  if (input.description && input.descriptionLanguage) {
+    data.descriptionLanguage = input.descriptionLanguage;
+  }
   return {
     title: input.title,
     // Updates replace every field, so a field the new state does not have is cleared, not kept.

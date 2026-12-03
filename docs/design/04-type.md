@@ -73,6 +73,8 @@ Each element picks its stack from its own language and direction (`FRONTEND_TECH
 | English locale, and left-to-right messages and documents | `"Inter", "Rubik", system-ui, sans-serif` (Arabic words inside English text render in Rubik) |
 | Arabic locale, and right-to-left messages and documents | `"Rubik", "Inter", system-ui, sans-serif` (Latin words inside Arabic text stay in Rubik's own Latin, matching the Arabic around them) |
 
+**Sizes and leading follow the text's language too.** The role tokens (`src/styles/tokens.css`) take Latin values on the page and on any element whose `lang` is English, and Arabic values on any element whose `lang` is Arabic. Arabic inside the English interface therefore reads at Arabic sizes, and English inside the Arabic interface at Latin ones: an announcement in the account's language, or the backend's message in a toast. An element with a stated `lang` takes that language's family unless a component sets its own face. A component that sizes text on the element carrying the `lang` needs nothing more. One whose text sits inside such an element applies its role again there (`announcement-slot.css`).
+
 The brand name is written **Eulen**, in Latin script, in both languages, isolated with `<bdi>` inside Arabic text (`16-brand.md` §1).
 
 ## 4. Files, loading and budget
@@ -118,7 +120,7 @@ Both faces are SIL Open Font License 1.1, which allows commercial use and self-h
 
 ## 7. Text the backend renders
 
-Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on purpose, so a diagram's Arabic labels match the exported document around it (`eulen-backend` `eulen/services/diagrams.py`, `eulen/workspace/export/pdf_export.py`, `deploy/diagram-browser/Dockerfile`). Inside the product a diagram is a figure, not running text, so it keeps that face; exports are the student's own documents, not branded surfaces. A chart's and a diagram's colors are Eulen's (`06-color.md` §5); their faces stay Noto. Every chart and diagram inside an answer reaches a client as a picture the server drew (`06-color.md` §5.4), so its words never depend on the faces a student's device has. An interface chart the client draws (D29; `components/BarChart.md`) is interface text instead: Inter and Rubik in the interface roles, its numbers in tabular figures. Account emails name Inter and Rubik in their font stacks and download nothing (`components/AuthEmail.md`).
+Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on purpose, so a diagram's Arabic labels match the exported document around it (`eulen-backend` `eulen/services/diagrams.py`, `eulen/workspace/export/pdf_export.py`, `deploy/diagram-browser/Dockerfile`). Inside the product a diagram is a figure, not running text, so it keeps that face; exports are the student's own documents, not branded surfaces. A chart's and a diagram's colors are Eulen's (`06-color.md` §5); their faces stay Noto. Every chart and diagram inside an answer reaches a client as a picture the server drew (`06-color.md` §5.4), so its words never depend on the faces a student's device has. An interface chart the client draws (D30; `components/BarChart.md`) is interface text instead: Inter and Rubik in the interface roles, its numbers in tabular figures. Every email Eulen sends, account and notification alike, names Inter and Rubik in its font stacks and downloads nothing (`components/AuthEmail.md`).
 
 ## 8. Verification
 

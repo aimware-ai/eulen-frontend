@@ -12,7 +12,7 @@ import "./bar-chart.css";
  * Bar Chart: one series of non-negative values as rounded bars on pale tracks, with a summary that
  * rolls to its new value, optional period tabs, and every value reachable by keyboard and screen
  * reader (docs/design/components/BarChart.md). Drawn by the client from props alone, in the chart
- * tokens (06-color.md §5, D29): it knows nothing of where its numbers come from.
+ * tokens (06-color.md §5, D30): it knows nothing of where its numbers come from.
  */
 
 export const BAR_CHART_VARIANTS = ["regular", "compact"] as const;

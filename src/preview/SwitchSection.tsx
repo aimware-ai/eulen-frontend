@@ -5,12 +5,19 @@ import { SWITCH_SIZES, Switch, SwitchGroup, type SwitchSize } from "../component
 import { toast } from "../components/toast/toast";
 import type { MessageId } from "../lib/i18n/messages";
 import {
+  deviceReduceMotion,
+  setDeviceReduceMotion,
+  subscribeMotionPreference,
+} from "../lib/motion/preference";
+import {
   deviceSoundsEnabled,
   setDeviceSoundsEnabled,
   subscribeSoundPreference,
 } from "../lib/sound/preference";
 import { cue } from "../lib/sound/sound";
+import { PreferenceSwitches, useAccountPreferences } from "../features/preferences";
 import { SIZE_LABEL } from "./ButtonSections";
+import { Connection } from "./Connection";
 import { Row, Section, Specimen, useT } from "./Specimen";
 
 const SWITCH_SIZE_LABEL: Record<SwitchSize, MessageId> = {
@@ -31,6 +38,30 @@ function SoundsSwitch() {
       checkedIcon={<Volume2 strokeWidth={2.5} />}
       uncheckedIcon={<VolumeX strokeWidth={2.5} />}
     />
+  );
+}
+
+/** The device's real "Reduce motion" setting (09-motion.md §5), the same one the settings bar holds. */
+function ReduceMotionSwitch() {
+  const t = useT();
+  const on = useSyncExternalStore(subscribeMotionPreference, deviceReduceMotion);
+  return (
+    <Switch
+      label={t("preferences.reduceMotion.label")}
+      description={t("preferences.reduceMotion.description")}
+      checked={on}
+      onCheckedChange={(next) => setDeviceReduceMotion(next)}
+    />
+  );
+}
+
+/** Reads the account's preferences for as long as it is connected, as the signed-in app will. */
+function AccountPreferences() {
+  useAccountPreferences();
+  return (
+    <div className="pg-narrow" data-testid="connected-preferences">
+      <PreferenceSwitches />
+    </div>
   );
 }
 
@@ -125,6 +156,16 @@ export function SwitchSection() {
           checkedIcon={<Check strokeWidth={3} />}
           uncheckedIcon={<X strokeWidth={3} />}
         />
+      </Specimen>
+
+      <Specimen title="switch.preference" caption="switch.preference.caption">
+        <ReduceMotionSwitch />
+      </Specimen>
+
+      <Specimen title="switch.connected" caption="switch.connected.caption">
+        <Connection connect="switch.connected.connect">
+          <AccountPreferences />
+        </Connection>
       </Specimen>
 
       <Specimen title="switch.group" caption="switch.group.caption">

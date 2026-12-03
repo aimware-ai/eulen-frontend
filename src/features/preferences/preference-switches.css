@@ -1,0 +1,39 @@
+/* The preferences' loading and failed states, worded as the Data Table's (data-table.css). */
+.eulen-preferences-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin: 0;
+  max-inline-size: 28rem;
+}
+
+output.eulen-preferences-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.eulen-preferences-state > .eulen-spinner {
+  font-size: 1.25rem;
+}
+
+.eulen-preferences-state-title,
+.eulen-preferences-state-description {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.eulen-preferences-state-title {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-preferences-state-description {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-preferences-state > .eulen-button {
+  margin-block-start: var(--space-1);
+}

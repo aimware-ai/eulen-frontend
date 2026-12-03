@@ -3,6 +3,8 @@ import { type MouseEvent, useState } from "react";
 import { Announcement, type AnnouncementProps } from "../components/announcement";
 import { Button } from "../components/button";
 import { Switch } from "../components/switch";
+import { AnnouncementSlot } from "../features/announcements";
+import { Connection } from "./Connection";
 import { ReadingScene } from "./Scenes";
 import { Row, Section, Specimen, useT } from "./Specimen";
 
@@ -119,6 +121,21 @@ function Sidebar() {
   );
 }
 
+/** The real feature against a real `eulen-backend` (`Connection`). */
+function Connected() {
+  const t = useT();
+  return (
+    <Connection connect="announcement.connected.connect">
+      <div className="pg-sidebar" data-testid="connected-sidebar">
+        <p className="pg-hint">{t("announcement.connected.empty")}</p>
+        <div className="pg-sidebar-footer">
+          <AnnouncementSlot size="sm" />
+        </div>
+      </div>
+    </Connection>
+  );
+}
+
 export function AnnouncementSection() {
   const t = useT();
   return (
@@ -200,6 +217,10 @@ export function AnnouncementSection() {
 
       <Specimen title="announcement.sidebar" caption="announcement.sidebar.caption">
         <Sidebar />
+      </Specimen>
+
+      <Specimen title="announcement.connected" caption="announcement.connected.caption">
+        <Connected />
       </Specimen>
 
       <Specimen title="announcement.corner" caption="announcement.corner.caption">

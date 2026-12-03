@@ -240,16 +240,97 @@ test.describe("avatar", () => {
     );
   });
 
-  test("shows initials only, Arabic letters kept apart, and no pictures", async ({ page }) => {
+  test("shows initials without a picture, Arabic letters kept apart", async ({ page }) => {
     await openPlayground(page);
     const initials = specimen(page, "avatar", "Initials");
     await centerInView(initials);
     await expect(initials.getByRole("img", { name: "Omar Nasser" })).toHaveText("ON");
     await expect(initials.getByRole("img", { name: "Rami" })).toHaveText("R");
-    await expect(page.locator("#avatar img")).toHaveCount(0);
+    await expect(initials.locator("img")).toHaveCount(0);
 
     await openPlayground(page, "ar");
     await expect(page.getByRole("img", { name: "نورة الخليل" }).first()).toHaveText("ن‌خ");
+  });
+
+  test("shows a picture over the initials once it loads, and keeps the initials when it cannot", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const pictures = specimen(page, "avatar", "Pictures");
+    await centerInView(pictures);
+    const shown = pictures.getByRole("img", { name: "Lina Farah" });
+    await expect(shown).toHaveAttribute("data-picture", "shown");
+    await expect(shown.locator("img")).toHaveCSS("opacity", "1");
+    // The same box with a picture or without: nothing moves when one arrives.
+    expect(await height(shown)).toBe(48);
+
+    const missing = pictures.getByRole("img", { name: "Nora Khalil" });
+    await expect(missing).toHaveText("NK");
+    await expect(missing.locator("img")).toHaveCount(0);
+    await expect(missing).not.toHaveAttribute("data-picture");
+    expect(await height(missing)).toBe(48);
+  });
+
+  test("tells presence by shape and name, at the lower inline-end corner in both directions", async ({
+    page,
+  }) => {
+    for (const language of ["en", "ar"] as const) {
+      await openPlayground(page, language);
+      const presence = specimen(page, "avatar", language === "en" ? "Presence" : "الحضور");
+      await centerInView(presence);
+      const names =
+        language === "en"
+          ? ["Lina Farah, online", "Sami Haddad, away", "Nora Khalil, busy", "Omar Nasser, offline"]
+          : ["لينا فرح، متصل", "سامي حداد، غير نشط", "نورة الخليل، مشغول", "عمر ناصر، غير متصل"];
+      for (const name of names) {
+        await expect(presence.getByRole("img", { name }).first()).toBeVisible();
+      }
+      const avatar = presence.getByRole("img", { name: names[0] ?? "" }).first();
+      const mark = avatar.locator(".eulen-avatar-presence");
+      const box = await avatar.boundingBox();
+      const dot = await mark.boundingBox();
+      if (!box || !dot) throw new Error("no presence mark");
+      // Lower corner, on the inline-end side: right in English, left in Arabic.
+      expect(dot.y + dot.height / 2).toBeGreaterThan(box.y + box.height * 0.7);
+      const centre = dot.x + dot.width / 2;
+      if (language === "en") expect(centre).toBeGreaterThan(box.x + box.width * 0.7);
+      else expect(centre).toBeLessThan(box.x + box.width * 0.3);
+      // Each state its own shape: the away and busy marks draw a cut-out, offline a ring.
+      const shapes = await presence
+        .locator(".pg-row")
+        .first()
+        .locator(".eulen-avatar-presence")
+        .evaluateAll((marks) =>
+          marks.map((element) => ({
+            state: element.getAttribute("data-presence"),
+            cut: getComputedStyle(element, "::after").content !== "none",
+            ring: getComputedStyle(element).borderTopStyle === "solid",
+          })),
+        );
+      expect(shapes).toEqual([
+        { state: "online", cut: false, ring: false },
+        { state: "away", cut: true, ring: false },
+        { state: "busy", cut: true, ring: false },
+        { state: "offline", cut: false, ring: true },
+      ]);
+    }
+  });
+
+  test("keeps every presence shape in forced colors", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "forced colors are emulated in Chromium only");
+    await page.emulateMedia({ forcedColors: "active" });
+    await openPlayground(page);
+    const marks = specimen(page, "avatar", "Presence").locator(".eulen-avatar-presence");
+    await centerInView(marks.first());
+    const marks4 = await marks.evaluateAll((elements) =>
+      elements.slice(0, 4).map((element) => {
+        const style = getComputedStyle(element);
+        return { adjust: style.forcedColorAdjust, color: style.color };
+      }),
+    );
+    // One system color for every state: in forced colors the shape alone tells them apart.
+    expect(marks4.map((mark) => mark.adjust)).toEqual(["none", "none", "none", "none"]);
+    expect(new Set(marks4.map((mark) => mark.color)).size).toBe(1);
   });
 
   test("counts the rest of a group and lifts the avatar under the mouse", async ({ page }) => {

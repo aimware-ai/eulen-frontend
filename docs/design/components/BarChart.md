@@ -1,13 +1,13 @@
 # Component spec: Bar Chart
 
-status: built for founder review (founder instruction of 2026-12-03, D29), in `src/components/bar-chart/`, live in the design playground at `/preview#bar-chart`. Not yet approved.
-inputs: founder instruction of 2026-12-03 (D29: interface charts are drawn by the client, from any source of numbers); `research/2026-12-03-bar-chart-tabs-study.md`; 02-direction.md §5 ("no persuasion by numbers"); 06-color.md §4 rule 4 (limits are warnings) and §5 (series and structure tokens); 04-type.md (tabular figures); 09-motion.md (`motion.resize`, `motion.number`); 15-sound.md §4; `components/Tabs.md`, `Slider.md`, `Switch.md`, `Card.md`; CLAUDE.md §4–§6
+status: built for founder review (founder instruction of 2026-12-03, D30), in `src/components/bar-chart/`, live in the design playground at `/preview#bar-chart`. Not yet approved.
+inputs: founder instruction of 2026-12-03 (D30: interface charts are drawn by the client, from any source of numbers); `research/2026-12-03-bar-chart-tabs-study.md`; 02-direction.md §5 ("no persuasion by numbers"); 06-color.md §4 rule 4 (limits are warnings) and §5 (series and structure tokens); 04-type.md (tabular figures); 09-motion.md (`motion.resize`, `motion.number`); 15-sound.md §4; `components/Tabs.md`, `Slider.md`, `Switch.md`, `Card.md`; CLAUDE.md §4–§6
 unknowns: the screens that will use it (03-ia-map.md; the founders named usage limits on a settings page, and daily, weekly and monthly study activity); whether a screen wants a second series (not built: one series is all the named uses need)
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.4.7, 4.1.2, 4.1.3), HIG-RTL (fetched 2026-12-03: reverse the positions of items in chronological order; reverse numerals that show order or progress, never the digits of a number), the dataviz method (one series needs no legend; thin marks with a surface gap; hover and focus on every mark; a data equivalent)
 
 ## Purpose and admission
 
-**Used for:** one series of the student's own numbers, zero or more, across days, weeks, months or categories: study time this week, messages each day against the plan's daily limit, questions answered. Values come from props alone; the chart knows nothing of where they come from (D29).
+**Used for:** one series of the student's own numbers, zero or more, across days, weeks, months or categories: study time this week, messages each day against the plan's daily limit, questions answered. Values come from props alone; the chart knows nothing of where they come from (D30).
 **Not for:** negative values, stacked or grouped series, two scales, or a single figure (a figure is text: a stat or the Badge). Never numbers that persuade: no counts of other people, no benchmarks, no scale figures (02-direction.md §5, item 1). Charts and diagrams inside answers stay the server's pictures (06-color.md §5.4).
 **Primitive:** a `figure`; the bars are an ordered list; period tabs are the Eulen `Tabs`; motion is CSS transitions (09-motion.md §6; the stack's one engine, Motion, is not needed for transform transitions).
 
