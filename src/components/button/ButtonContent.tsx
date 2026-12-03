@@ -180,13 +180,31 @@ interface MorphStep {
 
 const queued = new Set<MorphStep>();
 
+/**
+ * Runs one phase for every button and returns those that went through. A button that throws is left
+ * out of the later phases, and its error is thrown on its own, as its observer's would have been, so
+ * the other buttons still change.
+ */
+function each(steps: MorphStep[], phase: (step: MorphStep) => boolean | void): MorphStep[] {
+  return steps.filter((step) => {
+    try {
+      return phase(step) !== false;
+    } catch (error) {
+      queueMicrotask(() => {
+        throw error;
+      });
+      return false;
+    }
+  });
+}
+
 function flush() {
   const steps = [...queued];
   queued.clear();
-  const changing = steps.filter((step) => step.read());
-  for (const step of changing) step.swap();
-  for (const step of changing) step.measure();
-  for (const step of changing) step.launch();
+  const changing = each(steps, (step) => step.read());
+  const swapped = each(changing, (step) => step.swap());
+  const measured = each(swapped, (step) => step.measure());
+  each(measured, (step) => step.launch());
 }
 
 /**
