@@ -12,8 +12,6 @@ import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
  */
 export const TABLE_MOTION = {
   reorder: { duration: 0.32, ease: [0.33, 1, 0.68, 1] as [number, number, number, number] },
-  /** Rows that arrive (another page, rows after loading) fade in over `motion.feedback`; nothing travels. */
-  arrive: { duration: 0.12 },
 } as const;
 
 type Controls = ReturnType<typeof animate>;
@@ -33,8 +31,9 @@ function drawnShift(row: HTMLElement): number {
 /**
  * Plays a change of row order (09-motion.md §4.2, M7). Each commit records where each row sits
  * (`offsetTop`, which scrolling does not change). When the order of row ids changes, rows that stayed
- * start from where they were drawn and glide to their new place; rows that arrived fade in; rows that
- * left are gone at once, so the table never shows stale data. A row from far away starts just past the
+ * start from where they were drawn and glide to their new place. Rows that arrive (another page, rows
+ * after loading) appear in place, as content that changes does (09-motion.md §4.2), so their text is
+ * never drawn part-transparent; rows that left are gone at once, so the table never shows stale data. A row from far away starts just past the
  * visible edge instead of crossing the whole table. The first render never animates, every glide can
  * be interrupted by the next, and with reduced motion the change is instant.
  */
@@ -73,10 +72,7 @@ export function useRowGlide(
     }
     for (const controls of running.current) controls.stop();
     running.current = [];
-    for (const row of rows) {
-      row.style.removeProperty("transform");
-      row.style.removeProperty("opacity");
-    }
+    for (const row of rows) row.style.removeProperty("transform");
     last.current = { order, tops: topsOf(rows) };
     if (!previous || reduced) return;
 
@@ -88,21 +84,7 @@ export function useRowGlide(
       // Motion animates a number and the row is drawn from it, so the row's style is set here alone
       // and cleared when the move completes: a row left with any transform would hold its sticky cells
       // against itself instead of the scroll area.
-      if (from === undefined) {
-        row.style.opacity = "0";
-        const controls = animate(0, 1, {
-          ...TABLE_MOTION.arrive,
-          onUpdate: (value) => {
-            row.style.opacity = String(value);
-          },
-          onComplete: () => {
-            row.style.removeProperty("opacity");
-            settle(controls);
-          },
-        });
-        running.current.push(controls);
-        continue;
-      }
+      if (from === undefined) continue;
       const offset = Math.min(Math.max(from - row.offsetTop, -reach), reach);
       if (Math.abs(offset) < 0.5) continue;
       row.style.transform = `translateY(${offset}px)`;

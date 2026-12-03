@@ -69,7 +69,7 @@ Header 44 px (the sort buttons are drawn 32 px and answer to the whole height), 
 | Moment | Values | Reduced form |
 |---|---|---|
 | The order changes (a sort, rows removed, a filter closing a gap) | rows that stayed glide from where they were drawn to their new place: `motion.reorder`, 320 ms, ease-out cubic `(0.33, 1, 0.68, 1)`; a row from far away starts just past the visible edge | instant |
-| Rows arrive (another page, rows after loading) | they fade in over 120 ms (`motion.feedback`), all at once, nothing travels | instant |
+| Rows arrive (another page, rows after loading) | they appear in place (change in place, 09-motion.md §4.2): a fade would draw their text below its contrast while it ran | — |
 | Rows leave | at once: the table never shows stale rows | — |
 | Hover, selection, sort button | color only, `motion.feedback` | instant |
 

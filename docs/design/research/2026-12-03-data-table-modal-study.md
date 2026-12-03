@@ -33,7 +33,7 @@ Evidence behind `components/DataTable.md` and `Modal.md`. Nothing was bought and
 | Morphin | Eulen | Reason |
 |---|---|---|
 | GSAP for the row glide | Motion's `animate`, driving a number from which each row is drawn and cleared when it completes (`glide.ts`) | one animation engine (FRONTEND_TECH_STACK.md §2.1 rule 2) |
-| A 450 ms glide and a 280 ms staggered rise for arriving rows | `motion.reorder`: 320 ms on the same ease-out cubic; arriving rows fade over 120 ms (`motion.feedback`), all at once, with no travel | calm and brief (09-motion.md M4, M5); 320 ms is `motion.enter`'s length, which already passed review; a stagger adds a performance to every page turn (M3) |
+| A 450 ms glide and a 280 ms staggered rise for arriving rows | `motion.reorder`: 320 ms on the same ease-out cubic; arriving rows appear in place | calm and brief (09-motion.md M4, M5); 320 ms is `motion.enter`'s length, which already passed review; a rise adds a performance to every page turn (M3), and text fading in is read below its contrast while it runs (a scan in CI caught exactly that on a first version with a 120 ms fade) |
 | Skeleton rows, drawn as ASCII glyphs | the ring spinner and "Loading rows…" in place, in a body that keeps about five rows of room | Eulen has one loading indicator (09-motion.md §4.5); a second, decorative one is not part of the language |
 | Three densities (36, 44, 52 px) | two: `default` 44 px and `compact` 36 px, and a row with a checkbox never below 44 px | the 44 px target floor (CLAUDE.md §4.2); a third size served no example |
 | Shift-click range selection | not built | an accelerator nothing yet needs (CLAUDE.md §4.3 keeps them additive; added when a surface asks for it) |
