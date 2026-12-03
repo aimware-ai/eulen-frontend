@@ -18,6 +18,11 @@ export const TABLE_MOTION = {
 
 type Controls = ReturnType<typeof animate>;
 
+/** Where each row sits in the table body's layout, by id; a glide's transform does not change it. */
+function topsOf(rows: readonly HTMLTableRowElement[]): Map<string, number> {
+  return new Map(rows.map((row) => [row.dataset["rowId"] ?? "", row.offsetTop]));
+}
+
 /** The vertical offset a row is drawn at right now: a glide under way starts from where it is. */
 function drawnShift(row: HTMLElement): number {
   const transform = getComputedStyle(row).transform;
@@ -40,14 +45,23 @@ export function useRowGlide(
 ): void {
   const last = useRef<{ order: string; tops: Map<string, number> } | null>(null);
   const running = useRef<Controls[]>([]);
+  /** A finished glide leaves the list, so an empty list means nothing is moving. */
+  const settle = (controls: Controls) => {
+    running.current = running.current.filter((item) => item !== controls);
+  };
 
   useLayoutEffect(() => {
     const node = body.current;
     if (!node) return;
-    const previous = last.current;
-    if (previous?.order === order) return;
-
     const rows = [...node.querySelectorAll<HTMLTableRowElement>(":scope > tr[data-row-id]")];
+    const previous = last.current;
+    if (previous?.order === order) {
+      // The same order: only where the rows sit is brought up to date (a column hidden, a density
+      // changed), so the next change starts from where they really are.
+      if (running.current.length === 0) last.current = { order, tops: topsOf(rows) };
+      return;
+    }
+
     const moving = running.current.length > 0;
     const drawn = new Map<string, number>();
     if (previous) {
@@ -63,10 +77,7 @@ export function useRowGlide(
       row.style.removeProperty("transform");
       row.style.removeProperty("opacity");
     }
-    last.current = {
-      order,
-      tops: new Map(rows.map((row) => [row.dataset["rowId"] ?? "", row.offsetTop])),
-    };
+    last.current = { order, tops: topsOf(rows) };
     if (!previous || reduced) return;
 
     const reach =
@@ -79,31 +90,49 @@ export function useRowGlide(
       // against itself instead of the scroll area.
       if (from === undefined) {
         row.style.opacity = "0";
-        running.current.push(
-          animate(0, 1, {
-            ...TABLE_MOTION.arrive,
-            onUpdate: (value) => {
-              row.style.opacity = String(value);
-            },
-            onComplete: () => row.style.removeProperty("opacity"),
-          }),
-        );
+        const controls = animate(0, 1, {
+          ...TABLE_MOTION.arrive,
+          onUpdate: (value) => {
+            row.style.opacity = String(value);
+          },
+          onComplete: () => {
+            row.style.removeProperty("opacity");
+            settle(controls);
+          },
+        });
+        running.current.push(controls);
         continue;
       }
       const offset = Math.min(Math.max(from - row.offsetTop, -reach), reach);
       if (Math.abs(offset) < 0.5) continue;
       row.style.transform = `translateY(${offset}px)`;
-      running.current.push(
-        animate(offset, 0, {
-          ...TABLE_MOTION.reorder,
-          onUpdate: (value) => {
-            row.style.transform = `translateY(${value}px)`;
-          },
-          onComplete: () => row.style.removeProperty("transform"),
-        }),
-      );
+      const controls = animate(offset, 0, {
+        ...TABLE_MOTION.reorder,
+        onUpdate: (value) => {
+          row.style.transform = `translateY(${value}px)`;
+        },
+        onComplete: () => {
+          row.style.removeProperty("transform");
+          settle(controls);
+        },
+      });
+      running.current.push(controls);
     }
   });
+
+  // Rows also move without a render (fonts arriving, the window resized, text wrapping anew).
+  useEffect(() => {
+    const node = body.current;
+    if (!node || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(() => {
+      const recorded = last.current;
+      if (!recorded || running.current.length > 0) return;
+      const rows = [...node.querySelectorAll<HTMLTableRowElement>(":scope > tr[data-row-id]")];
+      last.current = { order: recorded.order, tops: topsOf(rows) };
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [body]);
 
   useEffect(
     () => () => {

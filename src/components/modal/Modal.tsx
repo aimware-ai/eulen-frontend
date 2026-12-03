@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type Ref,
   use,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -153,6 +154,7 @@ export function ModalContent({
   ...props
 }: ModalContentProps) {
   const reduced = useReducedMotion();
+  const titleId = useId();
   return (
     <Dialog.Portal>
       <Dialog.Backdrop
@@ -168,7 +170,9 @@ export function ModalContent({
           data-placement={placement}
           data-reduced-motion={reduced ? "" : undefined}
         >
-          <CloseContext value={showClose ? (closeLabel ?? true) : false}>{children}</CloseContext>
+          <TitleIdContext value={titleId}>
+            <CloseContext value={showClose ? (closeLabel ?? true) : false}>{children}</CloseContext>
+          </TitleIdContext>
         </Dialog.Popup>
       </Dialog.Viewport>
     </Dialog.Portal>
@@ -177,6 +181,9 @@ export function ModalContent({
 
 /** Whether the header draws the close button, and its name when one was given. */
 const CloseContext = createContext<string | boolean>(false);
+
+/** The title's id, so a body that scrolls (and so takes a tab stop) is a region named by it. */
+const TitleIdContext = createContext<string | undefined>(undefined);
 
 /** The corner close button, from the button family: 32 px drawn, a 44 px target. */
 function CloseButton({ label }: { label: string | undefined }) {
@@ -219,8 +226,14 @@ export function ModalTitle({
   className,
   ...props
 }: Omit<Dialog.Title.Props, "className"> & { className?: string }) {
+  const titleId = use(TitleIdContext);
   return (
-    <Dialog.Title {...props} dir="auto" className={joinClasses("eulen-modal-title", className)} />
+    <Dialog.Title
+      id={titleId}
+      {...props}
+      dir="auto"
+      className={joinClasses("eulen-modal-title", className)}
+    />
   );
 }
 
@@ -246,6 +259,7 @@ export function ModalDescription({
 export function ModalBody({ className, ref, ...props }: ModalPartProps) {
   const own = useRef<HTMLDivElement>(null);
   const overflowing = useOverflow(own).block;
+  const titleId = use(TitleIdContext);
   return (
     <div
       {...props}
@@ -256,6 +270,9 @@ export function ModalBody({ className, ref, ...props }: ModalPartProps) {
       }}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must be reachable by keyboard (WCAG 2.1.1).
       tabIndex={overflowing ? 0 : undefined}
+      // A stop the keyboard lands on is named: by the modal's title.
+      role={overflowing ? "region" : undefined}
+      aria-labelledby={overflowing ? titleId : undefined}
       data-overflow={overflowing ? "" : undefined}
       className={joinClasses("eulen-modal-body", className)}
     />

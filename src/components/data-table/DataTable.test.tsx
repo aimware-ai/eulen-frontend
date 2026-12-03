@@ -313,7 +313,7 @@ describe("DataTable", () => {
     expect(screen.getByRole("button", { name: "Add a book" })).toBeInTheDocument();
   });
 
-  it("hands sorting and paging to the caller on a server, from the first page again", async () => {
+  it("hands sorting and paging to the caller on a server, who holds the page", async () => {
     const user = userEvent.setup();
     const onSorting = vi.fn<(sorting: unknown) => void>();
     const onPaging = vi.fn<(paging: unknown) => void>();
@@ -337,7 +337,126 @@ describe("DataTable", () => {
 
     await user.click(screen.getByRole("button", { name: "Title" }));
     expect(onSorting).toHaveBeenCalledWith([{ id: "title", desc: false }]);
-    expect(onPaging).toHaveBeenCalledWith({ pageIndex: 0, pageSize: 2 });
+    // The caller holds the page, so it moves it with the new order: one change, one request.
+    expect(onPaging).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(onPaging).toHaveBeenCalledWith({ pageIndex: 2, pageSize: 2 });
+  });
+
+  it("counts a facet's values among the rows the search leaves", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <DataTable
+        data={BOOKS}
+        columns={COLUMNS}
+        getRowId={(row) => row.id}
+        label="Books"
+        search
+        renderToolbar={(table) => (
+          <DataTableFacetFilter
+            table={table}
+            column="shelf"
+            title="Shelf"
+            options={[{ value: "History" }, { value: "Chemistry" }]}
+          />
+        )}
+      />,
+    );
+    await user.type(screen.getByRole("searchbox"), "rome");
+    const trigger = screen.getByRole("button", { name: "Shelf", expanded: false });
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("menuitemcheckbox", { name: "History 1" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Chemistry 0" })).toBeInTheDocument();
+  });
+
+  it("keeps the page when its rows change, and steps back when the last page empties", async () => {
+    const user = userEvent.setup();
+    const props = {
+      columns: COLUMNS,
+      getRowId: (row: Book) => row.id,
+      label: "Books",
+      pagination: { pageSize: 2, pageSizes: [] },
+    };
+    const { rerender } = renderIn(<DataTable {...props} data={BOOKS} />);
+    const next = screen.getByRole("button", { name: "Next page" });
+    await user.click(next);
+    await user.click(next);
+    expect(screen.getByText("5–5 of 5 rows")).toBeInTheDocument();
+
+    rerender(
+      <I18nProvider locale="en">
+        <DataTable {...props} data={BOOKS.filter((book) => book.id !== "b1")} />
+      </I18nProvider>,
+    );
+    // The last page had one row; with one row fewer it is gone, so the table shows the new last page.
+    expect(screen.getByText("3–4 of 4 rows")).toBeInTheDocument();
+
+    rerender(
+      <I18nProvider locale="en">
+        <DataTable {...props} data={BOOKS.filter((book) => book.id !== "b2")} />
+      </I18nProvider>,
+    );
+    expect(screen.getByText("3–4 of 4 rows")).toBeInTheDocument();
+  });
+
+  it("counts and acts on the selected rows the search leaves, never hidden ones", async () => {
+    const user = userEvent.setup();
+    const archive = vi.fn<(ids: string[]) => void>();
+    renderIn(
+      <DataTable
+        data={BOOKS}
+        columns={COLUMNS}
+        getRowId={(row) => row.id}
+        label="Books"
+        search
+        selectable
+        rowLabel={(row) => row.title}
+        renderSelectionActions={(selected) => (
+          <button type="button" onClick={() => archive(selected.map((book) => book.id))}>
+            Archive
+          </button>
+        )}
+      />,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select Rome" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Atoms" }));
+    expect(screen.getAllByText("2 rows selected")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    await user.type(screen.getByRole("searchbox"), "rome");
+    await user.click(screen.getByRole("checkbox", { name: "Select Rome" }));
+    expect(screen.getAllByText("1 row selected")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    expect(archive).toHaveBeenCalledWith(["b3"]);
+  });
+
+  it("says the order and the count from their own live regions", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <DataTable data={BOOKS} columns={COLUMNS} getRowId={(row) => row.id} label="Books" search />,
+    );
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.type(screen.getByRole("searchbox"), "o");
+    const regions = screen.getAllByRole("status");
+    const sort = regions.find((region) => region.textContent?.startsWith("Sorted by"));
+    const count = regions.find((region) => region.textContent?.endsWith("results"));
+    expect(sort).toHaveTextContent("Sorted by Title, ascending order");
+    // "o" is in four titles and in "Biology".
+    expect(count).toHaveTextContent("5 results");
+    expect(sort).not.toBe(count);
+  });
+
+  it("offers the page's own size even when the list leaves it out", () => {
+    renderIn(
+      <DataTable
+        data={BOOKS}
+        columns={COLUMNS}
+        getRowId={(row) => row.id}
+        label="Books"
+        pagination={{ pageSize: 3, pageSizes: [2, 4] }}
+      />,
+    );
+    expect(screen.getByRole("combobox", { name: "Rows per page" })).toHaveTextContent("3");
   });
 
   it("reads every row again when its columns change, though the rows did not", () => {

@@ -207,6 +207,20 @@ test.describe("data table", () => {
     await expect(example.getByRole("alert")).toHaveText(/These rows didn’t load/);
     await example.getByRole("button", { name: "Try again" }).click();
     await expect(table.getByRole("cell", { name: "Practice quiz 21", exact: true })).toHaveCount(1);
+
+    // A new order is one request, from the first page, and the order holds (numbers largest first).
+    await table.getByRole("button", { name: "Score" }).click();
+    await expect(table.getByRole("columnheader", { name: "Score" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+    await expect(example.getByText("1–10 of 57 rows")).toHaveCount(1);
+    await expect(table).not.toHaveAttribute("aria-busy");
+    const scores = await table
+      .locator("tbody tr[data-row-id] td[data-align='end']:first-of-type")
+      .allTextContents();
+    const values = scores.map((score) => Number.parseInt(score, 10));
+    expect(values).toEqual(values.toSorted((a, b) => b - a));
   });
 
   test("scrolls sideways in its own box on a narrow screen, holding the first column", async ({
@@ -304,7 +318,8 @@ test.describe("modal", () => {
     await centerInView(long);
     await long.getByRole("button", { name: "Read the guide" }).click();
     const dialog = page.getByRole("dialog", { name: "Before your exam" });
-    const body = dialog.locator(".eulen-modal-body");
+    // Scrolling, it is a stop the keyboard can land on, named by the modal's title.
+    const body = dialog.getByRole("region", { name: "Before your exam" });
     await expect(body).toHaveAttribute("data-overflow", "");
     await expect(body).toHaveAttribute("tabindex", "0");
     const done = dialog.getByRole("button", { name: "Done" });

@@ -37,7 +37,11 @@ A toolbar (search · the caller's controls, such as facet filters · the columns
 | `manual` | `{ rowCount }` | — | server mode: the caller sorts, searches and pages, through the `on…Change` callbacks |
 | `sorting`, `globalFilter`, `columnFilters`, `rowSelection`, `columnVisibility`, `paginationState` with their `on…Change`; `defaultSorting`, `defaultColumnVisibility` | TanStack state | — | each controlled when set, kept inside otherwise |
 
-`DataTableFacetFilter`: `table`, `column`, `title`, `options: { value, label? }[]`. A Dropdown of checkbox rows, each with its count among the rows the other filters leave; "Clear filter" once one is chosen; the trigger shows the number chosen in a Badge and is named "Kind 2 chosen".
+`DataTableFacetFilter`: `table`, `column`, `title`, `options: { value, label? }[]`. A Dropdown of checkbox rows, each with its count among the rows the search and the other filters leave (TanStack's faceted row model); on a server, where only one page is in hand, no counts are shown. "Clear filter" once one is chosen; the trigger shows the number chosen in a Badge and is named "Kind 2 chosen".
+
+**Pages.** A new search or filter returns to the first page, and so does a new order on a server. A caller that holds the page (`paginationState`) moves it itself, so one change is one request. Rows that change (one archived, the language switched) keep the student on their page; if the last page empties, the table steps back to the page that is now last. The rows-per-page select always offers the page's own size.
+
+**Selection.** The count and the actions cover the selected rows the search and filters leave: a row the student cannot see is never acted on. On a server only the rows in hand can be named, so another page, order, search or filter starts with nothing selected.
 
 ## States
 
@@ -45,7 +49,7 @@ A toolbar (search · the caller's controls, such as facet filters · the columns
 |---|---|
 | Rows | the rows of this page |
 | Sorted | the header's arrow points the way (up ascending, down descending); a second sorted column shows its position; `aria-sort` on the first |
-| Selected | the row in `color.fill`; the header box ticked, or mixed for some; the footer and the selection bar count them |
+| Selected | the row in `color.fill`; the header box ticked, or mixed for some; the footer and the selection bar count the selected rows the search and filters leave |
 | Pending, no rows yet | the ring spinner and "Loading rows…" in place, keeping about five rows of room; `aria-busy` |
 | Pending, rows shown (server) | the rows stay; a spinner beside the footer's summary; `aria-busy` |
 | Failure | a warning glyph, "These rows didn't load", "Check your connection, then try again.", and "Try again"; the footer's summary is left out; announced as an alert |
@@ -54,7 +58,7 @@ A toolbar (search · the caller's controls, such as facet filters · the columns
 
 ## Narrow widths
 
-The table scrolls sideways inside its own box; the page never does. The checkbox column and the first column hold to the inline start, in their row's color, and draw a hairline at their edge once the rest has moved under them. Text wraps only between words, numbers never, and the held column keeps at least 9 rem. The scroll area takes a tab stop while it has something to scroll, so the keyboard can move it. Checked at 390 and 320 px in both directions (`e2e/data-table-modal.spec.ts`). A data table may scroll in two dimensions under WCAG 1.4.10's exception for content that needs it.
+The table scrolls sideways inside its own box; the page never does. The checkbox column and the first column hold to the inline start, in their row's color, and draw a hairline at their edge once the rest has moved under them. Text wraps only between words, numbers never, and the held column keeps at least 9 rem. The scroll area takes a tab stop while the table is larger than it (a control's hit area reaching past the last row does not count), and is then a region named like the table, so the keyboard can move it. Checked at 390 and 320 px in both directions (`e2e/data-table-modal.spec.ts`). A data table may scroll in two dimensions under WCAG 1.4.10's exception for content that needs it.
 
 ## Measurements
 
@@ -85,9 +89,9 @@ The glide is driven by Motion's `animate` on a number, and each row is drawn fro
 ## Accessibility contract
 
 - **Role and name:** a `<table>` named by `label`; `<th scope="col">` headers; a sortable header holds a `<button>` named by its words, and the first sorted column carries `aria-sort`.
-- **Announcements:** one polite `<output>`: "Sorted by {column}, ascending order", "{count} results" while searching or filtering, "Loading rows…". A failure is an alert.
+- **Announcements:** three polite `<output>`s, so each change is said once: the order ("Sorted by {column}, ascending order"), the count while searching or filtering ("{count} results"; a keystroke re-reads the count, not the order), and "Loading rows…". A failure is an alert.
 - **Selection:** each box is named "Select {row name}" by `rowLabel`; the page's box "Select every row on this page", mixed for some.
-- **Server mode:** `aria-rowcount` is every row plus the header; each row has its `aria-rowindex`.
+- **Server mode:** while rows show, `aria-rowcount` is every row plus the header and each row has its `aria-rowindex`; a loading, empty or failure row carries neither.
 - **Keyboard:** Tab reaches the search, the filters, the columns menu, each sort button, each checkbox, the scroll area when it scrolls, and the footer's controls, in reading order; Enter or Space sorts (Shift adds a column); Escape clears the search.
 - **Focus:** clearing a search from the no-results state returns focus to the search; a row reached by keyboard is never hidden under the header (`scroll-padding`).
 - **Direction:** each cell's content resolves its own direction (`dir="auto"`) while keeping the table's alignment; numbers keep to the logical end; the page arrows mirror in RTL; the sort arrows (vertical) do not.
@@ -100,7 +104,7 @@ The glide is driven by Motion's `animate` on a number, and each row is drawn fro
 
 ## Tests
 
-`DataTable.test.tsx`: name and headers; sorting with `aria-sort` and its announcement; numbers largest first; search with its count, no results, clear and focus, Escape; selection by name, mixed and all, the selection bar and its actions; paging with ranges and limits, and its `navigate` cue; Arabic digits and plurals; the facet filter with counts and its named trigger; the columns menu; pending, failure with retry, empty; server mode handing over sorting and paging from the first page; new columns read every row again. `e2e/data-table-modal.spec.ts`: the glide runs and leaves no transform, and is instant when reduced; keyboard selection, archive and undo; facet filter, no results and clear; the columns menu; the header that stays; the states; server paging, failure and retry; 320 px in both directions with the held column; axe in both languages.
+`DataTable.test.tsx`: name and headers; sorting with `aria-sort` and its announcement; numbers largest first; search with its count, no results, clear and focus, Escape; selection by name, mixed and all, the selection bar and its actions; paging with ranges and limits, and its `navigate` cue; Arabic digits and plurals; the facet filter with counts and its named trigger; the columns menu; pending, failure with retry, empty; server mode handing over sorting and paging, one callback per change when the caller holds the page; facet counts after a search; the page kept when rows change and stepped back when the last page empties; selection counted and acted on only among the rows the search leaves; the order and the count in separate live regions; the page's own size offered; new columns read every row again. `e2e/data-table-modal.spec.ts`: the glide runs and leaves no transform, and is instant when reduced; keyboard selection, archive and undo; facet filter, no results and clear; the columns menu; the header that stays; the states; server paging, failure and retry, and a server sort from the first page; 320 px in both directions with the held column; axe in both languages.
 
 ## Owner and version introduced
 

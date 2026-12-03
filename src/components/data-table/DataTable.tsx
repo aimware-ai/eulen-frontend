@@ -3,9 +3,12 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   type ColumnVisibilityState,
+  columnFacetingFeature,
   columnFilteringFeature,
   columnVisibilityFeature,
   createColumnHelper,
+  createFacetedRowModel,
+  createFacetedUniqueValues,
   createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
@@ -52,6 +55,7 @@ import {
   type RefObject,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -130,9 +134,13 @@ export const dataTableFeatures = tableFeatures({
   rowPaginationFeature,
   rowSelectionFeature,
   columnVisibilityFeature,
+  columnFacetingFeature,
   sortedRowModel: createSortedRowModel(),
   filteredRowModel: createFilteredRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
+  // A facet filter's counts: the rows the search and the other filters leave.
+  facetedRowModel: createFacetedRowModel(),
+  facetedUniqueValues: createFacetedUniqueValues(),
   sortFns: { text: sortFn_text, basic: sortFn_basic, datetime: sortFn_datetime },
   filterFns: { includesString: filterFn_includesString, oneOf: filterFn_oneOf },
   columnMeta: metaHelper<DataTableColumnMeta>(),
@@ -350,6 +358,7 @@ export function DataTable<TData extends RowData>({
   const scrolled = useScrolledInline(scrollRef);
   const tableRef = useRef<HTMLTableElement>(null);
   const overflow = useOverflow(scrollRef, tableRef);
+  const scrollable = overflow.inline || overflow.block;
 
   const paged = pagination !== undefined && pagination !== false;
   const pageOptions = typeof pagination === "object" ? pagination : {};
@@ -360,9 +369,10 @@ export function DataTable<TData extends RowData>({
     { pageIndex: 0, pageSize: pageOptions.pageSize ?? 10 },
     onPaginationChange,
   );
-  // On a server, a new order or a new search starts again from the first page.
+  // A new search or filter starts again from the first page, and so does a new order on a server. A
+  // caller that holds the page itself (`paginationState`) moves it, as it answers every other change.
   const toFirstPage = () => {
-    if (manual && page.pageIndex !== 0) setPage({ ...page, pageIndex: 0 });
+    if (paginationProp === undefined && page.pageIndex !== 0) setPage({ ...page, pageIndex: 0 });
   };
   const [sorting, setSortingSlice] = useSlice(sortingProp, defaultSorting, onSortingChange);
   const [globalFilter, setGlobalFilterSlice] = useSlice(globalFilterProp, "", onGlobalFilterChange);
@@ -381,17 +391,29 @@ export function DataTable<TData extends RowData>({
     defaultColumnVisibility,
     onColumnVisibilityChange,
   );
+  // On a server only the rows in hand can be named and acted on, so another page, order or search
+  // starts with nothing selected.
+  const clearServerSelection = () => {
+    if (manual && Object.keys(rowSelection).length > 0) setRowSelection({});
+  };
   const setSorting = (updater: Updater<SortingState>) => {
     setSortingSlice(updater);
-    toFirstPage();
+    if (manual) toFirstPage();
+    clearServerSelection();
   };
   const setGlobalFilter = (updater: Updater<string>) => {
     setGlobalFilterSlice(updater);
     toFirstPage();
+    clearServerSelection();
   };
   const setColumnFilters = (updater: Updater<ColumnFiltersState>) => {
     setColumnFiltersSlice(updater);
     toFirstPage();
+    clearServerSelection();
+  };
+  const setPagination = (updater: Updater<PaginationState>) => {
+    setPage(updater);
+    clearServerSelection();
   };
 
   // TanStack memoizes its rows on `data` alone and caches each row's accessor values on the row
@@ -419,14 +441,23 @@ export function DataTable<TData extends RowData>({
     onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
-    ...(paged ? { onPaginationChange: setPage } : {}),
+    ...(paged ? { onPaginationChange: setPagination } : {}),
     globalFilterFn: "includesString",
     enableRowSelection: selectable,
     manualSorting: manual !== undefined,
     manualFiltering: manual !== undefined,
     manualPagination: manual !== undefined,
     ...(manual ? { rowCount: manual.rowCount } : {}),
-    autoResetPageIndex: manual === undefined,
+    // The page moves only when the student searches or filters (above): rows that change (one archived,
+    // the language switched) leave the student on the page they were reading.
+    autoResetPageIndex: false,
+  });
+
+  // Rows removed from the last page can leave it empty: the table steps back to the page that is now last.
+  useLayoutEffect(() => {
+    if (manual || !paged) return;
+    const last = Math.max(table.getPageCount() - 1, 0);
+    if (page.pageIndex > last) table.setPageIndex(last);
   });
 
   const rows = table.getRowModel().rows;
@@ -441,7 +472,14 @@ export function DataTable<TData extends RowData>({
   const searching = globalFilter.trim() !== "";
   const filtering = searching || columnFilters.length > 0;
   const pageCount = Math.max(table.getPageCount(), 1);
-  const selectedCount = Object.values(rowSelection).filter(Boolean).length;
+  // What is counted is what the actions get: the selected rows the search and filters leave (rows the
+  // student cannot see are never acted on), or on a server the selected rows in hand.
+  const selectedRows = selectable
+    ? manual
+      ? table.getSelectedRowModel().rows
+      : table.getFilteredSelectedRowModel().rows
+    : [];
+  const selectedCount = selectedRows.length;
   const allOnPage = rows.length > 0 && table.getIsAllPageRowsSelected();
   const someOnPage = table.getIsSomePageRowsSelected();
   const clearSelection = () => table.resetRowSelection(true);
@@ -455,29 +493,26 @@ export function DataTable<TData extends RowData>({
     searchRef.current?.focus();
   };
 
-  // What changed, said once, politely: the order, how many rows a search found, a wait.
+  // What changed, each said once, politely, from its own live region: the order, how many rows a
+  // search found, a wait. A keystroke in the search re-reads the count, not the order.
   const sortedColumn = sorting[0] ? table.getColumn(sorting[0].id) : undefined;
-  const announcements = [
-    sortedColumn
-      ? intl.formatMessage(
-          { id: "dataTable.sorted" },
-          {
-            column: columnLabel(sortedColumn),
-            direction: sorting[0]?.desc ? "descending" : "ascending",
-          },
-        )
-      : "",
-    filtering && !pending ? intl.formatMessage({ id: "dataTable.results" }, { count: total }) : "",
-    pending ? intl.formatMessage({ id: "dataTable.loading" }) : "",
-  ].filter(Boolean);
-
-  const firstRow = page.pageIndex * page.pageSize + 1;
-  const lastRow = Math.min(firstRow + rows.length - 1, total);
-  const summary = paged
+  const sortAnnouncement = sortedColumn
     ? intl.formatMessage(
-        { id: "dataTable.range" },
-        { from: total === 0 ? 0 : firstRow, to: total === 0 ? 0 : lastRow, total },
+        { id: "dataTable.sorted" },
+        {
+          column: columnLabel(sortedColumn),
+          direction: sorting[0]?.desc ? "descending" : "ascending",
+        },
       )
+    : "";
+  const resultsAnnouncement =
+    filtering && !pending ? intl.formatMessage({ id: "dataTable.results" }, { count: total }) : "";
+
+  // The rows in hand, counted from the page they are on; none in hand reads 0–0, never backwards.
+  const firstRow = rows.length === 0 ? 0 : page.pageIndex * page.pageSize + 1;
+  const lastRow = rows.length === 0 ? 0 : firstRow + rows.length - 1;
+  const summary = paged
+    ? intl.formatMessage({ id: "dataTable.range" }, { from: firstRow, to: lastRow, total })
     : intl.formatMessage({ id: "dataTable.rows" }, { count: total });
 
   return (
@@ -506,7 +541,7 @@ export function DataTable<TData extends RowData>({
               </span>
               <div className="eulen-data-table-selection-actions">
                 {renderSelectionActions(
-                  table.getSelectedRowModel().rows.map((row) => row.original),
+                  selectedRows.map((row) => row.original),
                   clearSelection,
                 )}
               </div>
@@ -549,14 +584,17 @@ export function DataTable<TData extends RowData>({
           style={maxHeight === undefined ? undefined : { maxBlockSize: maxHeight }}
           data-scrolled={scrolled ? "" : undefined}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must be reachable by keyboard (WCAG 2.1.1).
-          tabIndex={overflow.inline || overflow.block ? 0 : undefined}
+          tabIndex={scrollable ? 0 : undefined}
+          // A stop the keyboard lands on is named: the table it scrolls.
+          role={scrollable ? "region" : undefined}
+          aria-label={scrollable ? label : undefined}
         >
           <table
             ref={tableRef}
             className="eulen-data-table-table"
             aria-label={label}
             aria-busy={pending || undefined}
-            aria-rowcount={manual ? manual.rowCount + 1 : undefined}
+            aria-rowcount={manual && showRows ? manual.rowCount + 1 : undefined}
           >
             <thead className="eulen-data-table-head">
               {table.getHeaderGroups().map((group) => (
@@ -741,10 +779,13 @@ export function DataTable<TData extends RowData>({
                     size="sm"
                     aria-label={intl.formatMessage({ id: "dataTable.pageSize" })}
                     value={String(page.pageSize)}
-                    options={pageSizes.map((size) => ({
-                      value: String(size),
-                      label: intl.formatNumber(size),
-                    }))}
+                    // The page's own size is always a choice, even when the list leaves it out.
+                    options={[...new Set([...pageSizes, page.pageSize])]
+                      .toSorted((a, b) => a - b)
+                      .map((size) => ({
+                        value: String(size),
+                        label: intl.formatNumber(size),
+                      }))}
                     onValueChange={(value) => {
                       if (value !== null) table.setPageSize(Number(value));
                     }}
@@ -800,7 +841,11 @@ export function DataTable<TData extends RowData>({
         </div>
       ) : null}
 
-      <output className="eulen-visually-hidden">{announcements.join(". ")}</output>
+      <output className="eulen-visually-hidden">{sortAnnouncement}</output>
+      <output className="eulen-visually-hidden">{resultsAnnouncement}</output>
+      <output className="eulen-visually-hidden">
+        {pending ? intl.formatMessage({ id: "dataTable.loading" }) : ""}
+      </output>
     </div>
   );
 }
@@ -948,11 +993,8 @@ export function DataTableFacetFilter<TData extends RowData>({
   if (!column) return null;
   const value = column.getFilterValue();
   const chosen = Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
-  const counts = new Map<unknown, number>();
-  for (const row of table.getPreFilteredRowModel().rows) {
-    const cell = row.getValue(columnId);
-    counts.set(cell, (counts.get(cell) ?? 0) + 1);
-  }
+  // On a server the rows in hand are one page, so their counts would mislead: none are shown there.
+  const counts = table.options.manualFiltering ? undefined : column.getFacetedUniqueValues();
   const toggle = (option: string, checked: boolean) => {
     const next = checked ? [...chosen, option] : chosen.filter((item) => item !== option);
     column.setFilterValue(next.length > 0 ? next : undefined);
@@ -986,11 +1028,15 @@ export function DataTableFacetFilter<TData extends RowData>({
             >
               <span className="eulen-data-table-facet-row">
                 <span dir="auto">{option.label ?? option.value}</span>
-                {/* A space, so the row is named "Chemistry 2", not "Chemistry2". */}
-                {NAME_SPACE}
-                <span className="eulen-data-table-facet-count">
-                  {intl.formatNumber(counts.get(option.value) ?? 0)}
-                </span>
+                {counts ? (
+                  <>
+                    {/* A space, so the row is named "Chemistry 2", not "Chemistry2". */}
+                    {NAME_SPACE}
+                    <span className="eulen-data-table-facet-count">
+                      {intl.formatNumber(counts.get(option.value) ?? 0)}
+                    </span>
+                  </>
+                ) : null}
               </span>
             </DropdownCheckboxItem>
           ))}

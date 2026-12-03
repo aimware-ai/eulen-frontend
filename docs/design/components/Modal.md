@@ -44,7 +44,7 @@ The one background, a hairline edge, `--elevation-float`, `--radius-dialog` (20 
 
 ## Long content
 
-The surface never grows past the window: the body scrolls between a header and footer that stay. While it scrolls, hairlines mark both edges and the body takes a tab stop so the keyboard can scroll it.
+The surface never grows past the window: the body scrolls between a header and footer that stay. While it scrolls, hairlines mark both edges and the body takes a tab stop, as a region named by the modal's title, so the keyboard can scroll it.
 
 ## Motion
 
