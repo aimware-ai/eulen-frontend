@@ -27,7 +27,7 @@ const en = {
   "playground.contrast.standard": "Standard",
   "playground.contrast.more": "High",
   "playground.motion": "Motion",
-  "playground.motion.full": "Full",
+  "playground.motion.device": "Follow device",
   "playground.motion.reduced": "Reduced",
   "playground.sounds": "Sounds",
   "playground.sounds.on": "On",
@@ -501,6 +501,9 @@ const en = {
   "switch.icons": "Thumb icons",
   "switch.icons.caption":
     "An icon in the thumb repeats the state in a second way. The Sounds switch controls this device's sounds.",
+  "switch.preference": "A preference",
+  "switch.preference.caption":
+    "The Reduce motion setting as it appears in Settings. It is the playground's Motion setting too, and takes effect at once.",
   "switch.group": "Group",
   "switch.group.caption": "Related switches under one heading. Each one keeps its own state.",
   "switch.labelPosition": "Label position",
@@ -521,6 +524,9 @@ const en = {
   "demo.reminders.label": "Study reminders",
   "demo.reminders.description": "A reminder on the days you planned to study.",
   "demo.sounds.label": "Sounds",
+  "demo.reduceMotion.label": "Reduce motion",
+  "demo.reduceMotion.description":
+    "Less movement on screen. When it's off, Eulen follows your device.",
   "demo.answers.label": "Show answers",
   "demo.emails.legend": "Email me about",
   "demo.emails.description": "You can change these at any time.",
@@ -1200,7 +1206,7 @@ const ar: Record<MessageId, string> = {
   "playground.contrast.standard": "عادي",
   "playground.contrast.more": "مرتفع",
   "playground.motion": "الحركة",
-  "playground.motion.full": "كاملة",
+  "playground.motion.device": "حسب الجهاز",
   "playground.motion.reduced": "مخفَّفة",
   "playground.sounds": "الأصوات",
   "playground.sounds.on": "تشغيل",
@@ -1669,6 +1675,9 @@ const ar: Record<MessageId, string> = {
   "switch.icons": "أيقونات المقبض",
   "switch.icons.caption":
     "تكرر الأيقونة داخل المقبض الحالة بطريقة ثانية. يتحكم مفتاح الأصوات في أصوات هذا الجهاز.",
+  "switch.preference": "تفضيل",
+  "switch.preference.caption":
+    "إعداد تقليل الحركة كما يظهر في الإعدادات. وهو أيضًا إعداد «الحركة» في هذه الصفحة، ويسري فورًا.",
   "switch.group": "مجموعة",
   "switch.group.caption": "مفاتيح مترابطة تحت عنوان واحد، ويحتفظ كل منها بحالته.",
   "switch.labelPosition": "موضع العنوان",
@@ -1689,6 +1698,8 @@ const ar: Record<MessageId, string> = {
   "demo.reminders.label": "تذكيرات المذاكرة",
   "demo.reminders.description": "تذكير في الأيام التي خططت للمذاكرة فيها.",
   "demo.sounds.label": "الأصوات",
+  "demo.reduceMotion.label": "تقليل الحركة",
+  "demo.reduceMotion.description": "حركة أقل على الشاشة. وعند إيقافه، يتبع Eulen إعداد جهازك.",
   "demo.answers.label": "إظهار الإجابات",
   "demo.emails.legend": "راسلني بالبريد بشأن",
   "demo.emails.description": "يمكنك تغيير هذه الخيارات في أي وقت.",

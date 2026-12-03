@@ -64,9 +64,9 @@ export function subscribeSoundPreference(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Another tab changed the device value. */
+/** Another tab changed the device value, or cleared this site's storage (`key` is then `null`). */
 function onStorage(event: StorageEvent) {
-  if (event.key !== DEVICE_KEY) return;
+  if (event.key !== DEVICE_KEY && event.key !== null) return;
   device = event.newValue !== OFF;
   notify();
 }
