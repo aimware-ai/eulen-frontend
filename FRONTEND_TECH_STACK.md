@@ -475,6 +475,8 @@ Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availabi
 - **Logging:** a request that finally fails is logged once, at warning, through `src/lib/log` with its method, path, kind, status, code, attempts and correlation id; never a token, header map, body or response object.
 - **`ApiProvider` and `createQueryClient`:** the React context for the client and the TanStack Query cache. Queries and mutations default to no TanStack retry, because the client already retries; a feature that keeps trying in the background opts in, as `useDismissAnnouncement` does.
 
+Feature modules on it: `src/features/announcements/` (a dismissal written in the background) and `src/features/preferences/` (the account's Sounds and Reduce motion, written optimistically and undone with a failure toast, `09-motion.md` §5).
+
 Tests: `src/lib/api/client.test.ts` stubs `fetch` (§3.13) for the headers, the envelope, schema failures, backoff, attempt limits, idempotency keys, `Retry-After`, network failures, timeouts, aborts and the `401` refresh.
 ---
 

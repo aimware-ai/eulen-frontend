@@ -1,19 +1,10 @@
 import { useMutation, useMutationState, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
-import {
-  ApiError,
-  BACKGROUND_ROUNDS,
-  backgroundDelay,
-  isRetryable,
-  useApiClient,
-} from "../../lib/api";
-import { logger } from "../../lib/log/log";
+import { BACKGROUND_ROUNDS, backgroundDelay, isRetryable, useApiClient } from "../../lib/api";
 import { type Announcement, dismissAnnouncement, fetchOpenAnnouncements } from "./api";
 
 const OPEN_KEY = ["announcements", "open"] as const;
 const DISMISS_KEY = ["announcements", "dismiss"] as const;
-
-const log = logger("announcements");
 
 /**
  * The ids this session has dismissed: every dismissal started in this page's life, whether its write
@@ -62,18 +53,7 @@ export function useDismissAnnouncement(): (announcementId: string) => void {
     retryDelay: (failures) => backgroundDelay(failures),
     // Kept for the page's life: the record of what this session closed (`useDismissedThisSession`).
     gcTime: Number.POSITIVE_INFINITY,
-    onError: (error, announcementId) => {
-      log.warn(
-        "The dismissal of announcement {announcementId} could not be saved: {kind} {status} {code}, reference {correlationId}",
-        {
-          announcementId,
-          kind: error instanceof ApiError ? error.kind : "unexpected",
-          status: error instanceof ApiError ? error.status : null,
-          code: error instanceof ApiError ? error.code : null,
-          correlationId: error instanceof ApiError ? error.correlationId : null,
-        },
-      );
-    },
+    // No log of its own: the API client logs each failed request once, with its reference (§4.5).
   });
   return useCallback((announcementId: string) => mutate(announcementId), [mutate]);
 }

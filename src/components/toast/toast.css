@@ -155,6 +155,16 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * A description in a stated language other than the interface's (the backend's own message, in the
+ * account's language): its `dir` makes it a block of its own that aligns to its own start, and its bidi
+ * run is isolated from the card around it. `unicode-bidi: isolate` is what `dir` already gives; it is
+ * stated so the isolation does not rest on the user-agent style sheet alone.
+ */
+.eulen-toast-description[lang] {
+  unicode-bidi: isolate;
+}
+
 /* ---------- Status badge (09 §4.4) ---------- */
 
 .eulen-toast-badge {

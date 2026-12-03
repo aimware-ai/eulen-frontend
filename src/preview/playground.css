@@ -723,7 +723,8 @@ body:has(.pg) {
   gap: 8px;
 }
 
-.pg-announcement-controlled {
+.pg-announcement-controlled,
+.pg-connection {
   display: grid;
   justify-items: start;
   gap: 16px;

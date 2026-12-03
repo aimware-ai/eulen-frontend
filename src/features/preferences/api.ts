@@ -1,0 +1,62 @@
+import { z } from "zod";
+import type { ApiClient } from "../../lib/api";
+
+const referenceEntitySchema = z.object({ id: z.uuid(), name: z.string() });
+
+/**
+ * The signed-in account, as `GET /v1/me` and `PATCH /v1/me/preferences` return it (`eulen-backend`
+ * `eulen/accounts/schemas.py`, `MeResponse`).
+ */
+export const meSchema = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  email_verified: z.boolean(),
+  role: z.enum(["student", "teacher"]).nullable(),
+  display_name: z.string().nullable(),
+  residence: z.string().nullable(),
+  university: referenceEntitySchema.nullable(),
+  major: referenceEntitySchema.nullable(),
+  preferred_language: z.enum(["en", "ar"]),
+  web_search_enabled: z.boolean(),
+  sounds_enabled: z.boolean(),
+  reduce_motion: z.boolean(),
+  reasoning_default: z.string(),
+  council_reasoning_default: z.string(),
+  timezone: z.string().nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+});
+
+export type Me = z.output<typeof meSchema>;
+
+/** The presentation preferences the client applies itself: interface sounds (D4) and reduce motion (D10). */
+export type PreferenceName = "sounds_enabled" | "reduce_motion";
+
+export function fetchMe(client: ApiClient, signal?: AbortSignal): Promise<Me> {
+  return client.request({
+    method: "GET",
+    path: "/v1/me",
+    schema: meSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+/**
+ * Sets one preference to `value`. The body carries the value itself, not a change to it, so sending it
+ * again sets the same value: the request is repeatable, and the `Idempotency-Key` lets the API client
+ * retry it after a failure whose outcome is unknown (`retry.ts`). The backend does not need to recognise
+ * the key for that to hold. Absent fields are left as they are (`PreferencesPatch`).
+ */
+export function updatePreference(
+  client: ApiClient,
+  name: PreferenceName,
+  value: boolean,
+  idempotencyKey: string,
+): Promise<Me> {
+  return client.request({
+    method: "PATCH",
+    path: "/v1/me/preferences",
+    body: { [name]: value },
+    schema: meSchema,
+    idempotencyKey,
+  });
+}
