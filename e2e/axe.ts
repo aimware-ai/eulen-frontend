@@ -45,6 +45,13 @@ export async function wcagViolations(
    * with menus closed in the whole-playground scans.
    */
   without: readonly string[] = [],
+  /**
+   * Selectors to scan instead of the whole page: a component's own section and the popups it puts in a
+   * portal (a menu, the toast stack). A component's test scans what it opened; the whole playground is
+   * scanned in every appearance by appearance.spec.ts, so a component's scan need not grow with every
+   * section the playground gains. Empty scans the whole page.
+   */
+  within: readonly string[] = [],
 ): Promise<Violation[]> {
   // Text caught mid-fade (a toast title changing words) would be measured at a fraction of its
   // contrast, so finite animations finish first; endless ones (spinners, the pending shimmer) do not.
@@ -56,8 +63,11 @@ export async function wcagViolations(
         .map((animation) => animation.finished.catch(() => undefined)),
     ),
   );
-  const scan = () =>
-    new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude("[data-base-ui-focus-guard]");
+  const scan = () => {
+    const builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
+    for (const selector of within) builder.include(selector);
+    return builder.exclude("[data-base-ui-focus-guard]");
+  };
   const contrast = await scan().withRules(["color-contrast"]).analyze();
   const rest = await scan()
     .disableRules(["color-contrast", ...without])
