@@ -1,0 +1,311 @@
+/*
+ * Modal (docs/design/components/Modal.md): a floating layer over a dimmed page. The one background, a
+ * hairline edge and the floating layers' shadow (06-color.md §4, rule 7); it scales up from where it
+ * sits and leaves a little quicker (09-motion.md §3, §4.1), and only fades when motion is reduced.
+ */
+
+/* ---------- Backdrop ---------- */
+
+.eulen-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background-color: var(--color-scrim);
+  transition: opacity var(--motion-enter) var(--ease-out-strong);
+}
+
+.eulen-modal-backdrop[data-backdrop="none"] {
+  background-color: transparent;
+}
+
+/*
+ * A soft blur behind a lighter scrim. A material, not motion: the blur itself never animates, only the
+ * layer's opacity does. Without backdrop-filter, or when the reader asks for less transparency, the
+ * plain scrim stands in.
+ */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .eulen-modal-backdrop[data-backdrop="blur"] {
+    background-color: color-mix(in oklch, var(--color-scrim) 60%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .eulen-modal-backdrop[data-backdrop="blur"] {
+    background-color: var(--color-scrim);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.eulen-modal-backdrop[data-starting-style],
+.eulen-modal-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.eulen-modal-backdrop[data-ending-style] {
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-in);
+}
+
+/* ---------- Viewport: where the surface sits ---------- */
+
+.eulen-modal-viewport {
+  --modal-margin: var(--space-4);
+
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  box-sizing: border-box;
+  /* Safe areas are added to the margin, never instead of it (layout-and-responsiveness). */
+  padding-block: max(var(--modal-margin), env(safe-area-inset-top))
+    max(var(--modal-margin), env(safe-area-inset-bottom));
+  padding-inline: max(var(--modal-margin), env(safe-area-inset-left), env(safe-area-inset-right));
+  outline: none;
+}
+
+/* ---------- The surface ---------- */
+
+.eulen-modal {
+  --modal-width: 32rem;
+  --modal-padding: var(--space-6);
+  /* motion.enter's scale and travel, and motion.exit's travel (09-motion.md §3). */
+  --modal-scale: 0.98;
+  --modal-enter-shift: 0;
+  --modal-exit-shift: 0;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--modal-width);
+  max-block-size: 100%;
+  min-block-size: 0;
+  margin: auto;
+  overflow: hidden;
+
+  font-family: var(--font-ui);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-primary);
+  text-align: start;
+
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-dialog);
+  corner-shape: var(--corner-shape);
+  box-shadow: var(--elevation-float);
+  outline: none;
+
+  transform-origin: center;
+  transition-property: opacity, scale, translate;
+  transition-duration: var(--motion-enter);
+  transition-timing-function: var(--ease-out-strong);
+}
+
+.eulen-modal[data-size="sm"] {
+  --modal-width: 24rem;
+}
+
+.eulen-modal[data-size="lg"] {
+  --modal-width: 44rem;
+}
+
+.eulen-modal[data-size="full"] {
+  --modal-width: none;
+
+  block-size: 100%;
+}
+
+/* Top: under the top edge, growing downward, for a task whose content grows (a search, a list). */
+.eulen-modal[data-placement="top"] {
+  --modal-enter-shift: calc(-1 * var(--motion-enter-travel));
+  --modal-exit-shift: calc(-1 * var(--motion-exit-travel));
+
+  margin-block: min(8vh, 4rem) auto;
+}
+
+/* Bottom: the sheet. It rises from the bottom edge and leaves back down it, with no scale. */
+.eulen-modal[data-placement="bottom"] {
+  --modal-scale: 1;
+  --modal-enter-shift: var(--motion-enter-travel);
+  --modal-exit-shift: var(--motion-exit-travel);
+
+  margin-block: auto 0;
+}
+
+.eulen-modal[data-starting-style] {
+  opacity: 0;
+  scale: var(--modal-scale);
+  translate: 0 var(--modal-enter-shift);
+}
+
+.eulen-modal[data-ending-style] {
+  opacity: 0;
+  scale: var(--modal-scale);
+  translate: 0 var(--modal-exit-shift);
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-in);
+}
+
+/*
+ * On a narrow screen the sheet spans the width and rests on the bottom edge, its lower corners square,
+ * with the home indicator's room inside it rather than below it.
+ */
+@media (max-width: 40rem) {
+  .eulen-modal-viewport {
+    --modal-margin: var(--space-3);
+  }
+
+  .eulen-modal {
+    --modal-padding: var(--space-4);
+  }
+
+  .eulen-modal-viewport[data-placement="bottom"] {
+    padding-inline: 0;
+    padding-block-end: 0;
+  }
+
+  .eulen-modal[data-placement="bottom"] {
+    max-inline-size: none;
+    padding-block-end: env(safe-area-inset-bottom);
+    border-block-end: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+/* ---------- Parts ---------- */
+
+.eulen-modal-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--modal-padding) var(--modal-padding) var(--space-2);
+}
+
+.eulen-modal-heading {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-modal-title {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.eulen-modal-description {
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* The close button lines up with the title's first line and keeps to the corner. */
+.eulen-modal-close {
+  flex-shrink: 0;
+  margin-block-start: calc((var(--type-title-2-leading) - 2rem) / 2);
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+
+.eulen-modal-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2) var(--modal-padding);
+  overflow-wrap: anywhere;
+  border-block: 1px solid transparent;
+  outline: none;
+}
+
+.eulen-modal-body > :is(p, ul, ol) {
+  margin-block: 0 var(--space-3);
+}
+
+.eulen-modal-body > :last-child {
+  margin-block-end: 0;
+}
+
+/* Content passing under the fixed header and footer: a hairline marks each edge. */
+.eulen-modal-body[data-overflow] {
+  padding-block: var(--space-3);
+  border-block-color: var(--color-border-hairline);
+}
+
+.eulen-modal-body:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-modal-footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--modal-padding) var(--modal-padding);
+}
+
+/* Narrow: the actions share the width, the primary one last (at the end, or alone below). */
+@media (max-width: 30rem) {
+  .eulen-modal-footer > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- Reduced motion (09-motion.md §5): opacity only, 150 ms ---------- */
+
+.eulen-modal[data-reduced-motion],
+.eulen-modal-backdrop[data-reduced-motion] {
+  transition: opacity var(--motion-reduced-fade) var(--ease-out);
+}
+
+.eulen-modal[data-reduced-motion][data-starting-style],
+.eulen-modal[data-reduced-motion][data-ending-style] {
+  scale: none;
+  translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-modal,
+  .eulen-modal-backdrop {
+    transition: opacity var(--motion-reduced-fade) var(--ease-out);
+  }
+
+  .eulen-modal[data-starting-style],
+  .eulen-modal[data-ending-style] {
+    scale: none;
+    translate: none;
+  }
+}
+
+/* ---------- Forced colors: the surface keeps its edge; the page behind is not shaded ---------- */
+
+@media (forced-colors: active) {
+  .eulen-modal {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .eulen-modal-body[data-overflow] {
+    border-block-color: CanvasText;
+  }
+
+  .eulen-modal-body:focus-visible {
+    outline-color: Highlight;
+  }
+}

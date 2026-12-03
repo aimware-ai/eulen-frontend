@@ -1,0 +1,503 @@
+/*
+ * Data Table (docs/design/components/DataTable.md): rows on the one background, grouped by hairlines and
+ * spacing (02-direction.md §6, item 3). A toolbar above, a footer below; the table scrolls inside its own
+ * box, sideways on a narrow screen with its first column held, and down under a header that stays.
+ */
+
+.eulen-data-table {
+  --row-height: var(--target-min);
+  --head-height: var(--target-min);
+  --cell-padding: var(--space-3);
+  --edge-padding: var(--space-4);
+  /* The checkbox column: the 44 px target and nothing more. */
+  --select-width: var(--target-min);
+  --table-surface: var(--color-background);
+  --row-hover: color-mix(in oklch, var(--color-fill) 60%, var(--table-surface));
+  --row-selected: var(--color-fill);
+  --row-stripe: color-mix(in oklch, var(--color-fill) 45%, var(--table-surface));
+
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+}
+
+/* Compact: 36 px rows for scanning many. A row with a checkbox keeps the 44 px target (CLAUDE.md §4.2). */
+.eulen-data-table[data-density="compact"]:not([data-selectable]) {
+  --row-height: 2.25rem;
+  --cell-padding: var(--space-2);
+  --edge-padding: var(--space-3);
+}
+
+/* Plain rows sit on the page; the edge keeps room for a sort button's pill (8 px either side of its
+   words), so nothing reaches past the table. */
+.eulen-data-table[data-variant="plain"] {
+  --edge-padding: var(--space-2);
+}
+
+/* ---------- Toolbar ---------- */
+
+.eulen-data-table-toolbar {
+  display: flex;
+  min-block-size: var(--target-min);
+  align-items: center;
+}
+
+.eulen-data-table-controls,
+.eulen-data-table-selection {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-data-table-search {
+  flex: 1 1 12rem;
+  max-inline-size: 18rem;
+  min-inline-size: 0;
+}
+
+/* The columns menu keeps to the toolbar's inline end. */
+.eulen-data-table-columns {
+  margin-inline-start: auto;
+}
+
+.eulen-data-table-selection-count {
+  padding-inline: var(--space-1);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.eulen-data-table-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* A filter's options: the value at the start, its count at the end. */
+.eulen-data-table-facet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.eulen-data-table-facet-count {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Surface and scroll area ---------- */
+
+.eulen-data-table-surface {
+  position: relative;
+  min-inline-size: 0;
+  background-color: var(--table-surface);
+}
+
+.eulen-data-table[data-variant="outline"] .eulen-data-table-surface {
+  overflow: hidden;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-data-table-scroll {
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  /* A row reached by keyboard is never hidden under the header that stays (WCAG 2.4.11). */
+  scroll-padding-block-start: var(--head-height);
+  outline: none;
+}
+
+.eulen-data-table-scroll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-data-table-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+/* ---------- Cells ---------- */
+
+.eulen-data-table-table :is(th, td) {
+  box-sizing: border-box;
+  padding-block: 0;
+  padding-inline: var(--cell-padding);
+  text-align: start;
+  vertical-align: middle;
+  background-color: var(--row-bg, var(--table-surface));
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-data-table-table :is(th, td):first-child {
+  padding-inline-start: var(--edge-padding);
+}
+
+.eulen-data-table-table :is(th, td):last-child {
+  padding-inline-end: var(--edge-padding);
+}
+
+/* Text wraps between words, never inside one: a table too narrow for its words scrolls sideways
+   instead of breaking them. */
+.eulen-data-table-table td {
+  block-size: var(--row-height);
+  padding-block: var(--space-1);
+}
+
+/* The held column (the row's name) keeps room for a few words, so it never shrinks to one per line. */
+.eulen-data-table-table td[data-sticky]:not(.eulen-data-table-select) {
+  min-inline-size: 9rem;
+}
+
+/* The outline already closes the table; the last row draws no second edge. */
+.eulen-data-table[data-variant="outline"] .eulen-data-table-body > tr:last-child > td {
+  border-block-end-color: transparent;
+}
+
+/* Numbers keep to the inline end, in tabular figures, so their places line up. */
+.eulen-data-table-table [data-align="end"] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Header ---------- */
+
+.eulen-data-table-head th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  block-size: var(--head-height);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.eulen-data-table-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: calc(100% + var(--space-4));
+  block-size: 2rem;
+  margin-inline: calc(-1 * var(--space-2));
+  padding-block: 0;
+  padding-inline: var(--space-2);
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+/* Drawn 32 px tall, answering to the header's whole 44 px height (CLAUDE.md §4.2). */
+.eulen-data-table-sort::after {
+  content: "";
+  position: absolute;
+  inset-block: calc((2rem - var(--head-height)) / 2);
+  inset-inline: 0;
+}
+
+/* In a column of numbers the arrow sits before the name, so the name keeps to the column's end. */
+th[data-align="end"] .eulen-data-table-sort {
+  flex-direction: row-reverse;
+}
+
+.eulen-data-table-sort[data-sorted] {
+  color: var(--color-text-primary);
+}
+
+/* Eulen's ring (06-color.md §4, rule 6), clear of the words; the header's 6 px above and below hold it. */
+.eulen-data-table-sort:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-data-table-sort-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eulen-data-table-sort-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.eulen-data-table-sort-icon svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+/* A column not yet sorted shows that it can be: on hover and focus, and always on touch screens. */
+.eulen-data-table-sort:not([data-sorted]) .eulen-data-table-sort-icon {
+  opacity: 0;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-data-table-sort:not([data-sorted]):is(:hover, :focus-visible) .eulen-data-table-sort-icon {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .eulen-data-table-sort:not([data-sorted]) .eulen-data-table-sort-icon {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-data-table-sort:hover {
+    color: var(--color-text-primary);
+    background-color: var(--color-fill);
+  }
+}
+
+.eulen-data-table-sort-index {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Rows ---------- */
+
+.eulen-data-table[data-striped] .eulen-data-table-body > tr:nth-child(even) {
+  --row-bg: var(--row-stripe);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-data-table-body > tr[data-row-id]:hover {
+    --row-bg: var(--row-hover);
+  }
+}
+
+.eulen-data-table-body > tr[data-selected] {
+  --row-bg: var(--row-selected);
+}
+
+.eulen-data-table-body > tr > td {
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+/* The checkbox column: the box centered in its 44 px target. */
+.eulen-data-table-table .eulen-data-table-select {
+  inline-size: var(--select-width);
+  min-inline-size: var(--select-width);
+  padding-inline: 0;
+  text-align: center;
+}
+
+.eulen-data-table-table .eulen-data-table-select:first-child {
+  padding-inline-start: 0;
+}
+
+.eulen-data-table-select .eulen-choice-field {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* ---------- The held first column ----------
+ * Sideways, the row's name stays in view: the checkbox and the first column hold to the inline start,
+ * in their row's color, and draw an edge once the rest has moved under them. */
+
+.eulen-data-table-table [data-sticky] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+}
+
+.eulen-data-table-head [data-sticky] {
+  z-index: 3;
+}
+
+.eulen-data-table[data-selectable]
+  .eulen-data-table-table
+  [data-sticky]:not(.eulen-data-table-select) {
+  inset-inline-start: var(--select-width);
+}
+
+.eulen-data-table-scroll[data-scrolled] [data-sticky]:not(:has(+ [data-sticky]))::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -1px;
+  inline-size: 1px;
+  background-color: var(--color-border-hairline);
+}
+
+/* ---------- Loading, empty, no results, failure ---------- */
+
+.eulen-data-table-state-row > td {
+  padding: var(--space-6) var(--space-4);
+}
+
+/* Keeps about five rows of room, so the page does not jump when rows arrive. */
+.eulen-data-table-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: calc(var(--row-height) * 5 - var(--space-6) * 2);
+  text-align: center;
+}
+
+.eulen-data-table-state > .eulen-spinner {
+  font-size: 1.25rem;
+  color: var(--color-text-secondary);
+}
+
+.eulen-data-table-state-icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  color: var(--color-text-secondary);
+}
+
+.eulen-data-table-state[data-kind="failure"] .eulen-data-table-state-icon {
+  color: var(--color-status-failure);
+}
+
+.eulen-data-table-state-text {
+  display: grid;
+  gap: var(--space-1);
+  max-inline-size: 28rem;
+}
+
+.eulen-data-table-state-title,
+.eulen-data-table-state-description {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.eulen-data-table-state-title {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-data-table-state-description {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-data-table-state > .eulen-button {
+  margin-block-start: var(--space-1);
+}
+
+/* ---------- Footer ---------- */
+
+.eulen-data-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-inline: var(--space-1);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-data-table-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.eulen-data-table-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.eulen-data-table-page-size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+/* A short list of numbers: the select is as wide as they need, not a form field's 12 rem. */
+.eulen-data-table-page-size .eulen-select-trigger {
+  min-inline-size: 4.5rem;
+}
+
+.eulen-data-table-page {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-data-table-page-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* ---------- Reduced motion (09-motion.md §5): colors change at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-data-table-sort,
+  .eulen-data-table-sort-icon,
+  .eulen-data-table-body > tr > td {
+    transition: none;
+  }
+}
+
+.eulen-data-table[data-reduced-motion]
+  :is(.eulen-data-table-sort, .eulen-data-table-sort-icon, td) {
+  transition: none;
+}
+
+/* ---------- Forced colors: edges and outlines replace tints ---------- */
+
+@media (forced-colors: active) {
+  .eulen-data-table[data-variant="outline"] .eulen-data-table-surface {
+    border-color: CanvasText;
+  }
+
+  .eulen-data-table-table :is(th, td) {
+    border-block-end-color: CanvasText;
+  }
+
+  .eulen-data-table-body > tr[data-selected] > td {
+    color: HighlightText;
+    background-color: Highlight;
+  }
+
+  .eulen-data-table-sort:focus-visible,
+  .eulen-data-table-scroll:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .eulen-data-table-scroll[data-scrolled] [data-sticky]:not(:has(+ [data-sticky]))::after {
+    background-color: CanvasText;
+  }
+}

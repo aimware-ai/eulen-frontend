@@ -17,9 +17,11 @@ import { BadgeSection } from "./BadgeSection";
 import { ButtonLinkSection, ButtonSection, IconButtonSection } from "./ButtonSections";
 import { CardSection } from "./CardSection";
 import { CheckboxSection, RadioSection } from "./ChoiceSections";
+import { DataTableSection } from "./DataTableSection";
 import { ChipSection } from "./ChipSection";
 import { DropdownSection } from "./DropdownSections";
 import { InputSection, TextareaSection } from "./FieldSections";
+import { ModalSection } from "./ModalSection";
 import { DatePickerSection } from "./DatePickerSection";
 import { NumberFieldSection } from "./NumberFieldSection";
 import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./GroupSections";
@@ -61,6 +63,8 @@ const SECTIONS = [
   { id: "card", title: "section.card.title" },
   { id: "announcement", title: "section.announcement.title" },
   { id: "action-card", title: "section.actionCard.title" },
+  { id: "data-table", title: "section.dataTable.title" },
+  { id: "modal", title: "section.modal.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -305,6 +309,8 @@ export function Playground() {
               <CardSection />
               <AnnouncementSection />
               <ActionCardSection />
+              <DataTableSection />
+              <ModalSection />
               <SoundSection />
             </main>
           </div>

@@ -837,3 +837,26 @@ body:has(.pg) {
     outline: 2px solid Highlight;
   }
 }
+
+/* ---------- Data Table and Modal ---------- */
+
+/* An example's own controls above its table. */
+.pg-table-demo {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.pg-table-demo > .eulen-data-table {
+  justify-self: stretch;
+}
+
+.pg-table-note {
+  margin-block-start: var(--space-3);
+}
+
+.pg-modal-controlled {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
