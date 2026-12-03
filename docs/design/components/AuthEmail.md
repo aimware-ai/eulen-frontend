@@ -128,7 +128,7 @@ What differs from an account email:
 
 - **The action** is always **Open Eulen**, leading to the client's origin (`<client origin>/`), with the shared fallback line and the link written out beneath it. The link comes from configuration, never from the notification. A deployment with no client origin sends the same words without a button.
 - **The footer** names the email setting that sent the message and where to turn it off, one whole sentence per category (§7.2).
-- **Values a person typed** (a task's name, an institution's name) are escaped and isolated with their own direction (`<bdi dir="auto">` in HTML, first-strong isolates in plain text). A price is isolated left to right, so the `US$` that closes the Arabic price is not drawn as `$US` inside an Arabic sentence.
+- **Values a person typed** (a task's name, an institution's name) are escaped and isolated with their own direction (`<bdi dir="auto">` in HTML, first-strong isolates in plain text). In Arabic, a left-to-right mark follows the price, so the `US$` that closes it is not drawn as `$US` before the Arabic word after it; the number stays first, as CLDR orders it.
 - **Numbers, dates and prices** are formatted for the reader's language, in Arabic-Indic digits in Arabic (`FRONTEND_TECH_STACK.md` §5.4). A count agrees with its noun per Arabic plural category.
 - No message names a plan or a price except the seat notice that discloses a charge, and none states a time it cannot keep.
 
