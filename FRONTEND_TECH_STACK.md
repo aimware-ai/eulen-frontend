@@ -729,7 +729,7 @@ The Playwright performance tests route the network to responses recorded from th
 
 **Why Railway.**
 - **The required headers are fully controllable.** Our own server configuration sets every header §8.2 needs, and Railway's edge passed a live Vite site's CSP through intact on HTML and on cached assets.
-- **The backend dominates latency.** The API, the auth server and the database already run on Railway, so every signed-in request and every stream goes there whatever hosts the static files. A Railway outage stops sign-in regardless.
+- **The backend dominates latency.** The API, the auth server and the database are to run on Railway, so every signed-in request and every stream goes there whatever hosts the static files. A Railway outage stops sign-in regardless. (On 2026-12-03 none of them is deployed yet: `eulen-backend`'s `OPERATIONS.md` §1.)
 - **One platform** is less to operate.
 - **The budgets already assume this distance.** The lab budgets (§8.1) model a 150 ms round trip, which covers the distance to Railway's European edge from regions it has no edge location in.
 
@@ -785,14 +785,18 @@ The Playwright performance tests route the network to responses recorded from th
   - That is three of the Pro plan's 20 custom domains. Railway issues the TLS certificates (Let's Encrypt, renewed automatically, TLS 1.2 and 1.3).
 - **Incidents:** the WAF's Under Attack mode is available.
 
-**Changes other systems need** (made when production implementation begins)
-- **Backend CORS.** The production `cors_allowed_origins` is `["https://eulen.ai"]`, and staging adds `https://staging.eulen.ai`.
-- **Preview origins.** The backend accepts only exact origins (`config/base.py`, `cors_allowed_origins`), but pull-request environments get generated hostnames. A small backend enhancement, made by a subagent (`CLAUDE.md` §1.3), adds `cors_allowed_origin_regex`:
-  - it passes to Starlette's CORS middleware as `allow_origin_regex`;
-  - it is set only in staging, and is empty in production;
-  - it matches only the `web` service's pull-request hostnames, whose exact shape is recorded from the first pull-request environment.
+**Changes other systems need**
+- **Where the values live.** Each environment's values are recorded in `eulen-backend`'s `OPERATIONS.md` §1 ("Browser origins"), and its tests prove the staging pattern (`aimware-ai/eulen-backend#136`). They are applied when the backend's environments are provisioned: on 2026-12-03 no Eulen environment exists on Railway, so none is set yet.
+- **Backend CORS.** The production `cors_allowed_origins` is `["https://eulen.ai"]`, and staging's is `["https://eulen.ai", "https://staging.eulen.ai"]`.
+- **Preview origins.** Pull-request environments get generated hostnames, so the backend has `cors_allowed_origin_regex` (`config/base.py`), made by a subagent (`CLAUDE.md` §1.3):
+  - it passes to Starlette's CORS middleware as `allow_origin_regex`, beside the exact list, and is matched against the whole `Origin`;
+  - it is set only in staging, and production leaves it unset;
+  - staging's value is `^https://web-eulen-frontend-pr-[1-9][0-9]{0,3}\.up\.railway\.app$`: only the `web` service's previews, pull requests 1–9999;
+  - the backend refuses to start with a pattern that does not compile or that matches an unrelated origin.
   - The API uses bearer tokens and no credentialed requests, so CORS is not what protects user data, but the pattern is kept exact anyway.
-- **Auth server.** Production's `GOTRUE_SITE_URL` is `https://eulen.ai`. Staging's `GOTRUE_URI_ALLOW_LIST` adds the pull-request hostname pattern so sign-in redirects work in previews.
+- **The preview hostname.** Railway names a pull request's environment `<repository>-pr-<number>` and serves a service at `<service>-<environment>.up.railway.app`, so pull request 24's preview would be `https://web-eulen-frontend-pr-24.up.railway.app`. This shape comes from Railway's GitHub bot comments on the example repository of Railway's own PR-environments guide, because Railway's documentation does not state it. It has not yet been observed on an `eulen-frontend` preview; confirm it against the first one. A different hostname fails closed: the preview cannot call the API or finish signing in.
+- **Auth server.** Production's `GOTRUE_SITE_URL` is `https://eulen.ai`, and staging's is `https://staging.eulen.ai`. Staging's `GOTRUE_URI_ALLOW_LIST` adds the preview hostnames in GoTrue's glob syntax, one entry per length of the pull-request number (`https://web-eulen-frontend-pr-[1-9][0-9].up.railway.app` and its `/**` form, and so on), because `*` would match any label. Production allows no preview hostname.
+- **Residual risk in staging, accepted.** A `*.up.railway.app` hostname belongs to whichever Railway project claims it first. While no preview holds one of these names, someone else can claim it, and a staging sign-in link that names it would send that sign-in's result there. Production is not exposed. Decided 2026-12-03 by the lead, under the founder's instruction to add the preview pattern to staging's allow list: the preview entries are accepted, and staging holds only the team's test accounts, never real student data or real credentials. The decision is revisited if staging ever holds real users or if previews move to custom domains under `eulen.ai`.
 - **Billing.** No change needed: Stripe's return URLs already point at `https://eulen.ai/…` (the backend's billing configuration).
 
 **Monitoring.** Railway checks health only while it deploys. Sentry uptime monitors check `https://eulen.ai/health` and `https://eulen.ai/` every minute from several regions, open an issue after 3 consecutive failures and alert the team (`docs.sentry.io/product/uptime-monitoring/`). The plan's monitor allowance is confirmed when they are set up.
@@ -816,7 +820,7 @@ Pull-request environments bill only while they run.
 5. **Budgets.** The lab budgets of §8.1 pass against the deployed staging URL.
 6. **Reporting.** CSP reports from staging arrive in Sentry.
 7. **Transport.** HTTP/2 is negotiated, and the TLS certificate is valid for `eulen.ai` and `www.eulen.ai`.
-8. **Backend region.** The backend's region is read in the Railway dashboard and recorded in `eulen-backend`'s `OPERATIONS.md`, which records none today. If it is not EU West, moving it is a decision for the founders, because every signed-in request crosses between the two.
+8. **Backend region.** The backend's region is read in the Railway dashboard and recorded in `eulen-backend`'s `OPERATIONS.md` §1 ("Region"). On 2026-12-03 there was none to read, because no Eulen environment exists on Railway yet; the check is repeated once the backend is provisioned. The backend is provisioned in EU West, beside the frontend, because every signed-in request crosses between the two (decided 2026-12-03 by the lead, under the founder's instruction); only a proposal for a different region goes to the founders. The same section records that Railway offers no Middle East region and that EU West (Amsterdam) is the nearest of its four regions to the Middle East.
 
 **Switch to Cloudflare Workers static assets** when any of these holds:
 - check 1 or 2 fails and cannot be fixed in configuration;
