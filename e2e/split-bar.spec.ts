@@ -247,6 +247,18 @@ test("states: loading, failed with a retry, empty, and every part hidden", async
   await states.getByRole("switch", { name: "Loading" }).click();
   await states.getByRole("switch", { name: "Loading" }).click();
   await expect(bars.nth(1).locator(".eulen-split-bar-share").first()).toHaveCSS("opacity", "1");
+  // The legend does not dim: a swatch stays filled, never like the empty swatch of a part turned off.
+  const swatch = bars
+    .nth(1)
+    .locator(".eulen-split-bar-legend-item .eulen-split-bar-swatch")
+    .first();
+  await expect(swatch).toHaveCSS("opacity", "1");
+  // The same series' swatch in the first, idle bar: loading leaves the fill exactly as it is.
+  const idle = await page
+    .locator("#split-bar .eulen-split-bar-legend-item .eulen-split-bar-swatch")
+    .first()
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
+  await expect(swatch).toHaveCSS("background-color", idle);
 });
 
 test("legend toggles are 44 px targets", async ({ page }) => {

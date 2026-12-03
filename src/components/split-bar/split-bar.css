@@ -22,6 +22,9 @@
   --split-bar-tint: 28%;
   --split-bar-tint-active: 44%;
   --split-bar-tint-quiet: 14%;
+  /* A legend swatch's fill: as deep as a highlighted part, and never changed by loading, so a swatch
+     that is on always reads as filled beside the empty swatch of a part turned off. */
+  --split-bar-tint-swatch: 44%;
 
   container: split-bar / inline-size;
   /* As wide as the space it is given, in a flex row too. */
@@ -404,7 +407,7 @@
   block-size: 0.75rem;
   background-color: color-mix(
     in oklab,
-    var(--part-color) var(--split-bar-tint-active),
+    var(--part-color) var(--split-bar-tint-swatch),
     var(--color-chart-surface)
   );
   border: 1.5px solid var(--part-color);
@@ -450,8 +453,9 @@
   --split-bar-tint-quiet: 10%;
 }
 
-.eulen-split-bar[data-status="pending"] .eulen-split-bar-segment::after,
-.eulen-split-bar[data-status="pending"] .eulen-split-bar-legend .eulen-split-bar-swatch {
+/* Only the bar dims: the legend's swatches stay as they are, so loading never reads as a part turned
+   off, whose swatch is empty. */
+.eulen-split-bar[data-status="pending"] .eulen-split-bar-segment::after {
   opacity: 0.3;
 }
 

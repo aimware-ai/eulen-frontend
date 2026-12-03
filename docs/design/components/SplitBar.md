@@ -64,7 +64,7 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 4.
 | Every part off | the empty track with "Every part is hidden" and "Show all"; the legend, with every entry off |
 | One part | it fills the bar; highlighting does not widen it |
 | Many parts | the slots come round with stripes; slivers of 6 px; the legend's first seven and "Show {count} more" |
-| Pending, values shown | `aria-busy`; the parts pale (their tints to 10%, their edges and the swatches to 30%) with their words at full contrast; the readout is the ring spinner and "Loading" |
+| Pending, values shown | `aria-busy`; the bar pales (each part's tint to 10%, its edge to 30%) with its words at full contrast; the legend is unchanged, so a loading swatch is never mistaken for an empty "Off" one; the readout is the ring spinner and "Loading" |
 | Pending, no values yet | the title, the readout's loading line, and the empty track holding the bar's place, so nothing jumps when values arrive |
 | Failed | the page's message (or "These numbers couldn’t load.") with `circle-alert` in `color.status.failure`, and its next step, in the bar's place |
 | Empty | the page's message and next step in the bar's place; no readout |
@@ -105,7 +105,7 @@ Measured (WCAG 2 relative luminance, from the token values, mixed in OKLab as th
 | Parts to new places (new values, a part off or on, a highlight widening) | `translate`, `motion.resize` (240 ms, `--ease-out-strong`); each part is a full-width layer slid so it ends where it should, earlier parts on top, inside the capsule that clips them, and its words slide with it | instant |
 | A part joining after the first draw | grows from nothing where it stands (`@starting-style`, the same transition) | instant |
 | Words appearing in a part | fade in on `motion.feedback` after a `motion.feedback` delay, once the part has begun to move; words that no longer fit leave at once | instant |
-| Highlight and loading | a part's fill on `motion.feedback`; edges and swatches on `motion.feedback` | instant |
+| Highlight and loading | a part's fill and its edge on `motion.feedback` | instant |
 | The total | rolls (`motion.number`) | instant |
 
 Nothing moves on its own: every movement answers new values, a legend press or the pointer. The readout of a highlighted part appears at once and does not roll (09-motion.md §2: frequent interaction gets no decorative motion).
