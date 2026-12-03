@@ -155,4 +155,4 @@ Pick the cue by the job, then the emphasis by the consequence.
 **The setting:**
 - **Before sign-in:** the device value (`localStorage` key `eulen.sounds.device`) applies, and tabs follow each other's changes.
 - **Signed in:** `setAccountSoundsEnabled()` hands control to the account's `sounds_enabled`, and the device value applies again on sign-out.
-- **Settings → Preferences:** its "Sounds" switch writes `sounds_enabled` through `PATCH /v1/me/preferences` (§6).
+- **Settings → Preferences:** the "Sounds" switch of `PreferenceSwitches` writes `sounds_enabled` through `PATCH /v1/me/preferences`, and `useAccountPreferences()` reads it from `GET /v1/me` (`src/features/preferences/`, shared with "Reduce motion"; `09-motion.md` §5 describes the write's behaviour).
