@@ -64,7 +64,15 @@ export function Connection({ connect, children }: { connect: MessageId; children
   if (connection !== null) {
     return (
       <div className="pg-connection">
-        <Button variant="outline" size="sm" onClick={() => setConnection(null)}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            // Forgetting the cache frees what it held, the pictures' blob: addresses among them.
+            connection.queryClient.clear();
+            setConnection(null);
+          }}
+        >
           {t("connection.disconnect")}
         </Button>
         <ApiProvider client={connection.client} queryClient={connection.queryClient}>

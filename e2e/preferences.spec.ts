@@ -20,6 +20,8 @@ const ME = {
   email_verified: true,
   role: null,
   display_name: null,
+  picture: null,
+  presence_mode: "automatic",
   residence: null,
   university: null,
   major: null,

@@ -1,0 +1,382 @@
+import { logger } from "../log/log";
+import { ApiError } from "./errors";
+import { retryAfterMs } from "./retry";
+
+/**
+ * The fetch-based server-sent events client (FRONTEND_TECH_STACK.md §4.2), for the backend's long-lived
+ * streams: `EventSource` cannot send the bearer token, so this reads the stream with `fetch`, parses it
+ * by the WHATWG event-stream rules, and keeps it open — reconnecting with `Last-Event-ID` after a drop,
+ * a stall or the server closing it, with bounded backoff and jitter, and refreshing the token after a
+ * `401`. Nothing here knows what a stream carries; each feature reads its own events.
+ */
+
+/** One dispatched event: its type (`message` where none was named), its data, and the stream's last id. */
+export interface StreamEvent {
+  event: string;
+  data: string;
+  /** The last event id the stream has set, which a reconnection resumes after; `null` before any. */
+  lastEventId: string | null;
+}
+
+/**
+ * Where a stream stands: `connecting` for the first time, `open` while it reads, `reconnecting` after a
+ * drop (with the failure that caused it, when it was one), and `closed` for good — closed by its owner,
+ * or stopped by a failure no retry can clear (signed out, a refusal), which `error` then carries.
+ */
+export type StreamStatus = "connecting" | "open" | "reconnecting" | "closed";
+
+export interface EventStreamOptions {
+  /** The path under the API origin, beginning `/v1/`. */
+  path: string;
+  onEvent(event: StreamEvent): void;
+  onStatus?(status: StreamStatus, error: ApiError | null): void;
+  /** The id to resume after, for a stream continuing one that was followed before. */
+  lastEventId?: string | null;
+  /**
+   * Silence, keep-alive comments included, after which a connection is taken for dead and replaced.
+   * Default three of the backend's 15-second keep-alive intervals (§4.2 item 6).
+   */
+  idleTimeoutMs?: number;
+}
+
+export interface EventStream {
+  /** Stops following, for good. Idempotent. */
+  close(): void;
+  /** The last event id seen, which the next connection resumes after. */
+  readonly lastEventId: string | null;
+}
+
+export const DEFAULT_IDLE_TIMEOUT_MS = 45_000;
+const BASE_RECONNECT_MS = 1_000;
+const MAX_RECONNECT_MS = 30_000;
+
+const log = logger("api", "stream");
+
+// ------------------------------------------------------------------------------ the parser ---
+
+export interface EventStreamParser {
+  /** Feeds decoded text, split anywhere. */
+  push(text: string): void;
+}
+
+/**
+ * The WHATWG event-stream interpretation (HTML §9.2.6), chunk by chunk: lines end in CRLF, LF or CR
+ * — including a CR that ends one chunk and an LF that starts the next — a line starting with a colon is
+ * a comment, `field: value` loses one leading space, `data` lines join with LF, `id` sets the last
+ * event id unless it contains NUL, `retry` with only digits sets the reconnection time, unknown fields
+ * are ignored, and an empty line dispatches the event if it has data. What has not been dispatched when
+ * the stream ends is discarded, as the standard requires.
+ */
+export function createEventStreamParser(handlers: {
+  onEvent(event: StreamEvent): void;
+  onComment?(): void;
+  onRetry?(milliseconds: number): void;
+}): EventStreamParser {
+  let buffer = "";
+  let pendingCR = false;
+  let data = "";
+  let type = "";
+  let lastEventId = "";
+
+  function line(text: string) {
+    if (text === "") {
+      if (data !== "") {
+        handlers.onEvent({
+          event: type === "" ? "message" : type,
+          data: data.endsWith("\n") ? data.slice(0, -1) : data,
+          lastEventId: lastEventId === "" ? null : lastEventId,
+        });
+      }
+      data = "";
+      type = "";
+      return;
+    }
+    if (text.startsWith(":")) {
+      handlers.onComment?.();
+      return;
+    }
+    const colon = text.indexOf(":");
+    const field = colon === -1 ? text : text.slice(0, colon);
+    let value = colon === -1 ? "" : text.slice(colon + 1);
+    if (value.startsWith(" ")) value = value.slice(1);
+    switch (field) {
+      case "event":
+        type = value;
+        break;
+      case "data":
+        data += `${value}\n`;
+        break;
+      case "id":
+        if (!value.includes("\0")) lastEventId = value;
+        break;
+      case "retry":
+        if (/^\d+$/.test(value)) handlers.onRetry?.(Number(value));
+        break;
+      default:
+        break;
+    }
+  }
+
+  return {
+    push(text) {
+      for (const character of text) {
+        if (pendingCR) {
+          pendingCR = false;
+          if (character === "\n") continue;
+        }
+        if (character === "\r") {
+          line(buffer);
+          buffer = "";
+          pendingCR = true;
+        } else if (character === "\n") {
+          line(buffer);
+          buffer = "";
+        } else {
+          buffer += character;
+        }
+      }
+    },
+  };
+}
+
+// ----------------------------------------------------------------------------- following ---
+
+/** What the API client hands a stream: where it is, how to authenticate, how to read a refusal. */
+export interface StreamTransport {
+  url: string;
+  /** The sign-in layer's token source (`client.ts`'s `AccessTokenSource`). */
+  tokens: {
+    getAccessToken(): Promise<string | null>;
+    refreshAccessToken(): Promise<string | null>;
+  };
+  headers(token: string): Record<string, string>;
+  failure(response: Response): Promise<ApiError>;
+}
+
+/** The wait before reconnecting after `failures` failed connections in a row (from 0), full jitter. */
+export function reconnectDelay(
+  failures: number,
+  base = BASE_RECONNECT_MS,
+  random: () => number = Math.random,
+): number {
+  return Math.round(random() * Math.min(MAX_RECONNECT_MS, base * 2 ** failures));
+}
+
+/** Waits `ms`, or less if the device comes back online, or until `signal` aborts. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      globalThis.removeEventListener?.("online", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", done, { once: true });
+    globalThis.addEventListener?.("online", done, { once: true });
+  });
+}
+
+/**
+ * Follows one stream until `close`. Every connection sends the bearer token and, once the stream has
+ * set one, `Last-Event-ID`; the stream is replaced when it drops, stalls past `idleTimeoutMs` or is
+ * ended by the server, after `reconnectDelay` (or the server's `retry:`, or its `Retry-After`).
+ * A `401` gets one forced token refresh and an immediate reconnect, never a loop; a refusal no retry
+ * can clear — signed out, or a non-transient status — closes it with that error.
+ */
+export function followEventStream(
+  options: EventStreamOptions,
+  transport: StreamTransport,
+): EventStream {
+  const stopped = new AbortController();
+  const idleTimeout = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
+  let lastEventId = options.lastEventId ?? null;
+  let base = BASE_RECONNECT_MS;
+  let failures = 0;
+  let closedWith: ApiError | null = null;
+
+  const status = (next: Exclude<StreamStatus, "closed">, error: ApiError | null = null) => {
+    if (!stopped.signal.aborted) options.onStatus?.(next, error);
+  };
+
+  /** One connection, read to its end. Resolves with how long to wait before the next, or `null` to stop. */
+  async function connect(token: string, refreshed: boolean): Promise<number | "refresh" | null> {
+    const connection = new AbortController();
+    const forward = () => connection.abort();
+    stopped.signal.addEventListener("abort", forward, { once: true });
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    let stalled = false;
+    const alive = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        stalled = true;
+        connection.abort();
+      }, idleTimeout);
+    };
+    try {
+      const headers = transport.headers(token);
+      if (lastEventId !== null) headers["Last-Event-ID"] = lastEventId;
+      alive();
+      const response = await fetch(transport.url, {
+        method: "GET",
+        headers,
+        credentials: "omit",
+        cache: "no-store",
+        signal: connection.signal,
+      });
+      if (response.status === 401) {
+        if (refreshed) {
+          closedWith = new ApiError("The session is no longer valid", {
+            kind: "signed_out",
+            status: 401,
+            correlationId: response.headers.get("X-Correlation-ID"),
+            retryable: false,
+          });
+          return null;
+        }
+        return "refresh";
+      }
+      if (!response.ok) {
+        const error = await transport.failure(response);
+        if (!error.retryable) {
+          closedWith = error;
+          return null;
+        }
+        status("reconnecting", error);
+        return (
+          retryAfterMs(response.headers.get("Retry-After")) ?? reconnectDelay(failures++, base)
+        );
+      }
+      if (!(response.headers.get("Content-Type") ?? "").includes("text/event-stream")) {
+        closedWith = new ApiError("The server did not answer with an event stream", {
+          kind: "invalid_response",
+          status: response.status,
+          correlationId: response.headers.get("X-Correlation-ID"),
+          retryable: false,
+        });
+        return null;
+      }
+      const body = response.body;
+      if (body === null) return reconnectDelay(failures++, base);
+
+      status("open");
+      failures = 0;
+      const parser = createEventStreamParser({
+        onEvent: (event) => {
+          lastEventId = event.lastEventId;
+          options.onEvent(event);
+        },
+        onRetry: (milliseconds) => {
+          base = milliseconds;
+        },
+      });
+      const reader = body.getReader();
+      // Cancelling the reader is what ends a read in progress: a body whose connection has stalled
+      // does not always error when its request is aborted, and waiting on it would hold the stream.
+      const cancel = () => {
+        reader.cancel().catch(() => undefined);
+      };
+      connection.signal.addEventListener("abort", cancel, { once: true });
+      const decoder = new TextDecoder();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          alive();
+          parser.push(decoder.decode(value, { stream: true }));
+        }
+      } finally {
+        connection.signal.removeEventListener("abort", cancel);
+        reader.releaseLock();
+      }
+      if (stopped.signal.aborted) return null;
+      if (stalled) {
+        status(
+          "reconnecting",
+          new ApiError("The stream went silent", { kind: "timeout", retryable: true }),
+        );
+        return reconnectDelay(failures++, base);
+      }
+      // The server ended the stream: a long-lived channel is reopened on the client's own terms.
+      status("reconnecting");
+      return reconnectDelay(failures++, base);
+    } catch (error) {
+      if (stopped.signal.aborted) return null;
+      const dropped = new ApiError(
+        stalled ? "The stream went silent" : "The stream could not reach the server",
+        { kind: stalled ? "timeout" : "network", retryable: true, cause: error },
+      );
+      status("reconnecting", dropped);
+      return reconnectDelay(failures++, base);
+    } finally {
+      clearTimeout(idle);
+      stopped.signal.removeEventListener("abort", forward);
+    }
+  }
+
+  async function follow() {
+    status("connecting");
+    let refreshed = false;
+    while (!stopped.signal.aborted) {
+      const token = refreshed
+        ? await transport.tokens.refreshAccessToken()
+        : await transport.tokens.getAccessToken();
+      if (stopped.signal.aborted) break;
+      if (token === null) {
+        closedWith = new ApiError("There is no signed-in session", {
+          kind: "signed_out",
+          retryable: false,
+        });
+        break;
+      }
+      const next = await connect(token, refreshed);
+      if (next === null) break;
+      if (next === "refresh") {
+        refreshed = true;
+        continue;
+      }
+      refreshed = false;
+      log.debug("Reconnecting {path} in {delay} ms", { path: options.path, delay: next });
+      await pause(next, stopped.signal);
+    }
+    if (closedWith !== null) {
+      log.warn("The stream {path} stopped: {kind} {status} {code}, reference {correlationId}", {
+        path: options.path,
+        kind: closedWith.kind,
+        status: closedWith.status,
+        code: closedWith.code,
+        correlationId: closedWith.correlationId,
+      });
+    }
+  }
+
+  async function run() {
+    try {
+      await follow();
+    } catch (error) {
+      // The token source failed in a way it does not promise to: nothing a retry here can mend.
+      closedWith = new ApiError("The stream could not be followed", {
+        kind: "signed_out",
+        retryable: false,
+        cause: error,
+      });
+    }
+    stopped.abort();
+    options.onStatus?.("closed", closedWith);
+  }
+
+  void run();
+
+  return {
+    close() {
+      stopped.abort();
+    },
+    get lastEventId() {
+      return lastEventId;
+    },
+  };
+}

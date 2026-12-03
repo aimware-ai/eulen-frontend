@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ApiClient } from "../../lib/api";
+import { ownPictureSchema, PRESENCE_MODE } from "../people/api";
 
 const referenceEntitySchema = z.object({ id: z.uuid(), name: z.string() });
 
@@ -13,6 +14,10 @@ export const meSchema = z.object({
   email_verified: z.boolean(),
   role: z.enum(["student", "teacher"]).nullable(),
   display_name: z.string().nullable(),
+  /** The account's own picture and where it came from (`eulen-backend` §16.6; `features/people`). */
+  picture: ownPictureSchema.nullable(),
+  /** How the student's presence is shown to the people they study with (§16.6). */
+  presence_mode: PRESENCE_MODE,
   residence: z.string().nullable(),
   university: referenceEntitySchema.nullable(),
   major: referenceEntitySchema.nullable(),

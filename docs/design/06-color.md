@@ -80,9 +80,9 @@ Each state has its own hue, spaced around the color wheel away from Royal Blue (
 
 | State | Means | Icon (Lucide) | Light foreground | Typical uses |
 |---|---|---|---|---|
-| **Success** | It worked | `circle-check` | `#2B7440` | Saved, uploaded, completed, the success toast |
-| **Warning** | Look before you go on | `triangle-alert` | `#895709` | Approaching or reaching a usage limit, unsaved changes, partial results, a source that could not be read |
-| **Failure** | It did not work, or it cannot be undone | `circle-x` | `#BA2B28` | Errors, failed requests, the failure toast, invalid fields, destructive actions (delete) |
+| **Success** | It worked | `circle-check` | `#2B7440` | Saved, uploaded, completed, the success toast, a person online (`components/Avatar.md` §Presence) |
+| **Warning** | Look before you go on | `triangle-alert` | `#895709` | Approaching or reaching a usage limit, unsaved changes, partial results, a source that could not be read, a person away |
+| **Failure** | It did not work, or it cannot be undone | `circle-x` | `#BA2B28` | Errors, failed requests, the failure toast, invalid fields, destructive actions (delete), a person busy ("do not disturb") |
 | **Information** | Worth knowing, nothing is wrong | `info` | `#046F87` | Neutral notices, plan and reset details, tips |
 | **Working** | Eulen is working on it | `loader-circle`, the working light | Royal Blue (`color.brand`) | Long, genuine work (deep research, Council); progress indicators |
 | **Pending** | Waiting a moment | `loader-circle` | `color.text.secondary` | Short waits under the working threshold (`12-design-system.md` §2) |

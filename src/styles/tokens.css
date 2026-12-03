@@ -110,6 +110,8 @@
      avatars lifting under the pointer. */
   --motion-chip: 150ms;
   --motion-avatar-lift: 320ms;
+  /* A picture fading in over the initials once it has arrived (components/Avatar.md §Picture). */
+  --motion-avatar-picture: 200ms;
   --ease-out: ease-out;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-highlight: cubic-bezier(0.165, 0.84, 0.44, 1);

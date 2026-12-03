@@ -15,7 +15,8 @@ import { setAccountReduceMotion } from "../../lib/motion/preference";
 import { setAccountSoundsEnabled } from "../../lib/sound/preference";
 import { fetchMe, type Me, type PreferenceName, updatePreference } from "./api";
 
-const ME_KEY = ["me"] as const;
+/** The signed-in account's place in the query cache, which every module showing it reads and updates. */
+export const ME_KEY = ["me"] as const;
 const WRITE_KEY = ["preferences", "write"] as const;
 
 /** Where each preference takes effect: the setting module that the whole app reads. */

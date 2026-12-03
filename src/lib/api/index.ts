@@ -4,8 +4,16 @@ export {
   type AccessTokenSource,
   type ApiClient,
   type ApiClientOptions,
+  type BytesOptions,
   type HttpMethod,
   type RequestOptions,
+  type UploadOptions,
 } from "./client";
 export { ApiError, isAbortError, isRetryable, type ApiErrorKind } from "./errors";
 export { BACKGROUND_ROUNDS, backgroundDelay } from "./retry";
+export {
+  type EventStream,
+  type EventStreamOptions,
+  type StreamEvent,
+  type StreamStatus,
+} from "./sse";

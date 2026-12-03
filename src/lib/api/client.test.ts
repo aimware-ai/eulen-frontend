@@ -381,8 +381,9 @@ describe("createApiClient", () => {
   it("never loops on an authentication failure", async () => {
     const refresh = vi.fn<() => Promise<string | null>>().mockResolvedValue("token-2");
     const source = tokens({ refreshAccessToken: refresh });
-    fetchMock.mockResolvedValue(
-      json(401, envelope("unauthenticated"), { "X-Correlation-ID": "c" }),
+    // A response per call, as a server sends: the client reads each one's body.
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(json(401, envelope("unauthenticated"), { "X-Correlation-ID": "c" })),
     );
 
     const error = await client(source)
@@ -417,5 +418,226 @@ describe("createApiClient", () => {
       client(signedOut).request({ method: "GET", path: "/v1/things", schema: itemSchema }),
     ).rejects.toMatchObject({ kind: "signed_out" });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("requestBytes", () => {
+  it("fetches bytes with the bearer token and the type it accepts, as a Blob of the server's type", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(new Uint8Array([82, 73, 70, 70]), {
+        status: 200,
+        headers: { "Content-Type": "image/webp" },
+      }),
+    );
+
+    const blob = await client().requestBytes({
+      path: "/v1/pictures/p?size=96",
+      accept: "image/webp",
+    });
+
+    expect(blob.type).toBe("image/webp");
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([82, 73, 70, 70]));
+    expect(sentHeaders(0).get("Accept")).toBe("image/webp");
+    expect(sentHeaders(0).get("Authorization")).toBe("Bearer token-1");
+  });
+
+  it("reads a refusal into an ApiError like any request", async () => {
+    fetchMock.mockResolvedValueOnce(json(404, envelope("not_found"), { "X-Correlation-ID": "n" }));
+
+    await expect(
+      client().requestBytes({ path: "/v1/pictures/p", accept: "image/webp" }),
+    ).rejects.toMatchObject({ kind: "http", status: 404, code: "not_found", correlationId: "n" });
+  });
+});
+
+/** A stand-in for the browser's `XMLHttpRequest`, scripted per test. */
+class FakeXhr {
+  static instances: FakeXhr[] = [];
+  static script: (xhr: FakeXhr) => void = () => undefined;
+
+  method = "";
+  url = "";
+  headers: Record<string, string> = {};
+  body: unknown = null;
+  status = 0;
+  response: unknown = "";
+  responseType = "";
+  withCredentials = true;
+  responseHeaders: Record<string, string> = {};
+  private listeners: Record<string, (() => void)[]> = {};
+  upload = {
+    listeners: [] as ((event: {
+      loaded: number;
+      total: number;
+      lengthComputable: boolean;
+    }) => void)[],
+    addEventListener: (
+      _type: string,
+      listener: (event: { loaded: number; total: number; lengthComputable: boolean }) => void,
+    ) => {
+      this.upload.listeners.push(listener);
+    },
+  };
+
+  constructor() {
+    FakeXhr.instances.push(this);
+  }
+
+  open(method: string, url: string) {
+    this.method = method;
+    this.url = url;
+  }
+
+  setRequestHeader(name: string, value: string) {
+    this.headers[name] = value;
+  }
+
+  getResponseHeader(name: string) {
+    return this.responseHeaders[name] ?? null;
+  }
+
+  addEventListener(type: string, listener: () => void) {
+    (this.listeners[type] ??= []).push(listener);
+  }
+
+  emit(type: string) {
+    for (const listener of this.listeners[type] ?? []) listener();
+  }
+
+  progress(loaded: number, total: number) {
+    for (const listener of this.upload.listeners)
+      listener({ loaded, total, lengthComputable: true });
+  }
+
+  answer(status: number, body: unknown, headers: Record<string, string> = {}) {
+    this.status = status;
+    this.response = JSON.stringify(body);
+    this.responseHeaders = headers;
+    this.emit("load");
+  }
+
+  send(body: unknown) {
+    this.body = body;
+    queueMicrotask(() => FakeXhr.script(this));
+  }
+
+  abort() {
+    this.emit("abort");
+  }
+}
+
+describe("upload", () => {
+  beforeEach(() => {
+    FakeXhr.instances = [];
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+  });
+
+  const answerSchema = z.object({ picture: z.object({ id: z.string() }) });
+  const file = new Blob([new Uint8Array(1000)], { type: "image/jpeg" });
+
+  it("sends the file as it is with its type, reports progress, and parses the answer", async () => {
+    FakeXhr.script = (xhr) => {
+      xhr.progress(400, 1000);
+      xhr.progress(1000, 1000);
+      xhr.answer(200, { picture: { id: "p1" } });
+    };
+    const progress: [number, number][] = [];
+
+    const answer = await client().upload({
+      method: "PUT",
+      path: "/v1/me/picture",
+      body: file,
+      schema: answerSchema,
+      onProgress: (sent, total) => progress.push([sent, total]),
+    });
+
+    const [xhr] = FakeXhr.instances;
+    expect(answer).toEqual({ picture: { id: "p1" } });
+    expect(xhr?.method).toBe("PUT");
+    expect(xhr?.url).toBe("https://api.test/v1/me/picture");
+    expect(xhr?.body).toBe(file);
+    expect(xhr?.withCredentials).toBe(false);
+    expect(xhr?.headers).toMatchObject({
+      Authorization: "Bearer token-1",
+      "Content-Type": "image/jpeg",
+      "Accept-Language": "ar",
+    });
+    expect(progress).toEqual([
+      [0, 1000],
+      [400, 1000],
+      [1000, 1000],
+    ]);
+  });
+
+  it("reads the backend's refusal with its copy and correlation id, and does not retry it", async () => {
+    FakeXhr.script = (xhr) =>
+      xhr.answer(
+        415,
+        {
+          error: {
+            code: "picture_rejected",
+            message: "Choose a JPEG, PNG or WebP image.",
+            details: null,
+          },
+        },
+        { "X-Correlation-ID": "u" },
+      );
+
+    const error = await client()
+      .upload({ method: "PUT", path: "/v1/me/picture", body: file, schema: answerSchema })
+      .catch((caught: unknown) => caught);
+
+    expect(FakeXhr.instances).toHaveLength(1);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      code: "picture_rejected",
+      serverMessage: "Choose a JPEG, PNG or WebP image.",
+      correlationId: "u",
+      retryable: false,
+    });
+  });
+
+  it("retries a PUT after a network failure, and refreshes the token after a 401", async () => {
+    let call = 0;
+    FakeXhr.script = (xhr) => {
+      call += 1;
+      if (call === 1) xhr.emit("error");
+      else if (call === 2) xhr.answer(401, envelope("unauthenticated"));
+      else xhr.answer(200, { picture: { id: "p2" } });
+    };
+
+    const answer = await client().upload({
+      method: "PUT",
+      path: "/v1/me/picture",
+      body: file,
+      schema: answerSchema,
+    });
+
+    expect(answer.picture.id).toBe("p2");
+    expect(FakeXhr.instances.map((xhr) => xhr.headers["Authorization"])).toEqual([
+      "Bearer token-1",
+      "Bearer token-1",
+      "Bearer token-2",
+    ]);
+  });
+
+  it("rejects with the caller's abort and stops the transfer", async () => {
+    FakeXhr.script = () => undefined;
+    const controller = new AbortController();
+
+    const pending = client()
+      .upload({
+        method: "PUT",
+        path: "/v1/me/picture",
+        body: file,
+        schema: answerSchema,
+        signal: controller.signal,
+      })
+      .catch((caught: unknown) => caught);
+    await vi.waitFor(() => expect(FakeXhr.instances).toHaveLength(1));
+    controller.abort();
+
+    expect(isAbortError(await pending)).toBe(true);
+    expect(FakeXhr.instances).toHaveLength(1);
   });
 });
