@@ -71,45 +71,46 @@ jobs:
       # `--with-deps` installs the browser's system packages with apt (151 MB for WebKit). The Ubuntu
       # mirror sometimes serves them at 50 to 500 kB/s, which turned this step from under a minute into
       # 10 to 23 minutes and pushed WebKit jobs past their limit. The packages are kept in the Actions
-      # cache, per runner image, browser and Playwright version, and handed to apt before it runs, so
-      # apt downloads only what changed since.
-      - name: Cache key for ${{ matrix.browser }} system packages
-        id: deps-key
-        run: |
-          playwright_version="$(pnpm exec playwright --version | awk '{ print $2 }')"
-          prefix="playwright-apt-${{ matrix.browser }}-${ImageOS:?}-"
-          echo "prefix=${prefix}" >> "$GITHUB_OUTPUT"
-          echo "key=${prefix}${ImageVersion:?}-${playwright_version:?}" >> "$GITHUB_OUTPUT"
+      # cache, per browser, and handed to apt before it runs, so apt downloads only what the cache
+      # lacks. Each saved key ends in a hash of the cache's contents and the newest entry is restored,
+      # so packages a later run adds (an update, a new runner image) are saved under a new key.
       - name: Restore ${{ matrix.browser }} system packages
         id: deps-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/playwright-apt
-          key: ${{ steps.deps-key.outputs.key }}
-          restore-keys: ${{ steps.deps-key.outputs.prefix }}
+          key: playwright-apt-${{ matrix.browser }}
+          restore-keys: playwright-apt-${{ matrix.browser }}-
       - name: Install ${{ matrix.browser }}
-        timeout-minutes: 20
+        id: browser-install
+        timeout-minutes: 15
         run: |
           if compgen -G "$HOME/.cache/playwright-apt/*.deb" > /dev/null; then
             sudo cp "$HOME"/.cache/playwright-apt/*.deb /var/cache/apt/archives/
           fi
           pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      # Saved straight after the install, not at the end of the job, so a later test failure still
-      # keeps the packages. `autoclean` drops any the mirror no longer offers, so the cache does not grow.
+      # Runs straight after the install, even one that timed out, so the packages apt finished
+      # downloading are kept for the next run. `autoclean` drops any the mirror no longer offers.
       - name: Collect ${{ matrix.browser }} system packages
-        if: steps.deps-cache.outputs.cache-hit != 'true'
+        id: deps-collect
+        if: ${{ !cancelled() && steps.browser-install.outcome != 'skipped' }}
         run: |
           sudo apt-get autoclean
           rm -rf "$HOME/.cache/playwright-apt"
           mkdir -p "$HOME/.cache/playwright-apt"
-          cp /var/cache/apt/archives/*.deb "$HOME/.cache/playwright-apt/"
+          if compgen -G "/var/cache/apt/archives/*.deb" > /dev/null; then
+            cp /var/cache/apt/archives/*.deb "$HOME/.cache/playwright-apt/"
+            # File names carry each package's version, so the same set of packages gives the same key.
+            contents="$(ls "$HOME/.cache/playwright-apt" | sha256sum | cut -c1-16)"
+            echo "key=playwright-apt-${{ matrix.browser }}-${ImageOS:?}-${ImageVersion:?}-${contents}" >> "$GITHUB_OUTPUT"
+          fi
           du -sh "$HOME/.cache/playwright-apt"
       - name: Save ${{ matrix.browser }} system packages
-        if: steps.deps-cache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.deps-collect.outputs.key != '' && steps.deps-collect.outputs.key != steps.deps-cache.outputs.cache-matched-key }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/playwright-apt
-          key: ${{ steps.deps-key.outputs.key }}
+          key: ${{ steps.deps-collect.outputs.key }}
       - name: End-to-end tests
         timeout-minutes: 20
         run: pnpm test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/2
