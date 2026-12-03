@@ -47,7 +47,7 @@ Email clients do not reliably support `rem`, so sizes are in px; mail clients' o
 - **Content width:** at most 560 px, centered. **Padding:** 32 px top and bottom, 24 px at the sides. **Gaps:** 24 px between blocks.
 - **Fonts:** English `"Inter", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`; Arabic `"Rubik", "Segoe UI", Tahoma, "Geeza Pro", Arial, sans-serif`. Nothing is downloaded: a reader who has the brand faces sees them, and everyone else gets the system face.
 - **Dark appearance:** the document declares `color-scheme: light dark` and supplies the dark values under `prefers-color-scheme: dark` for clients that honor it. Clients that recolor messages on their own still keep the app icon readable, because the tile has its own ground.
-- **The button is the text color, never Royal Blue**, as in the product (`06-color.md` §4, rule 3). It is a table-based button that works without images or CSS support for `border-radius`.
+- **The button is the text color, never Royal Blue**, as in the product (`06-color.md` §4, rule 3). It is a table-based button that works without images or CSS support for `border-radius`. It carries a 1 px border in its own color: invisible normally, and what keeps it a button where a client repaints backgrounds away (forced colors, Windows high contrast).
 - **Contrast:** body text 15.84:1, secondary text 6.52:1, button label 15.84:1 in light; 17.20:1, 9.05:1 and 17.20:1 in dark (the token values in `06-color.md`).
 - **Accessibility:** layout tables have `role="presentation"`; the heading is a heading; the button and the link read as what they do; the hidden preview text repeats the body sentence and nothing else.
 
@@ -126,10 +126,10 @@ Every notification email uses this spec's design (D22, implemented 2026-12-03 in
 
 What differs from an account email:
 
-- **The action** is always **Open Eulen**, leading to the client's origin (`<client origin>/`), with the shared fallback line and the link written out beneath it. The link comes from configuration, never from the notification. A deployment with no client origin sends the same words without a button.
-- **The footer** names the email setting that sent the message and where to turn it off, one whole sentence per category (§7.2).
+- **The action** is always **Open Eulen**, leading to the client's origin (`<client origin>/`), with the shared fallback line and the link written out beneath it. The link comes from configuration, never from the notification. A deployment with no client origin sends the same words without a button. Deep links are app-shell scope (§7.3).
+- **The footer** names the email setting that sent the message, by the name the settings screen uses, and links **Turn off these emails** (§7.2, §7.4).
 - **Values a person typed** (a task's name, an institution's name) are escaped and isolated with their own direction (`<bdi dir="auto">` in HTML, first-strong isolates in plain text). In Arabic, a left-to-right mark follows the price, so the `US$` that closes it is not drawn as `$US` before the Arabic word after it; the number stays first, as CLDR orders it.
-- **Numbers, dates and prices** are formatted for the reader's language, in Arabic-Indic digits in Arabic (`FRONTEND_TECH_STACK.md` §5.4). A count agrees with its noun per Arabic plural category.
+- **Numbers, dates and prices** are formatted for the reader's language, in Arabic-Indic digits in Arabic (`FRONTEND_TECH_STACK.md` §5.4); English prices group thousands (`$1,234.50`). A count agrees with its noun per Arabic plural category.
 - No message names a plan or a price except the seat notice that discloses a charge, and none states a time it cannot keep.
 
 ### 7.1 Messages
@@ -167,22 +167,61 @@ The subject is the heading, except where the table gives both. The button is **O
 
 Dates are written as "23 November 2026" in English and "٢٣ نوفمبر ٢٠٢٦" in Arabic.
 
-### 7.2 Footers
+### 7.2 Footers and category names
+
+Each category has one name wherever a student meets it: the footer, the unsubscribe page (§7.4) and the notification settings screen. The names are the backend's `notification_preferences` categories (`eulen-backend` `eulen/services/copy.py` `CATEGORY_NAMES`), and **the settings screen must use these same words**, so a footer points at a switch the student can find (lead decision under the founders' delegation, 2026-12-03).
+
+| Category (`notification_preferences`) | English name | Arabic name |
+|---|---|---|
+| `streak_milestone` | Streak milestones | محطات أيام الدراسة المتتالية |
+| `agent_task_result` | Task results | نتائج المهام |
+| `council_ready` | Council sessions | جلسات المجلس |
+| `weekly_recap` | Weekly recap | الملخّص الأسبوعي |
+| `usage_window` | Usage window | حصة الاستخدام |
+| `billing` | Billing | الفوترة |
+
+The footer sentence, one per category:
 
 | Category | English | Arabic |
 |---|---|---|
-| Streak | You're getting this email because streak emails are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل أيام الدراسة المتتالية مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
-| Tasks | You're getting this email because emails about your tasks are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل مهامك مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
-| Council | You're getting this email because emails about Council sessions are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل جلسات المجلس مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
-| Weekly recap | You're getting this email because weekly recap emails are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الملخّص الأسبوعي مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
-| Usage | You're getting this email because emails about your usage are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الاستخدام مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
-| Billing | You're getting this email because billing emails are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الفوترة مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
+| `streak_milestone` | You're getting this email because email for Streak milestones is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل محطات أيام الدراسة المتتالية مفعّلة في إعدادات الإشعارات في Eulen. |
+| `agent_task_result` | You're getting this email because email for Task results is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل نتائج المهام مفعّلة في إعدادات الإشعارات في Eulen. |
+| `council_ready` | You're getting this email because email for Council sessions is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل جلسات المجلس مفعّلة في إعدادات الإشعارات في Eulen. |
+| `weekly_recap` | You're getting this email because email for Weekly recap is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الملخّص الأسبوعي مفعّلة في إعدادات الإشعارات في Eulen. |
+| `usage_window` | You're getting this email because email for Usage window is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل حصة الاستخدام مفعّلة في إعدادات الإشعارات في Eulen. |
+| `billing` | You're getting this email because email for Billing is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الفوترة مفعّلة في إعدادات الإشعارات في Eulen. |
 
-The notification settings surface should name each category with the same words as its footer, so the footer points at a switch the student can find.
+Beneath it, in the footer's quieter style, every notification email links **Turn off these emails** / **إيقاف هذه الرسائل** to its unsubscribe page (§7.4).
 
-### 7.3 Not yet verified
+### 7.3 Going live
 
-Rendering in Gmail, Outlook and Apple Mail is checked with the account emails' acceptance tests (§8), before real delivery is enabled.
+Notification emails share the account emails' go-live gate (D24, §8): rendering in Gmail, Outlook and Apple Mail, real delivery through Resend, and link tracking off are checked for them too before real delivery is enabled (lead decision under the founders' delegation, 2026-12-03).
+
+**Deep links are app-shell scope.** The button leads to the client's home page (`<client origin>/`). A deep link to the recap, the task, the Council session or the billing settings is added when the client serves those routes; it is part of building the app shell, not an open question (lead decision, 2026-12-03).
+
+### 7.4 One-click unsubscribe
+
+Every notification email carries `List-Unsubscribe` (an `https` link on the API's origin) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 2369, RFC 8058), for its own category. Account emails carry neither: they are requested, required messages (lead decision, 2026-12-03; `eulen-backend` architecture §32.117).
+
+- A mail provider's one-click request turns that category's **email** off (the in-app switch is unchanged), at once and idempotently.
+- The footer link opens a page that asks; **opening it changes nothing**, because mail scanners open every link in a message. The page's one button turns the emails off.
+- The link names no address. It works for a year and a day; after that, or if altered, the page says it doesn't work anymore and points at the settings.
+
+The page uses this spec's colors, faces and proportions as a web page: `rem` sizes so the reader's text size applies, a real button at least 48 px tall, a visible focus outline, a bordered button in forced colors, light and dark, in the student's saved language (or the browser's, where the account is gone), with **Open Eulen** linking to the client.
+
+| State | | English | Arabic |
+|---|---|---|---|
+| Asks | Heading | Turn off emails for {category}? | إيقاف رسائل {category}؟ |
+| | Body | You'll stop getting emails for {category}. Notifications inside Eulen don't change, and you can turn these emails back on in Eulen's notification settings. | لن تصلك بعد الآن رسائل {category}. لن تتغيّر الإشعارات داخل Eulen، ويمكنك إعادة تفعيل هذه الرسائل من إعدادات الإشعارات في Eulen. |
+| | Button | Turn off emails | إيقاف الرسائل |
+| Done | Heading | Emails for {category} are off | أُوقفت رسائل {category} |
+| | Body | You won't get these emails anymore. You can turn them back on in Eulen's notification settings. | لن تصلك هذه الرسائل بعد الآن. يمكنك إعادة تفعيلها من إعدادات الإشعارات في Eulen. |
+| Link not valid | Heading | This link doesn't work anymore | لم يعد هذا الرابط يعمل |
+| | Body | You can turn off any of Eulen's emails in its notification settings. | يمكنك إيقاف أي من رسائل Eulen من إعدادات الإشعارات. |
+| Too many tries | Heading | Too many tries | محاولات كثيرة |
+| | Body | Please try again in a minute. | يُرجى المحاولة مرة أخرى بعد دقيقة. |
+
+`{category}` is the category's name from §7.2.
 
 ## 8. Going live
 
