@@ -1,4 +1,4 @@
-status: approved 2026-11-21 (founder approval of the final specifications; values confirmed in the playground review, D11; D6–D8 and D10 decided). Production implementation has not started.
+status: approved 2026-11-21 (founder approval of the final specifications; values confirmed in the playground review, D11; D6–D8 and D10 decided). `motion.number` added 2026-12-03 for the Bar Chart, for founder review. Production implementation has not started.
 inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md, CLAUDE.md §4.4
 unknowns: the performance cost of subtle blur on low-end Android; how calming or distracting students find the motion (needs testing)
 grounding: HIG-MOTION, HIG-PRINCIPLES, WWDC18-803*, WCAG 2.2.2, WCAG 2.3.1
@@ -54,6 +54,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.chip` | a chip's color and press (`components/Chip.md`) | 150 ms, `cubic-bezier(0.2, 0, 0, 1)`; press to 0.97 | 150 ms, the same curve, 0.97 (Reference A's chips) |
 | `motion.reorder` | rows of a table gliding to a new order (`components/DataTable.md`) | 320 ms, ease-out cubic `(0.33, 1, 0.68, 1)`, no overshoot; a row from far away starts just past the visible edge | Morphin's Data Table: 450 ms on the same curve (`research/2026-12-03-data-table-modal-study.md`); a strong ease-out lands a long move in a tenth of the time and reads as a jump |
 | `motion.avatar-lift` | a group of avatars lifting under the mouse, and settling | 320 ms, strong ease-out, no overshoot; the pointed avatar rises 4 px and grows to 105%, each step away keeps 45% | 320 ms with a strong overshoot (not adopted, M5) |
+| `motion.number` | a number rolling to a new value: each changed digit turns on its own strip, in the interface's digits (`components/BarChart.md`; the usage meter of `12-design-system.md` §8) | 320 ms per digit, `cubic-bezier(0.2, 0, 0, 1)`; the last digit first, 30 ms apart, at most 120 ms of stagger, so a roll ends within 440 ms; no roll on first draw or for a value that follows the pointer | 550 ms per digit, 30 ms apart, at most 150 ms (Morphin's Bar Chart, not adopted: past the outcome budget) |
 
 **Easing tokens:**
 
@@ -149,6 +150,7 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Pending shimmer | Off; the ring spinner held still. |
 | Working light | No laps; the still working edge, plus progress text. |
 | Stack, toggle | Instant. |
+| Number roll, chart bars | Instant: the new value and heights at once. |
 
 No information depends on motion: every state also has text, a shape (check or cross) and an announcement.
 

@@ -1,0 +1,17 @@
+export {
+  TABS_SIZES,
+  TABS_VARIANTS,
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsSeparator,
+  TabsTab,
+  type TabsChangeDetails,
+  type TabsListProps,
+  type TabsOrientation,
+  type TabsPanelProps,
+  type TabsProps,
+  type TabsSize,
+  type TabsTabProps,
+  type TabsVariant,
+} from "./Tabs";

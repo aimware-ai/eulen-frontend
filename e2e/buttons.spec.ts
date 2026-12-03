@@ -160,7 +160,8 @@ test.describe("buttons", () => {
 
     await menu.getByRole("menuitem", { name: "Export as Word" }).hover();
     await expect(page.locator(".eulen-menu-highlight")).toHaveAttribute("data-visible", "");
-    expect(await wcagViolations(page)).toEqual([]);
+    // The split button's section and its open menu (a portal outside the section).
+    expect(await wcagViolations(page, [], ["#split-button", ".eulen-menu-positioner"])).toEqual([]);
     await menu.getByRole("menuitem", { name: "Export as Word" }).click();
     await expect(menu).toBeHidden();
     await expect(page.locator(".eulen-toast").filter({ hasText: "Exported as Word" })).toHaveCount(

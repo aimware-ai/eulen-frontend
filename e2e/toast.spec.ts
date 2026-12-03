@@ -17,15 +17,16 @@ function cards(page: Page) {
   return page.locator(".eulen-toast:not([data-ending-style])");
 }
 
+/** The Toast's section and the stack it shows toasts in (a portal outside the section). */
 async function expectNoViolations(page: Page) {
-  expect(await wcagViolations(page)).toEqual([]);
+  expect(await wcagViolations(page, [], ["#toast", ".eulen-toast-viewport"])).toEqual([]);
 }
 
 test.describe("toast", () => {
   test("shows every state without WCAG 2.2 AA violations, in English and Arabic", async ({
     page,
   }) => {
-    // Scans the whole playground several times, in two languages: more than the default 30 s in WebKit.
+    // Four scans and two page loads, in two languages: more than the default 30 s in WebKit.
     test.slow();
     for (const language of ["en", "ar"] as const) {
       await openPreview(page, language);

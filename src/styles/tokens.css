@@ -112,6 +112,13 @@
   --motion-avatar-lift: 320ms;
   /* A picture fading in over the initials once it has arrived (components/Avatar.md §Picture). */
   --motion-avatar-picture: 200ms;
+  /* A number rolling to a new value (09-motion.md, motion.number; components/BarChart.md): each changed
+     digit turns on its own strip, the last digit first, 30 ms apart and at most 120 ms in all, so the
+     whole roll stays inside the 450 ms outcome budget. A chart's bars ease to new heights on
+     motion.resize. */
+  --motion-number: 320ms;
+  --motion-number-stagger: 30ms;
+  --motion-number-stagger-max: 120ms;
   --ease-out: ease-out;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-highlight: cubic-bezier(0.165, 0.84, 0.44, 1);
