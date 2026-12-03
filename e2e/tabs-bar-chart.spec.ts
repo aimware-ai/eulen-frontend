@@ -9,6 +9,14 @@ import { WCAG_TAGS } from "./axe";
  * languages, cover them too (buttons.spec.ts, appearance.spec.ts).
  */
 
+// WebKit takes several seconds to load the playground and to re-render it for a new language or
+// appearance on a slow machine (4 to 9 s on main as well, measured 2026-12-03): its tests get the slow
+// budget (set here: a conditional `test.slow` at file level did not apply, checked 2026-12-03). The
+// other browsers keep the default.
+test.beforeEach(({ browserName }) => {
+  if (browserName === "webkit") test.setTimeout(test.info().timeout * 3);
+});
+
 async function openPlayground(page: Page, language: "en" | "ar" = "en") {
   await page.goto("/preview");
   // Waits by count, not `toBeVisible` (see buttons.spec.ts).
@@ -16,7 +24,7 @@ async function openPlayground(page: Page, language: "en" | "ar" = "en") {
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, { timeout: 15_000 });
   if (language === "ar") {
     await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
   }
 }
 
@@ -316,10 +324,14 @@ test.describe("bar chart", () => {
 test("both sections fit a 320 px wide screen with no sideways scroll, in both languages", async ({
   page,
 }) => {
+  test.slow();
   await page.setViewportSize({ width: 320, height: 720 });
   await openPlayground(page);
   for (const language of ["en", "ar"] as const) {
-    if (language === "ar") await page.getByRole("button", { name: "العربية" }).click();
+    if (language === "ar") {
+      await page.getByRole("button", { name: "العربية" }).click();
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
+    }
     for (const id of ["tabs", "bar-chart"]) {
       await centerInView(page.locator(`#${id}`));
       // Only a list that scrolls on purpose (overflowing tabs, many bars) may hold wider content.
