@@ -100,9 +100,10 @@ jobs:
           mkdir -p "$HOME/.cache/playwright-apt"
           if compgen -G "/var/cache/apt/archives/*.deb" > /dev/null; then
             cp /var/cache/apt/archives/*.deb "$HOME/.cache/playwright-apt/"
-            # File names carry each package's version, so the same set of packages gives the same key.
+            # File names carry each package's version, so the same set of packages gives the same key,
+            # whichever runner image version the job landed on (several are in service at once).
             contents="$(ls "$HOME/.cache/playwright-apt" | sha256sum | cut -c1-16)"
-            echo "key=playwright-apt-${{ matrix.browser }}-${ImageOS:?}-${ImageVersion:?}-${contents}" >> "$GITHUB_OUTPUT"
+            echo "key=playwright-apt-${{ matrix.browser }}-${ImageOS:?}-${contents}" >> "$GITHUB_OUTPUT"
           fi
           du -sh "$HOME/.cache/playwright-apt"
       - name: Save ${{ matrix.browser }} system packages
