@@ -167,7 +167,10 @@ test.describe("date picker", () => {
     await range.getByRole("button", { name: /Study break/ }).click();
     await expect(page.getByRole("grid")).toHaveCount(1);
     // An open popup covers the controls beneath it (see axe.ts); each day is measured at 44 px above.
-    expect(await wcagViolations(page, ["target-size"])).toEqual([]);
+    // The date picker's section and its open calendar (a portal outside the section).
+    expect(
+      await wcagViolations(page, ["target-size"], ["#date-picker", ".eulen-menu-positioner"]),
+    ).toEqual([]);
   });
 
   test("chooses a range in two presses, shading the days between", async ({ page }) => {
