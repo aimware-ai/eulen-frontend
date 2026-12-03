@@ -33,7 +33,7 @@ The mark is drawn in Eulen's one color, on its one background (`06-color.md`):
 | Browser tab | The small version, following the reader's appearance (Royal Blue on light browser chrome, the lighter blue on dark) | as above |
 | One color (print, emboss, single ink) | The same open-eyed shape in any single color | — |
 | Forced colors | `CanvasText` | system |
-| Email | The app icon, 48 px, at the top of every account email, embedded in the message rather than loaded from a server (`components/AuthEmail.md`) | 8.25:1 |
+| Email | The app icon, 48 px, at the top of every email Eulen sends (account and notification emails), embedded in the message rather than loaded from a server (`components/AuthEmail.md`) | 8.25:1 |
 
 The source's orange is not used: it is not one of the founders' colors, it sits next to the failure red, and coral on a pale ground is the Claude look-alike the direction refuses (`02-direction.md` §7, item 4).
 

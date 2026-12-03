@@ -1,4 +1,4 @@
-status: approved by the founders on 2026-11-23 (decision D20: account emails carry Eulen's identity, are sent through the backend's own email service, and follow each student's language). Implemented in `eulen-backend`.
+status: approved by the founders on 2026-11-23 (decision D20: account emails carry Eulen's identity, are sent through the backend's own email service, and follow each student's language). Implemented in `eulen-backend`. Since 2026-12-03 every notification email uses the same design (D22, §7).
 inputs: founder instruction of 2026-11-23, 06-color.md, 04-type.md, 16-brand.md, eulen-backend/EULEN_VOICE.md, eulen-backend `eulen/accounts/copy.py` (Arabic register), FRONTEND_TECH_STACK.md §3.15 and §8.2
 unknowns: none for the design; delivery behavior in each mail client is checked on real clients when the sending domain is live
 grounding: HIG-COLOR, HIG-TYPOGRAPHY, WCAG 1.4.1, 1.4.3, 2.4.4
@@ -122,7 +122,67 @@ At sign-up, the client sends the interface language as `options.data.locale` (`"
 
 ## 7. Notification emails
 
-Usage, billing and other notification emails stay plain text for now. In a future phase they adopt a unified design aligned with Eulen's identity, built from this spec's layout (D22). That work is not started.
+Every notification email uses this spec's design (D22, implemented 2026-12-03 in `eulen-backend` `eulen/accounts/email_layout.py`, one layout shared with the account emails): the same delivery (§1), language and direction (§2), layout, sizes, colors and dark appearance (§3), and the same rules for values (§5). They are sent only for the categories the student has left on for email, in their saved language (D23).
+
+What differs from an account email:
+
+- **The action** is always **Open Eulen**, leading to the client's origin (`<client origin>/`), with the shared fallback line and the link written out beneath it. The link comes from configuration, never from the notification. A deployment with no client origin sends the same words without a button.
+- **The footer** names the email setting that sent the message and where to turn it off, one whole sentence per category (§7.2).
+- **Values a person typed** (a task's name, an institution's name) are escaped and isolated with their own direction (`<bdi dir="auto">` in HTML, first-strong isolates in plain text). In Arabic, a left-to-right mark follows the price, so the `US$` that closes it is not drawn as `$US` before the Arabic word after it; the number stays first, as CLDR orders it.
+- **Numbers, dates and prices** are formatted for the reader's language, in Arabic-Indic digits in Arabic (`FRONTEND_TECH_STACK.md` §5.4). A count agrees with its noun per Arabic plural category.
+- No message names a plan or a price except the seat notice that discloses a charge, and none states a time it cannot keep.
+
+### 7.1 Messages
+
+The subject is the heading, except where the table gives both. The button is **Open Eulen** / **فتح Eulen** in every message.
+
+| Message (when it is sent) | | English | Arabic |
+|---|---|---|---|
+| Streak milestone (a streak reaches 3, 7, 14, 30, 60, 100, 200 or 365 days) | Subject and heading | {days} days in a row | {days} أيام / يومًا / يوم على التوالي (by plural category) |
+| | Body | You've studied with me every day for the last {days} days. | درست معي كل يوم طوال آخر {days} أيام / يومًا / يوم. |
+| Task result (a scheduled task or its research run produced a result) | Subject and heading | Your task has a new result | لمهمتك نتيجة جديدة |
+| | Body | Your task “{task}” has finished and has something for you. | انتهت مهمتك “{task}” ولديها ما تعرضه عليك. |
+| Task could not finish (its target was unreachable, its research run failed, or Eulen's own error) | Subject and heading | Your task couldn't finish its latest run | لم تتمكن مهمتك من إكمال آخر تشغيل لها |
+| | Body | Your task “{task}” couldn't finish its latest run, so I can't tell you whether anything has changed. | لم تتمكن مهمتك “{task}” من إكمال آخر تشغيل لها، لذلك لا أستطيع أن أخبرك إن كان قد تغيّر شيء. |
+| Task paused (no result and no failed run to report) | Subject and heading | Your task is paused | مهمتك متوقفة مؤقتًا |
+| | Body | Your task “{task}” is paused, so it won't run again until you resume it. | مهمتك “{task}” متوقفة مؤقتًا، ولن تعمل مجددًا حتى تستأنفها. |
+| | Second paragraph, when a result or a failed run also paused it | I've paused it, so it won't run again until you resume it. | أوقفتُها مؤقتًا، فلن تعمل مجددًا حتى تستأنفها. |
+| Council session ready | Subject and heading | Your Council session is ready | جلسة المجلس الخاصة بك جاهزة |
+| | Body | Your Council session has finished, and its answer is ready for you to read. | انتهت جلسة المجلس الخاصة بك، وإجابتها جاهزة لتقرأها. |
+| Weekly recap (a recap was made for a week that had something in it) | Subject and heading | Your week, summed up | ملخّص أسبوعك |
+| | Body | Your recap for the week of {date} is ready. | ملخّص أسبوعك الذي بدأ في {date} جاهز. |
+| Messages running low (once per descent) | Subject and heading | You're close to the end of your messages | أوشكت رسائلك على النفاد |
+| | Body | You've used most of the messages in your current window. I'll let you know when it's full again. | استخدمت معظم الرسائل المتاحة في حصتك الحالية. سأخبرك حين تمتلئ من جديد. |
+| Web searches running low | Subject and heading | You're close to the end of your web searches | أوشكت عمليات البحث في الويب على النفاد |
+| | Body | You've used most of the web searches in your current window. Everything else still works, and I'll let you know when they're back. | استخدمت معظم عمليات البحث في الويب المتاحة في حصتك الحالية. كل شيء آخر ما زال يعمل، وسأخبرك حين تتجدد. |
+| Messages refilled (the window a warning named is full again) | Subject and heading | Your messages have refilled | تجددت رسائلك |
+| | Body | Your window for messages is full again, so you can pick up where you left off. | امتلأت حصة رسائلك من جديد، ويمكنك المتابعة من حيث توقفت. |
+| Web searches refilled | Subject and heading | Your web searches have refilled | تجددت عمليات البحث في الويب |
+| | Body | Your window for web searches is full again, so I can search the web for you. | امتلأت حصة البحث في الويب من جديد، ويمكنني البحث في الويب من أجلك. |
+| Seat ending, saved card will continue the plan (seven days before) | Subject | Your seat through {institution} ends on {date} | ينتهي اشتراكك عبر {institution} في {date} |
+| | Heading | Your seat ends on {date} | ينتهي اشتراكك في {date} |
+| | Body (founder-approved, 2026-10-22) | Your seat through {institution} ends on {date}. If it isn't renewed, I'll charge your saved card {price} a month from then, so you keep your plan. | ينتهي اشتراكك عبر {institution} في {date}. إن لم يُجدَّد، سأخصم {price} شهريًا من بطاقتك المحفوظة ابتداءً من ذلك اليوم، لتبقى خطتك كما هي. |
+| Seat ending, plan will pause | Subject and heading | as above | as above |
+| | Body (founder-approved, 2026-10-22) | Your seat through {institution} ends on {date}. If it isn't renewed, your plan pauses then. Nothing is lost, and you can keep it going from billing settings. | ينتهي اشتراكك عبر {institution} في {date}. إن لم يُجدَّد، تتوقف خطتك مؤقتًا في ذلك اليوم ويبقى كل ما لديك محفوظًا، ويمكنك مواصلتها من إعدادات الفوترة. |
+
+Dates are written as "23 November 2026" in English and "٢٣ نوفمبر ٢٠٢٦" in Arabic.
+
+### 7.2 Footers
+
+| Category | English | Arabic |
+|---|---|---|
+| Streak | You're getting this email because streak emails are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل أيام الدراسة المتتالية مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
+| Tasks | You're getting this email because emails about your tasks are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل مهامك مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
+| Council | You're getting this email because emails about Council sessions are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل جلسات المجلس مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
+| Weekly recap | You're getting this email because weekly recap emails are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الملخّص الأسبوعي مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
+| Usage | You're getting this email because emails about your usage are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الاستخدام مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
+| Billing | You're getting this email because billing emails are on. You can turn them off in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الفوترة مفعّلة. يمكنك إيقافها من إعدادات الإشعارات في Eulen. |
+
+The notification settings surface should name each category with the same words as its footer, so the footer points at a switch the student can find.
+
+### 7.3 Not yet verified
+
+Rendering in Gmail, Outlook and Apple Mail is checked with the account emails' acceptance tests (§8), before real delivery is enabled.
 
 ## 8. Going live
 
