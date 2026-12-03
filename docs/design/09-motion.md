@@ -40,7 +40,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.control` | a button's background, border and label color (D25) | 300 ms, ease-out | 300 ms (Reference A's buttons) |
 | `motion.press` | a button settling while pressed (D25) | scale 0.97 over 150 ms, ease-out, both ways | 150 ms, 0.97 |
 | `motion.button.content` | a button's label or icon changing in place (D25, §4.9) | text 150 ms, 4 px, 2 px blur (180 ms with a resize); icon 250 ms from 0.25 with a 2 px blur; width 240 ms | the same |
-| `motion.text` | a label or status line changing words | out 150 ms (fade, blur to 2 px); in 200 ms starting 60 ms later (from a 2 px blur); 40 ms between words; at most 4 words staggered | out 340 ms, in 440 ms, 80 ms between words, 3 px blur |
+| `motion.text` | a label or status line changing words; a chart's reading taking its summary's place, and back (`components/BarChart.md`; out `--motion-text-out`, in `--motion-text-in` after `--motion-text-delay`) | out 150 ms (fade, blur to 2 px); in 200 ms starting 60 ms later (from a 2 px blur); 40 ms between words; at most 4 words staggered | out 340 ms, in 440 ms, 80 ms between words, 3 px blur |
 | `motion.icon` | an icon or glyph swapping | 200 ms cross-fade, scale 0.8 → 1 | 250 ms |
 | `motion.resize` | a surface changing height or width | 240 ms, strong ease-out | 240 ms |
 | `motion.enter` | a surface appearing (toast, menu, sheet, dialog) | 320 ms, strong ease-out; travel 12 px; scale 0.98 → 1; blur 2 → 0 px | 350 ms, 48 px, 0.97, 2 px |

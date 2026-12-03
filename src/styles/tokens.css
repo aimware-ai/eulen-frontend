@@ -85,6 +85,8 @@
   --ease-sweep: cubic-bezier(0.45, 0, 0.55, 1);
   --motion-spinner: 800ms;
   --motion-text-in: 200ms;
+  /* motion.text's words leaving (09-motion.md §3), as a chart's reading takes its summary's place. */
+  --motion-text-out: 150ms;
   --motion-text-delay: 60ms;
   --motion-text-stagger: 40ms;
   --motion-icon: 200ms;

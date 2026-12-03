@@ -1,21 +1,25 @@
 /*
  * Bar Chart (docs/design/components/BarChart.md). Each bar is a capsule in the first chart series on a
  * pale track of the same shape, the Switch's and the Slider's geometry stood on end: the track is the
- * whole scale, so a bar that fills it has reached the top. The bar is as tall as its track and slides
- * up into view (transform only, so its rounded top keeps its shape at every height); the track clips
- * it. Colors come from the chart tokens (06-color.md §5, D30), which follow every appearance.
+ * whole scale, so a bar that fills it has reached the top. The bar is as tall as its side of the track
+ * and slides into view (transform only, so its rounded end keeps its shape at every height); the side
+ * clips it. Below zero, a second side under the zero line holds the bar that grows down. Two or more
+ * series stand side by side as bare bars, 2 px apart, on a zero line. Colors come from the chart
+ * tokens (06-color.md §5, D30), which follow every appearance.
  */
 
 @import "../../styles/visually-hidden.css";
 
 .eulen-bar-chart {
   /* Variant (regular by default): the plot's height, a track's width, the gap between columns. */
-  --plot-height: 10rem;
+  --plot-height: 11rem;
   --bar-width: 1.5rem;
-  --column-gap: 0.5rem;
+  /* A bar of a group, one per series. */
+  --series-bar-width: 0.75rem;
+  --column-gap: 0.625rem;
   /* Rows above and below the tracks: the limit's marks, and the bars' names. */
   --marker-row: 0px;
-  --label-row: calc(var(--type-caption-leading) + 0.375rem);
+  --label-row: calc(var(--type-caption-leading) + var(--space-2));
 
   margin: 0;
   min-inline-size: 0;
@@ -26,8 +30,13 @@
 .eulen-bar-chart[data-variant="compact"] {
   --plot-height: 3.5rem;
   --bar-width: 0.625rem;
+  --series-bar-width: 0.375rem;
   --column-gap: 2px;
   --label-row: 0px;
+}
+
+.eulen-bar-chart[data-variant="compact"][data-grouped] {
+  --column-gap: var(--space-1);
 }
 
 .eulen-bar-chart[data-variant="regular"] .eulen-bar-chart-plot[data-limit] {
@@ -42,7 +51,7 @@
   min-inline-size: 0;
 }
 
-/* ---------- Header: the title, the summary (or the value pointed at), the period tabs ---------- */
+/* ---------- Header: the title, the summary (or the values pointed at), the period tabs ---------- */
 
 .eulen-bar-chart-header {
   display: flex;
@@ -66,20 +75,46 @@
   font-weight: var(--weight-semibold);
 }
 
+/* The summary and the reading share one cell and cross-fade, so neither pushes the plot. */
 .eulen-bar-chart-summary {
+  display: grid;
+  min-block-size: var(--type-title-2-leading);
+}
+
+.eulen-bar-chart-layer {
+  grid-area: 1 / 1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: var(--space-2);
-  min-block-size: var(--type-title-3-leading);
+  min-inline-size: 0;
+  /* motion.text (09-motion.md §3): the words coming in start just after the others begin to leave. */
+  transition:
+    opacity var(--motion-text-in) var(--ease-out-strong) var(--motion-text-delay),
+    filter var(--motion-text-in) var(--ease-out-strong) var(--motion-text-delay);
+}
+
+.eulen-bar-chart-layer[data-hidden] {
+  opacity: 0;
+  filter: blur(var(--motion-blur));
+  pointer-events: none;
+  transition:
+    opacity var(--motion-text-out) var(--ease-in),
+    filter var(--motion-text-out) var(--ease-in);
 }
 
 .eulen-bar-chart-figure {
-  font-size: var(--type-title-3-size);
-  line-height: var(--type-title-3-leading);
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.eulen-bar-chart-figure[data-missing],
+.eulen-bar-chart-reading-value[data-missing] {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
 }
 
 .eulen-bar-chart-figure-label {
@@ -88,13 +123,46 @@
   color: var(--color-text-secondary);
 }
 
+/* Several series pointed at: each value after its swatch, in the series' order. */
+.eulen-bar-chart-readings {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.eulen-bar-chart-reading {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.eulen-bar-chart-reading-value {
+  font-size: var(--type-headline-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .eulen-bar-chart[data-variant="compact"] .eulen-bar-chart-summary {
   min-block-size: var(--type-headline-leading);
 }
 
-.eulen-bar-chart[data-variant="compact"] .eulen-bar-chart-figure {
+.eulen-bar-chart[data-variant="compact"] .eulen-bar-chart-figure,
+.eulen-bar-chart[data-variant="compact"] .eulen-bar-chart-reading-value {
   font-size: var(--type-headline-size);
   line-height: var(--type-headline-leading);
+}
+
+/* A series' key: a small capsule painted as its bars are. */
+.eulen-bar-chart-swatch {
+  flex-shrink: 0;
+  inline-size: 0.5rem;
+  block-size: 0.75rem;
+  background-color: var(--series-color, var(--color-chart-series-1));
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
 }
 
 /* ---------- The plot: the axis, then the bars ---------- */
@@ -102,7 +170,7 @@
 .eulen-bar-chart-plot {
   position: relative;
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-inline-size: 0;
   /* Holds its height while the first values load, so the chart does not jump when they arrive. */
   min-block-size: calc(var(--marker-row) + var(--plot-height) + var(--label-row));
@@ -147,7 +215,7 @@
 .eulen-bar-chart-column {
   display: grid;
   flex: 1 1 0;
-  grid-template-rows: var(--marker-row) var(--plot-height) var(--label-row);
+  grid-template-rows: var(--marker-row) var(--plot-height) minmax(var(--label-row), auto);
   justify-items: center;
   /* At least as wide as its name, which is never clipped: when the names do not fit, the row scrolls. */
   min-inline-size: max-content;
@@ -173,8 +241,26 @@
   block-size: 0.875rem;
 }
 
-.eulen-bar-chart-track {
+/* The zero line bars grow from, through each column and the gap after it, under the bars. */
+.eulen-bar-chart-baseline {
   grid-row: 2;
+  grid-column: 1;
+  justify-self: stretch;
+  align-self: start;
+  margin-block-start: calc((1 - var(--zero)) * var(--plot-height) - 0.5px);
+  margin-inline: calc(var(--column-gap) / -2);
+  border-block-start: 1px solid var(--color-chart-axis);
+}
+
+.eulen-bar-chart-group {
+  grid-row: 2;
+  grid-column: 1;
+  display: flex;
+  gap: 2px;
+  block-size: 100%;
+}
+
+.eulen-bar-chart-track {
   position: relative;
   box-sizing: border-box;
   inline-size: var(--bar-width);
@@ -186,11 +272,46 @@
   corner-shape: var(--corner-shape);
 }
 
-/* As tall as its track, slid down by the share it does not fill; the track's edge clips the rest. */
+/*
+ * A bar of a group has no track: series 2 to 6 do not clear 3:1 on the track's fill (06-color.md §5.1),
+ * so grouped bars stand on the page, from the zero line.
+ */
+.eulen-bar-chart-track[data-bare] {
+  inline-size: var(--series-bar-width);
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+/* No value: an empty outline, never the solid track a zero stands on. */
+.eulen-bar-chart-track[data-missing] {
+  background-color: transparent;
+  border: 1px dashed var(--color-chart-axis);
+  border-radius: var(--radius-pill);
+}
+
+/* Each side of the zero line clips its bar; without values below zero, the upper side is the track. */
+.eulen-bar-chart-side {
+  position: absolute;
+  inset-inline: 0;
+  overflow: clip;
+}
+
+.eulen-bar-chart-side[data-side="up"] {
+  inset-block-start: 0;
+  block-size: calc((1 - var(--zero)) * 100%);
+}
+
+.eulen-bar-chart-side[data-side="down"] {
+  inset-block-end: 0;
+  block-size: calc(var(--zero) * 100%);
+}
+
+/* As tall as its side, slid away by the share it does not fill; the side's edge clips the rest. */
 .eulen-bar-chart-bar {
   position: absolute;
   inset: 0;
-  background-color: var(--color-chart-series-1);
+  background-color: var(--series-color, var(--color-chart-series-1));
   border-radius: var(--radius-pill);
   corner-shape: var(--corner-shape);
   translate: 0 calc((1 - var(--bar-share)) * 100%);
@@ -199,12 +320,23 @@
     opacity var(--motion-feedback) var(--ease-out);
 }
 
+.eulen-bar-chart-side[data-side="down"] .eulen-bar-chart-bar {
+  translate: 0 calc((var(--bar-share) - 1) * 100%);
+}
+
 .eulen-bar-chart-label {
   grid-row: 3;
-  align-self: end;
+  /* Every name hangs the same distance under its bar, so a wrapped name lines up with the others. */
+  align-self: start;
+  padding-block-start: var(--space-2);
+  box-sizing: border-box;
+  /* A long name wraps under its bar rather than widening the column without end; never clipped. */
+  max-inline-size: 7rem;
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
   color: var(--color-chart-label);
   transition: color var(--motion-feedback) var(--ease-out);
 }
@@ -251,7 +383,7 @@
   block-size: 1rem;
 }
 
-/* ---------- Empty: words and a next step, never bars ---------- */
+/* ---------- Empty or failed: words and a next step, never bars ---------- */
 
 .eulen-bar-chart-empty {
   display: flex;
@@ -273,12 +405,46 @@
   color: var(--color-text-secondary);
 }
 
+.eulen-bar-chart-empty-icon {
+  flex-shrink: 0;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--color-status-failure);
+}
+
 .eulen-bar-chart[data-variant="compact"] .eulen-bar-chart-empty {
   padding: var(--space-2);
   gap: var(--space-2);
 }
 
-/* ---------- The limit's legend ---------- */
+/* ---------- Legends: the series' key, and the limit's mark ---------- */
+
+.eulen-bar-chart-legends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: var(--space-2);
+}
+
+.eulen-bar-chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-bar-chart-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-chart-label);
+}
 
 .eulen-bar-chart-legend {
   display: flex;
@@ -301,13 +467,17 @@
 
 @media (prefers-reduced-motion: reduce) {
   .eulen-bar-chart-bar,
-  .eulen-bar-chart-label {
+  .eulen-bar-chart-label,
+  .eulen-bar-chart-layer,
+  .eulen-bar-chart-layer[data-hidden] {
     transition: none;
   }
 }
 
 :root[data-reduce-motion] .eulen-bar-chart-bar,
-:root[data-reduce-motion] .eulen-bar-chart-label {
+:root[data-reduce-motion] .eulen-bar-chart-label,
+:root[data-reduce-motion] .eulen-bar-chart-layer,
+:root[data-reduce-motion] .eulen-bar-chart-layer[data-hidden] {
   transition: none;
 }
 
@@ -320,13 +490,33 @@
     border-color: CanvasText;
   }
 
-  .eulen-bar-chart-bar {
+  .eulen-bar-chart-track[data-bare] {
+    background-color: transparent;
+  }
+
+  .eulen-bar-chart-bar,
+  .eulen-bar-chart-swatch {
     forced-color-adjust: none;
     background-color: CanvasText;
   }
 
+  /* With one color for every series, every other series is an outline, as its key shows. */
+  .eulen-bar-chart-track[data-slot="2"] .eulen-bar-chart-bar,
+  .eulen-bar-chart-track[data-slot="4"] .eulen-bar-chart-bar,
+  .eulen-bar-chart-track[data-slot="6"] .eulen-bar-chart-bar,
+  .eulen-bar-chart-swatch[data-slot="2"],
+  .eulen-bar-chart-swatch[data-slot="4"],
+  .eulen-bar-chart-swatch[data-slot="6"] {
+    background-color: Canvas;
+    box-shadow: inset 0 0 0 2px CanvasText;
+  }
+
   .eulen-bar-chart-bars:has(> [data-active]) > [data-active] .eulen-bar-chart-bar {
     background-color: Highlight;
+  }
+
+  .eulen-bar-chart-baseline {
+    border-color: CanvasText;
   }
 
   .eulen-bar-chart-column:focus-visible {
@@ -334,7 +524,8 @@
   }
 
   .eulen-bar-chart-marker,
-  .eulen-bar-chart-legend svg {
+  .eulen-bar-chart-legend svg,
+  .eulen-bar-chart-empty-icon {
     color: CanvasText;
   }
 }

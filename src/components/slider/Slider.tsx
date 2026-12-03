@@ -195,7 +195,6 @@ export function Slider<Value extends SliderValue = number>({
           {Array.from({ length: thumbs }, (_, index) => (
             <BaseSlider.Thumb
               // Thumbs are positional: the first is the lowest.
-              // oxlint-disable-next-line react/no-array-index-key
               key={index}
               index={index}
               className="eulen-slider-thumb"
