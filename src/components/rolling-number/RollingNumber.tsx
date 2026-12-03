@@ -1,13 +1,15 @@
 import { useEffect, useRef } from "react";
+import { cssVariables } from "../../lib/layout/css-variables";
 import { cue } from "../../lib/sound/sound";
-import { cssVariables } from "./css-variables";
+import "./rolling-number.css";
 
 /**
  * A number whose changed digits roll to their new value, the last digit first (09-motion.md,
  * motion.number). It is drawn in the formatter's own digits (Arabic-Indic in Arabic) and keeps its
  * words in place: only the number's digits move, inside a left-to-right run, so a unit or a percent
  * sign sits where the language puts it. On first draw, and with reduced motion, it shows the value at
- * once. The drawing is hidden from assistive technology; the exact value is read instead.
+ * once. The drawing is hidden from assistive technology; the exact value is read instead. Shared by
+ * the Bar Chart's summary and the Usage Meter's figures (components/BarChart.md, UsageMeter.md).
  */
 
 /** The ten digits in the formatter's numbering system, so each strip holds the glyphs it will show. */
@@ -98,10 +100,15 @@ const QUIET_MS = 1000;
 export interface RollingNumberProps {
   value: number;
   formatter: Intl.NumberFormat;
+  /**
+   * Rolls without its `count` sound: for the numbers beside a surface's main figure, so one change
+   * is heard once (15-sound.md §5, one cue per moment).
+   */
+  silent?: boolean;
   className?: string;
 }
 
-export function RollingNumber({ value, formatter, className }: RollingNumberProps) {
+export function RollingNumber({ value, formatter, silent = false, className }: RollingNumberProps) {
   const digits = digitsOf(formatter);
   const segments = segmentsOf(formatter, value, digits);
   const previous = useRef<{ value: number; at: number } | null>(null);
@@ -117,9 +124,9 @@ export function RollingNumber({ value, formatter, className }: RollingNumberProp
     const before = previous.current;
     const now = performance.now();
     previous.current = { value, at: now };
-    if (!before || before.value === value || now - before.at < QUIET_MS) return;
+    if (silent || !before || before.value === value || now - before.at < QUIET_MS) return;
     cue("count", { emphasis: "subtle", direction: value < before.value ? "back" : "forward" });
-  }, [value]);
+  }, [value, silent]);
 
   return (
     <span ref={root} className={["eulen-rolling-number", className].filter(Boolean).join(" ")}>

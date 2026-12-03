@@ -37,6 +37,7 @@ import { SoundSection } from "./SoundSection";
 import { useT } from "./Specimen";
 import { SwitchSection } from "./SwitchSection";
 import { TabsSection } from "./TabsSection";
+import { UsageMeterSection } from "./UsageMeterSection";
 import { ToastSection } from "./ToastSection";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -74,6 +75,7 @@ const SECTIONS = [
   { id: "modal", title: "section.modal.title" },
   { id: "tabs", title: "section.tabs.title" },
   { id: "bar-chart", title: "section.barChart.title" },
+  { id: "usage-meter", title: "section.usageMeter.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -317,6 +319,7 @@ export function Playground() {
               <ModalSection />
               <TabsSection />
               <BarChartSection />
+              <UsageMeterSection />
               <SoundSection />
             </main>
           </div>

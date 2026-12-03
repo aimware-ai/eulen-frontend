@@ -1,0 +1,730 @@
+/*
+ * Usage Meter (docs/design/components/UsageMeter.md). An allowance on one card: a 12 px capsule split
+ * into the parts the allowance went to, parted by 2 px of the page; a hatch to where the period is
+ * heading; a mark where even use would stand today; columns of use over the period against an even-use
+ * line; and caps as pips or a thin capsule. Every bar slides on `translate` inside a clipping capsule
+ * (09-motion.md §6), so rounded ends keep their shape. Colors are the chart tokens (06-color.md §5.7),
+ * which follow all four appearances; a limit is a warning, never red (06-color.md §4, rule 4).
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-usage-meter {
+  /* The direction a share slides along: 1 left to right, -1 in Arabic. */
+  --dir: 1;
+  /* Component tier (12-design-system.md §6): the inks of the columns and of a cap's fill. */
+  --usage-meter-column: var(--color-border-control);
+  --usage-meter-column-above: var(--color-text-secondary);
+  --usage-meter-cap: var(--color-text-secondary);
+  /* The card's title at the subhead role, as a meter's name beside its figure. */
+  --card-title-size: var(--type-subhead-size);
+  --card-title-leading: var(--type-subhead-leading);
+
+  container: usage-meter / inline-size;
+  inline-size: 100%;
+  max-inline-size: 28rem;
+}
+
+.eulen-usage-meter:dir(rtl) {
+  --dir: -1;
+}
+
+/* The header wraps, as Morphin's does: the action moves under the title rather than squeezing it. */
+.eulen-usage-meter-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.eulen-usage-meter-heading {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.eulen-usage-meter-header .eulen-card-action {
+  max-inline-size: 100%;
+}
+
+.eulen-usage-meter-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.eulen-usage-meter-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+/* ---------- The figure: what was used, of how much, and its share ---------- */
+
+.eulen-usage-meter-summary-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.eulen-usage-meter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.eulen-usage-meter-figure {
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-usage-meter-of {
+  min-inline-size: 0;
+  color: var(--color-text-secondary);
+}
+
+.eulen-usage-meter-share {
+  flex-shrink: 0;
+  margin-block-end: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The bar ---------- */
+
+.eulen-usage-meter-bar {
+  position: relative;
+  padding-block: var(--space-1);
+}
+
+.eulen-usage-meter-track {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 0.75rem;
+  overflow: clip;
+  background-color: var(--color-chart-track);
+  border: 1px solid var(--color-chart-track-edge);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+/* A part, drawn from the start edge to where it ends and slid there; the parts before it lie on top,
+   so it shows only its own stretch. Its end is parted from the next by 2 px of the page. */
+.eulen-usage-meter-segment {
+  position: absolute;
+  inset: 0;
+  background-color: var(--part-color);
+  translate: calc((var(--end) - 1) * 100% * var(--dir)) 0;
+  transition:
+    translate var(--motion-resize) var(--ease-out-strong),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-usage-meter-segment::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 2px;
+  background-color: var(--color-chart-surface);
+}
+
+/* A part that runs to the bar's end needs no parting there. */
+.eulen-usage-meter-segment[data-to-end]::after {
+  display: none;
+}
+
+/* The part pointed at stays; the others soften toward the track, staying opaque so no part shows
+   through another. */
+.eulen-usage-meter-segment[data-dimmed] {
+  background-color: color-mix(in oklch, var(--part-color) 35%, var(--color-chart-track));
+}
+
+/* Where usage lands at the current rate: a hatch after the parts, in warning when it runs out first. */
+.eulen-usage-meter-projection {
+  position: absolute;
+  inset: 0;
+  color: var(--color-chart-axis);
+  background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 5px);
+  translate: calc((var(--end) - 1) * 100% * var(--dir)) 0;
+  transition: translate var(--motion-resize) var(--ease-out-strong);
+}
+
+.eulen-usage-meter-projection:dir(rtl) {
+  background-image: repeating-linear-gradient(45deg, currentColor 0 1.5px, transparent 1.5px 5px);
+}
+
+.eulen-usage-meter-projection[data-runs-out] {
+  color: var(--color-status-warning);
+}
+
+/* Past the allowance: the usage there is striped with the page. */
+.eulen-usage-meter-overage {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-chart-surface) 0 2px,
+    transparent 2px 6px
+  );
+  translate: calc(var(--start) * 100% * var(--dir)) 0;
+  transition: translate var(--motion-resize) var(--ease-out-strong);
+}
+
+.eulen-usage-meter-overage:dir(rtl) {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--color-chart-surface) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+/* Marks across the bar, 20 px tall: even use today, and the allowance once usage is past it. The
+   layer reaches a little past the bar so a mark at either end keeps its ring; it clips what slides out. */
+.eulen-usage-meter-marks {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -4px;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.eulen-usage-meter-mark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  inline-size: calc(100% - 8px);
+  translate: calc(var(--at) * 100% * var(--dir)) 0;
+  transition: translate var(--motion-resize) var(--ease-out-strong);
+}
+
+.eulen-usage-meter-mark::before,
+.eulen-usage-meter-crossing {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -1px;
+  inline-size: 2px;
+  border-radius: var(--radius-pill);
+}
+
+.eulen-usage-meter-mark::before {
+  background-color: var(--mark-color);
+  box-shadow: 0 0 0 2px var(--color-chart-surface);
+}
+
+.eulen-usage-meter-pace {
+  --mark-color: var(--color-text-primary);
+}
+
+.eulen-usage-meter-allowance {
+  --mark-color: var(--color-status-warning);
+}
+
+/* Crossing the allowance: its line sends out one soft pulse (motion.outcome). */
+.eulen-usage-meter-crossing {
+  background-color: var(--color-status-warning);
+  opacity: 0;
+  animation: eulen-usage-meter-cross var(--motion-outcome) var(--ease-standard);
+}
+
+@keyframes eulen-usage-meter-cross {
+  from {
+    opacity: 0.6;
+    scale: 4 1.3;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1 1;
+  }
+}
+
+/* ---------- The line under the bar ---------- */
+
+.eulen-usage-meter-pace-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-usage-meter-pace-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-usage-meter-pace-text[data-tone="warning"] {
+  color: var(--color-status-warning);
+}
+
+.eulen-usage-meter-pace-text svg,
+.eulen-usage-meter-limit-word svg {
+  flex-shrink: 0;
+  align-self: center;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+.eulen-usage-meter-remaining {
+  flex-shrink: 0;
+  /* Stays at the inline end, on its own line when the words beside it need the room. */
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-usage-meter-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.eulen-usage-meter-loading .eulen-spinner {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+/* Before any values: the loading line holds the figure's, the bar's and the line's place. */
+.eulen-usage-meter-first-load {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: calc(
+    var(--type-title-1-leading) + var(--space-2) + 0.75rem + 2 * var(--space-1) + var(--space-2) +
+      var(--type-caption-leading)
+  );
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+}
+
+/* ---------- The legend: every part, its amount and its share, always shown ---------- */
+
+.eulen-usage-meter-legend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: calc(var(--space-4) + var(--space-1));
+  row-gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container usage-meter (min-inline-size: 20rem) {
+  .eulen-usage-meter-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.eulen-usage-meter-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-usage-meter-legend-item[data-dimmed] {
+  opacity: 0.45;
+}
+
+.eulen-usage-meter-swatch {
+  flex-shrink: 0;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background-color: var(--part-color);
+  border-radius: var(--radius-pill);
+}
+
+.eulen-usage-meter-legend-label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-usage-meter-legend-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-shrink: 0;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-usage-meter-legend-share {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Use over the period ---------- */
+
+.eulen-usage-meter-history {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-2) + 2px);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-usage-meter-history-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-usage-meter-history-value {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.eulen-usage-meter-history-header [data-reading] {
+  color: var(--color-text-primary);
+}
+
+.eulen-usage-meter-history-plot {
+  position: relative;
+  block-size: 2.5rem;
+}
+
+.eulen-usage-meter-columns {
+  display: flex;
+  gap: 3px;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-usage-meter-column {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: clip;
+  border-radius: var(--radius-link);
+  corner-shape: var(--corner-shape);
+  outline: none;
+}
+
+/* An element's own overflow does not clip its outline, so the ring shows around the column. */
+.eulen-usage-meter-column:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* As tall as its column, slid down by the share it does not reach; the column clips the rest. */
+.eulen-usage-meter-column-fill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--usage-meter-column);
+  border-radius: var(--radius-link);
+  corner-shape: var(--corner-shape);
+  translate: 0 calc((1 - var(--share)) * 100%);
+  transition:
+    translate var(--motion-resize) var(--ease-out-strong),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-usage-meter-column[data-above] .eulen-usage-meter-column-fill {
+  background-color: var(--usage-meter-column-above);
+}
+
+.eulen-usage-meter-column[data-dimmed] .eulen-usage-meter-column-fill {
+  opacity: 0.45;
+}
+
+/* A column still to come: a flat stub on the floor. */
+.eulen-usage-meter-column[data-upcoming]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  box-sizing: border-box;
+  block-size: var(--space-1);
+  background-color: var(--color-chart-track);
+  border: 1px solid var(--color-chart-track-edge);
+  border-radius: var(--radius-pill);
+}
+
+/* Even use: the allowance spread over the columns. */
+.eulen-usage-meter-even {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--at) * 100%);
+  border-block-start: 1px dashed var(--color-chart-axis);
+  pointer-events: none;
+}
+
+/* ---------- Caps beside the allowance ---------- */
+
+.eulen-usage-meter-limits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  padding-block-start: var(--space-4);
+  list-style: none;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-usage-meter-limit {
+  --cap-fill: var(--usage-meter-cap);
+
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.eulen-usage-meter-limit:is([data-status="near"], [data-status="full"], [data-status="over"]) {
+  --cap-fill: var(--color-status-warning);
+}
+
+.eulen-usage-meter-limit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.eulen-usage-meter-limit-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-usage-meter-limit-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-usage-meter-limit-used {
+  color: var(--color-text-primary);
+}
+
+.eulen-usage-meter-limit-word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--color-status-warning);
+}
+
+.eulen-usage-meter-pips {
+  display: flex;
+  gap: var(--space-1);
+  block-size: 6px;
+}
+
+.eulen-usage-meter-pip {
+  flex: 1 1 0;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  background-color: var(--color-chart-track);
+  border: 1px solid var(--color-chart-track-edge);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  /* The pips fill one after another, the first first. */
+  transition: background-color var(--motion-resize) var(--ease-out-strong)
+    calc(var(--pip) * var(--motion-number-stagger));
+}
+
+.eulen-usage-meter-pip[data-filled] {
+  background-color: var(--cap-fill);
+}
+
+.eulen-usage-meter-limit-track {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  block-size: 6px;
+  overflow: clip;
+  background-color: var(--color-chart-track);
+  border: 1px solid var(--color-chart-track-edge);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-usage-meter-limit-fill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--cap-fill);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  translate: calc((var(--share) - 1) * 100% * var(--dir)) 0;
+  transition:
+    translate var(--motion-resize) var(--ease-out-strong),
+    background-color var(--motion-resize) var(--ease-out-strong);
+}
+
+/* ---------- Loading: the drawings dim under the loading line; the words stay legible ---------- */
+
+.eulen-usage-meter
+  :is(
+    .eulen-usage-meter-bar,
+    .eulen-usage-meter-columns,
+    .eulen-usage-meter-pips,
+    .eulen-usage-meter-limit-track,
+    .eulen-usage-meter-swatch
+  ) {
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-usage-meter[data-pending]
+  :is(
+    .eulen-usage-meter-bar,
+    .eulen-usage-meter-columns,
+    .eulen-usage-meter-pips,
+    .eulen-usage-meter-limit-track,
+    .eulen-usage-meter-swatch
+  ) {
+  opacity: 0.3;
+}
+
+/* ---------- Reduced motion: values change at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-usage-meter
+    :is(
+      .eulen-usage-meter-segment,
+      .eulen-usage-meter-projection,
+      .eulen-usage-meter-overage,
+      .eulen-usage-meter-mark,
+      .eulen-usage-meter-column-fill,
+      .eulen-usage-meter-pip,
+      .eulen-usage-meter-limit-fill,
+      .eulen-usage-meter-legend-item,
+      .eulen-usage-meter-bar,
+      .eulen-usage-meter-columns,
+      .eulen-usage-meter-pips,
+      .eulen-usage-meter-limit-track,
+      .eulen-usage-meter-swatch
+    ) {
+    transition: none;
+  }
+
+  .eulen-usage-meter-crossing {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion]
+  .eulen-usage-meter
+  :is(
+    .eulen-usage-meter-segment,
+    .eulen-usage-meter-projection,
+    .eulen-usage-meter-overage,
+    .eulen-usage-meter-mark,
+    .eulen-usage-meter-column-fill,
+    .eulen-usage-meter-pip,
+    .eulen-usage-meter-limit-fill,
+    .eulen-usage-meter-legend-item,
+    .eulen-usage-meter-bar,
+    .eulen-usage-meter-columns,
+    .eulen-usage-meter-pips,
+    .eulen-usage-meter-limit-track,
+    .eulen-usage-meter-swatch
+  ) {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-usage-meter-crossing {
+  animation: none;
+}
+
+/* ---------- Forced colors: shapes and words in system colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-usage-meter
+    :is(
+      .eulen-usage-meter-track,
+      .eulen-usage-meter-limit-track,
+      .eulen-usage-meter-pip,
+      .eulen-usage-meter-column[data-upcoming]
+    ) {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border-color: CanvasText;
+  }
+
+  .eulen-usage-meter
+    :is(
+      .eulen-usage-meter-segment,
+      .eulen-usage-meter-limit-fill,
+      .eulen-usage-meter-pip[data-filled],
+      .eulen-usage-meter-column-fill,
+      .eulen-usage-meter-swatch
+    ) {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  .eulen-usage-meter-column[data-upcoming]::after {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border-color: CanvasText;
+  }
+
+  .eulen-usage-meter-segment::after {
+    forced-color-adjust: none;
+    background-color: Canvas;
+  }
+
+  .eulen-usage-meter :is(.eulen-usage-meter-projection, .eulen-usage-meter-mark) {
+    forced-color-adjust: none;
+    color: CanvasText;
+    --mark-color: CanvasText;
+  }
+
+  .eulen-usage-meter-overage,
+  .eulen-usage-meter-overage:dir(rtl) {
+    forced-color-adjust: none;
+    background-image: repeating-linear-gradient(135deg, Canvas 0 2px, transparent 2px 6px);
+  }
+
+  .eulen-usage-meter-mark::before {
+    box-shadow: 0 0 0 2px Canvas;
+  }
+
+  .eulen-usage-meter-even {
+    border-color: CanvasText;
+  }
+
+  .eulen-usage-meter-column:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .eulen-usage-meter :is(.eulen-usage-meter-pace-text, .eulen-usage-meter-limit-word) svg {
+    color: CanvasText;
+  }
+}

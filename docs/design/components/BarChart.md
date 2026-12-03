@@ -64,7 +64,7 @@ The bars stand 7.37, 4.97, 7.09 and 7.01:1 against their tracks and 8.25, 5.72, 
 
 ## Rolling numbers
 
-The summary's figure rolls to each new value (09-motion.md, `motion.number`), as the usage meter was specified (12-design-system.md §8):
+The summary's figure rolls to each new value (09-motion.md, `motion.number`), through the rolling number it shares with the Usage Meter (`src/components/rolling-number/`, `components/UsageMeter.md`):
 - The value is formatted with `Intl.NumberFormat` in the interface's locale, so Arabic shows Arabic-Indic digits. Each digit is a strip of the locale's own ten digits, turned to its value; only changed digits move, the last digit first (30 ms apart, at most 120 ms of stagger), each over 320 ms on `--ease-standard`, and a soft edge at the top and bottom of each digit's window.
 - Digits are keyed by their place from the decimal point, so the ones stay the ones as a number grows and decimals that appear leave the whole part in place; a place that appears after the first draw rolls up from zero. The number's digits and separators sit in a left-to-right run, while a unit or a sign stays where the language puts it, each word whole so Arabic letters still join.
 - First draw and reduced motion: the value at once. A new value mid-roll turns on from where each strip is.

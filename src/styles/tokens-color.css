@@ -42,6 +42,17 @@
   --color-chart-track: var(--color-fill);
   --color-chart-track-edge: transparent;
   --color-chart-label: var(--color-text-secondary);
+  /* Series 2 to 6 (06-color.md §5.1, D17), in their fixed order after Royal Blue; one value per color
+     scheme, so the more-contrast appearances keep them. */
+  --color-chart-series-2: #d36495;
+  --color-chart-series-3: #521e8d;
+  --color-chart-series-4: #6189f0;
+  --color-chart-series-5: #7e2f80;
+  --color-chart-series-6: #9e76bb;
+  /* The gap between neighbouring marks and a texture's stripes (§5.2, §5.3): the page itself. */
+  --color-chart-surface: var(--color-background);
+  /* A reference line a value is read against, such as an allowance (§5.2). */
+  --color-chart-axis: var(--color-border-control);
 }
 
 /* ---------- Dark ---------- */
@@ -70,6 +81,11 @@
   --color-status-info-subtle: #113039;
   --color-brand: #4f90f5;
   --color-brand-on: #171613;
+  --color-chart-series-2: #c3518d;
+  --color-chart-series-3: #cd99fe;
+  --color-chart-series-4: #2663c9;
+  --color-chart-series-5: #d56fcb;
+  --color-chart-series-6: #7c5792;
   --color-scrim: rgb(0 0 0 / 0.56);
   --elevation-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
 }
@@ -99,6 +115,11 @@
     --color-status-info-subtle: #113039;
     --color-brand: #4f90f5;
     --color-brand-on: #171613;
+    --color-chart-series-2: #c3518d;
+    --color-chart-series-3: #cd99fe;
+    --color-chart-series-4: #2663c9;
+    --color-chart-series-5: #d56fcb;
+    --color-chart-series-6: #7c5792;
     --color-scrim: rgb(0 0 0 / 0.56);
     --elevation-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
   }
