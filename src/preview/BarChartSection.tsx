@@ -21,18 +21,29 @@ const HOURS = {
   maximumFractionDigits: 2,
 } as const;
 
-/** How long the playground pretends a new period's values take to arrive. */
-const PERIOD_LOAD_MS = 700;
+const MINUTES = {
+  style: "unit",
+  unit: "minute",
+  unitDisplay: "short",
+  maximumFractionDigits: 0,
+} as const;
+
+/** How long the playground pretends values take to arrive. */
+const LOAD_MS = 700;
 
 const WEEK_START = Date.UTC(2026, 10, 30);
 const DAY_MS = 86_400_000;
 const WEEK_HOURS = [1.5, 0.75, 2, 1.25, 0, 2.5, 1];
+const LAST_WEEK_HOURS = [1, 1.5, 0.5, 2, 1.25, 1.75, 0.75];
 const MONTH_HOURS = [6.5, 8, 5.25, 9, 4.5];
 const YEAR_HOURS = [22, 30, 41, 35, 28, 12, 6, 10, 38, 44, 40, 9];
 
 /** Days of one week, named in the interface's language and calendar. */
-function weekDays(intl: IntlShape, hours: readonly number[]): BarChartDatum[] {
-  return hours.map((value, index) => {
+function weekDays(
+  intl: IntlShape,
+  values: readonly (number | null | readonly (number | null)[])[],
+): BarChartDatum[] {
+  return values.map((value, index) => {
     const date = WEEK_START + index * DAY_MS;
     return {
       id: `day-${index}`,
@@ -86,10 +97,12 @@ const PERIODS: readonly { value: Period; label: MessageId; total: MessageId }[] 
   { value: "year", label: "demo.chart.period.year", total: "demo.chart.total.year" },
 ];
 
-function valuesOf(intl: IntlShape, period: Period): BarChartDatum[] {
-  if (period === "month") return monthWeeks(intl);
-  if (period === "year") return yearMonths(intl);
-  return weekDays(intl, WEEK_HOURS);
+/** A week is counted in minutes, a month or a year in hours: the format changes with the period. */
+function periodValues(intl: IntlShape, period: Period) {
+  if (period === "month") return { data: monthWeeks(intl), total: sum(MONTH_HOURS), format: HOURS };
+  if (period === "year") return { data: yearMonths(intl), total: sum(YEAR_HOURS), format: HOURS };
+  const minutes = WEEK_HOURS.map((hours) => hours * 60);
+  return { data: weekDays(intl, minutes), total: sum(minutes), format: MINUTES };
 }
 
 /** Period tabs: the page loads the new period's values, the bars ease to them, the total rolls. */
@@ -100,21 +113,22 @@ function PeriodChart() {
   // The period chosen, and the one whose values are on screen while the next loads.
   const [period, setPeriod] = useState<Period>("week");
   const [shown, setShown] = useState<Period>("week");
-  const data = valuesOf(intl, shown);
-  const total = PERIODS.find((option) => option.value === shown)?.total ?? "demo.chart.total.week";
+  const { data, total, format } = periodValues(intl, shown);
+  const totalLabel =
+    PERIODS.find((option) => option.value === shown)?.total ?? "demo.chart.total.week";
   return (
     <BarChart
       title={t("demo.chart.studyTime")}
       data={data}
-      format={HOURS}
-      summary={{ label: t(total), value: sum(data.map((row) => row.value)) }}
+      format={format}
+      summary={{ label: t(totalLabel), value: total }}
       periods={PERIODS.map((option) => ({ value: option.value, label: t(option.label) }))}
       period={period}
       onPeriodChange={(next) => {
         const chosen = PERIODS.find((option) => option.value === next)?.value;
         if (chosen === undefined) return;
         setPeriod(chosen);
-        later(() => setShown(chosen), PERIOD_LOAD_MS);
+        later(() => setShown(chosen), LOAD_MS);
       }}
       status={period === shown ? "idle" : "pending"}
       empty={{ message: t("demo.chart.empty") }}
@@ -130,12 +144,11 @@ function RollingChart() {
   const t = useT();
   const [today, setToday] = useState(WEEK_HOURS[3] ?? 0);
   const hours = WEEK_HOURS.map((value, index) => (index === 3 ? today : value));
-  const data = weekDays(intl, hours);
   return (
     <div className="pg-chart-stack">
       <BarChart
         title={t("demo.chart.studyTime")}
-        data={data}
+        data={weekDays(intl, hours)}
         format={HOURS}
         summary={{ label: t("demo.chart.total.week"), value: sum(hours) }}
         empty={{ message: t("demo.chart.empty") }}
@@ -161,6 +174,94 @@ function RollingChart() {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Two series: this week against last week, day by day. */
+function ComparisonChart() {
+  const intl = useIntl();
+  const t = useT();
+  return (
+    <BarChart
+      title={t("demo.chart.studyTime")}
+      series={[
+        { id: "this-week", label: t("demo.chart.thisWeek") },
+        { id: "last-week", label: t("demo.chart.lastWeek") },
+      ]}
+      data={weekDays(
+        intl,
+        WEEK_HOURS.map((hours, index) => [hours, LAST_WEEK_HOURS[index] ?? null]),
+      )}
+      format={HOURS}
+      summary={{ label: t("demo.chart.total.week"), value: sum(WEEK_HOURS) }}
+      empty={{ message: t("demo.chart.empty") }}
+    />
+  );
+}
+
+/** Below zero: each day's study time against the same day last week. */
+function SignedChart() {
+  const intl = useIntl();
+  const t = useT();
+  const change = WEEK_HOURS.map((hours, index) => hours - (LAST_WEEK_HOURS[index] ?? 0));
+  const format = { ...HOURS, signDisplay: "exceptZero" } as const;
+  return (
+    <BarChart
+      title={t("demo.chart.change")}
+      data={weekDays(intl, change)}
+      format={format}
+      summary={{ label: t("demo.chart.netChange"), value: sum(change) }}
+      empty={{ message: t("demo.chart.empty") }}
+    />
+  );
+}
+
+/** A day without a quiz has no score: "no data", never zero. The page sets the axis to quarters. */
+const QUIZ_SCORES = [0.8, null, 0.65, null, 0.9, 1, null];
+
+function MissingChart() {
+  const intl = useIntl();
+  const t = useT();
+  const taken = QUIZ_SCORES.filter((score) => score !== null);
+  return (
+    <BarChart
+      title={t("demo.chart.quizScores")}
+      data={weekDays(intl, QUIZ_SCORES)}
+      format={{ style: "percent", maximumFractionDigits: 0 }}
+      max={1}
+      ticks={[0, 0.25, 0.5, 0.75, 1]}
+      summary={{ label: t("demo.chart.averageScore"), value: sum(taken) / taken.length }}
+      empty={{ message: t("demo.chart.quiz.empty") }}
+    />
+  );
+}
+
+const SUBJECTS: readonly { id: string; label: MessageId; words: number }[] = [
+  { id: "chemistry", label: "demo.chart.subject.chemistry", words: 184_250 },
+  { id: "history", label: "demo.chart.subject.history", words: 1_240_800 },
+  { id: "literature", label: "demo.chart.subject.literature", words: 96_400 },
+  { id: "biology", label: "demo.chart.subject.biology", words: 612_000 },
+  { id: "economics", label: "demo.chart.subject.economics", words: 2_050_300 },
+];
+
+/** Long names wrap under their bars; large numbers shorten on the axis and stay exact when read. */
+function LongChart() {
+  const t = useT();
+  return (
+    <BarChart
+      title={t("demo.chart.wordsRead")}
+      data={SUBJECTS.map((subject) => ({
+        id: subject.id,
+        label: t(subject.label),
+        value: subject.words,
+      }))}
+      format={{ maximumFractionDigits: 0 }}
+      summary={{
+        label: t("demo.chart.total.term"),
+        value: sum(SUBJECTS.map((subject) => subject.words)),
+      }}
+      empty={{ message: t("demo.chart.words.empty") }}
+    />
   );
 }
 
@@ -227,6 +328,41 @@ function EmptyChart() {
   );
 }
 
+/** The page could not load the values: it says so with a way to try again, which loads them. */
+function ErrorChart() {
+  const intl = useIntl();
+  const t = useT();
+  const later = useLater();
+  const [status, setStatus] = useState<"error" | "pending" | "idle">("error");
+  return (
+    <BarChart
+      title={t("demo.chart.studyTime")}
+      data={status === "idle" ? weekDays(intl, WEEK_HOURS) : []}
+      format={HOURS}
+      status={status}
+      {...(status === "idle"
+        ? { summary: { label: t("demo.chart.total.week"), value: sum(WEEK_HOURS) } }
+        : {})}
+      empty={{ message: t("demo.chart.empty") }}
+      error={{
+        message: t("demo.chart.errorMessage"),
+        action: (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setStatus("pending");
+              later(() => setStatus("idle"), LOAD_MS);
+            }}
+          >
+            {t("demo.chart.retry")}
+          </Button>
+        ),
+      }}
+    />
+  );
+}
+
 /** Loading, first with nothing on screen, then over the values already there. */
 function LoadingCharts() {
   const intl = useIntl();
@@ -277,6 +413,26 @@ export function BarChartSection() {
           <RollingChart />
         </div>
       </Specimen>
+      <Specimen title="barChart.series" caption="barChart.series.caption" layout="start">
+        <div className="pg-chart">
+          <ComparisonChart />
+        </div>
+      </Specimen>
+      <Specimen title="barChart.signed" caption="barChart.signed.caption" layout="start">
+        <div className="pg-chart">
+          <SignedChart />
+        </div>
+      </Specimen>
+      <Specimen title="barChart.missing" caption="barChart.missing.caption" layout="start">
+        <div className="pg-chart">
+          <MissingChart />
+        </div>
+      </Specimen>
+      <Specimen title="barChart.long" caption="barChart.long.caption" layout="start">
+        <div className="pg-chart">
+          <LongChart />
+        </div>
+      </Specimen>
       <Specimen title="barChart.compact" caption="barChart.compact.caption" layout="start">
         <CompactChart />
       </Specimen>
@@ -288,6 +444,11 @@ export function BarChartSection() {
       <Specimen title="barChart.empty" caption="barChart.empty.caption" layout="start">
         <div className="pg-chart">
           <EmptyChart />
+        </div>
+      </Specimen>
+      <Specimen title="barChart.error" caption="barChart.error.caption" layout="start">
+        <div className="pg-chart">
+          <ErrorChart />
         </div>
       </Specimen>
       <Specimen title="barChart.pending" caption="barChart.pending.caption" layout="start">

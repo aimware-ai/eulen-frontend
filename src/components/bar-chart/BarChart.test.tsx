@@ -7,11 +7,14 @@ import type { Locale } from "../../lib/i18n/locales";
 
 const cue = vi.fn<(name: string, options?: { direction?: string; emphasis?: string }) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
+const warn = vi.fn<(message: string, properties?: Record<string, unknown>) => void>();
+vi.mock("../../lib/log/log", () => ({ logger: () => ({ warn }) }));
 
-const { BarChart, niceTop } = await import("./BarChart");
+const { BAR_CHART_MAX_SERIES, BarChart, niceTop } = await import("./BarChart");
 
 beforeEach(() => {
   cue.mockClear();
+  warn.mockClear();
 });
 
 afterEach(() => {
@@ -35,6 +38,37 @@ const WEEK = [
 ];
 
 const EMPTY = { message: "Your study time will show here after your first session." };
+
+/** What the summary line shows now: the summary, or the values of the bar pointed at or focused. */
+const shown = () => document.querySelector(".eulen-bar-chart-layer:not([data-hidden])");
+
+/** Tuesday's share of the scale, in the three-day week. */
+const tuesdayShare = () =>
+  document
+    .querySelector<HTMLElement>('[data-bar-id="tue"] .eulen-bar-chart-bar')
+    ?.style.getPropertyValue("--bar-share");
+
+/** A chart of one bar, and the axis number at its top. */
+const oneBar = (value: number) => (
+  <I18nProvider locale="en">
+    <BarChart title="Study time" data={[{ id: "mon", label: "Mon", value }]} empty={EMPTY} />
+  </I18nProvider>
+);
+/** A bar's share of its side of the zero line. */
+const share = (id: string, side: "up" | "down") =>
+  document
+    .querySelector<HTMLElement>(`[data-bar-id="${id}"] [data-side="${side}"] .eulen-bar-chart-bar`)
+    ?.style.getPropertyValue("--bar-share");
+
+/** Each axis number, exact, with its place on the scale. */
+const tickValues = () =>
+  [...document.querySelectorAll<HTMLElement>(".eulen-bar-chart-tick")].map((tick) => [
+    tick.querySelector(".eulen-visually-hidden")?.textContent,
+    tick.style.getPropertyValue("--tick"),
+  ]);
+
+const topTick = () =>
+  document.querySelector(".eulen-bar-chart-tick:last-child .eulen-rolling-number");
 
 function TotalHeldByPage() {
   const [total, setTotal] = useState(75);
@@ -97,19 +131,241 @@ describe("BarChart", () => {
     );
   });
 
-  it("leaves out rows that are not finite numbers of zero or more", () => {
+  it("leaves out rows whose value is not a finite number or null", () => {
     renderIn(
       <BarChart
         title="Study time"
         data={[
           ...WEEK,
-          { id: "bad", label: "Thu", value: -1 },
           { id: "nan", label: "Fri", value: Number.NaN },
+          { id: "inf", label: "Sat", value: Number.POSITIVE_INFINITY },
+          { id: "sun", label: "Sun", value: null },
         ]}
         empty={EMPTY}
       />,
     );
+    expect(screen.getAllByRole("listitem").map((bar) => bar.dataset["barId"])).toEqual([
+      "mon",
+      "tue",
+      "wed",
+      "sun",
+    ]);
+  });
+
+  it("reads and draws a missing value as no data, never as zero", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <BarChart
+        title="Quiz scores"
+        data={[
+          { id: "mon", label: "Mon", longLabel: "Monday", value: 0.8 },
+          { id: "tue", label: "Tue", longLabel: "Tuesday", value: null },
+          { id: "wed", label: "Wed", longLabel: "Wednesday", value: 0 },
+        ]}
+        format={{ style: "percent" }}
+        empty={EMPTY}
+      />,
+    );
+    const [, tuesday, wednesday] = screen.getAllByRole("listitem");
+    expect(tuesday).toHaveAccessibleName("Tuesday: no data");
+    expect(wednesday).toHaveAccessibleName("Wednesday: 0%");
+    expect(tuesday?.querySelector(".eulen-bar-chart-track")).toHaveAttribute("data-missing");
+    expect(wednesday?.querySelector(".eulen-bar-chart-track")).not.toHaveAttribute("data-missing");
+    await user.hover(screen.getByRole("listitem", { name: "Tuesday: no data" }));
+    expect(shown()).toHaveTextContent("No dataTuesday");
+  });
+
+  it("keeps a legacy single value unchanged: one bar per row on its track, no key", () => {
+    renderIn(<BarChart title="Study time" data={WEEK} format={MINUTES} empty={EMPTY} />);
+    expect(document.querySelectorAll(".eulen-bar-chart-track")).toHaveLength(3);
+    expect(document.querySelector(".eulen-bar-chart-track[data-bare]")).toBeNull();
+    expect(document.querySelector(".eulen-bar-chart-baseline")).toBeNull();
+    expect(document.querySelector(".eulen-bar-chart-key")).toBeNull();
+    expect(screen.getByRole("figure")).not.toHaveAttribute("data-grouped");
+  });
+
+  it("grows values below zero down from a zero line, on a scale round at both ends", () => {
+    renderIn(
+      <BarChart
+        title="Change from last week"
+        data={[
+          { id: "mon", label: "Mon", value: 30 },
+          { id: "tue", label: "Tue", value: -15 },
+          { id: "wed", label: "Wed", value: 0 },
+        ]}
+        format={{ signDisplay: "exceptZero" }}
+        empty={EMPTY}
+      />,
+    );
+    const [monday, tuesday] = screen.getAllByRole("listitem");
+    expect(tuesday).toHaveAccessibleName("Tue: -15");
+    expect(monday).toHaveAccessibleName("Mon: +30");
+    // The scale runs from -20 to 50, so zero stands at 2/7 of the height.
+    const plot = document.querySelector<HTMLElement>(".eulen-bar-chart-plot");
+    expect(Number(plot?.style.getPropertyValue("--zero"))).toBeCloseTo(20 / 70);
+    expect([share("mon", "up"), share("mon", "down")]).toEqual(["0.6", "0"]);
+    expect([share("tue", "up"), share("tue", "down")]).toEqual(["0", "0.75"]);
+    expect(document.querySelectorAll(".eulen-bar-chart-baseline")).toHaveLength(3);
+    const ticks = [...document.querySelectorAll(".eulen-bar-chart-tick")].map(
+      (tick) => tick.querySelector(".eulen-visually-hidden")?.textContent,
+    );
+    expect(ticks).toEqual(["-20", "0", "+50"]);
+  });
+
+  it("draws two series as groups with a key, reading every series' value", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <BarChart
+        title="Study time"
+        series={[
+          { id: "this", label: "This week" },
+          { id: "last", label: "Last week" },
+        ]}
+        data={[
+          { id: "mon", label: "Mon", longLabel: "Monday", value: [30, 45] },
+          { id: "tue", label: "Tue", longLabel: "Tuesday", value: [50, null] },
+        ]}
+        format={MINUTES}
+        empty={EMPTY}
+      />,
+    );
+    expect(screen.getByRole("figure")).toHaveAttribute("data-grouped");
+    const [monday, tuesday] = screen.getAllByRole("listitem", { name: /day/ });
+    expect(monday).toHaveAccessibleName("Monday. This week: 30 min, Last week: 45 min");
+    expect(tuesday).toHaveAccessibleName("Tuesday. This week: 50 min, Last week: no data");
+    const tracks = monday?.querySelectorAll<HTMLElement>(".eulen-bar-chart-track[data-bare]");
+    expect(tracks).toHaveLength(2);
+    expect(tracks?.[1]?.style.getPropertyValue("--series-color")).toBe(
+      "var(--color-chart-series-2)",
+    );
+    // Grouped bars stand on a zero line, not on tracks.
+    expect(monday?.querySelector(".eulen-bar-chart-baseline")).not.toBeNull();
+    expect(document.querySelector(".eulen-bar-chart-key")).toHaveTextContent("This weekLast week");
+    await user.tab();
+    expect(shown()).toHaveTextContent("30 min45 minMonday");
+  });
+
+  it("fills a value array shorter than the series with no data, and ignores entries past them", () => {
+    renderIn(
+      <BarChart
+        title="Study time"
+        series={[
+          { id: "a", label: "A" },
+          { id: "b", label: "B" },
+          { id: "c", label: "C" },
+        ]}
+        data={[
+          { id: "short", label: "Short", value: [1] },
+          { id: "long", label: "Long", value: [1, 2, 3, 4, 5] },
+          { id: "single", label: "Single", value: 7 },
+          { id: "nan", label: "NaN", value: [Number.NaN, 2, 3] },
+        ]}
+        empty={EMPTY}
+      />,
+    );
+    const bars = within(screen.getByRole("list", { name: "Study time" })).getAllByRole("listitem");
+    expect(bars.map((bar) => bar.textContent?.replace(/(Short|Long|Single|NaN)$/, ""))).toEqual([
+      "Short. A: 1, B: no data, C: no data",
+      "Long. A: 1, B: 2, C: 3",
+      "Single. A: 7, B: no data, C: no data",
+      "NaN. A: no data, B: 2, C: 3",
+    ]);
+    expect(document.querySelectorAll('[data-bar-id="long"] .eulen-bar-chart-track')).toHaveLength(
+      3,
+    );
+  });
+
+  it("draws at most six series, the chart colors' slots, and says so in the log", () => {
+    const series = Array.from({ length: BAR_CHART_MAX_SERIES + 2 }, (_, index) => ({
+      id: `s${index}`,
+      label: `Series ${index + 1}`,
+    }));
+    renderIn(
+      <BarChart
+        title="Study time"
+        series={series}
+        data={[{ id: "mon", label: "Mon", value: [1, 2, 3, 4, 5, 6, 7, 8] }]}
+        empty={EMPTY}
+      />,
+    );
+    expect(document.querySelectorAll(".eulen-bar-chart-track")).toHaveLength(6);
+    expect(document.querySelectorAll(".eulen-bar-chart-key li")).toHaveLength(6);
+    const [bar] = within(screen.getByRole("list", { name: "Study time" })).getAllByRole("listitem");
+    expect(bar).toHaveAccessibleName(/Series 6: 6$/);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), { max: 6, extra: 2 });
+  });
+
+  it("takes the page's top and ticks, growing the top so no bar is cut short", () => {
+    const { rerender } = render(
+      <I18nProvider locale="en">
+        <BarChart title="Scores" data={WEEK} max={100} ticks={[0, 25, 50, 75, 100]} empty={EMPTY} />
+      </I18nProvider>,
+    );
+    expect(tickValues()).toEqual([
+      ["0", "0"],
+      ["25", "0.25"],
+      ["50", "0.5"],
+      ["75", "0.75"],
+      ["100", "1"],
+    ]);
+    expect(tuesdayShare()).toBe("0.45");
+    // A max below the largest value grows to it.
+    rerender(
+      <I18nProvider locale="en">
+        <BarChart title="Scores" data={WEEK} max={40} empty={EMPTY} />
+      </I18nProvider>,
+    );
+    expect(tuesdayShare()).toBe("1");
+  });
+
+  it("rolls its axis numbers to a new scale, silently", () => {
+    const { rerender } = render(oneBar(45));
+    const first = topTick();
+    rerender(oneBar(450));
+    // The same tick, rolled to its new value.
+    expect(topTick()).toBe(first);
+    expect(topTick()?.querySelector(".eulen-visually-hidden")).toHaveTextContent("500");
+    expect(cue).not.toHaveBeenCalled();
+  });
+
+  it("when values could not load, says so with the page's next step, hides the summary and announces it once", () => {
+    const chart = (status: "idle" | "pending" | "error") => (
+      <I18nProvider locale="en">
+        <BarChart
+          title="Study time"
+          data={status === "idle" ? WEEK : []}
+          status={status}
+          summary={{ label: "Total this week", value: 75 }}
+          empty={EMPTY}
+          error={{
+            message: "Your study time couldn’t load.",
+            action: <button type="button">Try again</button>,
+          }}
+        />
+      </I18nProvider>
+    );
+    const { rerender } = render(chart("error"));
+    expect(
+      within(screen.getByRole("figure")).getByText("Your study time couldn’t load."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.queryByText(EMPTY.message)).toBeNull();
+    expect(document.querySelector(".eulen-bar-chart-summary")).not.toHaveTextContent("75");
+    expect(screen.getByRole("figure")).not.toHaveAttribute("aria-busy");
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Your study time couldn’t load.");
+    rerender(chart("pending"));
+    expect(status).toHaveTextContent("Loading");
+    rerender(chart("idle"));
+    expect(status).toHaveTextContent("Total this week: 75");
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("says plainly that values could not load when the page gives no words", () => {
+    renderIn(<BarChart title="Study time" data={WEEK} status="error" empty={EMPTY} />, "ar");
+    expect(within(screen.getByRole("figure")).getByText("تعذّر تحميل هذه الأرقام.")).toBeVisible();
   });
 
   it("draws each bar as its share of a round top, and a value above zero as at least a sliver", () => {
@@ -142,14 +398,13 @@ describe("BarChart", () => {
         empty={EMPTY}
       />,
     );
-    const summary = document.querySelector(".eulen-bar-chart-summary");
     await user.tab();
     const bars = screen.getAllByRole("listitem");
     expect(bars[0]).toHaveFocus();
-    expect(summary).toHaveTextContent("30 minMonday");
+    expect(shown()).toHaveTextContent("30 minMonday");
     await user.keyboard("{ArrowRight}");
     expect(bars[1]).toHaveFocus();
-    expect(summary).toHaveTextContent("45 minTuesday");
+    expect(shown()).toHaveTextContent("45 minTuesday");
     await user.keyboard("{End}");
     expect(bars[2]).toHaveFocus();
     await user.keyboard("{ArrowRight}");
@@ -159,7 +414,7 @@ describe("BarChart", () => {
     expect(bars.filter((bar) => bar.tabIndex === 0)).toEqual([bars[0]]);
     // Leaving the chart puts the summary back.
     await user.tab();
-    expect(summary).toHaveTextContent(/75 min.*Total this week/);
+    expect(shown()).toHaveTextContent(/75 min.*Total this week/);
   });
 
   it("runs from the start edge in Arabic, in Arabic-Indic digits, with the arrows turned around", async () => {
@@ -279,6 +534,34 @@ describe("BarChart", () => {
     expect(number?.querySelector(".eulen-rolling-number-run")).toHaveAttribute("dir", "ltr");
   });
 
+  it("leaves a sign where the language puts it, outside the digits' run, and keeps the digits when it appears", () => {
+    const SIGNED = { signDisplay: "exceptZero" } as const;
+    const chart = (value: number, locale: Locale) => (
+      <I18nProvider locale={locale}>
+        <BarChart
+          title="Change"
+          data={WEEK}
+          format={SIGNED}
+          summary={{ label: "Net change", value }}
+          empty={EMPTY}
+        />
+      </I18nProvider>
+    );
+    const { rerender } = render(chart(0, "en"));
+    const zero = document.querySelector(".eulen-bar-chart-summary .eulen-rolling-digit");
+    rerender(chart(-5, "en"));
+    const number = document.querySelector(".eulen-bar-chart-summary .eulen-rolling-number-drawn");
+    // The digit's element stays, so it rolls from 0 to 5 rather than appearing anew.
+    expect(number?.querySelector(".eulen-rolling-digit")).toBe(zero);
+    expect(number?.querySelector(".eulen-rolling-number-run")).not.toHaveTextContent("-");
+    expect(number?.firstElementChild).toHaveTextContent("-");
+    // Arabic: the sign and its bidi mark stay outside the left-to-right run, so it reads at the digits' start.
+    rerender(chart(-5, "ar"));
+    const arabic = document.querySelector(".eulen-bar-chart-summary .eulen-rolling-number-drawn");
+    expect(arabic?.firstElementChild?.textContent).toBe("؜-");
+    expect(arabic?.querySelector(".eulen-rolling-number-run")?.textContent).not.toContain("-");
+  });
+
   it("keeps the whole part's digits in place when decimals appear, so only new places roll", () => {
     const HOURS = { style: "unit", unit: "hour", maximumFractionDigits: 2 } as const;
     const chart = (value: number) => (
@@ -343,11 +626,10 @@ describe("BarChart", () => {
         empty={EMPTY}
       />,
     );
-    const summary = document.querySelector(".eulen-bar-chart-summary");
     await user.tab();
     await user.hover(screen.getByRole("listitem", { name: "Wednesday: 0 min" }));
     await user.unhover(screen.getByRole("list"));
-    expect(summary).toHaveTextContent("30 minMonday");
+    expect(shown()).toHaveTextContent("30 minMonday");
   });
 
   it("has period tabs that move with the arrows and choose with Enter, held by the chart or the page", async () => {
