@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Announcement, type AnnouncementProps } from "../../components/announcement";
 import type { Announcement as OpenAnnouncement } from "./api";
 import { useDismissAnnouncement, useOpenAnnouncements } from "./useAnnouncements";
@@ -20,9 +20,8 @@ export type AnnouncementSlotProps = Pick<
  * - **Closing plays at once and is written in the background** (`useDismissAnnouncement`). Focus moves
  *   as the card's own close does. If the backend later stops reporting the notice open (closed on
  *   another device, or withdrawn), the card closes the same way.
- * - **First render.** A notice already known when the slot mounts is simply there; one that arrives
- *   after the page has drawn opens with the card's opening motion, so the content below moves rather
- *   than jumps.
+ * - **Appearing.** The notice is simply there when the backend's answer arrives, as an announcement
+ *   present when the page loads is (`Announcement.md` §Motion, first render): it has no entrance.
  */
 export function AnnouncementSlot(props: AnnouncementSlotProps) {
   const open = useOpenAnnouncements();
@@ -32,54 +31,21 @@ export function AnnouncementSlot(props: AnnouncementSlotProps) {
   const [shown, setShown] = useState<OpenAnnouncement | null | undefined>(() =>
     open === undefined ? undefined : (open[0] ?? null),
   );
-  const [arrivedAfterMount] = useState(open === undefined);
   if (shown === undefined && open !== undefined) setShown(open[0] ?? null);
 
   if (shown === undefined || shown === null) return null;
-  return (
-    <ShownAnnouncement
-      {...props}
-      announcement={shown}
-      isOpen={open?.some((announcement) => announcement.id === shown.id) ?? false}
-      entering={arrivedAfterMount}
-      onClose={() => dismiss(shown.id)}
-    />
-  );
-}
-
-function ShownAnnouncement({
-  announcement,
-  isOpen,
-  entering,
-  onClose,
-  ...props
-}: AnnouncementSlotProps & {
-  announcement: OpenAnnouncement;
-  isOpen: boolean;
-  entering: boolean;
-  onClose: () => void;
-}) {
-  // A notice that arrives after the page has drawn starts from its closed drawing for a frame, so the
-  // card has somewhere to open from (`Announcement`'s opening motion).
-  const [revealed, setRevealed] = useState(!entering);
-  useEffect(() => {
-    if (revealed) return undefined;
-    const frame = requestAnimationFrame(() => setRevealed(true));
-    return () => cancelAnimationFrame(frame);
-  }, [revealed]);
-
   return (
     <Announcement
       {...props}
       // The words are in the account's language, which can differ from the interface's; the card's own
       // close button stays in the interface's.
-      title={<span lang={announcement.language}>{announcement.title}</span>}
-      {...(announcement.body === null
+      title={<span lang={shown.language}>{shown.title}</span>}
+      {...(shown.body === null
         ? {}
-        : { description: <span lang={announcement.language}>{announcement.body}</span> })}
-      open={revealed && isOpen}
+        : { description: <span lang={shown.language}>{shown.body}</span> })}
+      open={open?.some((announcement) => announcement.id === shown.id) ?? false}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next) dismiss(shown.id);
       }}
     />
   );
