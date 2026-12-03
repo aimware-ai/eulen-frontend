@@ -207,6 +207,53 @@ test.describe("announcement dismissal, against the backend's contract", () => {
       expect(results.violations).toEqual([]);
     });
   }
+
+  // The notice's words keep their own language and direction when they differ from the interface's,
+  // isolated from it and aligned to their own start (CLAUDE.md §5).
+  for (const [interfaceLanguage, notice, direction] of [
+    ["ar", NOTICE, "ltr"],
+    [
+      "en",
+      // Opens with a Latin word, so a direction guessed from the first strong letter would be
+      // left to right; the stated language makes it right to left.
+      { ...NOTICE, language: "ar", title: "Eulen يفتح المصادر الآن بجانب الإجابة", body: null },
+      "rtl",
+    ],
+  ] as const) {
+    test(`writes a ${direction} notice in its own direction in the ${interfaceLanguage === "ar" ? "Arabic (RTL)" : "English"} interface`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.unrouteAll();
+      await page.route("**/v1/announcements", (route) => route.fulfill({ json: [notice] }));
+      const figure = await openSpecimen(page, interfaceLanguage);
+      await figure.locator('input[name="address"]').fill(baseURL ?? "");
+      await figure.locator('input[name="token"]').fill("token-a");
+      await figure.locator('button[type="submit"]').click();
+
+      const words = figure.locator(".eulen-announcement-words").first();
+      await expect(words).toHaveText(notice.title);
+      await expect(words).toHaveAttribute("lang", notice.language);
+      await expect(words).toHaveCSS("direction", direction);
+      await expect(words).toHaveCSS("unicode-bidi", "isolate");
+      expect(await page.evaluate(() => document.documentElement.dir)).toBe(
+        interfaceLanguage === "ar" ? "rtl" : "ltr",
+      );
+      // Aligned to its own start: the right edge for Arabic, the left edge for English.
+      const edges = await words.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        // A line of mixed scripts is drawn as several runs; its ends are the outermost of them.
+        const runs = [...range.getClientRects()];
+        const box = element.getBoundingClientRect();
+        return {
+          left: Math.min(...runs.map((run) => run.left)) - box.left,
+          right: box.right - Math.max(...runs.map((run) => run.right)),
+        };
+      });
+      expect(direction === "rtl" ? edges.right : edges.left).toBeLessThan(1);
+    });
+  }
 });
 
 /**

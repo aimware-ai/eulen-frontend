@@ -63,7 +63,7 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-function setup(queryClient: QueryClient = createQueryClient()) {
+function setup(queryClient: QueryClient = createQueryClient(), locale: "en" | "ar" = "en") {
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -73,7 +73,7 @@ function setup(queryClient: QueryClient = createQueryClient()) {
     language: () => "en",
   });
   const view = render(
-    <I18nProvider locale="en">
+    <I18nProvider locale={locale}>
       <ApiProvider client={client} queryClient={queryClient}>
         <AnnouncementSlot />
         <a href="#library">Library</a>
@@ -94,6 +94,34 @@ describe("AnnouncementSlot", () => {
     // One notice per visit.
     expect(screen.queryByText(SECOND.title)).toBeNull();
     await waitFor(() => expect(region).toHaveAttribute("data-state", "open"));
+  });
+
+  it("writes an Arabic notice right to left, isolated, in the English interface", async () => {
+    listed = [{ ...SECOND, body: "اقلب البطاقة لترى الإجابة." }];
+    setup(createQueryClient(), "en");
+
+    const title = await screen.findByText(SECOND.title);
+    const body = screen.getByText("اقلب البطاقة لترى الإجابة.");
+    for (const words of [title, body]) {
+      expect(words).toHaveAttribute("lang", "ar");
+      expect(words).toHaveAttribute("dir", "rtl");
+      expect(words).toHaveClass("eulen-announcement-words");
+    }
+    // The close button stays in the interface's language.
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
+  it("writes an English notice left to right, isolated, in the Arabic interface", async () => {
+    listed = [FIRST];
+    setup(createQueryClient(), "ar");
+
+    const title = await screen.findByText(FIRST.title);
+    const body = screen.getByText(FIRST.body);
+    for (const words of [title, body]) {
+      expect(words).toHaveAttribute("lang", "en");
+      expect(words).toHaveAttribute("dir", "ltr");
+    }
+    expect(screen.getByRole("button", { name: "إغلاق" })).toBeInTheDocument();
   });
 
   it("draws nothing when nothing is open", async () => {

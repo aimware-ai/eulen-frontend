@@ -1,0 +1,10 @@
+/*
+ * A notice's words, in the account's language and direction (AnnouncementSlot.tsx): a block of their
+ * own inside the card's title or description, so the text aligns to its own start and its bidi run is
+ * isolated from the interface around it. `unicode-bidi: isolate` is what the `dir` attribute already
+ * gives; it is stated so the isolation does not rest on the user-agent style sheet alone.
+ */
+.eulen-announcement-words {
+  display: block;
+  unicode-bidi: isolate;
+}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Announcement, type AnnouncementProps } from "../../components/announcement";
 import type { Announcement as OpenAnnouncement } from "./api";
 import { useDismissAnnouncement, useOpenAnnouncements } from "./useAnnouncements";
+import "./announcement-slot.css";
 
 export type AnnouncementSlotProps = Pick<
   AnnouncementProps,
@@ -23,6 +24,31 @@ export type AnnouncementSlotProps = Pick<
  * - **Appearing.** The notice is simply there when the backend's answer arrives, as an announcement
  *   present when the page loads is (`Announcement.md` §Motion, first render): it has no entrance.
  */
+/** Arabic is written right to left; every other language the backend sends, left to right. */
+function directionOf(language: OpenAnnouncement["language"]): "rtl" | "ltr" {
+  return language === "ar" ? "rtl" : "ltr";
+}
+
+/**
+ * The notice's words, in the account's language, which can differ from the interface's (an Arabic
+ * notice in the English interface, or the reverse). Their direction is set from that language, which
+ * the backend states, rather than guessed from the first letter, since a notice may open with a name or
+ * a number written the other way; and they are isolated, as a block of their own, so they read and
+ * align in their own direction without reordering anything around them (CLAUDE.md §5). The card's close
+ * button stays in the interface's language and direction.
+ */
+function Words({ announcement, children }: { announcement: OpenAnnouncement; children: string }) {
+  return (
+    <span
+      className="eulen-announcement-words"
+      lang={announcement.language}
+      dir={directionOf(announcement.language)}
+    >
+      {children}
+    </span>
+  );
+}
+
 export function AnnouncementSlot(props: AnnouncementSlotProps) {
   const open = useOpenAnnouncements();
   const dismiss = useDismissAnnouncement();
@@ -37,12 +63,10 @@ export function AnnouncementSlot(props: AnnouncementSlotProps) {
   return (
     <Announcement
       {...props}
-      // The words are in the account's language, which can differ from the interface's; the card's own
-      // close button stays in the interface's.
-      title={<span lang={shown.language}>{shown.title}</span>}
+      title={<Words announcement={shown}>{shown.title}</Words>}
       {...(shown.body === null
         ? {}
-        : { description: <span lang={shown.language}>{shown.body}</span> })}
+        : { description: <Words announcement={shown}>{shown.body}</Words> })}
       open={open?.some((announcement) => announcement.id === shown.id) ?? false}
       onOpenChange={(next) => {
         if (!next) dismiss(shown.id);
