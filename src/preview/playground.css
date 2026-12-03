@@ -985,3 +985,27 @@ body:has(.pg) {
   inline-size: 100%;
   max-inline-size: 280px;
 }
+
+/* Usage Meter (UsageMeterSection.tsx): a card with its demo buttons under it; two cards side by side. */
+.pg-usage-stack {
+  display: grid;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 28rem;
+}
+
+.pg-usage-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 24px;
+  inline-size: 100%;
+  align-items: start;
+}
+
+.pg-usage-stack:has(.pg-usage-row) {
+  max-inline-size: none;
+}
+
+.pg-usage-footer-button {
+  flex: 1 1 auto;
+}

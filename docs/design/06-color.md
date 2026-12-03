@@ -275,6 +275,9 @@ A chart that is part of the interface, not of an answer, is drawn by the client 
 | `color.chart.track` | the pale track behind a bar, the whole scale | `color.fill` | `#EFECE8` | `#242320` | `#EAE8E3` | `#1A1815` |
 | `color.chart.track.edge` | a track's edge | none, or `color.border.control` with more contrast | — | — | `#54524E` | `#B3B1AB` |
 | `color.chart.label` | names and axis numbers | `color.text.secondary` | `#5D5A56` | `#BAB7B2` | `#423F3B` | `#DCDAD6` |
+| `color.chart.series.2` … `.6` | a second to sixth series: the parts of a usage meter (`components/UsageMeter.md`) | §5.1's values, one per scheme | §5.1 | §5.1 | §5.1 (light) | §5.1 (dark) |
+| `color.chart.surface` | the 2 px gap between neighbouring marks, a texture's stripes, the ring around a mark | `color.background` | `#FAF9F7` | `#171613` | `#FAF9F7` | `#0A0907` |
+| `color.chart.axis` | a reference line a value is read against (an allowance's even use), a pace hatch | `color.border.control` | `#82807B` | `#7C7A75` | `#54524E` | `#B3B1AB` |
 
 | Pairing | Floor | Light | Dark | Light, more | Dark, more |
 |---|---|---|---|---|---|
@@ -282,10 +285,12 @@ A chart that is part of the interface, not of an answer, is drawn by the client 
 | Bar on the background | 3 | 8.25 | 5.72 | 8.25 | 7.88 |
 | Track's edge on the background | 3 | — | — | 7.41 | 9.28 |
 | Labels on the background | 4.5 (7 in more contrast) | 6.52 | 9.05 | 9.95 | 14.26 |
+| Series 2 to 6 on the background | 3 | 3.15 or more | 3.13 or more | 3.15 or more | 3.45 or more |
+| Axis on the background | 3 | 3.75 | 4.22 | 7.41 | 9.28 |
 
 - **More contrast.** The bars take the brand's more-contrast value, and each track gains a control edge. The track itself (1.12 to 1.16:1 against the background) is a recessive aid, like a gridline: the scale is read from the axis, and every value is in words.
 - **Forced colors.** Tracks are `Canvas` with a `CanvasText` edge, bars `CanvasText`, a bar pointed at or focused `Highlight`; marks and words use system colors. No plate is needed: the chart is drawn in the page's own colors.
-- **Unchanged:** a chart sits on the background, never on a fill (§5.1); a series never takes a state color, and a state shown on a chart (a usage limit reached) carries its icon and words (§4 rules 1, 2 and 4); slots 2 to 6 join as tokens when the first interface chart needs a second series.
+- **Unchanged:** a chart sits on the background, never on a fill (§5.1); a series never takes a state color, and a state shown on a chart (a usage limit reached) carries its icon and words (§4 rules 1, 2 and 4); slots 2 to 6 joined as tokens on 2026-12-03 with the first interface chart that needs them, the Usage Meter, together with the surface and axis roles of §5.2; like a picture's series they keep one value per color scheme, and an interface chart with more than one series, like the Usage Meter, sits on an outline card on the background, never on a filled one.
 
 ## 6. Verification
 

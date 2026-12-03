@@ -297,63 +297,17 @@
   color: var(--color-status-warning);
 }
 
-/* ---------- The rolling number (RollingNumber.tsx) ---------- */
-
-.eulen-rolling-number-drawn {
-  display: inline-flex;
-  align-items: flex-start;
-  white-space: pre;
-}
-
-.eulen-rolling-number-run {
-  display: inline-flex;
-  align-items: flex-start;
-  unicode-bidi: isolate;
-  direction: ltr;
-}
-
-/* A digit's window, one line tall, softening at its top and bottom so a digit turns in and out of view. */
-.eulen-rolling-digit {
-  display: inline-block;
-  block-size: 1lh;
-  overflow: clip;
-  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
-}
-
-.eulen-rolling-strip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  translate: 0 calc(var(--rolling-digit) * -10%);
-  /* The last digit first: each place further from the end starts a little later. */
-  transition: translate var(--motion-number) var(--ease-standard)
-    min(calc(var(--rolling-place) * var(--motion-number-stagger)), var(--motion-number-stagger-max));
-}
-
-.eulen-rolling-strip > span {
-  block-size: 1lh;
-}
-
-/* A digit place that appears after the first draw rolls up from zero, as if it had been there. */
-@starting-style {
-  .eulen-rolling-number[data-live] .eulen-rolling-strip {
-    translate: 0 0;
-  }
-}
-
 /* ---------- Reduced motion: values change at once ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .eulen-bar-chart-bar,
-  .eulen-bar-chart-label,
-  .eulen-rolling-strip {
+  .eulen-bar-chart-label {
     transition: none;
   }
 }
 
 :root[data-reduce-motion] .eulen-bar-chart-bar,
-:root[data-reduce-motion] .eulen-bar-chart-label,
-:root[data-reduce-motion] .eulen-rolling-strip {
+:root[data-reduce-motion] .eulen-bar-chart-label {
   transition: none;
 }
 
@@ -382,9 +336,5 @@
   .eulen-bar-chart-marker,
   .eulen-bar-chart-legend svg {
     color: CanvasText;
-  }
-
-  .eulen-rolling-digit {
-    mask-image: none;
   }
 }

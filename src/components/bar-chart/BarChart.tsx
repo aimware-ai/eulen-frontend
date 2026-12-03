@@ -2,10 +2,10 @@ import { useDirection } from "@base-ui/react/direction-provider";
 import { TriangleAlert } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useIntl } from "react-intl";
+import { cssVariables } from "../../lib/layout/css-variables";
+import { RollingNumber } from "../rolling-number";
 import { Spinner } from "../spinner/Spinner";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../tabs";
-import { RollingNumber } from "./RollingNumber";
-import { cssVariables } from "./css-variables";
 import "./bar-chart.css";
 
 /**
