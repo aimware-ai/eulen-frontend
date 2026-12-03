@@ -34,6 +34,7 @@ import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./Gro
 import { SelectSection } from "./SelectSections";
 import { SliderSection } from "./SliderSection";
 import { SoundSection } from "./SoundSection";
+import { SplitBarSection } from "./SplitBarSection";
 import { useT } from "./Specimen";
 import { SwitchSection } from "./SwitchSection";
 import { TabsSection } from "./TabsSection";
@@ -76,6 +77,7 @@ const SECTIONS = [
   { id: "tabs", title: "section.tabs.title" },
   { id: "bar-chart", title: "section.barChart.title" },
   { id: "usage-meter", title: "section.usageMeter.title" },
+  { id: "split-bar", title: "section.splitBar.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -320,6 +322,7 @@ export function Playground() {
               <TabsSection />
               <BarChartSection />
               <UsageMeterSection />
+              <SplitBarSection />
               <SoundSection />
             </main>
           </div>

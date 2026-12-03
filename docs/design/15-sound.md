@@ -72,6 +72,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 | A chart's summary rolls to a new value (`components/BarChart.md`) | `count`, subtle, back when it falls; silent when it changes again within a second |
 | A usage meter's figure rolls; the numbers beside it roll silently (`components/UsageMeter.md`) | `count`, subtle, back when it falls; silent when it changes again within a second |
 | A usage meter's status grows more urgent: near, used up, over (`components/UsageMeter.md`) | `warning`, subtle; silent on first draw and on the way back down |
+| A split bar's legend turns a part off / on; its total rolls to the page's new values (`components/SplitBar.md`) | `toggle`, subtle, back when turning off; `count`, subtle, back when it falls, silent when a legend press moved it |
 | Menu, dropdown or select list opens / closes | `select` / `close`, subtle |
 | Menu item or select option chosen | `select` |
 | Checked row in a menu turns on / off | `toggle` / `toggle`, back |
@@ -156,6 +157,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 - **Dropdown and Select:** opening and closing, choices, checked rows and segments with their direction, submenus (`components/Dropdown.md` §Sound, `components/Select.md` §Sound).
 - **Tabs and Bar Chart:** a tab chosen, with its direction; a scroll button; a chart's summary rolling (`components/Tabs.md` §Sound, `components/BarChart.md` §Sound).
 - **Usage Meter:** its figure rolling, and a status that grows more urgent (`components/UsageMeter.md` §Sound).
+- **Split Bar:** a legend press, "Show all", the long legend opening and closing, and the total rolling (`components/SplitBar.md` §Sound).
 - **Design playground:** every control sounds as in the product, its settings bar included. The Sound section plays every cue at each emphasis and direction in each material, with a field for typing.
 
 **The setting:**
