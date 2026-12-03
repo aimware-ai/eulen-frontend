@@ -73,7 +73,13 @@
   --motion-stack-dim: 0.08;
   --motion-stack-shrink: 0.03;
   --motion-outcome: 450ms;
-  --motion-pending: 2000ms;
+  /* The pending shimmer (09-motion.md §4.5, src/styles/shimmer.css): one loop is a 1.6 s sweep, eased in
+     and out, then 0.8 s of rest; the band is 5em wide, so it keeps its size relative to the words; a
+     label that starts shimmering on its own sweeps twice (4.8 s), inside WCAG 2.2.2's 5 s. */
+  --motion-pending: 2400ms;
+  --motion-pending-band: 5em;
+  --motion-pending-brief-runs: 2;
+  --ease-sweep: cubic-bezier(0.45, 0, 0.55, 1);
   --motion-spinner: 800ms;
   --motion-text-in: 200ms;
   --motion-text-delay: 60ms;

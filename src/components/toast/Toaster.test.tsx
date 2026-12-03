@@ -99,6 +99,10 @@ describe("Toaster", () => {
     });
     const card = onlyCard();
     expect(card).toHaveAttribute("data-status", "pending");
+    // The title shimmers while the work runs, and only the drawn words, never the announced string.
+    const title = () => card.querySelector(".eulen-toast-title .eulen-morph-visual");
+    expect(title()).toHaveAttribute("data-shimmer", "loop");
+    expect(card.querySelectorAll("[data-shimmer]")).toHaveLength(1);
 
     advance(SETTLED_TIMEOUT_MS * 3);
     expect(onlyCard()).toBe(card);
@@ -106,6 +110,7 @@ describe("Toaster", () => {
     show(() => toast.update(id, { status: "success", title: "Summary exported" }));
     expect(onlyCard()).toBe(card);
     expect(card).toHaveAttribute("data-status", "success");
+    expect(title()).not.toHaveAttribute("data-shimmer");
 
     advance(SETTLED_TIMEOUT_MS + 100);
     expect(cards()).toHaveLength(0);

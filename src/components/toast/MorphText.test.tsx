@@ -17,6 +17,14 @@ describe("MorphText", () => {
     expect(container.querySelector(".eulen-morph-visual")).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("shimmers only the drawn words, and only when asked", () => {
+    const { container, rerender } = render(<MorphText text="Exporting your summary" />);
+    expect(container.querySelector("[data-shimmer]")).toBeNull();
+    rerender(<MorphText text="Exporting your summary" shimmer />);
+    expect(container.querySelector(".eulen-morph-visual")).toHaveAttribute("data-shimmer", "loop");
+    expect(container.querySelector(".eulen-visually-hidden")).not.toHaveAttribute("data-shimmer");
+  });
+
   it("animates nothing on first render", () => {
     const { container } = render(<MorphText text="Exporting your summary" />);
     expect(changedWords(container)).toEqual([]);

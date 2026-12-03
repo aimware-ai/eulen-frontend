@@ -201,18 +201,85 @@ test.describe("chip", () => {
     await expect(archive).toHaveAttribute("aria-disabled", "true");
   });
 
-  test("sweeps its glint every two seconds, and holds still when motion is reduced", async ({
+  test("sweeps a soft light twice in its reading direction, then rests, and holds still when motion is reduced", async ({
     page,
   }) => {
-    await openPlayground(page);
-    const label = specimen(page, "chip", "Shimmer")
-      .locator(".eulen-chip-label[data-shimmer]")
-      .first();
-    await centerInView(label);
-    await expect(label).toHaveCSS("animation-duration", "2s");
-    await expect(label).toHaveCSS("animation-iteration-count", "infinite");
+    // Two page loads, in two languages: more than the default 30 s in WebKit.
+    test.slow();
+    for (const language of ["en", "ar"] as const) {
+      await openPlayground(page, language);
+      const label = page.locator("#chip .eulen-chip-label[data-shimmer]").first();
+      await centerInView(label);
+      await expect(label).toHaveAttribute("data-shimmer", "brief");
+      await expect(label).toHaveCSS("animation-duration", "2.4s");
+      // Two loops of 2.4 s: it rests within WCAG 2.2.2's 5 s (09-motion.md §2).
+      await expect(label).toHaveCSS("animation-iteration-count", "2");
+      await expect(label).toHaveCSS(
+        "animation-name",
+        language === "en" ? "eulen-shimmer" : "eulen-shimmer-rtl",
+      );
+      // The words rest in the label's own color, drawn through the clipped background, and the band
+      // moves them only toward the strongest ink, so they never lose contrast.
+      const colors = await label.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          color: style.color,
+          ground: style.backgroundColor,
+          fill: style.webkitTextFillColor,
+        };
+      });
+      expect(colors.ground).toBe(colors.color);
+      expect(colors.fill).toBe("rgba(0, 0, 0, 0)");
 
+      // The band travels from the start edge to the end edge in the label's reading direction.
+      const { positions, finishes } = await label.evaluate((element) => {
+        // Start the brief shimmer over, so the samples do not depend on how long the page has been
+        // open (it rests after 4.8 s).
+        if (!(element instanceof HTMLElement)) throw new Error("not an HTML element");
+        element.style.animation = "none";
+        void element.offsetWidth;
+        element.style.animation = "";
+        const animation = element.getAnimations()[0];
+        if (!animation) throw new Error("no shimmer animation");
+        animation.pause();
+        const style = getComputedStyle(element);
+        const band = Number.parseFloat(style.backgroundSize);
+        const width = element.getBoundingClientRect().width;
+        // The band's start edge in px, from a position such as "calc(50% - 60px)".
+        const at = (ms: number) => {
+          animation.currentTime = ms;
+          const terms = getComputedStyle(element)
+            .backgroundPositionX.replace(/^calc\((.*)\)$/, "$1")
+            .replaceAll(/\s-\s/g, "+-")
+            .replaceAll(/\s/g, "")
+            .split("+");
+          return terms.reduce((sum, term) => {
+            const value = Number.parseFloat(term);
+            return sum + (term.endsWith("%") ? (value / 100) * (width - band) : value);
+          }, 0);
+        };
+        const samples = { start: at(0), middle: at(800), end: at(1599), resting: at(2000) };
+        // After two loops it has finished, and the band rests out of sight.
+        animation.currentTime = 4800;
+        const timing = animation.effect?.getComputedTiming();
+        const finished = timing?.endTime === 4800 && timing.progress === null;
+        return { positions: samples, finishes: finished };
+      });
+      expect(finishes).toBe(true);
+      const { start, middle, end, resting } = positions;
+      if (language === "en") {
+        expect(start).toBeLessThan(middle);
+        expect(middle).toBeLessThan(end);
+      } else {
+        expect(start).toBeGreaterThan(middle);
+        expect(middle).toBeGreaterThan(end);
+      }
+      expect(resting).toBeCloseTo(end, 0);
+    }
+
+    await openPlayground(page);
     await page.getByRole("button", { name: "Reduced" }).click();
+    const label = page.locator("#chip .eulen-chip-label[data-shimmer]").first();
     await expect(label).toHaveCSS("animation-name", "none");
     await expect(label).toHaveCSS("background-image", "none");
   });

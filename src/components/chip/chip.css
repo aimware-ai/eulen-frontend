@@ -2,7 +2,10 @@
  * Chip (docs/design/components/Chip.md): a roomy pill in the button family's drawing (flat fills,
  * continuous fully round corners, a 1 px border on every variant). Sizes are in rem; at the default
  * text size they draw at 22, 26 and 32 px. A chip that is pressed answers to a 44 px tall hit area.
+ * The label's shimmer is the shared pending shimmer (src/styles/shimmer.css).
  */
+
+@import "../../styles/shimmer.css";
 
 .eulen-chip {
   /* Size (md by default) */
@@ -196,47 +199,6 @@
   padding-inline-end: calc(var(--chip-padding) - 0.25rem);
 }
 
-/*
- * The shimmer: a glint, a band of the label color carried 65% of the way to the chip's own ground,
- * sweeps across the label once every 2 s, linear, without pause. It is the toast's pending shimmer
- * (motion.pending, 09-motion.md §4.3): the band moves toward the ground, so it reads the same way on
- * every fill and in every appearance.
- */
-.eulen-chip-label[data-shimmer] {
-  --chip-glint: color-mix(in oklch, currentColor 35%, var(--chip-ground));
-  --chip-spread: 12px;
-
-  background-image:
-    linear-gradient(
-      90deg,
-      transparent calc(50% - var(--chip-spread)),
-      var(--chip-glint),
-      transparent calc(50% + var(--chip-spread))
-    ),
-    linear-gradient(currentColor, currentColor);
-  background-size:
-    250% 100%,
-    auto;
-  background-repeat: no-repeat;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: eulen-chip-shimmer var(--motion-pending) linear infinite;
-}
-
-@keyframes eulen-chip-shimmer {
-  from {
-    background-position:
-      100% 50%,
-      0 0;
-  }
-
-  to {
-    background-position:
-      0% 50%,
-      0 0;
-  }
-}
-
 /* ---------- Groups ---------- */
 
 .eulen-chip-group {
@@ -253,7 +215,7 @@
   vertical-align: middle;
 }
 
-/* ---------- Reduced motion (09-motion.md §5): colors still change; the press and glint stop ---------- */
+/* ---------- Reduced motion (09-motion.md §5): colors still change; the press stops ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .eulen-chip[data-interactive] {
@@ -262,12 +224,6 @@
 
   .eulen-chip[data-interactive]:active {
     scale: none;
-  }
-
-  .eulen-chip-label[data-shimmer] {
-    animation: none;
-    background-image: none;
-    -webkit-text-fill-color: currentColor;
   }
 }
 
@@ -279,13 +235,6 @@
 :root[data-reduce-motion] .eulen-chip[data-interactive]:active,
 .eulen-chip[data-reduced-motion]:active {
   scale: none;
-}
-
-:root[data-reduce-motion] .eulen-chip-label[data-shimmer],
-.eulen-chip[data-reduced-motion] .eulen-chip-label[data-shimmer] {
-  animation: none;
-  background-image: none;
-  -webkit-text-fill-color: currentColor;
 }
 
 /* ---------- Forced colors: every chip keeps an edge; the selected one is marked ---------- */
@@ -311,12 +260,6 @@
   .eulen-chip[data-disabled] {
     color: GrayText;
     border-color: GrayText;
-  }
-
-  .eulen-chip-label[data-shimmer] {
-    animation: none;
-    background-image: none;
-    -webkit-text-fill-color: currentColor;
   }
 
   .eulen-chip[data-interactive]:focus-visible {

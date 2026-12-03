@@ -135,10 +135,46 @@ test.describe("toast", () => {
     }
   });
 
+  test("shimmers a pending title in its reading direction until the work settles", async ({
+    page,
+  }) => {
+    // Two page loads, in two languages: more than the default 30 s in WebKit.
+    test.slow();
+    for (const language of ["en", "ar"] as const) {
+      await openPreview(page, language);
+      await page
+        .getByRole("button", { name: language === "en" ? "Export a summary" : "تصدير ملخّص" })
+        .click();
+      const title = page.locator('.eulen-toast[data-status="pending"] .eulen-toast-title');
+      const words = title.locator('[data-shimmer="loop"]');
+      await expect(words).toHaveCSS(
+        "animation-name",
+        language === "en" ? "eulen-shimmer" : "eulen-shimmer-rtl",
+      );
+      await expect(words).toHaveCSS("animation-iteration-count", "infinite");
+      // At rest between sweeps the title is the secondary color; the band brings it up to the primary.
+      const ground = await words.evaluate((element) => getComputedStyle(element).backgroundColor);
+      const secondary = await page.evaluate(() => {
+        const probe = document.createElement("span");
+        probe.style.color = "var(--color-text-secondary)";
+        document.body.append(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      });
+      expect(ground).toBe(secondary);
+      await expect(cards(page).first()).toHaveAttribute("data-status", "success");
+      await expect(cards(page).first().locator("[data-shimmer]")).toHaveCount(0);
+    }
+  });
+
   test("works with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openPreview(page);
     await page.getByRole("button", { name: "Export a summary" }).click();
+    const pendingWords = page.locator('.eulen-toast[data-status="pending"] [data-shimmer]');
+    await expect(pendingWords).toHaveCSS("animation-name", "none");
+    await expect(pendingWords).toHaveCSS("background-image", "none");
     await expect(cards(page).first()).toHaveAttribute("data-status", "success", { timeout: 4000 });
     await expect(page.locator('.eulen-toast-badge[data-status="success"]')).toHaveCSS(
       "animation-name",

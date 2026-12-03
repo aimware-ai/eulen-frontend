@@ -34,7 +34,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.3, 2.
 | `onRemove`, `removeLabel` | `() => void`, string | — | a removable tag; `removeLabel` replaces "Remove {tag}" |
 | `disabled` | boolean | `false` | a button is natively disabled; a link loses its address and tab stop and keeps its role |
 | `uppercase` | boolean | `false` | capitals for a short status, Latin script only |
-| `shimmer` | boolean | `false` | a glint across the label, for something new or still in progress |
+| `shimmer` | boolean | `false` | the pending shimmer across the label, for something new or still in progress: two sweeps, then it rests; none on a selected or disabled chip |
 | `leadingIcon`, `trailingIcon` | node | — | decorative icons |
 
 The types allow each mode's props only with that mode (a removable tag cannot also be a link).
@@ -59,7 +59,7 @@ Weight 600, line height 1, in rem. The button family's drawing: flat, fully roun
 | Focus-visible | 2 px `color.focus` ring at 2 px | same | same |
 | Disabled | the button family's disabled colors, `not-allowed` | hairline kept | same as filled |
 
-The secondary label on a fill is 5.82:1 (light) to 12.69:1 (dark, more contrast); hover and press bring the label up to the text color, so it keeps its contrast on the deeper fill. **Forced colors:** every chip keeps an edge (`ButtonText` when it can be pressed); a selected chip is `Highlight` with `HighlightText`; disabled is `GrayText`; the shimmer stops.
+The secondary label on a fill is 5.82:1 (light) to 12.69:1 (dark, more contrast); hover and press bring the label up to the text color, so it keeps its contrast on the deeper fill. **Forced colors:** every chip keeps an edge (`ButtonText` when it can be pressed); a selected chip is `Highlight` with `HighlightText`; disabled is `GrayText`; the shimmer is off and the label takes the system's text color.
 
 ## Motion
 
@@ -67,7 +67,7 @@ The secondary label on a fill is 5.82:1 (light) to 12.69:1 (dark, more contrast)
 |---|---|---|
 | Color | background, border and label over 150 ms (`motion.chip`), `cubic-bezier(0.2, 0, 0, 1)` | instant |
 | Press | scale to 0.97 over 150 ms; released as soon as the pointer lifts | none |
-| Shimmer | a glint band ±12 px wide, the label color carried 65% of the way to the chip's ground, sweeps across the label once every 2 s, linear, without pause (`motion.pending`, the toast's pending shimmer) | the plain label |
+| Shimmer | the shared pending shimmer (`09-motion.md` §4.5, `src/styles/shimmer.css`), brief: a 5em band carries the label from its resting color toward `color.text.primary` and back, crossing in its reading direction in 1.6 s on `ease.sweep`, then resting 0.8 s; twice (4.8 s), then the plain label, because a chip's label starts shimmering on its own (WCAG 2.2.2). The label's contrast only rises as the band passes. A selected chip (its label already the strongest ink on its ground) and a disabled chip draw none; a hovered or pressed chip's label is already at the highlight, so the band does not show | the plain label, still |
 
 ## Sound
 
@@ -78,12 +78,12 @@ By job (15-sound.md §4): a filter turning on, `toggle`, subtle, forward; off, b
 - **Roles:** text, `button` (with `aria-pressed` as a toggle) or `link` (with `aria-current="page"` when selected); the group is `role="group"` with a name.
 - **Names:** the visible label (WCAG 2.5.3); a removable tag is "Remove {tag}" ("إزالة {tag}"), which contains its visible words.
 - **Keys:** Tab reaches every chip that can be pressed; Enter and Space press it (a link: Enter). Removing a tag moves focus to the next chip in its group, or the one before when it was the last, or the group itself when none is left, so the keyboard keeps its place; the playground's toast offers Undo (CLAUDE.md §4.3: prefer undo).
-- **Meaning not by color alone:** selection is also `aria-pressed` and, for subjects, a check icon; the shimmer is decoration of a word that already says "new" or "reading".
+- **Meaning not by color alone:** selection is also `aria-pressed` and, for subjects, a check icon; the shimmer is decoration of a word that already says "new" or "reading", and it never lowers the label's contrast.
 - **Direction:** the label resolves its own direction; the cross sits at inline-end; Arabic is never set in capitals or tracked.
 
 ## Tests
 
-`Chip.test.tsx`: text by default; toggle with its state and cues; action; link with `aria-current` and its cue; disabled link and button; removal by its name, its cue and focus moving on (next, then previous); the Arabic and custom remove names; shimmer and capitals; groups. `e2e/surfaces.spec.ts` (Chromium, Firefox, WebKit): drawn heights and the 44 px target; filters narrowing a list with the press at 97%; removal by keyboard, focus and undo from the toast; links and a disabled link; the shimmer's 2 s loop and its reduced form; Arabic case and tracking; axe in both languages and, with the playground, in all four appearances.
+`Chip.test.tsx`: text by default; toggle with its state and cues; action; link with `aria-current` and its cue; disabled link and button; removal by its name, its cue and focus moving on (next, then previous); the Arabic and custom remove names; shimmer (none on a selected or disabled chip) and capitals; groups. `e2e/surfaces.spec.ts` (Chromium, Firefox, WebKit): drawn heights and the 44 px target; filters narrowing a list with the press at 97%; removal by keyboard, focus and undo from the toast; links and a disabled link; the shimmer's two 2.4 s loops, its travel in both reading directions and its reduced form; Arabic case and tracking; axe in both languages and, with the playground, in all four appearances.
 
 ## Owner and version introduced
 

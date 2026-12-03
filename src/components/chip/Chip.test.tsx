@@ -179,8 +179,30 @@ describe("Chip", () => {
       </Chip>,
     );
     expect(container.querySelector(".eulen-chip")).toHaveAttribute("data-uppercase", "");
-    expect(container.querySelector(".eulen-chip-label")).toHaveAttribute("data-shimmer", "");
+    expect(container.querySelector(".eulen-chip-label")).toHaveAttribute("data-shimmer", "brief");
     expect(container.querySelector(".eulen-chip-icon")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("draws no shimmer on a selected or disabled chip, whose label has no room to brighten", () => {
+    const { container } = renderIn(
+      <>
+        <Chip shimmer selected onClick={() => undefined}>
+          Biology
+        </Chip>
+        <Chip shimmer disabled onClick={() => undefined}>
+          Archive
+        </Chip>
+        <Chip shimmer onClick={() => undefined}>
+          Reading
+        </Chip>
+      </>,
+    );
+    const labels = [...container.querySelectorAll(".eulen-chip-label")];
+    expect(labels.map((label) => label.getAttribute("data-shimmer"))).toEqual([
+      null,
+      null,
+      "brief",
+    ]);
   });
 
   it("groups chips under a name, spaced or joined", () => {

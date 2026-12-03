@@ -19,7 +19,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 |---|---|---|
 | Card | a surface floating above content, hairline border, soft shadow (it floats, `02-direction.md` §6, item 3) | `color.background`, `color.border.hairline`, `elevation.float`, `radius.card` |
 | Status badge | a circle at inline-start: an icon by default, a spinner while pending, a check or cross on outcome | `color.status.*`, `toast.badge.size` |
-| Title | one line, wraps when needed; shimmer while pending | type role `label.strong` (04) |
+| Title | one line, wraps when needed; while pending, it rests in `color.text.secondary` under the pending shimmer (`09-motion.md` §4.5), and settles to `color.text.primary` with the outcome | type role `label.strong` (04) |
 | Description | optional, quieter | type role `body.small` |
 | Action | optional single action ("Retry", "Open") | an outline `Button`, size `sm` (`components/Button.md`) |
 | Close | a small glyph at block-start inline-end, with a 44 × 44 px hit area | `color.text.secondary` |
@@ -61,7 +61,7 @@ All attributes are rendered as `data-status`. Failure toasts use Base UI Toast's
 | Leave | exit | `motion.exit` | opacity 150 ms |
 | Stack depth | stack | `motion.stack` | instant |
 | Hover/focus spread | stack | `motion.stack` | instant |
-| Pending | pending | `motion.pending` | the ring spinner held still |
+| Pending | pending: the title's shimmer runs until the work settles (`data-shimmer="loop"`: the toast answers the student's own action) | `motion.pending` | the ring spinner held still; the title still, in `color.text.secondary` |
 | Resolve | outcome | `motion.outcome` | instant badge and glyph change |
 | Text change | text morph (changed words only) | `motion.text` | instant swap |
 | Height change | change in place / resize | `motion.resize` | instant |
@@ -97,7 +97,7 @@ Not yet committed: the founders review the preview first. Review screenshots wer
 
 ## Implementation (2026-11-29)
 
-**Files.** `src/components/toast/toast.ts` (the `toast()` API over a Base UI toast manager), `Toaster.tsx` (the stack and the card), `StatusBadge.tsx`, `MorphText.tsx`, `ReferenceId.tsx`, `toast.css`. Strings are in `src/lib/i18n/messages.ts` in both languages. Design values come from `src/styles/tokens.css`, a hand-written subset of 04, 06 and 09 that the Phase Two token module replaces.
+**Files.** `src/components/toast/toast.ts` (the `toast()` API over a Base UI toast manager), `Toaster.tsx` (the stack and the card), `StatusBadge.tsx`, `MorphText.tsx` (its `shimmer` prop marks the drawn words, never the announced copy), `ReferenceId.tsx`, `toast.css`; the shimmer itself is the shared `src/styles/shimmer.css`. Strings are in `src/lib/i18n/messages.ts` in both languages. Design values come from `src/styles/tokens.css`, a hand-written subset of 04, 06 and 09 that the Phase Two token module replaces.
 
 **Base UI 1.9.0 behavior, confirmed against the installed version** (`FRONTEND_TECH_STACK.md` §3.10 asked for this):
 - The viewport is a `region` with a polite live region; Eulen labels it "Notifications" / "الإشعارات".

@@ -854,7 +854,7 @@ const en = {
   "demo.chip.kind.summaries": "Summaries",
   "chip.shimmer": "Shimmer",
   "chip.shimmer.caption":
-    "A glint sweeps across the label of something new or still in progress, once every two seconds. It stops when motion is reduced. Joined, two chips read as one: when and what.",
+    "A soft light passes across the label of something new or still in progress, in its reading direction, twice, then rests. It holds still when motion is reduced. Joined, two chips read as one: when and what.",
   "demo.chip.addedLabel": "Added",
   "demo.chip.daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
   "demo.chip.readingFile": "Reading your file",
@@ -2229,7 +2229,7 @@ const ar: Record<MessageId, string> = {
   "demo.chip.kind.summaries": "الملخصات",
   "chip.shimmer": "اللمعان",
   "chip.shimmer.caption":
-    "يمرّ لمعان على تسمية ما هو جديد أو ما زال قيد العمل، مرة كل ثانيتين، ويتوقف عند تقليل الحركة. ورقاقتان متلاصقتان تُقرآن معًا: ماذا ومتى.",
+    "يمرّ ضوء هادئ على تسمية ما هو جديد أو ما زال قيد العمل، في اتجاه قراءتها، مرتين ثم يسكن، ويثبت عند تقليل الحركة. ورقاقتان متلاصقتان تُقرآن معًا: ماذا ومتى.",
   "demo.chip.addedLabel": "أُضيف",
   "demo.chip.daysAgo":
     "{count, plural, one {قبل يوم} two {قبل يومين} few {قبل # أيام} many {قبل # يومًا} other {قبل # يوم}}",

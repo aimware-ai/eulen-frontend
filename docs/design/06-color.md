@@ -161,6 +161,7 @@ The dark background is Ivory's dark counterpart, a near-neutral dark in the same
 8. **Increased contrast** (`prefers-contrast: more`) switches to the "more contrast" columns: text floors rise to 7:1, hairlines become visible rules and borders darken.
 9. **Forced colors:** components keep their borders, shapes and icons and use system colors; citation markers keep their numbered box in `LinkText`; the mark uses `CanvasText` (`16-brand.md`); a chart or diagram inside an answer is a picture, kept on a plate of its own ground, whose parts are told apart by shape and words as well as color (§5.3, §5.4); an interface chart the client draws takes system colors (§5.7).
 10. **sRGB only**, and no raw color literals in components; everything goes through these tokens (`12-design-system.md` §6). The backend's chart and diagram renderer holds the one copy of §5's values outside the token module (`eulen-backend` `eulen/services/diagrams.py`), equal to them exactly; the client's chart tokens (`src/styles/tokens-color.css`, §5.7) name the semantic tokens they equal, so they hold no second copy.
+11. **The pending shimmer only adds contrast.** Its band carries a label from its resting color toward the strongest ink on its ground (`color.text.primary`), never toward the ground, so the words never fall below their resting contrast, which already clears 4.5:1 (7:1 with more contrast). With more contrast the resting color is already close to the ink, so the band is quieter; in forced colors it is off (`09-motion.md` §4.5).
 
 ## 5. Charts and diagrams
 
