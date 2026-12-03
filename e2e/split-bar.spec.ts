@@ -335,6 +335,73 @@ test("fits a 320 px wide screen with no sideways scroll, in both languages", asy
   }
 });
 
+test("does no work at rest: no re-render, no resize callback, no motion but the loading rings", async ({
+  page,
+}) => {
+  // Counts resize callbacks for the Split Bar's own elements, from before the page loads.
+  await page.addInitScript(() => {
+    Reflect.set(window, "splitBarResizes", 0);
+    const Native = window.ResizeObserver;
+    window.ResizeObserver = class extends Native {
+      constructor(callback: ResizeObserverCallback) {
+        super((entries, observer) => {
+          if (entries.some((entry) => entry.target.closest("#split-bar"))) {
+            Reflect.set(
+              window,
+              "splitBarResizes",
+              Number(Reflect.get(window, "splitBarResizes")) + 1,
+            );
+          }
+          callback(entries, observer);
+        });
+      }
+    };
+  });
+  await openPlayground(page);
+  await centerInView(page.locator("#split-bar"));
+  await settle(page);
+  const work = await page.locator("#split-bar").evaluate(async (section) => {
+    const resizeBefore = Number(Reflect.get(window, "splitBarResizes"));
+    let mutations = 0;
+    const observer = new MutationObserver((records) => {
+      mutations += records.length;
+    });
+    observer.observe(section, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 3000);
+    });
+    observer.disconnect();
+    const moving = document
+      .getAnimations()
+      .filter((animation) => {
+        const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+        return target instanceof Element && section.contains(target);
+      })
+      .filter((animation) => animation.playState === "running")
+      .map((animation) =>
+        animation.effect instanceof KeyframeEffect && animation.effect.target instanceof Element
+          ? animation.effect.target.closest(".eulen-spinner")
+            ? "spinner"
+            : "other"
+          : "other",
+      );
+    return {
+      mutations,
+      resize: Number(Reflect.get(window, "splitBarResizes")) - resizeBefore,
+      moving,
+    };
+  });
+  expect(work.mutations).toBe(0);
+  expect(work.resize).toBe(0);
+  // The States specimen opens loading: its two rings turn while it waits, and nothing else moves.
+  expect(work.moving.filter((kind) => kind !== "spinner")).toEqual([]);
+});
+
 for (const language of ["en", "ar"] as const) {
   test(`has no WCAG 2.2 AA violations (${language})`, async ({ page, browserName }) => {
     await guardFirefoxAriaReflection(page, browserName);
