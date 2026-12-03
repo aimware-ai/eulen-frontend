@@ -27,13 +27,18 @@ function staggerSteps(words: string[], previous: string[], morphing: boolean): (
 
 interface MorphTextProps {
   text: string;
+  /**
+   * The pending shimmer across the drawn words, running until the work settles
+   * (src/styles/shimmer.css). Only for work the student started.
+   */
+  shimmer?: boolean;
 }
 
 /**
  * Text that changes in place. Only the words that changed animate in, staggered in reading order; the
  * words that stayed do not move. Assistive technology reads one plain string, never the animated words.
  */
-export function MorphText({ text }: MorphTextProps) {
+export function MorphText({ text, shimmer = false }: MorphTextProps) {
   const [shown, setShown] = useState({ text, previous: text, generation: 0 });
   if (shown.text !== text) {
     setShown({ text, previous: shown.text, generation: shown.generation + 1 });
@@ -45,7 +50,11 @@ export function MorphText({ text }: MorphTextProps) {
   return (
     <span className="eulen-morph">
       <span className="eulen-visually-hidden">{text}</span>
-      <span className="eulen-morph-visual" aria-hidden="true">
+      <span
+        className="eulen-morph-visual"
+        aria-hidden="true"
+        data-shimmer={shimmer ? "loop" : undefined}
+      >
         {words.map((word, index) => {
           const step = steps[index] ?? null;
           return (

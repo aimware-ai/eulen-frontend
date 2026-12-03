@@ -93,7 +93,7 @@ export async function wcagViolations(
   within: readonly string[] = [],
 ): Promise<Violation[]> {
   // Text caught mid-fade (a toast title changing words) would be measured at a fraction of its
-  // contrast, so finite animations finish first; endless ones (spinners, the pending shimmer) do not.
+  // contrast, so finite animations finish first; endless ones (spinners, a pending toast's shimmer) do not.
   await page.evaluate(() =>
     Promise.all(
       document

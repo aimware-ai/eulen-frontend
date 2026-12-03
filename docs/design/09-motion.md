@@ -46,7 +46,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.enter` | a surface appearing (toast, menu, sheet, dialog) | 320 ms, strong ease-out; travel 12 px; scale 0.98 → 1; blur 2 → 0 px | 350 ms, 48 px, 0.97, 2 px |
 | `motion.exit` | a surface leaving | 200 ms, ease-in; travel 8 px; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
 | `motion.outcome` | pending resolving to success or failure (§4.4) | 450 ms in total | 150–200 ms swap (A); ~950 ms badge plus ~2.6 s card effects (A+) |
-| `motion.pending` | a shimmer across a status label while waiting | 2,000 ms loop, linear | 2,000 ms |
+| `motion.pending` | the pending shimmer: a soft light across a status label while waiting (§4.5) | 2,400 ms loop: a 1,600 ms sweep on `ease.sweep`, then 800 ms of rest; band 5em; a label that starts on its own sweeps twice (4.8 s) | 2,000 ms, linear, no rest |
 | `motion.spinner` | the ring spinner turning (`src/components/spinner/`) | one turn every 800 ms, linear | — |
 | `motion.working` | the long-work border light (§4.6) | one lap of about 3 s, linear, fading in and out; at the start and on each real progress step, at most one lap every 15 s; a still working edge between laps; the edge fades out over 300 ms on settle | the `border-beam` package, circling continuously; fades on settle |
 | `motion.stack` | stacked surfaces dimming and stepping back | 320 ms; each depth −8% opacity, scale −3% | 350 ms |
@@ -64,6 +64,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `ease.out` | standard ease-out | feedback |
 | `ease.in` | cubic-bezier(0.4, 0, 1, 1) | exit |
 | `ease.linear` | linear | progress and loops only |
+| `ease.sweep` | cubic-bezier(0.45, 0, 0.55, 1) | the pending shimmer's sweep (§4.5): it gathers speed and slows again, as a light passing by does |
 
 ## 4. Choreography patterns
 
@@ -102,6 +103,20 @@ Selected by design judgment: Reference A's restraint, plus two details from Refe
 
 ### 4.5 Pending (short waits)
 The ring spinner, Eulen's one loading indicator (a faint full ring with a rounded arc a quarter of the ring long, turning on `motion.spinner`), in the badge or in place of a button's icon, and a `motion.pending` shimmer across the status label. Reduced form: the ring held still, and the label "…".
+
+**The shimmer (the standard; revised 2026-12-03 for founder review, replacing the linear 2 s glint approved on 2026-11-21).** One implementation, `src/styles/shimmer.css`, used by every component that shimmers (the Chip's label, the pending Toast's title). A component marks the element that holds the words with `data-shimmer` and, if its label is not already its resting color, names the two colors.
+
+| Part | Specification |
+|---|---|
+| Colors | Two text tokens on the label's ground: the **base**, the label's resting color (`--shimmer-base`, by default the label's own color), and the **highlight**, the strongest ink on that ground (`--shimmer-highlight`, by default `color.text.primary`). The band carries the words from the base toward the highlight and never toward the ground, so contrast only rises as it passes: the lowest contrast at any moment is the resting label's, which clears 4.5:1 (5.82:1 on a chip's fill in light, the lowest case; 06-color.md §4, rule 11). The previous glint, toward the ground, fell to 1.7–2.4:1. |
+| Band | 5em wide, so it keeps its size relative to the words at every text size and in both scripts. A raised-cosine profile (0, 15, 50, 85, 100, 85, 50, 15, 0% of the highlight, mixed in Oklab): no edge, no flat top, no visible steps. Drawn through the clipped background of the words (`background-clip: text`), with room around the box (0.5em above and below, 0.25em at each side, returned by margins) so descenders, Arabic marks and overhanging letters are painted whole. |
+| Timing | A 2,400 ms loop: the band crosses from just before the start edge to just past the end edge in 1,600 ms on `ease.sweep`, then rests out of sight for 800 ms. It starts at once, so the label answers within 100 ms. |
+| Direction | The band travels in the reading direction of the words themselves (`:dir()`), left to right for English and right to left for Arabic, also when an Arabic label sits in the English interface. |
+| How long | `data-shimmer="loop"` runs until the work settles, only for work the student started (a toast answering their own action). `data-shimmer="brief"` sweeps twice (4.8 s) and rests, for a label that starts on its own (the Chip): under WCAG 2.2.2's 5 s (§2). |
+| Reduced motion | No band: the words hold still in the base color, which still reads as "not finished" beside the held spinner or the word itself ("Reading your file"). Under both the device setting and Eulen's own (§5). |
+| Forced colors | No band and no motion: the system's text color. |
+| Performance | Only `background-position` animates: no layout (measured: 0 layouts over a loop in Chromium); a repaint of the label's own box per frame. A trivial paint-only animation costs the same main-thread time in the measurement, so the cost is that of any non-composited animation, not of the gradient. A composited version would need a second, hidden copy of every word (including the toast's morphing words) and was not adopted. The brief run also means a chip's shimmer costs nothing after 4.8 s. |
+| Meaning | Decoration of words that already say the state; never the only signal. The words that are announced are never the ones drawn with the shimmer (the toast's title keeps a plain, visually hidden copy). |
 
 ### 4.6 Working (long, genuine work)
 The one expressive moment the direction allows: a slow light travelling around the border of the surface doing the work. It is a CSS port of the `border-beam` technique (MIT, notice kept; `FRONTEND_TECH_STACK.md` §6.2): a conic gradient masked to the border and animated through a registered custom property, in Eulen's palette (never rainbow).
@@ -147,7 +162,7 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Change in place / resize | Instant height change. |
 | Text morph | Instant swap. |
 | Outcome | Instant badge and glyph change; the color still changes and the text still announces. |
-| Pending shimmer | Off; the ring spinner held still. |
+| Pending shimmer | No band: the words hold still in their resting color; the ring spinner held still. |
 | Working light | No laps; the still working edge, plus progress text. |
 | Stack, toggle | Instant. |
 | Number roll, chart bars | Instant: the new value and heights at once. |

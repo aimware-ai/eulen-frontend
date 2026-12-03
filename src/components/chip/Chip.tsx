@@ -22,8 +22,9 @@ interface ChipLook {
   /** Capitals in Latin script, for a short status such as "New". Arabic has no case and is unchanged. */
   uppercase?: boolean;
   /**
-   * A glint that sweeps across the label, for a chip whose subject is live or still in progress
-   * ("New", "Reading"). It stops when motion is reduced.
+   * A soft light that sweeps across the label in its reading direction, for a chip whose subject is
+   * new or still in progress ("New", "Reading"): twice, then it rests (src/styles/shimmer.css). A
+   * selected or disabled chip draws no shimmer, and it holds still when motion is reduced.
    */
   shimmer?: boolean;
   /** An icon before the label. Decorative: hidden from assistive technology. */
@@ -176,6 +177,9 @@ export function Chip(props: ChipProps) {
   const mode = modeOf(props);
   const interactive = mode !== "static";
   const isDisabled = interactive && disabled === true;
+  // A chip's label starts shimmering on its own, so it sweeps briefly (09-motion.md §2). A selected
+  // label is already the strongest ink on its ground, and a disabled one is inactive: neither shimmers.
+  const shimmering = shimmer === true && selected !== true && !isDisabled;
 
   let modeProps: Record<string, unknown> = {};
   switch (mode) {
@@ -262,7 +266,11 @@ export function Chip(props: ChipProps) {
               {leadingIcon}
             </span>
           )}
-          <span className="eulen-chip-label" data-shimmer={shimmer ? "" : undefined} dir="auto">
+          <span
+            className="eulen-chip-label"
+            data-shimmer={shimmering ? "brief" : undefined}
+            dir="auto"
+          >
             {children}
           </span>
           {trailingIcon === undefined ? null : (

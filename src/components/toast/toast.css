@@ -6,6 +6,7 @@
  */
 
 @import "../../styles/visually-hidden.css";
+@import "../../styles/shimmer.css";
 
 /* ---------- Stack ---------- */
 
@@ -274,26 +275,11 @@
   }
 }
 
-.eulen-toast[data-status="pending"] .eulen-toast-title .eulen-morph-visual {
-  background: linear-gradient(
-      90deg,
-      var(--color-text-primary) 35%,
-      var(--color-text-secondary) 50%,
-      var(--color-text-primary) 65%
-    )
-    0 0 / 300% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: eulen-shimmer var(--motion-pending) linear infinite;
-}
-
-@keyframes eulen-shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
+/* While pending, the title rests in the secondary color and the shared shimmer (src/styles/shimmer.css)
+   brings it up to the primary as the light passes; it settles to the primary with the outcome. */
+.eulen-toast-title {
+  --shimmer-base: var(--color-text-secondary);
+  --shimmer-highlight: var(--color-text-primary);
 }
 
 /* ---------- Action, close, reference ---------- */
@@ -400,18 +386,12 @@
 
   .eulen-toast-badge,
   .eulen-toast-badge *,
-  .eulen-morph-word[data-changed],
-  .eulen-toast[data-status="pending"] .eulen-toast-title .eulen-morph-visual {
+  .eulen-morph-word[data-changed] {
     animation: none !important;
   }
 
   .eulen-toast-badge svg path {
     stroke-dashoffset: 0 !important;
-  }
-
-  .eulen-toast[data-status="pending"] .eulen-toast-title .eulen-morph-visual {
-    background: none;
-    color: inherit;
   }
 }
 
@@ -432,24 +412,12 @@
 
 :root[data-reduce-motion] .eulen-toast-badge,
 :root[data-reduce-motion] .eulen-toast-badge *,
-:root[data-reduce-motion] .eulen-morph-word[data-changed],
-:root[data-reduce-motion]
-  .eulen-toast[data-status="pending"]
-  .eulen-toast-title
-  .eulen-morph-visual {
+:root[data-reduce-motion] .eulen-morph-word[data-changed] {
   animation: none !important;
 }
 
 :root[data-reduce-motion] .eulen-toast-badge svg path {
   stroke-dashoffset: 0 !important;
-}
-
-:root[data-reduce-motion]
-  .eulen-toast[data-status="pending"]
-  .eulen-toast-title
-  .eulen-morph-visual {
-  background: none;
-  color: inherit;
 }
 
 /* ---------- Forced colors: the card keeps a border, the badge keeps its glyph ---------- */
@@ -461,10 +429,5 @@
 
   .eulen-toast-badge {
     border: 1px solid CanvasText;
-  }
-
-  .eulen-toast[data-status="pending"] .eulen-toast-title .eulen-morph-visual {
-    background: none;
-    color: CanvasText;
   }
 }

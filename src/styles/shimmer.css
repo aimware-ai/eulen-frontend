@@ -1,0 +1,115 @@
+/*
+ * The pending shimmer (docs/design/09-motion.md §4.5, motion.pending): a soft band of light passes
+ * across a label in its reading direction, then rests, while something is new or still in progress.
+ * One implementation for every component that shimmers (the Chip's label, the pending Toast's title);
+ * a component only puts `data-shimmer` on the element that holds the words.
+ *
+ *   data-shimmer="loop"   runs until the work settles: only for work the student started (a toast
+ *                         raised by their own action), which WCAG 2.2.2 leaves free to move.
+ *   data-shimmer="brief"  sweeps twice (4.8 s) and rests: for a label that starts on its own, which
+ *                         must stop within 5 s (09-motion.md §2).
+ *
+ * Inputs, set by the component on the element or an ancestor (both must be text tokens on the ground):
+ *   --shimmer-base       the label's resting color (default: its own color)
+ *   --shimmer-highlight  the strongest ink on its ground (default: color.text.primary)
+ *
+ * The band moves the label toward the highlight, never toward the ground, so the words only gain
+ * contrast as it passes: the lowest contrast at any moment is the resting label's, which already
+ * clears WCAG AA. The band's profile is a raised cosine (0, 15, 50, 85, 100, 85, 50, 15, 0% of the
+ * highlight), so it has no edge and no flat top. Only `background-position` animates: a repaint of the
+ * label's own box each frame, with no layout.
+ */
+
+[data-shimmer] {
+  --shimmer-from: var(--shimmer-base, currentColor);
+  --shimmer-to: var(--shimmer-highlight, var(--color-text-primary));
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  [data-shimmer] {
+    background-color: var(--shimmer-from);
+    background-image: linear-gradient(
+      90deg,
+      var(--shimmer-from) 0%,
+      color-mix(in oklab, var(--shimmer-to) 15%, var(--shimmer-from)) 12.5%,
+      color-mix(in oklab, var(--shimmer-to) 50%, var(--shimmer-from)) 25%,
+      color-mix(in oklab, var(--shimmer-to) 85%, var(--shimmer-from)) 37.5%,
+      var(--shimmer-to) 50%,
+      color-mix(in oklab, var(--shimmer-to) 85%, var(--shimmer-from)) 62.5%,
+      color-mix(in oklab, var(--shimmer-to) 50%, var(--shimmer-from)) 75%,
+      color-mix(in oklab, var(--shimmer-to) 15%, var(--shimmer-from)) 87.5%,
+      var(--shimmer-from) 100%
+    );
+    background-size: var(--motion-pending-band) 100%;
+    background-repeat: no-repeat;
+    /* At rest the band waits just before the label's start edge. */
+    background-position: calc(0% - var(--motion-pending-band)) 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    /* The text is painted only where the background reaches: room around the box, taken back by the
+       margins so nothing moves, keeps descenders, Arabic marks and overhanging letters whole. */
+    padding: 0.5em 0.25em;
+    margin: -0.5em -0.25em;
+    animation: eulen-shimmer var(--motion-pending) infinite;
+  }
+
+  [data-shimmer]:where(:dir(rtl)) {
+    background-position: calc(100% + var(--motion-pending-band)) 0;
+    animation-name: eulen-shimmer-rtl;
+  }
+
+  [data-shimmer="brief"] {
+    animation-iteration-count: var(--motion-pending-brief-runs);
+  }
+}
+
+/* The band crosses in the first two thirds of the loop (1.6 s, eased in and out), then rests out of
+   sight for the last third (0.8 s). Left to right; right to left when the words read that way. */
+@keyframes eulen-shimmer {
+  0% {
+    background-position: calc(0% - var(--motion-pending-band)) 0;
+    animation-timing-function: var(--ease-sweep);
+  }
+
+  66.667%,
+  100% {
+    background-position: calc(100% + var(--motion-pending-band)) 0;
+  }
+}
+
+@keyframes eulen-shimmer-rtl {
+  0% {
+    background-position: calc(100% + var(--motion-pending-band)) 0;
+    animation-timing-function: var(--ease-sweep);
+  }
+
+  66.667%,
+  100% {
+    background-position: calc(0% - var(--motion-pending-band)) 0;
+  }
+}
+
+/* Reduced motion (09-motion.md §5): no band; the words hold still in their resting color. */
+@media (prefers-reduced-motion: reduce) {
+  [data-shimmer] {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: var(--shimmer-from);
+  }
+}
+
+:root[data-reduce-motion] [data-shimmer] {
+  animation: none;
+  background: none;
+  -webkit-text-fill-color: var(--shimmer-from);
+}
+
+/* Forced colors: the system's text color, still. */
+@media (forced-colors: active) {
+  [data-shimmer] {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}

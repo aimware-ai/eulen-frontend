@@ -56,7 +56,9 @@ function ToastCard({ toast }: { toast: ToastObject }) {
         <StatusBadge status={status} />
         <div className="eulen-toast-body">
           <Toast.Title className="eulen-toast-title" dir="auto">
-            <MorphText text={title} />
+            {/* A pending toast answers the student's own action, so its title shimmers until the
+                work settles (09-motion.md §2). */}
+            <MorphText text={title} shimmer={status === "pending"} />
           </Toast.Title>
           {description ? (
             <Toast.Description
