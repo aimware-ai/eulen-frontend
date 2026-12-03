@@ -120,7 +120,9 @@ export function useRowGlide(
   useLayoutEffect(() => {
     const node = body.current;
     if (!reduced || !node || running.current.length === 0) return;
-    for (const controls of running.current) controls.complete();
+    // Stopped, not completed: completing lands them a frame later, through callbacks that could
+    // clear a new glide's transform if the order changed within that frame.
+    for (const controls of running.current) controls.stop();
     running.current = [];
     for (const row of node.querySelectorAll<HTMLTableRowElement>(":scope > tr[data-row-id]")) {
       row.style.removeProperty("transform");

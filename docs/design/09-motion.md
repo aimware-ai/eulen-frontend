@@ -160,7 +160,8 @@ No information depends on motion: every state also has text, a shape (check or c
   - When motion becomes reduced, by either source, it finishes every running animation with an end state (`document.getAnimations()`). Loops have no end state; their reduced form in CSS stops them.
 - Each component's stylesheet writes its reduced form under both `@media (prefers-reduced-motion: reduce)` and `:root[data-reduce-motion]`, or under `[data-reduced-motion]`, which the component sets from `useReducedMotion()`. That hook combines the two sources. No component reads the setting itself. When the token module replaces the hand-written `src/styles/tokens.css` (`12-design-system.md` §6), it emits each reduced form under both selectors.
 - The design playground's Motion setting ("Follow device" or "Reduced") and the "Reduce motion" switch in its Switch section drive the device value.
-- **Settings → Preferences:** its "Reduce motion" switch writes `reduce_motion` through `PATCH /v1/me/preferences`, using the shared API client (`src/lib/api/`).
+- The data table's row glide, the one Motion animation driven from JavaScript, is stopped and its rows placed at once.
+- **Not yet built:** the sign-in layer that calls `setAccountReduceMotion()` with `GET /v1/me`'s value, and the write of `reduce_motion` through `PATCH /v1/me/preferences` with the shared API client (`src/lib/api/`). Until then, the device value applies. The Sounds setting is in the same state.
 
 ## 6. Performance
 

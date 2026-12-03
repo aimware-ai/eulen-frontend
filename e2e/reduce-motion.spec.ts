@@ -99,7 +99,34 @@ test.describe("reduce motion", () => {
     await expect(reduceMotionSwitch(page)).not.toBeChecked();
     expect(await spinnerAnimation(page)).not.toBe("none");
     expect(await pressedScale(page)).toBe("0.97");
-    expect(await thumbDurations(page)).not.toEqual(["0s"]);
+    expect((await thumbDurations(page)).some((value) => value !== "0s")).toBe(true);
+  });
+
+  test("lands gliding table rows at once when turned on mid-glide", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openPlayground(page);
+    const example = specimen(page, "data-table", "Filters and selection");
+    await centerInView(example);
+    const reduce = page.getByRole("button", { name: "Reduced", exact: true });
+    const handle = await reduce.elementHandle();
+    // Sorted, then reduced two frames into the glide, all inside the page so the glide is still running.
+    const states = await example
+      .getByRole("button", { name: "Pages" })
+      .evaluate(async (button: HTMLElement, reduceButton) => {
+        const rows = () => [
+          ...(button.closest("figure")?.querySelectorAll<HTMLElement>("tbody tr") ?? []),
+        ];
+        const moving = () => rows().some((row) => getComputedStyle(row).transform !== "none");
+        button.click();
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        const before = moving();
+        if (!(reduceButton instanceof HTMLElement)) throw new Error("no Reduced button");
+        reduceButton.click();
+        await new Promise(requestAnimationFrame);
+        return { before, after: moving() };
+      }, handle);
+    expect(states).toEqual({ before: true, after: false });
   });
 
   test("applies every reduced form under the setting alone", async ({ page }) => {

@@ -62,6 +62,13 @@ describe("sound preference", () => {
     expect(preference.soundsEnabled()).toBe(false);
   });
 
+  it("returns to the default when another tab clears this site's storage", async () => {
+    const preference = await load();
+    preference.setDeviceSoundsEnabled(false);
+    window.dispatchEvent(new StorageEvent("storage", { key: null, newValue: null }));
+    expect(preference.soundsEnabled()).toBe(true);
+  });
+
   it("still works where storage is unavailable", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
