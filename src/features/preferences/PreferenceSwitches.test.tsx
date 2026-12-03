@@ -50,10 +50,19 @@ let account = { ...ME };
 /** How the next PATCHes are answered, in order; once empty, they succeed. */
 let patchAnswers: Answer[] = [];
 
-function json(status: number, body: unknown, correlationId = "corr-ok"): Response {
+function json(
+  status: number,
+  body: unknown,
+  correlationId = "corr-ok",
+  contentLanguage?: string,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json", "X-Correlation-ID": correlationId },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Correlation-ID": correlationId,
+      ...(contentLanguage === undefined ? {} : { "Content-Language": contentLanguage }),
+    },
   });
 }
 
@@ -266,6 +275,7 @@ describe("preferences", () => {
           403,
           { error: { code: "not_entitled", message: "Your plan doesn't include this." } },
           "corr-403",
+          "en",
         ),
     ];
 
@@ -286,7 +296,7 @@ describe("preferences", () => {
     const message = "خطأ في الخادم، حاول مرة أخرى بعد قليل.";
     const { user } = setup();
     await loaded();
-    patchAnswers = [() => json(409, { error: { code: "conflict", message } }, "corr-409")];
+    patchAnswers = [() => json(409, { error: { code: "conflict", message } }, "corr-409", "ar")];
 
     await user.click(reduceMotion());
 
@@ -297,6 +307,28 @@ describe("preferences", () => {
     expect(description).toHaveAttribute("dir", "rtl");
     // The title, from the interface's catalog, stays English.
     expect(card()).toHaveTextContent("Reduce motion setting not saved");
+  });
+
+  it("takes the message's language from the backend's word for it, never from its letters", async () => {
+    // Latin letters, but the backend says Arabic: the stated language decides.
+    const stated = "Eulen 2";
+    const { user } = setup();
+    await loaded();
+    patchAnswers = [
+      () => json(409, { error: { code: "conflict", message: stated } }, "corr-a", "ar"),
+      () => json(409, { error: { code: "conflict", message: "بلا لغة مذكورة" } }, "corr-b"),
+    ];
+
+    await user.click(reduceMotion());
+    await waitFor(() => expect(card()).toHaveTextContent(stated));
+    expect(card()?.querySelector(".eulen-toast-description")).toHaveAttribute("lang", "ar");
+
+    // No language named: the message keeps no stated language and resolves its own direction.
+    await user.click(reduceMotion());
+    await waitFor(() => expect(card()).toHaveTextContent("بلا لغة مذكورة"));
+    const description = card()?.querySelector(".eulen-toast-description");
+    expect(description).not.toHaveAttribute("lang");
+    expect(description).toHaveAttribute("dir", "auto");
   });
 
   it("retries a lost connection, then says to check it", async () => {

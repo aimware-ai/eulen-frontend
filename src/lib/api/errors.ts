@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Locale } from "../i18n/locales";
 
 /**
  * The backend's typed failure, `{ "error": { "code", "message", "details" } }` (`eulen-backend`
@@ -30,6 +31,7 @@ interface ApiErrorFields {
   status?: number | null;
   code?: string | null;
   serverMessage?: string | null;
+  serverMessageLanguage?: Locale | null;
   details?: Record<string, unknown> | null;
   correlationId?: string | null;
   retryable: boolean;
@@ -45,6 +47,12 @@ export class ApiError extends Error {
   readonly code: string | null;
   /** The backend's own copy for this failure, in the account's language, or `null`. */
   readonly serverMessage: string | null;
+  /**
+   * The language `serverMessage` is written in, as the backend states it (`Content-Language`):
+   * the account's, or the request's `Accept-Language` before the account is known, so it can differ
+   * from the interface's. `null` when there is no message, or the response did not name one language.
+   */
+  readonly serverMessageLanguage: Locale | null;
   readonly details: Record<string, unknown> | null;
   /**
    * The `X-Correlation-ID` of the failing response: the reference a failure state may show as a
@@ -61,6 +69,7 @@ export class ApiError extends Error {
     this.status = fields.status ?? null;
     this.code = fields.code ?? null;
     this.serverMessage = fields.serverMessage ?? null;
+    this.serverMessageLanguage = fields.serverMessageLanguage ?? null;
     this.details = fields.details ?? null;
     this.correlationId = fields.correlationId ?? null;
     this.retryable = fields.retryable;
@@ -81,4 +90,22 @@ export function isAbortError(error: unknown): boolean {
   return (
     typeof error === "object" && error !== null && "name" in error && error.name === "AbortError"
   );
+}
+
+/**
+ * The one interface language a `Content-Language` header names, or `null` when it names none, more
+ * than one, or one the interface does not have. The backend names the language of the text it
+ * resolved (`eulen-backend` `eulen/accounts/content_language.py`), and every error message is
+ * whole in one language.
+ */
+export function contentLanguage(header: string | null): Locale | null {
+  if (header === null) return null;
+  const named = header
+    .split(",")
+    .map((tag) => tag.trim().toLowerCase())
+    .filter((tag) => tag !== "");
+  if (named.length !== 1) return null;
+  const [tag] = named;
+  if (tag === "en" || tag === "ar") return tag;
+  return null;
 }

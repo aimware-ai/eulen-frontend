@@ -124,19 +124,12 @@ interface Write {
 }
 
 /**
- * The language of a message the backend wrote. It writes each one whole in English or in Arabic: in
- * the account's `preferred_language` once the account is known, or by `Accept-Language` before that
- * (`eulen-backend` `eulen/accounts/errors.py`, `handle_api_error`), so it can differ from the
- * interface's. It does not say which, so it is read from the words: Arabic letters mean Arabic.
- */
-function languageOfServerMessage(message: string): Locale {
-  return /[؀-ۿ]/u.test(message) ? "ar" : "en";
-}
-
-/**
  * The toast's next step, by what went wrong. The backend's own message is used when it sent one
- * (`components/Toast.md` §Copy), with its language; otherwise the catalog's, by cause, in the
- * interface's language.
+ * (`components/Toast.md` §Copy), in the language the backend says it wrote it in: the account's, or
+ * the request's `Accept-Language` before the account is known (`eulen-backend`
+ * `eulen/accounts/errors.py`, `handle_api_error`), which can differ from the interface's. Where the
+ * response named no language, the message resolves its own direction. Otherwise the catalog's copy,
+ * by cause, in the interface's language.
  */
 function failureDescription(
   error: unknown,
@@ -146,7 +139,9 @@ function failureDescription(
     if (error.serverMessage !== null) {
       return {
         description: error.serverMessage,
-        descriptionLanguage: languageOfServerMessage(error.serverMessage),
+        ...(error.serverMessageLanguage === null
+          ? {}
+          : { descriptionLanguage: error.serverMessageLanguage }),
       };
     }
     if (error.kind === "signed_out") return { description: t("preferences.failed.signedOut") };

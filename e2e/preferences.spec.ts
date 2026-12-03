@@ -202,6 +202,47 @@ test.describe("account preferences, against a real eulen-backend", () => {
   const token = process.env["E2E_TOKEN_A"];
   test.skip(!origin || !token, "needs E2E_API_ORIGIN and E2E_TOKEN_A");
 
+  test("names a refusal's language, readable across origins, even when the device asks for another", async ({
+    page,
+  }) => {
+    await openSpecimen(page);
+    // Run in the page, so the browser's own cross-origin rules decide what a script may read.
+    const answers = await page.evaluate(
+      async ([api, bearer]) => {
+        const headers = { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" };
+        const account = await (await fetch(`${api}/v1/me`, { headers })).text();
+        await fetch(`${api}/v1/me/preferences`, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ preferred_language: "ar" }),
+        });
+        // An unknown memory: refused with a message, in the account's language, not the device's.
+        const refused = await fetch(`${api}/v1/memories/00000000-0000-4000-8000-000000000000`, {
+          method: "DELETE",
+          headers: { ...headers, "Accept-Language": "en" },
+        });
+        const answer = {
+          status: refused.status,
+          language: refused.headers.get("Content-Language"),
+          body: await refused.text(),
+        };
+        // Put the account's language back.
+        await fetch(`${api}/v1/me/preferences`, {
+          method: "PATCH",
+          headers,
+          body: account.includes('"preferred_language":"ar"')
+            ? '{"preferred_language":"ar"}'
+            : '{"preferred_language":"en"}',
+        });
+        return answer;
+      },
+      [origin ?? "", token ?? ""] as const,
+    );
+    expect(answers.status).toBe(404);
+    expect(answers.language).toBe("ar");
+    expect(answers.body).toMatch(/[؀-ۿ]/u);
+  });
+
   test("a change is saved to the account and read back by another session", async ({ browser }) => {
     const first = await browser.newPage();
     const onFirst = await openSpecimen(first);

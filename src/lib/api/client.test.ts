@@ -140,6 +140,40 @@ describe("createApiClient", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("takes the message's language from the backend's Content-Language, which may not be the interface's", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(404, envelope("not_found", "لا أستطيع العثور على ذلك."), { "Content-Language": "ar" }),
+    );
+    const stated = await client(tokens(), "en")
+      .request({ method: "GET", path: "/v1/things/a", schema: itemSchema })
+      .catch((caught: unknown) => caught);
+    expect(stated).toMatchObject({ serverMessageLanguage: "ar" });
+
+    // No header, several languages, or one the interface does not have: no language is assumed.
+    for (const header of [null, "ar, en", "fr"]) {
+      fetchMock.mockResolvedValueOnce(
+        json(
+          404,
+          envelope("not_found", "Not found."),
+          header === null ? {} : { "Content-Language": header },
+        ),
+      );
+      const error = await client()
+        .request({ method: "GET", path: "/v1/things/a", schema: itemSchema })
+        .catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ serverMessageLanguage: null });
+    }
+
+    // A refusal with no message has no language to name.
+    fetchMock.mockResolvedValueOnce(
+      json(422, envelope("invalid_scope"), { "Content-Language": "ar" }),
+    );
+    const bare = await client()
+      .request({ method: "GET", path: "/v1/things/a", schema: itemSchema })
+      .catch((caught: unknown) => caught);
+    expect(bare).toMatchObject({ serverMessage: null, serverMessageLanguage: null });
+  });
+
   it("keeps the status of a failure whose body is not the envelope", async () => {
     fetchMock.mockResolvedValueOnce(json(422, { detail: [{ loc: ["path", "id"] }] }));
     const error = await client()

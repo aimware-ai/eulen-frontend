@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { logger } from "../log/log";
-import { ApiError, errorEnvelopeSchema } from "./errors";
+import { ApiError, contentLanguage, errorEnvelopeSchema } from "./errors";
 import {
   ATTEMPTS,
   ATTEMPT_TIMEOUT_MS,
@@ -100,6 +100,10 @@ async function failure(response: Response): Promise<ApiError> {
     status: response.status,
     code,
     serverMessage: envelope?.message ?? null,
+    // The backend names the language of the message it wrote, which may not be the interface's.
+    serverMessageLanguage: envelope?.message
+      ? contentLanguage(response.headers.get("Content-Language"))
+      : null,
     details: envelope?.details ?? null,
     correlationId,
     retryable: isTransientStatus(response.status, code),
