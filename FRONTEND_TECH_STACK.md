@@ -420,7 +420,7 @@ data: <JSON, UTF-8, not ASCII-escaped>
 
 Idle periods carry the comment `: keep-alive` every 15 seconds (`streaming.py:304–311`).
 
-**Event kinds** (`EventKind`, `streaming.py:64–269`): `queued`, `grounding`, `attachments_pending`, `delta`, `reasoning`, `course_context_missing`, `deep_research_suggested`, `skills`, `usage`, `budget`, `research_progress`, `council_stage`, `notification`, `accepted`, `waiting`, `stopped`, `withdrawn`, `turns`, `presence`, `presence_snapshot`, `diagrams`, `done`, `error`. **Terminal** kinds: `done`, `error`, `stopped`, `withdrawn` (`streaming.py:299–301`).
+**Event kinds** (`EventKind`, `streaming.py:64–269`): `queued`, `grounding`, `attachments_pending`, `delta`, `reasoning`, `course_context_missing`, `deep_research_suggested`, `skills`, `usage`, `budget`, `research_progress`, `council_stage`, `notification`, `accepted`, `waiting`, `stopped`, `withdrawn`, `turns`, `presence`, `presence_snapshot`, `presence_refresh` (internal to the backend's presence inboxes, never sent to a client), `diagrams`, `done`, `error`. **Terminal** kinds: `done`, `error`, `stopped`, `withdrawn` (`streaming.py:299–301`).
 
 **SSE routes:**
 
@@ -432,7 +432,7 @@ Idle periods carry the comment `: keep-alive` every 15 seconds (`streaming.py:30
 | `/generations/{generation_id}/stream` | GET | Reattach to a generation, exclusive of `Last-Event-ID` (`router.py:629–654`). |
 | `/threads/{thread_id}/activity` | GET | A thread's running and queued turns; first event is a `turns` snapshot (`router.py:570–598`). |
 | `/events` | GET | The user's notification stream, resumable (`router.py:685–727`). |
-| `/presence/stream` | GET | The presence of everyone the student may see (`eulen-backend` §16.6, `agent/router.py`): a `presence_snapshot` first unless resuming, then each `presence` change; resumable. Holding it open is what makes the student present. |
+| `/presence/stream` | GET | The presence of everyone the student may see (`eulen-backend` §16.6, `agent/router.py`): a `presence_snapshot` first unless resuming, then each `presence` change, and a fresh `presence_snapshot` whenever who the student may see changes (a group gains or loses a member, the plan starts or stops including study groups), which replaces the last; resumable. Holding it open is what makes the student present. |
 
 Send, edit and regenerate all take an `Idempotency-Key` header. A repeated key is the same submission, never a second one (`router.py:375–377`, `conductor.py:451–452`).
 
