@@ -20,8 +20,9 @@ export interface StreamEvent {
 
 /**
  * Where a stream stands: `connecting` for the first time, `open` while it reads, `reconnecting` after a
- * drop (with the failure that caused it, when it was one), and `closed` for good — closed by its owner,
- * or stopped by a failure no retry can clear (signed out, a refusal), which `error` then carries.
+ * drop (with the failure that caused it, when it was one), and `closed` when it stopped for a failure no
+ * retry can clear (signed out, a refusal), which `error` then carries. A stream its owner closes reports
+ * nothing more: the owner already knows.
  */
 export type StreamStatus = "connecting" | "open" | "reconnecting" | "closed";
 
@@ -66,20 +67,28 @@ export interface EventStreamParser {
  * event id unless it contains NUL, `retry` with only digits sets the reconnection time, unknown fields
  * are ignored, and an empty line dispatches the event if it has data. What has not been dispatched when
  * the stream ends is discarded, as the standard requires.
+ *
+ * The last event id outlives each event and each connection, as the standard's does: it starts from
+ * `lastEventId` (the one a reconnection resumes after), and every empty line reports it through
+ * `onLastEventId`, an id-only block included, so a resumed connection whose first event names no id
+ * keeps the resume point it had.
  */
 export function createEventStreamParser(handlers: {
   onEvent(event: StreamEvent): void;
   onComment?(): void;
   onRetry?(milliseconds: number): void;
+  onLastEventId?(lastEventId: string | null): void;
+  lastEventId?: string | null;
 }): EventStreamParser {
   let buffer = "";
   let pendingCR = false;
   let data = "";
   let type = "";
-  let lastEventId = "";
+  let lastEventId = handlers.lastEventId ?? "";
 
   function line(text: string) {
     if (text === "") {
+      handlers.onLastEventId?.(lastEventId === "" ? null : lastEventId);
       if (data !== "") {
         handlers.onEvent({
           event: type === "" ? "message" : type,
@@ -264,11 +273,22 @@ export function followEventStream(
       if (body === null) return reconnectDelay(failures++, base);
 
       status("open");
-      failures = 0;
+      // The backoff resets only once the stream has said something — an event or a keep-alive. A
+      // server or proxy that accepts the stream and drops it at once (the backend cannot reach its
+      // broker, say) is a failure like any other, not a fresh start that reconnects at once forever.
+      const heard = () => {
+        failures = 0;
+      };
       const parser = createEventStreamParser({
+        lastEventId,
         onEvent: (event) => {
-          lastEventId = event.lastEventId;
-          options.onEvent(event);
+          heard();
+          // An owner that closed the stream hears nothing more, even from a read already under way.
+          if (!stopped.signal.aborted) options.onEvent(event);
+        },
+        onComment: heard,
+        onLastEventId: (id) => {
+          lastEventId = id;
         },
         onRetry: (milliseconds) => {
           base = milliseconds;
@@ -315,6 +335,9 @@ export function followEventStream(
     } finally {
       clearTimeout(idle);
       stopped.signal.removeEventListener("abort", forward);
+      // Whatever ends a connection releases it: a body left unread (a refusal, a page that is not a
+      // stream) would otherwise hold its socket until it is collected.
+      connection.abort();
     }
   }
 
@@ -365,8 +388,10 @@ export function followEventStream(
         cause: error,
       });
     }
+    // An owner that closed the stream already knows; only a stop it did not ask for is reported.
+    const ownerClosed = stopped.signal.aborted && closedWith === null;
     stopped.abort();
-    options.onStatus?.("closed", closedWith);
+    if (!ownerClosed) options.onStatus?.("closed", closedWith);
   }
 
   void run();

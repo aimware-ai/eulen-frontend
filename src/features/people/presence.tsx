@@ -132,9 +132,9 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
       if (now - last < store.getState().activitySeconds * 1000) return;
       last = now;
       reportActivity(client).catch(() => {
-        // Not retried, and already logged by the client: the next thing the student does reports
-        // again, which is soon if they are active at all.
-        last = Number.NEGATIVE_INFINITY;
+        // Not retried, and already logged by the client. The interval stands even after a failure:
+        // the next report waits for it like any other, so a struggling backend is not sent one per
+        // keystroke.
       });
     };
     const onVisible = () => {

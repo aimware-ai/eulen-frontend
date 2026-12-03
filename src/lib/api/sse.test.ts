@@ -255,16 +255,65 @@ describe("following a stream", () => {
     expect(statuses.at(-1)?.error?.kind).toBe("signed_out");
   });
 
-  it("stops for good when closed, mid-stream or while waiting to reconnect", async () => {
+  it("stops for good when its owner closes it, and says nothing more, even from a read under way", async () => {
     const body = controllable();
     fetchMock.mockResolvedValueOnce(body.response());
-    const { stream, statuses } = follow();
+    const { stream, statuses, events } = follow();
     await vi.waitFor(() => expect(statuses.at(-1)?.status).toBe("open"));
 
+    // An event already on its way when the owner closes: its read resolves after the close.
+    body.write("event: presence\nid: 9-0\ndata: late\n\n");
     stream.close();
-    await vi.waitFor(() => expect(statuses.at(-1)?.status).toBe("closed"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
-    expect(statuses.at(-1)?.error).toBeNull();
+    expect(statuses.map((entry) => entry.status)).toEqual(["connecting", "open"]);
+    expect(events).toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("backs off a server that accepts the stream and drops it before saying anything", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(1);
+    const delays: number[] = [];
+    const realSetTimeout = globalThis.setTimeout;
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((handler: () => void, ms?: number) => {
+      if (ms !== undefined && ms >= 1000 && ms !== 45_000) delays.push(ms);
+      return realSetTimeout(handler, ms !== undefined && ms >= 1000 && ms !== 45_000 ? 0 : ms);
+    }) as typeof setTimeout);
+    fetchMock.mockImplementation(() => {
+      const dropped = controllable();
+      const response = dropped.response();
+      dropped.end();
+      return Promise.resolve(response);
+    });
+    const { stream } = follow();
+
+    await vi.waitFor(() => expect(delays.length).toBeGreaterThanOrEqual(4));
+    stream.close();
+
+    expect(delays.slice(0, 4)).toEqual([1000, 2000, 4000, 8000]);
+  });
+
+  it("keeps its resume point across a reconnection whose first event names no id", async () => {
+    const first = controllable();
+    const second = controllable();
+    const third = controllable();
+    fetchMock
+      .mockResolvedValueOnce(first.response())
+      .mockResolvedValueOnce(second.response())
+      .mockResolvedValueOnce(third.response());
+    const { stream, events } = follow();
+
+    first.write("event: presence\nid: 4-0\ndata: a\n\n");
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    first.end();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    second.write("event: presence\ndata: b\n\n");
+    await vi.waitFor(() => expect(events).toHaveLength(2));
+    second.end();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+
+    expect(events[1]?.lastEventId).toBe("4-0");
+    expect(sent(2).get("Last-Event-ID")).toBe("4-0");
+    stream.close();
   });
 });
