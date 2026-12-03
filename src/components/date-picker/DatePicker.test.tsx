@@ -203,7 +203,9 @@ describe("DatePicker", () => {
         defaultValue={{ start: "2026-12-14", end: "2026-12-16" }}
       />,
     );
-    await user.click(screen.getByRole("button", { name: /Study break/ }));
+    // Opened from the keyboard: focus there is the keyboard's, so the highlight starts on it.
+    screen.getByRole("button", { name: /Study break/ }).focus();
+    await user.keyboard("{Enter}");
     const highlight = document.querySelector(".eulen-calendar-highlight");
     expect(highlight).toHaveAttribute("aria-hidden", "true");
     // It opens on the range's first day, on the band.
