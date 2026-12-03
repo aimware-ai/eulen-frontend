@@ -377,12 +377,11 @@ test.describe("radio", () => {
       const row = (name: string) =>
         group.getByRole("radio", { name }).locator("xpath=ancestor::label[1]");
       const lies = async (name: string) => {
-        await page.evaluate(() =>
+        // Waits for the highlight's own glide, not for the whole page: a chip elsewhere sweeps its
+        // label for 4.8 s after each language change, which says nothing about where this one rests.
+        await highlight.evaluate((element) =>
           Promise.all(
-            document
-              .getAnimations()
-              .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-              .map((animation) => animation.finished.catch(() => undefined)),
+            element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
           ),
         );
         await expect(highlight).toHaveAttribute("data-visible", "");
