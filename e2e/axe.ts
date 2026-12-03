@@ -25,6 +25,33 @@ function withoutCollapsedToasts(violations: Violation[]): Violation[] {
 }
 
 /**
+ * Firefox 159 (Playwright's build 1572) crashes the page when a script reads an ARIA element-reflection
+ * property, such as `ariaLabelledByElements` on an element whose `aria-labelledby` names another, and
+ * axe-core 4.13 and later read them while computing accessible names (`getIdrefsValue`). Reported
+ * upstream as dequelabs/axe-core#5549; the fix, dequelabs/axe-core#5561 (read the attribute before the
+ * property), is not released. Reproduced here 2026-12-03: reading `ariaLabelledByElements` of an
+ * Announcement's region, with axe not loaded, crashed the page in 5 of 20 runs; axe 4.12.1, which reads
+ * only the attribute, never did.
+ *
+ * Until it is fixed, Firefox runs hide those properties from page scripts before the page loads, so axe
+ * takes the attribute path #5561 makes the default. No page code reads them, and every other browser
+ * scans unchanged. Call before `page.goto`.
+ */
+export async function guardFirefoxAriaReflection(page: Page, browserName: string): Promise<void> {
+  if (browserName !== "firefox") return;
+  await page.addInitScript(() => {
+    for (const name of Object.getOwnPropertyNames(Element.prototype)) {
+      if (/^aria[A-Z]\w*Elements?$/.test(name)) {
+        Object.defineProperty(Element.prototype, name, {
+          configurable: true,
+          get: () => undefined,
+        });
+      }
+    }
+  });
+}
+
+/**
  * WCAG 2.2 AA violations on the page, from every rule in those tags.
  *
  * Two passes, color contrast and then the rest, cover exactly what one pass would. In one pass over the

@@ -1,8 +1,11 @@
 import { MessageCircle, BookOpen, FileText, Quote, Volume2, Waves } from "lucide-react";
-import { type MouseEvent, useState } from "react";
+import { type FormEvent, type MouseEvent, useState } from "react";
 import { Announcement, type AnnouncementProps } from "../components/announcement";
 import { Button } from "../components/button";
+import { Input } from "../components/input";
 import { Switch } from "../components/switch";
+import { AnnouncementSlot } from "../features/announcements";
+import { ApiProvider, type ApiClient, createApiClient, createQueryClient } from "../lib/api";
 import { ReadingScene } from "./Scenes";
 import { Row, Section, Specimen, useT } from "./Specimen";
 
@@ -119,6 +122,108 @@ function Sidebar() {
   );
 }
 
+interface Connection {
+  client: ApiClient;
+  queryClient: ReturnType<typeof createQueryClient>;
+}
+
+/** A form field's text, trimmed. */
+function text(value: FormDataEntryValue | null): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Whether `value` is an absolute http(s) address. */
+function isServerAddress(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The real feature against a real `eulen-backend`: until the app has sign-in, an access token for the
+ * account is pasted here. It is held in this component's memory only, never stored or logged, and is
+ * gone when the page closes; the playground is not part of a production build.
+ */
+function Connected() {
+  const t = useT();
+  const [connection, setConnection] = useState<Connection | null>(null);
+  const [errors, setErrors] = useState<{ address?: string; token?: string }>({});
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const address = text(form.get("address"));
+    const token = text(form.get("token"));
+    const found = {
+      ...(isServerAddress(address) ? {} : { address: t("announcement.connected.addressMissing") }),
+      ...(token === "" ? { token: t("announcement.connected.tokenMissing") } : {}),
+    };
+    setErrors(found);
+    if (found.address !== undefined || found.token !== undefined) return;
+    setConnection({
+      client: createApiClient({
+        baseUrl: address,
+        tokens: {
+          getAccessToken: () => Promise.resolve(token),
+          // A pasted token cannot be refreshed: when it expires, the requests are signed out.
+          refreshAccessToken: () => Promise.resolve(null),
+        },
+        language: () => document.documentElement.lang,
+      }),
+      queryClient: createQueryClient(),
+    });
+  };
+
+  if (connection !== null) {
+    return (
+      <div className="pg-announcement-controlled">
+        <Button variant="outline" size="sm" onClick={() => setConnection(null)}>
+          {t("announcement.connected.disconnect")}
+        </Button>
+        <ApiProvider client={connection.client} queryClient={connection.queryClient}>
+          <div className="pg-sidebar" data-testid="connected-sidebar">
+            <p className="pg-hint">{t("announcement.connected.empty")}</p>
+            <div className="pg-sidebar-footer">
+              <AnnouncementSlot size="sm" />
+            </div>
+          </div>
+        </ApiProvider>
+      </div>
+    );
+  }
+
+  return (
+    <form className="pg-form" noValidate onSubmit={onSubmit}>
+      <Input
+        label={t("announcement.connected.address")}
+        name="address"
+        type="url"
+        dir="ltr"
+        autoComplete="off"
+        required
+        onValueChange={() => setErrors(({ token }) => (token === undefined ? {} : { token }))}
+        {...(errors.address === undefined ? {} : { error: errors.address })}
+      />
+      <Input
+        label={t("announcement.connected.token")}
+        name="token"
+        type="password"
+        dir="ltr"
+        autoComplete="off"
+        required
+        onValueChange={() => setErrors(({ address }) => (address === undefined ? {} : { address }))}
+        {...(errors.token === undefined ? {} : { error: errors.token })}
+      />
+      <Button type="submit" variant="primary">
+        {t("announcement.connected.connect")}
+      </Button>
+    </form>
+  );
+}
+
 export function AnnouncementSection() {
   const t = useT();
   return (
@@ -200,6 +305,10 @@ export function AnnouncementSection() {
 
       <Specimen title="announcement.sidebar" caption="announcement.sidebar.caption">
         <Sidebar />
+      </Specimen>
+
+      <Specimen title="announcement.connected" caption="announcement.connected.caption">
+        <Connected />
       </Specimen>
 
       <Specimen title="announcement.corner" caption="announcement.corner.caption">
