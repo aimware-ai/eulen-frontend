@@ -224,6 +224,7 @@ describe("useUploadPicture", () => {
         display_name: "Lina",
         picture: null,
         presence_mode: "automatic",
+        picture_suspended: false,
         residence: null,
         university: null,
         major: null,
@@ -306,6 +307,39 @@ describe("PresenceProvider", () => {
 
     // Back to what the response said: the stream no longer vouches for anything newer.
     expect(screen.getByText("offline:0:automatic")).toBeInTheDocument();
+  });
+
+  it("takes a removed picture off every screen at once, and frees what it kept of it", async () => {
+    const GROUP = "1c2d3e4f-5061-4a7b-8c9d-0e1f2a3b4c5d";
+    const member = {
+      group_id: GROUP,
+      user_id: SAMI,
+      role: "reader",
+      display_name: "Sami",
+      picture: { id: PICTURE },
+      presence: { state: "online", version: 3 },
+    };
+    const fake = fakeClient();
+    const { ui, queryClient } = wrap(
+      fake,
+      <PersonAvatar person={{ user_id: SAMI, display_name: "Sami", picture: { id: PICTURE } }} />,
+    );
+    queryClient.setQueryData(["study-groups", GROUP, "members"], [member]);
+    const { container } = render(ui);
+    await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
+
+    emit(fake, "picture", { user_id: SAMI, picture: null });
+
+    expect(queryClient.getQueryData(["study-groups", GROUP, "members"])).toEqual([
+      { ...member, picture: null },
+    ]);
+    expect(
+      queryClient.getQueryCache().findAll({ queryKey: ["people", "picture", PICTURE] }),
+    ).toEqual([]);
+    expect(revoked).toEqual(["blob:test/1"]);
+    // And read again — at once wherever a list is on screen — from the backend that no longer holds
+    // the picture.
+    expect(queryClient.getQueryState(["study-groups", GROUP, "members"])?.isInvalidated).toBe(true);
   });
 
   it("reports activity on input while the page is visible, at most once per interval", async () => {

@@ -16,6 +16,8 @@ export const meSchema = z.object({
   display_name: z.string().nullable(),
   /** The account's own picture and where it came from (`eulen-backend` §16.6; `features/people`). */
   picture: ownPictureSchema.nullable(),
+  /** Whether changing the picture is turned off for this account: an upload is then refused. */
+  picture_suspended: z.boolean(),
   /** How the student's presence is shown to the people they study with (§16.6). */
   presence_mode: PRESENCE_MODE,
   residence: z.string().nullable(),

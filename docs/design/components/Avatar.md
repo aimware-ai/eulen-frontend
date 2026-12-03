@@ -1,6 +1,6 @@
 # Component spec: Avatar
 
-status: built for founder review (founder instructions of 2026-12-02 and 2026-12-03), in `src/components/avatar/`, live in the design playground at `/preview#avatar`. Pictures and presence added on 2026-12-03 (D29), with `eulen-backend` §16.6 serving both; the people module that feeds them is `src/features/people/`.
+status: built for founder review (founder instructions of 2026-12-02 and 2026-12-03; picture and presence decisions by the lead on 2026-12-03, revisitable by the founders), in `src/components/avatar/`, live in the design playground at `/preview#avatar`. Pictures and presence added on 2026-12-03 (D29), with `eulen-backend` §16.6 serving both; the people module that feeds them is `src/features/people/`.
 inputs: founder instructions of 2026-12-02 and 2026-12-03; `research/2026-12-02-badge-chip-avatar-study.md`; `components/Button.md` (the drawing style); 06-color.md §2, §4; 09-motion.md (M5); CLAUDE.md §1.1, §4–§6; `eulen-backend` `EULEN_BACKEND_ARCHITECTURE.md` §16.6
 unknowns: where people and groups appear in the product (03-ia-map.md)
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.3, 1.4.11, 2.3.3), HIG-PRINCIPLES
@@ -47,7 +47,9 @@ Initials at weight 600 in `color.text.primary` on `color.fill` (14.16:1 in light
 
 ## Picture
 
-The picture covers the surface (`object-fit: cover`, inside the same clip) and fades in over 200 ms (`motion.avatar-picture`, `--ease-standard`) once it has loaded; the initials fade out with it, so a picture with transparency never shows letters through. While it loads, and if it fails or its address is empty, the initials stay in the same box: nothing moves, and a new address starts again from the initials. The picture is the avatar's drawing, not a second image: its `img` has an empty `alt`, and the avatar keeps its one name. Which picture a person has — their upload, else their identity provider's, else none — is the backend's decision (`eulen-backend` §16.6); the client never links a provider's address.
+The picture covers the surface (`object-fit: cover`, inside the same clip) and fades in over 200 ms (`motion.avatar-picture`, `--ease-standard`) once it has loaded; the initials fade out with it, so a picture with transparency never shows letters through. While it loads, and if it fails or its address is empty, the initials stay in the same box: nothing moves, and a new address starts again from the initials. The picture is the avatar's drawing, not a second image: its `img` has an empty `alt`, and the avatar keeps its one name. Which picture a person has — their upload, else their identity provider's, else none — is the backend's decision (`eulen-backend` §16.6); the client never links a provider's address. The backend center-crops every picture to a square (no crop control) and accepts PNG and WebP up to 16 megapixels, JPEG up to 50.
+
+**A removed picture leaves at once.** When an operator removes a picture (`eulen-backend` §16.6, Moderation), the presence stream sends `picture`; `forgetPicture` puts the new picture — none — in every member list and the account's own entry, drops the old picture's bytes from the cache, frees its `blob:` address, and reads the people again. The backend serves pictures `private, no-cache` with an `ETag`, so the browser asks before reusing anything it kept, and a removed id is `not_found`. While an operator has turned picture changes off for an account, `GET /v1/me` says `picture_suspended` and an upload is refused with `picture_suspended`, worded from the backend's copy or the catalog's `picture.error.suspended`.
 
 ## Presence
 
@@ -61,6 +63,14 @@ A mark at the lower inline-end corner, ringed in the surface it sits on (`--avat
 | `offline` | a ring: the dot's edge, the ground inside | `color.text.secondary` |
 
 The foregrounds, not the solids: every one clears 3:1 against the ring in all four appearances (06-color.md §2; the warning solid would not). The state is read with the name ("Lina Farah, online"; "لينا فرح، متصل"), one whole message per state. **A group never draws it**: the next avatar would cover the corner, and what is shown is what is read. Presence is the backend's: `PresenceProvider` keeps the stream open, reports the student's activity, and keeps for each person the state with the highest version (`eulen-backend` §16.6). A colour change is instant: presence changes rarely, and a fade would only delay the news.
+
+**Decided by the lead, 2026-12-03, revisitable by the founders:**
+
+- Presence is on by default and shown only to people who share a study group.
+- Students may choose to appear offline (`invisible`).
+- Busy is drawn in the failure red **with a shape of its own** (the barred dot), so it never rests on colour, by the convention students know.
+- A closed tab shows offline about 35 seconds later: the backend notices at its next keep-alive, then gives a 20-second grace for a reload or a dropped connection.
+- The name initials come from is taken from the identity provider at sign-up only.
 
 ## Group
 

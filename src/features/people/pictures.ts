@@ -3,18 +3,22 @@ import { useCallback, useEffect, useState } from "react";
 import { AVATAR_PIXELS, type AvatarSize } from "../../components/avatar";
 import { useApiClient } from "../../lib/api";
 import { type Me, ME_KEY } from "../preferences";
+import type { Member } from "../study-groups/api";
 import {
   fetchPicture,
   fetchPictureCapabilities,
   type OwnPicture,
   type Picture,
   type PictureCapabilities,
+  type PictureChange,
   removePicture,
   uploadPicture,
 } from "./api";
 
 export const CAPABILITIES_KEY = ["people", "picture-capabilities"] as const;
 const PICTURE_KEY = ["people", "picture"] as const;
+/** Where member lists are cached: `["study-groups", groupId, "members"]` (`features/study-groups`). */
+const MEMBERS_SCOPE = ["study-groups"] as const;
 
 /** How long a fetched picture stays in memory after nothing on the page shows it. */
 const PICTURE_GC_MS = 30 * 60_000;
@@ -95,6 +99,38 @@ export function usePictureUrl(
     gcTime: PICTURE_GC_MS,
   });
   return data;
+}
+
+/**
+ * A person's picture changed under the viewer (`picture` on the presence stream): every cached place
+ * that shows them takes the new one at once, the old picture's bytes leave the cache and its `blob:`
+ * address is freed, and the person is read again. Nothing kept is shown after it: the next fetch of
+ * the old id asks the backend, which no longer serves it.
+ */
+export function forgetPicture(queryClient: QueryClient, change: PictureChange) {
+  const replaced = new Set<string>();
+  const kept = change.picture?.id;
+  queryClient.setQueryData<Me>(ME_KEY, (me) => {
+    if (me === undefined || me.id !== change.user_id || me.picture === null) return me;
+    if (me.picture.id === kept) return me;
+    replaced.add(me.picture.id);
+    // The account's own picture carries its source, which the event does not: none, or read again.
+    return change.picture === null ? { ...me, picture: null } : me;
+  });
+  for (const [key, members] of queryClient.getQueriesData<Member[]>({ queryKey: MEMBERS_SCOPE })) {
+    if (key[2] !== "members" || !Array.isArray(members)) continue;
+    queryClient.setQueryData<Member[]>(
+      key,
+      members.map((member) => {
+        if (member.user_id !== change.user_id || member.picture?.id === kept) return member;
+        if (member.picture !== null) replaced.add(member.picture.id);
+        return { ...member, picture: change.picture };
+      }),
+    );
+  }
+  for (const id of replaced) queryClient.removeQueries({ queryKey: [...PICTURE_KEY, id] });
+  void queryClient.invalidateQueries({ queryKey: ME_KEY });
+  void queryClient.invalidateQueries({ queryKey: MEMBERS_SCOPE });
 }
 
 function showOwnPicture(queryClient: QueryClient, picture: OwnPicture | null) {

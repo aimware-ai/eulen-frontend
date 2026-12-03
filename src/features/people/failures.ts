@@ -33,6 +33,8 @@ function fallback(error: ApiError, removing: boolean): MessageId {
       return "picture.error.tooSmall";
     case "pictures_unavailable":
       return "picture.error.unavailable";
+    case "picture_suspended":
+      return "picture.error.suspended";
     case "rate_limited":
       return "picture.error.rateLimited";
     default:

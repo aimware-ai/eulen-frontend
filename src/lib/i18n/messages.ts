@@ -775,6 +775,7 @@ const en = {
   "picture.error.size": "Choose a picture up to {size, number, ::unit/megabyte unit-width-short}.",
   "picture.error.tooSmall": "Choose a larger picture.",
   "picture.error.unavailable": "Pictures can’t be saved right now. Try again in a little while.",
+  "picture.error.suspended": "Changing your picture is turned off for this account.",
   "picture.error.rateLimited":
     "You’ve changed your picture many times in a short while. Try again later.",
   "picture.error.network": "Your picture didn’t upload. Check your connection and try again.",
@@ -2043,6 +2044,7 @@ const ar: Record<MessageId, string> = {
     "اختر صورة لا يتجاوز حجمها {size, number, ::unit/megabyte unit-width-short}.",
   "picture.error.tooSmall": "اختر صورة أكبر.",
   "picture.error.unavailable": "لا يمكن حفظ الصور الآن. حاول مرة أخرى بعد قليل.",
+  "picture.error.suspended": "تغيير الصورة متوقف لهذا الحساب.",
   "picture.error.rateLimited": "غيّرت صورتك مرات كثيرة في وقت قصير. حاول مرة أخرى لاحقًا.",
   "picture.error.network": "لم تُرفع صورتك. تحقّق من اتصالك وحاول مرة أخرى.",
   "picture.error.signedOut": "سجّل الدخول مرة أخرى لتغيير صورتك.",

@@ -68,6 +68,7 @@ class Backend {
         display_name: "Lina Farah",
         picture: this.picture,
         presence_mode: this.mode,
+        picture_suspended: false,
         residence: null,
         university: null,
         major: null,

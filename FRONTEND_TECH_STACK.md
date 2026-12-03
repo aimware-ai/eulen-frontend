@@ -420,7 +420,7 @@ data: <JSON, UTF-8, not ASCII-escaped>
 
 Idle periods carry the comment `: keep-alive` every 15 seconds (`streaming.py:304–311`).
 
-**Event kinds** (`EventKind`, `streaming.py:64–269`): `queued`, `grounding`, `attachments_pending`, `delta`, `reasoning`, `course_context_missing`, `deep_research_suggested`, `skills`, `usage`, `budget`, `research_progress`, `council_stage`, `notification`, `accepted`, `waiting`, `stopped`, `withdrawn`, `turns`, `presence`, `presence_snapshot`, `presence_refresh` (internal to the backend's presence inboxes, never sent to a client), `diagrams`, `done`, `error`. **Terminal** kinds: `done`, `error`, `stopped`, `withdrawn` (`streaming.py:299–301`).
+**Event kinds** (`EventKind`, `streaming.py:64–269`): `queued`, `grounding`, `attachments_pending`, `delta`, `reasoning`, `course_context_missing`, `deep_research_suggested`, `skills`, `usage`, `budget`, `research_progress`, `council_stage`, `notification`, `accepted`, `waiting`, `stopped`, `withdrawn`, `turns`, `presence`, `presence_snapshot`, `picture`, `presence_refresh` (internal to the backend's presence inboxes, never sent to a client), `diagrams`, `done`, `error`. **Terminal** kinds: `done`, `error`, `stopped`, `withdrawn` (`streaming.py:299–301`).
 
 **SSE routes:**
 
@@ -432,7 +432,7 @@ Idle periods carry the comment `: keep-alive` every 15 seconds (`streaming.py:30
 | `/generations/{generation_id}/stream` | GET | Reattach to a generation, exclusive of `Last-Event-ID` (`router.py:629–654`). |
 | `/threads/{thread_id}/activity` | GET | A thread's running and queued turns; first event is a `turns` snapshot (`router.py:570–598`). |
 | `/events` | GET | The user's notification stream, resumable (`router.py:685–727`). |
-| `/presence/stream` | GET | The presence of everyone the student may see (`eulen-backend` §16.6, `agent/router.py`): a `presence_snapshot` first unless resuming, then each `presence` change, and a fresh `presence_snapshot` whenever who the student may see changes (a group gains or loses a member, the plan starts or stops including study groups), which replaces the last; resumable. Holding it open is what makes the student present. |
+| `/presence/stream` | GET | The presence of everyone the student may see (`eulen-backend` §16.6, `agent/router.py`): a `presence_snapshot` first unless resuming, then each `presence` change, and a fresh `presence_snapshot` whenever who the student may see changes (a group gains or loses a member, the plan starts or stops including study groups), which replaces the last, and `picture` when an operator removes a person's picture; resumable. Holding it open is what makes the student present. |
 
 Send, edit and regenerate all take an `Idempotency-Key` header. A repeated key is the same submission, never a second one (`router.py:375–377`, `conductor.py:451–452`).
 
@@ -472,7 +472,7 @@ Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availabi
 
 - **`createApiClient({ baseUrl, tokens, language })`** returns an `ApiClient` with four methods, all under the rules below:
   - `request({ method, path, body?, schema, idempotencyKey?, signal? })` resolves with the body parsed by `schema` (a `z.undefined()` for a `204`) or rejects with an `ApiError`, or with the caller's abort reason;
-  - `requestBytes({ path, accept, signal? })` resolves with the body as a `Blob` of the server's type — a profile picture, which a feature turns into a `blob:` address (§8.2);
+  - `requestBytes({ path, accept, signal? })` resolves with the body as a `Blob` of the server's type — a profile picture, which a feature turns into a `blob:` address (§8.2). It uses the browser's HTTP cache as the server directs; pictures are `private, no-cache` with an `ETag`, so a kept copy is revalidated (`304`) and a removed one is `not_found`;
   - `upload({ method, path, body, schema, onProgress?, idempotencyKey?, signal? })` sends a file as the request body over `XMLHttpRequest`, the one browser API that reports upload progress, and parses the JSON answer; an attempt is abandoned only after 15 s without progress, so a slow link is not a timeout;
   - `stream({ path, onEvent, onStatus?, lastEventId?, idleTimeoutMs? })` follows a long-lived SSE stream (`sse.ts`, below) and returns `{ close(), lastEventId }`.
 - **`AccessTokenSource`** is the seam to sign-in: `getAccessToken()` (a current token, or `null` when signed out) and `refreshAccessToken()` (after a `401`; `null` when the session ended). `src/lib/auth` implements it (§3.15); the client asks for a token on every request and keeps none. After a `401` it refreshes once and tries once more; a second `401`, or a failed refresh, is `signed_out`, never a loop.

@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -7,6 +7,7 @@ import { logger } from "../../lib/log/log";
 import {
   type Presence,
   type PresenceChange,
+  pictureChangeSchema,
   presenceChangeSchema,
   type PresenceMode,
   type PresenceSnapshot,
@@ -14,6 +15,7 @@ import {
   reportActivity,
   setPresenceMode,
 } from "./api";
+import { forgetPicture } from "./pictures";
 
 /**
  * Presence, live (`eulen-backend` §16.6): one stream per signed-in page, kept open by the shared SSE
@@ -93,6 +95,7 @@ const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"] as con
  */
 export function PresenceProvider({ children }: { children: ReactNode }) {
   const client = useApiClient();
+  const queryClient = useQueryClient();
   const [store] = useState(createPresenceStore);
 
   useEffect(() => {
@@ -110,6 +113,10 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
           const parsed = presenceSnapshotSchema.safeParse(payload);
           if (parsed.success) applySnapshot(store, parsed.data);
           else log.warn("A presence snapshot was not in the expected shape");
+        } else if (event === "picture") {
+          const parsed = pictureChangeSchema.safeParse(payload);
+          if (parsed.success) forgetPicture(queryClient, parsed.data);
+          else log.warn("A picture change was not in the expected shape");
         } else if (event === "presence") {
           const parsed = presenceChangeSchema.safeParse(payload);
           if (parsed.success) applyChange(store, parsed.data);
@@ -122,7 +129,7 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
       onStatus: (status, error) => store.setState({ status, error }),
     });
     return () => stream.close();
-  }, [client, store]);
+  }, [client, queryClient, store]);
 
   useEffect(() => {
     let last = Number.NEGATIVE_INFINITY;

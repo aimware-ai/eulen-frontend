@@ -41,6 +41,16 @@ export type PresenceSnapshot = z.output<typeof presenceSnapshotSchema>;
 export const presenceChangeSchema = personPresenceSchema.extend({ mode: PRESENCE_MODE.optional() });
 export type PresenceChange = z.output<typeof presenceChangeSchema>;
 
+/**
+ * From the stream's `picture` event: the person's picture is no longer the one a viewer may hold —
+ * an operator removed it — and `picture` is the one shown now, or null for initials.
+ */
+export const pictureChangeSchema = z.object({
+  user_id: z.uuid(),
+  picture: pictureSchema.nullable(),
+});
+export type PictureChange = z.output<typeof pictureChangeSchema>;
+
 /** `PUT /v1/me/presence`'s answer. */
 const ownPresenceSchema = presenceSchema.extend({ mode: PRESENCE_MODE });
 export type OwnPresence = z.output<typeof ownPresenceSchema>;

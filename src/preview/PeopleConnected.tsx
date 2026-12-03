@@ -132,19 +132,24 @@ function Myself({ profile }: { profile: Me }) {
           accept={capabilities?.accepted_types.join(",")}
           onChange={onFile}
         />
-        <Button
-          variant="primary"
-          size="sm"
-          {...(capabilities === undefined ? {} : { "aria-describedby": hintId })}
-          loading={uploading}
-          loadingLabel={intl.formatMessage(
-            { id: "picture.uploading" },
-            { progress: progress ?? 0 },
-          )}
-          onClick={() => fileRef.current?.click()}
-        >
-          {t(profile.picture === null ? "picture.choose" : "picture.change")}
-        </Button>
+        {profile.picture_suspended ? (
+          // Turned off by an operator: said in place of an upload that could only be refused.
+          <p className="pg-hint">{t("picture.error.suspended")}</p>
+        ) : (
+          <Button
+            variant="primary"
+            size="sm"
+            {...(capabilities === undefined ? {} : { "aria-describedby": hintId })}
+            loading={uploading}
+            loadingLabel={intl.formatMessage(
+              { id: "picture.uploading" },
+              { progress: progress ?? 0 },
+            )}
+            onClick={() => fileRef.current?.click()}
+          >
+            {t(profile.picture === null ? "picture.choose" : "picture.change")}
+          </Button>
+        )}
         {profile.picture === null ? null : (
           <ConfirmModal
             trigger={
@@ -163,7 +168,7 @@ function Myself({ profile }: { profile: Me }) {
             onConfirm={onRemove}
           />
         )}
-        {capabilities === undefined ? null : (
+        {capabilities === undefined || profile.picture_suspended ? null : (
           <p id={hintId} className="pg-hint">
             {intl.formatMessage(
               { id: "picture.hint" },

@@ -23,6 +23,7 @@ const ME = {
   display_name: null,
   picture: null,
   presence_mode: "automatic",
+  picture_suspended: false,
   residence: null,
   university: null,
   major: null,
