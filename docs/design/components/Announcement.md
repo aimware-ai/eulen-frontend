@@ -2,7 +2,7 @@
 
 status: built for founder review (founder instruction of 2026-12-02), in `src/components/announcement/`, live in the design playground at `/preview#announcement`. Not yet approved. Remembering a dismissal (D28) is built: `src/features/announcements/` on `eulen-backend`'s announcements (founder instruction of 2026-12-03).
 inputs: founder instruction of 2026-12-02; `research/2026-12-03-card-announcement-action-card-study.md`; `components/Card.md`, `Button.md`, `Toast.md`; 09-motion.md §3–§5; 15-sound.md §4; CLAUDE.md §4–§6
-unknowns: which notices the product shows, and where the slot sits, wait for the app shell (03-ia-map.md); see §Remembering a dismissal for the decisions still open
+unknowns: which notices the product shows (03-ia-map.md). Where the slot sits is the app shell's to decide, when it is built
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.3.3, 2.4.3, 2.5.8, 4.1.2, 4.1.3), WAI-ARIA region and status, HIG-PRINCIPLES
 
 ## Purpose and admission
@@ -58,7 +58,15 @@ The width is the container's: it fills the sidebar or the corner box the page gi
 - **Arrival:** the notice is simply there when the backend's answer arrives, with no entrance, as on a first render (§Motion).
 - **Playground:** "Saved to your account" (`/preview#announcement`) runs the real feature against a running `eulen-backend` with a pasted access token, kept in memory only, until the app has sign-in.
 
-**Open for the founders** (not settled in code): who an announcement is shown to (today every account, whatever its plan or when it signed up), whether it can be scheduled to start or end, whether it may carry an icon, a picture or an action, and whether a student who closes one is shown the next one at once rather than on their next visit.
+**Decided 2026-12-03 by the lead, under the founders' instruction to build D28 now; the founders may revisit any of them:**
+
+- **Audience:** every account, whatever its plan or when it signed up.
+- **Timing:** published and withdrawn by an operator only; no scheduled start or end.
+- **Content:** text only, a title and an optional description; the backend sends no icon, picture or action link.
+- **The next notice:** after a student closes one, the next open notice appears on their next visit, not in its place at once.
+- **Account deletion:** the account's dismissals are hard-deleted in the deletion's own transaction, as the founders instructed: a deliberate exception to the backend's indefinite retention, recorded in `eulen-backend` `EULEN_BACKEND_ARCHITECTURE.md` §4.6.
+
+**Scope:** where the slot sits in the app (a sidebar footer, a page corner) belongs to the app shell's build, not to this one.
 
 ## Measurements
 
@@ -90,7 +98,7 @@ Closing it: `close`, subtle (not the button's tap). The action plays its button'
 
 ## Tests
 
-`Announcement.test.tsx`: region and name; hidden icon; action as a button and as a link; the Arabic and custom close names; no close button when not dismissible; uncontrolled closing with `close` and no tap; `defaultOpen`; controlled closing and opening from its closed drawing; focus to the next control, or the one before, also when the page closes it while focus is inside; `role="status"`; floating and media. `AnnouncementSlot.test.tsx`: nothing drawn before the backend answers; the newest notice in its language; closing at once with the write in the background; no return while the write is pending; background retries with no error shown; offline writes sent on reconnect; no retry of `not_found`; closing when the backend stops reporting it; nothing stored on the device. `e2e/announcements.spec.ts`: the same through the playground against the backend's contract, a second session that never draws a closed notice, axe in both languages (Chromium and WebKit: in Firefox, axe's own run crashes the page on this specimen, recorded in the spec), and, given a running backend and two tokens, a notice closed on one device gone on the other. `e2e/cards.spec.ts`: closing marks it closed and inert, the content below moves up and focus stays on a control, the switch brings it back to where it was; the reduced form fades without travel or blur; the sidebar footer at the sidebar's width; the floating shadow; 320 px wide; axe in both languages.
+`Announcement.test.tsx`: region and name; hidden icon; action as a button and as a link; the Arabic and custom close names; no close button when not dismissible; uncontrolled closing with `close` and no tap; `defaultOpen`; controlled closing and opening from its closed drawing; focus to the next control, or the one before, also when the page closes it while focus is inside; `role="status"`; floating and media. `AnnouncementSlot.test.tsx`: nothing drawn before the backend answers; the newest notice in its language; closing at once with the write in the background; no return while the write is pending; background retries with no error shown; offline writes sent on reconnect; no retry of `not_found`; closing when the backend stops reporting it; nothing stored on the device. `e2e/announcements.spec.ts`: the same through the playground against the backend's contract, a second session that never draws a closed notice, axe in both languages in all three browsers (in Firefox behind `guardFirefoxAriaReflection`, `e2e/axe.ts`: Firefox 159 crashes a page when axe reads `ariaLabelledByElements`, dequelabs/axe-core#5549), and, given a running backend and two tokens, a notice closed on one device gone on the other. `e2e/cards.spec.ts`: closing marks it closed and inert, the content below moves up and focus stays on a control, the switch brings it back to where it was; the reduced form fades without travel or blur; the sidebar footer at the sidebar's width; the floating shadow; 320 px wide; axe in both languages.
 
 ## Owner and version introduced
 

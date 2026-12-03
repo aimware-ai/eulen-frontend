@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
-import { WCAG_TAGS } from "./axe";
+import { guardFirefoxAriaReflection, WCAG_TAGS } from "./axe";
 
 /**
  * Remembering an announcement's dismissal (docs/design/components/Announcement.md §Remembering a
@@ -188,12 +188,8 @@ test.describe("announcement dismissal, against the backend's contract", () => {
       baseURL,
       browserName,
     }) => {
-      // Unresolved, and reported rather than hidden: in Firefox, axe's `target-size` and
-      // `label-content-name-mismatch` rules crash the page on this specimen once the card is shown
-      // (most runs, in CI and locally; never in Chromium or WebKit, and never with the card's own
-      // reopening in cards.spec.ts). Every behavioural test above runs in Firefox, and the card
-      // itself is scanned in Firefox by cards.spec.ts and appearance.spec.ts.
-      test.skip(browserName === "firefox", "axe crashes Firefox's page on this specimen");
+      // Firefox crashes the page when axe reads an element-reflection property (`axe.ts`).
+      await guardFirefoxAriaReflection(page, browserName);
       const figure = await openSpecimen(page, language);
       if (language === "ar") {
         await figure.getByRole("textbox", { name: "عنوان الخادم" }).fill(baseURL ?? "");
