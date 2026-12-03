@@ -1,8 +1,8 @@
 # Component spec: Announcement
 
-status: built for founder review (founder instruction of 2026-12-02), in `src/components/announcement/`, live in the design playground at `/preview#announcement`. Not yet approved.
+status: built for founder review (founder instruction of 2026-12-02), in `src/components/announcement/`, live in the design playground at `/preview#announcement`. Not yet approved. Remembering a dismissal (D28) is built: `src/features/announcements/` on `eulen-backend`'s announcements (founder instruction of 2026-12-03).
 inputs: founder instruction of 2026-12-02; `research/2026-12-03-card-announcement-action-card-study.md`; `components/Card.md`, `Button.md`, `Toast.md`; 09-motion.md §3–§5; 15-sound.md §4; CLAUDE.md §4–§6
-unknowns: which notices the product shows (03-ia-map.md). Where a dismissal is remembered is decided: per account, in `eulen-backend` (D28, §Remembering a dismissal); building it is deferred
+unknowns: which notices the product shows, and where the slot sits, wait for the app shell (03-ia-map.md); see §Remembering a dismissal for the decisions still open
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.3.3, 2.4.3, 2.5.8, 4.1.2, 4.1.3), WAI-ARIA region and status, HIG-PRINCIPLES
 
 ## Purpose and admission
@@ -36,9 +36,9 @@ The width is the container's: it fills the sidebar or the corner box the page gi
 
 ## Remembering a dismissal
 
-**Decision (D28, founder decision of 2026-12-03):** when a student closes an announcement, the dismissal is stored per account in `eulen-backend`'s database, so it stays closed on every device and in every session. **Status: deferred.** Nothing is built yet; it is built in a later phase, together with the first real notice the product shows. Until then no announcement ships to students.
+**Decision (D28, founder decision of 2026-12-03):** when a student closes an announcement, the dismissal is stored per account in `eulen-backend`'s database, so it stays closed on every device and in every session. **Status: built** (founder instruction of 2026-12-03), as described under §How it is built. No announcement reaches students until the app shell places the slot and operators publish one.
 
-**Requirements for that phase:**
+**Requirements:**
 
 1. **The backend is the source of truth.** Which announcements a student sees, and which they have closed, comes from `eulen-backend` (CLAUDE.md §1.1). The device never stores a dismissal as its only record: no `localStorage`, cookie or IndexedDB in place of the database.
 2. **Every announcement has a stable identifier** issued by the backend. A dismissal is keyed by account and that identifier. A changed notice that must be seen again is a new announcement with a new identifier; a dismissal never expires or reopens by itself.
@@ -48,6 +48,17 @@ The width is the container's: it fills the sidebar or the corner box the page gi
 6. **A failed write is retried and never undoes the close.** The announcement stays closed for the rest of the session, the client retries the write with the API client's retry rules (`handling-errors`), and offline it retries when the connection returns. If the write never lands, the announcement may appear again in a later session; it never reappears in front of the student who just closed it, and the failure shows no error, because nothing the student asked for was lost.
 7. **The component stays storage-free.** `Announcement` keeps its `open` / `onOpenChange` API; the app layer calls the backend from `onOpenChange(false)`. No prop for storage is added.
 8. **Built under the usual rules:** the backend change is delegated to a subagent and reviewed (CLAUDE.md §1.3); the integration is verified against a real running `eulen-backend`, across two sessions, as two devices (§9).
+
+### How it is built
+
+- **Backend** (`eulen-backend`, `eulen/retention/`): operators publish an announcement, with its title and an optional description in English and Arabic, and withdraw it, on the signed administrative surface (`POST /internal/v1/admin/announcements`, `…/{id}/withdraw`; `OPERATIONS.md`). Its id is issued by the backend and its words never change under it. `GET /v1/announcements` returns what is published, not withdrawn and not dismissed by this account, newest first, in the account's language (`language` names it). `PUT /v1/announcements/{id}/dismissal` writes one row per account and announcement (`announcement_dismissals`, primary key `(user_id, announcement_id)`, `ON CONFLICT DO NOTHING`): a repeat, or two devices at once, succeed and leave one row with the first close's instant; an unknown id is `not_found`. The rows are in the account export and are deleted in the account deletion's own transaction.
+- **API client** (`src/lib/api/`): the fetch-based client of FRONTEND_TECH_STACK.md §4, with the retry rules requirement 6 refers to (`retry.ts`).
+- **App** (`src/features/announcements/`): `AnnouncementSlot` renders the newest open announcement in an `Announcement`, `open` and `onOpenChange` only. It draws nothing until the backend has answered. Closing calls `useDismissAnnouncement`, a TanStack Query mutation: the card closes at once, each attempt follows the client's retry rules, a failed round is tried again after 5 s, 10 s, 20 s and on to five minutes (six more rounds), paused while offline or hidden and resumed on reconnect, and the final failure is logged with its reference, never shown. What this session closed is read from those mutations, held in memory for the page's life, so a closed card does not return before the write lands. Nothing is written to `localStorage`, cookies or IndexedDB.
+- **One notice per visit:** the slot keeps the notice it first showed; after it is closed, the next one shows on the slot's next mount, not in its place. If the backend stops reporting it open (closed on another device, or withdrawn), the card closes the same way, and focus inside it moves on as the close button would move it.
+- **Arrival:** a notice known when the slot mounts is simply there; one that arrives after the page has drawn opens with the card's opening motion (§Motion).
+- **Playground:** "Saved to your account" (`/preview#announcement`) runs the real feature against a running `eulen-backend` with a pasted access token, kept in memory only, until the app has sign-in.
+
+**Open for the founders** (not settled in code): who an announcement is shown to (today every account, whatever its plan or when it signed up), whether it can be scheduled to start or end, whether it may carry an icon, a picture or an action, and whether a student who closes one is shown the next one at once rather than on their next visit.
 
 ## Measurements
 
@@ -72,14 +83,14 @@ Closing it: `close`, subtle (not the button's tap). The action plays its button'
 - **Role:** `region`, named by its title; a page that shows one while the student works passes `role="status"`, so it is announced politely.
 - **Names:** the close button "Close" ("إغلاق"); the action by its label.
 - **Keys:** Tab reaches the action, then the close button, in reading order; Enter or Space presses them.
-- **Focus:** closing it from inside moves focus to the next control after it in reading order, or the one before when nothing follows, so the keyboard keeps its place; focus never falls to the page.
+- **Focus:** closing it from inside moves focus to the next control after it in reading order, or the one before when nothing follows, so the keyboard keeps its place; the same happens when the page closes it while focus is inside; focus never falls to the page.
 - **Icon and media:** decorative and hidden, unless the media says otherwise.
 - **Forced colors:** the card keeps its edge (Card), the icon's disc gains one, the floating shadow is dropped.
 - **Direction:** the close button sits at the inline end, the icon at the start; text resolves its own direction.
 
 ## Tests
 
-`Announcement.test.tsx`: region and name; hidden icon; action as a button and as a link; the Arabic and custom close names; no close button when not dismissible; uncontrolled closing with `close` and no tap; `defaultOpen`; controlled closing and opening from its closed drawing; focus to the next control, or the one before; `role="status"`; floating and media. `e2e/cards.spec.ts`: closing marks it closed and inert, the content below moves up and focus stays on a control, the switch brings it back to where it was; the reduced form fades without travel or blur; the sidebar footer at the sidebar's width; the floating shadow; 320 px wide; axe in both languages.
+`Announcement.test.tsx`: region and name; hidden icon; action as a button and as a link; the Arabic and custom close names; no close button when not dismissible; uncontrolled closing with `close` and no tap; `defaultOpen`; controlled closing and opening from its closed drawing; focus to the next control, or the one before, also when the page closes it while focus is inside; `role="status"`; floating and media. `AnnouncementSlot.test.tsx`: nothing drawn before the backend answers; the newest notice in its language; closing at once with the write in the background; no return while the write is pending; background retries with no error shown; offline writes sent on reconnect; no retry of `not_found`; closing when the backend stops reporting it; nothing stored on the device. `e2e/announcements.spec.ts`: the same through the playground against the backend's contract, a second session that never draws a closed notice, axe in both languages, and, given a running backend and two tokens, a notice closed on one device gone on the other. `e2e/cards.spec.ts`: closing marks it closed and inert, the content below moves up and focus stays on a control, the switch brings it back to where it was; the reduced form fades without travel or blur; the sidebar footer at the sidebar's width; the floating shadow; 320 px wide; axe in both languages.
 
 ## Owner and version introduced
 

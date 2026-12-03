@@ -105,6 +105,8 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 
 **Added with the Data Table (2026-12-03, founder instruction):** TanStack Table (`@tanstack/react-table`, 9.3.1, MIT), the stack's table library (§3.7), for the Data Table's sorting, search, filters, selection, column visibility and pagination; it brings `@tanstack/table-core` and `@tanstack/react-store`, and no install script. Its API was verified against the installed 9.3 source and types: `useTable` with `tableFeatures`, the row-model factories and named sort and filter functions. TanStack Virtual is not added yet: every table so far is paged or height-capped, and it joins with the first unbounded list (§3.7). Motion also drives the table's row glide (`docs/design/components/DataTable.md` §Motion). The playground shows the Data Table and the Modal (Base UI Dialog and AlertDialog; no new dependency, 2026-12-03).
 
+**Added with remembering an Announcement's dismissal (2026-12-03, founder instruction; D28):** TanStack Query (`@tanstack/react-query`, 5.108), Zod (`zod`, 4.6), and LogTape (`@logtape/logtape` and `@logtape/redaction`, 2.4), with no install script. They are the API client layer (`src/lib/api/`, §4.5), the first feature module on it (`src/features/announcements/`), and the logging facility (`src/lib/log/`, §3.16), configured in `src/main.tsx`. Sentry and its LogTape sink are not added yet: `src/lib/log` gains them with the Sentry setup of §3.16, and until then failures are logged to the console only. Each API was verified against the installed version's types: TanStack Query's `useMutationState`, `onlineManager` and retryer (it pauses retries while offline or hidden), Zod 4's `z.uuid()` and `z.iso.datetime()`, and LogTape's `configureSync`, `redactByField` and `redactByPattern` with `JWT_PATTERN`.
+
 **Recorded deviations:**
 - Oxlint reserves the plugin name `react-hooks` for its native rules, so `rules-of-hooks` and `exhaustive-deps` run natively and `eslint-plugin-react-hooks` loads under the alias `react-compiler` for the React Compiler rules. It loads and reports under Oxlint (checked on 2026-11-28), so the ESLint fallback in §3.14 is not needed for it.
 - Prettier does not format Markdown or `docs/`: those documents keep their hand-maintained tables, and reformatting them would rewrite every table in the repository.
@@ -461,6 +463,19 @@ Every typed failure has the envelope `{ "error": { "code", "message", "details" 
 
 Plans (Idle, Plus, Pro, Max), entitlements, usage limits and capability availability are rendered from what the backend reports. The client never recomputes them (`CLAUDE.md` §1.1).
 
+### 4.5 The client layer, as built (2026-12-03)
+
+`src/lib/api/` implements §4.1 and §4.3 for REST calls; the SSE client of §4.2 joins it when the first stream is built. Its public surface, from `src/lib/api/index.ts`:
+
+- **`createApiClient({ baseUrl, tokens, language })`** returns an `ApiClient` whose one method, `request({ method, path, body?, schema, idempotencyKey?, signal? })`, resolves with the body parsed by `schema` (a `z.undefined()` for a `204`) or rejects with an `ApiError`, or with the caller's abort reason.
+- **`AccessTokenSource`** is the seam to sign-in: `getAccessToken()` (a current token, or `null` when signed out) and `refreshAccessToken()` (after a `401`; `null` when the session ended). `src/lib/auth` implements it (§3.15); the client asks for a token on every request and keeps none. After a `401` it refreshes once and tries once more; a second `401`, or a failed refresh, is `signed_out`, never a loop.
+- **Headers:** `Authorization`, `Accept` and `Accept-Language` on every request, `Content-Type` with a JSON body, `Idempotency-Key` when given (kept on every retry); nothing outside `ALLOWED_HEADERS` and the safelisted ones, and `credentials: "omit"`.
+- **`ApiError`** has a `kind` (`http`, `network`, `timeout`, `invalid_response`, `signed_out`), the `status`, the backend's `code`, `serverMessage` and `details` when the body is the §4.3 envelope (`null` otherwise, as for a validation `422`), the `correlationId` from `X-Correlation-ID`, and `retryable`. `isRetryable` and `isAbortError` classify a rejection.
+- **Retries** (`retry.ts`): three attempts per request with full-jitter backoff (up to 400 ms, then 800 ms, capped at 5 s) and a 15 s limit per attempt, for network failures, timeouts, `408`, `500`, `502`, `503` (not `billing_unavailable`), `504`, and `429` only as the bare `rate_limited`. A `GET`, `PUT` or `DELETE`, or a `POST`/`PATCH` with an `Idempotency-Key`, is retried; a rate-limited request of any method is, since it was refused before any work. `Retry-After` is honoured when it can be read, up to 30 s; the backend does not yet list it in `Access-Control-Expose-Headers`, so cross-origin the backoff applies instead. Work that keeps trying in the background spaces further rounds with `backgroundDelay` (5 s doubling to five minutes, `BACKGROUND_ROUNDS` = 6).
+- **Logging:** a request that finally fails is logged once, at warning, through `src/lib/log` with its method, path, kind, status, code, attempts and correlation id; never a token, header map, body or response object.
+- **`ApiProvider` and `createQueryClient`:** the React context for the client and the TanStack Query cache. Queries and mutations default to no TanStack retry, because the client already retries; a feature that keeps trying in the background opts in, as `useDismissAnnouncement` does.
+
+Tests: `src/lib/api/client.test.ts` stubs `fetch` (§3.13) for the headers, the envelope, schema failures, backoff, attempt limits, idempotency keys, `Retry-After`, network failures, timeouts, aborts and the `401` refresh.
 ---
 
 ## 5. Arabic and RTL from day one

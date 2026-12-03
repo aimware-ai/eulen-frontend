@@ -951,6 +951,17 @@ const en = {
   "announcement.corner.caption":
     "Above the page, with the shadow of layers that float over content. The page places it; the card only lifts.",
   "announcement.reopen": "Show it again",
+  "announcement.connected": "Saved to your account",
+  "announcement.connected.caption":
+    "Shows what the server reports open for the account an access token belongs to. Close it here and it stays closed on every device and in every session. The token is kept only while this page is open.",
+  "announcement.connected.address": "Server address",
+  "announcement.connected.token": "Access token",
+  "announcement.connected.connect": "Show announcements",
+  "announcement.connected.disconnect": "Disconnect",
+  "announcement.connected.addressMissing":
+    "Enter the full server address, such as https://api.example.com.",
+  "announcement.connected.tokenMissing": "Paste an access token.",
+  "announcement.connected.empty": "When every announcement is closed, nothing shows here.",
   "demo.announcement.sounds.title": "Sounds you can turn off",
   "demo.announcement.sounds.description":
     "Controls and finished work make a short sound. You can turn sounds off at any time.",
@@ -2124,6 +2135,16 @@ const ar: Record<MessageId, string> = {
   "announcement.corner.caption":
     "فوق الصفحة، بظل الطبقات التي تطفو فوق المحتوى. الصفحة تحدد موضعه؛ والبطاقة ترتفع فقط.",
   "announcement.reopen": "إظهاره مجددًا",
+  "announcement.connected": "محفوظ في حسابك",
+  "announcement.connected.caption":
+    "يعرض ما يبلّغ الخادم أنه مفتوح للحساب الذي يعود إليه رمز الوصول. أغلقه هنا فيبقى مغلقًا على كل جهاز وفي كل جلسة. يُحتفظ بالرمز ما دامت هذه الصفحة مفتوحة فقط.",
+  "announcement.connected.address": "عنوان الخادم",
+  "announcement.connected.token": "رمز الوصول",
+  "announcement.connected.connect": "اعرض الإعلانات",
+  "announcement.connected.disconnect": "قطع الاتصال",
+  "announcement.connected.addressMissing": "أدخل عنوان الخادم كاملًا، مثل https://api.example.com.",
+  "announcement.connected.tokenMissing": "الصق رمز وصول.",
+  "announcement.connected.empty": "عندما تُغلق كل الإعلانات، لا يظهر شيء هنا.",
   "demo.announcement.sounds.title": "أصوات يمكنك إيقافها",
   "demo.announcement.sounds.description":
     "تُصدر عناصر التحكم والأعمال المكتملة صوتًا قصيرًا. يمكنك إيقاف الأصوات في أي وقت.",

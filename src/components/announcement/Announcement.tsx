@@ -7,6 +7,7 @@ import {
   type Ref,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -162,6 +163,15 @@ export function Announcement({
     });
     return () => cancelAnimationFrame(frame);
   }, [entering]);
+
+  // Closed by the page rather than by its own button (the app learned it was closed elsewhere) while
+  // focus was inside: focus takes the same next control the button would give it, before the card
+  // turns inert and the browser drops focus to the page.
+  useLayoutEffect(() => {
+    const element = region.current;
+    if (isOpen || !element?.contains(document.activeElement)) return;
+    focusTargetAfter(element)?.focus();
+  }, [isOpen]);
 
   useEffect(() => {
     const element = region.current;

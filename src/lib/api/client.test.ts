@@ -1,0 +1,387 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { type AccessTokenSource, createApiClient } from "./client";
+import { ApiError, isAbortError } from "./errors";
+import { ATTEMPT_TIMEOUT_MS } from "./retry";
+
+const fetchMock = vi.fn<typeof fetch>();
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+  // Full jitter waits a random share of each backoff step; the largest share keeps waits exact.
+  vi.spyOn(Math, "random").mockReturnValue(1);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  fetchMock.mockReset();
+});
+
+function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+function envelope(code: string, message: string | null = null) {
+  return { error: { code, message, details: null } };
+}
+
+function tokens(overrides: Partial<AccessTokenSource> = {}): AccessTokenSource {
+  return {
+    getAccessToken: vi.fn<() => Promise<string | null>>().mockResolvedValue("token-1"),
+    refreshAccessToken: vi.fn<() => Promise<string | null>>().mockResolvedValue("token-2"),
+    ...overrides,
+  };
+}
+
+const itemSchema = z.object({ id: z.string() });
+
+function client(source: AccessTokenSource = tokens(), language = "ar") {
+  return createApiClient({
+    baseUrl: "https://api.test/",
+    tokens: source,
+    language: () => language,
+  });
+}
+
+function sentHeaders(call: number): Headers {
+  return new Headers(fetchMock.mock.calls[call]?.[1]?.headers);
+}
+
+/** Settles `promise` while advancing fake time, the way a backoff or a time limit needs. */
+async function settle<T>(promise: Promise<T>): Promise<PromiseSettledResult<T>> {
+  const settled = Promise.allSettled([promise]);
+  await vi.runAllTimersAsync();
+  const [result] = await settled;
+  if (result === undefined) throw new Error("no result");
+  return result;
+}
+
+function rejection(result: PromiseSettledResult<unknown>): unknown {
+  if (result.status !== "rejected") throw new Error("expected the request to fail");
+  return result.reason;
+}
+
+describe("createApiClient", () => {
+  it("sends the bearer token, the interface language and no cookies, and parses the answer", async () => {
+    fetchMock.mockResolvedValueOnce(json(200, { id: "a" }));
+
+    const result = await client().request({
+      method: "GET",
+      path: "/v1/things",
+      schema: itemSchema,
+    });
+
+    expect(result).toEqual({ id: "a" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe("https://api.test/v1/things");
+    expect(init?.method).toBe("GET");
+    expect(init?.credentials).toBe("omit");
+    expect(init?.body).toBeUndefined();
+    const headers = sentHeaders(0);
+    expect(headers.get("Authorization")).toBe("Bearer token-1");
+    expect(headers.get("Accept-Language")).toBe("ar");
+    expect(headers.get("Content-Type")).toBeNull();
+    expect(headers.get("Idempotency-Key")).toBeNull();
+  });
+
+  it("sends only headers the backend's CORS allows", async () => {
+    fetchMock.mockResolvedValueOnce(json(200, { id: "a" }));
+    await client().request({
+      method: "POST",
+      path: "/v1/things",
+      body: { name: "x" },
+      idempotencyKey: "key-1",
+      schema: itemSchema,
+    });
+    const allowed = new Set([
+      // `ALLOWED_HEADERS` in eulen-backend's `eulen/security/headers.py`, and CORS-safelisted ones.
+      "authorization",
+      "content-type",
+      "idempotency-key",
+      "accept",
+      "accept-language",
+    ]);
+    for (const [name] of sentHeaders(0)) expect(allowed).toContain(name);
+    expect(sentHeaders(0).get("Content-Type")).toBe("application/json");
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe('{"name":"x"}');
+  });
+
+  it("accepts an empty answer where the schema expects none", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(
+      client().request({ method: "DELETE", path: "/v1/things/a", schema: z.undefined() }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("reads the backend's error envelope and its correlation id, and does not retry a refusal", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(404, envelope("not_found", "Not found."), { "X-Correlation-ID": "corr-1" }),
+    );
+
+    const error = await client()
+      .request({ method: "PUT", path: "/v1/things/a", schema: itemSchema })
+      .catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      kind: "http",
+      status: 404,
+      code: "not_found",
+      serverMessage: "Not found.",
+      correlationId: "corr-1",
+      retryable: false,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the status of a failure whose body is not the envelope", async () => {
+    fetchMock.mockResolvedValueOnce(json(422, { detail: [{ loc: ["path", "id"] }] }));
+    const error = await client()
+      .request({ method: "GET", path: "/v1/things/x", schema: itemSchema })
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ kind: "http", status: 422, code: null, retryable: false });
+  });
+
+  it("refuses an answer that does not match the schema, without retrying", async () => {
+    fetchMock.mockResolvedValueOnce(json(200, { id: 42 }));
+    const error = await client()
+      .request({ method: "GET", path: "/v1/things", schema: itemSchema })
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ kind: "invalid_response", status: 200, retryable: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a transient failure with backoff and succeeds", async () => {
+    vi.useFakeTimers();
+    fetchMock
+      .mockResolvedValueOnce(json(503, envelope("provider_unavailable")))
+      .mockResolvedValueOnce(new Response("Bad gateway", { status: 502 }))
+      .mockResolvedValueOnce(json(200, { id: "a" }));
+
+    const pending = client().request({ method: "GET", path: "/v1/things", schema: itemSchema });
+    await vi.advanceTimersByTimeAsync(399);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await expect(pending).resolves.toEqual({ id: "a" });
+  });
+
+  it("gives up after three attempts and reports the last failure", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(json(500, envelope("internal"), { "X-Correlation-ID": "corr-9" })),
+    );
+
+    const error = rejection(
+      await settle(client().request({ method: "GET", path: "/v1/things", schema: itemSchema })),
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(error).toMatchObject({
+      kind: "http",
+      status: 500,
+      correlationId: "corr-9",
+      retryable: true,
+    });
+  });
+
+  it("does not retry a POST without an idempotency key, and retries one with it, with the same key", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(json(503, envelope("provider_unavailable"))),
+    );
+
+    await settle(
+      client().request({ method: "POST", path: "/v1/things", body: {}, schema: itemSchema }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockClear();
+    await settle(
+      client().request({
+        method: "POST",
+        path: "/v1/things",
+        body: {},
+        idempotencyKey: "same-key",
+        schema: itemSchema,
+      }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    for (const call of [0, 1, 2]) expect(sentHeaders(call).get("Idempotency-Key")).toBe("same-key");
+  });
+
+  it("retries the bare rate limit, waiting as long as Retry-After asks, but never a plan's window", async () => {
+    vi.useFakeTimers();
+    fetchMock
+      .mockResolvedValueOnce(json(429, envelope("rate_limited"), { "Retry-After": "2" }))
+      .mockResolvedValueOnce(json(200, { id: "a" }));
+
+    const pending = client().request({
+      method: "POST",
+      path: "/v1/things",
+      body: {},
+      schema: itemSchema,
+    });
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(pending).resolves.toEqual({ id: "a" });
+
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(
+      json(429, envelope("window_exhausted", "Your window resets soon.")),
+    );
+    const error = rejection(
+      await settle(client().request({ method: "GET", path: "/v1/things", schema: itemSchema })),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(error).toMatchObject({ code: "window_exhausted", retryable: false });
+  });
+
+  it("stops rather than wait longer than its limit for a Retry-After", async () => {
+    fetchMock.mockResolvedValueOnce(json(429, envelope("rate_limited"), { "Retry-After": "120" }));
+    const error = await client()
+      .request({ method: "GET", path: "/v1/things", schema: itemSchema })
+      .catch((caught: unknown) => caught);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(error).toMatchObject({ status: 429, retryable: true });
+  });
+
+  it("retries a network failure, and reports it as one", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(() => Promise.reject(new TypeError("Failed to fetch")));
+
+    const error = rejection(
+      await settle(client().request({ method: "PUT", path: "/v1/things/a", schema: itemSchema })),
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(error).toMatchObject({ kind: "network", status: null, retryable: true });
+  });
+
+  it("abandons an attempt at its time limit and reports a timeout", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("The operation was aborted.", "AbortError")),
+          );
+        }),
+    );
+
+    const pending = client().request({ method: "GET", path: "/v1/things", schema: itemSchema });
+    await vi.advanceTimersByTimeAsync(ATTEMPT_TIMEOUT_MS - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const error = rejection(await settle(pending));
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(error).toMatchObject({ kind: "timeout", retryable: true });
+  });
+
+  it("rejects with the caller's abort, never an ApiError, and does not retry", async () => {
+    fetchMock.mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("The operation was aborted.", "AbortError")),
+          );
+        }),
+    );
+    const controller = new AbortController();
+
+    const pending = client().request({
+      method: "GET",
+      path: "/v1/things",
+      schema: itemSchema,
+      signal: controller.signal,
+    });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    controller.abort();
+    const error = await pending.catch((caught: unknown) => caught);
+
+    expect(isAbortError(error)).toBe(true);
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops waiting for a retry as soon as the caller aborts", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValue(json(503, envelope("provider_unavailable")));
+    const controller = new AbortController();
+
+    const pending = client()
+      .request({ method: "GET", path: "/v1/things", schema: itemSchema, signal: controller.signal })
+      .catch((caught: unknown) => caught);
+    await vi.advanceTimersByTimeAsync(100);
+    controller.abort();
+
+    expect(isAbortError(await pending)).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes the token once after a 401 and tries again with the new one", async () => {
+    const refresh = vi.fn<() => Promise<string | null>>().mockResolvedValue("token-2");
+    const source = tokens({ refreshAccessToken: refresh });
+    fetchMock
+      .mockResolvedValueOnce(json(401, envelope("unauthenticated")))
+      .mockResolvedValueOnce(json(200, { id: "a" }));
+
+    await expect(
+      client(source).request({ method: "GET", path: "/v1/things", schema: itemSchema }),
+    ).resolves.toEqual({ id: "a" });
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(sentHeaders(0).get("Authorization")).toBe("Bearer token-1");
+    expect(sentHeaders(1).get("Authorization")).toBe("Bearer token-2");
+  });
+
+  it("never loops on an authentication failure", async () => {
+    const refresh = vi.fn<() => Promise<string | null>>().mockResolvedValue("token-2");
+    const source = tokens({ refreshAccessToken: refresh });
+    fetchMock.mockResolvedValue(
+      json(401, envelope("unauthenticated"), { "X-Correlation-ID": "c" }),
+    );
+
+    const error = await client(source)
+      .request({ method: "GET", path: "/v1/things", schema: itemSchema })
+      .catch((caught: unknown) => caught);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(error).toMatchObject({
+      kind: "signed_out",
+      status: 401,
+      correlationId: "c",
+      retryable: false,
+    });
+  });
+
+  it("is signed out when the refresh fails, and when there is no session at all", async () => {
+    const refreshFails = tokens({
+      refreshAccessToken: vi.fn<() => Promise<string | null>>().mockResolvedValue(null),
+    });
+    fetchMock.mockResolvedValueOnce(json(401, envelope("unauthenticated")));
+    await expect(
+      client(refreshFails).request({ method: "GET", path: "/v1/things", schema: itemSchema }),
+    ).rejects.toMatchObject({ kind: "signed_out" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockClear();
+    const signedOut = tokens({
+      getAccessToken: vi.fn<() => Promise<string | null>>().mockResolvedValue(null),
+    });
+    await expect(
+      client(signedOut).request({ method: "GET", path: "/v1/things", schema: itemSchema }),
+    ).rejects.toMatchObject({ kind: "signed_out" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
