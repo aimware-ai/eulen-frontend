@@ -274,8 +274,9 @@
     border: 1px solid CanvasText;
   }
 
-  /* The presence mark keeps its shape in the system's colors: the shape is what tells the state. */
-  .eulen-avatar-presence {
+  /* The presence mark keeps its shape in the system's colors: the shape is what tells the state. As
+     specific as the per-state rules above, so it replaces their colors rather than losing to them. */
+  .eulen-avatar-presence[data-presence] {
     --avatar-presence-color: CanvasText;
     --presence-ground: Canvas;
 

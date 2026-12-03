@@ -322,10 +322,15 @@ test.describe("avatar", () => {
     await openPlayground(page);
     const marks = specimen(page, "avatar", "Presence").locator(".eulen-avatar-presence");
     await centerInView(marks.first());
-    const colours = await marks.evaluateAll((elements) =>
-      elements.slice(0, 4).map((element) => getComputedStyle(element).forcedColorAdjust),
+    const marks4 = await marks.evaluateAll((elements) =>
+      elements.slice(0, 4).map((element) => {
+        const style = getComputedStyle(element);
+        return { adjust: style.forcedColorAdjust, color: style.color };
+      }),
     );
-    expect(colours).toEqual(["none", "none", "none", "none"]);
+    // One system color for every state: in forced colors the shape alone tells them apart.
+    expect(marks4.map((mark) => mark.adjust)).toEqual(["none", "none", "none", "none"]);
+    expect(new Set(marks4.map((mark) => mark.color)).size).toBe(1);
   });
 
   test("counts the rest of a group and lifts the avatar under the mouse", async ({ page }) => {
