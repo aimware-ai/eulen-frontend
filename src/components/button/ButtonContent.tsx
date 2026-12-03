@@ -163,6 +163,42 @@ function filterOf(blur: number): string {
 }
 
 /**
+ * One button's change of content, in the phases every changed button goes through together. Reading
+ * layout after another button has written would make the browser lay out the page again for each button,
+ * and a new interface language relabels every button at once (seconds on a page of hundreds).
+ */
+interface MorphStep {
+  /** Reads what is on screen now; false when nothing the button shows has changed. */
+  read: () => boolean;
+  /** Puts the previous content on top, as an inert copy. */
+  swap: () => void;
+  /** Reads the new layout. */
+  measure: () => void;
+  /** Starts the animations. */
+  launch: () => void;
+}
+
+const queued = new Set<MorphStep>();
+
+function flush() {
+  const steps = [...queued];
+  queued.clear();
+  const changing = steps.filter((step) => step.read());
+  for (const step of changing) step.swap();
+  for (const step of changing) step.measure();
+  for (const step of changing) step.launch();
+}
+
+/**
+ * Every button's observer reports in the same microtask, so the changes are run in the next one, still
+ * before the frame is drawn.
+ */
+function enqueue(step: MorphStep) {
+  if (queued.size === 0) queueMicrotask(flush);
+  queued.add(step);
+}
+
+/**
  * Animates a change of label or icon in place (09-motion.md §4.9). The previous content stays on top as
  * an inert copy and fades out while the new content fades in: text slides 4 px and cross-blurs, icons
  * scale from a quarter and cross-blur. The button eases to its new width, and an icon that did not change
@@ -201,7 +237,8 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
       resizing = false;
     };
 
-    const observer = new MutationObserver(onChange);
+    const step: MorphStep = { read, swap, measure, launch };
+    const observer = new MutationObserver(() => enqueue(step));
     const observe = () =>
       observer.observe(content, {
         childList: true,
@@ -211,7 +248,22 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
         attributeFilter: CONTENT_ATTRIBUTES,
       });
 
-    function onChange() {
+    /** The change between `read` and `launch`. */
+    let change:
+      | {
+          old: typeof previous;
+          slots: Map<SlotName, HTMLElement>;
+          nextMarkup: Map<SlotName, string>;
+          changed: Set<SlotName>;
+          starts: Map<SlotName, Drawn>;
+          fromWidth: number;
+          fromPadding: { start: number; end: number };
+          copies: Map<SlotName, HTMLElement>;
+          travels: Map<SlotName, number>;
+        }
+      | undefined;
+
+    function read(): boolean {
       const slots = slotsOf(content);
       const nextMarkup = markupOf(slots);
       const changed = new Set<SlotName>(
@@ -219,30 +271,64 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
           (name) => markup.get(name) !== nextMarkup.get(name),
         ),
       );
-      if (changed.size === 0) return;
+      if (changed.size === 0) return false;
 
       // Read what is on screen before anything is reset, so an interrupted change continues from there.
       const moving = running.length > 0;
-      const old = previous;
-      const starts = new Map(
-        [...old.slots].map(([name, element]) => [name, drawnOf(element, moving)]),
-      );
-      const fromWidth = resizing ? widthOf(content) : width;
-      const fromPadding = resizing ? paddingOf(button) : padding;
+      change = {
+        old: previous,
+        slots,
+        nextMarkup,
+        changed,
+        starts: new Map(
+          [...previous.slots].map(([name, element]) => [name, drawnOf(element, moving)]),
+        ),
+        fromWidth: resizing ? widthOf(content) : width,
+        fromPadding: resizing ? paddingOf(button) : padding,
+        copies: new Map(),
+        travels: new Map(),
+      };
+      return true;
+    }
 
+    function swap() {
+      if (!change) return;
       observer.disconnect();
       settle();
-      width = widthOf(content);
-      padding = paddingOf(button);
-      previous = { copy: copyOf(content), slots };
-      markup = nextMarkup;
+      previous = { copy: copyOf(content), slots: change.slots };
+      markup = change.nextMarkup;
 
+      // Placed absolutely: it changes neither the content's width nor the button's padding.
       layer = document.createElement("span");
       layer.className = LAYER;
       layer.setAttribute("aria-hidden", "true");
       layer.inert = true;
-      layer.append(old.copy);
+      layer.append(change.old.copy);
       content.append(layer);
+
+      for (const element of change.old.copy.querySelectorAll<HTMLElement>(`[${SLOT}]`)) {
+        const name = slotNameOf(element);
+        if (name) change.copies.set(name, element);
+      }
+    }
+
+    function measure() {
+      if (!change) return;
+      width = widthOf(content);
+      padding = paddingOf(button);
+      for (const [name, copy] of change.copies) {
+        const slot = change.slots.get(name);
+        const start = change.starts.get(name);
+        if (copy.hasAttribute(HIDDEN) || !slot || !start) continue;
+        // Offsets and Motion's x are both physical, so the distance holds in either direction.
+        change.travels.set(name, offsetIn(copy, content) + start.x - offsetIn(slot, content));
+      }
+    }
+
+    function launch() {
+      if (!change) return;
+      const { slots, changed, starts, fromWidth, fromPadding, copies, travels } = change;
+      change = undefined;
 
       const { text, textResize, icon, resize } = BUTTON_MOTION;
       const resizeTiming = { duration: resize.duration, ease: resize.ease };
@@ -276,12 +362,6 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
         }
       }
 
-      const copies = new Map<SlotName, HTMLElement>();
-      for (const element of old.copy.querySelectorAll<HTMLElement>(`[${SLOT}]`)) {
-        const name = slotNameOf(element);
-        if (name) copies.set(name, element);
-      }
-
       for (const name of new Set<SlotName>([...copies.keys(), ...slots.keys()])) {
         const copy = copies.get(name);
         const slot = slots.get(name);
@@ -296,12 +376,7 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
         const away = (direction: 1 | -1) =>
           isText ? { y: direction * text.travel } : { scale: icon.scale };
         const visible = copy !== undefined && !copy.hasAttribute(HIDDEN);
-
-        // Offsets and Motion's x are both physical, so the distance holds in either direction.
-        const travel =
-          visible && slot && start
-            ? offsetIn(copy, content) + start.x - offsetIn(slot, content)
-            : 0;
+        const travel = travels.get(name) ?? 0;
 
         if (copy && (!visible || !swaps || !start)) {
           copy.style.visibility = "hidden";
@@ -365,6 +440,7 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
     sizes?.observe(scope);
     if (button) sizes?.observe(button);
     return () => {
+      queued.delete(step);
       observer.disconnect();
       sizes?.disconnect();
       settle();

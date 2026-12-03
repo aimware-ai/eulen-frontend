@@ -11,6 +11,17 @@ function Toggle() {
   return <Button onClick={() => setSaved(true)}>{saved ? "Saved" : "Save changes"}</Button>;
 }
 
+/** Three buttons, relabeled together when the interface language changes. */
+function Relabeled({ language }: { language: "en" | "ar" }) {
+  return (
+    <>
+      <Button>{language === "en" ? "Save" : "حفظ"}</Button>
+      <Button>{language === "en" ? "Share" : "مشاركة"}</Button>
+      <Button>{language === "en" ? "Delete" : "حذف"}</Button>
+    </>
+  );
+}
+
 afterEach(() => {
   document.documentElement.removeAttribute("data-reduce-motion");
 });
@@ -149,6 +160,44 @@ describe("Button", () => {
     expect(layer).toHaveAttribute("aria-hidden", "true");
     expect(layer?.textContent).toBe("Save changes");
     expect(layer?.querySelector("[id]")).toBeNull();
+  });
+
+  it("measures every button whose label changed before drawing any of their changes", async () => {
+    // A new interface language relabels every button at once. Each button measuring its new width
+    // after another has put its previous label on top would make the browser lay out the page again
+    // for every button (seconds on a page of hundreds).
+    const { rerender } = render(<Relabeled language="en" />);
+    const contents = new Set<Element>(document.querySelectorAll(".eulen-button-content"));
+    expect(contents.size).toBe(3);
+    const steps: ("measure" | "draw")[] = [];
+    const record = (step: "measure" | "draw") => {
+      if (steps.at(-1) !== step) steps.push(step);
+    };
+    const getStyle = window.getComputedStyle.bind(window);
+    const measured = vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      if (contents.has(element)) record("measure");
+      return getStyle(element, pseudo);
+    });
+    // The content puts the previous label on top by appending it.
+    const drawn = [...contents].map((content) => {
+      const append = content.append.bind(content);
+      return vi.spyOn(content, "append").mockImplementation((...nodes) => {
+        record("draw");
+        append(...nodes);
+      });
+    });
+    try {
+      await act(async () => {
+        rerender(<Relabeled language="ar" />);
+        await Promise.resolve();
+      });
+    } finally {
+      measured.mockRestore();
+      for (const spy of drawn) spy.mockRestore();
+    }
+    expect(document.querySelectorAll(".eulen-button-morph")).toHaveLength(3);
+    // Every previous label goes on top, then every button is measured once: never in turns.
+    expect(steps).toEqual(["draw", "measure"]);
   });
 });
 
