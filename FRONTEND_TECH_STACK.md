@@ -786,7 +786,7 @@ The Playwright performance tests route the network to responses recorded from th
 - **Incidents:** the WAF's Under Attack mode is available.
 
 **Changes other systems need**
-- **Where the values live.** Each environment's values are recorded in `eulen-backend`'s `OPERATIONS.md` §1 ("Browser origins"), and its tests prove the staging pattern. They are applied when the backend's environments are provisioned: on 2026-12-03 no Eulen environment exists on Railway, so none is set yet.
+- **Where the values live.** Each environment's values are recorded in `eulen-backend`'s `OPERATIONS.md` §1 ("Browser origins"), and its tests prove the staging pattern (`aimware-ai/eulen-backend#136`). They are applied when the backend's environments are provisioned: on 2026-12-03 no Eulen environment exists on Railway, so none is set yet.
 - **Backend CORS.** The production `cors_allowed_origins` is `["https://eulen.ai"]`, and staging's is `["https://eulen.ai", "https://staging.eulen.ai"]`.
 - **Preview origins.** Pull-request environments get generated hostnames, so the backend has `cors_allowed_origin_regex` (`config/base.py`), made by a subagent (`CLAUDE.md` §1.3):
   - it passes to Starlette's CORS middleware as `allow_origin_regex`, beside the exact list, and is matched against the whole `Origin`;
