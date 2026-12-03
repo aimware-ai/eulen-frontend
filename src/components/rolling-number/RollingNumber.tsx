@@ -19,14 +19,16 @@ function digitsOf(formatter: Intl.NumberFormat): string[] {
   return Array.from({ length: 10 }, (_, digit) => plain.format(digit));
 }
 
-/** Parts of a number that sit in its left-to-right run: digits and the marks between them. */
+/**
+ * Parts of a number that sit in its left-to-right run: digits and the marks between them. A sign is
+ * not one of them: it stays where the language puts it, before the digits in English and at their
+ * start, on the right, in Arabic (whose sign carries its own bidi mark).
+ */
 const NUMBER_PARTS = new Set<Intl.NumberFormatPartTypes>([
   "integer",
   "group",
   "decimal",
   "fraction",
-  "minusSign",
-  "plusSign",
 ]);
 
 type Token =
@@ -69,9 +71,11 @@ function segmentsOf(formatter: Intl.NumberFormat, value: number, digits: string[
       last.text += part.value;
       last.characters.push(...charactersOf(part.value, fraction));
     } else {
+      const kind = isNumber ? "number" : "text";
       segments.push({
-        kind: isNumber ? "number" : "text",
-        key: `${segments.length}`,
+        kind,
+        // Counted within its kind, so a sign that appears before the number leaves its digits in place.
+        key: `${kind}${segments.filter((segment) => segment.kind === kind).length}`,
         tokens: [],
         text: part.value,
         characters: charactersOf(part.value, fraction),

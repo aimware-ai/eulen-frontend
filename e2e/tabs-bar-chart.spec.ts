@@ -47,12 +47,16 @@ async function box(locator: Locator) {
   return found;
 }
 
-/** What the summary line says: the figure (its exact value, not its rolling strips) and its label. */
+/**
+ * What the summary line shows now (the summary, or the reading that takes its place): the figure (its
+ * exact value, not its rolling strips) and its label.
+ */
 async function readout(chart: Locator): Promise<string> {
   return chart.locator(".eulen-bar-chart-summary").evaluate((summary) => {
-    const figure = summary.querySelector(".eulen-bar-chart-figure");
+    const shown = summary.querySelector(".eulen-bar-chart-layer:not([data-hidden])");
+    const figure = shown?.querySelector(".eulen-bar-chart-figure, .eulen-bar-chart-readings");
     const exact = figure?.querySelector(".eulen-visually-hidden") ?? figure;
-    const label = summary.querySelector(".eulen-bar-chart-figure-label");
+    const label = shown?.querySelector(".eulen-bar-chart-figure-label");
     return `${exact?.textContent ?? ""} · ${label?.textContent ?? ""}`;
   });
 }
@@ -211,7 +215,8 @@ test.describe("bar chart", () => {
     const chart = periods.locator(".eulen-bar-chart");
     // The status line sits beside the figure, outside its aria-busy.
     const status = periods.getByRole("status");
-    expect(await readout(chart)).toBe("9 hr · Total this week");
+    // A week is counted in minutes; a month in hours (the page changes the format with the period).
+    expect(await readout(chart)).toBe("540 min · Total this week");
     await expect(chart.getByRole("listitem")).toHaveCount(7);
 
     // Arrows move, Enter chooses (a new period may load).
@@ -299,6 +304,10 @@ test.describe("bar chart", () => {
       "transition-duration",
       "0s",
     );
+    // The reading takes the summary's place at once, both ways.
+    for (const layer of await rolling.locator(".eulen-bar-chart-layer").all()) {
+      await expect(layer).toHaveCSS("transition-duration", "0s");
+    }
     await rolling.getByRole("button", { name: "Log 45 minutes" }).click();
     await expect(rolling.getByRole("status")).toHaveText("Total this week: 9.75 hr");
   });
@@ -318,6 +327,134 @@ test.describe("bar chart", () => {
     await expect(first.getByRole("listitem")).toHaveCount(0);
     await loading.getByRole("switch", { name: "Loading" }).click();
     await expect(first.getByRole("listitem")).toHaveCount(7);
+  });
+
+  test("reads every series of a comparison by keyboard, beside a key, in the series' colors", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const comparison = specimen(page, "bar-chart", "Comparison");
+    await centerInView(comparison);
+    const chart = comparison.locator(".eulen-bar-chart");
+    const days = chart.getByRole("list", { name: "Study time" }).getByRole("listitem");
+    await days.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(days.nth(1)).toBeFocused();
+    await expect(days.nth(1)).toHaveAccessibleName(
+      "Tuesday, December 1. This week: 0.75 hr, Last week: 1.5 hr",
+    );
+    await expect.poll(() => readout(chart)).toBe("0.75 hr1.5 hr · Tuesday, December 1");
+    await expect(chart.locator(".eulen-bar-chart-key li")).toHaveText(["This week", "Last week"]);
+    const bars = days.nth(1).locator(".eulen-bar-chart-bar");
+    await expect(bars.nth(0)).toHaveCSS("background-color", "rgb(0, 53, 208)");
+    await expect(bars.nth(1)).toHaveCSS("background-color", "rgb(211, 100, 149)");
+    // Grouped bars stand 2 px apart, on the page rather than on a track.
+    const tracks = days.nth(1).locator(".eulen-bar-chart-track");
+    await expect(tracks.first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const gap =
+      (await box(tracks.nth(1))).x -
+      ((await box(tracks.nth(0))).x + (await box(tracks.nth(0))).width);
+    expect(Math.round(gap)).toBe(2);
+  });
+
+  for (const language of ["en", "ar"] as const) {
+    test(`grows values below zero down from the zero line, with the sign where the language puts it (${language})`, async ({
+      page,
+    }) => {
+      await openPlayground(page, language);
+      const signed = specimen(page, "bar-chart", language === "en" ? "Below zero" : "تحت الصفر");
+      await centerInView(signed);
+      await settle(page);
+      const chart = signed.locator(".eulen-bar-chart");
+      const tuesday = chart.locator(".eulen-bar-chart-column").nth(1);
+      await expect(tuesday).toHaveAccessibleName(
+        language === "en" ? "Tuesday, December 1: -0.75 hr" : /١ ديسمبر: .*٠٫٧٥/,
+      );
+      const zero = (await box(tuesday.locator(".eulen-bar-chart-baseline"))).y;
+      const monday = chart.locator(".eulen-bar-chart-column").nth(0);
+      // Each side of the zero line clips its bar: Tuesday's hangs from the line, Monday's stands on it.
+      const downSide = await box(tuesday.locator('[data-side="down"]'));
+      const upSide = await box(monday.locator('[data-side="up"]'));
+      expect(Math.abs(downSide.y - zero)).toBeLessThanOrEqual(1);
+      expect(Math.abs(upSide.y + upSide.height - zero)).toBeLessThanOrEqual(1);
+      const below = await box(tuesday.locator('[data-side="down"] .eulen-bar-chart-bar'));
+      const above = await box(monday.locator('[data-side="up"] .eulen-bar-chart-bar'));
+      expect(below.y + below.height - zero).toBeGreaterThan(10);
+      expect(zero - above.y).toBeGreaterThan(10);
+      // The summary's sign sits before the digits in reading order: left in English, right in Arabic.
+      const drawn = chart.locator(".eulen-bar-chart-summary .eulen-rolling-number-drawn");
+      const sign = await box(drawn.locator(":scope > span").first());
+      const digits = await box(drawn.locator(".eulen-rolling-number-run"));
+      if (language === "en") expect(sign.x + sign.width).toBeLessThanOrEqual(digits.x + 1);
+      else expect(sign.x).toBeGreaterThanOrEqual(digits.x + digits.width - 1);
+    });
+  }
+
+  test("draws a missing value as an empty outline and reads it as no data", async ({ page }) => {
+    await openPlayground(page);
+    const missing = specimen(page, "bar-chart", "Missing values");
+    await centerInView(missing);
+    const chart = missing.locator(".eulen-bar-chart");
+    const tuesday = chart.getByRole("listitem").nth(1);
+    await expect(tuesday).toHaveAccessibleName("Tuesday, December 1: no data");
+    await expect(tuesday.locator(".eulen-bar-chart-track")).toHaveCSS("border-top-style", "dashed");
+    await expect(chart.getByRole("listitem").nth(2).locator(".eulen-bar-chart-track")).toHaveCSS(
+      "border-top-style",
+      "solid",
+    );
+    await tuesday.focus();
+    await expect.poll(() => readout(chart)).toBe("No data · Tuesday, December 1");
+    // The page's ticks: quarters of the full score.
+    await expect(chart.locator(".eulen-bar-chart-tick .eulen-visually-hidden")).toHaveText([
+      "0%",
+      "25%",
+      "50%",
+      "75%",
+      "100%",
+    ]);
+  });
+
+  test("says when values could not load, and recovers through Try again", async ({ page }) => {
+    await openPlayground(page);
+    const failed = specimen(page, "bar-chart", "Couldn’t load");
+    await centerInView(failed);
+    const chart = failed.locator(".eulen-bar-chart");
+    const status = failed.getByRole("status");
+    await expect(
+      chart.getByText("Your study time couldn’t load. Check your connection, then try again."),
+    ).toBeVisible();
+    await expect(chart.getByRole("listitem")).toHaveCount(0);
+    await chart.getByRole("button", { name: "Try again" }).click();
+    await expect(status).toHaveText("Loading");
+    await expect(chart.getByRole("listitem")).toHaveCount(7);
+    await expect(status).toHaveText("Total this week: 9 hr");
+  });
+
+  test("never cuts a long name short, at any size", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openPlayground(page);
+    const long = specimen(page, "bar-chart", "Long names and large numbers");
+    await centerInView(long);
+    const chart = long.locator(".eulen-bar-chart");
+    for (const size of ["100%", "200%"]) {
+      await page.evaluate((root) => {
+        document.documentElement.style.fontSize = root;
+      }, size);
+      const clipped = await chart
+        .locator(".eulen-bar-chart-label")
+        .evaluateAll((labels) =>
+          labels
+            .filter((label) => label.scrollWidth > label.clientWidth + 1)
+            .map((label) => label.textContent),
+        );
+      expect(clipped).toEqual([]);
+    }
+    await expect(chart.getByRole("listitem").nth(1)).toHaveAccessibleName(
+      "Modern world history: 1,240,800",
+    );
+    await expect(chart.locator(".eulen-bar-chart-tick .eulen-visually-hidden").last()).toHaveText(
+      "5M",
+    );
   });
 });
 
