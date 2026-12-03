@@ -236,6 +236,14 @@ test.describe("announcement dismissal, against the backend's contract", () => {
       await expect(words).toHaveAttribute("lang", notice.language);
       await expect(words).toHaveCSS("direction", direction);
       await expect(words).toHaveCSS("unicode-bidi", "isolate");
+      // In its own script's type (04-type.md §2.1, subhead): Arabic 1rem / 1.625rem with Rubik
+      // first, Latin 0.9375rem / 1.25rem with Inter first, whatever the interface's language.
+      const arabic = notice.language === "ar";
+      await expect(words).toHaveCSS("font-size", arabic ? "16px" : "15px");
+      await expect(words).toHaveCSS("line-height", arabic ? "26px" : "20px");
+      expect(await words.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(
+        arabic ? /^"?Rubik/u : /^"?Inter/u,
+      );
       expect(await page.evaluate(() => document.documentElement.dir)).toBe(
         interfaceLanguage === "ar" ? "rtl" : "ltr",
       );
