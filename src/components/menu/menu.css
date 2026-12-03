@@ -325,32 +325,12 @@ a.eulen-menu-item {
   transition: none;
 }
 
-/* ---------- The sliding highlight ---------- */
+/* ---------- The sliding highlight (09-motion.md §4.10; its motion is in highlight.css) ---------- */
 
 .eulen-menu-highlight {
-  position: absolute;
-  inset-block-start: 0;
   z-index: -1;
-  /* Rows are measured from the physical left (offsetLeft), so the surface is placed from the left. */
-  left: 0;
-  background-color: var(--color-fill);
   border-radius: var(--radius-menu-item);
   corner-shape: var(--corner-shape);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    translate var(--motion-highlight) var(--ease-highlight),
-    width var(--motion-highlight) var(--ease-highlight),
-    height var(--motion-highlight) var(--ease-highlight),
-    opacity var(--motion-highlight-fade) var(--ease-highlight);
-}
-
-.eulen-menu-highlight[data-visible] {
-  opacity: 1;
-}
-
-.eulen-menu-highlight[data-instant] {
-  transition: opacity var(--motion-highlight-fade) ease-out;
 }
 
 .eulen-menu-highlight[data-variant="destructive"] {
@@ -400,7 +380,6 @@ a.eulen-menu-item {
     outline-offset: -2px;
   }
 
-  .eulen-menu-highlight,
   .eulen-menu-segment-indicator {
     display: none;
   }

@@ -141,6 +141,48 @@ Press: `motion.press`, the scale settles to 97% over 150 ms and returns the same
 ### 4.9 Button content
 A button whose label or icon changes keeps the previous content as an inert copy that fades out while the new content fades in: text slides 4 px with a 2 px cross-blur, icons scale from a quarter with a 2 px cross-blur, and the button eases to its new width, carrying an unchanged icon with its edge. A change during a change continues from what is on screen. Its menu enters from 95% scale and a 2 px blur over 150 ms, leaves 4 px down over 100 ms, and a highlight slides between its rows over 240 ms (`components/Button.md` §Motion); that menu is the Dropdown's surface, shared with the Select (`components/Dropdown.md` §Motion). Reduced form: an instant swap.
 
+### 4.10 The sliding highlight (mandatory standard)
+
+When a student moves across a set of sibling options, by pointer or by keyboard, one highlight slides from option to option beneath them. It is part of Eulen's identity, first drawn on the Dropdown's menu (`components/Dropdown.md` §Motion), and it is **mandatory** (D31): every component, now and future, in which a highlight or the keyboard's focus moves among a set of sibling options (menus, list boxes, calendars and other grids, lists of choices and the like) uses this behavior, with these values, through the shared implementation below. In such a set, a hover or focus fill that each option paints for itself does not meet the standard. Where it applies and where it does not, with reasons: `12-design-system.md` §7, item 9.
+
+**Job:** orientation (where the pointer or focus is) and causality (it came from there). It is feedback on a frequent interaction, so it is brief and calm, and it never delays input (M7).
+
+**Values.** One surface per set, the same everywhere:
+
+| Part | Value | Token (`src/styles/tokens.css`) |
+|---|---|---|
+| Glide (position and size) | 240 ms, `cubic-bezier(0.165, 0.84, 0.44, 1)` (quartic out: quick to leave, a long soft landing, no overshoot) | `--motion-highlight`, `--ease-highlight` |
+| Fade, while gliding | 120 ms, on the same curve | `--motion-highlight-fade`, `--ease-highlight` |
+| Fade, appearing in place | 120 ms, ease-out, with no travel | `--motion-highlight-fade`, `--ease-out` |
+| Color | `color.fill`; a tint of its own where an option asks for one (`data-variant`): a destructive menu row's 10% failure tint; on a range's band, the fill with 8% of the text color | `--color-fill` |
+| Shape | the option's own box, measured (its position, width and height), with the option's own corners: `--radius-menu-item` (10 px) for rows, `--radius-pill` for a calendar's round days, both with `--corner-shape` | — |
+| Layer | under the option's content, its chosen ink and its focus ring; over any band the options sit on | set by each component |
+
+**Behavior.**
+
+1. **Where it goes.** To the option the student moved to last: the one under the pointer, or the one holding keyboard focus (focus the browser shows, `:focus-visible`, or that a key among the options moved), so a press with the mouse does not move it by itself. In a Base UI menu or list box, it goes to the row Base UI marks `data-highlighted`, and a submenu's trigger stays lit while its submenu is open.
+2. **Arriving.** With nothing lit, it fades in where it lands, without travelling: opening a menu, or reaching a set's first option, never slides it in from nowhere. Every later move glides from where it is.
+3. **Holding.** While the pointer crosses a gap, a label, a separator or an option it cannot take, it stays on its option, so it does not flicker.
+4. **Leaving.** When the pointer leaves the set, it goes back to the option holding keyboard focus, or to the chosen option where the set rests there (item 5); otherwise it fades out where it is, and the next option is reached by gliding from that place.
+5. **Resting.** A popup may rest it on the chosen option while nothing else is lit (the Dropdown's radio rows and the Select, `restOnChecked`), so the list opens with the current choice lit. A set that stays on the page (a group of radio rows) does not rest: its own mark shows the choice, and a lasting fill would read as a second selection.
+6. **Unavailable options.** The pointer passes over a disabled or unavailable option. The keyboard can still land on one, and then it is lit, so the reader sees where focus is while it is announced as unavailable.
+7. **Interruption.** A new target in mid-glide retargets from where the surface is now; nothing jumps or restarts (M7).
+8. **Layout changes.** When the set changes size (a width that follows its trigger, a font loading), the surface follows its option at once, without gliding.
+9. **Other states.** It lies under the option's own drawing, so a chosen option's ink, today's ring, a disabled option's dimming and the focus ring stay as they are.
+
+**Reduced form (§5).** Nothing travels: the highlight is on the new option at once. The menus do not draw the surface, and each row paints its own highlight; other sets place the surface without a transition.
+
+**Forced colors.** The surface is not drawn. The options' own `Highlight` outlines (menu rows) and focus rings show where the pointer or focus is.
+
+**Right to left.** Options are measured from the set's physical left and the surface is placed from there, so it tracks its option in a mirrored layout with no special case.
+
+**Implementation.** `src/components/highlight/slide-highlight.ts` places the surface. It measures the option with `offsetLeft` and `offsetTop` (unaffected by a popup's opening scale), moves the surface with `translate`, `width` and `height`, follows attribute changes through a `MutationObserver` and size changes through a `ResizeObserver`, and copies the option's `data-variant`. The motion is in `highlight.css` (`.eulen-highlight`). What the surface follows is the caller's:
+
+- `SlidingHighlight` (`src/components/menu/`) follows Base UI's `data-highlighted`: the Dropdown, the Select and the split button's menu.
+- `ItemHighlight` (`src/components/highlight/`) follows the pointer and keyboard focus, for options that take focus themselves: the Date Picker's days and the Radio's rows.
+
+A new component in scope renders one of the two inside the element that holds its options, gives the surface its layer and shape, and paints no hover or focus fill on the options themselves.
+
 ## 5. Reduced motion
 
 Every pattern switches to its reduced form when **either** the device asks for reduced motion (`prefers-reduced-motion: reduce`) **or** the student turns on "Reduce motion" in Eulen (D10).

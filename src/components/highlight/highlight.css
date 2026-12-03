@@ -1,0 +1,48 @@
+/*
+ * The sliding highlight (docs/design/09-motion.md §4.10), the surface slide-highlight.ts places. Its
+ * motion is the standard's and the same everywhere; each component gives it a stacking order, a shape
+ * that matches its options and, where needed, a tint (`data-variant`).
+ */
+
+.eulen-highlight {
+  position: absolute;
+  inset-block-start: 0;
+  /* Options are measured from the physical left (offsetLeft), so the surface is placed from the left. */
+  left: 0;
+  background-color: var(--color-fill);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    translate var(--motion-highlight) var(--ease-highlight),
+    width var(--motion-highlight) var(--ease-highlight),
+    height var(--motion-highlight) var(--ease-highlight),
+    opacity var(--motion-highlight-fade) var(--ease-highlight);
+}
+
+.eulen-highlight[data-visible] {
+  opacity: 1;
+}
+
+/* Arriving where nothing was lit: it fades in in place, without travelling. */
+.eulen-highlight[data-instant] {
+  transition: opacity var(--motion-highlight-fade) var(--ease-out);
+}
+
+/* Reduced motion (09-motion.md §5): nothing travels; the highlight is on its option at once. */
+@media (prefers-reduced-motion: reduce) {
+  .eulen-highlight,
+  .eulen-highlight[data-instant] {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-highlight {
+  transition: none;
+}
+
+/* Forced colors: the system draws backgrounds; each component marks its options with outlines. */
+@media (forced-colors: active) {
+  .eulen-highlight {
+    display: none;
+  }
+}

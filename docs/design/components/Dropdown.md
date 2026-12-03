@@ -75,12 +75,12 @@ Rows use the text color on the background; the highlight is `color.fill`. Destru
 |---|---|---|
 | Surface in | from 95% scale, 2 px blur and transparent, over 150 ms (`cubic-bezier(0.2, 0, 0, 1)`), from the trigger (`--transform-origin`) | opacity only |
 | Surface out | down 4 px with a 1 px blur, over 100 ms | opacity only |
-| Sliding highlight | glides to the highlighted row over 240 ms (quartic out); the first highlight after opening fades in where it is over 120 ms; leaving the rows fades it out where it was, and the next row is reached from there; it holds its row while the pointer crosses a label, a separator or the padding; with nothing highlighted it rests on the chosen radio row (`restOnChecked`); a change of the surface's size moves it at once | not drawn; each row paints its own highlight |
+| Sliding highlight (`09-motion.md` §4.10, the standard it sets) | glides to the highlighted row over 240 ms (quartic out); the first highlight after opening fades in where it is over 120 ms; leaving the rows fades it out where it was, and the next row is reached from there; it holds its row while the pointer crosses a label, a separator or the padding; with nothing highlighted it rests on the chosen radio row (`restOnChecked`); a change of the surface's size moves it at once | not drawn; each row paints its own highlight |
 | Check | fades in from 80% over 200 ms (`motion.icon`), out the same way | instant |
 | Segmented indicator | travels to the new choice over 300 ms with at most 1 px of overshoot (`motion.toggle`) | not drawn; the chosen segment paints its own surface |
 | Trigger chevron | turns 180° over 200 ms, strong ease-out (as on the split button) | instant |
 
-The highlight follows Base UI's `data-highlighted` attribute rather than a callback, so the same component serves the Dropdown, the Select (which reports no highlight callback) and the split button's menu. Motion is reduced by the device setting or Eulen's own (`<html data-reduce-motion>`, D10), live.
+The highlight follows Base UI's `data-highlighted` attribute rather than a callback, so the same component serves the Dropdown, the Select (which reports no highlight callback) and the split button's menu. It is Eulen's sliding highlight standard (`09-motion.md` §4.10, D31): its placement and motion are shared (`src/components/highlight/`) with every other set of options, such as the Date Picker's days and the Radio's rows. Motion is reduced by the device setting or Eulen's own (`<html data-reduce-motion>`, D10), live.
 
 ## Sound
 
