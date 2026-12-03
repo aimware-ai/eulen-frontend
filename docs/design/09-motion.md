@@ -52,6 +52,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.stack` | stacked surfaces dimming and stepping back | 320 ms; each depth −8% opacity, scale −3% | 350 ms |
 | `motion.toggle` | a thumb or indicator travelling | 300 ms; overshoot ≤ 1 px, then land | 350 ms, 1 px overshoot |
 | `motion.chip` | a chip's color and press (`components/Chip.md`) | 150 ms, `cubic-bezier(0.2, 0, 0, 1)`; press to 0.97 | 150 ms, the same curve, 0.97 (Reference A's chips) |
+| `motion.reorder` | rows of a table gliding to a new order (`components/DataTable.md`) | 320 ms, ease-out cubic `(0.33, 1, 0.68, 1)`, no overshoot; a row from far away starts just past the visible edge | Morphin's Data Table: 450 ms on the same curve (`research/2026-12-03-data-table-modal-study.md`); a strong ease-out lands a long move in a tenth of the time and reads as a jump |
 | `motion.avatar-lift` | a group of avatars lifting under the mouse, and settling | 320 ms, strong ease-out, no overshoot; the pointed avatar rises 4 px and grows to 105%, each step away keeps 45% | 320 ms with a strong overshoot (not adopted, M5) |
 
 **Easing tokens:**

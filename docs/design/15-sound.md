@@ -72,11 +72,12 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Menu item or select option chosen | `select` |
 | Checked row in a menu turns on / off | `toggle` / `toggle`, back |
 | Submenu opens / closes (by hover, click or keyboard) | `select` / `close`, subtle |
-| Dialog or drawer opens / closes | `open` / `close` |
+| Dialog or drawer opens / closes | `open` / `close` (silent when the app closes it) |
 | Disclosure, accordion expands / collapses | `open` / `close`, subtle |
 | Destructive confirm (delete, remove) | `close`, strong |
 | Page, route or step change; back | `navigate`; `navigate`, back |
 | Carousel, pagination | `navigate`, subtle, with direction |
+| A table's sort header | `tap`, subtle |
 | Keystroke in a text field or the composer | `type` (lighter when fast; never in passwords, shortcuts or IME composition) |
 | Number field steps (a button, an arrow key) | `count`, subtle, back when it goes down; once per press or key press, never while held |
 | Slider moves (a key, a press on the track, a drag) | `count`, subtle, back when it falls; a drag ticks per step, at most one per 50 ms |
