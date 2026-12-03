@@ -142,6 +142,8 @@
 
 .eulen-calendar-day {
   position: relative;
+  /* Its own layer, so its hit area (below) stays within it. */
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -201,6 +203,23 @@
 
 .eulen-calendar-day:not([data-unavailable]):active {
   scale: var(--motion-press-scale-choice);
+}
+
+/* The day's own 44 px, as a hit area that keeps it while pressed (09-motion.md §4.8): it grows back by
+   the press's scale, in step with it. Behind the day's number, so the day itself is hit at rest; the
+   day isolates (above), so the hit area never falls behind what is under the day. */
+.eulen-calendar-day::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  corner-shape: inherit;
+  transition: scale var(--motion-press) var(--ease-standard);
+}
+
+.eulen-calendar-day:not([data-unavailable]):active::after {
+  scale: calc(1 / var(--motion-press-scale-choice));
 }
 
 .eulen-calendar-day[data-selected] {
@@ -289,8 +308,13 @@
     transition-property: background-color, border-color, color;
   }
 
-  .eulen-calendar-day:not([data-unavailable]):active {
+  .eulen-calendar-day:not([data-unavailable]):active,
+  .eulen-calendar-day:not([data-unavailable]):active::after {
     scale: none;
+  }
+
+  .eulen-calendar-day::after {
+    transition: none;
   }
 
   .eulen-calendar-grid tbody[data-moved],
@@ -305,8 +329,16 @@
 }
 
 :root[data-reduce-motion] .eulen-calendar-day:not([data-unavailable]):active,
-.eulen-date-picker-popup[data-reduced-motion] .eulen-calendar-day:not([data-unavailable]):active {
+:root[data-reduce-motion] .eulen-calendar-day:not([data-unavailable]):active::after,
+.eulen-date-picker-popup[data-reduced-motion] .eulen-calendar-day:not([data-unavailable]):active,
+.eulen-date-picker-popup[data-reduced-motion]
+  .eulen-calendar-day:not([data-unavailable]):active::after {
   scale: none;
+}
+
+:root[data-reduce-motion] .eulen-calendar-day::after,
+.eulen-date-picker-popup[data-reduced-motion] .eulen-calendar-day::after {
+  transition: none;
 }
 
 :root[data-reduce-motion] .eulen-calendar-grid tbody[data-moved],

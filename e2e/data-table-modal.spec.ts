@@ -2,6 +2,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { WCAG_TAGS, wcagViolations } from "./axe";
+import { settle } from "./settle";
 
 /**
  * The Data Table and the Modal in the design playground (docs/design/components/DataTable.md,
@@ -280,6 +281,9 @@ test.describe("modal", () => {
     await centerInView(sizes);
     await sizes.getByRole("button", { name: "Small" }).click();
     const close = page.getByRole("dialog").getByRole("button", { name: "Close" });
+    await expect(close).toHaveCount(1);
+    // Measured where the dialog comes to rest, not while it is still growing in.
+    await settle(page);
     const drawn = await box(close);
     expect(Math.round(drawn.height)).toBe(32);
     const centerX = drawn.x + drawn.width / 2;

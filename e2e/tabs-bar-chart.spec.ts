@@ -2,6 +2,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { WCAG_TAGS } from "./axe";
+import { settle } from "./settle";
 
 /**
  * Tabs and the Bar Chart in the design playground (docs/design/components/Tabs.md, BarChart.md), in
@@ -59,18 +60,6 @@ async function readout(chart: Locator): Promise<string> {
     const label = shown?.querySelector(".eulen-bar-chart-figure-label");
     return `${exact?.textContent ?? ""} · ${label?.textContent ?? ""}`;
   });
-}
-
-/** Waits for every finite animation and transition on the page to finish. */
-async function settle(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
 }
 
 test.describe("tabs", () => {

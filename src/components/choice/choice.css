@@ -99,6 +99,8 @@
   position: absolute;
   /* Measured from inside the 1 px border, as the text field's and the button's. */
   inset: min(-1px, calc((var(--choice-size) - var(--target-min)) / 2 - 1px));
+  /* Counter-scales with the press, in step with it (below), so the target never shrinks. */
+  transition: scale var(--choice-t-press) var(--ease-out);
 }
 
 /* ---------- Hover, press and focus ---------- */
@@ -123,6 +125,14 @@
 .eulen-choice:active .eulen-choice-box:not([data-disabled], [data-readonly]),
 .eulen-choice-box:active:not([data-disabled], [data-readonly]) {
   scale: var(--motion-press-scale-choice);
+}
+
+/* The press keeps its whole target (09-motion.md §4.8): the hit area grows back by the press's scale.
+   With reduced motion the press scale is 1, so this is too. */
+.eulen-choice:active
+  .eulen-choice-box[data-standalone]:not([data-disabled], [data-readonly])::after,
+.eulen-choice-box[data-standalone]:active:not([data-disabled], [data-readonly])::after {
+  scale: calc(1 / var(--motion-press-scale-choice));
 }
 
 .eulen-choice-box:focus-visible {

@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { wcagViolations } from "./axe";
+import { settle } from "./settle";
 
 /**
  * The date picker in the design playground (docs/design/components/DatePicker.md), in Chromium,
@@ -38,21 +39,6 @@ function day(page: Page, name: string): Locator {
   return page.getByRole("grid").getByRole("button", { name, exact: true });
 }
 
-/**
- * Waits for every finite animation and transition on the page to end (the popup growing in, the
- * highlight gliding), so what is measured is where things settle.
- */
-async function settle(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
-}
-
 /** Whether the sliding highlight lies exactly on this day, once it has settled. */
 async function expectHighlightOn(page: Page, target: Locator) {
   await settle(page);
@@ -75,9 +61,7 @@ async function measureCalendar(page: Page, width: number, language: "en" | "ar")
   await single.locator(".eulen-date-picker-trigger").click();
   const popup = page.locator(".eulen-date-picker-popup");
   await expect(page.getByRole("grid")).toHaveCount(1);
-  await popup.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
-  );
+  await settle(page);
   return popup.evaluate((element) => {
     const box = element.getBoundingClientRect();
     const days = [...element.querySelectorAll(".eulen-calendar-day")].map((cell) => {
@@ -126,11 +110,7 @@ test.describe("date picker", () => {
     await expect(today).toHaveAttribute("aria-current", "date");
 
     // Each day is a 44 px target, measured once the calendar has finished growing in.
-    await page
-      .locator(".eulen-date-picker-popup")
-      .evaluate((popup) =>
-        Promise.all(popup.getAnimations().map((animation) => animation.finished)),
-      );
+    await settle(page);
     const cell = await today.boundingBox();
     expect(cell?.width).toBe(44);
     expect(cell?.height).toBe(44);

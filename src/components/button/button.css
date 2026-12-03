@@ -68,6 +68,8 @@
   position: absolute;
   inset-block: min(-1px, calc((var(--button-height) - var(--target-min)) / 2 - 1px));
   inset-inline: -1px;
+  /* Counter-scales with the press, in step with it (below), so the target never shrinks. */
+  transition: scale var(--motion-press) var(--ease-out);
 }
 
 .eulen-button[data-icon-only]::after {
@@ -236,6 +238,11 @@
   scale: var(--motion-press-scale);
 }
 
+/* The press keeps its whole target (09-motion.md §4.8): the hit area grows back by the press's scale. */
+.eulen-button:not([data-static], [data-disabled]):active::after {
+  scale: calc(1 / var(--motion-press-scale));
+}
+
 .eulen-button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
@@ -342,18 +349,27 @@
     transition: none;
   }
 
-  .eulen-button:active {
+  .eulen-button:active,
+  .eulen-button:active::after {
     scale: none !important;
+  }
+
+  .eulen-button::after {
+    transition: none;
   }
 }
 
 :root[data-reduce-motion] .eulen-button,
-.eulen-button[data-reduced-motion] {
+:root[data-reduce-motion] .eulen-button::after,
+.eulen-button[data-reduced-motion],
+.eulen-button[data-reduced-motion]::after {
   transition: none;
 }
 
 :root[data-reduce-motion] .eulen-button:active,
-.eulen-button[data-reduced-motion]:active {
+:root[data-reduce-motion] .eulen-button:active::after,
+.eulen-button[data-reduced-motion]:active,
+.eulen-button[data-reduced-motion]:active::after {
   scale: none !important;
 }
 

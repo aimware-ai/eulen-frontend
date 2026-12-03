@@ -133,6 +133,8 @@
   position: absolute;
   inset-block: min(-1px, calc((var(--chip-height) - var(--target-min)) / 2 - 1px));
   inset-inline: -1px;
+  /* Counter-scales with the press, in step with it (below), so the target never shrinks. */
+  transition: scale var(--motion-chip) var(--ease-standard);
 }
 
 /* Hovered or pressed, the label comes up to the text color, so it keeps its contrast on the deeper fill. */
@@ -153,6 +155,11 @@
 /* Press: a quick settle to 97%, released as soon as the pointer lifts (09-motion.md §4.8). */
 .eulen-chip[data-interactive]:not([data-disabled]):active {
   scale: var(--motion-press-scale);
+}
+
+/* The press keeps its whole target (09-motion.md §4.8): the hit area grows back by the press's scale. */
+.eulen-chip[data-interactive]:not([data-disabled]):active::after {
+  scale: calc(1 / var(--motion-press-scale));
 }
 
 .eulen-chip[data-interactive]:focus-visible {
@@ -218,22 +225,28 @@
 /* ---------- Reduced motion (09-motion.md §5): colors still change; the press stops ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .eulen-chip[data-interactive] {
+  .eulen-chip[data-interactive],
+  .eulen-chip[data-interactive]::after {
     transition: none;
   }
 
-  .eulen-chip[data-interactive]:active {
+  .eulen-chip[data-interactive]:active,
+  .eulen-chip[data-interactive]:not([data-disabled]):active::after {
     scale: none;
   }
 }
 
 :root[data-reduce-motion] .eulen-chip[data-interactive],
-.eulen-chip[data-reduced-motion] {
+:root[data-reduce-motion] .eulen-chip[data-interactive]::after,
+.eulen-chip[data-reduced-motion],
+.eulen-chip[data-reduced-motion]::after {
   transition: none;
 }
 
 :root[data-reduce-motion] .eulen-chip[data-interactive]:active,
-.eulen-chip[data-reduced-motion]:active {
+:root[data-reduce-motion] .eulen-chip[data-interactive]:not([data-disabled]):active::after,
+.eulen-chip[data-reduced-motion]:active,
+.eulen-chip[data-reduced-motion][data-interactive]:not([data-disabled]):active::after {
   scale: none;
 }
 
