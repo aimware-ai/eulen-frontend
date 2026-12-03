@@ -277,7 +277,26 @@ describe("preferences", () => {
 
     await user.click(reduceMotion());
     await waitFor(() => expect(card()).toHaveTextContent("Your plan doesn't include this."));
+    expect(card()?.querySelector(".eulen-toast-description")).toHaveAttribute("lang", "en");
     expect(reduceMotion()).not.toBeChecked();
+  });
+
+  it("writes the backend's message in its own language and direction when it differs from the interface's", async () => {
+    // The account reads Arabic, so the backend answers in Arabic; this interface is English.
+    const message = "خطأ في الخادم، حاول مرة أخرى بعد قليل.";
+    const { user } = setup();
+    await loaded();
+    patchAnswers = [() => json(409, { error: { code: "conflict", message } }, "corr-409")];
+
+    await user.click(reduceMotion());
+
+    await waitFor(() => expect(card()).toHaveTextContent(message));
+    const description = card()?.querySelector(".eulen-toast-description");
+    expect(description).toHaveTextContent(message);
+    expect(description).toHaveAttribute("lang", "ar");
+    expect(description).toHaveAttribute("dir", "rtl");
+    // The title, from the interface's catalog, stays English.
+    expect(card()).toHaveTextContent("Reduce motion setting not saved");
   });
 
   it("retries a lost connection, then says to check it", async () => {

@@ -36,6 +36,7 @@ grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 | `ToastInput.id` | string | generated | A stable id for the same event on the same thing (for example, an export's failure keyed by the export's id). Showing it again updates the existing toast in place instead of stacking a new one (D9). |
 | `ToastInput.status` | `'idle' \| 'pending' \| 'success' \| 'failure'` | `'idle'` | From the shared state model (12 §2). Toasts have no `working` state: long jobs show their progress on their own surface (D8). |
 | `ToastInput.title` / `.description` | message key with values | — | Whole-message keys, or backend copy (FRONTEND_TECH_STACK §4.3). |
+| `ToastInput.descriptionLanguage` | `"en"` \| `"ar"` | — | The description's language when it may differ from the interface's (the backend writes its messages in the account's language). The description then carries that `lang` and direction, isolated; without it, it resolves its own direction (`dir="auto"`). |
 | `ToastInput.action` | `{ label, onAction }` | — | At most one action. |
 | `ToastInput.sound` | `'auto' \| 'silent'` | `'auto'` | `auto` plays the cue for what the toast reports (15 §4); `silent` for a toast that repeats what a control on screen already sounded. |
 | `<Toaster position>` | `'block-end inline-end' \| 'block-end center'` | `'block-end inline-end'` | Logical positions only. |

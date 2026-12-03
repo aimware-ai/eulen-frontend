@@ -9,6 +9,7 @@ import { useCallback, useEffect } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
+import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId } from "../../lib/i18n/messages";
 import { setAccountReduceMotion } from "../../lib/motion/preference";
 import { setAccountSoundsEnabled } from "../../lib/sound/preference";
@@ -123,19 +124,38 @@ interface Write {
 }
 
 /**
- * The toast's next step, by what went wrong. The backend's own message, already in the account's
- * language, is used when it sent one (`components/Toast.md` §Copy); otherwise the catalog's, by cause.
+ * The language of a message the backend wrote. It writes each one whole in English or in Arabic: in
+ * the account's `preferred_language` once the account is known, or by `Accept-Language` before that
+ * (`eulen-backend` `eulen/accounts/errors.py`, `handle_api_error`), so it can differ from the
+ * interface's. It does not say which, so it is read from the words: Arabic letters mean Arabic.
  */
-function failureDescription(error: unknown, t: (id: MessageId) => string): string {
+function languageOfServerMessage(message: string): Locale {
+  return /[؀-ۿ]/u.test(message) ? "ar" : "en";
+}
+
+/**
+ * The toast's next step, by what went wrong. The backend's own message is used when it sent one
+ * (`components/Toast.md` §Copy), with its language; otherwise the catalog's, by cause, in the
+ * interface's language.
+ */
+function failureDescription(
+  error: unknown,
+  t: (id: MessageId) => string,
+): { description: string; descriptionLanguage?: Locale } {
   if (error instanceof ApiError) {
-    if (error.serverMessage !== null) return error.serverMessage;
-    if (error.kind === "signed_out") return t("preferences.failed.signedOut");
-    if (error.kind === "network" || error.kind === "timeout") {
-      return t("preferences.failed.connection");
+    if (error.serverMessage !== null) {
+      return {
+        description: error.serverMessage,
+        descriptionLanguage: languageOfServerMessage(error.serverMessage),
+      };
     }
-    if (error.retryable) return t("preferences.failed.later");
+    if (error.kind === "signed_out") return { description: t("preferences.failed.signedOut") };
+    if (error.kind === "network" || error.kind === "timeout") {
+      return { description: t("preferences.failed.connection") };
+    }
+    if (error.retryable) return { description: t("preferences.failed.later") };
   }
-  return t("preferences.failed.unexpected");
+  return { description: t("preferences.failed.unexpected") };
 }
 
 /**
@@ -187,7 +207,7 @@ export function useSetPreference(): (name: PreferenceName, value: boolean) => vo
         id: toastId(write.name),
         status: "failure",
         title: t(COPY[write.name].failed),
-        description: failureDescription(error, t),
+        ...failureDescription(error, t),
         ...(repeatable
           ? {
               action: {

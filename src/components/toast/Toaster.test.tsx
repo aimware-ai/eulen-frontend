@@ -210,6 +210,36 @@ describe("Toaster", () => {
     expect(within(card).getByRole("button", { name: "إغلاق الإشعار" })).toBeInTheDocument();
   });
 
+  it("writes a description in a stated language in that language and direction, isolated", () => {
+    renderToaster("en");
+    show(() =>
+      toast({
+        id: "own-language",
+        status: "failure",
+        title: "Reduce motion setting not saved",
+        description: "أنت غير مسجَّل الدخول. سجِّل الدخول وحاول مرة أخرى.",
+        descriptionLanguage: "ar",
+      }),
+    );
+    const description = onlyCard().querySelector(".eulen-toast-description");
+    expect(description).toHaveAttribute("lang", "ar");
+    expect(description).toHaveAttribute("dir", "rtl");
+    // The rest of the card stays in the interface's language.
+    expect(onlyCard().querySelector(".eulen-toast-title")).toHaveAttribute("dir", "auto");
+    expect(onlyCard().querySelector(".eulen-toast-title")).not.toHaveAttribute("lang");
+
+    // An update without a stated language returns the description to the interface's.
+    show(() =>
+      toast({
+        id: "own-language",
+        status: "failure",
+        title: "Reduce motion setting not saved",
+        description: "Check your connection, then try again.",
+      }),
+    );
+    expect(onlyCard().querySelector(".eulen-toast-description")).not.toHaveAttribute("lang");
+  });
+
   it("shows only the most recent toasts and keeps older ones out of sight", () => {
     renderToaster();
     show(() => {

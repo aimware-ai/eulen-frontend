@@ -2,6 +2,7 @@ import { useDirection } from "@base-ui/react/direction-provider";
 import { Toast } from "@base-ui/react/toast";
 import { X } from "lucide-react";
 import { useIntl } from "react-intl";
+import { LOCALES, type Locale } from "../../lib/i18n/locales";
 import { cue, soundInput } from "../../lib/sound/sound";
 import { Button } from "../button/Button";
 import { MorphText } from "./MorphText";
@@ -11,14 +12,24 @@ import { type ToastData, type ToastStatus, toastManager } from "./toast";
 import "./toast.css";
 
 const STATUSES: readonly ToastStatus[] = ["idle", "pending", "success", "failure"];
+const LANGUAGES: readonly Locale[] = ["en", "ar"];
 
 /** Reads Eulen's data off a Base UI toast, which types `data` loosely. */
 function readData(data: unknown): ToastData {
   if (typeof data === "object" && data !== null && "status" in data) {
-    const { status, referenceId } = data as { status: unknown; referenceId?: unknown };
+    const { status, referenceId, descriptionLanguage } = data as {
+      status: unknown;
+      referenceId?: unknown;
+      descriptionLanguage?: unknown;
+    };
     const known = STATUSES.find((candidate) => candidate === status);
     if (known) {
-      return typeof referenceId === "string" ? { status: known, referenceId } : { status: known };
+      const language = LANGUAGES.find((candidate) => candidate === descriptionLanguage);
+      return {
+        status: known,
+        ...(typeof referenceId === "string" ? { referenceId } : {}),
+        ...(language ? { descriptionLanguage: language } : {}),
+      };
     }
   }
   return { status: "idle" };
@@ -29,7 +40,7 @@ type ToastObject = ReturnType<typeof Toast.useToastManager>["toasts"][number];
 function ToastCard({ toast }: { toast: ToastObject }) {
   const intl = useIntl();
   const direction = useDirection();
-  const { status, referenceId } = readData(toast.data);
+  const { status, referenceId, descriptionLanguage } = readData(toast.data);
   const title = typeof toast.title === "string" ? toast.title : "";
   const description = typeof toast.description === "string" ? toast.description : "";
 
@@ -48,7 +59,17 @@ function ToastCard({ toast }: { toast: ToastObject }) {
             <MorphText text={title} />
           </Toast.Title>
           {description ? (
-            <Toast.Description className="eulen-toast-description" dir="auto">
+            <Toast.Description
+              className="eulen-toast-description"
+              // Words in a stated language keep it and its direction, isolated (CLAUDE.md §5);
+              // otherwise the direction comes from the text itself.
+              {...(descriptionLanguage
+                ? {
+                    lang: LOCALES[descriptionLanguage].lang,
+                    dir: LOCALES[descriptionLanguage].dir,
+                  }
+                : { dir: "auto" })}
+            >
               <MorphText text={description} />
             </Toast.Description>
           ) : null}
