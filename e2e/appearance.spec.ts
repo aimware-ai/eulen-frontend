@@ -106,8 +106,10 @@ test.describe("appearance", () => {
     test(`${name}: approved colors and no WCAG 2.2 AA violations, in English and Arabic`, async ({
       page,
     }) => {
-      // Scans the whole playground several times, in two languages: more than the default 30 s in WebKit.
-      test.slow();
+      // Scans the whole playground four times (two languages, the toast stack collapsed and entered), so
+      // its time grows with every section the playground gains: 90 s ran out under four workers on
+      // 2026-12-03, with the Tabs and Bar Chart sections added. Four minutes leaves room for more.
+      test.setTimeout(240_000);
       await page.emulateMedia({ colorScheme: device });
       for (const language of ["en", "ar"] as const) {
         await page.goto("/preview");

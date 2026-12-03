@@ -860,3 +860,63 @@ body:has(.pg) {
   justify-items: center;
   gap: var(--space-2);
 }
+
+/* ---------- Tabs ---------- */
+
+.pg-tabs {
+  inline-size: 100%;
+  max-inline-size: 560px;
+}
+
+.pg-tabs-narrow {
+  max-inline-size: 320px;
+}
+
+.pg-tabs-panel p,
+.pg-tabs-reason {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+.pg-tabs-panel p {
+  color: var(--color-text-primary);
+}
+
+.pg-tabs-reason {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.pg-tabs-controlled {
+  display: grid;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 560px;
+}
+
+/* ---------- Bar charts ---------- */
+
+.pg-chart {
+  inline-size: 100%;
+  max-inline-size: 560px;
+}
+
+.pg-chart-stack {
+  display: grid;
+  gap: 16px;
+  inline-size: 100%;
+}
+
+.pg-chart-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 24px;
+  inline-size: 100%;
+}
+
+.pg-chart-card {
+  inline-size: 100%;
+  max-inline-size: 280px;
+}

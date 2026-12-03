@@ -1,0 +1,390 @@
+/*
+ * Bar Chart (docs/design/components/BarChart.md). Each bar is a capsule in the first chart series on a
+ * pale track of the same shape, the Switch's and the Slider's geometry stood on end: the track is the
+ * whole scale, so a bar that fills it has reached the top. The bar is as tall as its track and slides
+ * up into view (transform only, so its rounded top keeps its shape at every height); the track clips
+ * it. Colors come from the chart tokens (06-color.md §5, D29), which follow every appearance.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-bar-chart {
+  /* Variant (regular by default): the plot's height, a track's width, the gap between columns. */
+  --plot-height: 10rem;
+  --bar-width: 1.5rem;
+  --column-gap: 0.5rem;
+  /* Rows above and below the tracks: the limit's marks, and the bars' names. */
+  --marker-row: 0px;
+  --label-row: calc(var(--type-caption-leading) + 0.375rem);
+
+  margin: 0;
+  min-inline-size: 0;
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+}
+
+.eulen-bar-chart[data-variant="compact"] {
+  --plot-height: 3.5rem;
+  --bar-width: 0.625rem;
+  --column-gap: 2px;
+  --label-row: 0px;
+}
+
+.eulen-bar-chart[data-variant="regular"] .eulen-bar-chart-plot[data-limit] {
+  --marker-row: 1.25rem;
+}
+
+/* The body: header, plot, legend. With period tabs it is the Tabs root (tabs.css), which sets the same gap. */
+.eulen-bar-chart-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+/* ---------- Header: the title, the summary (or the value pointed at), the period tabs ---------- */
+
+.eulen-bar-chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.eulen-bar-chart-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-bar-chart-title {
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-bar-chart-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  min-block-size: var(--type-title-3-leading);
+}
+
+.eulen-bar-chart-figure {
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-bar-chart-figure-label {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-bar-chart[data-variant="compact"] .eulen-bar-chart-summary {
+  min-block-size: var(--type-headline-leading);
+}
+
+.eulen-bar-chart[data-variant="compact"] .eulen-bar-chart-figure {
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+}
+
+/* ---------- The plot: the axis, then the bars ---------- */
+
+.eulen-bar-chart-plot {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  /* Holds its height while the first values load, so the chart does not jump when they arrive. */
+  min-block-size: calc(var(--marker-row) + var(--plot-height) + var(--label-row));
+}
+
+.eulen-bar-chart-axis {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-rows: var(--marker-row) var(--plot-height) var(--label-row);
+  /* The bars' list reaches 4 px further for its focus rings; the axis follows it. */
+  padding-block: 4px;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-chart-label);
+  white-space: nowrap;
+}
+
+/* Every tick shares the plot's cell, so the axis is as wide as its widest number, and rises to its value. */
+.eulen-bar-chart-tick {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: end;
+  justify-self: end;
+  translate: 0 calc(50% - var(--tick) * var(--plot-height));
+}
+
+.eulen-bar-chart-bars {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--column-gap);
+  min-inline-size: 0;
+  margin: -4px;
+  padding: 4px;
+  list-style: none;
+  /* Too many bars for the width: the row scrolls, and a focused bar scrolls itself into view. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.eulen-bar-chart-column {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: var(--marker-row) var(--plot-height) var(--label-row);
+  justify-items: center;
+  /* At least as wide as its name, which is never clipped: when the names do not fit, the row scrolls. */
+  min-inline-size: max-content;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  outline: none;
+}
+
+.eulen-bar-chart-column:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-bar-chart-marker {
+  grid-row: 1;
+  display: inline-flex;
+  align-self: start;
+  color: var(--color-status-warning);
+}
+
+.eulen-bar-chart-marker svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.eulen-bar-chart-track {
+  grid-row: 2;
+  position: relative;
+  box-sizing: border-box;
+  inline-size: var(--bar-width);
+  block-size: 100%;
+  overflow: clip;
+  background-color: var(--color-chart-track);
+  border: 1px solid var(--color-chart-track-edge);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+/* As tall as its track, slid down by the share it does not fill; the track's edge clips the rest. */
+.eulen-bar-chart-bar {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-chart-series-1);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  translate: 0 calc((1 - var(--bar-share)) * 100%);
+  transition:
+    translate var(--motion-resize) var(--ease-out-strong),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-bar-chart-label {
+  grid-row: 3;
+  align-self: end;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  white-space: nowrap;
+  color: var(--color-chart-label);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+/* The bar pointed at or focused stands out; the others step back. */
+.eulen-bar-chart-bars:has(> [data-active]) > :not([data-active]) .eulen-bar-chart-bar {
+  opacity: 0.45;
+}
+
+.eulen-bar-chart-column[data-active] .eulen-bar-chart-label {
+  color: var(--color-text-primary);
+}
+
+/* ---------- Loading: the last bars dim under a loading line; nothing new is drawn ---------- */
+
+.eulen-bar-chart[data-status="pending"] .eulen-bar-chart-bar {
+  opacity: 0.3;
+}
+
+.eulen-bar-chart-pending {
+  position: absolute;
+  inset-block-start: calc(var(--marker-row) + var(--plot-height) / 2);
+  inset-inline-start: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  background-color: var(--color-background);
+  border-radius: var(--radius-pill);
+  translate: -50% -50%;
+}
+
+.eulen-bar-chart-pending:dir(rtl) {
+  translate: 50% -50%;
+}
+
+.eulen-bar-chart-pending .eulen-spinner {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+/* ---------- Empty: words and a next step, never bars ---------- */
+
+.eulen-bar-chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-block-size: calc(var(--plot-height) + var(--label-row));
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.eulen-bar-chart-empty p {
+  margin: 0;
+  max-inline-size: 32ch;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-bar-chart[data-variant="compact"] .eulen-bar-chart-empty {
+  padding: var(--space-2);
+  gap: var(--space-2);
+}
+
+/* ---------- The limit's legend ---------- */
+
+.eulen-bar-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-bar-chart-legend svg {
+  flex-shrink: 0;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--color-status-warning);
+}
+
+/* ---------- The rolling number (RollingNumber.tsx) ---------- */
+
+.eulen-rolling-number-drawn {
+  display: inline-flex;
+  align-items: flex-start;
+  white-space: pre;
+}
+
+.eulen-rolling-number-run {
+  display: inline-flex;
+  align-items: flex-start;
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
+/* A digit's window, one line tall, softening at its top and bottom so a digit turns in and out of view. */
+.eulen-rolling-digit {
+  display: inline-block;
+  block-size: 1lh;
+  overflow: clip;
+  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+}
+
+.eulen-rolling-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: 0 calc(var(--rolling-digit) * -10%);
+  /* The last digit first: each place further from the end starts a little later. */
+  transition: translate var(--motion-number) var(--ease-standard)
+    min(calc(var(--rolling-place) * var(--motion-number-stagger)), var(--motion-number-stagger-max));
+}
+
+.eulen-rolling-strip > span {
+  block-size: 1lh;
+}
+
+/* A digit place that appears after the first draw rolls up from zero, as if it had been there. */
+@starting-style {
+  .eulen-rolling-number[data-live] .eulen-rolling-strip {
+    translate: 0 0;
+  }
+}
+
+/* ---------- Reduced motion: values change at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-bar-chart-bar,
+  .eulen-bar-chart-label,
+  .eulen-rolling-strip {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-bar-chart-bar,
+:root[data-reduce-motion] .eulen-bar-chart-label,
+:root[data-reduce-motion] .eulen-rolling-strip {
+  transition: none;
+}
+
+/* ---------- Forced colors: tracks keep an edge, bars are solid, focus is the system's ---------- */
+
+@media (forced-colors: active) {
+  .eulen-bar-chart-track {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border-color: CanvasText;
+  }
+
+  .eulen-bar-chart-bar {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  .eulen-bar-chart-bars:has(> [data-active]) > [data-active] .eulen-bar-chart-bar {
+    background-color: Highlight;
+  }
+
+  .eulen-bar-chart-column:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .eulen-bar-chart-marker,
+  .eulen-bar-chart-legend svg {
+    color: CanvasText;
+  }
+
+  .eulen-rolling-digit {
+    mask-image: none;
+  }
+}

@@ -144,6 +144,8 @@ test.describe("buttons", () => {
   test("the split button's menu opens on hover and by keyboard, and its choice shows a toast", async ({
     page,
   }) => {
+    // Scans the whole playground with the menu open; that scan grows with every section added.
+    test.slow();
     await openPlayground(page);
     const split = specimen(page, "Default action and menu");
     const arrow = split.getByRole("button", { name: "More export options" });

@@ -35,6 +35,13 @@
   /* The ground a modal dims the page with (components/Modal.md). */
   --color-scrim: rgb(31 30 27 / 0.32);
   --elevation-float: 0 1px 2px rgb(31 30 27 / 0.06), 0 8px 24px rgb(31 30 27 / 0.1);
+
+  /* Charts the client draws (06-color.md §5, D29). Each role is its source token, so it follows all
+     four appearances; the pale track takes a visible rule only with more contrast (below). */
+  --color-chart-series-1: var(--color-brand);
+  --color-chart-track: var(--color-fill);
+  --color-chart-track-edge: transparent;
+  --color-chart-label: var(--color-text-secondary);
 }
 
 /* ---------- Dark ---------- */
@@ -101,6 +108,7 @@
 
 :root[data-contrast="more"] {
   --color-fill: #eae8e3;
+  --color-chart-track-edge: var(--color-border-control);
   --color-border-hairline: #94928d;
   --color-border-control: #54524e;
   --color-text-primary: #110f0c;
@@ -122,6 +130,7 @@
 @media (prefers-contrast: more) {
   :root:not([data-contrast]) {
     --color-fill: #eae8e3;
+    --color-chart-track-edge: var(--color-border-control);
     --color-border-hairline: #94928d;
     --color-border-control: #54524e;
     --color-text-primary: #110f0c;
@@ -145,6 +154,7 @@
 
 :root[data-appearance="dark"][data-contrast="more"] {
   --color-background: #0a0907;
+  --color-chart-track-edge: var(--color-border-control);
   --color-fill: #1a1815;
   --color-border-hairline: #74716c;
   --color-border-control: #b3b1ab;
@@ -171,6 +181,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-appearance])[data-contrast="more"] {
     --color-background: #0a0907;
+    --color-chart-track-edge: var(--color-border-control);
     --color-fill: #1a1815;
     --color-border-hairline: #74716c;
     --color-border-control: #b3b1ab;
@@ -198,6 +209,7 @@
 @media (prefers-contrast: more) {
   :root[data-appearance="dark"]:not([data-contrast]) {
     --color-background: #0a0907;
+    --color-chart-track-edge: var(--color-border-control);
     --color-fill: #1a1815;
     --color-border-hairline: #74716c;
     --color-border-control: #b3b1ab;
@@ -225,6 +237,7 @@
 @media (prefers-color-scheme: dark) and (prefers-contrast: more) {
   :root:not([data-appearance]):not([data-contrast]) {
     --color-background: #0a0907;
+    --color-chart-track-edge: var(--color-border-control);
     --color-fill: #1a1815;
     --color-border-hairline: #74716c;
     --color-border-control: #b3b1ab;
