@@ -6,10 +6,10 @@
 | `02-direction.md` | visual direction "Quiet Editorial" | accepted 2026-11-21 |
 | `03-ia-map.md` | information architecture, screens and states | not yet written |
 | `04-type.md` | type roles, scale, Latin and Arabic faces, loading and licences | approved 2026-11-22 |
-| `06-color.md` | brand color and background, semantic colors, tokens in four appearances, contrast checks, rules, chart and diagram colors | approved 2026-11-22; chart and diagram colors (§5, D17) added 2026-11-22; dark brand values (D18) and server-drawn pictures (§5.4, D19) added 2026-11-23 |
+| `06-color.md` | brand color and background, semantic colors, tokens in four appearances, contrast checks, rules, chart and diagram colors | approved 2026-11-22; chart and diagram colors (§5, D17) added 2026-11-22; dark brand values (D18) and server-drawn pictures (§5.4, D19) added 2026-11-23; interface charts drawn by the client (§5.7, D29) added 2026-12-03 |
 | `08-interaction.md` | interaction states and patterns | not yet written |
 | `09-motion.md` | motion language, tokens, patterns, reduced motion | approved 2026-11-21 |
-| `12-design-system.md` | behavioral language, state model, tokens, conventions, decision log, order of work | approved 2026-11-21; identity decisions D12–D16 and chart and diagram colors (D17) added 2026-11-22; D18 and D19 added 2026-11-23, closing O1; no design question open |
+| `12-design-system.md` | behavioral language, state model, tokens, conventions, decision log, order of work | approved 2026-11-21; identity decisions D12–D16 and chart and diagram colors (D17) added 2026-11-22; D18 and D19 added 2026-11-23, closing O1; D29 (interface charts drawn by the client) added 2026-12-03; no design question open |
 | `15-sound.md` | sound language: the library, material, where sound is used, timing and frequency, contexts, delivery | approved (D2–D5) |
 | `16-brand.md` | the name, the mark (the founders' mascot), treatment, usage | approved 2026-11-22; the favicon is deferred (§6, 2026-12-02) |
 | `17-illustration.md` | where illustration appears, its style, files and theming | approved 2026-11-22 |
@@ -35,8 +35,11 @@
 | `components/ActionCard.md` | the Action Card: a small tile that is one action, a filter, a link or a menu opened in place, with an icon, a picture or a video | built for founder review; implemented in `src/components/action-card/` |
 | `components/DataTable.md` | the Data Table: rows to sort, search, filter, select and page through, in the browser or on a server; rows glide to a new order; a held first column on narrow screens | built for founder review; implemented in `src/components/data-table/` |
 | `components/Modal.md` | the Modal: a focused surface in three sizes and full screen, centered, at the top or as a bottom sheet, over a dim, blurred or clear backdrop; a long body between a fixed header and footer; the destructive confirmation | built for founder review; implemented in `src/components/modal/` |
+| `components/Tabs.md` | Tabs: views of the same content switched in place, segmented or line, three sizes, icons, vertical, a separator, overflow that keeps the active tab in view, disabled and controlled; the indicator glides | built for founder review; implemented in `src/components/tabs/` |
+| `components/BarChart.md` | the Bar Chart: one series of the student's own numbers on pale tracks, a summary that rolls in the interface's digits, period tabs, a limit, compact, loading and empty; every value reachable by keyboard and screen reader (D29) | built for founder review; implemented in `src/components/bar-chart/` |
 | `components/AuthEmail.md` | account emails: delivery, language and direction, layout, words in both languages, security | approved 2026-11-23 (D20) |
 | `research/2026-12-03-data-table-modal-study.md` | evidence: Morphin's Data Table and Modal, from its documentation and its installed source, and where Eulen differs | evidence record |
+| `research/2026-12-03-bar-chart-tabs-study.md` | evidence: Morphin's Bar Chart and Tabs, from its documentation and its installed source; time in Arabic; where Eulen differs | evidence record |
 | `research/2026-12-03-card-announcement-action-card-study.md` | evidence: Morphin's Card, Announcement and Action Card, from its documentation and its installed source, and where Eulen differs | evidence record |
 | `research/2026-12-02-badge-chip-avatar-study.md` | evidence: Reference A's Badge, Chip and Avatar, measured, and where Eulen differs | evidence record |
 | `research/2026-12-02-switch-slider-date-picker-study.md` | evidence: Morphin's Switch, Slider and Date Picker, as documented, and where Eulen differs | evidence record |
