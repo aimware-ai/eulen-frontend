@@ -1,7 +1,7 @@
 # Component spec: Slider
 
 status: built for founder review (founder instruction of 2026-12-02), in `src/components/slider/`, on Base UI Slider and the shared field parts, live in the design playground at `/preview#slider`. Not yet approved.
-inputs: founder instruction of 2026-12-02; the instruction of 2026-12-02 for a capsule track (the Switch's drawing, after Morphin's Slider); `components/Switch.md`; `components/NumberField.md` (numbers in the interface's digits); `research/2026-12-02-switch-slider-date-picker-study.md` (§4, the capsule); FRONTEND_TECH_STACK.md §5.4; 09-motion.md; 15-sound.md; Base UI 1.9 Slider; CLAUDE.md §4–§6
+inputs: founder instruction of 2026-12-02; the instruction of 2026-12-02 for a capsule track (the Switch's drawing, after Morphin's Slider); the founder instruction of 2026-12-03 for a rounded-rectangle thumb, slightly wider than tall; `components/Switch.md`; `components/NumberField.md` (numbers in the interface's digits); `research/2026-12-02-switch-slider-date-picker-study.md` (§4, the capsule); FRONTEND_TECH_STACK.md §5.4; 09-motion.md; 15-sound.md; Base UI 1.9 Slider; CLAUDE.md §4–§6
 unknowns: the product's settings that suit a slider (03-ia-map.md)
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.7, 2.5.8, 4.1.2), WAI-ARIA slider and multi-thumb slider patterns, HIG-PRINCIPLES
 
@@ -20,7 +20,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.7, 2.5.8, 4.
 | `onValueChange` / `onValueCommitted` | `(value, details)` | — | every change, or once a drag, track press or key press ends |
 | `min`, `max`, `step`, `largeStep` | number | 0, 100, 1, ten steps | the range and its steps |
 | `minStepsBetweenValues` | number | 0 | the least gap between a range's thumbs |
-| `size` | `sm`, `md`, `lg` | `md` | capsules 16, 20 and 24 px tall (the Switch's heights) with 10, 14 and 18 px thumbs |
+| `size` | `sm`, `md`, `lg` | `md` | capsules 16, 20 and 24 px tall (the Switch's heights) with thumbs of 15 × 10, 21 × 14 and 27 × 18 px |
 | `orientation` | `horizontal`, `vertical` | `horizontal` | vertical runs from the bottom up, 10 rem long |
 | `format` | `Intl.NumberFormatOptions` | — | a unit, a percentage or a currency, in the interface's digits |
 | `getValueText` | `(value, index) => string` | — | the value in the page's own words ("Medium"), for the value line and for each thumb as it is read |
@@ -35,10 +35,15 @@ The label (the shared field label) with the live value at the end of its line, i
 | Part | Drawing | sm | md | lg |
 |---|---|---|---|---|
 | Capsule (rail) | `color.fill` with a 1 px `color.border.control` edge, fully round; spans the slider's width, its ends aligned with the label line | 16 px tall | 20 px | 24 px |
-| Fill | ink (`color.text.primary`), fully round, as tall as the capsule and over its edge; from the capsule's start (a range: from the low thumb) to half a height past the thumb, so it closes around it | 16 px | 20 px | 24 px |
-| Thumb | a round knob in `color.background` inside the fill, inset 3 px (the 1 px edge and 2 px, as the Switch's thumb); the ink around it is its ring | 10 px | 14 px | 18 px |
+| Fill | ink (`color.text.primary`), fully round, as tall as the capsule and over its edge; from the capsule's start (a range: from the low thumb) to 3 px past the thumb's end, so it closes around it | 16 px | 20 px | 24 px |
+| Thumb | a knob in `color.background` inside the fill: a rounded rectangle laid along the track, inset 3 px (the 1 px edge and 2 px, as the Switch's thumb); the ink around it is its ring. Flat, with a 1 px line of the fill's ink around it (below) | 15 × 10 px | 21 × 14 px | 27 × 18 px |
+| Thumb corners | radius 0.35 of the thumb's height, with the system's continuous corners (`--corner-shape`) where the browser draws them | 3.5 px | 4.9 px | 6.3 px |
 
-The thumb is 0.625, 0.7 and 0.75 of the capsule's height, the Switch's ratios. Its center travels from half a height inside one end to half a height inside the other, so it never leaves the capsule. Every thumb answers to 44 × 44 px; a press anywhere on the 44 px band lands.
+The thumb's height is 0.625, 0.7 and 0.75 of the capsule's, the Switch's ratios; its length is 1.5 times its height. At 1.5 the thumb reads plainly as wider than tall at every size yet stays a knob, not a bar: a smaller ratio is hard to tell from a square at the small size (11 × 10 at 1.1), a larger one eats the travel and starts to read as a second fill. Corners of 0.35 of the height leave a straight run on all four sides, so it reads as a rounded rectangle and not as a pill, while keeping the ink ring at the thumb's end corners near 2 px against the capsule's round end (2.4, 2.1 and 1.9 px by geometry with round corners, a little less where continuous corners are drawn; 3 px everywhere else). Upright (vertical), the thumb turns with the track: 10 × 15, 14 × 21 and 18 × 27 px.
+
+The thumb's center travels from half its length and the 3 px ring inside one end to the same inside the other (the travel's inset: 10.5, 13.5 and 16.5 px), so at either end the ring around it is as wide as across it and it never leaves the capsule. The size is in `rem` with the capsule, so with larger text the thumb grows in proportion. Every thumb answers to 44 × 44 px, centered on it; a press anywhere on the 44 px band lands.
+
+**Where a range's thumbs meet.** The thumbs may come within a step of each other, closer than a thumb's length, so the one moved last lies over the other (Base UI raises it). A 1 px line of the fill's ink around each thumb (`box-shadow`, in the fill's color in every state, hover included) parts them; on the fill it sits in, it cannot be seen.
 
 ## Color and states
 
@@ -48,7 +53,7 @@ The thumb is 0.625, 0.7 and 0.75 of the capsule's height, the Switch's ratios. I
 | Hover (pointer over the band) | the edge darkens to `color.text.secondary` and the ink lifts 12% toward white, as the Switch's hover |
 | Dragging | the hover drawing, and the thumb that moves settles to `motion.press-scale-choice` (only that one: Base UI marks every thumb of a range while one is dragged, and focuses the one that moves) |
 | Pressed thumb | the thumb settles before it moves |
-| Focus (keyboard) | a 2 px `color.focus` ring around the focused thumb, 2 px outside the capsule, so it reads over the fill, the rail and the page |
+| Focus (keyboard) | a 2 px `color.focus` ring around the focused thumb, following its rounded rectangle 5 px out (2 px outside the capsule), so it reads over the fill, the rail and the page |
 | Disabled | the Switch's disabled drawing: a muted rail with a hairline edge, a muted fill, the knob kept; no pointer or keyboard |
 | Read only | none, by decision (D27, 12-design-system.md §9): the Slider is the one form control without a read-only state. Base UI 1.9's Slider has none either |
 
@@ -75,7 +80,7 @@ Each change of value plays `count`, subtle, back when it falls. A drag ticks as 
 
 ## Tests
 
-`Slider.test.tsx`: name, description, value and range; the hidden value line; Arabic percent; a range's names and span; Arabic thumb names; keys with their sounds; controlled; values in words, alone and as a range; `aria-label`; vertical; disabled; forms. `e2e/slider.spec.ts` (Chromium, Firefox, WebKit): keys, a press on the track and the 44 px thumb, the capsule's height and the thumb inside it at both ends for every size, only the moving thumb settling (and not with reduced motion), the 3:1 contrast of rail edge, fill and thumb in all four appearances, a range's thumbs kept apart, the Arabic fill and keys, vertical, units, percentages and words, the controlled text size and reset, disabled. Axe (WCAG 2.2 AA) with the whole playground, in every appearance and both languages.
+`Slider.test.tsx`: name, description, value and range; the hidden value line; Arabic percent; a range's names and span; Arabic thumb names; keys with their sounds; controlled; values in words, alone and as a range; `aria-label`; vertical; disabled; forms. `e2e/slider.spec.ts` (Chromium, Firefox, WebKit): keys, a press on the track and the 44 × 44 px thumb, the capsule's height and the thumb's size, corner radius and place inside it at both ends for every size, only the moving thumb settling (and not with reduced motion), the 3:1 contrast of rail edge, fill and thumb in all four appearances, a range's thumbs kept apart and parted by the fill's line, the Arabic fill and keys, vertical (the upright thumb and its place at both ends), units, percentages and words, the controlled text size and reset, disabled. Axe (WCAG 2.2 AA) with the whole playground, in every appearance and both languages.
 
 ## Owner and version introduced
 

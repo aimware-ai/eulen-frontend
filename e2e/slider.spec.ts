@@ -86,17 +86,20 @@ test.describe("slider", () => {
     const thumb = slider.locator(".eulen-slider-thumb");
     const drawn = await box(thumb);
     expect(drawn.height).toBe(14);
+    expect(drawn.width).toBe(21);
     const cx = drawn.x + drawn.width / 2;
     const cy = drawn.y + drawn.height / 2;
     for (const [x, y] of [
       [cx, cy - 21.5],
       [cx, cy + 21.5],
+      [cx - 21.5, cy],
+      [cx + 21.5, cy],
     ] as const) {
       expect(await hits(page, control, x, y)).toBe(true);
     }
   });
 
-  test("draws a capsule as tall as the switch, its thumb inside it at both ends", async ({
+  test("draws a capsule as tall as the switch, its thumb a rounded rectangle inside it at both ends", async ({
     page,
   }) => {
     await openPlayground(page);
@@ -104,10 +107,10 @@ test.describe("slider", () => {
     await centerInView(sizes);
     const sliders = sizes.locator(".eulen-slider");
     await expect(sliders).toHaveCount(3);
-    for (const [index, [height, thumbSize]] of [
-      [16, 10],
-      [20, 14],
-      [24, 18],
+    for (const [index, [height, thumbSize, thumbLength, thumbRadius]] of [
+      [16, 10, 15, 3.5],
+      [20, 14, 21, 4.9],
+      [24, 18, 27, 6.3],
     ].entries()) {
       const slider = sliders.nth(index);
       const control = slider.locator(".eulen-slider-control");
@@ -120,7 +123,12 @@ test.describe("slider", () => {
         const thumb = await box(slider.locator(".eulen-slider-thumb"));
         const capsule = await box(control);
         expect(thumb.height).toBe(thumbSize);
-        expect(thumb.width).toBe(thumbSize);
+        // Half as long again as it is tall, its corners curved but not round to the middle.
+        expect(thumb.width).toBe(thumbLength);
+        const radius = await slider
+          .locator(".eulen-slider-thumb")
+          .evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
+        expect(radius).toBeCloseTo(thumbRadius!, 1);
         // A 1 px edge and a 2 px inset around the thumb, at the capsule's end as across it.
         expect(thumb.y - track.y).toBeCloseTo(3, 0);
         const gap =
@@ -239,6 +247,18 @@ test.describe("slider", () => {
     await low.press("End");
     expect(Number(await low.getAttribute("aria-valuenow"))).toBeLessThan(120);
     await expect(high).toHaveAttribute("aria-valuenow", "120");
+    // Where the two thumbs meet, a 1 px line of the fill's ink parts them.
+    const parting = await range.locator(".eulen-slider").evaluate((root) => ({
+      fill: getComputedStyle(root.querySelector(".eulen-slider-indicator")!).backgroundColor,
+      shadows: Array.from(
+        root.querySelectorAll(".eulen-slider-thumb"),
+        (thumb) => getComputedStyle(thumb).boxShadow,
+      ),
+    }));
+    expect(parting.shadows).toEqual([
+      `${parting.fill} 0px 0px 0px 1px`,
+      `${parting.fill} 0px 0px 0px 1px`,
+    ]);
   });
 
   test("fills from the right in Arabic, where the arrow toward the end raises the value", async ({
@@ -270,11 +290,24 @@ test.describe("slider", () => {
     const thumb = session.getByRole("slider", { name: "Session length" });
     await expect(thumb).toHaveAttribute("aria-orientation", "vertical");
     const before = await box(session.locator(".eulen-slider-thumb"));
+    // Upright, the thumb lies along the track: as long as it is tall.
+    expect(before.width).toBe(14);
+    expect(before.height).toBe(21);
+    const track = await box(session.locator(".eulen-slider-track"));
+    expect(before.x - track.x).toBeCloseTo(3, 0);
     await thumb.focus();
     await thumb.press("ArrowUp");
     await expect(thumb).toHaveAttribute("aria-valuetext", "30 minutes");
     const after = await box(session.locator(".eulen-slider-thumb"));
     expect(after.y).toBeLessThan(before.y);
+    // At either end the ring around it is as wide as across it.
+    const capsule = await box(session.locator(".eulen-slider-control"));
+    await thumb.press("End");
+    const top = await box(session.locator(".eulen-slider-thumb"));
+    expect(top.y - capsule.y).toBeCloseTo(3, 0);
+    await thumb.press("Home");
+    const bottom = await box(session.locator(".eulen-slider-thumb"));
+    expect(capsule.y + capsule.height - bottom.y - bottom.height).toBeCloseTo(3, 0);
   });
 
   test("writes values as units, percentages and words, read as they are shown", async ({
