@@ -116,6 +116,17 @@ export function useRowGlide(
     return () => observer.disconnect();
   }, [body]);
 
+  // Motion becoming reduced mid-glide: the rows land where they were going at once (09-motion.md §5).
+  useLayoutEffect(() => {
+    const node = body.current;
+    if (!reduced || !node || running.current.length === 0) return;
+    for (const controls of running.current) controls.complete();
+    running.current = [];
+    for (const row of node.querySelectorAll<HTMLTableRowElement>(":scope > tr[data-row-id]")) {
+      row.style.removeProperty("transform");
+    }
+  }, [body, reduced]);
+
   useEffect(
     () => () => {
       for (const controls of running.current) controls.stop();

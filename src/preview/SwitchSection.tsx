@@ -5,6 +5,11 @@ import { SWITCH_SIZES, Switch, SwitchGroup, type SwitchSize } from "../component
 import { toast } from "../components/toast/toast";
 import type { MessageId } from "../lib/i18n/messages";
 import {
+  deviceReduceMotion,
+  setDeviceReduceMotion,
+  subscribeMotionPreference,
+} from "../lib/motion/preference";
+import {
   deviceSoundsEnabled,
   setDeviceSoundsEnabled,
   subscribeSoundPreference,
@@ -30,6 +35,20 @@ function SoundsSwitch() {
       onCheckedChange={(next) => setDeviceSoundsEnabled(next)}
       checkedIcon={<Volume2 strokeWidth={2.5} />}
       uncheckedIcon={<VolumeX strokeWidth={2.5} />}
+    />
+  );
+}
+
+/** The device's real "Reduce motion" setting (09-motion.md §5), the same one the settings bar holds. */
+function ReduceMotionSwitch() {
+  const t = useT();
+  const on = useSyncExternalStore(subscribeMotionPreference, deviceReduceMotion);
+  return (
+    <Switch
+      label={t("demo.reduceMotion.label")}
+      description={t("demo.reduceMotion.description")}
+      checked={on}
+      onCheckedChange={(next) => setDeviceReduceMotion(next)}
     />
   );
 }
@@ -125,6 +144,10 @@ export function SwitchSection() {
           checkedIcon={<Check strokeWidth={3} />}
           uncheckedIcon={<X strokeWidth={3} />}
         />
+      </Specimen>
+
+      <Specimen title="switch.preference" caption="switch.preference.caption">
+        <ReduceMotionSwitch />
       </Specimen>
 
       <Specimen title="switch.group" caption="switch.group.caption">

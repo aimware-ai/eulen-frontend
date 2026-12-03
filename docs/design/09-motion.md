@@ -137,7 +137,7 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Default | Off, which means "follow the device". |
 | Behavior | It can only add reduction. With it off, a device that asks for reduced motion still gets reduced motion; there is no way to force full motion. |
 | Effect | Immediate, with no reload. Animations already running settle to their end state. |
-| Storage | `reduce_motion` on `PATCH /v1/me/preferences`, default `false`, so it follows the student across devices. A backend enhancement under `CLAUDE.md` §1.3, made by a subagent with `sounds_enabled` when production implementation begins. Before sign-in, a device-level value is used, defaulting to off. |
+| Storage | `reduce_motion` on `PATCH /v1/me/preferences` and `GET /v1/me`, default `false`, so it follows the student across devices. Added to the backend on 2026-12-03 (eulen-backend PR #137, migration 0063) under `CLAUDE.md` §1.3. Before sign-in, a device-level value is used, defaulting to off. |
 | Mechanism | The token build emits each reduced form under both the media query and a root attribute set from the preference, and Motion is configured to treat motion as reduced when either applies. Components do not check the preference themselves. |
 
 | Pattern | Reduced form |
@@ -151,6 +151,16 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Stack, toggle | Instant. |
 
 No information depends on motion: every state also has text, a shape (check or cross) and an announcement.
+
+**Implementation.**
+- `src/lib/motion/preference.ts`: the setting. Before sign-in, the device value applies (`localStorage` key `eulen.reduce-motion.device`), and tabs follow each other's changes. Once the account's `reduce_motion` is known from `GET /v1/me`, `setAccountReduceMotion()` lets it decide. On sign-out, the device value applies again. This mirrors the Sounds setting (`15-sound.md` §9).
+- `src/lib/motion/reduced-motion.ts`: `applyReducedMotion()` runs once in `src/main.tsx`, before the first render. It does three things:
+  - It keeps `<html data-reduce-motion>` equal to the setting.
+  - It sets Motion's `MotionGlobalConfig.skipAnimations` whenever the setting or `prefers-reduced-motion: reduce` applies. Every pattern driven by Motion (button content, table reorder) has an instant reduced form. A reduced form that fades is written in CSS.
+  - When motion becomes reduced, by either source, it finishes every running animation with an end state (`document.getAnimations()`). Loops have no end state; their reduced form in CSS stops them.
+- Each component's stylesheet writes its reduced form under both `@media (prefers-reduced-motion: reduce)` and `:root[data-reduce-motion]`, or under `[data-reduced-motion]`, which the component sets from `useReducedMotion()`. That hook combines the two sources. No component reads the setting itself. When the token module replaces the hand-written `src/styles/tokens.css` (`12-design-system.md` §6), it emits each reduced form under both selectors.
+- The design playground's Motion setting ("Follow device" or "Reduced") and the "Reduce motion" switch in its Switch section drive the device value.
+- **Settings → Preferences:** its "Reduce motion" switch writes `reduce_motion` through `PATCH /v1/me/preferences`, using the shared API client (`src/lib/api/`).
 
 ## 6. Performance
 
