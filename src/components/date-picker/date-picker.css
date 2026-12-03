@@ -77,6 +77,12 @@
   line-height: 1.5rem;
 }
 
+/* The days and their sliding highlight (09-motion.md §4.10), in a layer of their own. */
+.eulen-calendar-days {
+  position: relative;
+  isolation: isolate;
+}
+
 .eulen-calendar-grid {
   border-collapse: separate;
   border-spacing: 0 2px;
@@ -108,9 +114,15 @@
 
 /* ---------- A range's band ---------- */
 
-/* The days between a range's ends sit on one strip of fill; its ends are rounded toward the outside. */
-.eulen-calendar-cell[data-band] {
+/* The days between a range's ends sit on one strip of fill; its ends are rounded toward the outside.
+   The strip is drawn beneath the sliding highlight, which is beneath the days. */
+.eulen-calendar-cell[data-band]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
   background-color: var(--color-fill);
+  border-radius: inherit;
 }
 
 /* A band that runs on past the end of a week is rounded there too, so each row reads as one strip. */
@@ -172,11 +184,18 @@
   border-color: var(--color-border-control);
 }
 
-.eulen-calendar-day:not([data-unavailable], [data-selected]):hover {
-  background-color: var(--color-fill);
+/* ---------- The sliding highlight: under the pointer's day, or the keyboard's ---------- */
+
+/* The day's own round shape, over the band and under the days. A chosen day's ink covers it; a day
+   that cannot be chosen is passed over by the pointer and lit only by the keyboard. */
+.eulen-calendar-highlight {
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
 }
 
-.eulen-calendar-cell[data-band] .eulen-calendar-day:not([data-unavailable], [data-selected]):hover {
+/* On the range's band, a step darker than the band, as the band's days were before. */
+.eulen-calendar-highlight[data-variant="band"] {
   background-color: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 8%);
 }
 

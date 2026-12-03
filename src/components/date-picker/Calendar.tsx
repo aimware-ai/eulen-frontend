@@ -4,6 +4,7 @@ import { type KeyboardEvent, type RefObject, useId, useMemo, useRef, useState } 
 import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
 import { IconButton } from "../button";
+import { ItemHighlight } from "../highlight/ItemHighlight";
 import {
   addMonths,
   clampDay,
@@ -43,6 +44,12 @@ export interface CalendarProps {
 
 const UTC = { timeZone: "UTC" } as const;
 
+/** A day on a range's band tints the highlight under it (`data-variant="band"`). */
+const TINT = ["data-variant"] as const;
+
+/** The pointer passes over a day that cannot be chosen; the keyboard still lands on it. */
+const choosable = (day: HTMLElement) => !day.hasAttribute("data-unavailable");
+
 export function Calendar({
   mode,
   selection,
@@ -66,13 +73,16 @@ export function Calendar({
   const [hovered, setHovered] = useState<number | null>(null);
   // Which way the month last moved, so the new month slides in from that side.
   const [moved, setMoved] = useState<"forward" | "back" | null>(null);
-  // Set when the keyboard moves the tab stop, so focus follows it to the day's button once rendered.
-  const follow = useRef(false);
+  // Set when the tab stop moves to a day not yet rendered, so focus follows it to the day's button:
+  // by the keyboard, or by a press on a day of the month either side.
+  const follow = useRef<"keyboard" | "pointer" | null>(null);
   const holdTabStop = (button: HTMLButtonElement | null) => {
     focusRef.current = button;
     if (button && follow.current) {
-      follow.current = false;
-      button.focus();
+      // Focus the keyboard moves is shown. Firefox shows focus a script moves only when the focus
+      // before it was shown, so after the calendar was opened with a press it would draw no ring.
+      button.focus({ focusVisible: follow.current === "keyboard" });
+      follow.current = null;
     }
   };
 
@@ -101,7 +111,7 @@ export function Calendar({
     // At the end of the span nothing moves, and nothing is left waiting to take focus later.
     if (next === focused) return;
     if (monthStartOf(next) !== monthStart) setMoved(next > focused ? "forward" : "back");
-    follow.current = byKeyboard;
+    follow.current = byKeyboard ? "keyboard" : null;
     onFocusedChange(next);
   };
 
@@ -187,85 +197,95 @@ export function Calendar({
           <ChevronRight className="eulen-icon-directional" />
         </IconButton>
       </div>
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the WAI-ARIA date grid: a table of days that the arrow keys move through. */}
-      <table className="eulen-calendar-grid" role="grid" aria-labelledby={titleId}>
-        <thead>
-          <tr>
-            {weeks[0]?.map((day) => (
-              <th
-                key={partsOf(day).weekday}
-                scope="col"
-                abbr={formats.weekdayName.format(instantOf(day))}
-              >
-                <span aria-hidden="true">{formats.weekday.format(instantOf(day))}</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody key={monthStart} data-moved={moved ?? undefined}>
-          {weeks.map((week) => (
-            <tr key={week[0]}>
-              {week.map((day) => {
-                const chosen =
-                  mode === "single"
-                    ? selection?.start === day
-                    : pendingStart === day ||
-                      (pendingStart === null &&
-                        (selection?.start === day || selection?.end === day));
-                const inBand = band !== null && day >= band.start && day <= band.end;
-                // Every day of a chosen range is selected; while choosing, the first day is.
-                const selected =
-                  mode === "single" || pendingStart !== null
-                    ? chosen
-                    : selection !== null && day >= selection.start && day <= selection.end;
-                const isFocused = day === focused;
-                const off = unavailable(day);
-                return (
-                  <td
-                    key={day}
-                    aria-selected={selected || undefined}
-                    className="eulen-calendar-cell"
-                    data-band={inBand ? "" : undefined}
-                    data-band-start={inBand && day === band.start ? "" : undefined}
-                    data-band-end={inBand && day === band.end ? "" : undefined}
-                  >
-                    <button
-                      ref={isFocused ? holdTabStop : undefined}
-                      type="button"
-                      className="eulen-calendar-day"
-                      tabIndex={isFocused ? 0 : -1}
-                      aria-label={formats.full.format(instantOf(day))}
-                      aria-current={day === now ? "date" : undefined}
-                      aria-disabled={off || undefined}
-                      data-selected={chosen ? "" : undefined}
-                      data-outside={monthStartOf(day) === monthStart ? undefined : ""}
-                      data-today={day === now ? "" : undefined}
-                      data-unavailable={off ? "" : undefined}
-                      onKeyDown={onDayKeyDown}
-                      onPointerEnter={() => {
-                        if (pendingStart !== null) setHovered(day);
-                      }}
-                      onPointerLeave={() => setHovered(null)}
-                      onClick={() => {
-                        if (off) return;
-                        if (monthStartOf(day) !== monthStart) {
-                          setMoved(day > focused ? "forward" : "back");
-                          // The new month replaces the pressed button: focus follows to its day.
-                          follow.current = true;
-                        }
-                        onFocusedChange(day);
-                        onChoose(day);
-                      }}
-                    >
-                      {formats.day.format(instantOf(day))}
-                    </button>
-                  </td>
-                );
-              })}
+      {/* The days, with the sliding highlight drawn over the range's band and under the days. */}
+      <div className="eulen-calendar-days">
+        <ItemHighlight
+          items=".eulen-calendar-day"
+          pointable={choosable}
+          attributes={TINT}
+          className="eulen-calendar-highlight"
+        />
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the WAI-ARIA date grid: a table of days that the arrow keys move through. */}
+        <table className="eulen-calendar-grid" role="grid" aria-labelledby={titleId}>
+          <thead>
+            <tr>
+              {weeks[0]?.map((day) => (
+                <th
+                  key={partsOf(day).weekday}
+                  scope="col"
+                  abbr={formats.weekdayName.format(instantOf(day))}
+                >
+                  <span aria-hidden="true">{formats.weekday.format(instantOf(day))}</span>
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody key={monthStart} data-moved={moved ?? undefined}>
+            {weeks.map((week) => (
+              <tr key={week[0]}>
+                {week.map((day) => {
+                  const chosen =
+                    mode === "single"
+                      ? selection?.start === day
+                      : pendingStart === day ||
+                        (pendingStart === null &&
+                          (selection?.start === day || selection?.end === day));
+                  const inBand = band !== null && day >= band.start && day <= band.end;
+                  // Every day of a chosen range is selected; while choosing, the first day is.
+                  const selected =
+                    mode === "single" || pendingStart !== null
+                      ? chosen
+                      : selection !== null && day >= selection.start && day <= selection.end;
+                  const isFocused = day === focused;
+                  const off = unavailable(day);
+                  return (
+                    <td
+                      key={day}
+                      aria-selected={selected || undefined}
+                      className="eulen-calendar-cell"
+                      data-band={inBand ? "" : undefined}
+                      data-band-start={inBand && day === band.start ? "" : undefined}
+                      data-band-end={inBand && day === band.end ? "" : undefined}
+                    >
+                      <button
+                        ref={isFocused ? holdTabStop : undefined}
+                        type="button"
+                        className="eulen-calendar-day"
+                        tabIndex={isFocused ? 0 : -1}
+                        aria-label={formats.full.format(instantOf(day))}
+                        aria-current={day === now ? "date" : undefined}
+                        aria-disabled={off || undefined}
+                        data-selected={chosen ? "" : undefined}
+                        data-variant={inBand ? "band" : undefined}
+                        data-outside={monthStartOf(day) === monthStart ? undefined : ""}
+                        data-today={day === now ? "" : undefined}
+                        data-unavailable={off ? "" : undefined}
+                        onKeyDown={onDayKeyDown}
+                        onPointerEnter={() => {
+                          if (pendingStart !== null) setHovered(day);
+                        }}
+                        onPointerLeave={() => setHovered(null)}
+                        onClick={() => {
+                          if (off) return;
+                          if (monthStartOf(day) !== monthStart) {
+                            setMoved(day > focused ? "forward" : "back");
+                            // The new month replaces the pressed button: focus follows to its day.
+                            follow.current = "pointer";
+                          }
+                          onFocusedChange(day);
+                          onChoose(day);
+                        }}
+                      >
+                        {formats.day.format(instantOf(day))}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

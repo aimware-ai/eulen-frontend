@@ -176,5 +176,10 @@ describe("RadioGroup", () => {
     expect(row).toHaveAttribute("data-layout", "row");
     // The label position belongs to the inline layout; a row always ends with its radio.
     expect(row).not.toHaveAttribute("data-label-position");
+    // Rows share the sliding highlight (09-motion.md §4.10); cards are separate controls, without it.
+    expect(
+      row?.closest(".eulen-choice-items")?.querySelector(".eulen-choice-highlight"),
+    ).toHaveAttribute("aria-hidden", "true");
+    expect(card.closest(".eulen-choice-items")?.querySelector(".eulen-highlight")).toBeNull();
   });
 });

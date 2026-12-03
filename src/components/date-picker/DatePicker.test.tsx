@@ -194,6 +194,30 @@ describe("DatePicker", () => {
     ]);
   });
 
+  it("lights the day focus moves to with the sliding highlight, a step darker on a range's band", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <DatePicker
+        mode="range"
+        label="Study break"
+        defaultValue={{ start: "2026-12-14", end: "2026-12-16" }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /Study break/ }));
+    const highlight = document.querySelector(".eulen-calendar-highlight");
+    expect(highlight).toHaveAttribute("aria-hidden", "true");
+    // It opens on the range's first day, on the band.
+    expect(day("Monday, December 14, 2026")).toHaveFocus();
+    expect(highlight).toHaveAttribute("data-visible");
+    expect(highlight).toHaveAttribute("data-variant", "band");
+    // Off the band, it takes the plain fill.
+    await user.keyboard("{ArrowUp}");
+    expect(day("Monday, December 7, 2026")).toHaveFocus();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(highlight).toHaveAttribute("data-visible");
+    expect(highlight).not.toHaveAttribute("data-variant");
+  });
+
   it("chooses a range in two presses, either order, and writes it as one span", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn<(value: { start: string; end: string } | null) => void>();

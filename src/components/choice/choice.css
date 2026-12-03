@@ -15,7 +15,6 @@
   --choice-t-mark: var(--motion-icon);
   --choice-t-color: var(--motion-control-color);
   --choice-t-press: var(--motion-press);
-  --choice-t-row: var(--motion-row);
 }
 
 /* ---------- The control: a box (checkbox) or a circle (radio) ---------- */
@@ -403,7 +402,6 @@
   padding-inline: 0.625rem;
   border-radius: var(--radius-menu-item);
   corner-shape: var(--corner-shape);
-  transition: background-color var(--choice-t-row) var(--ease-standard);
 }
 
 .eulen-choice:is([data-layout="card"], [data-layout="row"]) .eulen-choice-text {
@@ -413,12 +411,6 @@
 /* In a card or a row the words lead, after the icon, and the control closes the first line. */
 .eulen-choice:is([data-layout="card"], [data-layout="row"]) .eulen-choice-control {
   order: 1;
-}
-
-.eulen-choice[data-layout="row"]:hover:not(
-    :has(.eulen-choice-box:is([data-disabled], [data-readonly]))
-  ) {
-  background-color: var(--color-fill);
 }
 
 .eulen-choice-icon {
@@ -495,8 +487,18 @@
 }
 
 .eulen-choice-group[data-variant="rows"] .eulen-choice-items {
+  position: relative;
+  isolation: isolate;
   justify-items: stretch;
   gap: 2px;
+}
+
+/* Rows: the sliding highlight (09-motion.md §4.10) under the row the pointer or the keyboard is on,
+   in the row's shape, as in the menus. A disabled or read-only row is passed over by the pointer. */
+.eulen-choice-highlight {
+  z-index: -1;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
 }
 
 /* ---------- Reduced motion: the state changes at once ---------- */
@@ -508,7 +510,6 @@
     --choice-t-mark: 0s;
     --choice-t-color: 0s;
     --choice-t-press: 0s;
-    --choice-t-row: 0s;
     --motion-press-scale-choice: 1;
   }
 }
@@ -518,7 +519,6 @@
   --choice-t-mark: 0s;
   --choice-t-color: 0s;
   --choice-t-press: 0s;
-  --choice-t-row: 0s;
   --motion-press-scale-choice: 1;
 }
 

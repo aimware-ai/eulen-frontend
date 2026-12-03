@@ -19,7 +19,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.
 ## Anatomy and measurements
 
 The Checkbox's row, card and group, with a circle: 16 px (14 px), the control edge; the chosen circle fills with ink and a dot of the background color, 6 px (5 px), lands in it.
-**Rows:** the Dropdown's row geometry (44 px tall, the menu-item radius, hover fill), with the icon leading, the words, and the radio closing the row, for a choice that reads like a menu.
+**Rows:** the Dropdown's row geometry (44 px tall, the menu-item radius, its sliding highlight), with the icon leading, the words, and the radio closing the row, for a choice that reads like a menu.
 **Cards:** as the Checkbox's; the chosen card is outlined in ink.
 
 ## Color and states
@@ -36,6 +36,8 @@ As the Checkbox: hover, focus-visible ring (around the card or row in those vari
 
 Two beats, as the Checkbox: the circle fills (120 ms, `motion.feedback`), then the dot lands from 0 with `ease.toggle`'s small settle (`motion.icon`, 200 ms, delayed by the fill). The press settles to 90%. Reduced form: the change is immediate.
 
+**Rows:** the sliding highlight (`09-motion.md` §4.10, `ItemHighlight`), with the Dropdown's values, under the row the pointer is on or the arrow keys moved to; the pointer passes over disabled and read-only rows; it does not rest on the chosen row, whose radio shows the choice. Reduced form: it moves to its row at once.
+
 ## Sound
 
 `select`, forward or back by where the choice moved in the list (15-sound.md §4). A choice the page makes is not sounded. The form plays `error`, subtle, when it rejects the group.
@@ -48,7 +50,7 @@ Read only: the group carries `aria-readonly`; each radio in a read-only group, o
 
 ## Tests
 
-`Radio.test.tsx`: the group's and options' names and descriptions, arrow keys with the forward and back cues, choosing by the row, a controlled value with an unsounded page change, required and invalid with form submission, skipping an unavailable option, read-only and disabled, the cards and rows layouts and the group's size. `e2e/forms.spec.ts`: arrow keys toward the inline end in English and Arabic, the dot's delay and the inked card, the form's error and success.
+`Radio.test.tsx`: the group's and options' names and descriptions, arrow keys with the forward and back cues, choosing by the row, a controlled value with an unsounded page change, required and invalid with form submission, skipping an unavailable option, read-only and disabled, the cards and rows layouts, the rows' sliding highlight (only in rows) and the group's size. `e2e/forms.spec.ts`: arrow keys toward the inline end in English and Arabic, the dot's delay and the inked card, the rows' highlight gliding under the pointer and the arrow keys, the form's error and success.
 
 ## Owner and version introduced
 

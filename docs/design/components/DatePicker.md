@@ -37,7 +37,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2
 
 ## Color and states
 
-The trigger's are the Select's (outline, focus ring, invalid, disabled, dashed read-only). Days: `color.fill` on hover, the press scale, the 2 px focus ring. Forced colors: `Highlight` for chosen days, `CanvasText` edges for today and the band, `GrayText` for unavailable days.
+The trigger's are the Select's (outline, focus ring, invalid, disabled, dashed read-only). Days: the sliding highlight (`color.fill`, a step darker on a range's band) under the day the pointer or the keyboard is on, the press scale, the 2 px focus ring. The highlight lies under a chosen day's ink and today's ring, and the pointer passes over unavailable days. Forced colors: `Highlight` for chosen days, `CanvasText` edges for today and the band, `GrayText` for unavailable days.
 
 ## Behavior
 
@@ -49,7 +49,7 @@ The trigger's are the Select's (outline, focus ring, invalid, disabled, dashed r
 
 ## Motion
 
-The popover grows in from its button and fades out on the menu surface's motion. A new month slides in 12 px from the side it came from over `motion.enter`, with its title, mirrored in Arabic. Days press to `motion.press-scale-choice`; colors change on `motion.row`. Reduced form: the popover appears and goes at once, months change without sliding, no press.
+The popover grows in from its button and fades out on the menu surface's motion. A new month slides in 12 px from the side it came from over `motion.enter`, with its title, mirrored in Arabic. Moving across the days, by pointer or by arrow keys, the sliding highlight glides from day to day in the days' round shape, with the Dropdown's values (`09-motion.md` §4.10, `ItemHighlight`): it follows the pointer and the keyboard; it holds its day over the gaps and over unavailable days; leaving the grid, it returns to the day the keyboard focused, or fades out where it is. A new month slides over it. Days press to `motion.press-scale-choice`; a chosen day's colors change on `motion.row`. Reduced form: the popover appears and goes at once, months change without sliding, the highlight moves to its day at once, no press.
 
 ## Sound
 
@@ -59,12 +59,13 @@ As the Select it looks like (15-sound.md §4): opening plays `select`, closing a
 
 - **Button:** named by its label and then the date it holds, as one message whose separator is the language's ("Exam day, Dec 14, 2026"; "يوم الاختبار، ١٤ ديسمبر ٢٠٢٦"), described by the hint and error; not through `aria-labelledby`, which crashed Playwright's Firefox (2026-12-02); `aria-haspopup="dialog"` and `aria-expanded`.
 - **Calendar:** a dialog named "Choose a date" (or "Choose the first and last day"); the grid is named by the month and year, which is announced politely as it changes; each day is a button named by its full date, `aria-current="date"` for today, `aria-selected` on the cells of the chosen day or of every day in a chosen range, `aria-disabled` when it cannot be chosen; the range's instruction is a polite live region.
+- **Focus:** a day the keyboard moves to shows its focus ring in every browser (it is focused with `focusVisible`: Firefox would otherwise draw no ring when the calendar was opened with a press), and the sliding highlight lies under it.
 - **Targets:** 44 px for the button and each day, down to 318 px of room (above).
 - **Read only:** a button cannot carry `aria-readonly`, so "Read only" follows the hint and error in its description (`12-design-system.md` §7, item 8); it keeps its focus stop and does not open.
 
 ## Tests
 
-`calendar-date.test.ts`: ISO dates and impossible dates, weekdays, month lengths and leap years, moving by months across years, the six-week grid for either first day, today in local time, CLDR week starts, clamping. `DatePicker.test.tsx`: name, description and placeholder; opening on today with its sound; every grid key; Arabic keys, week and digits; month buttons and the span; unavailable days; ranges in either order; Clear and required; Escape; read only and disabled; errors; controlled; formats; form values and reset. `e2e/date-picker.spec.ts` (Chromium, Firefox, WebKit): drawn sizes and hit area, keys and focus return, 44 px days (and at 358, 340, 320 and 318 px of viewport in both languages, inside the screen with no sideways scroll, and shared equally at 280 px), axe with the calendar open, ranges with the band, the Arabic grid and keys, both languages side by side, the month slide and reduced motion, read only, disabled and the span, the form's error and success. Axe (WCAG 2.2 AA) with the whole playground, in every appearance and both languages.
+`calendar-date.test.ts`: ISO dates and impossible dates, weekdays, month lengths and leap years, moving by months across years, the six-week grid for either first day, today in local time, CLDR week starts, clamping. `DatePicker.test.tsx`: name, description and placeholder; opening on today with its sound; every grid key; Arabic keys, week and digits; month buttons and the span; unavailable days; ranges in either order, with the highlight tinted on the band; the sliding highlight under the pointer and the arrow keys; Clear and required; Escape; read only and disabled; errors; controlled; formats; form values and reset. `e2e/date-picker.spec.ts` (Chromium, Firefox, WebKit): drawn sizes and hit area, keys and focus return, 44 px days (and at 358, 340, 320 and 318 px of viewport in both languages, inside the screen with no sideways scroll, and shared equally at 280 px), axe with the calendar open, ranges with the band, the Arabic grid and keys, both languages side by side, the sliding highlight following the pointer and the arrow keys, with the focus ring shown, in English and in Arabic, and placed at once under reduced motion; the month slide and reduced motion, read only, disabled and the span, the form's error and success. Axe (WCAG 2.2 AA) with the whole playground, in every appearance and both languages.
 
 ## Owner and version introduced
 

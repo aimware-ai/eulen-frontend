@@ -10,6 +10,7 @@ import {
   useChoiceGroup,
 } from "../choice/Choice";
 import { FieldMessages, joinIds, ReadOnlyNote } from "../field/Field";
+import { ItemHighlight } from "../highlight/ItemHighlight";
 
 /**
  * Radio: one choice among a few, all in view (docs/design/components/Radio.md). Built on Base UI
@@ -60,6 +61,11 @@ function radiosOf(group: HTMLElement | null): string[] {
   return Array.from(group.querySelectorAll<HTMLElement>("[data-radio-value]")).map(
     (radio) => radio.dataset.radioValue ?? "",
   );
+}
+
+/** A row the pointer can light: one that can be chosen, not disabled or read only. */
+function changeable(row: HTMLElement): boolean {
+  return row.querySelector(".eulen-choice-box:is([data-disabled], [data-readonly])") === null;
 }
 
 /** A few choices under one legend, with one hint and one error; exactly one can be chosen. */
@@ -149,7 +155,16 @@ export function RadioGroup({
         </div>
       ) : null}
       <ChoiceGroupContext value={context}>
-        <div className="eulen-choice-items">{children}</div>
+        <div className="eulen-choice-items">
+          {variant === "rows" ? (
+            <ItemHighlight
+              items=".eulen-choice"
+              pointable={changeable}
+              className="eulen-choice-highlight"
+            />
+          ) : null}
+          {children}
+        </div>
       </ChoiceGroupContext>
       <FieldMessages
         description={description}

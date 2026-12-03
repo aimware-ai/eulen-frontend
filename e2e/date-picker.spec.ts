@@ -38,6 +38,34 @@ function day(page: Page, name: string): Locator {
   return page.getByRole("grid").getByRole("button", { name, exact: true });
 }
 
+/**
+ * Waits for every finite animation and transition on the page to end (the popup growing in, the
+ * highlight gliding), so what is measured is where things settle.
+ */
+async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+/** Whether the sliding highlight lies exactly on this day, once it has settled. */
+async function expectHighlightOn(page: Page, target: Locator) {
+  await settle(page);
+  const highlight = page.locator(".eulen-calendar-highlight");
+  await expect(highlight).toHaveAttribute("data-visible", "");
+  const [surface, box] = await Promise.all([highlight.boundingBox(), target.boundingBox()]);
+  if (!surface || !box) throw new Error("not drawn");
+  expect(Math.abs(surface.x - box.x)).toBeLessThan(1);
+  expect(Math.abs(surface.y - box.y)).toBeLessThan(1);
+  expect(Math.abs(surface.width - box.width)).toBeLessThan(1);
+  expect(Math.abs(surface.height - box.height)).toBeLessThan(1);
+}
+
 /** Opens the first calendar at this viewport width and measures it once it has grown in. */
 async function measureCalendar(page: Page, width: number, language: "en" | "ar") {
   await page.setViewportSize({ width, height: 720 });
@@ -172,6 +200,8 @@ test.describe("date picker", () => {
     await expect(page.getByText("Now choose the last day.")).toHaveCount(1);
     await day(page, "Monday, December 14, 2026").hover();
     await expect(page.locator(".eulen-calendar-cell[data-band]")).toHaveCount(5);
+    // On the band, the highlight is a step darker than the band.
+    await expect(page.locator(".eulen-calendar-highlight")).toHaveAttribute("data-variant", "band");
     await day(page, "Monday, December 14, 2026").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(trigger).toHaveText("Dec 14 – 18, 2026");
@@ -215,6 +245,70 @@ test.describe("date picker", () => {
       "abbr",
       "السبت",
     );
+  });
+
+  // The Dropdown's sliding highlight (09-motion.md §4.10), in both reading directions.
+  for (const [language, title, button, first, second, next, ahead] of [
+    [
+      "en",
+      "A single date",
+      /Exam day/,
+      "Monday, December 14, 2026",
+      "Wednesday, December 16, 2026",
+      "Thursday, December 3, 2026",
+      "ArrowRight",
+    ],
+    [
+      "ar",
+      "تاريخ واحد",
+      /يوم الاختبار/,
+      "الاثنين، ١٤ ديسمبر ٢٠٢٦",
+      "الأربعاء، ١٦ ديسمبر ٢٠٢٦",
+      "الخميس، ٣ ديسمبر ٢٠٢٦",
+      "ArrowLeft",
+    ],
+  ] as const) {
+    test(`slides its highlight from day to day under the pointer and the arrow keys (${language})`, async ({
+      page,
+    }) => {
+      await openPlayground(page, language);
+      const single = specimen(page, title);
+      await centerInView(single);
+      await single.getByRole("button", { name: button }).click();
+      await expect(page.getByRole("grid")).toHaveCount(1);
+      await settle(page);
+
+      const highlight = page.locator(".eulen-calendar-highlight");
+      await expect(highlight).toHaveAttribute("aria-hidden", "true");
+      // It glides on the Dropdown's values: 240 ms for its place and size, 120 ms for its fade.
+      await expect(highlight).toHaveCSS("transition-duration", "0.24s, 0.24s, 0.24s, 0.12s");
+
+      await day(page, first).hover();
+      await expectHighlightOn(page, day(page, first));
+      await day(page, second).hover();
+      await expect(highlight).not.toHaveAttribute("data-instant");
+      await expectHighlightOn(page, day(page, second));
+
+      // The keyboard takes it from the pointer: focus is on today, and the next day is a key away.
+      await page.keyboard.press(ahead);
+      await expect(day(page, next)).toBeFocused();
+      // Its focus ring shows too, in every browser, though the calendar was opened with a press.
+      await expect(day(page, next)).toHaveCSS("outline-style", "solid");
+      await expectHighlightOn(page, day(page, next));
+    });
+  }
+
+  test("moves its highlight at once with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openPlayground(page);
+    const single = specimen(page, "A single date");
+    await centerInView(single);
+    await single.getByRole("button", { name: /Exam day/ }).click();
+    await day(page, "Monday, December 14, 2026").hover();
+    const highlight = page.locator(".eulen-calendar-highlight");
+    await expect(highlight).toHaveAttribute("data-visible", "");
+    await expect(highlight).toHaveCSS("transition-duration", "0s");
+    await expectHighlightOn(page, day(page, "Monday, December 14, 2026"));
   });
 
   test("slides a new month in, and not with reduced motion", async ({ page }) => {
