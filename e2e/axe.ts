@@ -36,6 +36,10 @@ function withoutCollapsedToasts(violations: Violation[]): Violation[] {
  * Until it is fixed, Firefox runs hide those properties from page scripts before the page loads, so axe
  * takes the attribute path #5561 makes the default. No page code reads them, and every other browser
  * scans unchanged. Call before `page.goto`.
+ *
+ * **Remove this guard, and its calls, once a released axe-core contains dequelabs/axe-core#5561** and
+ * `@axe-core/playwright` depends on that release: from then on axe reads the attribute first and never
+ * reaches the crashing property for an element that has one.
  */
 export async function guardFirefoxAriaReflection(page: Page, browserName: string): Promise<void> {
   if (browserName !== "firefox") return;
@@ -55,8 +59,16 @@ export async function guardFirefoxAriaReflection(page: Page, browserName: string
  * WCAG 2.2 AA violations on the page, from every rule in those tags.
  *
  * Two passes, color contrast and then the rest, cover exactly what one pass would. In one pass over the
- * whole design playground, Playwright's Firefox crashes the page (reproduced 2026-11-30; each half alone,
- * and every section alone, completes).
+ * whole design playground, Playwright's Firefox crashed the page (reproduced 2026-11-30; each half alone,
+ * and every section alone, completed).
+ *
+ * Kept, although the crash no longer reproduces, because its cause is not established. On 2026-12-03
+ * (Firefox 159, build 1572; axe-core 4.14.1) one pass over the whole playground completed in every run
+ * in Firefox, with and without `guardFirefoxAriaReflection`: 12 of 12 each at load, and 12 of 12 each
+ * after switching to Arabic, raising two toasts and entering the stack (F6), as `appearance.spec.ts`
+ * scans. Since the crash is absent with and without the guard, those runs cannot show that the
+ * `ariaLabelledByElements` crash (dequelabs/axe-core#5549) was its cause, so the split stays until a
+ * reproduction says which.
  *
  * Left out: Base UI's focus guards, the invisible sentinels at each end of a focus scope (the entered
  * toast stack, an open menu). They are `aria-hidden` with `tabindex="0"` by design: the moment one
