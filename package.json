@@ -35,7 +35,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-intl": "^12.2.2",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

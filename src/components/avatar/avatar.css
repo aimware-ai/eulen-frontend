@@ -1,7 +1,7 @@
 /*
  * Avatar and AvatarGroup (docs/design/components/Avatar.md). A flat surface in the button family's
- * drawing: continuous corners (a round soft squircle, or a square with 28% corners) and initials on the
- * quiet fill. In a group each avatar is ringed in the surface it sits on (`--avatar-ring`, the
+ * drawing: continuous corners (a round soft squircle, or a square with 28% corners), a picture or the
+ * initials on the quiet fill, and a presence mark. In a group each avatar is ringed in the surface it sits on (`--avatar-ring`, the
  * background by default). Sizes are in rem, so an avatar grows with the reader's text size; at the
  * default size they draw at 24 to 96 px.
  */
@@ -113,6 +113,108 @@
   color: var(--color-text-secondary);
 }
 
+/* ---------- Picture (components/Avatar.md §Picture) ----------
+   The picture covers the surface once it has loaded and fades in over the initials, which then fade
+   out so a picture with transparency never shows letters through it. Until then, and if it fails, the
+   initials stay in the same box: nothing moves. */
+
+.eulen-avatar-picture {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--motion-avatar-picture) var(--ease-standard);
+}
+
+.eulen-avatar[data-picture="shown"] .eulen-avatar-picture {
+  opacity: 1;
+}
+
+.eulen-avatar-fallback {
+  transition: opacity var(--motion-avatar-picture) var(--ease-standard);
+}
+
+.eulen-avatar[data-picture="shown"] .eulen-avatar-fallback {
+  opacity: 0;
+}
+
+/* ---------- Presence (components/Avatar.md §Presence) ----------
+   A mark at the lower inline-end corner, ringed in the surface it sits on, whose shape as well as its
+   color tells the state (WCAG 1.4.1): online a full dot, away a crescent, busy a dot with a bar across,
+   offline a ring. On a circle its centre sits on the edge at 45° (83.5% of the size); on a square it
+   overhangs the corner by its ring. About 27% of the avatar, never under 8 px. */
+
+.eulen-avatar-presence {
+  --presence-size: max(0.5rem, calc(var(--avatar-size) * 0.27));
+  --presence-ground: var(--avatar-ring, var(--color-background));
+  --presence-offset: calc(var(--avatar-size) * 0.835 - var(--presence-size) / 2);
+
+  position: absolute;
+  inset-block-start: var(--presence-offset);
+  inset-inline-start: var(--presence-offset);
+  box-sizing: border-box;
+  inline-size: var(--presence-size);
+  block-size: var(--presence-size);
+  overflow: hidden;
+  color: var(--avatar-presence-color);
+  background-color: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 var(--avatar-ring-width) var(--presence-ground);
+}
+
+.eulen-avatar[data-shape="square"] .eulen-avatar-presence {
+  inset-block-start: auto;
+  inset-inline-start: auto;
+  inset-block-end: calc(var(--avatar-ring-width) * -1);
+  inset-inline-end: calc(var(--avatar-ring-width) * -1);
+}
+
+.eulen-avatar-presence[data-presence="online"] {
+  --avatar-presence-color: var(--color-status-success);
+}
+
+/* A crescent: the dot with a disc of the ground cut from its upper start. It mirrors with the page, as
+   the mark's corner does; a crescent read either way is the same crescent. */
+.eulen-avatar-presence[data-presence="away"] {
+  --avatar-presence-color: var(--color-status-warning);
+}
+
+.eulen-avatar-presence[data-presence="away"]::after {
+  position: absolute;
+  inset-block-start: -18%;
+  inset-inline-start: -18%;
+  inline-size: 72%;
+  block-size: 72%;
+  content: "";
+  background-color: var(--presence-ground);
+  border-radius: 50%;
+}
+
+/* "Do not disturb": the dot with a bar of the ground across it. */
+.eulen-avatar-presence[data-presence="busy"] {
+  --avatar-presence-color: var(--color-status-failure);
+}
+
+.eulen-avatar-presence[data-presence="busy"]::after {
+  position: absolute;
+  inset-block-start: 39%;
+  inset-inline: 20%;
+  block-size: 22%;
+  content: "";
+  background-color: var(--presence-ground);
+  border-radius: var(--radius-pill);
+}
+
+/* A ring: the dot's edge, the ground inside. */
+.eulen-avatar-presence[data-presence="offline"] {
+  --avatar-presence-color: var(--color-text-secondary);
+
+  background-color: var(--presence-ground);
+  border: max(2px, calc(var(--presence-size) * 0.22)) solid currentColor;
+}
+
 /* ---------- Group ---------- */
 
 .eulen-avatar-group {
@@ -147,10 +249,21 @@
     transform: none;
     transition: none;
   }
+
+  /* The picture appears without a fade. */
+  .eulen-avatar-picture,
+  .eulen-avatar-fallback {
+    transition: none;
+  }
 }
 
 :root[data-reduce-motion] .eulen-avatar-group > .eulen-avatar {
   transform: none;
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-avatar-picture,
+:root[data-reduce-motion] .eulen-avatar-fallback {
   transition: none;
 }
 
@@ -159,5 +272,14 @@
 @media (forced-colors: active) {
   .eulen-avatar-surface {
     border: 1px solid CanvasText;
+  }
+
+  /* The presence mark keeps its shape in the system's colors: the shape is what tells the state. As
+     specific as the per-state rules above, so it replaces their colors rather than losing to them. */
+  .eulen-avatar-presence[data-presence] {
+    --avatar-presence-color: CanvasText;
+    --presence-ground: Canvas;
+
+    forced-color-adjust: none;
   }
 }

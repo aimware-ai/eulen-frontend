@@ -861,3 +861,67 @@ body:has(.pg) {
   justify-items: center;
   gap: var(--space-2);
 }
+
+/* ---------- People: a student's picture and presence, and the people they study with ---------- */
+
+.pg-people {
+  display: grid;
+  gap: 24px;
+  inline-size: 100%;
+}
+
+.pg-people-me {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.pg-people-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pg-people-controls > .pg-hint,
+.pg-people-said {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.pg-people-said:empty {
+  display: none;
+}
+
+.pg-people-groups,
+.pg-people-group {
+  display: grid;
+  gap: 12px;
+}
+
+.pg-people-groups h4,
+.pg-people-group h4 {
+  margin: 0;
+}
+
+.pg-people-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pg-person-text {
+  display: grid;
+}
+
+.pg-person-name {
+  color: var(--color-text-primary);
+}

@@ -45,6 +45,85 @@ describe("Avatar", () => {
   });
 });
 
+describe("Avatar picture", () => {
+  it("keeps the initials until the picture has loaded, then shows the picture over them", () => {
+    const { container } = renderIn(<Avatar name="Lina Farah" src="blob:http://x/1" />);
+    const avatar = screen.getByRole("img", { name: "Lina Farah" });
+    const picture = container.querySelector("img");
+    if (picture === null) throw new Error("no picture");
+    expect(picture).toHaveAttribute("alt", "");
+    expect(avatar).not.toHaveAttribute("data-picture");
+    expect(avatar).toHaveTextContent("LF");
+
+    fireEvent.load(picture);
+    expect(avatar).toHaveAttribute("data-picture", "shown");
+    // Still one image with one name: the picture is how it is drawn, not a second image.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+  });
+
+  it("falls back to the initials when the picture fails, and starts again for a new address", () => {
+    const { container, rerender } = renderIn(<Avatar name="Lina Farah" src="blob:http://x/1" />);
+    const failing = container.querySelector("img");
+    if (failing === null) throw new Error("no picture");
+    fireEvent.error(failing);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("img", { name: "Lina Farah" })).toHaveTextContent("LF");
+
+    rerender(
+      <I18nProvider locale="en">
+        <Avatar name="Lina Farah" src="blob:http://x/2" />
+      </I18nProvider>,
+    );
+    expect(container.querySelector("img")).toHaveAttribute("src", "blob:http://x/2");
+    expect(screen.getByRole("img", { name: "Lina Farah" })).not.toHaveAttribute("data-picture");
+  });
+
+  it("ignores an empty address", () => {
+    const { container } = renderIn(<Avatar name="Lina Farah" src="" />);
+    expect(container.querySelector("img")).toBeNull();
+  });
+});
+
+describe("Avatar presence", () => {
+  it.each([
+    ["online", "Lina Farah, online"],
+    ["away", "Lina Farah, away"],
+    ["busy", "Lina Farah, busy"],
+    ["offline", "Lina Farah, offline"],
+  ] as const)("draws %s and reads it with the name", (presence, name) => {
+    const { container } = renderIn(<Avatar name="Lina Farah" presence={presence} />);
+    expect(screen.getByRole("img", { name })).toBeInTheDocument();
+    const mark = container.querySelector(".eulen-avatar-presence");
+    expect(mark).toHaveAttribute("data-presence", presence);
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it.each([
+    ["online", "نورة الخليل، متصل"],
+    ["away", "نورة الخليل، غير نشط"],
+    ["busy", "نورة الخليل، مشغول"],
+    ["offline", "نورة الخليل، غير متصل"],
+  ] as const)("reads %s in Arabic", (presence, name) => {
+    renderIn(<Avatar name="نورة الخليل" presence={presence} />, "ar");
+    expect(screen.getByRole("img", { name })).toBeInTheDocument();
+  });
+
+  it("is neither drawn nor read in a group, where the next avatar would cover it", () => {
+    const { container } = renderIn(
+      <AvatarGroup aria-label="Study group">
+        <Avatar name="Lina Farah" presence="online" />
+      </AvatarGroup>,
+    );
+    expect(screen.getByRole("img", { name: "Lina Farah" })).toBeInTheDocument();
+    expect(container.querySelector(".eulen-avatar-presence")).toBeNull();
+  });
+
+  it("leaves a decorative avatar decorative", () => {
+    const { container } = renderIn(<Avatar presence="online" />);
+    expect(container.querySelector(".eulen-avatar")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
 describe("AvatarGroup", () => {
   it("is a named group whose members take its size and shape unless they set their own", () => {
     renderIn(
