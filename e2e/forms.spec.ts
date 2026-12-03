@@ -358,6 +358,60 @@ test.describe("radio", () => {
     }
   });
 
+  test("slides its rows' highlight under the pointer and the arrow keys, and not to rest", async ({
+    page,
+  }) => {
+    for (const [language, title, legend, side, focus, forward] of [
+      ["en", "List rows", "Reading view", "Side by side", "Focus", "ArrowDown"],
+      ["ar", "صفوف قائمة", "طريقة العرض", "جنبًا إلى جنب", "التركيز", "ArrowDown"],
+    ] as const) {
+      await openPlayground(page, language);
+      const group = specimen(page, "radio", title).getByRole("radiogroup", { name: legend });
+      await centerInView(group);
+      const highlight = group.locator(".eulen-choice-highlight");
+      await expect(highlight).toHaveAttribute("aria-hidden", "true");
+      // Nothing is lit at rest, though a row is chosen.
+      await expect(highlight).not.toHaveAttribute("data-visible");
+      await expect(highlight).toHaveCSS("transition-duration", "0.24s, 0.24s, 0.24s, 0.12s");
+
+      const row = (name: string) =>
+        group.getByRole("radio", { name }).locator("xpath=ancestor::label[1]");
+      const lies = async (name: string) => {
+        await page.evaluate(() =>
+          Promise.all(
+            document
+              .getAnimations()
+              .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+              .map((animation) => animation.finished.catch(() => undefined)),
+          ),
+        );
+        await expect(highlight).toHaveAttribute("data-visible", "");
+        const [surface, box] = await Promise.all([
+          highlight.boundingBox(),
+          row(name).boundingBox(),
+        ]);
+        if (!surface || !box) throw new Error("not drawn");
+        expect(Math.abs(surface.x - box.x)).toBeLessThan(1);
+        expect(Math.abs(surface.y - box.y)).toBeLessThan(1);
+        expect(Math.abs(surface.width - box.width)).toBeLessThan(1);
+      };
+
+      await row(side).hover();
+      await lies(side);
+      await page.mouse.move(0, 0);
+      await expect(highlight).not.toHaveAttribute("data-visible");
+
+      // From the keyboard: the chosen row is first, and the arrow moves to the next and chooses it.
+      await group.getByRole("radio", { checked: true }).focus();
+      await page.keyboard.press(forward);
+      await expect(group.getByRole("radio", { name: side })).toBeFocused();
+      await lies(side);
+      await page.keyboard.press(forward);
+      await expect(group.getByRole("radio", { name: focus })).toBeChecked();
+      await lies(focus);
+    }
+  });
+
   test("lands its dot after the fill, and the chosen card is outlined in ink", async ({ page }) => {
     await openPlayground(page);
     const cards = specimen(page, "radio", "Cards");
