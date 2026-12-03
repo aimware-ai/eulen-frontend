@@ -165,6 +165,44 @@ test.describe("account preferences, against the backend's contract", () => {
     expect(backend.account.reduce_motion).toBe(true);
   });
 
+  // The backend writes its message in the account's language, which can differ from the
+  // interface's: the toast's description takes that language's type (04-type.md §2.1, subhead),
+  // and the title, from the interface's catalog, keeps the interface's (headline).
+  for (const [interfaceLanguage, message, messageLanguage] of [
+    ["en", "لا أستطيع حفظ هذا الآن.", "ar"],
+    ["ar", "That can't be saved right now.", "en"],
+  ] as const) {
+    test(`writes ${messageLanguage === "ar" ? "an Arabic" : "an English"} message in its own script's type in the ${interfaceLanguage === "ar" ? "Arabic" : "English"} interface`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.route("**/v1/me/preferences", (route) =>
+        route.fulfill({
+          status: 409,
+          json: { error: { code: "conflict", message, details: null } },
+          headers: { "X-Correlation-ID": "corr-409", "Content-Language": messageLanguage },
+        }),
+      );
+      const figure = await openSpecimen(page, interfaceLanguage);
+      await connect(figure, baseURL ?? "", "token-a");
+      await figure.getByRole("switch").nth(1).click();
+
+      const toast = page.locator(".eulen-toast:not([data-ending-style])").first();
+      const description = toast.locator(".eulen-toast-description");
+      // MorphText keeps an accessible copy beside the drawn words, so the text appears twice.
+      await expect(description).toContainText(message);
+      await expect(description).toHaveAttribute("lang", messageLanguage);
+      const arabic = messageLanguage === "ar";
+      await expect(description).toHaveCSS("font-size", arabic ? "16px" : "15px");
+      await expect(description).toHaveCSS("line-height", arabic ? "26px" : "20px");
+      expect(await description.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(
+        arabic ? /^"?Rubik/u : /^"?Inter/u,
+      );
+      const title = toast.locator(".eulen-toast-title");
+      await expect(title).toHaveCSS("font-size", interfaceLanguage === "ar" ? "18px" : "17px");
+    });
+  }
+
   for (const language of ["en", "ar"] as const) {
     test(`passes WCAG 2.2 AA connected, in ${language === "en" ? "English" : "Arabic"}`, async ({
       page,

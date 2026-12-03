@@ -19,8 +19,17 @@
 
 @import "./tokens-color.css";
 
-:root {
-  /* Type (04-type.md §2.1), Latin values; Arabic values follow below */
+/*
+ * Type (04-type.md §2.1, §3) by the language of the text, not only of the page: each element whose
+ * `lang` is stated takes its own script's family, sizes and leading, so Arabic inside the English
+ * interface (an announcement in the account's language, the backend's message in a toast) reads at
+ * Arabic sizes, and English inside the Arabic interface at Latin ones. Latin is the default, for the
+ * page and for any element whose language is English; Arabic values follow. A component that sizes
+ * text on an element with its own `lang` gets that language's values with no change of its own; one
+ * whose text sits inside such an element re-applies its role there (`announcement-slot.css`).
+ */
+:root,
+[lang]:lang(en) {
   --font-ui: "Inter", "Rubik", system-ui, sans-serif;
   --type-headline-size: 1.0625rem;
   --type-headline-leading: 1.375rem;
@@ -40,6 +49,14 @@
   /* Dialog titles (04-type.md §2.1, title-2), for the Modal (components/Modal.md). */
   --type-title-2-size: 1.375rem;
   --type-title-2-leading: 1.75rem;
+}
+
+/* The face follows a stated language too, where a component has not set its own (a code face). */
+:where([lang]:not(:root)) {
+  font-family: var(--font-ui);
+}
+
+:root {
   --weight-regular: 400;
   --weight-semibold: 600;
 
@@ -117,7 +134,7 @@
   --radius-dialog: 20px;
 }
 
-:root:lang(ar) {
+[lang]:lang(ar) {
   --font-ui: "Rubik", "Inter", system-ui, sans-serif;
   --type-headline-size: 1.125rem;
   --type-headline-leading: 1.75rem;

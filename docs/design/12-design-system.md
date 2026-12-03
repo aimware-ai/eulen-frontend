@@ -71,7 +71,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 
 **Families:** color (06), type (04), space, radius, elevation, motion (09) and sound (15). One typed TypeScript module is the source of truth. A build step emits CSS custom properties and Tailwind v4 `@theme` entries, Motion transition objects, and the sound manifest.
 
-**Theming axes**, each expressed in tokens only: appearance (light, dark), contrast (more), forced colors, direction (LTR, RTL), motion (the device's reduced-motion setting, or the account's "Reduce motion" setting, D10) and sound (on or off).
+**Theming axes**, each expressed in tokens only: appearance (light, dark), contrast (more), forced colors, direction (LTR, RTL), language (type by the text's own `lang`, not only the page's, `04-type.md` §3), motion (the device's reduced-motion setting, or the account's "Reduce motion" setting, D10) and sound (on or off).
 
 **Rule:** components contain no raw colors, durations, easings, sizes or sound parameters, enforced by lint once code exists.
 

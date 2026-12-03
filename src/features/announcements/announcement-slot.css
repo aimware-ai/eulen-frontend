@@ -8,3 +8,17 @@
   display: block;
   unicode-bidi: isolate;
 }
+
+/*
+ * The words take their own script's type (tokens.css): the card sizes its title and description on
+ * the elements around them, so each role is applied again here, where the `lang` is.
+ */
+.eulen-announcement-title .eulen-announcement-words {
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+.eulen-announcement-description .eulen-announcement-words {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+}
