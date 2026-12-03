@@ -1,18 +1,24 @@
 /*
  * The Slider (docs/design/components/Slider.md): the Switch's capsule, drawn as long as the slider. The
  * rail is the fill with the control edge; the chosen part fills it with ink, a pill that runs from the
- * rail's start (a range: from one thumb to the other) and closes around the thumb; each thumb is a round
- * knob in the background color inside that fill, inset as the Switch's thumb is, so the ink around it is
- * its ring. The label sits above with the live value at its end, in tabular digits that do not shift as
+ * rail's start (a range: from one thumb to the other) and closes around the thumb; each thumb is a knob
+ * in the background color inside that fill, a rounded rectangle half as long again as it is tall, inset
+ * as the Switch's thumb is, so the ink around it is its ring. The label sits above with the live value at its end, in tabular digits that do not shift as
  * the value changes. The control is 44 px across, so a press anywhere near the track lands.
  */
 
 .eulen-slider {
-  /* Size (md by default): the Switch's heights; the thumb is the height less a 1 px edge and a 2 px
-     inset on each side, and its center travels from half a height inside each end. */
+  /* Size (md by default): the Switch's heights. The thumb is a rounded rectangle laid along the track:
+     across, the height less the ring (a 1 px edge and a 2 px inset) on each side; along, half as long
+     again (15 × 10, 21 × 14, 27 × 18 px); its corners 0.35 of its breadth, clearly curved yet short of
+     round ends. Its center travels from half its length and the ring inside each end, so at either end
+     the ring around it is as wide as across it. */
   --slider-height: 1.25rem;
-  --slider-thumb: calc(var(--slider-height) - 6px);
-  --slider-inset: calc(var(--slider-height) / 2);
+  --slider-ring: 3px;
+  --slider-thumb: calc(var(--slider-height) - 2 * var(--slider-ring));
+  --slider-thumb-length: calc(var(--slider-thumb) * 1.5);
+  --slider-thumb-radius: calc(var(--slider-thumb) * 0.35);
+  --slider-inset: calc(var(--slider-thumb-length) / 2 + var(--slider-ring));
   /* A vertical slider's length, unless its container gives it one. */
   --slider-length: 10rem;
 
@@ -80,8 +86,9 @@
   inline-size: 100%;
   /* The capsule is in rem, so with larger text it may outgrow the 44 px band; the band grows with it. */
   block-size: max(var(--target-min), var(--slider-height));
-  /* A thumb is centered on its value, so the track (the thumbs' travel) is inset by half a height: at
-     either end the thumb sits inside the capsule, which the track draws out to the control's edges. */
+  /* A thumb is centered on its value, so the track (the thumbs' travel) is inset by half a thumb's
+     length and its ring: at either end the thumb sits inside the capsule, which the track draws out to
+     the control's edges. */
   padding-inline: var(--slider-inset);
   touch-action: none;
   cursor: pointer;
@@ -117,8 +124,8 @@
 
 /*
  * The fill: Base UI sets its start and its length between thumb centers (a single thumb: from the
- * track's start); half a height more on each side carries it to the capsule's start and closes it
- * around the thumb.
+ * track's start); the same inset more on each side carries it to the capsule's start and closes it
+ * around the thumb, the ring's width past the thumb's end.
  */
 .eulen-slider-indicator {
   box-sizing: content-box;
@@ -135,22 +142,28 @@
 .eulen-slider-thumb {
   position: relative;
   box-sizing: border-box;
-  inline-size: var(--slider-thumb);
+  inline-size: var(--slider-thumb-length);
   block-size: var(--slider-thumb);
   background-color: var(--slider-thumb-color);
-  border-radius: var(--radius-pill);
+  border-radius: var(--slider-thumb-radius);
+  corner-shape: var(--corner-shape);
+  /* A 1 px line of the fill's ink around the knob: unseen on the fill it sits in, it parts a range's
+     two thumbs where they meet. */
+  box-shadow: 0 0 0 1px var(--slider-fill);
   outline: none;
   cursor: grab;
   transition:
     scale var(--slider-t-press) var(--ease-out),
-    background-color var(--slider-t-color) var(--ease-out);
+    background-color var(--slider-t-color) var(--ease-out),
+    box-shadow var(--slider-t-color) var(--ease-out);
 }
 
 /* Each thumb answers to 44 × 44 px (CLAUDE.md §4.2). */
 .eulen-slider-thumb::after {
   content: "";
   position: absolute;
-  inset: min(0px, calc((var(--slider-thumb) - var(--target-min)) / 2));
+  inset-block: min(0px, calc((var(--slider-thumb) - var(--target-min)) / 2));
+  inset-inline: min(0px, calc((var(--slider-thumb-length) - var(--target-min)) / 2));
   border-radius: var(--radius-pill);
 }
 
@@ -165,11 +178,11 @@
   cursor: grabbing;
 }
 
-/* The focus ring circles the thumb 2 px outside the capsule, so it reads over the fill, the rail and
-   the page alike. */
+/* The focus ring follows the thumb's rounded rectangle 2 px outside the capsule, so it reads over the
+   fill, the rail and the page alike. */
 .eulen-slider-thumb:has(input:focus-visible) {
   outline: 2px solid var(--color-focus);
-  outline-offset: calc(var(--slider-inset) - var(--slider-thumb) / 2 + 2px);
+  outline-offset: calc(var(--slider-ring) + 2px);
 }
 
 /* ---------- Vertical: from the bottom up, the label and value above ---------- */
@@ -205,6 +218,17 @@
 .eulen-slider-track[data-orientation="vertical"]::before {
   inset-inline: 0;
   inset-block: calc(-1 * var(--slider-inset));
+}
+
+/* The thumb lies along the track, so upright it is as long as it is tall. */
+.eulen-slider-thumb[data-orientation="vertical"] {
+  inline-size: var(--slider-thumb);
+  block-size: var(--slider-thumb-length);
+}
+
+.eulen-slider-thumb[data-orientation="vertical"]::after {
+  inset-block: min(0px, calc((var(--slider-thumb-length) - var(--target-min)) / 2));
+  inset-inline: min(0px, calc((var(--slider-thumb) - var(--target-min)) / 2));
 }
 
 .eulen-slider-indicator[data-orientation="vertical"] {
