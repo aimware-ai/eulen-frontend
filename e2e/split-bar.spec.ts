@@ -317,6 +317,9 @@ test("fits a 320 px wide screen with no sideways scroll, in both languages", asy
         .map((child) => child.className);
     });
     expect(outside).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
   }
 });
 
