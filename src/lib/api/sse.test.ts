@@ -272,13 +272,8 @@ describe("following a stream", () => {
   });
 
   it("backs off a server that accepts the stream and drops it before saying anything", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.spyOn(Math, "random").mockReturnValue(1);
-    const delays: number[] = [];
-    const realSetTimeout = globalThis.setTimeout;
-    vi.spyOn(globalThis, "setTimeout").mockImplementation(((handler: () => void, ms?: number) => {
-      if (ms !== undefined && ms >= 1000 && ms !== 45_000) delays.push(ms);
-      return realSetTimeout(handler, ms !== undefined && ms >= 1000 && ms !== 45_000 ? 0 : ms);
-    }) as typeof setTimeout);
     fetchMock.mockImplementation(() => {
       const dropped = controllable();
       const response = dropped.response();
@@ -286,11 +281,21 @@ describe("following a stream", () => {
       return Promise.resolve(response);
     });
     const { stream } = follow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    await vi.waitFor(() => expect(delays.length).toBeGreaterThanOrEqual(4));
+    // Waits of 1, 2 and 4 seconds: each drop counts, since none of them said anything.
+    for (const [wait, calls] of [
+      [1000, 2],
+      [2000, 3],
+      [4000, 4],
+    ] as const) {
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(fetchMock).toHaveBeenCalledTimes(calls - 1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(fetchMock).toHaveBeenCalledTimes(calls);
+    }
     stream.close();
-
-    expect(delays.slice(0, 4)).toEqual([1000, 2000, 4000, 8000]);
   });
 
   it("keeps its resume point across a reconnection whose first event names no id", async () => {
