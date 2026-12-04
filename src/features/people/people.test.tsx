@@ -70,6 +70,9 @@ function fakeClient(answers: Record<string, unknown> = {}): Fake {
         lastEventId: null,
       };
     },
+    turnStream: () => {
+      throw new Error("No turn is submitted here.");
+    },
   };
   return { client, stream, requests, bytes };
 }

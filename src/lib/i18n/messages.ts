@@ -76,6 +76,41 @@ const en = {
   "picture.error.signedOut": "Sign in again to change your picture.",
   "picture.error.generic": "Your picture couldn’t be saved. Try again.",
   "picture.error.remove": "Your picture couldn’t be removed. Try again.",
+  // How a turn ended, when it did not end well (features/conversation/failures.ts).
+  "conversation.error.unavailable": "Eulen couldn’t finish this answer. Try again in a moment.",
+  "conversation.error.emptyResponse":
+    "Eulen didn’t come up with an answer. Try again, or ask in other words.",
+  "conversation.error.freeAllowance": "You’ve used your free allowance for now.",
+  "conversation.error.limit": "You’ve reached your usage limit for now. Try again later.",
+  "conversation.error.limit.until":
+    "You’ve reached your usage limit for now. You can continue after {time}.",
+  "conversation.error.allowance": "You’ve used your allowance for now. Try again later.",
+  "conversation.error.allowance.until":
+    "You’ve used your allowance for now. You can continue after {time}.",
+  "conversation.error.exceedsAllowance":
+    "This needs more than your plan’s allowance can hold at once, so waiting won’t make room for it.",
+  "conversation.error.tooLong":
+    "This message is too long to work with. Try breaking it into smaller pieces.",
+  "conversation.error.notFound": "This chat isn’t available anymore.",
+  "conversation.error.readOnly": "You can read this chat, but not write in it.",
+  "conversation.error.notEntitled": "Your plan doesn’t include this.",
+  "conversation.error.tooManyActions": "Too many requests at once. Wait a moment, then try again.",
+  "conversation.error.queueFull":
+    "Too many messages are waiting in this chat. Wait for some to be answered, then try again.",
+  "conversation.error.steer": "This chat doesn’t allow moving a message ahead of others.",
+  "conversation.error.notEditable": "You can only change your own messages.",
+  "conversation.error.material": "Some of what you chose isn’t available. Choose again, then send.",
+  "conversation.error.option":
+    "One of the options you chose isn’t available. Change it, then send.",
+  "conversation.error.optionConflict":
+    "Two of the options you chose can’t be used together. Change one, then send.",
+  "conversation.error.emailUnverified": "Confirm your email to send messages.",
+  "conversation.error.signedOut": "Sign in again to continue this chat.",
+  "conversation.error.generic": "Something went wrong with this answer. Try again.",
+  "conversation.truncated": "This answer reached its length limit.",
+  "conversation.withdrawn.moderator": "This message was removed before it was answered.",
+  "conversation.withdrawn.accessEnded":
+    "You no longer have access to this chat, so this message wasn’t answered.",
   "announcement.close": "Close",
   // Data Table and Modal (components/DataTable.md, Modal.md), with their playground sections.
   "dataTable.search": "Search the table",
@@ -373,6 +408,35 @@ const ar: Record<MessageId, string> = {
   "picture.error.signedOut": "سجّل الدخول مرة أخرى لتغيير صورتك.",
   "picture.error.generic": "تعذّر حفظ صورتك. حاول مرة أخرى.",
   "picture.error.remove": "تعذّرت إزالة صورتك. حاول مرة أخرى.",
+  "conversation.error.unavailable": "تعذّر على Eulen إكمال هذه الإجابة. حاول مرة أخرى بعد قليل.",
+  "conversation.error.emptyResponse":
+    "لم يتوصّل Eulen إلى إجابة. حاول مرة أخرى، أو اسأل بكلمات أخرى.",
+  "conversation.error.freeAllowance": "استنفدت رصيدك المجاني حاليًا.",
+  "conversation.error.limit": "بلغت حدّ الاستخدام حاليًا. حاول مرة أخرى لاحقًا.",
+  "conversation.error.limit.until": "بلغت حدّ الاستخدام حاليًا. يمكنك المتابعة بعد {time}.",
+  "conversation.error.allowance": "استنفدت رصيدك حاليًا. حاول مرة أخرى لاحقًا.",
+  "conversation.error.allowance.until": "استنفدت رصيدك حاليًا. يمكنك المتابعة بعد {time}.",
+  "conversation.error.exceedsAllowance":
+    "يحتاج هذا إلى أكثر مما تتسع له حصة خطتك دفعةً واحدة، لذا لن يُتيحه الانتظار.",
+  "conversation.error.tooLong": "هذه الرسالة أطول من أن يُتعامل معها. جرّب تقسيمها إلى أجزاء أصغر.",
+  "conversation.error.notFound": "هذه المحادثة لم تعد متاحة.",
+  "conversation.error.readOnly": "يمكنك قراءة هذه المحادثة، لكن لا يمكنك الكتابة فيها.",
+  "conversation.error.notEntitled": "خطتك لا تشمل هذا.",
+  "conversation.error.tooManyActions": "طلبات كثيرة في وقت واحد. انتظر قليلًا ثم حاول مرة أخرى.",
+  "conversation.error.queueFull":
+    "رسائل كثيرة تنتظر في هذه المحادثة. انتظر حتى يُجاب عن بعضها ثم حاول مرة أخرى.",
+  "conversation.error.steer": "لا تسمح هذه المحادثة بتقديم رسالة على غيرها.",
+  "conversation.error.notEditable": "يمكنك تعديل رسائلك فقط.",
+  "conversation.error.material": "بعض ما اخترته غير متاح. اختر مرة أخرى ثم أرسل.",
+  "conversation.error.option": "أحد الخيارات التي اخترتها غير متاح. غيّره ثم أرسل.",
+  "conversation.error.optionConflict": "لا يمكن استخدام خيارين مما اخترت معًا. غيّر أحدهما ثم أرسل.",
+  "conversation.error.emailUnverified": "أكّد بريدك الإلكتروني لترسل الرسائل.",
+  "conversation.error.signedOut": "سجّل الدخول مرة أخرى لمتابعة هذه المحادثة.",
+  "conversation.error.generic": "حدث خطأ في هذه الإجابة. حاول مرة أخرى.",
+  "conversation.truncated": "بلغت هذه الإجابة حدّ طولها.",
+  "conversation.withdrawn.moderator": "أُزيلت هذه الرسالة قبل الإجابة عنها.",
+  "conversation.withdrawn.accessEnded":
+    "لم يعد بإمكانك الوصول إلى هذه المحادثة، لذا لم يُجَب عن هذه الرسالة.",
   "announcement.close": "إغلاق",
   // Data Table and Modal (components/DataTable.md, Modal.md), with their playground sections.
   "dataTable.search": "ابحث في الجدول",

@@ -10,7 +10,14 @@ import {
   retryAfterMs,
   retryDelay,
 } from "./retry";
-import { type EventStream, type EventStreamOptions, followEventStream } from "./sse";
+import {
+  type EventStream,
+  type EventStreamOptions,
+  followEventStream,
+  type StreamTarget,
+  type StreamTransport,
+  type TurnStreamOptions,
+} from "./sse";
 
 /**
  * Where the client gets the bearer token from: the sign-in layer (`src/lib/auth`, FRONTEND_TECH_STACK.md
@@ -97,6 +104,12 @@ export interface ApiClient {
    * until it is closed (`sse.ts`, FRONTEND_TECH_STACK.md §4.2).
    */
   stream(options: EventStreamOptions): EventStream;
+  /**
+   * Submits a turn — a send, an edit or a regeneration, whose answer is the response's event stream —
+   * and follows it to its terminal event across drops, each connection going where `target` says
+   * (`sse.ts`, FRONTEND_TECH_STACK.md §4.2).
+   */
+  turnStream(options: TurnStreamOptions): EventStream;
 }
 
 export interface ApiClientOptions {
@@ -477,22 +490,29 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
     );
   }
 
+  const streamTransport: StreamTransport = {
+    origin,
+    tokens,
+    headers: (token) => headersFor(token, "text/event-stream"),
+    failure: async (response) => {
+      const body = await response.text().catch(() => "");
+      return failure({
+        status: response.status,
+        header: (name) => response.headers.get(name),
+        text: () => body,
+        blob: () => new Blob([body]),
+      });
+    },
+  };
+
   function stream(options: EventStreamOptions): EventStream {
-    return followEventStream(options, {
-      url: `${origin}${options.path}`,
-      tokens,
-      headers: (token) => headersFor(token, "text/event-stream"),
-      failure: async (response) => {
-        const body = await response.text().catch(() => "");
-        return failure({
-          status: response.status,
-          header: (name) => response.headers.get(name),
-          text: () => body,
-          blob: () => new Blob([body]),
-        });
-      },
-    });
+    const target: StreamTarget = { method: "GET", path: options.path };
+    return followEventStream({ ...options, target: () => target }, streamTransport);
   }
 
-  return { request, requestBytes, upload, stream };
+  function turnStream(options: TurnStreamOptions): EventStream {
+    return followEventStream(options, streamTransport);
+  }
+
+  return { request, requestBytes, upload, stream, turnStream };
 }
