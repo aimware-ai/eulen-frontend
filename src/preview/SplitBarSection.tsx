@@ -4,7 +4,7 @@ import { Button, ButtonGroup, ButtonGroupItem } from "../components/button";
 import { SplitBar, type SplitBarSegment, type SplitBarStatus } from "../components/split-bar";
 import { Switch } from "../components/switch";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { Row, Section, Specimen, useT } from "./Specimen";
 import { useLater } from "./timers";
 

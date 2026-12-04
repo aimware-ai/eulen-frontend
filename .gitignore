@@ -17,3 +17,9 @@ blob-report/
 # Local agent state (session worktrees and per-user settings)
 .claude/worktrees/
 .claude/settings.local.json
+
+# Written by the build for the server image (build-tools/csp.ts)
+server/generated/
+playwright-report-app/
+lighthouse/report/
+.lighthouseci/

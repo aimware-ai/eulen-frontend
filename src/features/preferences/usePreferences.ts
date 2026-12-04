@@ -13,7 +13,8 @@ import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId } from "../../lib/i18n/messages";
 import { setAccountReduceMotion } from "../../lib/motion/preference";
 import { setAccountSoundsEnabled } from "../../lib/sound/preference";
-import { fetchMe, type Me, type PreferenceName, updatePreference } from "./api";
+import { setAccountLocale } from "../../lib/i18n/preference";
+import { fetchMe, type Me, type PreferenceName, updateLanguage, updatePreference } from "./api";
 
 /** The signed-in account's place in the query cache, which every module showing it reads and updates. */
 export const ME_KEY = ["me"] as const;
@@ -72,6 +73,30 @@ function ledgerOf(queryClient: QueryClient): Ledger {
   return ledger;
 }
 
+/**
+ * The account's language, known and being written, per connection: the same rules as the switches'
+ * ledger above, for `preferred_language`.
+ */
+interface LanguageLedger {
+  confirmed: Locale | null;
+  pending: number;
+  latest: number;
+  signedOut: boolean;
+}
+
+const languageLedgers = new WeakMap<QueryClient, LanguageLedger>();
+
+function languageLedgerOf(queryClient: QueryClient): LanguageLedger {
+  let ledger = languageLedgers.get(queryClient);
+  if (ledger === undefined) {
+    ledger = { confirmed: null, pending: 0, latest: 0, signedOut: false };
+    languageLedgers.set(queryClient, ledger);
+  }
+  return ledger;
+}
+
+const LANGUAGE_TOAST = "preferences.language";
+
 /** The signed-in account, from `GET /v1/me`, shared by every caller through the query cache. */
 export function useMe(): UseQueryResult<Me> {
   const client = useApiClient();
@@ -112,6 +137,35 @@ export function useAccountPreferences(): void {
         APPLY[name](null);
         toast.dismiss(toastId(name));
       }
+    };
+  }, [queryClient]);
+}
+
+/**
+ * Makes the signed-in account's language the interface's (`lib/i18n/preference.ts`): the backend
+ * writes every email and message in it, so the screens follow it too. Mount it once for as long as an
+ * account is signed in, in the app; unmounting it, at sign-out, gives the language back to the device.
+ * A language with a write in flight keeps the one the student just chose until that write settles.
+ */
+export function useAccountLanguage(): void {
+  const queryClient = useQueryClient();
+  const { data } = useMe();
+
+  useEffect(() => {
+    if (data === undefined) return;
+    const ledger = languageLedgerOf(queryClient);
+    if (ledger.pending > 0) return;
+    ledger.confirmed = data.preferred_language;
+    setAccountLocale(data.preferred_language);
+  }, [data, queryClient]);
+
+  useEffect(() => {
+    const ledger = languageLedgerOf(queryClient);
+    ledger.signedOut = false;
+    return () => {
+      ledger.signedOut = true;
+      setAccountLocale(null);
+      toast.dismiss(LANGUAGE_TOAST);
     };
   }, [queryClient]);
 }
@@ -227,6 +281,98 @@ export function useSetPreference(): (name: PreferenceName, value: boolean) => vo
       ledger.pending[name] += 1;
       APPLY[name](value);
       mutate({ name, value, id, idempotencyKey: crypto.randomUUID() });
+    },
+    [mutate, queryClient],
+  );
+  return set;
+}
+
+/** The language toast's next step, by what went wrong, in the words of `failureDescription`. */
+function languageFailureDescription(
+  error: unknown,
+  t: (id: MessageId) => string,
+): { description: string; descriptionLanguage?: Locale } {
+  if (error instanceof ApiError) {
+    if (error.serverMessage !== null) {
+      return {
+        description: error.serverMessage,
+        ...(error.serverMessageLanguage === null
+          ? {}
+          : { descriptionLanguage: error.serverMessageLanguage }),
+      };
+    }
+    if (error.kind === "signed_out")
+      return { description: t("preferences.failed.language.signedOut") };
+    if (error.kind === "network" || error.kind === "timeout") {
+      return { description: t("preferences.failed.language.connection") };
+    }
+    if (error.retryable) return { description: t("preferences.failed.language.later") };
+  }
+  return { description: t("preferences.failed.language.unexpected") };
+}
+
+/**
+ * Changes the account's language. The interface switches at once and the choice is saved in the
+ * background, as the switches are (`useSetPreference`): the last choice wins, a write that fails puts
+ * the language back to the one the backend last confirmed and says so in a toast, with "Try again" when
+ * repeating can help and the reference ID (D9).
+ */
+export function useSetLanguage(): (language: Locale) => void {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const intl = useIntl();
+  const t = (id: MessageId) => intl.formatMessage({ id });
+
+  const { mutate } = useMutation({
+    mutationKey: ["preferences", "language"],
+    scope: { id: "preferences" },
+    networkMode: "always",
+    mutationFn: (write: { language: Locale; id: number; idempotencyKey: string }) =>
+      updateLanguage(client, write.language, write.idempotencyKey),
+    onSuccess: (me, write) => {
+      const ledger = languageLedgerOf(queryClient);
+      ledger.pending -= 1;
+      ledger.confirmed = me.preferred_language;
+      if (ledger.signedOut) return;
+      queryClient.setQueryData(ME_KEY, me);
+      if (ledger.latest !== write.id) return;
+      setAccountLocale(me.preferred_language);
+      toast.update(LANGUAGE_TOAST, { status: "success", title: t("preferences.saved.language") });
+    },
+    onError: (error, write) => {
+      const ledger = languageLedgerOf(queryClient);
+      ledger.pending -= 1;
+      if (ledger.signedOut || ledger.latest !== write.id) return;
+      setAccountLocale(ledger.confirmed);
+      const repeatable =
+        error instanceof ApiError && error.kind !== "signed_out" && error.retryable;
+      const correlationId = error instanceof ApiError ? error.correlationId : null;
+      toast({
+        id: LANGUAGE_TOAST,
+        status: "failure",
+        title: t("preferences.failed.language"),
+        ...languageFailureDescription(error, t),
+        ...(repeatable
+          ? {
+              action: {
+                label: t("preferences.failed.retry"),
+                onAction: () => set(write.language),
+              },
+            }
+          : {}),
+        ...(correlationId === null ? {} : { referenceId: correlationId }),
+      });
+    },
+  });
+
+  const set = useCallback(
+    (language: Locale) => {
+      const ledger = languageLedgerOf(queryClient);
+      if (ledger.signedOut) return;
+      ledger.latest += 1;
+      ledger.pending += 1;
+      setAccountLocale(language);
+      mutate({ language, id: ledger.latest, idempotencyKey: crypto.randomUUID() });
     },
     [mutate, queryClient],
   );

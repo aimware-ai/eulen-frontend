@@ -5,7 +5,7 @@ import { Button } from "../components/button";
 import { INPUT_SIZES, Input, type InputSize } from "../components/input";
 import { TEXTAREA_SIZES, Textarea } from "../components/textarea";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { cue } from "../lib/sound/sound";
 import { SIZE_LABEL } from "./ButtonSections";
 import { Row, Section, Specimen, useT } from "./Specimen";

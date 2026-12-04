@@ -55,7 +55,14 @@ export function setSoundMaterial(material: Material): void {
   setTheme(material);
 }
 
-const GESTURES = ["pointerdown", "keydown"] as const;
+/**
+ * The gestures that start audio: a click (or a tap's touchend) and a key press, which every browser,
+ * Safari included, counts as a user gesture for Web Audio. Not `pointerdown`: starting audio builds the
+ * output and its room at once (Cuelume's `unlock`), and on the press itself that work would hold back the
+ * first frame of the press, the student's first sign the press was felt (FRONTEND_TECH_STACK.md §8.1 C).
+ * A click comes after that frame, and before the clicked control plays its cue.
+ */
+const GESTURES = ["click", "touchend", "keydown"] as const;
 
 /**
  * Mount once at the app root. It starts audio inside the first gesture (as browsers require), sounds

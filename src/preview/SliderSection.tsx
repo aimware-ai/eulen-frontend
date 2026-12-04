@@ -2,7 +2,7 @@ import { useIntl } from "react-intl";
 import { useState } from "react";
 import { Button } from "../components/button";
 import { SLIDER_SIZES, Slider, type SliderSize } from "../components/slider";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { SIZE_LABEL } from "./ButtonSections";
 import { Row, Section, Specimen, useT } from "./Specimen";
 

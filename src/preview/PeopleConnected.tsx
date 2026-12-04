@@ -27,7 +27,7 @@ import {
   useStudyGroups,
 } from "../features/study-groups";
 import { type Me, useMe } from "../features/preferences";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { Connection } from "./Connection";
 import { useT } from "./Specimen";
 

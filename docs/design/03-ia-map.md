@@ -1,0 +1,54 @@
+# Information architecture: the application spine
+
+- **Status:** written 2026-12-04 with the application spine, under the founders' instruction to deliver it; for the founders' review in its pull request. It covers what the spine builds: the addresses, who may open each, how a student moves between them, and every state each screen has. The product's own screens (chat, Library, the Writer, research) join this map as each is designed, under its own brief.
+- **Sources:** `eulen-backend` (sign-in by its self-hosted Supabase Auth, `GET /v1/me`, `PATCH /v1/me/preferences`, the email-verification gate of §6.2), `FRONTEND_TECH_STACK.md` §3.15, §7.2, §8.2, and `CLAUDE.md` §4.
+
+## 1. Addresses
+
+| Address | Who | What it is | Guard |
+|---|---|---|---|
+| `/` | signed in | Home: who is signed in, and how to confirm the email if it is not confirmed | signed out → `/sign-in?next=/` |
+| `/settings` | signed in | The account's language; this browser's appearance and contrast; the account's sounds and motion | signed out → `/sign-in?next=/settings` |
+| `/sign-in` | signed out | Sign in: Google, Facebook, or email and password | signed in → `next`, or `/` |
+| `/sign-up` | signed out | Create an account, the same three ways | signed in → `next`, or `/` |
+| `/forgot-password` | signed out | Ask for a link to choose a new password | signed in → `/` |
+| `/reset-password` | a recovery session | Choose a new password, after a reset link | none: without the recovery session it says the link no longer works |
+| `/verify` | anyone | Where email links land (confirmation, reset): finishes the link once | none |
+| `/auth/callback` | anyone | Where Google and Facebook return: finishes the sign-in once | none |
+| any other | anyone | "This page doesn't exist", with the way home | none |
+
+`next` is a path inside the app only: another origin, a protocol-relative address or an auth address is ignored (`src/lib/auth/redirect.ts`, `safeReturnPath`). OAuth keeps it in the tab for the provider's round trip, so the redirect address stays exactly what the sign-in server allows.
+
+## 2. Frames
+
+- **Public frame** (the sign-in steps, not-found): a bar with the mark at its start and the other language, named in itself, at its end; one centered column below. No navigation: each step has one primary action.
+- **Signed-in frame:** the same bar, with the mark leading home and the account menu at its end (the account's name and address, Settings, Sign out); the page below; announcements, when the backend reports one open, in the bottom inline-end corner.
+- Both start with "Skip to content". The bar is 3.5rem high in both, as in the boot skeleton (`index.html`), so the swap from the skeleton to the app moves nothing (CLS budget, §8.1 B).
+
+## 3. Moving between them
+
+- **Signing in** (any way) lands on `next`, or home. A reset link lands on "Choose a new password"; saving it lands home with a "Password saved" toast.
+- **Signing out** (the account menu) ends the session on this device only and lands on `/sign-in`, without a return address.
+- **A session that ends on its own** (another tab signed out, or the server refused to refresh it) leaves every signed-in page at once for `/sign-in?next=<the page>`, so signing in again comes back to it.
+- **Another tab signing in** moves a tab waiting on a sign-in step on to its `next`, or home.
+- **The language** before sign-in is this device's choice (the bar's switch), or the browser's first preferred language Eulen has. Signed in, it is the account's `preferred_language`, changed in Settings and saved to the account; the device keeps it for the next visit.
+
+## 4. States, screen by screen
+
+| Screen | States |
+|---|---|
+| Boot | the static skeleton (bar, page ground), announced as "Opening Eulen" in the page's language, until the stored session is read |
+| Sign in | idle; a field missing (focus moves to it, the error is under it); submitting ("Signing in", the button busy); refused (the server's reason above the button: wrong email or password, unconfirmed email with "Send a new link", too many attempts, can't connect, the security check failed or didn't load); leaving for Google or Facebook (that button busy, the other waiting); the provider could not be reached |
+| Sign up | as sign in, plus a password too weak (the server's rule); success: "Check your email", worded so it stays true for an address that already has an account, with "Send a new link" and "Back to sign in" |
+| Forgot password | idle; missing address; sending; sent ("If an account uses …"); refused (rate, connection, security check) |
+| Reset password | no recovery session: "This link doesn't work anymore" with "Get a new link"; idle; missing; saving; refused (too weak, the same as before, connection) |
+| `/verify`, `/auth/callback` | working ("Opening your link", "Signing you in"); finished (moves on); link expired or used; opened in another browser (sign-up: "Your email is confirmed", sign in; reset: open it where it was asked for, or get a new link); the provider didn't finish; can't connect; anything else |
+| Home | loading the account; loaded; email not confirmed (a notice with "Send a new link", sending, sent, refused); the account could not load (the title alone, the frame still usable) |
+| Settings | the language (saving in the background; if it fails, the language goes back and a toast says why, with "Try again" and the reference); appearance and contrast (this browser, at once); sounds and motion (the existing switches, with their loading and failed states) |
+| Not found | one state |
+| A screen fails | "Something went wrong" with Reload; after an update made a file disappear, "Eulen was updated" with Reload; never reloads on its own |
+| Offline | each action says it can't connect, in place, and keeps what was typed; nothing is lost on the way |
+
+## 5. What this map does not decide
+
+The product's screens and their navigation, the plan and usage surfaces, and onboarding are decided in their own briefs. Until then, home shows only what the backend reports about the account, and nothing is invented to fill it (`CLAUDE.md` §6 item 3).

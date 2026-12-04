@@ -1,0 +1,16 @@
+/* The mark in the page's appearance (docs/design/16-brand.md §Treatment): `--color-brand` carries the
+   light, dark and dark more-contrast blues; forced colors draw it in the system text color. Its height
+   is set where it is placed, never below 16 px (§Minimum size). */
+.eulen-mark {
+  display: block;
+  block-size: 1.75rem;
+  inline-size: auto;
+  aspect-ratio: 522.27 / 589.27;
+  fill: var(--color-brand);
+}
+
+@media (forced-colors: active) {
+  .eulen-mark {
+    fill: CanvasText;
+  }
+}

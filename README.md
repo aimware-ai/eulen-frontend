@@ -26,10 +26,21 @@ The lockfile is committed; CI installs with `--frozen-lockfile`. pnpm holds back
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Start the development server. |
-| `pnpm build` | Build for production into `dist/`. It also regenerates `src/routeTree.gen.ts`. |
+| `pnpm build` | Build for production into `dist/`. It also regenerates `src/routeTree.gen.ts`, and writes the CSP and the byte budgets' file lists into `server/generated/`. |
 | `pnpm preview` | Serve the production build locally. |
 
-The app has no screens yet: it renders an empty page at every address until screens are built.
+**Configuration.** A build needs its public configuration: the API and sign-in server origins, the Turnstile site key and the environment's name (`.env.example` lists them, with Sentry's optional DSN). The build refuses to start without them, and production refuses http origins and Cloudflare's test key. `pnpm dev` falls back to the local sign-in stack below, so it runs with nothing set.
+
+**Signing in locally.** `e2e/auth-server/compose.yaml` runs a real sign-in stack in Docker: Postgres, the GoTrue release `eulen-backend` deploys (with its role and `email_verified` hook SQL), a mail sink at <http://localhost:8025>, and this repository's production image at <http://localhost:8080>:
+
+```sh
+node e2e/auth-server/keys.mjs
+docker compose -f e2e/auth-server/compose.yaml up --build --wait
+```
+
+Sign-up emails arrive in the mail sink; the captcha uses Cloudflare's always-passing test keys. Stop it with `docker compose -f e2e/auth-server/compose.yaml down -v`.
+
+**The app.** Signed out, every address leads to sign-in (Google, Facebook, or email and password), sign-up, password recovery, and the email-link and OAuth landings; signed in, home and Settings (`docs/design/03-ia-map.md`). The production image is the root `Dockerfile`: the build, served by Caddy (`server/Caddyfile`) with the CSP and headers of `FRONTEND_TECH_STACK.md` §8.2–§8.3.
 
 **Design playground.** Run `pnpm dev` and open `/preview` for the design playground: the Toast, the button family (Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button), the Dropdown, the Select, the form controls (Input, Textarea, Number field, Checkbox, Radio, Switch, Slider, Date Picker), the surfaces (Badge, Chip, Avatar, Card, Announcement, Action Card), the Data Table, the Modal, Tabs, the Bar Chart, the Usage Meter, the Split Bar and the sound library, every variant, size, state and cue, live, in English and Arabic, in light (Ivory) or dark with standard or high contrast, with full or reduced motion and sounds on or off. It opens in light whatever the device prefers. Previews exist only in the development server and in `pnpm build --mode design-preview` builds (the end-to-end tests use one); a production build compiles them out.
 
@@ -41,8 +52,10 @@ The app has no screens yet: it renders an empty page at every address until scre
 | `pnpm lint` | Oxlint with type-aware rules; warnings fail. It also enforces the stack's import rules (`FRONTEND_TECH_STACK.md` §2.1). |
 | `pnpm format:check` | Prettier. `pnpm format` fixes formatting. Markdown and `docs/` are not formatted. |
 | `pnpm test` | Unit and component tests (Vitest, jsdom, Testing Library). `pnpm test:watch` reruns on change; `pnpm test:coverage` adds a coverage report. |
-| `pnpm test:e2e` | End-to-end and accessibility tests (Playwright with axe) against the production build in Chromium, Firefox and WebKit. Install the browsers once with `pnpm exec playwright install`; add `--project=chromium` to run one browser. |
-| `pnpm size` | The initial-JavaScript budget (250 kB brotli, `FRONTEND_TECH_STACK.md` §8.1). Run `pnpm build` first. |
+| `pnpm test:e2e` | End-to-end and accessibility tests of the design playground and the first screen (Playwright with axe) against a design-preview build, in Chromium, Firefox and WebKit. Install the browsers once with `pnpm exec playwright install`; add `--project=chromium` to run one browser. |
+| `pnpm test:app` | The whole app against the local sign-in stack above (start it first): every sign-in flow, sessions across tabs and refreshes, the token-leak and CSP tests, and accessibility in both languages and every appearance (`e2e/app`). The interaction budgets run alone: `pnpm test:app --project=performance --workers=1`. With `EULEN_E2E_API=real`, the signed-in screens talk to a real `eulen-backend` on port 8000 instead of the tests' stand-in. |
+| `pnpm size` | The byte budgets (`FRONTEND_TECH_STACK.md` §8.1 D): initial JavaScript, the entry and the first signed-in route, 250 kB brotli; initial CSS 40 kB; every other chunk 120 kB. Run `pnpm build` first. |
+| `pnpm lighthouse` | The lab budgets (§8.1 B) with Lighthouse CI on `/sign-in` and `/verify`, constrained mobile and desktop, median of three, against the image the local stack serves, through its TLS and HTTP/2 edge at <https://localhost:8443> (as Railway serves it). |
 
 ## Project layout
 
@@ -53,12 +66,19 @@ The app has no screens yet: it renders an empty page at every address until scre
 | `src/routes/` | One file per route (TanStack Router file-based routing). |
 | `src/routeTree.gen.ts` | Generated from `src/routes/` by the build. Committed; CI fails if it is out of date. |
 | `src/components/` | Components; one folder each, with its styles and tests. |
-| `src/lib/i18n/` | Locales, the English and Arabic message catalogs, and the provider. |
+| `src/routes/` | One file per route: `_public.*` the sign-in steps, `_app.*` the signed-in pages, with their guards. |
+| `src/features/auth/` | The sign-in screens: forms, the captcha, the provider buttons, the link and OAuth landings. |
+| `src/features/shell/` | The frames, home, Settings, not-found, the error screen, and the signed-in scope. |
+| `src/lib/auth/` | Sign-in: the only importer of `@supabase/auth-js`; the session, the token source and the auth redirects. |
+| `src/lib/i18n/` | Locales, the app's English and Arabic message catalog, the provider, and the interface language's preference. |
+| `src/lib/log/` | The logging facility (LogTape), and Sentry with its scrubbers. |
 | `src/lib/sound/` | Interface sounds: the fourteen cues (Cuelume), their timing rules, the on/off setting, and `cue()`. |
 | `src/styles/` | Fonts, and the design values in use until the token module replaces them. |
-| `src/preview/` | Design previews (development and `design-preview` builds only). |
+| `src/preview/` | Design previews (development and `design-preview` builds only), with the playground's own message catalog. |
+| `build-tools/` | The build's configuration checks, the CSP and precompression. |
+| `server/` | The Caddy configuration of the production image. |
 | `src/test/setup.ts` | Shared setup for unit tests. |
-| `e2e/` | Playwright tests. |
+| `e2e/` | Playwright tests: the playground's at the top, the whole app's in `e2e/app`, and the local sign-in stack in `e2e/auth-server`. |
 | `docs/` | Design and engineering documents. |
 
 Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`.
@@ -68,6 +88,8 @@ Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`.
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
 
 - **Checks:** type check, lint, format check, unit tests with coverage, build, the generated route tree is current, and the bundle budget.
-- **End-to-end:** the Playwright tests, once per browser (Chromium, Firefox, WebKit).
+- **End-to-end:** the playground's Playwright tests, once per browser (Chromium, Firefox, WebKit).
+- **App:** the local sign-in stack in Docker and the whole app against it, once per browser.
+- **Lab budgets:** Lighthouse CI against the production image.
 
 A change merges only when every job passes (`CLAUDE.md` §10).

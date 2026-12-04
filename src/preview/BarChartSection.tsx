@@ -5,7 +5,7 @@ import { Button } from "../components/button";
 import { Card } from "../components/card";
 import { Switch } from "../components/switch";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { Section, Specimen, useT } from "./Specimen";
 import { useLater } from "./timers";
 

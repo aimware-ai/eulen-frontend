@@ -8,9 +8,9 @@ import {
   type IsoDate,
 } from "../components/date-picker";
 import { toast } from "../components/toast/toast";
-import { I18nProvider } from "../lib/i18n/I18nProvider";
+import { PreviewI18nProvider } from "./PreviewI18n";
 import { LOCALES, type Locale } from "../lib/i18n/locales";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { cue } from "../lib/sound/sound";
 import { SIZE_LABEL } from "./ButtonSections";
 import { Row, Section, Specimen, useT } from "./Specimen";
@@ -63,9 +63,9 @@ function FormatsAndLocales() {
     <div className="pg-locales">
       {(["en", "ar"] as const satisfies readonly Locale[]).map((locale) => (
         <div key={locale} lang={locale} dir={LOCALES[locale].dir} className="pg-locale">
-          <I18nProvider locale={locale}>
+          <PreviewI18nProvider locale={locale}>
             <LocaleColumn date={date} />
-          </I18nProvider>
+          </PreviewI18nProvider>
         </div>
       ))}
     </div>

@@ -3,7 +3,7 @@ import { type FormEvent, useState, useSyncExternalStore } from "react";
 import { Button } from "../components/button";
 import { SWITCH_SIZES, Switch, SwitchGroup, type SwitchSize } from "../components/switch";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import {
   deviceReduceMotion,
   setDeviceReduceMotion,

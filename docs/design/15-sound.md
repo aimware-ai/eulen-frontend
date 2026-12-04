@@ -116,6 +116,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 | **No buzz.** The same cue again faster than a tick is dropped, so a dragged slider ticks and fast typing stays light. | 50 ms (typing: one sound per 40 ms at most) |
 | **One report per moment.** After an outcome, outcomes of no higher rank stay silent, so several things finishing together are one sound; something more urgent (`attention`) still sounds. | 2,000 ms |
 | **Never late.** A cue the browser cannot start (before the first gesture, or after an interruption) is dropped, not queued. | — |
+| **Started by a click or a key.** Audio starts on the first click, tap or key press (`src/lib/sound/sound.tsx`), never on the press itself: starting it builds the output and its room, and on `pointerdown` that work would hold back the press's first frame (`FRONTEND_TECH_STACK.md` §8.1 C; measured 2026-12-04). | — |
 
 ## 6. Contexts and the setting
 

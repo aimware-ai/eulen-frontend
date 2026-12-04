@@ -106,7 +106,9 @@ Not yet committed: the founders review the preview first. Review screenshots wer
 - Timers pause while the stack is hovered (end-to-end test).
 - Showing an existing id updates that toast in place; an update that leaves out a field clears it (a retry's "Try again" disappears on success).
 
-**Sound.** `toast()`, `toast.update()` and `toast.promise()` ask for `cue('loading')`, `cue('success')` or `cue('error')` (subtle) when a toast reaches that state, unless `sound: 'silent'`; idle toasts make no sound. The decision is made in the toast API, not while rendering, and remembered per toast id until the toast is removed, so a toast never sounds twice for the same outcome: not on re-render, not when the same failure is shown again, not when a second toaster mounts. A new attempt (pending, then failure again) is a new outcome and sounds again. Whether a requested cue plays is decided by the sound module (`15-sound.md` §5).
+**Sound.** `toast()`, `toast.update()` and `toast.promise()` ask for `cue('loading')`, `cue('success')` or `cue('error')` (subtle) when a toast reaches that state, unless `sound: 'silent'`; idle toasts make no sound. The decision is made in the toast API, not while rendering, and remembered per toast id until the toast is removed, so a toast never sounds twice for the same outcome: not on re-render, not when the same failure is shown again, not when a second toaster mounts.
+
+**Before the stack is drawn.** The app draws its toaster once the page is idle (`src/routes/__root.tsx`). A toast raised before then is held by the toast manager and shown, in order, as soon as a toaster listens (`toast.ts`, `heldUntilShown`): nothing raised early is lost. A new attempt (pending, then failure again) is a new outcome and sounds again. Whether a requested cue plays is decided by the sound module (`15-sound.md` §5).
 
 **Notes:**
 - **Text morph**: changed words animate in; outgoing words are replaced at once rather than fading out.

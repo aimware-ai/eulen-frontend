@@ -12,7 +12,7 @@ import {
   type SelectVariant,
 } from "../components/select";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { cue } from "../lib/sound/sound";
 import { SIZE_LABEL } from "./ButtonSections";
 import { Row, Section, Specimen, useT } from "./Specimen";

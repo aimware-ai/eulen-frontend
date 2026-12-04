@@ -345,9 +345,28 @@ export function followEventStream(
     status("connecting");
     let refreshed = false;
     while (!stopped.signal.aborted) {
-      const token = refreshed
-        ? await transport.tokens.refreshAccessToken()
-        : await transport.tokens.getAccessToken();
+      let token: string | null;
+      try {
+        token = refreshed
+          ? await transport.tokens.refreshAccessToken()
+          : await transport.tokens.getAccessToken();
+      } catch (error) {
+        // The sign-in server could not be reached for a token: the session stands, so this is a drop
+        // like any other. A forced refresh that could not happen is tried again on the next round.
+        if (stopped.signal.aborted) break;
+        status(
+          "reconnecting",
+          error instanceof ApiError
+            ? error
+            : new ApiError("A token could not be obtained", {
+                kind: "network",
+                retryable: true,
+                cause: error,
+              }),
+        );
+        await pause(reconnectDelay(failures++, base), stopped.signal);
+        continue;
+      }
       if (stopped.signal.aborted) break;
       if (token === null) {
         closedWith = new ApiError("There is no signed-in session", {

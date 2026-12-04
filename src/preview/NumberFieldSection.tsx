@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { Button } from "../components/button";
 import { NUMBER_FIELD_SIZES, NumberField, type NumberFieldSize } from "../components/number-field";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { cue } from "../lib/sound/sound";
 import { SIZE_LABEL } from "./ButtonSections";
 import { Row, Section, Specimen, useT } from "./Specimen";

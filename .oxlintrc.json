@@ -147,6 +147,10 @@
           {
             "name": "@supabase/auth-js",
             "message": "Only src/lib/auth imports the sign-in client (§2.1 rule 6)."
+          },
+          {
+            "name": "zod",
+            "message": "Import z from src/lib/api/zod, which configures it for the CSP (FRONTEND_TECH_STACK.md §8.2)."
           }
         ],
         "patterns": [
@@ -283,6 +287,10 @@
               {
                 "name": "@supabase/supabase-js",
                 "message": "Use @supabase/auth-js on its own, inside src/lib/auth (§3.15)."
+              },
+              {
+                "name": "zod",
+                "message": "Import z from src/lib/api/zod, which configures it for the CSP (FRONTEND_TECH_STACK.md §8.2)."
               }
             ],
             "patterns": [
@@ -322,7 +330,139 @@
       }
     },
     {
-      "files": ["src/lib/log/**"],
+      "files": ["src/lib/log/**", "vite.config.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "radix-ui",
+                "message": "Base UI is the only primitive layer (FRONTEND_TECH_STACK.md §2.1 rule 1)."
+              },
+              {
+                "name": "gsap",
+                "message": "Motion is the only animation engine (§2.1 rule 2)."
+              },
+              {
+                "name": "react-spring",
+                "message": "Motion is the only animation engine (§2.1 rule 2)."
+              },
+              {
+                "name": "animejs",
+                "message": "Motion is the only animation engine (§2.1 rule 2)."
+              },
+              {
+                "name": "framer-motion",
+                "message": "Motion (`motion`) is the only animation engine (§2.1 rule 2)."
+              },
+              {
+                "name": "sonner",
+                "message": "Toasts use Base UI Toast (§3.10)."
+              },
+              {
+                "name": "react-hot-toast",
+                "message": "Toasts use Base UI Toast (§3.10)."
+              },
+              {
+                "name": "react-toastify",
+                "message": "Toasts use Base UI Toast (§3.10)."
+              },
+              {
+                "name": "redux",
+                "message": "Client state uses Zustand (§2.1 rule 4)."
+              },
+              {
+                "name": "jotai",
+                "message": "Client state uses Zustand (§2.1 rule 4)."
+              },
+              {
+                "name": "recoil",
+                "message": "Client state uses Zustand (§2.1 rule 4)."
+              },
+              {
+                "name": "mobx",
+                "message": "Client state uses Zustand (§2.1 rule 4)."
+              },
+              {
+                "name": "react-router",
+                "message": "Routing uses TanStack Router (§2.1 rule 4)."
+              },
+              {
+                "name": "react-router-dom",
+                "message": "Routing uses TanStack Router (§2.1 rule 4)."
+              },
+              {
+                "name": "wouter",
+                "message": "Routing uses TanStack Router (§2.1 rule 4)."
+              },
+              {
+                "name": "react-table",
+                "message": "Tables use TanStack Table (§2.1 rule 4)."
+              },
+              {
+                "name": "pino",
+                "message": "Logging goes through src/lib/log (§3.16)."
+              },
+              {
+                "name": "loglevel",
+                "message": "Logging goes through src/lib/log (§3.16)."
+              },
+              {
+                "name": "consola",
+                "message": "Logging goes through src/lib/log (§3.16)."
+              },
+              {
+                "name": "winston",
+                "message": "Logging goes through src/lib/log (§3.16)."
+              },
+              {
+                "name": "@supabase/supabase-js",
+                "message": "Use @supabase/auth-js on its own, inside src/lib/auth (§3.15)."
+              },
+              {
+                "name": "@supabase/auth-js",
+                "message": "Only src/lib/auth imports the sign-in client (§2.1 rule 6)."
+              },
+              {
+                "name": "zod",
+                "message": "Import z from src/lib/api/zod, which configures it for the CSP (FRONTEND_TECH_STACK.md §8.2)."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@radix-ui/*"],
+                "message": "Base UI is the only primitive layer (§2.1 rule 1)."
+              },
+              {
+                "group": ["gsap/*", "@react-spring/*"],
+                "message": "Motion is the only animation engine (§2.1 rule 2)."
+              },
+              {
+                "group": ["@reduxjs/*"],
+                "message": "Client state uses Zustand (§2.1 rule 4)."
+              },
+              {
+                "group": ["ag-grid-*"],
+                "message": "Tables use TanStack Table (§2.1 rule 4)."
+              },
+              {
+                "group": [
+                  "react-icons",
+                  "react-icons/*",
+                  "@heroicons/*",
+                  "@tabler/*",
+                  "@phosphor-icons/*"
+                ],
+                "message": "Lucide is the only icon set (§3.17)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/api/zod.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -443,6 +583,10 @@
                   "@phosphor-icons/*"
                 ],
                 "message": "Lucide is the only icon set (§3.17)."
+              },
+              {
+                "group": ["@logtape/*", "@sentry/*"],
+                "message": "Only src/lib/log imports LogTape and Sentry (§2.1 rule 6)."
               }
             ]
           }

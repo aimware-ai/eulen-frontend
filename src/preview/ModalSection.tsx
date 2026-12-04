@@ -21,7 +21,7 @@ import {
 } from "../components/modal";
 import { Select } from "../components/select";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { Section, Specimen, useT } from "./Specimen";
 import { SIMULATED_WORK_MS, wait } from "./timers";
 import { COURSE_LABEL, COURSES } from "./tableData";

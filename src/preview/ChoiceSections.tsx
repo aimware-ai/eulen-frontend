@@ -13,7 +13,7 @@ import { Button } from "../components/button";
 import { CHOICE_SIZES, Checkbox, CheckboxGroup, type ChoiceSize } from "../components/checkbox";
 import { Radio, RadioGroup } from "../components/radio";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { cue } from "../lib/sound/sound";
 import { SIZE_LABEL } from "./ButtonSections";
 import { Row, Section, Specimen, useT } from "./Specimen";

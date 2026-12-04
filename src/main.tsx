@@ -1,11 +1,29 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { configureLogging } from "./lib/log/log";
+import { createApiClient } from "./lib/api";
+import { AuthProvider, captureAuthRedirect, createAuth } from "./lib/auth";
+import { currentLocale } from "./lib/i18n/preference";
+import { firstScreenShown } from "./lib/idle";
+import { configureLogging, monitorRouter, resetMonitoringScope } from "./lib/log/log";
 import { applyReducedMotion } from "./lib/motion/reduced-motion";
 import { createAppRouter } from "./router";
+import "./styles/fonts.css";
+import "./styles/tokens.css";
 
-configureLogging({ production: import.meta.env.PROD });
+// First, before anything can log, report or render: take the one-time values an auth redirect carries
+// out of the address bar (FRONTEND_TECH_STACK.md §8.2, "One-time parameters").
+captureAuthRedirect();
+
+configureLogging({
+  production: import.meta.env.PROD,
+  monitoring: {
+    dsn: import.meta.env.VITE_SENTRY_DSN,
+    environment: import.meta.env.VITE_ENVIRONMENT,
+    release: import.meta.env.VITE_RELEASE,
+    tracesSampleRate: Number(import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE),
+  },
+});
 
 const container = document.getElementById("root");
 if (!container) {
@@ -15,8 +33,28 @@ if (!container) {
 // Before the first render, so nothing moves that the "Reduce motion" setting would hold still.
 applyReducedMotion();
 
+const auth = createAuth({ url: import.meta.env.VITE_AUTH_URL, origin: window.location.origin });
+// Whatever monitoring gathered while an account was signed in goes with it (§8.2, "Sign-out").
+auth.onSignOut(() => resetMonitoringScope());
+
+const api = createApiClient({
+  baseUrl: import.meta.env.VITE_API_URL,
+  tokens: auth.tokens,
+  language: currentLocale,
+});
+
+const router = createAppRouter({ context: { auth, api } });
+monitorRouter(router);
+// Work deferred until idle (monitoring, the captcha, the toast stack) waits for the first screen too.
+const stopWatchingFirstScreen = router.subscribe("onRendered", () => {
+  stopWatchingFirstScreen();
+  firstScreenShown();
+});
+
 createRoot(container).render(
   <StrictMode>
-    <RouterProvider router={createAppRouter()} />
+    <AuthProvider auth={auth}>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 );

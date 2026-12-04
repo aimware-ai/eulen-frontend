@@ -227,6 +227,29 @@ describe("following a stream", () => {
     expect(statuses.at(-1)?.error).toMatchObject({ kind: "signed_out", correlationId: "c" });
   });
 
+  it("waits and tries the refresh again when the sign-in server cannot be reached, keeping the stream", async () => {
+    const open = controllable();
+    fetchMock.mockImplementationOnce(unauthorized).mockResolvedValueOnce(open.response());
+    let attempts = 0;
+    const { stream, events, statuses, refreshAccessToken } = follow({
+      refresh: () => {
+        attempts += 1;
+        return attempts === 1
+          ? Promise.reject(new ApiError("unreachable", { kind: "network", retryable: false }))
+          : Promise.resolve("token-2");
+      },
+    });
+
+    open.write("event: presence\ndata: a\n\n");
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+
+    expect(refreshAccessToken).toHaveBeenCalledTimes(2);
+    expect(sent(1).get("Authorization")).toBe("Bearer token-2");
+    expect(statuses.find((entry) => entry.status === "reconnecting")?.error?.kind).toBe("network");
+    expect(statuses.some((entry) => entry.status === "closed")).toBe(false);
+    stream.close();
+  });
+
   it("closes on a refusal no retry can clear, and retries one that may pass", async () => {
     fetchMock
       .mockResolvedValueOnce(

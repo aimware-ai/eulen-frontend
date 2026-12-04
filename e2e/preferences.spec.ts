@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, type Response, type Route, test } from "@playwright/test";
+import { signedIn, useToken } from "./session";
 import { guardFirefoxAriaReflection, WCAG_TAGS } from "./axe";
 
 /**
@@ -65,6 +66,7 @@ class Backend {
 }
 
 async function openSpecimen(page: Page, language: "en" | "ar" = "en"): Promise<Locator> {
+  await signedIn(page);
   await page.goto("/preview");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   if (language === "ar") {
@@ -79,10 +81,10 @@ async function openSpecimen(page: Page, language: "en" | "ar" = "en"): Promise<L
   return figure;
 }
 
-async function connect(figure: Locator, origin: string, token: string) {
-  await figure.locator('input[name="address"]').fill(origin);
-  await figure.locator('input[name="token"]').fill(token);
-  await figure.locator('button[type="submit"]').click();
+/** Connects as the account `token` belongs to: the session signed in to this browser carries it. */
+async function connect(figure: Locator, token: string) {
+  await useToken(figure.page(), token);
+  await figure.locator(".pg-form button").click();
   await expect(figure.getByTestId("connected-preferences")).toBeVisible();
 }
 
@@ -98,13 +100,10 @@ test.describe("account preferences, against the backend's contract", () => {
     await page.route("**/v1/me**", (route) => backend.route(route));
   });
 
-  test("shows the account's values, and they apply to the whole page", async ({
-    page,
-    baseURL,
-  }) => {
+  test("shows the account's values, and they apply to the whole page", async ({ page }) => {
     backend.account = { ...ME, sounds_enabled: false, reduce_motion: true };
     const figure = await openSpecimen(page);
-    await connect(figure, baseURL ?? "", "token-a");
+    await connect(figure, "token-a");
 
     await expect(figure.getByRole("switch", { name: "Reduce motion" })).toBeChecked();
     await expect(figure.getByRole("switch", { name: "Sounds" })).not.toBeChecked();
@@ -119,9 +118,9 @@ test.describe("account preferences, against the backend's contract", () => {
     await expect(page.locator("html")).not.toHaveAttribute("data-reduce-motion");
   });
 
-  test("applies a change at once and saves it to the account", async ({ page, baseURL }) => {
+  test("applies a change at once and saves it to the account", async ({ page }) => {
     const figure = await openSpecimen(page);
-    await connect(figure, baseURL ?? "", "token-a");
+    await connect(figure, "token-a");
     const control = figure.getByRole("switch", { name: "Reduce motion" });
     await expect(control).not.toBeChecked();
 
@@ -135,12 +134,9 @@ test.describe("account preferences, against the backend's contract", () => {
     await expect(failureToast(page)).toHaveCount(0);
   });
 
-  test("goes back and says so when it cannot be saved, and a retry saves it", async ({
-    page,
-    baseURL,
-  }) => {
+  test("goes back and says so when it cannot be saved, and a retry saves it", async ({ page }) => {
     const figure = await openSpecimen(page);
-    await connect(figure, baseURL ?? "", "token-a");
+    await connect(figure, "token-a");
     const control = figure.getByRole("switch", { name: "Reduce motion" });
     backend.failNext = 3;
 
@@ -177,7 +173,6 @@ test.describe("account preferences, against the backend's contract", () => {
   ] as const) {
     test(`writes ${messageLanguage === "ar" ? "an Arabic" : "an English"} message in its own script's type in the ${interfaceLanguage === "ar" ? "Arabic" : "English"} interface`, async ({
       page,
-      baseURL,
     }) => {
       await page.route("**/v1/me/preferences", (route) =>
         route.fulfill({
@@ -187,7 +182,7 @@ test.describe("account preferences, against the backend's contract", () => {
         }),
       );
       const figure = await openSpecimen(page, interfaceLanguage);
-      await connect(figure, baseURL ?? "", "token-a");
+      await connect(figure, "token-a");
       await figure.getByRole("switch").nth(1).click();
 
       const toast = page.locator(".eulen-toast:not([data-ending-style])").first();
@@ -209,13 +204,12 @@ test.describe("account preferences, against the backend's contract", () => {
   for (const language of ["en", "ar"] as const) {
     test(`passes WCAG 2.2 AA connected, in ${language === "en" ? "English" : "Arabic"}`, async ({
       page,
-      baseURL,
       browserName,
     }) => {
       // Firefox crashes the page when axe reads an element-reflection property (`axe.ts`).
       await guardFirefoxAriaReflection(page, browserName);
       const figure = await openSpecimen(page, language);
-      await connect(figure, baseURL ?? "", "token-a");
+      await connect(figure, "token-a");
       const results = await new AxeBuilder({ page })
         .include("#switch")
         .withTags(WCAG_TAGS)
@@ -288,7 +282,7 @@ test.describe("account preferences, against a real eulen-backend", () => {
     const first = await browser.newPage();
     const onFirst = await openSpecimen(first);
     const read = first.waitForResponse(isRead);
-    await connect(onFirst, origin ?? "", token ?? "");
+    await connect(onFirst, token ?? "");
     const account: unknown = await (await read).json();
     expect(account).toHaveProperty("reduce_motion");
     const before =
@@ -307,7 +301,7 @@ test.describe("account preferences, against a real eulen-backend", () => {
 
     const second = await browser.newPage();
     const onSecond = await openSpecimen(second);
-    await connect(onSecond, origin ?? "", token ?? "");
+    await connect(onSecond, token ?? "");
     const readBack = onSecond.getByRole("switch", { name: "Reduce motion" });
     await expect(readBack).toHaveAttribute("aria-checked", String(!before));
 

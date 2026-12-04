@@ -1,9 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ButtonGroup, ButtonGroupItem } from "../components/button";
 import { Toaster } from "../components/toast/Toaster";
-import { I18nProvider } from "../lib/i18n/I18nProvider";
+import { PreviewI18nProvider } from "./PreviewI18n";
 import { LOCALES, type Locale } from "../lib/i18n/locales";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import {
   deviceReduceMotion,
   setDeviceReduceMotion,
@@ -278,7 +278,7 @@ export function Playground() {
 
   return (
     <SoundProvider>
-      <I18nProvider locale={locale}>
+      <PreviewI18nProvider locale={locale}>
         <div className="pg" id="top">
           <div className="pg-bar">
             <Settings
@@ -328,7 +328,7 @@ export function Playground() {
           </div>
         </div>
         <Toaster />
-      </I18nProvider>
+      </PreviewI18nProvider>
     </SoundProvider>
   );
 }

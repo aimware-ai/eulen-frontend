@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
+import { API_ORIGIN, signedIn, useToken } from "./session";
 import { guardFirefoxAriaReflection, WCAG_TAGS } from "./axe";
 
 /**
@@ -182,6 +183,7 @@ class Backend {
 }
 
 async function openSpecimen(page: Page, language: "en" | "ar" = "en"): Promise<Locator> {
+  await signedIn(page);
   await page.goto("/preview");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   if (language === "ar") {
@@ -196,14 +198,9 @@ async function openSpecimen(page: Page, language: "en" | "ar" = "en"): Promise<L
   return figure;
 }
 
-async function connect(
-  figure: Locator,
-  origin: string,
-  token: string,
-  language: "en" | "ar" = "en",
-) {
-  await figure.locator('input[name="address"]').fill(origin);
-  await figure.locator('input[name="token"]').fill(token);
+/** Connects as the account `token` belongs to: the session signed in to this browser carries it. */
+async function connect(figure: Locator, token: string, language: "en" | "ar" = "en") {
+  await useToken(figure.page(), token);
   await figure
     .getByRole("button", {
       name: language === "ar" ? "اعرض صورتي وحضوري" : "Show my picture and presence",
@@ -212,7 +209,7 @@ async function connect(
   await expect(figure.getByTestId("connected-people")).toBeVisible();
 }
 
-const API = "https://api.example.test";
+const API = API_ORIGIN;
 
 test.describe("pictures and presence, against the backend's contract", () => {
   let backend: Backend;
@@ -226,7 +223,7 @@ test.describe("pictures and presence, against the backend's contract", () => {
     page,
   }) => {
     const figure = await openSpecimen(page);
-    await connect(figure, API, "token-people");
+    await connect(figure, "token-people");
 
     // The snapshot said online; the resumed stream may already have said busy.
     const peer = figure
@@ -255,7 +252,7 @@ test.describe("pictures and presence, against the backend's contract", () => {
     browserName,
   }) => {
     const figure = await openSpecimen(page);
-    await connect(figure, API, "token-people");
+    await connect(figure, "token-people");
     const file = figure.locator('input[type="file"]');
 
     await file.setInputFiles({
@@ -309,7 +306,7 @@ test.describe("pictures and presence, against the backend's contract", () => {
 
   test("chooses how others see the student", async ({ page }) => {
     const figure = await openSpecimen(page);
-    await connect(figure, API, "token-people");
+    await connect(figure, "token-people");
 
     await figure.getByRole("radio", { name: /Appear offline/ }).click();
     await expect.poll(() => backend.modes).toEqual(["invisible"]);
@@ -323,7 +320,7 @@ test.describe("pictures and presence, against the backend's contract", () => {
     await guardFirefoxAriaReflection(page, browserName);
     for (const language of ["en", "ar"] as const) {
       const figure = await openSpecimen(page, language);
-      await connect(figure, API, "token-people", language);
+      await connect(figure, "token-people", language);
       await expect(figure.getByRole("list").getByRole("img").first()).toBeVisible();
       const results = await new AxeBuilder({ page })
         .withTags(WCAG_TAGS)
@@ -349,9 +346,9 @@ test.describe("pictures and presence, against a real eulen-backend", () => {
     const one = await browser.newPage();
     const two = await browser.newPage();
     const a = await openSpecimen(one);
-    await connect(a, ORIGIN, first);
+    await connect(a, first);
     const b = await openSpecimen(two);
-    await connect(b, ORIGIN, second);
+    await connect(b, second);
 
     await a.getByRole("radio", { name: /Busy/ }).click();
     await expect(b.getByRole("list").getByText("Busy")).toBeVisible({ timeout: 15_000 });

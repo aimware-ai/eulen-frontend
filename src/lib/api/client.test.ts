@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
+import { z } from "./zod";
 import { type AccessTokenSource, createApiClient } from "./client";
 import { ApiError, isAbortError } from "./errors";
 import { ATTEMPT_TIMEOUT_MS } from "./retry";

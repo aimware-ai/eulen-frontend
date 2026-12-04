@@ -1,18 +1,19 @@
 import { createRouter, type RouterHistory } from "@tanstack/react-router";
+import type { RouterContext } from "./routes/__root";
 import { routeTree } from "./routeTree.gen";
 
 interface AppRouterOptions {
+  /** What every route can reach: the sign-in layer and the API client (`main.tsx` builds them). */
+  context: RouterContext;
   /** Defaults to the browser's history; tests pass a memory history. */
   history?: RouterHistory;
 }
 
-export function createAppRouter({ history }: AppRouterOptions = {}) {
+export function createAppRouter({ context, history }: AppRouterOptions) {
   return createRouter({
     routeTree,
+    context,
     ...(history ? { history } : {}),
-    // The router's built-in fallback renders untranslated English ("Not Found", CLAUDE.md §5).
-    // Until the not-found screen is designed, an unknown address renders nothing.
-    defaultNotFoundComponent: () => null,
   });
 }
 

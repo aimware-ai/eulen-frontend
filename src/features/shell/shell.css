@@ -1,0 +1,225 @@
+/*
+ * The app frame (docs/design/03-ia-map.md §2): a bar with the mark and one control at its ends, over one
+ * main column. The bar's height matches the boot skeleton's (index.html), so the swap from the skeleton
+ * to the live app moves nothing. Logical properties only; values from the tokens.
+ */
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
+.eulen-frame {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+.eulen-frame-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  block-size: 3.5rem;
+  padding-inline: max(var(--space-4), env(safe-area-inset-left))
+    max(var(--space-4), env(safe-area-inset-right));
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+/* A control's place in the bar while it loads: the size of the button it becomes. */
+.eulen-frame-control {
+  display: block;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+}
+
+.eulen-frame-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--target-min);
+  min-block-size: var(--target-min);
+  border-radius: var(--radius-control);
+  outline-offset: 2px;
+}
+
+.eulen-frame-home:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+.eulen-frame-main {
+  flex: 1;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--space-6) max(var(--space-4), env(safe-area-inset-left)) var(--space-6)
+    max(var(--space-4), env(safe-area-inset-right));
+  outline: none;
+}
+
+.eulen-frame-main[data-kind="public"] {
+  display: grid;
+  /* The column may shrink to the screen, whatever the minimum width of what it holds. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding-block-start: clamp(var(--space-6), 8vh, 5rem);
+}
+
+.eulen-frame-corner {
+  position: fixed;
+  inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+  inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
+  inline-size: min(22rem, calc(100% - 2 * var(--space-4)));
+  z-index: 1;
+}
+
+.eulen-frame-corner:empty {
+  display: none;
+}
+
+.eulen-skip-link {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 2;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-weight: var(--weight-semibold);
+  translate: 0 -200%;
+}
+
+.eulen-skip-link:focus-visible {
+  translate: 0 0;
+  outline: 2px solid var(--color-focus);
+}
+
+.eulen-account-who {
+  display: grid;
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  max-inline-size: 18rem;
+}
+
+.eulen-account-name {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-account-email {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.eulen-page {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+}
+
+.eulen-frame-main[data-kind="public"] .eulen-page {
+  max-inline-size: 26rem;
+}
+
+.eulen-page-title {
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.eulen-page-lead {
+  margin: 0;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.eulen-page-waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.eulen-notice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  border: 1px solid transparent;
+  background: var(--color-status-warning-subtle);
+}
+
+@media (forced-colors: active) {
+  .eulen-notice {
+    border-color: CanvasText;
+  }
+}
+
+.eulen-notice-title {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-notice-body {
+  margin: 0;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.eulen-settings-section {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-settings-heading {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-settings-note {
+  margin: 0;
+  margin-block-start: calc(-1 * var(--space-2));
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/*
+ * A page's buttons never make it wider than the screen: at large text they grow taller and their words
+ * wrap (04-type.md §6: layouts hold at 200% text and 320 px without scrolling in two directions).
+ */
+.eulen-page .eulen-button {
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: var(--button-height);
+  padding-block: var(--space-2);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.eulen-page .eulen-button .eulen-button-content,
+.eulen-page .eulen-button .eulen-button-label {
+  flex-shrink: 1;
+  min-inline-size: 0;
+}

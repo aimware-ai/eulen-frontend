@@ -21,7 +21,7 @@ import {
   type ButtonVariant,
   IconButton,
 } from "../components/button";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { Row, Section, Specimen, useT } from "./Specimen";
 import { SIMULATED_WORK_MS, useLater } from "./timers";
 

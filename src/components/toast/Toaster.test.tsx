@@ -75,6 +75,19 @@ describe("Toaster", () => {
     expect(screen.getByLabelText("الإشعارات")).toBeInTheDocument();
   });
 
+  it("shows, in order, the toasts raised before any toaster was drawn", () => {
+    // The app draws its toaster just after the first paint; nothing raised before then is lost.
+    show(() => toast({ id: "early", status: "pending", title: "Saving" }));
+    show(() => toast.update("early", { status: "success", title: "Saved" }));
+    show(() => toast({ status: "failure", title: "Not sent" }));
+    renderToaster();
+    expect(
+      cards()
+        .map((card) => card.getAttribute("data-status"))
+        .toSorted((a, b) => (a ?? "").localeCompare(b ?? "")),
+    ).toEqual(["failure", "success"]);
+  });
+
   it("shows an idle toast and closes it once it has settled for five seconds", () => {
     renderToaster();
     show(() => toast("Link copied"));

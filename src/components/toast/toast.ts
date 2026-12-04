@@ -52,7 +52,46 @@ export interface ToastData {
 /** Settled toasts close this long after they settle; pending and failure toasts never close on a timer. */
 export const SETTLED_TIMEOUT_MS = 5000;
 
-export const toastManager = Toast.createToastManager();
+type ToastManager = ReturnType<typeof Toast.createToastManager>;
+
+/**
+ * Base UI's manager hands each change only to the toasters already listening, and drops it when none is.
+ * The app draws its toaster in a chunk that loads after the first paint (`routes/__root.tsx`), so a toast
+ * raised before then would vanish unseen. This manager holds every change until a toaster listens, then
+ * hands them over in order; from then on, it passes them straight through.
+ */
+function heldUntilShown(manager: ToastManager): ToastManager {
+  let listening = 0;
+  let held: (() => void)[] = [];
+  const whenShown = (change: () => void) => {
+    if (listening > 0) change();
+    else held.push(change);
+  };
+  return {
+    " subscribe": (listener) => {
+      const stop = manager[" subscribe"](listener);
+      listening += 1;
+      const waiting = held;
+      held = [];
+      for (const change of waiting) change();
+      return () => {
+        stop();
+        listening -= 1;
+      };
+    },
+    add: (options) => {
+      const id = options.id ?? crypto.randomUUID();
+      whenShown(() => manager.add({ ...options, id }));
+      return id;
+    },
+    close: (id) => whenShown(() => manager.close(id)),
+    update: (id, updates) => whenShown(() => manager.update(id, updates)),
+    // Eulen's API never calls this (`toast.promise` below updates in place); it passes straight through.
+    promise: manager.promise,
+  };
+}
+
+export const toastManager = heldUntilShown(Toast.createToastManager());
 
 /**
  * The last status each open toast sounded for. A toast sounds when it reaches a new outcome, never
