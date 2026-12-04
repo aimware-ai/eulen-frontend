@@ -16,4 +16,6 @@ export {
   type EventStreamOptions,
   type StreamEvent,
   type StreamStatus,
+  type StreamTarget,
+  type TurnStreamOptions,
 } from "./sse";

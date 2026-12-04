@@ -40,6 +40,42 @@ export interface EventStreamOptions {
   idleTimeoutMs?: number;
 }
 
+/**
+ * Where one connection of a stream goes. A long-lived stream is always the same `GET`; a turn's stream
+ * starts as the `POST` or `PATCH` that submits it, and each reconnection goes wherever its owner decides
+ * (FRONTEND_TECH_STACK.md §4.2 item 3). `Last-Event-ID` is sent only with a `GET`: the routes that submit
+ * ignore it.
+ */
+export interface StreamTarget {
+  method: "GET" | "POST" | "PATCH";
+  /** The path under the API origin, beginning `/v1/`. */
+  path: string;
+  /** A JSON body. */
+  body?: unknown;
+  /** Sent as `Idempotency-Key`: the same on every connection of one submission, never a new one. */
+  idempotencyKey?: string;
+}
+
+/**
+ * A turn's stream: the submission's `POST` or `PATCH`, followed to its terminal event across drops.
+ * Nothing here knows the event kinds; the owner says which event ends the stream and where each
+ * connection goes.
+ */
+export interface TurnStreamOptions {
+  /**
+   * Where the next connection goes, asked before each one. It may look something up first; a rejection
+   * counts as a failed connection, retried after the backoff unless it is an `ApiError` no retry can
+   * clear, which closes the stream with it.
+   */
+  target(): StreamTarget | Promise<StreamTarget>;
+  onEvent(event: StreamEvent): void;
+  /** As a long-lived stream's, and `closed` with no error once a terminal event has been delivered. */
+  onStatus?(status: StreamStatus, error: ApiError | null): void;
+  /** Whether `event` ends the stream: it is delivered, then the stream closes without reconnecting. */
+  isTerminal(event: StreamEvent): boolean;
+  idleTimeoutMs?: number;
+}
+
 export interface EventStream {
   /** Stops following, for good. Idempotent. */
   close(): void;
@@ -150,9 +186,10 @@ export function createEventStreamParser(handlers: {
 
 // ----------------------------------------------------------------------------- following ---
 
-/** What the API client hands a stream: where it is, how to authenticate, how to read a refusal. */
+/** What the API client hands a stream: where the API is, how to authenticate, how to read a refusal. */
 export interface StreamTransport {
-  url: string;
+  /** The API origin, without a trailing slash. */
+  origin: string;
   /** The sign-in layer's token source (`client.ts`'s `AccessTokenSource`). */
   tokens: {
     getAccessToken(): Promise<string | null>;
@@ -190,30 +227,46 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** What `followEventStream` follows: a long-lived stream's options, or a turn's. */
+export interface FollowOptions {
+  target(): StreamTarget | Promise<StreamTarget>;
+  onEvent(event: StreamEvent): void;
+  onStatus?(status: StreamStatus, error: ApiError | null): void;
+  isTerminal?(event: StreamEvent): boolean;
+  lastEventId?: string | null;
+  idleTimeoutMs?: number;
+}
+
 /**
- * Follows one stream until `close`. Every connection sends the bearer token and, once the stream has
- * set one, `Last-Event-ID`; the stream is replaced when it drops, stalls past `idleTimeoutMs` or is
- * ended by the server, after `reconnectDelay` (or the server's `retry:`, or its `Retry-After`).
- * A `401` gets one forced token refresh and an immediate reconnect, never a loop; a refusal no retry
- * can clear — signed out, or a non-transient status — closes it with that error.
+ * Follows one stream until `close`, or until an event `isTerminal` names. Every connection sends the
+ * bearer token and, to a `GET` once the stream has set one, `Last-Event-ID`; the stream is replaced
+ * when it drops, stalls past `idleTimeoutMs` or is ended by the server, after `reconnectDelay` (or the
+ * server's `retry:`, or its `Retry-After`). A `401` gets one forced token refresh and an immediate
+ * reconnect, never a loop; a refusal no retry can clear — signed out, or a non-transient status —
+ * closes it with that error.
  */
-export function followEventStream(
-  options: EventStreamOptions,
-  transport: StreamTransport,
-): EventStream {
+export function followEventStream(options: FollowOptions, transport: StreamTransport): EventStream {
   const stopped = new AbortController();
   const idleTimeout = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
   let lastEventId = options.lastEventId ?? null;
   let base = BASE_RECONNECT_MS;
   let failures = 0;
   let closedWith: ApiError | null = null;
+  /** A terminal event was delivered: the stream is finished, not dropped. */
+  let finished = false;
+  /** The path of the latest connection, for the log. */
+  let path = "";
 
   const status = (next: Exclude<StreamStatus, "closed">, error: ApiError | null = null) => {
     if (!stopped.signal.aborted) options.onStatus?.(next, error);
   };
 
   /** One connection, read to its end. Resolves with how long to wait before the next, or `null` to stop. */
-  async function connect(token: string, refreshed: boolean): Promise<number | "refresh" | null> {
+  async function connect(
+    target: StreamTarget,
+    token: string,
+    refreshed: boolean,
+  ): Promise<number | "refresh" | null> {
     const connection = new AbortController();
     const forward = () => connection.abort();
     stopped.signal.addEventListener("abort", forward, { once: true });
@@ -228,11 +281,14 @@ export function followEventStream(
     };
     try {
       const headers = transport.headers(token);
-      if (lastEventId !== null) headers["Last-Event-ID"] = lastEventId;
+      if (target.method === "GET" && lastEventId !== null) headers["Last-Event-ID"] = lastEventId;
+      if (target.body !== undefined) headers["Content-Type"] = "application/json";
+      if (target.idempotencyKey !== undefined) headers["Idempotency-Key"] = target.idempotencyKey;
       alive();
-      const response = await fetch(transport.url, {
-        method: "GET",
+      const response = await fetch(`${transport.origin}${target.path}`, {
+        method: target.method,
         headers,
+        ...(target.body === undefined ? {} : { body: JSON.stringify(target.body) }),
         credentials: "omit",
         cache: "no-store",
         signal: connection.signal,
@@ -283,8 +339,14 @@ export function followEventStream(
         lastEventId,
         onEvent: (event) => {
           heard();
-          // An owner that closed the stream hears nothing more, even from a read already under way.
-          if (!stopped.signal.aborted) options.onEvent(event);
+          // An owner that closed the stream hears nothing more, even from a read already under way, and
+          // nothing follows a terminal event.
+          if (stopped.signal.aborted || finished) return;
+          options.onEvent(event);
+          if (options.isTerminal?.(event) === true) {
+            finished = true;
+            connection.abort();
+          }
         },
         onComment: heard,
         onLastEventId: (id) => {
@@ -313,7 +375,7 @@ export function followEventStream(
         connection.signal.removeEventListener("abort", cancel);
         reader.releaseLock();
       }
-      if (stopped.signal.aborted) return null;
+      if (stopped.signal.aborted || finished) return null;
       if (stalled) {
         status(
           "reconnecting",
@@ -325,7 +387,7 @@ export function followEventStream(
       status("reconnecting");
       return reconnectDelay(failures++, base);
     } catch (error) {
-      if (stopped.signal.aborted) return null;
+      if (stopped.signal.aborted || finished) return null;
       const dropped = new ApiError(
         stalled ? "The stream went silent" : "The stream could not reach the server",
         { kind: stalled ? "timeout" : "network", retryable: true, cause: error },
@@ -375,19 +437,43 @@ export function followEventStream(
         });
         break;
       }
-      const next = await connect(token, refreshed);
+      let target: StreamTarget;
+      try {
+        target = await options.target();
+      } catch (error) {
+        if (stopped.signal.aborted) break;
+        if (error instanceof ApiError && !error.retryable) {
+          closedWith = error;
+          break;
+        }
+        status(
+          "reconnecting",
+          error instanceof ApiError
+            ? error
+            : new ApiError("The stream's next connection could not be decided", {
+                kind: "network",
+                retryable: true,
+                cause: error,
+              }),
+        );
+        await pause(reconnectDelay(failures++, base), stopped.signal);
+        continue;
+      }
+      if (stopped.signal.aborted) break;
+      path = target.path;
+      const next = await connect(target, token, refreshed);
       if (next === null) break;
       if (next === "refresh") {
         refreshed = true;
         continue;
       }
       refreshed = false;
-      log.debug("Reconnecting {path} in {delay} ms", { path: options.path, delay: next });
+      log.debug("Reconnecting {path} in {delay} ms", { path, delay: next });
       await pause(next, stopped.signal);
     }
     if (closedWith !== null) {
       log.warn("The stream {path} stopped: {kind} {status} {code}, reference {correlationId}", {
-        path: options.path,
+        path,
         kind: closedWith.kind,
         status: closedWith.status,
         code: closedWith.code,

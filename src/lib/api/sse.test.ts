@@ -7,6 +7,7 @@ import {
   reconnectDelay,
   type StreamEvent,
   type StreamStatus,
+  type StreamTarget,
 } from "./sse";
 
 function parse(...chunks: string[]) {
@@ -343,5 +344,94 @@ describe("following a stream", () => {
     expect(events[1]?.lastEventId).toBe("4-0");
     expect(sent(2).get("Last-Event-ID")).toBe("4-0");
     stream.close();
+  });
+});
+
+// ------------------------------------------------------------------------------- turns ---
+
+function turn(target: () => StreamTarget | Promise<StreamTarget>) {
+  const events: StreamEvent[] = [];
+  const statuses: { status: StreamStatus; error: ApiError | null }[] = [];
+  const client = createApiClient({
+    baseUrl: "https://api.test",
+    tokens: {
+      getAccessToken: () => Promise.resolve("token-1"),
+      refreshAccessToken: () => Promise.resolve("token-2"),
+    },
+    language: () => "en",
+  });
+  const stream = client.turnStream({
+    target,
+    onEvent: (event) => events.push(event),
+    onStatus: (status, error) => statuses.push({ status, error }),
+    isTerminal: (event) => event.event === "done",
+  });
+  return { stream, events, statuses };
+}
+
+describe("following a turn", () => {
+  it("submits with its body and key, never Last-Event-ID, and finishes at the terminal event", async () => {
+    const body = controllable();
+    fetchMock.mockResolvedValueOnce(body.response());
+    const { events, statuses } = turn(() => ({
+      method: "POST",
+      path: "/v1/threads/t/messages",
+      body: { content: "Hello" },
+      idempotencyKey: "key-1",
+    }));
+
+    body.write('event: delta\nid: 1-0\ndata: {"text":"Hi"}\n\nevent: done\nid: 2-0\ndata: {}\n\n');
+    await vi.waitFor(() => expect(statuses.at(-1)?.status).toBe("closed"));
+
+    const init = fetchMock.mock.calls[0]?.[1];
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe('{"content":"Hello"}');
+    expect(sent(0).get("Content-Type")).toBe("application/json");
+    expect(sent(0).get("Idempotency-Key")).toBe("key-1");
+    expect(sent(0).get("Last-Event-ID")).toBeNull();
+    expect(events.map((event) => event.event)).toEqual(["delta", "done"]);
+    expect(statuses.at(-1)).toEqual({ status: "closed", error: null });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks where to reconnect after a drop, and resumes a GET after the last id", async () => {
+    const first = controllable();
+    const second = controllable();
+    fetchMock.mockResolvedValueOnce(first.response()).mockResolvedValueOnce(second.response());
+    let reattach = false;
+    const { stream, events } = turn(() =>
+      reattach
+        ? { method: "GET", path: "/v1/generations/g/stream" }
+        : { method: "POST", path: "/v1/threads/t/messages", body: {}, idempotencyKey: "key-1" },
+    );
+
+    first.write('event: delta\nid: 5-0\ndata: {"text":"a"}\n\n');
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    reattach = true;
+    first.break();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("https://api.test/v1/generations/g/stream");
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("GET");
+    expect(sent(1).get("Last-Event-ID")).toBe("5-0");
+    expect(sent(1).get("Idempotency-Key")).toBeNull();
+    stream.close();
+  });
+
+  it("retries a target that could not be decided, and closes on one no retry can clear", async () => {
+    const refusal = new ApiError("gone", { kind: "http", status: 404, retryable: false });
+    let calls = 0;
+    const { statuses } = turn(() => {
+      calls += 1;
+      if (calls === 1) {
+        return Promise.reject(new ApiError("offline", { kind: "network", retryable: true }));
+      }
+      return Promise.reject(refusal);
+    });
+
+    await vi.waitFor(() => expect(statuses.at(-1)?.status).toBe("closed"));
+    expect(statuses.map((entry) => entry.status)).toEqual(["connecting", "reconnecting", "closed"]);
+    expect(statuses.at(-1)?.error).toBe(refusal);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

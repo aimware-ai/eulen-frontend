@@ -1,0 +1,313 @@
+import {
+  type InfiniteData,
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { createContext, type ReactNode, use, useEffect, useMemo, useState } from "react";
+import { useStore } from "zustand";
+import { useShallow } from "zustand/react/shallow";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { type ApiClient, type StreamTarget, useApiClient } from "../../lib/api";
+import { logger } from "../../lib/log/log";
+import {
+  createThread,
+  deleteThread,
+  fetchThread,
+  listThreads,
+  renameThread,
+  type Thread,
+  type ThreadDetail,
+  type ThreadPage,
+  type TurnInput,
+  type TurnMode,
+  type TurnRequest,
+  turnsSnapshotSchema,
+} from "./api";
+import { followTurn, isFinished, type LiveTurn, newTurn, type TurnHandle, turnOf } from "./turn";
+
+/**
+ * The conversation engine's React surface: threads from the query cache, and live turns in a store
+ * the turn streams feed (FRONTEND_TECH_STACK.md §3.5: streaming state lives in a dedicated store fed by
+ * the SSE client). A finished turn hands over to the thread it belongs to: the thread is read again, and
+ * the turn leaves the store once the thread holds its answer. A failed one stays, with why, until it is
+ * dismissed.
+ */
+
+const log = logger("conversation");
+
+export const THREADS_KEY = ["conversation", "threads"] as const;
+
+export function threadKey(threadId: string) {
+  return ["conversation", "thread", threadId] as const;
+}
+
+interface TurnStore {
+  turns: Readonly<Record<string, LiveTurn>>;
+}
+
+interface Engine {
+  store: StoreApi<TurnStore>;
+  start(turn: LiveTurn, submission: StreamTarget | null): void;
+  stop(key: string): Promise<void>;
+  dismiss(key: string): void;
+}
+
+function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { closeAll(): void } {
+  const store = createStore<TurnStore>(() => ({ turns: {} }));
+  const handles = new Map<string, TurnHandle>();
+  /** The turns being followed, from before their stream's first report until they are removed. */
+  const live = new Set<string>();
+
+  const remove = (key: string) => {
+    live.delete(key);
+    handles.get(key)?.close();
+    handles.delete(key);
+    store.setState(({ turns }) => {
+      const { [key]: _removed, ...rest } = turns;
+      return { turns: rest };
+    });
+  };
+
+  const settle = async (turn: LiveTurn) => {
+    // The finished answer, its sources and the thread's new title are the thread's to show now.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: threadKey(turn.threadId) }),
+      queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+    ]);
+    if (turn.phase !== "failed") remove(turn.key);
+  };
+
+  return {
+    store,
+    start(turn, submission) {
+      store.setState(({ turns }) => ({ turns: { ...turns, [turn.key]: turn } }));
+      live.add(turn.key);
+      const handle = followTurn(client, turn, submission, (next) => {
+        // A turn dismissed or removed while its stream was still closing says nothing more.
+        if (!live.has(next.key)) return;
+        const before = store.getState().turns[next.key];
+        store.setState(({ turns }) => ({ turns: { ...turns, [next.key]: next } }));
+        if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
+          settle(next).catch((error: unknown) => {
+            log.warn("A finished turn's thread could not be read again: {error}", { error });
+          });
+        }
+      });
+      handles.set(turn.key, handle);
+    },
+    stop(key) {
+      return handles.get(key)?.stop() ?? Promise.resolve();
+    },
+    dismiss: remove,
+    closeAll() {
+      for (const handle of handles.values()) handle.close();
+      handles.clear();
+      live.clear();
+    },
+  };
+}
+
+const EngineContext = createContext<Engine | null>(null);
+
+/**
+ * Holds the turns followed while the account is signed in. Every stream closes when it unmounts:
+ * leaving never stops a turn, only following it.
+ */
+export function ConversationProvider({ children }: { children: ReactNode }) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const [engine] = useState(() => createEngine(client, queryClient));
+  useEffect(() => () => engine.closeAll(), [engine]);
+  return <EngineContext value={engine}>{children}</EngineContext>;
+}
+
+function useEngine(): Engine {
+  const engine = use(EngineContext);
+  if (engine === null)
+    throw new Error("The conversation hooks need a <ConversationProvider> above.");
+  return engine;
+}
+
+// --------------------------------------------------------------------------------- threads ---
+
+/** The student's threads, newest first, a page at a time. */
+export function useThreads() {
+  const client = useApiClient();
+  return useInfiniteQuery({
+    queryKey: THREADS_KEY,
+    queryFn: ({ pageParam, signal }) => listThreads(client, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page: ThreadPage) => page.next_cursor,
+  });
+}
+
+/**
+ * One thread: its messages and its turns, kept current while it is shown. Its activity stream replaces
+ * the turns as they change, and every turn that starts in it — this student's from another tab, or a
+ * study group member's — is followed live.
+ */
+export function useThread(threadId: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const engine = useEngine();
+  const query = useQuery({
+    queryKey: threadKey(threadId),
+    queryFn: ({ signal }) => fetchThread(client, threadId, signal),
+  });
+
+  const running = query.data?.turns.running ?? null;
+  useEffect(() => {
+    if (running !== null) followRunning(engine, running);
+  }, [engine, running]);
+
+  useEffect(() => {
+    const stream = client.stream({
+      path: `/v1/threads/${encodeURIComponent(threadId)}/activity`,
+      onEvent: ({ event, data }) => {
+        if (event !== "turns") {
+          // Deep research's progress also arrives here; its own surface reads it.
+          log.debug("Ignored a thread activity event: {event}", { event });
+          return;
+        }
+        let payload: unknown;
+        try {
+          payload = JSON.parse(data);
+        } catch {
+          log.warn("A thread activity event was not JSON");
+          return;
+        }
+        const parsed = turnsSnapshotSchema.safeParse(payload);
+        if (!parsed.success) {
+          log.warn("A thread's turns were not in the expected shape");
+          return;
+        }
+        queryClient.setQueryData<ThreadDetail>(threadKey(threadId), (detail) =>
+          detail === undefined ? detail : { ...detail, turns: parsed.data },
+        );
+      },
+    });
+    return () => stream.close();
+  }, [client, queryClient, threadId]);
+
+  return query;
+}
+
+/** Follows a thread's running turn, unless it is already followed (it was sent here, say). */
+function followRunning(engine: Engine, request: TurnRequest) {
+  if (request.generation_id === null) return;
+  const followed = Object.values(engine.store.getState().turns).some(
+    (turn) => turn.requestId === request.id,
+  );
+  if (!followed) engine.start(turnOf(request), null);
+}
+
+export function useCreateThread() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => createThread(client),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+  });
+}
+
+export function useRenameThread() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ threadId, title }: { threadId: string; title: string }) =>
+      renameThread(client, threadId, title),
+    onSuccess: (thread: Thread) => {
+      queryClient.setQueryData<ThreadDetail>(threadKey(thread.id), (detail) =>
+        detail === undefined ? detail : { ...detail, thread },
+      );
+      queryClient.setQueryData<InfiniteData<ThreadPage>>(THREADS_KEY, (data) =>
+        data === undefined
+          ? data
+          : {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                threads: page.threads.map((each) => (each.id === thread.id ? thread : each)),
+              })),
+            },
+      );
+    },
+  });
+}
+
+export function useDeleteThread() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (threadId: string) => deleteThread(client, threadId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+  });
+}
+
+// ----------------------------------------------------------------------------------- turns ---
+
+/** The turns followed in a thread, oldest first: sent here, or seen starting in it. */
+export function useLiveTurns(threadId: string): LiveTurn[] {
+  const { store } = useEngine();
+  const turns = useStore(
+    store,
+    useShallow(({ turns: all }) => Object.values(all).filter((turn) => turn.threadId === threadId)),
+  );
+  return turns;
+}
+
+export interface Conversation {
+  /** Sends a new turn into a thread. Resolves with the turn's key, at once: its progress is live. */
+  send(threadId: string, input: TurnInput): string;
+  /** Edits one of the student's own messages: the thread forks, and a new answer follows. */
+  edit(threadId: string, messageId: string, content: string, mode?: TurnMode): string;
+  /** Another answer to one of the student's own messages, named by that message's id. */
+  regenerate(threadId: string, userMessageId: string, mode?: TurnMode): string;
+  /** Stops a turn: cancels its answer, or withdraws it while it waits. */
+  stop(key: string): Promise<void>;
+  /** Forgets a failed turn the student has seen. */
+  dismiss(key: string): void;
+}
+
+/** Sending, editing, regenerating and stopping turns. */
+export function useConversation(): Conversation {
+  const engine = useEngine();
+  return useMemo(() => {
+    function submit(
+      threadId: string,
+      kind: LiveTurn["kind"],
+      content: string,
+      target: Omit<StreamTarget, "idempotencyKey">,
+    ): string {
+      // One key per submission, kept for every reconnection of it and never used again (§4.2).
+      const key = crypto.randomUUID();
+      engine.start(newTurn({ key, threadId, kind, content }), { ...target, idempotencyKey: key });
+      return key;
+    }
+    return {
+      send: (threadId, input) =>
+        submit(threadId, "send", input.content, {
+          method: "POST",
+          path: `/v1/threads/${encodeURIComponent(threadId)}/messages`,
+          body: input,
+        }),
+      edit: (threadId, messageId, content, mode) =>
+        submit(threadId, "edit", content, {
+          method: "PATCH",
+          path: `/v1/messages/${encodeURIComponent(messageId)}`,
+          body: mode === undefined ? { content } : { content, mode },
+        }),
+      regenerate: (threadId, userMessageId, mode) =>
+        submit(threadId, "regenerate", "", {
+          method: "POST",
+          path: `/v1/messages/${encodeURIComponent(userMessageId)}/regenerate`,
+          body: mode === undefined ? {} : { mode },
+        }),
+      stop: (key) => engine.stop(key),
+      dismiss: (key) => engine.dismiss(key),
+    };
+  }, [engine]);
+}
