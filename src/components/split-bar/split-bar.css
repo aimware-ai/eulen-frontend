@@ -1,0 +1,583 @@
+/*
+ * Split Bar (docs/design/components/SplitBar.md). One 40 px capsule that is always the whole, split into
+ * its parts. Each part is a pale tint of its chart series, so its words read in the primary ink, and
+ * ends in a 3 px edge of the series itself, then 2 px of the page before the next part. Every part is a
+ * full-width layer slid along on `translate` so that it ends where it should, earlier parts lying on
+ * top, and the capsule clips them all (09-motion.md §6: transform and opacity only; the Usage Meter's
+ * way). Colors are the chart tokens (06-color.md §5), which follow all four appearances.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-split-bar {
+  /* The direction a share slides along: 1 left to right, -1 in Arabic. */
+  --dir: 1;
+  --bar-height: 2.5rem;
+  /* A part's full-color end, and the page between it and the next part (06-color.md §5.3). */
+  --edge: 3px;
+  --gap: 2px;
+  /* Component tier (12-design-system.md §6): how much of its series a part's fill holds, at rest,
+     highlighted, and while another part is highlighted. Primary text reads at 6.5:1 or more on each
+     in every appearance, 7:1 or more with more contrast (SplitBar.md §Color). */
+  --split-bar-tint: 28%;
+  --split-bar-tint-active: 44%;
+  --split-bar-tint-quiet: 14%;
+  /* A legend swatch's fill: as deep as a highlighted part, and never changed by loading, so a swatch
+     that is on always reads as filled beside the empty swatch of a part turned off. */
+  --split-bar-tint-swatch: 44%;
+
+  container: split-bar / inline-size;
+  /* As wide as the space it is given, in a flex row too. */
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+}
+
+.eulen-split-bar:dir(rtl) {
+  --dir: -1;
+}
+
+/* ---------- Header: the title and its line, and the readout ---------- */
+
+.eulen-split-bar-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  min-inline-size: 0;
+}
+
+.eulen-split-bar-heading {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.eulen-split-bar-title {
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-split-bar-description {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* Holds the figure's height in every state, so the bar never moves when the readout changes. */
+.eulen-split-bar-readout-slot {
+  display: flex;
+  align-items: baseline;
+  min-block-size: var(--type-title-3-leading);
+  min-inline-size: 0;
+}
+
+.eulen-split-bar-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-split-bar-readout-label {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-split-bar-readout[data-reading] .eulen-split-bar-readout-label:first-of-type {
+  color: var(--color-text-primary);
+}
+
+.eulen-split-bar-figure {
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-split-bar-readout .eulen-split-bar-swatch {
+  align-self: center;
+}
+
+.eulen-split-bar-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-split-bar-loading .eulen-spinner {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+/* ---------- The bar ---------- */
+
+.eulen-split-bar-plot {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.eulen-split-bar-bar {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  block-size: var(--bar-height);
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  list-style: none;
+  background-color: var(--color-chart-track);
+  border: 1px solid var(--color-chart-track-edge);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  touch-action: pan-y;
+}
+
+/* Keyboard focus rings the whole bar; the part it rests on is the highlighted one. */
+.eulen-split-bar-bar:has(> :focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* A part: drawn from the bar's start to where it ends and slid there; the parts before it lie on top,
+   so it shows only its own stretch. */
+.eulen-split-bar-segment {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer);
+  overflow: clip;
+  background-color: color-mix(
+    in oklab,
+    var(--part-color) var(--split-bar-tint),
+    var(--color-chart-surface)
+  );
+  outline: none;
+  translate: calc((var(--end) - 1) * 100% * var(--dir)) 0;
+  transition:
+    translate var(--motion-resize) var(--ease-out-strong),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+/* Its end: 3 px of the series itself, then 2 px of the page before the next part. */
+.eulen-split-bar-segment::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: var(--edge);
+  background-color: var(--part-color);
+  border-inline-end: var(--gap) solid var(--color-chart-surface);
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+/* The part that reaches the bar's end needs no parting there. */
+.eulen-split-bar-segment[data-to-end]::after {
+  border-inline-end-width: 0;
+}
+
+/* Past the sixth part the series come round, each round with stripes of the page (06-color.md §5.3). */
+.eulen-split-bar-segment[data-round="1"],
+.eulen-split-bar-legend-item[data-round="1"] .eulen-split-bar-swatch,
+.eulen-split-bar-swatch[data-round="1"] {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--color-chart-surface) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+.eulen-split-bar-segment[data-round="2"],
+.eulen-split-bar-legend-item[data-round="2"] .eulen-split-bar-swatch,
+.eulen-split-bar-swatch[data-round="2"] {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-chart-surface) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+.eulen-split-bar-segment[data-round="3"],
+.eulen-split-bar-legend-item[data-round="3"] .eulen-split-bar-swatch,
+.eulen-split-bar-swatch[data-round="3"] {
+  background-image:
+    repeating-linear-gradient(45deg, var(--color-chart-surface) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(135deg, var(--color-chart-surface) 0 2px, transparent 2px 6px);
+}
+
+/* The part highlighted deepens; the others pale, staying opaque so no part shows through another. */
+.eulen-split-bar-segment[data-active] {
+  background-color: color-mix(
+    in oklab,
+    var(--part-color) var(--split-bar-tint-active),
+    var(--color-chart-surface)
+  );
+}
+
+.eulen-split-bar-bar:has(> [data-active]) > :not([data-active]) {
+  background-color: color-mix(
+    in oklab,
+    var(--part-color) var(--split-bar-tint-quiet),
+    var(--color-chart-surface)
+  );
+}
+
+/* The words: a full-width run slid to the start of the part's own stretch; the part clips what does
+   not fit. Name and share where both fit, the share alone where only it does, nothing below that. */
+.eulen-split-bar-words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--label-gap);
+  padding-inline: var(--label-pad-start) var(--label-pad-end);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  white-space: nowrap;
+  pointer-events: none;
+  translate: calc((1 - var(--width)) * 100% * var(--dir)) 0;
+  transition: translate var(--motion-resize) var(--ease-out-strong);
+}
+
+.eulen-split-bar-name {
+  color: var(--color-text-primary);
+}
+
+.eulen-split-bar-share {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+/* Words that appear arrive just after the bar starts to move, and leave at once. */
+.eulen-split-bar-segment .eulen-split-bar-name,
+.eulen-split-bar-segment .eulen-split-bar-share {
+  opacity: 1;
+  transition: opacity var(--motion-feedback) var(--ease-out) var(--motion-feedback);
+}
+
+/* After the first draw only: on the first draw the words are simply there. */
+@starting-style {
+  .eulen-split-bar[data-live] .eulen-split-bar-segment .eulen-split-bar-name,
+  .eulen-split-bar[data-live] .eulen-split-bar-segment .eulen-split-bar-share {
+    opacity: 0;
+  }
+}
+
+.eulen-split-bar-segment:not([data-fit="full"]) .eulen-split-bar-name {
+  display: none;
+}
+
+.eulen-split-bar-segment[data-fit="none"] .eulen-split-bar-share {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+/* After the first draw, a part that joins grows in from nothing where it stands. */
+@starting-style {
+  .eulen-split-bar[data-live] .eulen-split-bar-segment {
+    translate: calc((var(--start) - 1) * 100% * var(--dir)) 0;
+  }
+
+  .eulen-split-bar[data-live] .eulen-split-bar-words {
+    translate: calc(100% * var(--dir)) 0;
+  }
+}
+
+/* Every part turned off: the empty track says so, with the way back. */
+.eulen-split-bar-all-off {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-4);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Each part's words laid out unseen, so the bar can tell what fits. The box itself takes no room and
+   clips what it holds, so long words never widen or lengthen the page; each word keeps its own width. */
+.eulen-split-bar-measure {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout paint;
+}
+
+.eulen-split-bar-measure > span {
+  display: inline-flex;
+}
+
+/* ---------- The legend: every part, its share, and a toggle for each ---------- */
+
+.eulen-split-bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* The legend's controls are 44 px targets; their visible words sit closer than that. */
+  margin-block: calc(var(--space-2) * -1);
+  margin-inline: calc(var(--space-2) * -1);
+}
+
+.eulen-split-bar-legend-list {
+  display: contents;
+}
+
+.eulen-split-bar-legend-list > li {
+  display: flex;
+}
+
+.eulen-split-bar-legend-item,
+.eulen-split-bar-legend-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  margin: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  font: inherit;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-chart-label);
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  transition: color var(--motion-feedback) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eulen-split-bar-legend-item:focus-visible,
+.eulen-split-bar-legend-more:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-split-bar-legend-item:hover,
+  .eulen-split-bar-legend-more:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+.eulen-split-bar-legend-item[data-active] {
+  color: var(--color-text-primary);
+}
+
+/* A swatch painted as the part is: its tint, and its full-color end. */
+.eulen-split-bar-swatch {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background-color: color-mix(
+    in oklab,
+    var(--part-color) var(--split-bar-tint-swatch),
+    var(--color-chart-surface)
+  );
+  border: 1.5px solid var(--part-color);
+  border-inline-end-width: var(--edge);
+  border-radius: 3px;
+}
+
+.eulen-split-bar-legend-share {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+/* A part turned off: an empty swatch, its name struck through, and the word for it. */
+.eulen-split-bar-legend-item[aria-pressed="false"] .eulen-split-bar-swatch {
+  background-color: transparent;
+  background-image: none;
+  border-inline-end-width: 1.5px;
+}
+
+.eulen-split-bar-legend-item[aria-pressed="false"] .eulen-split-bar-legend-label {
+  text-decoration: line-through;
+}
+
+.eulen-split-bar-legend-item[aria-pressed="false"] .eulen-split-bar-legend-share {
+  font-weight: var(--weight-regular);
+  color: var(--color-chart-label);
+}
+
+.eulen-split-bar-legend-more {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Loading, empty, failed ---------- */
+
+/* Loading over values already shown: the drawing pales; its words stay at full contrast. */
+.eulen-split-bar[data-status="pending"] {
+  --split-bar-tint: 10%;
+  --split-bar-tint-active: 10%;
+  --split-bar-tint-quiet: 10%;
+}
+
+/* Only the bar dims: the legend's swatches stay as they are, so loading never reads as a part turned
+   off, whose swatch is empty. */
+.eulen-split-bar[data-status="pending"] .eulen-split-bar-segment::after {
+  opacity: 0.3;
+}
+
+/* Before the first values: the bar's place, held so nothing jumps when they arrive. */
+.eulen-split-bar-first-load {
+  box-sizing: border-box;
+  block-size: var(--bar-height);
+  background-color: var(--color-chart-track);
+  border: 1px solid var(--color-chart-track-edge);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-split-bar-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  min-block-size: var(--bar-height);
+}
+
+.eulen-split-bar-message p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  max-inline-size: 40ch;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-split-bar-message[data-kind="error"] p {
+  color: var(--color-text-primary);
+}
+
+.eulen-split-bar-message svg {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  /* Centred on the first line of words. */
+  margin-block-start: calc((var(--type-subhead-leading) - 1rem) / 2);
+  color: var(--color-status-failure);
+}
+
+/* ---------- Reduced motion: values change at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-split-bar-segment,
+  .eulen-split-bar-segment::after,
+  .eulen-split-bar-words,
+  .eulen-split-bar-segment .eulen-split-bar-name,
+  .eulen-split-bar-segment .eulen-split-bar-share,
+  .eulen-split-bar-legend-item {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-split-bar-segment,
+:root[data-reduce-motion] .eulen-split-bar-segment::after,
+:root[data-reduce-motion] .eulen-split-bar-words,
+:root[data-reduce-motion] .eulen-split-bar-segment .eulen-split-bar-name,
+:root[data-reduce-motion] .eulen-split-bar-segment .eulen-split-bar-share,
+:root[data-reduce-motion] .eulen-split-bar-legend-item {
+  transition: none;
+}
+
+/* ---------- Forced colors: parts in system colors, told apart by their edges and words ---------- */
+
+@media (forced-colors: active) {
+  .eulen-split-bar-bar,
+  .eulen-split-bar-first-load {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border-color: CanvasText;
+  }
+
+  .eulen-split-bar-segment,
+  .eulen-split-bar-bar:has(> [data-active]) > :not([data-active]) {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    background-image: none;
+  }
+
+  .eulen-split-bar-segment::after {
+    background-color: CanvasText;
+    border-inline-end-color: Canvas;
+  }
+
+  .eulen-split-bar-segment .eulen-split-bar-name,
+  .eulen-split-bar-segment .eulen-split-bar-share {
+    color: CanvasText;
+  }
+
+  .eulen-split-bar-segment[data-active] {
+    background-color: Highlight;
+  }
+
+  .eulen-split-bar-segment[data-active] .eulen-split-bar-name,
+  .eulen-split-bar-segment[data-active] .eulen-split-bar-share {
+    color: HighlightText;
+  }
+
+  .eulen-split-bar-bar:has(> :focus-visible),
+  .eulen-split-bar-legend-item:focus-visible,
+  .eulen-split-bar-legend-more:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .eulen-split-bar-swatch {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+    background-image: none;
+    border-color: CanvasText;
+  }
+
+  .eulen-split-bar-legend-item[aria-pressed="false"] .eulen-split-bar-swatch {
+    background-color: Canvas;
+  }
+
+  .eulen-split-bar-message svg {
+    color: CanvasText;
+  }
+}

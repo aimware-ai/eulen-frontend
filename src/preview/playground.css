@@ -1009,3 +1009,15 @@ body:has(.pg) {
 .pg-usage-footer-button {
   flex: 1 1 auto;
 }
+
+/* Split Bar (SplitBarSection.tsx): a bar as wide as a card's content; a narrow one; stacked states. */
+.pg-split {
+  display: grid;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 40rem;
+}
+
+.pg-split[data-narrow] {
+  max-inline-size: 22rem;
+}
