@@ -1,6 +1,6 @@
 /*
  * Eulen's shared design values: the one place they are written (docs/design/12-design-system.md §6,
- * D32). Components use them by role through `var()`, and lint refuses raw colors, durations and easings
+ * D32). Components use them by role through `var()`, and lint refuses raw colors, durations and easing curves
  * anywhere else (stylelint.config.mjs). Colors, and the elevation that changes with them, are in
  * tokens-color.css: light, dark and both increased-contrast appearances, chosen by attribute or by the
  * device. A value that script needs (Motion takes seconds) is read from here with getComputedStyle, or,

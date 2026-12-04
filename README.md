@@ -49,7 +49,7 @@ Sign-up emails arrive in the mail sink; the captcha uses Cloudflare's always-pas
 | Command | What it checks |
 |---|---|
 | `pnpm typecheck` | TypeScript 7 in strict mode, for the app (`tsconfig.app.json`) and for config and end-to-end files (`tsconfig.node.json`). |
-| `pnpm lint` | Oxlint with type-aware rules; warnings fail. It also enforces the stack's import rules (`FRONTEND_TECH_STACK.md` §2.1). Then Stylelint over `src/**/*.css`: logical sides only, and no raw colors, durations or easings outside `src/styles/` (§3.14). |
+| `pnpm lint` | Oxlint with type-aware rules; warnings fail. It also enforces the stack's import rules (`FRONTEND_TECH_STACK.md` §2.1). Then Stylelint over `src/**/*.css`: logical sides only, and no raw colors, durations or easing curves outside `src/styles/` (§3.14). |
 | `pnpm fonts:fallbacks` | Regenerates `src/styles/font-fallbacks.css` from the installed fonts, after a font update; a unit test fails until it is run (`docs/design/04-type.md` §4). |
 | `pnpm format:check` | Prettier. `pnpm format` fixes formatting. Markdown and `docs/` are not formatted. |
 | `pnpm test` | Unit and component tests (Vitest, jsdom, Testing Library). `pnpm test:watch` reruns on change; `pnpm test:coverage` adds a coverage report. |

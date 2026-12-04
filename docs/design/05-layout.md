@@ -2,7 +2,7 @@
 
 - **Status:** written 2026-12-04 at the founders' instruction to complete the design foundations. It records the layout system the components and the application spine already use, and settles the values that were provisional until now (`--radius-card`, `--radius-control`, `--radius-dialog`, the `--space-*` scale and `--elevation-float`), as they were built, measured and reviewed in the design playground. No value changed in writing it.
 - **Sources:** `src/styles/tokens.css` and `tokens-color.css` (the values), the component specs in `components/` (each component's own geometry), `03-ia-map.md` (the frames), `04-type.md` (text sizes in `rem`), `CLAUDE.md` §4.2, §4.4 and §5, `FRONTEND_TECH_STACK.md` §5.1 and §7.1.
-- **Enforced by:** Stylelint (`stylelint.config.mjs`, run by `pnpm lint`): logical sides only, and safe-area insets taken as in §6. Reflow and target sizes are checked by the end-to-end tests (§7, §8).
+- **Enforced by:** Stylelint (`stylelint.config.mjs` and its plugin `build-tools/stylelint-logical.ts`, run by `pnpm lint`; `build-tools/stylelint.test.ts` holds the rules): logical sides only, including those a shorthand or a position keyword sets, and safe-area insets taken as in §6. Reflow and target sizes are checked by the end-to-end tests (§7, §8).
 
 ## 1. Principles
 
@@ -19,7 +19,7 @@
 | **Shared tokens** | values more than one component uses: the spacing scale (§3), the radii and the one elevation (§4), the target size (§7) | `src/styles/tokens.css`; elevation in `tokens-color.css`, because it changes with the appearance |
 | **Component geometry** | a component's own measured dimensions from its spec and study: a menu row's padding, a switch's track, a chart's bar gap | that component's stylesheet, written once, beside the rule that uses it, and named by its spec (`components/<Name>.md`) |
 
-A component value that a second component needs is promoted to a shared token in the same change, never copied. Colors, durations and easings are always tokens (`12-design-system.md` §6); lint refuses raw ones in component styles.
+A component value that a second component needs is promoted to a shared token in the same change, never copied. Colors, durations and easing curves are always tokens (`12-design-system.md` §6); lint refuses raw ones in component styles. CSS's easing keywords (`linear`, `ease-out`) may be named where a spec names them.
 
 ## 3. Spacing scale
 
@@ -41,9 +41,9 @@ The page's own margins never fall under `--space-4`, and on a notched screen the
 
 | Token | Value | For |
 |---|---|---|
-| `--radius-pill` | 999 px | buttons, fields (Input, Select, Number field), chips, badges, switches and sliders, segmented controls, tabs |
+| `--radius-pill` | 999 px | buttons, fields (Input, Select, Number field), chips, badges, switches and sliders, segmented controls, tabs, a calendar's days |
 | `--radius-control` | 10 px | smaller shapes inside a surface: a card's media, an action card's preview, a toast's close and copy controls, an inline notice, the frame's home and skip links |
-| `--radius-menu-item` | 10 px | a row in a menu, list box or calendar; the ground of a focused chart bar or part and of a choice row |
+| `--radius-menu-item` | 10 px | a row in a menu or list box; the ground of a focused chart bar or part and of a choice row |
 | `--radius-menu` | 14 px | the menu surface (Dropdown, Select, Date Picker) |
 | `--radius-card` | 14 px | cards, action cards, choice cards, an outlined table, toasts, notices, the vertical segmented tabs' track |
 | `--radius-dialog` | 20 px | the dialog, and a bottom sheet's top corners |

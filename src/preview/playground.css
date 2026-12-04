@@ -22,7 +22,8 @@ body:has(.pg) {
 }
 
 .pg {
-  --pg-gutter: max(16px, env(safe-area-inset-left, 0px));
+  /* Both inline sides use it, so it takes the larger inset, right in either direction (05-layout.md §6). */
+  --pg-gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --pg-bar-height: 64px;
 
   min-block-size: 100vh;

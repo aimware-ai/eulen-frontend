@@ -1,13 +1,15 @@
 /**
  * Stylelint enforces what the components' plain CSS must hold to (FRONTEND_TECH_STACK.md §3.14,
- * docs/design/12-design-system.md §6). Only built-in rules, and only these: formatting is Prettier's,
- * and correctness of everything else is the browsers' and the end-to-end tests'.
+ * docs/design/12-design-system.md §6). Built-in rules, plus one local plugin for the physical sides a
+ * shorthand hides (build-tools/stylelint-logical.ts); formatting is Prettier's, and correctness of
+ * everything else is the browsers' and the end-to-end tests'.
  *
- * - **Logical direction only** (CLAUDE.md §5): no property or value that names a physical side.
- *   Block sides (`top`, `bottom`) are not banned: Eulen writes horizontally in both languages, so
- *   only the inline sides flip with the direction.
- * - **Tokens only** for color and motion: colors, durations and easings are written once, in
- *   `src/styles/`, and components use them by role. Sizes are not checked here: a component's own
+ * - **Logical direction only** (CLAUDE.md §5): no property, shorthand or value that names or sets a
+ *   physical side. Block sides (`top`, `bottom`) are not banned: Eulen writes horizontally in both
+ *   languages, so only the inline sides flip with the direction.
+ * - **Tokens only** for color and motion: colors, durations and easing curves are written once, in
+ *   `src/styles/`, and components use them by role. CSS's easing keywords (`linear`, `ease-out`) are
+ *   not curves of Eulen's and may be named where a spec names them. Sizes are not checked here: a component's own
  *   measured geometry is its component tier and lives in its stylesheet, as its spec states
  *   (docs/design/05-layout.md §2).
  *
@@ -17,10 +19,12 @@
  * @type {import("stylelint").Config}
  */
 export default {
+  plugins: ["./build-tools/stylelint-logical.ts"],
   reportDescriptionlessDisables: true,
   reportInvalidScopeDisables: true,
   reportNeedlessDisables: true,
   rules: {
+    "eulen/logical-shorthand": true,
     "property-disallowed-list": [
       [
         "left",
@@ -44,11 +48,12 @@ export default {
         // inset alone: it takes the larger of both, `env(safe-area-inset-left), env(safe-area-inset-right)`
         // in that order, which is right in either direction (docs/design/05-layout.md §6).
         "/^/": [
-          "/safe-area-inset-left\\)(?!,\\s*env\\(safe-area-inset-right\\))/",
-          "/(?<!safe-area-inset-left\\),\\s*env\\()safe-area-inset-right/",
+          "/safe-area-inset-left(,[^)]*)?\\)(?!,\\s*env\\(safe-area-inset-right)/",
+          "/(?<!safe-area-inset-left(,[^)]*)?\\),\\s*env\\()safe-area-inset-right/",
         ],
-        // A duration other than zero (`0s` is "at once", not a chosen length).
-        "/^(transition|animation)(-duration|-delay)?$/": [
+        // A duration other than zero (`0s` is "at once", not a chosen length), in a transition, an
+        // animation or a custom property.
+        "/^(transition|animation)(-duration|-delay)?$|^--/": [
           "/(^|[\\s,(])(?!0+(\\.0+)?m?s\\b)\\d*\\.?\\d+m?s\\b/",
         ],
       },
