@@ -91,9 +91,12 @@ test.describe("signing in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/);
 
     await page.getByRole("button", { name: "Account" }).click();
+    // The session leaves this device at once; the server is asked to revoke it right after.
+    const revoked = page.waitForResponse((response) => response.url().startsWith(`${AUTH}/logout`));
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     expect(await storedSession(page)).toBeNull();
+    expect((await revoked).status()).toBe(204);
     // The refresh token was revoked on the server, so it cannot start a new session.
     const reuse = await fetch(`${AUTH}/token?grant_type=refresh_token`, {
       method: "POST",
