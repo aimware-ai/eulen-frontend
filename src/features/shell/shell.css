@@ -63,6 +63,8 @@ body {
 
 .eulen-frame-main[data-kind="public"] {
   display: grid;
+  /* The column may shrink to the screen, whatever the minimum width of what it holds. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   padding-block-start: clamp(var(--space-6), 8vh, 5rem);
 }
@@ -201,4 +203,23 @@ body {
   font-size: var(--type-footnote-size);
   line-height: var(--type-footnote-leading);
   color: var(--color-text-secondary);
+}
+
+/*
+ * A page's buttons never make it wider than the screen: at large text they grow taller and their words
+ * wrap (04-type.md §6: layouts hold at 200% text and 320 px without scrolling in two directions).
+ */
+.eulen-page .eulen-button {
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: var(--button-height);
+  padding-block: var(--space-2);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.eulen-page .eulen-button .eulen-button-content,
+.eulen-page .eulen-button .eulen-button-label {
+  flex-shrink: 1;
+  min-inline-size: 0;
 }

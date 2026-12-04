@@ -21,7 +21,7 @@ export interface TurnstileOptions {
   "timeout-callback": () => void;
   theme: "light" | "dark";
   language: string;
-  size: "flexible";
+  size: "flexible" | "compact";
   appearance: "interaction-only";
   "refresh-expired": "manual";
 }

@@ -15,7 +15,7 @@ import { scrubInPlace, scrubText, withoutQuery } from "./scrub";
 /**
  * Error monitoring with Sentry (FRONTEND_TECH_STACK.md §3.16), under the token-protection rules of
  * §8.2: every data-collection category off, no Session Replay, no trace headers on any request (the
- * backend's CORS allowlist has neither `sentry-trace` nor `baggage`), and every event, transaction and
+ * backend's CORS allowlist has neither `sentry-trace` nor `baggage`), and every event, span and
  * breadcrumb scrubbed before it is sent. Only `src/lib/log` imports Sentry (§2.1 rule 6). This module
  * loads on its own, after the first render (`log.ts`), so Sentry is not part of the initial JavaScript.
  */
@@ -41,6 +41,12 @@ export function scrubEvent<T extends Event>(event: T): T {
   delete event.user;
   scrubInPlace(event);
   return event;
+}
+
+/** Scrubs a streamed span in place: its name, its attributes, its links. */
+export function scrubSpan<T extends object>(span: T): T {
+  scrubInPlace(span);
+  return span;
 }
 
 export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
@@ -77,7 +83,9 @@ export function configureMonitoring(options: MonitoringOptions): boolean {
     tracesSampleRate: options.tracesSampleRate,
     tracePropagationTargets: [],
     beforeSend: (event) => scrubEvent(event),
-    beforeSendTransaction: (event) => scrubEvent(event),
+    // Sentry 11 sends performance data as streamed spans (`traceLifecycle: "stream"`, its default); each
+    // passes here, as events do above. (`beforeSendTransaction` applies only to the older static mode.)
+    beforeSendSpan: (span) => scrubSpan(span),
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
   });
   enabled = true;

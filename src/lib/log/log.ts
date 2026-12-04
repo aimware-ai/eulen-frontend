@@ -14,6 +14,7 @@ import {
   redactByField,
   redactByPattern,
 } from "@logtape/redaction";
+import { whenIdle } from "../idle";
 import type { MonitoringOptions } from "./monitoring";
 
 export type { Logger };
@@ -32,8 +33,9 @@ const HELD = 50;
 type Monitoring = typeof import("./monitoring");
 
 /**
- * Sentry loads after the first render, in its own chunk, so it stays out of the initial JavaScript
- * (§8.1 D). Until it arrives, error records and the page's uncaught errors are held, then handed over.
+ * Sentry loads in its own chunk once the page has loaded and gone idle, so it stays out of the initial
+ * JavaScript (§8.1 D) and off the first screen's critical path (§8.1 B). Until it arrives, error records
+ * and the page's uncaught errors are held, then handed over.
  */
 const pending = {
   records: [] as LogRecord[],
@@ -65,25 +67,30 @@ function startMonitoring(options: MonitoringOptions): void {
     window.removeEventListener("error", holdError);
     window.removeEventListener("unhandledrejection", holdError);
   };
-  import("./monitoring").then(
-    (monitoring) => {
-      stopHolding();
-      if (!monitoring.configureMonitoring(options)) return;
-      pending.module = monitoring;
-      for (const error of pending.errors) monitoring.captureEarlyError(error);
-      pending.errors = [];
-      pending.sink = monitoring.sentrySink();
-      for (const record of pending.records) pending.sink(record);
-      pending.records = [];
-      if (pending.router !== null) monitoring.monitorRouter(pending.router);
-    },
-    () => {
-      // Without monitoring, the console still has every warning and error.
-      stopHolding();
-      pending.records = [];
-      pending.errors = [];
-      logger("log").warn("Error monitoring could not load");
-    },
+  // Sentry starts once the page is loaded and idle: it is not needed to show the first screen, and
+  // starting it sooner would compete with that screen for the network and the main thread (§8.1 B).
+  whenIdle(
+    () =>
+      void import("./monitoring").then(
+        (monitoring) => {
+          stopHolding();
+          if (!monitoring.configureMonitoring(options)) return;
+          pending.module = monitoring;
+          for (const error of pending.errors) monitoring.captureEarlyError(error);
+          pending.errors = [];
+          pending.sink = monitoring.sentrySink();
+          for (const record of pending.records) pending.sink(record);
+          pending.records = [];
+          if (pending.router !== null) monitoring.monitorRouter(pending.router);
+        },
+        () => {
+          // Without monitoring, the console still has every warning and error.
+          stopHolding();
+          pending.records = [];
+          pending.errors = [];
+          logger("log").warn("Error monitoring could not load");
+        },
+      ),
   );
 }
 

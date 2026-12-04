@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../../lib/api/zod";
 import type { ApiClient } from "../../lib/api";
 import { ownPictureSchema, PRESENCE_MODE } from "../people/api";
 

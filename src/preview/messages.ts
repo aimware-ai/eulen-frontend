@@ -509,7 +509,7 @@ const en = {
   "demo.sounds.label": "Sounds",
   "switch.connected": "Saved to your account",
   "switch.connected.caption":
-    "The Sounds and Reduce motion switches of the account an access token belongs to. A change applies at once and is saved to the account. If it can't be saved, the switch goes back and a notice says why. The token is kept only while this page is open.",
+    "The Sounds and Reduce motion switches of the account signed in to Eulen in this browser. A change applies at once and is saved to the account. If it can't be saved, the switch goes back and a notice says why.",
   "switch.connected.connect": "Show preferences",
   "demo.answers.label": "Show answers",
   "demo.emails.legend": "Email me about",
@@ -863,7 +863,7 @@ const en = {
   "avatar.presence.square": "On a square",
   "avatar.connected": "Your picture and presence",
   "avatar.connected.caption":
-    "Runs against a real server with an access token that stays in this page only. Change or remove your picture, choose how others see you, and watch the people you study with.",
+    "Runs against the server with the account signed in to Eulen in this browser. Change or remove your picture, choose how others see you, and watch the people you study with.",
   "avatar.connected.connect": "Show my picture and presence",
   "avatar.connected.groups": "People you study with",
   "avatar.connected.groupsEmpty":
@@ -969,13 +969,11 @@ const en = {
   "announcement.reopen": "Show it again",
   "announcement.connected": "Saved to your account",
   "announcement.connected.caption":
-    "Shows what the server reports open for the account an access token belongs to. Close it here and it stays closed on every device and in every session. The token is kept only while this page is open.",
-  "connection.address": "Server address",
-  "connection.token": "Access token",
+    "Shows what the server reports open for the account signed in to Eulen in this browser. Close it here and it stays closed on every device and in every session.",
   "announcement.connected.connect": "Show announcements",
   "connection.disconnect": "Disconnect",
-  "connection.addressMissing": "Enter the full server address, such as https://api.example.com.",
-  "connection.tokenMissing": "Paste an access token.",
+  "connection.signedOut": "Sign in to Eulen in this browser to run this with your account.",
+  "connection.signIn": "Sign in",
   "announcement.connected.empty": "When every announcement is closed, nothing shows here.",
   "demo.announcement.sounds.title": "Sounds you can turn off",
   "demo.announcement.sounds.description":
@@ -1924,7 +1922,7 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.sounds.label": "الأصوات",
   "switch.connected": "محفوظ في حسابك",
   "switch.connected.caption":
-    "مفتاحا الأصوات وتقليل الحركة للحساب الذي يعود إليه رمز الوصول. يسري التغيير فورًا ويُحفظ في الحساب، وإن تعذّر حفظه يعود المفتاح إلى وضعه وتوضّح رسالة السبب. يُحتفظ بالرمز ما دامت هذه الصفحة مفتوحة فقط.",
+    "مفتاحا الأصوات وتقليل الحركة للحساب المسجّل دخوله إلى Eulen في هذا المتصفح. يسري التغيير فورًا ويُحفظ في الحساب، وإن تعذّر حفظه يعود المفتاح إلى وضعه وتوضّح رسالة السبب.",
   "switch.connected.connect": "اعرض التفضيلات",
   "demo.answers.label": "إظهار الإجابات",
   "demo.emails.legend": "راسلني بالبريد بشأن",
@@ -2279,7 +2277,7 @@ const ar: Record<PreviewMessageId, string> = {
   "avatar.presence.square": "على مربع",
   "avatar.connected": "صورتك وحضورك",
   "avatar.connected.caption":
-    "يعمل مع خادم حقيقي برمز وصول يبقى في هذه الصفحة فقط. غيّر صورتك أو أزلها، واختر كيف يراك الآخرون، وتابع من تدرس معهم.",
+    "يعمل مع الخادم بالحساب المسجّل دخوله إلى Eulen في هذا المتصفح. غيّر صورتك أو أزلها، واختر كيف يراك الآخرون، وتابع من تدرس معهم.",
   "avatar.connected.connect": "اعرض صورتي وحضوري",
   "avatar.connected.groups": "من تدرس معهم",
   "avatar.connected.groupsEmpty": "لست في مجموعة دراسة بعد. يظهر هنا من تدرس معهم.",
@@ -2382,13 +2380,11 @@ const ar: Record<PreviewMessageId, string> = {
   "announcement.reopen": "إظهاره مجددًا",
   "announcement.connected": "محفوظ في حسابك",
   "announcement.connected.caption":
-    "يعرض ما يبلّغ الخادم أنه مفتوح للحساب الذي يعود إليه رمز الوصول. أغلقه هنا فيبقى مغلقًا على كل جهاز وفي كل جلسة. يُحتفظ بالرمز ما دامت هذه الصفحة مفتوحة فقط.",
-  "connection.address": "عنوان الخادم",
-  "connection.token": "رمز الوصول",
+    "يعرض ما يبلّغ الخادم أنه مفتوح للحساب المسجّل دخوله إلى Eulen في هذا المتصفح. أغلقه هنا فيبقى مغلقًا على كل جهاز وفي كل جلسة.",
   "announcement.connected.connect": "اعرض الإعلانات",
   "connection.disconnect": "قطع الاتصال",
-  "connection.addressMissing": "أدخل عنوان الخادم كاملًا، مثل https://api.example.com.",
-  "connection.tokenMissing": "الصق رمز وصول.",
+  "connection.signedOut": "سجّل الدخول إلى Eulen في هذا المتصفح لتشغيل هذا بحسابك.",
+  "connection.signIn": "سجّل الدخول",
   "announcement.connected.empty": "عندما تُغلق كل الإعلانات، لا يظهر شيء هنا.",
   "demo.announcement.sounds.title": "أصوات يمكنك إيقافها",
   "demo.announcement.sounds.description":

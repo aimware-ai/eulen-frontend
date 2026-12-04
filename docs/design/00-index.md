@@ -4,7 +4,7 @@
 |---|---|---|
 | `01-brief.md` | purpose, people, emotion, constraints | accepted 2026-11-21 |
 | `02-direction.md` | visual direction "Quiet Editorial" | accepted 2026-11-21 |
-| `03-ia-map.md` | information architecture, screens and states | not yet written |
+| `03-ia-map.md` | information architecture of the application spine: addresses, guards, frames, moving between them, every screen's states | written 2026-12-04 with the spine, for founder review |
 | `04-type.md` | type roles, scale, Latin and Arabic faces, loading and licences | approved 2026-11-22 |
 | `06-color.md` | brand color and background, semantic colors, tokens in four appearances, contrast checks, rules, chart and diagram colors | approved 2026-11-22; chart and diagram colors (§5, D17) added 2026-11-22; dark brand values (D18) and server-drawn pictures (§5.4, D19) added 2026-11-23; interface charts drawn by the client (§5.7, D30) added 2026-12-03 |
 | `08-interaction.md` | interaction states and patterns | not yet written |
@@ -13,6 +13,7 @@
 | `15-sound.md` | sound language: the library, material, where sound is used, timing and frequency, contexts, delivery | approved (D2–D5) |
 | `16-brand.md` | the name, the mark (the founders' mascot), treatment, usage | approved 2026-11-22; the favicon is deferred (§6, 2026-12-02) |
 | `17-illustration.md` | where illustration appears, its style, files and theming | approved 2026-11-22 |
+| `18-sign-in.md` | sign-in's design brief: why, how, what; decisions; accessibility | written 2026-12-04 with the spine, for founder review |
 | `brand/` | the founders' mascot source, the mark, its small version, the app icon | approved 2026-11-22 |
 | `illustrations/` | illustration studies (SVG) | approved 2026-11-22 |
 | `components/Toast.md` | first component spec in the language | approved (D1, D8, D9); implemented in `src/components/toast/` |

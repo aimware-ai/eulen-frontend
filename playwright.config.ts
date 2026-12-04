@@ -5,6 +5,8 @@ const isCI = Boolean(process.env["CI"]);
 
 export default defineConfig({
   testDir: "./e2e",
+  // The whole app against a real sign-in server runs on its own (playwright.app.config.ts).
+  testIgnore: ["app/**"],
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
@@ -26,5 +28,15 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !isCI,
     timeout: 120_000,
+    // A build needs its public configuration (.env.example). The playground's tests reach no server;
+    // these point at the local stack of `e2e/auth-server`, with Cloudflare's Turnstile test key.
+    env: {
+      // The API the playground's connected specimens call (e2e/session.ts): this server's own origin,
+      // where the tests' stand-in routes answer it, or a real eulen-backend when tests run against one.
+      VITE_API_URL: process.env["E2E_API_ORIGIN"] ?? `http://127.0.0.1:${port}`,
+      VITE_AUTH_URL: "http://localhost:9999",
+      VITE_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+      VITE_ENVIRONMENT: "test",
+    },
   },
 });

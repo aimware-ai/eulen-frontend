@@ -119,11 +119,6 @@ export function useAccountPreferences(): void {
 
   useEffect(() => {
     if (data === undefined) return;
-    const languages = languageLedgerOf(queryClient);
-    if (languages.pending === 0) {
-      languages.confirmed = data.preferred_language;
-      setAccountLocale(data.preferred_language);
-    }
     const ledger = ledgerOf(queryClient);
     for (const name of NAMES) {
       // An answer that crossed a write in flight may predate it: the write's own outcome decides.
@@ -136,17 +131,41 @@ export function useAccountPreferences(): void {
   useEffect(() => {
     const ledger = ledgerOf(queryClient);
     ledger.signedOut = false;
-    const languages = languageLedgerOf(queryClient);
-    languages.signedOut = false;
     return () => {
       ledger.signedOut = true;
-      languages.signedOut = true;
-      setAccountLocale(null);
-      toast.dismiss(LANGUAGE_TOAST);
       for (const name of NAMES) {
         APPLY[name](null);
         toast.dismiss(toastId(name));
       }
+    };
+  }, [queryClient]);
+}
+
+/**
+ * Makes the signed-in account's language the interface's (`lib/i18n/preference.ts`): the backend
+ * writes every email and message in it, so the screens follow it too. Mount it once for as long as an
+ * account is signed in, in the app; unmounting it, at sign-out, gives the language back to the device.
+ * A language with a write in flight keeps the one the student just chose until that write settles.
+ */
+export function useAccountLanguage(): void {
+  const queryClient = useQueryClient();
+  const { data } = useMe();
+
+  useEffect(() => {
+    if (data === undefined) return;
+    const ledger = languageLedgerOf(queryClient);
+    if (ledger.pending > 0) return;
+    ledger.confirmed = data.preferred_language;
+    setAccountLocale(data.preferred_language);
+  }, [data, queryClient]);
+
+  useEffect(() => {
+    const ledger = languageLedgerOf(queryClient);
+    ledger.signedOut = false;
+    return () => {
+      ledger.signedOut = true;
+      setAccountLocale(null);
+      toast.dismiss(LANGUAGE_TOAST);
     };
   }, [queryClient]);
 }

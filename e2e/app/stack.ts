@@ -1,0 +1,262 @@
+/// <reference lib="dom" />
+import { createHmac, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { expect, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { z } from "../../src/lib/api/zod";
+
+/**
+ * The stack these tests run against (`e2e/auth-server/compose.yaml`): this repository's production
+ * image behind Caddy, the GoTrue release eulen-backend deploys, and a mail sink. The sign-in server is
+ * real. The API answers from a stand-in here (`useApi`), because CI cannot run eulen-backend; with
+ * `EULEN_E2E_API=real` the tests talk to a real eulen-backend on port 8000 instead.
+ */
+export const WEB = "http://localhost:8080";
+export const AUTH = "http://localhost:9999";
+export const MAIL = "http://localhost:8025";
+export const API = "http://localhost:8000";
+export const REAL_API = process.env["EULEN_E2E_API"] === "real";
+
+const secret = /^GOTRUE_JWT_SECRET=(.+)$/m.exec(
+  readFileSync(new URL("../auth-server/.env.generated", import.meta.url), "utf8"),
+)?.[1];
+
+function base64url(value: unknown): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+/** A short-lived admin token for the test server's admin API, signed with its generated secret. */
+function adminToken(): string {
+  if (secret === undefined)
+    throw new Error("Run `node e2e/auth-server/keys.mjs` before the stack starts");
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${base64url({ alg: "HS256", typ: "JWT" })}.${base64url({ role: "service_role", iat: now, exp: now + 300 })}`;
+  return `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
+}
+
+export interface Account {
+  email: string;
+  password: string;
+  id: string;
+}
+
+/** A fresh, unique address on the mail sink. */
+export function newAddress(): string {
+  return `student-${randomUUID()}@eulen.test`;
+}
+
+/** An account whose email is already confirmed, made through the server's admin API. */
+export async function confirmedAccount(): Promise<Account> {
+  const email = newAddress();
+  const password = `pw-${randomUUID()}`;
+  const response = await fetch(`${AUTH}/admin/users`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${adminToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, email_confirm: true }),
+  });
+  expect(response.status, await response.clone().text()).toBe(200);
+  const user = z.object({ id: z.string() }).parse(await response.json());
+  return { email, password, id: user.id };
+}
+
+const mailSummary = z.object({
+  ID: z.string(),
+  Subject: z.string(),
+  To: z.array(z.object({ Address: z.string() })),
+});
+
+type MailSummary = z.output<typeof mailSummary>;
+
+/** Every email to exactly `address`, newest first. */
+async function mailTo(address: string): Promise<MailSummary[]> {
+  const query = encodeURIComponent(`to:"${address}"`);
+  const list = z
+    .object({ messages: z.array(mailSummary) })
+    .parse(await (await fetch(`${MAIL}/api/v1/search?query=${query}&limit=200`)).json());
+  return list.messages.filter((message) => message.To.some((to) => to.Address === address));
+}
+
+/** The newest email to `address` whose subject contains `subject`, waiting for it to arrive. */
+async function newestMail(address: string, subject: string): Promise<{ text: string }> {
+  let id: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        id = (await mailTo(address)).find((message) => message.Subject.includes(subject))?.ID;
+        return id !== undefined;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  const message = z
+    .object({ Text: z.string() })
+    .parse(await (await fetch(`${MAIL}/api/v1/message/${id ?? ""}`)).json());
+  return { text: message.Text };
+}
+
+/** How many emails `address` has received. */
+export async function mailCount(address: string): Promise<number> {
+  return (await mailTo(address)).length;
+}
+
+/** The link in the newest email to `address` with `subject`: the sign-in server's own /verify link. */
+export async function mailedLink(address: string, subject: string): Promise<string> {
+  const { text } = await newestMail(address, subject);
+  const link = /\(\s*(http:\/\/localhost:9999\/verify\?[^)\s]+)\s*\)/.exec(text)?.[1];
+  if (link === undefined) throw new Error(`No link in: ${text}`);
+  return link;
+}
+
+/** The claims of an access token, read without checking it (the test only needs who it names). */
+export function claims(token: string) {
+  const payload = token.split(".")[1] ?? "";
+  return z
+    .object({ sub: z.string(), email: z.string(), email_verified: z.boolean().optional() })
+    .parse(JSON.parse(Buffer.from(payload, "base64url").toString()));
+}
+
+/** The account as `GET /v1/me` returns it (`eulen-backend` `MeResponse`). */
+function me(token: string, preferences: Record<string, unknown>) {
+  const { sub, email, email_verified: verified } = claims(token);
+  return {
+    id: sub,
+    email,
+    email_verified: verified ?? false,
+    role: "student",
+    display_name: null,
+    picture: null,
+    picture_suspended: false,
+    presence_mode: "automatic",
+    residence: null,
+    university: null,
+    major: null,
+    preferred_language: "en",
+    web_search_enabled: true,
+    sounds_enabled: true,
+    reduce_motion: false,
+    reasoning_default: "standard",
+    council_reasoning_default: "standard",
+    timezone: null,
+    created_at: "2026-12-04T10:00:00+00:00",
+    ...preferences,
+  };
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": WEB,
+  "Access-Control-Allow-Headers":
+    "Authorization, Content-Type, Idempotency-Key, If-Match, Last-Event-ID, X-Device-Signal, X-Turnstile-Token",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
+  "Access-Control-Expose-Headers": "X-Correlation-ID, Retry-After, Content-Language",
+};
+
+export interface ApiDouble {
+  /** Every request the API received, with its Authorization header. */
+  requests: { method: string; path: string; authorization: string | null }[];
+}
+
+/**
+ * Answers the API for `context` as eulen-backend does for a new student: who they are (from their real
+ * access token), no announcements, an empty presence snapshot. Refuses a request without a bearer
+ * token with a `401`, as the backend's auth dependency does. Does nothing with `EULEN_E2E_API=real`.
+ */
+export async function useApi(
+  context: BrowserContext,
+  preferences: Record<string, unknown> = {},
+): Promise<ApiDouble> {
+  const double: ApiDouble = { requests: [] };
+  if (REAL_API) {
+    // The real backend answers; the requests it receives are recorded the same way.
+    context.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.origin !== API || request.method() === "OPTIONS") return;
+      double.requests.push({
+        method: request.method(),
+        path: url.pathname,
+        authorization: request.headers()["authorization"] ?? null,
+      });
+    });
+    return double;
+  }
+  const saved: Record<string, unknown> = { ...preferences };
+  await context.route(`${API}/**`, async (route: Route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: CORS });
+      return;
+    }
+    const authorization = request.headers()["authorization"] ?? null;
+    double.requests.push({ method: request.method(), path: url.pathname, authorization });
+    const token = authorization?.replace(/^Bearer /, "") ?? "";
+    if (token === "") {
+      await route.fulfill({
+        status: 401,
+        headers: { ...CORS, "Content-Type": "application/json", "X-Correlation-ID": "e2e" },
+        body: JSON.stringify({ error: { code: "unauthenticated", message: null } }),
+      });
+      return;
+    }
+    const json = (body: unknown) =>
+      route.fulfill({
+        status: 200,
+        headers: { ...CORS, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    if (url.pathname === "/v1/me") return json(me(token, saved));
+    if (url.pathname === "/v1/me/preferences") {
+      Object.assign(saved, z.record(z.string(), z.unknown()).parse(request.postDataJSON()));
+      return json(me(token, saved));
+    }
+    if (url.pathname === "/v1/announcements") return json([]);
+    if (url.pathname === "/v1/presence/stream") {
+      return route.fulfill({
+        status: 200,
+        headers: { ...CORS, "Content-Type": "text/event-stream" },
+        body: `event: presence_snapshot\nid: 1-0\ndata: ${JSON.stringify({ mode: "automatic", people: [], activity_interval_seconds: 60 })}\n\n`,
+      });
+    }
+    if (url.pathname === "/v1/presence/activity") {
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    return route.fulfill({
+      status: 404,
+      headers: { ...CORS, "Content-Type": "application/json" },
+      body: JSON.stringify({ error: { code: "not_found", message: null } }),
+    });
+  });
+  return double;
+}
+
+/** Signs in through the sign-in form, as a student does, and waits for home. */
+export async function signIn(page: Page, account: Account, path = "/sign-in"): Promise<void> {
+  await page.goto(path);
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByLabel("Password", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/, { timeout: 30_000 });
+}
+
+/** The session this browser stores, as the sign-in library keeps it. */
+export async function storedSession(
+  page: Page,
+): Promise<{ access_token: string; refresh_token: string; expires_at: number } | null> {
+  const raw = await page.evaluate(() => window.localStorage.getItem("eulen.auth"));
+  return raw === null
+    ? null
+    : z
+        .object({ access_token: z.string(), refresh_token: z.string(), expires_at: z.number() })
+        .parse(JSON.parse(raw));
+}
+
+/** Makes the stored access token look expired, so the next use refreshes it first. */
+export async function expireStoredToken(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const raw = window.localStorage.getItem("eulen.auth");
+    if (raw === null) throw new Error("No stored session");
+    const session: unknown = JSON.parse(raw);
+    if (typeof session !== "object" || session === null)
+      throw new Error("The stored session is not an object");
+    Reflect.set(session, "expires_at", Math.floor(Date.now() / 1000) - 10);
+    window.localStorage.setItem("eulen.auth", JSON.stringify(session));
+  });
+}

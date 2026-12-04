@@ -3,6 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 import { openPlayground } from "./playground";
 import { guardFirefoxAriaReflection, WCAG_TAGS } from "./axe";
+import { signedIn, useToken } from "./session";
 
 /**
  * Remembering an announcement's dismissal (docs/design/components/Announcement.md §Remembering a
@@ -58,6 +59,7 @@ class Backend {
 }
 
 async function openSpecimen(page: Page, language: "en" | "ar" = "en"): Promise<Locator> {
+  await signedIn(page);
   await openPlayground(page, language);
   const title = language === "ar" ? "محفوظ في حسابك" : "Saved to your account";
   const figure = page
@@ -67,9 +69,9 @@ async function openSpecimen(page: Page, language: "en" | "ar" = "en"): Promise<L
   return figure;
 }
 
-async function connect(figure: Locator, origin: string, token: string) {
-  await figure.getByRole("textbox", { name: "Server address" }).fill(origin);
-  await figure.getByLabel("Access token").fill(token);
+/** Connects as the account `token` belongs to: the session signed in to this browser carries it. */
+async function connect(figure: Locator, token: string) {
+  await useToken(figure.page(), token);
   await figure.getByRole("button", { name: "Show announcements" }).click();
 }
 
@@ -81,20 +83,27 @@ test.describe("announcement dismissal, against the backend's contract", () => {
     await page.route("**/v1/announcements**", (route) => backend.route(route));
   });
 
-  test("asks for an address and a token before it connects", async ({ page }) => {
-    const figure = await openSpecimen(page);
-    await figure.getByRole("button", { name: "Show announcements" }).click();
-    await expect(figure.getByText("Enter the full server address")).toBeVisible();
-    await expect(figure.getByText("Paste an access token.")).toBeVisible();
+  test("asks to sign in first, with no credential of its own, and comes back after", async ({
+    page,
+  }) => {
+    await openPlayground(page);
+    const figure = page
+      .locator("#announcement figure.pg-specimen")
+      .filter({ has: page.getByRole("heading", { name: "Saved to your account", exact: true }) });
+    await expect(figure.getByText("Sign in to Eulen in this browser")).toBeVisible();
+    await expect(figure.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in?next=%2Fpreview",
+    );
+    await expect(figure.locator("input")).toHaveCount(0);
     expect(backend.authorizations).toHaveLength(0);
   });
 
   test("shows what the backend reports open, with the token and the interface language", async ({
     page,
-    baseURL,
   }) => {
     const figure = await openSpecimen(page);
-    await connect(figure, baseURL ?? "", "token-a");
+    await connect(figure, "token-a");
 
     const card = figure.getByRole("region", { name: NOTICE.title });
     await expect(card).toHaveAttribute("data-state", "open");
@@ -105,10 +114,9 @@ test.describe("announcement dismissal, against the backend's contract", () => {
 
   test("closes at once, keeps the keyboard's place, writes once, and stays closed for the next session", async ({
     page,
-    baseURL,
   }) => {
     const figure = await openSpecimen(page);
-    await connect(figure, baseURL ?? "", "token-a");
+    await connect(figure, "token-a");
     const card = figure.getByRole("region", { name: NOTICE.title });
     await expect(card).toHaveAttribute("data-state", "open");
 
@@ -130,7 +138,7 @@ test.describe("announcement dismissal, against the backend's contract", () => {
         if (element.querySelector(".eulen-announcement")) element.dataset["drawn"] = "true";
       }).observe(element, { childList: true, subtree: true });
     });
-    await connect(figure, baseURL ?? "", "token-b");
+    await connect(figure, "token-b");
     await expect(figure.getByTestId("connected-sidebar")).toBeVisible();
     await expect.poll(() => backend.authorizations.at(-1)).toBe("Bearer token-b");
     await page.waitForTimeout(300);
@@ -139,11 +147,10 @@ test.describe("announcement dismissal, against the backend's contract", () => {
 
   test("retries a failed write in the background without reopening the card or showing an error", async ({
     page,
-    baseURL,
   }) => {
     backend.failNext = 3;
     const figure = await openSpecimen(page);
-    await connect(figure, baseURL ?? "", "token-a");
+    await connect(figure, "token-a");
     const card = figure.getByRole("region", { name: NOTICE.title });
     await expect(card).toHaveAttribute("data-state", "open");
 
@@ -157,13 +164,9 @@ test.describe("announcement dismissal, against the backend's contract", () => {
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
-  test("writes a dismissal made offline when the connection returns", async ({
-    page,
-    context,
-    baseURL,
-  }) => {
+  test("writes a dismissal made offline when the connection returns", async ({ page, context }) => {
     const figure = await openSpecimen(page);
-    await connect(figure, baseURL ?? "", "token-a");
+    await connect(figure, "token-a");
     const card = figure.getByRole("region", { name: NOTICE.title });
     await expect(card).toHaveAttribute("data-state", "open");
 
@@ -181,19 +184,15 @@ test.describe("announcement dismissal, against the backend's contract", () => {
   for (const language of ["en", "ar"] as const) {
     test(`passes WCAG 2.2 AA connected, in ${language === "en" ? "English" : "Arabic"}`, async ({
       page,
-      baseURL,
       browserName,
     }) => {
       // Firefox crashes the page when axe reads an element-reflection property (`axe.ts`).
       await guardFirefoxAriaReflection(page, browserName);
       const figure = await openSpecimen(page, language);
-      if (language === "ar") {
-        await figure.getByRole("textbox", { name: "عنوان الخادم" }).fill(baseURL ?? "");
-        await figure.getByLabel("رمز الوصول").fill("token-a");
-        await figure.getByRole("button", { name: "اعرض الإعلانات" }).click();
-      } else {
-        await connect(figure, baseURL ?? "", "token-a");
-      }
+      await useToken(page, "token-a");
+      await figure
+        .getByRole("button", { name: language === "ar" ? "اعرض الإعلانات" : "Show announcements" })
+        .click();
       const card = figure.getByRole("region", { name: NOTICE.title });
       await expect(card).toHaveAttribute("data-state", "open");
       const results = await new AxeBuilder({ page })
@@ -218,14 +217,12 @@ test.describe("announcement dismissal, against the backend's contract", () => {
   ] as const) {
     test(`writes a ${direction} notice in its own direction in the ${interfaceLanguage === "ar" ? "Arabic (RTL)" : "English"} interface`, async ({
       page,
-      baseURL,
     }) => {
       await page.unrouteAll();
       await page.route("**/v1/announcements", (route) => route.fulfill({ json: [notice] }));
       const figure = await openSpecimen(page, interfaceLanguage);
-      await figure.locator('input[name="address"]').fill(baseURL ?? "");
-      await figure.locator('input[name="token"]').fill("token-a");
-      await figure.locator('button[type="submit"]').click();
+      await useToken(page, "token-a");
+      await figure.locator(".pg-form button").click();
 
       const words = figure.locator(".eulen-announcement-words").first();
       await expect(words).toHaveText(notice.title);
@@ -276,8 +273,8 @@ test.describe("announcement dismissal, against a real eulen-backend", () => {
     const phone = await browser.newPage();
     const onLaptop = await openSpecimen(laptop);
     const onPhone = await openSpecimen(phone);
-    await connect(onLaptop, origin ?? "", tokenA ?? "");
-    await connect(onPhone, origin ?? "", tokenB ?? "");
+    await connect(onLaptop, tokenA ?? "");
+    await connect(onPhone, tokenB ?? "");
 
     const laptopCard = onLaptop.locator(".eulen-announcement");
     await expect(laptopCard).toHaveAttribute("data-state", "open");
@@ -296,7 +293,7 @@ test.describe("announcement dismissal, against a real eulen-backend", () => {
       (response) =>
         response.request().method() === "GET" && response.url().endsWith("/v1/announcements"),
     );
-    await connect(onPhone, origin ?? "", tokenB ?? "");
+    await connect(onPhone, tokenB ?? "");
     await listed;
     await expect(onPhone.getByText(title, { exact: true })).toHaveCount(0);
   });

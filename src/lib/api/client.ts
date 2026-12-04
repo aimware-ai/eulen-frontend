@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import type { z } from "./zod";
 import { logger } from "../log/log";
 import { ApiError, contentLanguage, errorEnvelopeSchema } from "./errors";
 import {

@@ -47,7 +47,8 @@ function LanguageSetting() {
   const setLanguage = useSetLanguage();
   return (
     <RadioGroup
-      legend={t("settings.language.legend")}
+      // The section's heading says "Language" already; the group is named the same, unseen.
+      aria-label={t("settings.language.legend")}
       description={t("settings.language.description")}
       value={locale}
       onValueChange={(next) => {

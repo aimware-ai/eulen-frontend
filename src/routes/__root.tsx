@@ -4,7 +4,8 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { lazy, type ReactNode, Suspense, useEffect } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { whenIdle } from "../lib/idle";
 import { ErrorScreen, NotFoundScreen } from "../features/shell/fallbacks";
 import type { ApiClient } from "../lib/api";
 import { type Auth, type SignOutCause, useAuth } from "../lib/auth";
@@ -13,9 +14,10 @@ import { useLocale } from "../lib/i18n/preference";
 import { SoundProvider } from "../lib/sound/sound";
 
 /**
- * Toasts draw in their own chunk, after the first paint, keeping them out of the initial JavaScript
- * (FRONTEND_TECH_STACK.md §8.1 D). A toast asked for sooner waits in the shared toast manager
- * (`components/toast/toast.ts`) and shows as soon as this mounts.
+ * Toasts draw in their own chunk, loaded once the page is loaded and idle, keeping them out of the
+ * initial JavaScript and off the first screen's critical path (FRONTEND_TECH_STACK.md §8.1 B, D). A
+ * toast asked for sooner waits in the shared toast manager (`components/toast/toast.ts`) and shows as
+ * soon as the stack is drawn.
  */
 const Toaster = lazy(async () => ({
   default: (await import("../components/toast/Toaster")).Toaster,
@@ -73,13 +75,17 @@ function useSessionNavigation() {
 /** What every screen of the app shares: sounds, its language, toasts, and following the session. */
 function AppProviders({ children }: { children: ReactNode }) {
   useSessionNavigation();
+  const [idle, setIdle] = useState(false);
+  useEffect(() => whenIdle(() => setIdle(true)), []);
   return (
     <SoundProvider>
       <Localized>
         {children}
-        <Suspense fallback={null}>
-          <Toaster />
-        </Suspense>
+        {idle ? (
+          <Suspense fallback={null}>
+            <Toaster />
+          </Suspense>
+        ) : null}
       </Localized>
     </SoundProvider>
   );

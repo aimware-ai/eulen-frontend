@@ -54,6 +54,13 @@ describe("the build's configuration", () => {
     expect(() =>
       resolvePublicConfig({ ...CONFIG, VITE_SENTRY_DSN: "https://o1.ingest.sentry.io/456" }, false),
     ).toThrow(/VITE_SENTRY_DSN/);
+    // A key Sentry itself would refuse, which would leave monitoring silently off.
+    expect(() =>
+      resolvePublicConfig(
+        { ...CONFIG, VITE_SENTRY_DSN: "https://a-b@o1.ingest.sentry.io/456" },
+        false,
+      ),
+    ).toThrow(/VITE_SENTRY_DSN/);
     expect(
       resolvePublicConfig({ ...CONFIG, VITE_API_URL: "https://api.eulen.ai/" }, false).VITE_API_URL,
     ).toBe("https://api.eulen.ai");

@@ -1,6 +1,7 @@
 export { PreferenceSwitches } from "./PreferenceSwitches";
 export {
   ME_KEY,
+  useAccountLanguage,
   useAccountPreferences,
   useMe,
   useSetLanguage,

@@ -18,7 +18,9 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "size": "size-limit"
+    "test:app": "playwright test --config playwright.app.config.ts",
+    "size": "size-limit",
+    "lighthouse": "lhci autorun --config=lighthouse/mobile.json && lhci autorun --config=lighthouse/desktop.json"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -43,6 +45,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.1",
     "@sentry/vite-plugin": "^11.21.0",
     "@size-limit/file": "^14.3.0",

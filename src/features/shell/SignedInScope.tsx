@@ -2,10 +2,11 @@ import { type ReactNode, useEffect, useState } from "react";
 import { ApiProvider, type ApiClient, createQueryClient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { PresenceProvider } from "../people/presence";
-import { useAccountPreferences } from "../preferences/usePreferences";
+import { useAccountLanguage, useAccountPreferences } from "../preferences/usePreferences";
 
-/** Applies the account's language, sounds and motion while it is signed in (`useAccountPreferences`). */
+/** Applies the account's language, sounds and motion while it is signed in. */
 function AccountPreferences() {
+  useAccountLanguage();
   useAccountPreferences();
   return null;
 }

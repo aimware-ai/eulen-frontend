@@ -57,7 +57,9 @@ export function parseDsn(dsn: string): { key: string; origin: string; project: s
   if (dsn === "") return null;
   const url = new URL(dsn);
   const project = url.pathname.replace(/^\/+|\/+$/g, "");
-  if (url.username === "" || project === "" || url.protocol !== "https:") {
+  // Sentry's own DSN check: a key of word characters only. A DSN it rejects turns monitoring off
+  // without a word, so the build refuses it instead.
+  if (!/^\w+$/.test(url.username) || project === "" || url.protocol !== "https:") {
     throw new Error("VITE_SENTRY_DSN must look like https://<key>@<host>/<project>");
   }
   return { key: url.username, origin: url.origin, project };

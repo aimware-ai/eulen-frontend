@@ -1,7 +1,11 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { appearanceSetting } from "../../lib/appearance/appearance";
 import { loadTurnstile, type Turnstile } from "../../lib/auth";
+import { whenIdle } from "../../lib/idle";
 import { useLocale } from "../../lib/i18n/preference";
+
+/** Turnstile's narrowest "flexible" widget (Cloudflare's widget sizes). */
+const FLEXIBLE_MIN_WIDTH = 300;
 
 /** How long a submit waits for the check to finish before saying it could not run. */
 const TOKEN_WAIT_MS = 30_000;
@@ -58,49 +62,56 @@ export function useCaptcha(): Captcha {
 
   useEffect(() => {
     let cancelled = false;
-    loadTurnstile().then(
-      (turnstile) => {
-        const element = container.current;
-        if (cancelled || element === null) return;
-        api.current = turnstile;
-        const id = turnstile.render(element, {
-          sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
-          theme: theme(),
-          language: locale,
-          size: "flexible",
-          appearance: "interaction-only",
-          "refresh-expired": "manual",
-          callback: (token) => {
-            setUnavailable(false);
-            if (waiting.current.length > 0) settle(token);
-            else current.current = token;
+    // The check loads once the page is loaded and idle: the form shows first, and the check has long
+    // finished by the time anyone has typed an address and a password (a submit waits for it anyway).
+    const cancelLoad = whenIdle(
+      () =>
+        void loadTurnstile().then(
+          (turnstile) => {
+            const element = container.current;
+            if (cancelled || element === null) return;
+            api.current = turnstile;
+            const id = turnstile.render(element, {
+              sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+              theme: theme(),
+              language: locale,
+              // "flexible" needs at least 300 px; a narrower column (a 320 px screen) takes "compact".
+              size: element.clientWidth >= FLEXIBLE_MIN_WIDTH ? "flexible" : "compact",
+              appearance: "interaction-only",
+              "refresh-expired": "manual",
+              callback: (token) => {
+                setUnavailable(false);
+                if (waiting.current.length > 0) settle(token);
+                else current.current = token;
+              },
+              "error-callback": () => {
+                current.current = null;
+                setUnavailable(true);
+                settle(null);
+                // Handled here: Turnstile must not also report it.
+                return true;
+              },
+              "expired-callback": () => {
+                current.current = null;
+                if (widgetId.current !== null) turnstile.reset(widgetId.current);
+              },
+              "timeout-callback": () => {
+                current.current = null;
+                if (widgetId.current !== null) turnstile.reset(widgetId.current);
+              },
+            });
+            widgetId.current = id ?? null;
           },
-          "error-callback": () => {
-            current.current = null;
+          () => {
+            if (cancelled) return;
             setUnavailable(true);
             settle(null);
-            // Handled here: Turnstile must not also report it.
-            return true;
           },
-          "expired-callback": () => {
-            current.current = null;
-            if (widgetId.current !== null) turnstile.reset(widgetId.current);
-          },
-          "timeout-callback": () => {
-            current.current = null;
-            if (widgetId.current !== null) turnstile.reset(widgetId.current);
-          },
-        });
-        widgetId.current = id ?? null;
-      },
-      () => {
-        if (cancelled) return;
-        setUnavailable(true);
-        settle(null);
-      },
+        ),
     );
     return () => {
       cancelled = true;
+      cancelLoad();
       if (api.current !== null && widgetId.current !== null) api.current.remove(widgetId.current);
       widgetId.current = null;
       current.current = null;

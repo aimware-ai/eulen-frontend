@@ -7,6 +7,7 @@
 
 .eulen-auth-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   inline-size: 100%;
   max-inline-size: 26rem;
@@ -39,6 +40,34 @@
 
 .eulen-auth-form {
   gap: var(--space-4);
+}
+
+/*
+ * At large text on a narrow screen, a step's full-width buttons grow taller and let their words wrap,
+ * rather than push the page wider than the screen (04-type.md §6: layouts hold at 200% text and 320 px
+ * without scrolling in two directions).
+ */
+.eulen-auth-panel .eulen-button[data-full-width] {
+  block-size: auto;
+  min-block-size: var(--button-height);
+  padding-block: var(--space-2);
+  /* Full width, its words centered: a fixed edge is enough, and it leaves the longest word room at
+     300% text (the button's own padding grows with the text). */
+  padding-inline: var(--space-3);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.eulen-auth-panel .eulen-button[data-full-width] .eulen-button-content,
+.eulen-auth-panel .eulen-button[data-full-width] .eulen-button-label {
+  flex-shrink: 1;
+  min-inline-size: 0;
+}
+
+/* With no room beside the words, a provider's mark goes above them. */
+.eulen-auth-panel .eulen-button[data-full-width] .eulen-button-content {
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .eulen-auth-provider-mark {
@@ -109,6 +138,7 @@
   margin: 0;
 }
 
+/* The prompt takes the size of the Link Button beside it (link-button.css), so the line reads as one. */
 .eulen-auth-switch {
   display: flex;
   flex-wrap: wrap;
@@ -116,10 +146,26 @@
   align-items: baseline;
   gap: var(--space-1);
   margin: 0;
-  font-size: var(--type-callout-size);
-  line-height: var(--type-callout-leading);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--color-text-secondary);
   text-align: center;
+}
+
+/* Links inside a step's sentences wrap at large text, as the words around them do. */
+.eulen-auth-switch .eulen-link-button,
+.eulen-auth-followup .eulen-link-button,
+.eulen-auth-row .eulen-link-button {
+  flex-shrink: 1;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  text-align: start;
+}
+
+.eulen-auth-switch:lang(ar) {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
 }
 
 .eulen-auth-waiting {

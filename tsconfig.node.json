@@ -19,5 +19,12 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", ".size-limit.ts", "e2e", "build-tools"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.app.config.ts",
+    ".size-limit.ts",
+    "e2e",
+    "build-tools"
+  ]
 }

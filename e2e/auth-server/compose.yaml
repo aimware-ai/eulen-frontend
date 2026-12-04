@@ -105,6 +105,11 @@ services:
         # Cloudflare's documented test site key: the widget always passes.
         VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
         VITE_ENVIRONMENT: test
+        VITE_RELEASE: e2e
+        # Monitoring on, with a DSN on a reserved name that resolves nowhere: the tests capture every
+        # payload Sentry sends (e2e/app/leak.spec.ts), and nothing leaves the machine.
+        VITE_SENTRY_DSN: https://e2epublickey@sentry.e2e.invalid/1
+        VITE_SENTRY_TRACES_SAMPLE_RATE: "1"
     environment:
       CSP_HEADER: Content-Security-Policy
     ports:

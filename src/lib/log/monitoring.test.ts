@@ -1,6 +1,6 @@
 import type { Breadcrumb, ErrorEvent } from "@sentry/react";
 import { describe, expect, it } from "vitest";
-import { scrubBreadcrumb, scrubEvent } from "./monitoring";
+import { scrubBreadcrumb, scrubEvent, scrubSpan } from "./monitoring";
 import { scrubText, withoutQuery } from "./scrub";
 
 /** Token-shaped fixtures (FRONTEND_TECH_STACK.md §8.2 "Verification", item 3). */
@@ -43,6 +43,23 @@ describe("what reaches error monitoring", () => {
     expect(scrubbed).toContain("kept");
     expect(event.request).toEqual({ url: "https://eulen.test/verify" });
     expect(event.user).toBeUndefined();
+  });
+
+  it("drops tokens and addresses' queries from a streamed span's name and attributes", () => {
+    const span = {
+      name: "GET https://api.eulen.test/v1/me?token=x",
+      attributes: {
+        "url.full": `https://eulen.test/verify?code=one-time&flow=signup`,
+        "http.request.header.authorization": `Bearer ${JWT}`,
+        "eulen.note": `seen ${JWT}`,
+      },
+    };
+    const scrubbed = JSON.stringify(scrubSpan(span));
+    expect(scrubbed).not.toContain(JWT);
+    expect(scrubbed).not.toContain("one-time");
+    expect(scrubbed).not.toContain("token=x");
+    expect(span.attributes["url.full"]).toBe("https://eulen.test/verify");
+    expect(span.name).toBe("GET https://api.eulen.test/v1/me");
   });
 
   it("keeps a breadcrumb's method, path and status only", () => {
