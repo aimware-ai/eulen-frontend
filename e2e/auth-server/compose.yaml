@@ -22,8 +22,11 @@ services:
     volumes:
       - ./sql:/eulen-sql:ro
       - ./sql/apply.sh:/docker-entrypoint-initdb.d/apply.sh:ro
+    # Ready over TCP, never over the socket: on first start the image runs the init scripts
+    # (apply.sh, which creates GoTrue's role and hook) on a temporary server that listens on the
+    # socket alone, so a socket check passes before GoTrue's database exists and GoTrue exits.
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 1s
       timeout: 3s
       retries: 60
