@@ -66,7 +66,8 @@ export interface LiveTurn {
   /** The turn's identity on this client: its `Idempotency-Key`, or the request's id for a turn followed. */
   key: string;
   threadId: string;
-  kind: TurnKind;
+  /** `send`, `edit` or `regenerate` (`TurnKind`), or a kind a followed submission names. */
+  kind: TurnKind | (string & {});
   /** The words submitted. */
   content: string;
   phase: TurnPhase;

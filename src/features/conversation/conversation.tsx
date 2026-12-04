@@ -32,8 +32,13 @@ import { followTurn, isFinished, type LiveTurn, newTurn, type TurnHandle, turnOf
  * The conversation engine's React surface: threads from the query cache, and live turns in a store
  * the turn streams feed (FRONTEND_TECH_STACK.md §3.5: streaming state lives in a dedicated store fed by
  * the SSE client). A finished turn hands over to the thread it belongs to: the thread is read again, and
- * the turn leaves the store once the thread holds its answer. A failed one stays, with why, until it is
- * dismissed.
+ * the turn leaves the store once the thread holds its answer — unless there is something to tell the
+ * student about how it ended (`turnNotice`: a failure, an answer cut at its length limit, a message
+ * removed), in which case it stays, with why, until it is dismissed. Its answer is the thread's to show.
+ *
+ * Each submission is followed once: a running turn seen in the thread's activity is not followed again
+ * when it is one this tab sent (the activity can name it before its own stream does), nor once it has
+ * finished here.
  */
 
 const log = logger("conversation");
@@ -50,9 +55,19 @@ interface TurnStore {
 
 interface Engine {
   store: StoreApi<TurnStore>;
-  start(turn: LiveTurn, submission: StreamTarget | null): void;
+  /** Follows a turn this tab submits, with the request that submits it. */
+  start(turn: LiveTurn, submission: StreamTarget): void;
+  /** Follows a thread's running turn, unless it is already followed or has finished here. */
+  follow(request: TurnRequest): void;
   stop(key: string): Promise<void>;
   dismiss(key: string): void;
+}
+
+/** Whether a finished turn has something to tell the student, so it stays until dismissed. */
+function hasNotice(turn: LiveTurn): boolean {
+  if (turn.phase === "failed") return true;
+  if (turn.phase === "done") return turn.truncated;
+  return turn.phase === "withdrawn" && turn.withdrawnCode !== "withdrawn_by_author";
 }
 
 function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { closeAll(): void } {
@@ -60,6 +75,12 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
   const handles = new Map<string, TurnHandle>();
   /** The turns being followed, from before their stream's first report until they are removed. */
   const live = new Set<string>();
+  /**
+   * Submissions whose turn finished while followed here. The thread can still name one as running
+   * for a moment after its last event (the backend records the end after sending it); following it
+   * again would replay its whole answer.
+   */
+  const finished = new Set<string>();
 
   const remove = (key: string) => {
     live.delete(key);
@@ -77,26 +98,45 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       queryClient.invalidateQueries({ queryKey: threadKey(turn.threadId) }),
       queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
     ]);
-    if (turn.phase !== "failed") remove(turn.key);
+    if (!hasNotice(turn)) remove(turn.key);
   };
+
+  const followed = (requestId: string, except: string | null) =>
+    Object.values(store.getState().turns).find(
+      (turn) => turn.requestId === requestId && turn.key !== except,
+    );
+
+  function begin(turn: LiveTurn, submission: StreamTarget | null) {
+    store.setState(({ turns }) => ({ turns: { ...turns, [turn.key]: turn } }));
+    live.add(turn.key);
+    const handle = followTurn(client, turn, submission, (next) => {
+      // A turn dismissed or removed while its stream was still closing says nothing more.
+      if (!live.has(next.key)) return;
+      const before = store.getState().turns[next.key];
+      store.setState(({ turns }) => ({ turns: { ...turns, [next.key]: next } }));
+      // The backend has just named a turn this tab submitted. If the thread's activity named it first
+      // and it is already followed under that name, the submission's own stream carries it from here.
+      if (submission !== null && next.requestId !== null && before?.requestId !== next.requestId) {
+        const twin = followed(next.requestId, next.key);
+        if (twin !== undefined) remove(twin.key);
+      }
+      if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
+        if (next.requestId !== null) finished.add(next.requestId);
+        settle(next).catch((error: unknown) => {
+          log.warn("A finished turn's thread could not be read again: {error}", { error });
+        });
+      }
+    });
+    handles.set(turn.key, handle);
+  }
 
   return {
     store,
-    start(turn, submission) {
-      store.setState(({ turns }) => ({ turns: { ...turns, [turn.key]: turn } }));
-      live.add(turn.key);
-      const handle = followTurn(client, turn, submission, (next) => {
-        // A turn dismissed or removed while its stream was still closing says nothing more.
-        if (!live.has(next.key)) return;
-        const before = store.getState().turns[next.key];
-        store.setState(({ turns }) => ({ turns: { ...turns, [next.key]: next } }));
-        if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
-          settle(next).catch((error: unknown) => {
-            log.warn("A finished turn's thread could not be read again: {error}", { error });
-          });
-        }
-      });
-      handles.set(turn.key, handle);
+    start: begin,
+    follow(request) {
+      if (request.generation_id === null || finished.has(request.id)) return;
+      if (followed(request.id, null) !== undefined) return;
+      begin(turnOf(request), null);
     },
     stop(key) {
       return handles.get(key)?.stop() ?? Promise.resolve();
@@ -160,7 +200,7 @@ export function useThread(threadId: string) {
 
   const running = query.data?.turns.running ?? null;
   useEffect(() => {
-    if (running !== null) followRunning(engine, running);
+    if (running !== null) engine.follow(running);
   }, [engine, running]);
 
   useEffect(() => {
@@ -193,15 +233,6 @@ export function useThread(threadId: string) {
   }, [client, queryClient, threadId]);
 
   return query;
-}
-
-/** Follows a thread's running turn, unless it is already followed (it was sent here, say). */
-function followRunning(engine: Engine, request: TurnRequest) {
-  if (request.generation_id === null) return;
-  const followed = Object.values(engine.store.getState().turns).some(
-    (turn) => turn.requestId === request.id,
-  );
-  if (!followed) engine.start(turnOf(request), null);
 }
 
 export function useCreateThread() {
@@ -268,7 +299,7 @@ export interface Conversation {
   regenerate(threadId: string, userMessageId: string, mode?: TurnMode): string;
   /** Stops a turn: cancels its answer, or withdraws it while it waits. */
   stop(key: string): Promise<void>;
-  /** Forgets a failed turn the student has seen. */
+  /** Forgets a finished turn whose notice the student has seen. */
   dismiss(key: string): void;
 }
 

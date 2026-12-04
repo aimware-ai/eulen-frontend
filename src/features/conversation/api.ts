@@ -9,12 +9,14 @@ import type { ApiClient } from "../../lib/api";
 
 const timestamp = z.iso.datetime({ offset: true });
 
-export const TURN_KIND = z.enum(["send", "edit", "regenerate"]);
-export type TurnKind = z.output<typeof TURN_KIND>;
+/**
+ * What a submission asks for. A response may name a kind this client does not know yet, so responses
+ * carry it as a string.
+ */
+export type TurnKind = "send" | "edit" | "regenerate";
 
 /** `queue` waits its turn; `steer` goes first, where the thread allows it. */
-export const TURN_MODE = z.enum(["queue", "steer"]);
-export type TurnMode = z.output<typeof TURN_MODE>;
+export type TurnMode = "queue" | "steer";
 
 /** `CitationResponse`: one verified quote in an answer, and where in which document it is. */
 export const citationSchema = z.object({
@@ -92,8 +94,8 @@ export const turnRequestSchema = z.object({
   id: z.uuid(),
   thread_id: z.uuid(),
   author_user_id: z.uuid(),
-  kind: TURN_KIND,
-  mode: TURN_MODE,
+  kind: z.string(),
+  mode: z.string(),
   status: z.string(),
   content: z.string(),
   position: z.number().int().positive().nullable(),

@@ -88,9 +88,9 @@ const en = {
   "conversation.error.allowance.until":
     "You’ve used your allowance for now. You can continue after {time}.",
   "conversation.error.exceedsAllowance":
-    "This needs more than your allowance covers. Try a shorter question or fewer attachments.",
+    "This needs more than your plan’s allowance can hold at once, so waiting won’t make room for it.",
   "conversation.error.tooLong":
-    "This chat is too long to continue. Start a new chat to keep going.",
+    "This message is too long to work with. Try breaking it into smaller pieces.",
   "conversation.error.notFound": "This chat isn’t available anymore.",
   "conversation.error.readOnly": "You can read this chat, but not write in it.",
   "conversation.error.notEntitled": "Your plan doesn’t include this.",
@@ -105,8 +105,6 @@ const en = {
   "conversation.error.optionConflict":
     "Two of the options you chose can’t be used together. Change one, then send.",
   "conversation.error.emailUnverified": "Confirm your email to send messages.",
-  "conversation.error.network":
-    "Your message didn’t reach Eulen. Check your connection and try again.",
   "conversation.error.signedOut": "Sign in again to continue this chat.",
   "conversation.error.generic": "Something went wrong with this answer. Try again.",
   "conversation.truncated": "This answer reached its length limit.",
@@ -419,8 +417,8 @@ const ar: Record<MessageId, string> = {
   "conversation.error.allowance": "استنفدت رصيدك حاليًا. حاول مرة أخرى لاحقًا.",
   "conversation.error.allowance.until": "استنفدت رصيدك حاليًا. يمكنك المتابعة بعد {time}.",
   "conversation.error.exceedsAllowance":
-    "يحتاج هذا إلى أكثر مما يغطيه رصيدك. جرّب سؤالًا أقصر أو مرفقات أقل.",
-  "conversation.error.tooLong": "هذه المحادثة أطول من أن تُستكمل. ابدأ محادثة جديدة للمتابعة.",
+    "يحتاج هذا إلى أكثر مما تتسع له حصة خطتك دفعةً واحدة، لذا لن يُتيحه الانتظار.",
+  "conversation.error.tooLong": "هذه الرسالة أطول من أن يُتعامل معها. جرّب تقسيمها إلى أجزاء أصغر.",
   "conversation.error.notFound": "هذه المحادثة لم تعد متاحة.",
   "conversation.error.readOnly": "يمكنك قراءة هذه المحادثة، لكن لا يمكنك الكتابة فيها.",
   "conversation.error.notEntitled": "خطتك لا تشمل هذا.",
@@ -433,7 +431,6 @@ const ar: Record<MessageId, string> = {
   "conversation.error.option": "أحد الخيارات التي اخترتها غير متاح. غيّره ثم أرسل.",
   "conversation.error.optionConflict": "لا يمكن استخدام خيارين مما اخترت معًا. غيّر أحدهما ثم أرسل.",
   "conversation.error.emailUnverified": "أكّد بريدك الإلكتروني لترسل الرسائل.",
-  "conversation.error.network": "لم تصل رسالتك إلى Eulen. تحقّق من اتصالك وحاول مرة أخرى.",
   "conversation.error.signedOut": "سجّل الدخول مرة أخرى لمتابعة هذه المحادثة.",
   "conversation.error.generic": "حدث خطأ في هذه الإجابة. حاول مرة أخرى.",
   "conversation.truncated": "بلغت هذه الإجابة حدّ طولها.",

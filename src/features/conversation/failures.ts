@@ -79,9 +79,6 @@ export function turnNotice(turn: LiveTurn, intl: IntlShape): TurnNotice | null {
   if (error?.kind === "signed_out") {
     return { message: intl.formatMessage({ id: "conversation.error.signedOut" }), reference };
   }
-  if (error?.kind === "network" || error?.kind === "timeout") {
-    return { message: intl.formatMessage({ id: "conversation.error.network" }), reference };
-  }
   if (code !== null) {
     const withReset = WITH_RESET[code];
     const time = resetTime(details, intl);
