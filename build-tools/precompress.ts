@@ -2,8 +2,11 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
-/** Files worth compressing: text. Fonts (WOFF2) and images are compressed already. */
-const TEXT = /\.(?:html|js|mjs|css|svg|json|txt|map|webmanifest|xml)$/i;
+/**
+ * Files worth compressing: text. Fonts (WOFF2) and images are compressed already. Source maps are
+ * never served (§3.16: uploaded to Sentry, then deleted), so they get no copies that could outlive them.
+ */
+const TEXT = /\.(?:html|js|mjs|css|svg|json|txt|webmanifest|xml)$/i;
 
 /**
  * Writes a Brotli (`.br`) and a gzip (`.gz`) copy beside every text file under `directory`, which Caddy

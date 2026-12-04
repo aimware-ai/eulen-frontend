@@ -119,3 +119,39 @@ services:
       interval: 1s
       timeout: 3s
       retries: 60
+
+  # The edge users meet in production: Railway terminates TLS and serves HTTP/2 in front of the image,
+  # which listens on plain HTTP behind it. The lab budgets measure through this stand-in for it
+  # (lighthouse/*.json, FRONTEND_TECH_STACK.md §8.1 B): over HTTP/1.1, the page's requests would queue
+  # six at a time, as no user's do.
+  edge:
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    command:
+      [
+        "caddy",
+        "reverse-proxy",
+        "--from",
+        "https://localhost:8443",
+        "--to",
+        "web:8080",
+        "--internal-certs",
+      ]
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8443:8443"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "--no-check-certificate",
+          "-O",
+          "/dev/null",
+          "https://localhost:8443/health",
+        ]
+      interval: 1s
+      timeout: 3s
+      retries: 60

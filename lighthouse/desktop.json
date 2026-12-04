@@ -1,13 +1,13 @@
 {
   "ci": {
     "collect": {
-      "url": ["http://localhost:8080/sign-in", "http://localhost:8080/verify"],
+      "url": ["https://localhost:8443/sign-in", "https://localhost:8443/verify"],
       "numberOfRuns": 3,
       "settings": {
         "preset": "desktop",
         "throttlingMethod": "simulate",
         "onlyCategories": ["performance"],
-        "chromeFlags": "--headless=new --no-sandbox"
+        "chromeFlags": "--headless=new --no-sandbox --ignore-certificate-errors"
       }
     },
     "assert": {

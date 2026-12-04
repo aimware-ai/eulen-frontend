@@ -53,9 +53,11 @@ function refusal(status: number, code: string): Response {
 
 interface Server {
   fetch: typeof fetch;
-  calls: { path: string; body: Record<string, unknown> }[];
+  calls: { path: string; body: Record<string, unknown>; authorization: string | null }[];
   /** How the next refresh is answered. */
   refresh: "ok" | "refused" | "unreachable";
+  /** The account an email link signs in. */
+  linkUser: typeof USER;
 }
 
 /** A memory `Storage`, standing in for the browser's local storage. */
@@ -75,27 +77,29 @@ function memoryStorage(): Storage {
 
 function server(): Server {
   let issued = 0;
-  const session = () => {
+  const session = (user = USER) => {
     issued += 1;
     return {
-      access_token: accessToken(USER.id, issued),
+      access_token: accessToken(user.id, issued),
       token_type: "bearer",
       expires_in: 3600,
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       refresh_token: `refresh-${issued}`,
-      user: USER,
+      user,
     };
   };
   const state: Server = {
     calls: [],
     refresh: "ok",
+    linkUser: USER,
     fetch: (input, init) => {
       const url = new URL(
         typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
       );
       const body = typeof init?.body === "string" ? record(JSON.parse(init.body)) : {};
       const path = `${url.pathname}${url.search}`;
-      state.calls.push({ path, body });
+      const authorization = new Headers(init?.headers).get("Authorization");
+      state.calls.push({ path, body, authorization });
       if (path === "/token?grant_type=password") {
         return Promise.resolve(
           body["password"] === "right" ? json(200, session()) : refusal(400, "invalid_credentials"),
@@ -116,7 +120,7 @@ function server(): Server {
         );
       }
       const route = url.pathname;
-      if (route === "/verify") return Promise.resolve(json(200, session()));
+      if (route === "/verify") return Promise.resolve(json(200, session(state.linkUser)));
       if (route === "/signup")
         return Promise.resolve(json(200, { ...USER, confirmation_sent_at: "now" }));
       if (route === "/recover" || route === "/resend") return Promise.resolve(json(200, {}));
@@ -342,6 +346,34 @@ describe("the sign-in layer", () => {
       token_hash: "hash",
       type: "signup",
     });
+  });
+
+  it("lets an account that a link replaces go as a sign-out would, and revokes its session", async () => {
+    const { auth, gotrue, signOuts, storage } = await signedIn();
+    const replaced = await auth.tokens.getAccessToken();
+    const other = { ...USER, id: "0b8a1c62-5f0e-4d0f-9a43-3c1f1d2e7a10", email: "b@eulen.test" };
+    gotrue.linkUser = other;
+    const outcome = await auth.completeRedirect({
+      path: VERIFY_PATH,
+      code: null,
+      tokenHash: "hash",
+      type: "signup",
+      flow: "signup",
+      error: null,
+      errorCode: null,
+    });
+    expect(outcome).toEqual({ ok: true, recovery: false, returnTo: null });
+    expect(signOuts).toEqual(["ended"]);
+    expect(auth.session.getState()).toEqual({
+      status: "signed_in",
+      userId: other.id,
+      recovery: false,
+    });
+    expect(gotrue.calls.at(-1)).toMatchObject({
+      path: "/logout?scope=local",
+      authorization: `Bearer ${replaced}`,
+    });
+    expect(storage.getItem("eulen.auth")).toContain(other.id);
   });
 
   it("explains a redirect that arrived with an error, and one with nothing to finish", async () => {

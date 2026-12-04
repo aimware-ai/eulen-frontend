@@ -141,7 +141,7 @@ function me(token: string, preferences: Record<string, unknown>) {
   };
 }
 
-const CORS = {
+export const CORS = {
   "Access-Control-Allow-Origin": WEB,
   "Access-Control-Allow-Headers":
     "Authorization, Content-Type, Idempotency-Key, If-Match, Last-Event-ID, X-Device-Signal, X-Turnstile-Token",

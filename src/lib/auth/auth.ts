@@ -134,6 +134,17 @@ export function createAuth(options: AuthOptions): Auth {
   let requestedSignOut = false;
   let recovery = false;
 
+  /** Runs every sign-out step for the account leaving this device: its data, its monitoring scope. */
+  function accountLeft(cause: SignOutCause): void {
+    for (const listener of signOutListeners) {
+      try {
+        listener(cause);
+      } catch (error) {
+        log.error("A sign-out step failed: {error}", { error: describeError(error) });
+      }
+    }
+  }
+
   function signedIn(value: Session): void {
     const current = session.getState();
     // A token refresh or a profile update keeps the same account: nothing for the screens to redo.
@@ -144,6 +155,9 @@ export function createAuth(options: AuthOptions): Auth {
     ) {
       return;
     }
+    // Another account took this device's session without a sign-out (an email link for it opened while
+    // signed in, here or in another tab): the one it replaced has left, and goes as a sign-out would.
+    if (current.status === "signed_in" && current.userId !== value.user.id) accountLeft("ended");
     session.setState({ status: "signed_in", userId: value.user.id, recovery }, true);
   }
 
@@ -152,16 +166,28 @@ export function createAuth(options: AuthOptions): Auth {
     recovery = false;
     const cause: SignOutCause = requestedSignOut ? "requested" : "ended";
     requestedSignOut = false;
-    if (wasSignedIn) {
-      for (const listener of signOutListeners) {
-        try {
-          listener(cause);
-        } catch (error) {
-          log.error("A sign-out step failed: {error}", { error: describeError(error) });
-        }
-      }
-    }
+    if (wasSignedIn) accountLeft(cause);
     session.setState({ status: "signed_out" }, true);
+  }
+
+  /**
+   * After a redirect signed this device in again, revokes on the server the session it replaced, whose
+   * refresh token is no longer stored anywhere but would otherwise stay valid. It cannot be signed out
+   * first: signing out removes the PKCE verifier the exchange needs.
+   */
+  async function revokeReplaced(replaced: Session | null): Promise<void> {
+    if (replaced === null) return;
+    // Best effort: the student is signed in either way, so a failure here is only logged.
+    try {
+      const { data } = await client.getSession();
+      if (data.session?.access_token === replaced.access_token) return;
+      const { error } = await client.admin.signOut(replaced.access_token, "local");
+      if (error !== null) {
+        log.info("The replaced session was not revoked: {error}", { error: describeError(error) });
+      }
+    } catch (error) {
+      log.info("The replaced session was not revoked: {error}", { error: describeError(error) });
+    }
   }
 
   // Every change reaches here, from this tab or, through the library's BroadcastChannel, from the
@@ -329,12 +355,14 @@ export function createAuth(options: AuthOptions): Auth {
         return { ok: false, failure, flow };
       }
       try {
+        const { data: before } = await client.getSession();
         if (redirect.code !== null) {
           const { error } = await client.exchangeCodeForSession(redirect.code);
           if (error !== null) {
             log.info("A sign-in code was refused: {error}", { error: describeError(error) });
             return { ok: false, failure: failureOf(error), flow };
           }
+          await revokeReplaced(before.session);
           // The library announces a recovery exchange (`PASSWORD_RECOVERY`) before it returns.
           return { ok: true, recovery, returnTo };
         }
@@ -350,6 +378,7 @@ export function createAuth(options: AuthOptions): Auth {
             log.info("An email link was refused: {error}", { error: describeError(error) });
             return { ok: false, failure: failureOf(error), flow };
           }
+          await revokeReplaced(before.session);
           return { ok: true, recovery: redirect.type === "recovery", returnTo };
         }
       } catch (error) {

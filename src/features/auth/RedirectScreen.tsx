@@ -21,10 +21,29 @@ interface Explanation {
   action: { label: MessageId; to: "/sign-in" | "/forgot-password" };
 }
 
-/** What a failed redirect tells the student, by what failed and which flow sent the link. */
-function explain(outcome: Failed, path: AuthRedirect["path"]): Explanation {
+/** What a failed redirect tells the student: after OAuth, by what failed; after an email link, also by the flow that sent it. */
+export function explain(outcome: Failed, path: AuthRedirect["path"]): Explanation {
   const signIn = { label: "auth.backToSignIn", to: "/sign-in" } as const;
   const newLink = { label: "auth.reset.newLink", to: "/forgot-password" } as const;
+  if (path === OAUTH_CALLBACK_PATH) {
+    // A Google or Facebook sign-in sent no link and confirmed no address: whatever went wrong (it was
+    // finished in another browser, or took too long), the honest account is that it didn't finish.
+    if (outcome.failure === "provider_denied") {
+      return {
+        title: "auth.provider.denied.title",
+        body: "auth.provider.denied.body",
+        action: signIn,
+      };
+    }
+    return {
+      title: "auth.redirect.failed.title",
+      body:
+        outcome.failure === "connection"
+          ? "auth.redirect.connection.body"
+          : "auth.redirect.failed.body",
+      action: signIn,
+    };
+  }
   switch (outcome.failure) {
     case "link_other_browser":
       // The server confirmed the address before it handed over the code, so a sign-up link opened in
@@ -42,12 +61,6 @@ function explain(outcome: Failed, path: AuthRedirect["path"]): Explanation {
         body: "auth.link.expired.body",
         action: outcome.flow === "recovery" ? newLink : signIn,
       };
-    case "provider_denied":
-      return {
-        title: "auth.provider.denied.title",
-        body: "auth.provider.denied.body",
-        action: signIn,
-      };
     case "connection":
       return {
         title: "auth.redirect.failed.title",
@@ -55,12 +68,8 @@ function explain(outcome: Failed, path: AuthRedirect["path"]): Explanation {
         action: signIn,
       };
     default:
-      return {
-        title:
-          path === OAUTH_CALLBACK_PATH ? "auth.redirect.failed.title" : "auth.link.expired.title",
-        body: path === OAUTH_CALLBACK_PATH ? "auth.redirect.failed.body" : "auth.link.expired.body",
-        action: signIn,
-      };
+      // Anything else an email link can come back with (a bare refusal included) means it no longer works.
+      return { title: "auth.link.expired.title", body: "auth.link.expired.body", action: signIn };
   }
 }
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Button } from "../../components/button";
 import { Spinner } from "../../components/spinner/Spinner";
 import type { MessageId } from "../../lib/i18n/messages";
 import { ResendLink } from "../auth/ResendLink";
@@ -69,7 +70,17 @@ export function HomeScreen() {
   if (person === undefined) {
     return (
       <Page title={t("home.title")}>
-        {me.isError ? null : (
+        {me.isError ? (
+          <section className="eulen-notice" role="alert" aria-labelledby="eulen-home-failed-title">
+            <h2 className="eulen-notice-title" id="eulen-home-failed-title">
+              {t("home.loadFailed.title")}
+            </h2>
+            <p className="eulen-notice-body">{t("home.loadFailed.body")}</p>
+            <Button variant="outline" size="sm" onClick={() => void me.refetch()}>
+              {t("home.loadFailed.retry")}
+            </Button>
+          </section>
+        ) : (
           <output className="eulen-page-waiting">
             <Spinner />
             <span>{t("app.loading")}</span>

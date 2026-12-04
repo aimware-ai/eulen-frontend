@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { createApiClient } from "./lib/api";
 import { AuthProvider, captureAuthRedirect, createAuth } from "./lib/auth";
 import { currentLocale } from "./lib/i18n/preference";
+import { firstScreenShown } from "./lib/idle";
 import { configureLogging, monitorRouter, resetMonitoringScope } from "./lib/log/log";
 import { applyReducedMotion } from "./lib/motion/reduced-motion";
 import { createAppRouter } from "./router";
@@ -44,6 +45,11 @@ const api = createApiClient({
 
 const router = createAppRouter({ context: { auth, api } });
 monitorRouter(router);
+// Work deferred until idle (monitoring, the captcha, the toast stack) waits for the first screen too.
+const stopWatchingFirstScreen = router.subscribe("onRendered", () => {
+  stopWatchingFirstScreen();
+  firstScreenShown();
+});
 
 createRoot(container).render(
   <StrictMode>

@@ -120,17 +120,20 @@ describe("the content security policy", () => {
 });
 
 describe("precompression", () => {
-  it("writes a Brotli and a gzip copy beside every text file, and leaves fonts alone", () => {
+  it("writes a Brotli and a gzip copy beside every text file, and leaves fonts and source maps alone", () => {
     const directory = mkdtempSync(join(tmpdir(), "eulen-precompress-"));
     try {
       writeFileSync(join(directory, "index.html"), HTML);
       writeFileSync(join(directory, "font.woff2"), "binary");
+      writeFileSync(join(directory, "index-abc.js.map"), "{}");
       precompress(directory);
       expect(brotliDecompressSync(readFileSync(join(directory, "index.html.br"))).toString()).toBe(
         HTML,
       );
       expect(gunzipSync(readFileSync(join(directory, "index.html.gz"))).toString()).toBe(HTML);
       expect(() => readFileSync(join(directory, "font.woff2.br"))).toThrow(/ENOENT/);
+      expect(() => readFileSync(join(directory, "index-abc.js.map.br"))).toThrow(/ENOENT/);
+      expect(() => readFileSync(join(directory, "index-abc.js.map.gz"))).toThrow(/ENOENT/);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

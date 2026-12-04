@@ -27,6 +27,8 @@ describe("a return address after signing in", () => {
     ["//evil.example/path"],
     ["https://evil.example/"],
     ["/\\evil.example"],
+    ["/..//evil.example"],
+    ["/./%2E%2E//evil.example/x"],
     ["javascript:alert(1)"],
     ["settings"],
     ["/sign-in"],

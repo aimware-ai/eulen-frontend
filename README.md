@@ -55,7 +55,7 @@ Sign-up emails arrive in the mail sink; the captcha uses Cloudflare's always-pas
 | `pnpm test:e2e` | End-to-end and accessibility tests of the design playground and the first screen (Playwright with axe) against a design-preview build, in Chromium, Firefox and WebKit. Install the browsers once with `pnpm exec playwright install`; add `--project=chromium` to run one browser. |
 | `pnpm test:app` | The whole app against the local sign-in stack above (start it first): every sign-in flow, sessions across tabs and refreshes, the token-leak and CSP tests, and accessibility in both languages and every appearance (`e2e/app`). The interaction budgets run alone: `pnpm test:app --project=performance --workers=1`. With `EULEN_E2E_API=real`, the signed-in screens talk to a real `eulen-backend` on port 8000 instead of the tests' stand-in. |
 | `pnpm size` | The byte budgets (`FRONTEND_TECH_STACK.md` §8.1 D): initial JavaScript, the entry and the first signed-in route, 250 kB brotli; initial CSS 40 kB; every other chunk 120 kB. Run `pnpm build` first. |
-| `pnpm lighthouse` | The lab budgets (§8.1 B) with Lighthouse CI on `/sign-in` and `/verify`, constrained mobile and desktop, median of three, against the image the local stack serves. |
+| `pnpm lighthouse` | The lab budgets (§8.1 B) with Lighthouse CI on `/sign-in` and `/verify`, constrained mobile and desktop, median of three, against the image the local stack serves, through its TLS and HTTP/2 edge at <https://localhost:8443> (as Railway serves it). |
 
 ## Project layout
 

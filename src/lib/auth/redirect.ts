@@ -99,6 +99,9 @@ export function safeReturnPath(
     return null;
   }
   if (url.origin !== origin) return null;
+  // Dot segments can resolve to a path that starts with `//` ("/..//evil.example"), which a browser
+  // would read as another origin.
+  if (url.pathname.startsWith("//")) return null;
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (AUTH_PATHS.has(path)) return null;
   return `${url.pathname}${url.search}${url.hash}`;

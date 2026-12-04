@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import {
+  API,
   AUTH,
+  CORS,
+  REAL_API,
+  claims,
   confirmedAccount,
   expireStoredToken,
   mailCount,
@@ -43,7 +47,7 @@ test.describe("signing up", () => {
     expect(new URL(page.url()).search).toBe("");
     // The confirmed account's token says so: the backend's `email_verified` claim (its access-token hook).
     const session = await storedSession(page);
-    expect(session).not.toBeNull();
+    expect(claims(session?.access_token ?? "")).toMatchObject({ email, email_verified: true });
   });
 
   test("refuses a password the server finds too weak, in words", async ({ page }) => {
@@ -72,6 +76,30 @@ test.describe("signing in", () => {
     await page.getByLabel("Password", { exact: true }).fill("not the password");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.getByRole("alert")).toHaveText("The email or password isn’t right.");
+  });
+
+  test("explains an account that didn't load, and loads it on retry", async ({ page, context }) => {
+    test.skip(REAL_API, "The failure is staged by the tests' stand-in for the API.");
+    await useApi(context);
+    let failing = true;
+    await context.route(`${API}/v1/me`, async (route) => {
+      if (!failing || route.request().method() === "OPTIONS") {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        status: 503,
+        headers: { ...CORS, "Content-Type": "application/json", "X-Correlation-ID": "e2e" },
+        body: JSON.stringify({ error: { code: "unavailable", message: null } }),
+      });
+    });
+    const account = await confirmedAccount();
+    await signIn(page, account);
+    await expect(page.getByRole("alert")).toContainText("Your account didn’t load");
+    failing = false;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText(`You’re signed in as ${account.email}.`)).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
   test("keeps the session across a reload, and ends it on this device at sign-out", async ({

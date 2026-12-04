@@ -25,6 +25,8 @@ ARG SENTRY_ORG=""
 ARG SENTRY_PROJECT=""
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" pnpm build
+# No source map, nor any copy of one, may reach the served files (§3.16).
+RUN if find dist -name '*.map*' | grep -q .; then echo "Source maps left in dist/" >&2; exit 1; fi
 
 FROM caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
 COPY server/Caddyfile /etc/caddy/Caddyfile
