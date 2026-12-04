@@ -241,7 +241,7 @@
 .eulen-tabs-indicator {
   position: absolute;
   top: 0;
-  /* Base UI measures from the list's physical left edge, so the indicator is placed from there too. */
+  /* stylelint-disable-next-line property-disallowed-list -- Base UI measures from the list's physical left edge, so the indicator is placed from there too */
   left: 0;
   z-index: 0;
   box-sizing: border-box;
@@ -280,6 +280,7 @@
 .eulen-tabs[data-orientation="vertical"] .eulen-tabs-indicator[data-variant="line"] {
   top: 0;
   bottom: auto;
+  /* stylelint-disable-next-line property-disallowed-list -- undoes the horizontal indicator's physical left, so the logical start below applies */
   left: auto;
   inset-inline-start: -1px;
   inline-size: 2px;

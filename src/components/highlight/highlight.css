@@ -7,7 +7,7 @@
 .eulen-highlight {
   position: absolute;
   inset-block-start: 0;
-  /* Options are measured from the physical left (offsetLeft), so the surface is placed from the left. */
+  /* stylelint-disable-next-line property-disallowed-list -- options are measured from the physical left (offsetLeft), so the surface is placed from there */
   left: 0;
   background-color: var(--color-fill);
   opacity: 0;

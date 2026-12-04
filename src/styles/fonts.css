@@ -2,10 +2,13 @@
  * Interface typefaces (docs/design/04-type.md §1, §4): Inter for English and Rubik for Arabic,
  * self-hosted from Fontsource's packages of the original files. Two weights in both, Regular and
  * SemiBold. Each script subset is its own file behind a `unicode-range`, so a page downloads only the
- * subsets its text uses, and text shows at once in the fallback while they load (`font-display: swap`).
+ * subsets its text uses, and text shows at once in the fallback while they load (`font-display: swap`):
+ * a local Arial given each face's size and vertical metrics (font-fallbacks.css), so the swap moves as
+ * little as possible.
  */
 
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/600.css";
 @import "@fontsource/rubik/400.css";
 @import "@fontsource/rubik/600.css";
+@import "./font-fallbacks.css";
