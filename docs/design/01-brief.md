@@ -52,7 +52,7 @@ These map directly onto Eulen's character traits: precise not clinical, quietly 
 ## Constraints
 
 - **Brand:** none existed when this brief was written. On 2026-11-22 the founders supplied the mascot (the logo), the palette and the typefaces (`16-brand.md`, `06-color.md`, `04-type.md`).
-- **Stack:** `FRONTEND_TECH_STACK.md`. Tailwind v4 semantic tokens, shadcn/ui on Base UI, Motion only.
+- **Stack:** `FRONTEND_TECH_STACK.md`. Eulen's own components on Base UI, in plain CSS over semantic tokens (D32), Motion only.
 - **Browsers:** current Chromium, Firefox, Safari/WebKit, desktop and mobile. Tauri desktop later.
 - **Locales:** English and Arabic at full parity. Arabic UI uses Arabic-Indic digits and simple, clear Modern Standard Arabic (`FRONTEND_TECH_STACK.md` §5.4).
 - **Accessibility:** WCAG 2.2 AA minimum (`CLAUDE.md` §4.4).

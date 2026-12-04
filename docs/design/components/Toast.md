@@ -2,7 +2,7 @@
 
 status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Implemented (`src/components/toast/`, live in the design playground at `/preview#toast`); see §Implementation.
 inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, Base UI Toast documentation (v1.9.0), CLAUDE.md §4–§6
-unknowns: 08-interaction.md (not yet written). Color and type values are in 06-color.md and 04-type.md (2026-11-22).
+unknowns: none. Color and type values are in 06-color.md and 04-type.md, layout in 05-layout.md, interaction in 08-interaction.md.
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 
 ## Purpose and admission
@@ -113,8 +113,8 @@ Not yet committed: the founders review the preview first. Review screenshots wer
 **Notes:**
 - **Text morph**: changed words animate in; outgoing words are replaced at once rather than fading out.
 - **Close** is always visible, which the accessibility contract allows; Base UI keeps it out of the accessibility tree until the stack is entered.
-- **Card radius, spacing and shadow** are provisional: `05-layout.md` is not written.
-- **Fonts** load with `font-display: swap`; the metric-matched fallbacks come with the token module (04-type §4).
+- **Card radius, spacing and shadow** are `05-layout.md`'s (§3, §4).
+- **Fonts** load with `font-display: swap` and metric-matched fallbacks (04-type §4).
 
 **Action.** The action is the family's outline `Button` at size `sm`, rendered through Base UI's `Toast.Action`, so it has the same press, colors, focus ring and 44 px target as every other button.
 

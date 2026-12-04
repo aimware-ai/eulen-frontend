@@ -1,6 +1,6 @@
 status: approved by the founders. The typefaces are a founder decision: **Inter** for English and **Rubik** for Arabic. The distribution of roles, the scale and the loading plan below follow from it by design judgment.
 inputs: founder decisions on the typefaces, 02-direction.md, 12-design-system.md, FRONTEND_TECH_STACK.md §5.3 and §8.1, CLAUDE.md §5
-unknowns: metric-matched fallback values (computed from the shipped files when the token module is built); rendering at 200% and 300% text size on production screens
+unknowns: none for the type system; each new screen is checked at 200% and 300% text size in its `visual-qa` matrix
 grounding: HIG-TYPOGRAPHY, HIG-LAYOUT, ASC-LARGER-TEXT, WCAG 1.4.4, 1.4.8, 1.4.10, 1.4.12
 
 # Eulen — Type
@@ -98,8 +98,8 @@ Text in the other script loads its face's subset on demand: Arabic words in the 
 **Loading rules:**
 
 - `src/styles/fonts.css` imports Fontsource's stylesheets for the two weights of each face. Every subset is its own `@font-face` behind a `unicode-range`, so a page downloads only the subsets its text uses.
-- `font-display: swap`, with metric-matched fallbacks (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`) computed from the shipped files by the token module, so the swap does not move text.
-- Preload only the current locale's Regular file.
+- `font-display: swap`, with metric-matched fallbacks (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`): a local Arial for Regular and Arial Bold for SemiBold, each given its own weight's metrics from the shipped files by `build-tools/font-fallbacks.ts` into `src/styles/font-fallbacks.css`, which a test holds to the installed fonts. Each face covers exactly the characters the web font draws in both weights, so once the fonts load every character is drawn as it would be without fallbacks. Arabic falls through to the system's interface font, which measured closer to Rubik's Arabic than a resized Arial. Measured on 2026-12-04 in Chromium on Windows, on the sign-in screen: the swap moved English text by 4 px in total, against 26 px before; Arabic, about 5 px as before.
+- No font preload (revised 2026-12-04; this rule said to preload the current locale's Regular file). Measured on the production build with Lighthouse's mobile profile on Linux Chromium, six runs each on the sign-in page: the preload gave no LCP gain, and together with the metric-matched fallbacks it doubled Total Blocking Time (median 152 ms, against about 80 ms without it and 77 ms before either was built; the budget is 200 ms). The fallbacks, which keep text still on the swap, are kept.
 - `font-synthesis: none` everywhere: no faux bold, and no synthetic italic on Arabic.
 
 ## 5. Licences
@@ -125,4 +125,4 @@ Server-rendered diagrams and PDF exports use Noto Sans and Noto Naskh Arabic on 
 ## 8. Verification
 
 - **Verified:** the file sizes above, from the published packages; Inter and Rubik load and render in the design playground in English and Arabic, in Chromium, Firefox and WebKit (`e2e/buttons.spec.ts`).
-- **On production screens:** the metric-matched fallbacks (computed when the token module is built), and 200% and 300% text size, in the `visual-qa` matrix.
+- **On production screens:** 200% and 300% text size, in the `visual-qa` matrix (`e2e/app/a11y.spec.ts` holds the spine's screens to it).

@@ -304,7 +304,7 @@ a.eulen-menu-item {
 .eulen-menu-segment-indicator {
   position: absolute;
   inset-block-start: 0;
-  /* Segments are measured from the physical left (offsetLeft), so the indicator is placed from the left. */
+  /* stylelint-disable-next-line property-disallowed-list -- segments are measured from the physical left (offsetLeft), so the indicator is placed from there */
   left: 0;
   z-index: -1;
   background: color-mix(in oklch, var(--color-text-primary) 12%, transparent);

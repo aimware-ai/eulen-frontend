@@ -1,6 +1,7 @@
 # Generated or locked files
 pnpm-lock.yaml
 src/routeTree.gen.ts
+src/styles/font-fallbacks.css
 dist/
 coverage/
 playwright-report/

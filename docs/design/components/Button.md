@@ -2,7 +2,7 @@
 
 status: approved by the founders (D25): Button, IconButton, ButtonLink, ButtonGroup, SplitButton and Link Button, in `src/components/button/`, live in the design playground at `/preview`.
 inputs: founder instruction of 2026-11-30; `research/2026-11-30-button-study.md` (Reference A's button family, studied hands-on and from its MIT source); 02-direction.md, 04-type.md, 06-color.md, 09-motion.md, 12-design-system.md, 15-sound.md; FRONTEND_TECH_STACK.md §2.1, §3.4; Base UI 1.9 Button, Menu and `useRender`; CLAUDE.md §4–§6
-unknowns: 05-layout.md (not yet written) for the menu's radius and spacing
+unknowns: none; the menu's radius and spacing are 05-layout.md's (§4)
 grounding: WCAG 2.2 (1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8), HIG-PRINCIPLES
 
 ## Direction

@@ -495,16 +495,21 @@ test("the two sections pass WCAG 2.2 AA, in both languages", async ({ page }) =>
   }
 });
 
-test("open dialogs pass WCAG 2.2 AA, light and dark", async ({ page }) => {
-  test.slow();
-  await openPlayground(page, "en", SLOW);
-  for (const appearance of ["Light", "Dark"]) {
+// One test per appearance: each axe pass costs about a second of fixed work on the whole playground,
+// whatever it includes, and the eight passes of both appearances together ran past one test's 90 s in
+// WebKit in CI (2026-12-04).
+for (const appearance of ["Light", "Dark"]) {
+  test(`open dialogs pass WCAG 2.2 AA, ${appearance.toLowerCase()}`, async ({ page }) => {
+    test.slow();
+    await openPlayground(page, "en", SLOW);
     await page.getByRole("button", { name: appearance, exact: true }).click();
     const long = specimen(page, "modal", "Long content");
     await centerInView(long);
     await long.getByRole("button", { name: "Read the guide" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
-    expect(await wcagViolations(page)).toEqual([]);
+    // The dialog, not the whole playground: the page beneath is inert while it is open, and the whole
+    // playground is scanned in every appearance by appearance.spec.ts (as the date picker's, 1c46032).
+    expect(await wcagViolations(page, [], ['[role="dialog"]'])).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -512,8 +517,8 @@ test("open dialogs pass WCAG 2.2 AA, light and dark", async ({ page }) => {
     await centerInView(confirm);
     await confirm.getByRole("button", { name: "Delete set" }).click();
     await expect(page.getByRole("alertdialog")).toBeVisible();
-    expect(await wcagViolations(page)).toEqual([]);
+    expect(await wcagViolations(page, [], ['[role="alertdialog"]'])).toEqual([]);
     await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  }
-});
+  });
+}

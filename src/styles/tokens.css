@@ -1,20 +1,15 @@
 /*
- * The subset of Eulen's approved design values that the Toast, the button family, the Dropdown, the
- * Select, the form controls (Input, Textarea, Number field, Checkbox, Radio, Switch, Slider, Date
- * Picker), the surfaces (Badge, Chip, Avatar, Card, Announcement, Action Card), the Data Table and the
- * Modal use, written by
- * hand for the design playground (founder instructions, 2026-11-29, 2026-11-30, 2026-12-01 and
- * 2026-12-02). Phase Two replaces this
- * file with the token module that generates every value from one typed source
- * (docs/design/12-design-system.md §6).
+ * Eulen's shared design values: the one place they are written (docs/design/12-design-system.md §6,
+ * D32). Components use them by role through `var()`, and lint refuses raw colors, durations and easing curves
+ * anywhere else (stylelint.config.mjs). Colors, and the elevation that changes with them, are in
+ * tokens-color.css: light, dark and both increased-contrast appearances, chosen by attribute or by the
+ * device. A value that script needs (Motion takes seconds) is read from here with getComputedStyle, or,
+ * for a component's own animation, kept beside it with its spec named (button/motion.ts,
+ * data-table/glide.ts).
  *
- * Sources: colors from docs/design/06-color.md, in tokens-color.css (light, dark and both
- * increased-contrast appearances, chosen by attribute or by the device),
- * type from docs/design/04-type.md §2.1, motion from docs/design/09-motion.md §3 to §5, button and menu values
- * from docs/design/components/Button.md, Dropdown.md and Select.md, and form-control values from
- * Input.md, Textarea.md, NumberField.md, Checkbox.md, Radio.md, Switch.md, Slider.md and DatePicker.md.
- * Not yet specified (05-layout.md is not written): --radius-card, --radius-control, --radius-dialog,
- * --space-* and --elevation-float are provisional values for this preview only.
+ * Sources: colors from docs/design/06-color.md; type from 04-type.md §2.1; motion from 09-motion.md §3
+ * to §5; space, radii, targets and elevation from 05-layout.md; each component's own values from its
+ * spec in docs/design/components/.
  */
 
 @import "./tokens-color.css";
@@ -30,7 +25,7 @@
  */
 :root,
 [lang]:lang(en) {
-  --font-ui: "Inter", "Rubik", system-ui, sans-serif;
+  --font-ui: "Inter", "Inter Fallback", "Rubik", "Rubik Fallback", system-ui, sans-serif;
   --type-headline-size: 1.0625rem;
   --type-headline-leading: 1.375rem;
   --type-subhead-size: 0.9375rem;
@@ -57,6 +52,11 @@
 /* The face follows a stated language too, where a component has not set its own (a code face). */
 :where([lang]:not(:root)) {
   font-family: var(--font-ui);
+}
+
+/* Only the drawn weights and styles: no faux bold, and no synthetic italic on Arabic (04-type.md §4). */
+:root {
+  font-synthesis: none;
 }
 
 :root {
@@ -140,7 +140,7 @@
   /* Continuous (squircle-like) corners where the browser supports `corner-shape`. */
   --corner-shape: superellipse(1.2);
 
-  /* Provisional until 05-layout.md (see the header) */
+  /* Space, shape and targets (05-layout.md §3, §4, §7). */
   --radius-card: 14px;
   --radius-control: 10px;
   --space-1: 4px;
@@ -155,7 +155,7 @@
 }
 
 [lang]:lang(ar) {
-  --font-ui: "Rubik", "Inter", system-ui, sans-serif;
+  --font-ui: "Rubik", "Rubik Fallback", "Inter", "Inter Fallback", system-ui, sans-serif;
   --type-headline-size: 1.125rem;
   --type-headline-leading: 1.75rem;
   --type-subhead-size: 1rem;

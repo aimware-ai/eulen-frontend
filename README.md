@@ -49,7 +49,8 @@ Sign-up emails arrive in the mail sink; the captcha uses Cloudflare's always-pas
 | Command | What it checks |
 |---|---|
 | `pnpm typecheck` | TypeScript 7 in strict mode, for the app (`tsconfig.app.json`) and for config and end-to-end files (`tsconfig.node.json`). |
-| `pnpm lint` | Oxlint with type-aware rules; warnings fail. It also enforces the stack's import rules (`FRONTEND_TECH_STACK.md` §2.1). |
+| `pnpm lint` | Oxlint with type-aware rules; warnings fail. It also enforces the stack's import rules (`FRONTEND_TECH_STACK.md` §2.1). Then Stylelint over `src/**/*.css`: logical sides only, and no raw colors, durations or easing curves outside `src/styles/` (§3.14). |
+| `pnpm fonts:fallbacks` | Regenerates `src/styles/font-fallbacks.css` from the installed fonts, after a font update; a unit test fails until it is run (`docs/design/04-type.md` §4). |
 | `pnpm format:check` | Prettier. `pnpm format` fixes formatting. Markdown and `docs/` are not formatted. |
 | `pnpm test` | Unit and component tests (Vitest, jsdom, Testing Library). `pnpm test:watch` reruns on change; `pnpm test:coverage` adds a coverage report. |
 | `pnpm test:e2e` | End-to-end and accessibility tests of the design playground and the first screen (Playwright with axe) against a design-preview build, in Chromium, Firefox and WebKit. Install the browsers once with `pnpm exec playwright install`; add `--project=chromium` to run one browser. |
@@ -73,7 +74,7 @@ Sign-up emails arrive in the mail sink; the captcha uses Cloudflare's always-pas
 | `src/lib/i18n/` | Locales, the app's English and Arabic message catalog, the provider, and the interface language's preference. |
 | `src/lib/log/` | The logging facility (LogTape), and Sentry with its scrubbers. |
 | `src/lib/sound/` | Interface sounds: the fourteen cues (Cuelume), their timing rules, the on/off setting, and `cue()`. |
-| `src/styles/` | Fonts, and the design values in use until the token module replaces them. |
+| `src/styles/` | The design tokens (written once, here), the fonts and their metric-matched fallbacks. |
 | `src/preview/` | Design previews (development and `design-preview` builds only), with the playground's own message catalog. |
 | `build-tools/` | The build's configuration checks, the CSP and precompression. |
 | `server/` | The Caddy configuration of the production image. |

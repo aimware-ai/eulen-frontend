@@ -81,9 +81,18 @@ test.describe("signing in", () => {
   test("explains an account that didn't load, and loads it on retry", async ({ page, context }) => {
     test.skip(REAL_API, "The failure is staged by the tests' stand-in for the API.");
     await useApi(context);
-    let failing = true;
+    // The account fails to load until the student presses "Try again". Several parts of the page read
+    // the account, and one that mounts later asks again on its own; if the stand-in recovered before
+    // the press, that request would load the account and take the button away mid-click (WebKit in
+    // CI, 2026-12-04). So it recovers only once the press has happened in the page.
+    let pressed = false;
     await context.route(`${API}/v1/me`, async (route) => {
-      if (!failing || route.request().method() === "OPTIONS") {
+      if (!pressed) {
+        pressed = await page
+          .evaluate(() => document.documentElement.dataset["e2eRetryPressed"] === "true")
+          .catch(() => false);
+      }
+      if (pressed || route.request().method() === "OPTIONS") {
         await route.fallback();
         return;
       }
@@ -96,7 +105,18 @@ test.describe("signing in", () => {
     const account = await confirmedAccount();
     await signIn(page, account);
     await expect(page.getByRole("alert")).toContainText("Your account didn’t load");
-    failing = false;
+    await page.evaluate(() =>
+      document.addEventListener(
+        "click",
+        (event) => {
+          const button = event.target instanceof Element ? event.target.closest("button") : null;
+          if (button?.textContent?.includes("Try again")) {
+            document.documentElement.dataset["e2eRetryPressed"] = "true";
+          }
+        },
+        { capture: true },
+      ),
+    );
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByText(`You’re signed in as ${account.email}.`)).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
