@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import * as playground from "./playground";
 import { wcagViolations } from "./axe";
 import { settle } from "./settle";
 
@@ -10,15 +11,10 @@ import { settle } from "./settle";
  * appearance.spec.ts); the open calendar is scanned here.
  */
 
+/** The playground on a fixed day, so the calendar opens on a known month. */
 async function openPlayground(page: Page, language: "en" | "ar" = "en") {
   await page.clock.setFixedTime(new Date(2026, 11, 2, 10, 0));
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
+  await playground.openPlayground(page, language);
 }
 
 /** The first specimen with this title in the date picker's section. */

@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground, switchToArabic } from "./playground";
 import { WCAG_TAGS } from "./axe";
 import { settle } from "./settle";
 
@@ -15,14 +16,8 @@ test.beforeEach(({ browserName }) => {
   if (browserName === "webkit") test.setTimeout(test.info().timeout * 3);
 });
 
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, { timeout: 15_000 });
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
-  }
-}
+/** WebKit on a slow machine takes several seconds to start the playground or turn it to Arabic. */
+const SLOW = { timeout: 15_000 };
 
 function specimen(page: Page, title: string): Locator {
   return page
@@ -54,7 +49,7 @@ async function headline(meter: Locator): Promise<string> {
 }
 
 test("reads the allowance, its parts, its pace and its caps", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   const full = specimen(page, "Parts, pace and daily use");
   await centerInView(full);
   const meter = full.getByRole("meter", { name: "Credits" });
@@ -73,7 +68,7 @@ test("reads the allowance, its parts, its pace and its caps", async ({ page }) =
 });
 
 test("using credits rolls the figures, warns once and changes the next step", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   const full = specimen(page, "Parts, pace and daily use");
   await centerInView(full);
   const card = full.locator(".eulen-usage-meter");
@@ -97,7 +92,7 @@ test("using credits rolls the figures, warns once and changes the next step", as
 test("shows the part pointed at where the figure stands, and a day by pointer and keyboard", async ({
   page,
 }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   const full = specimen(page, "Parts, pace and daily use");
   await centerInView(full);
   const card = full.locator(".eulen-usage-meter");
@@ -116,7 +111,7 @@ test("shows the part pointed at where the figure stands, and a day by pointer an
 });
 
 test("a new period dims the values while it loads, then follows it", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   const periods = specimen(page, "Day, week and month");
   await centerInView(periods);
   const card = periods.locator(".eulen-usage-meter");
@@ -133,7 +128,7 @@ test("a new period dims the values while it loads, then follows it", async ({ pa
 });
 
 test("runs from the start edge in Arabic, in Arabic-Indic digits", async ({ page }) => {
-  await openPlayground(page, "ar");
+  await openPlayground(page, "ar", SLOW);
   const full = specimen(page, "الأجزاء والمعدل والاستخدام اليومي");
   await centerInView(full);
   const card = full.locator(".eulen-usage-meter");
@@ -154,7 +149,7 @@ test("runs from the start edge in Arabic, in Arabic-Indic digits", async ({ page
 test("draws its parts in the chart series and a limit in warning, in each appearance", async ({
   page,
 }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   const full = specimen(page, "Parts, pace and daily use");
   await centerInView(full);
   const card = full.locator(".eulen-usage-meter");
@@ -175,7 +170,7 @@ test("draws its parts in the chart series and a limit in warning, in each appear
 });
 
 test("changes values at once when motion is reduced", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   await page.getByRole("button", { name: "Reduced", exact: true }).click();
   const over = specimen(page, "Over the allowance");
   await centerInView(over);
@@ -190,7 +185,7 @@ test("changes values at once when motion is reduced", async ({ page }) => {
 });
 
 test("holds the place of values still loading", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   const loading = specimen(page, "Loading");
   await centerInView(loading);
   const [first, second] = [
@@ -208,11 +203,10 @@ test("holds the place of values still loading", async ({ page }) => {
 test("fits a 320 px wide screen with no sideways scroll, in both languages", async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 320, height: 720 });
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   for (const language of ["en", "ar"] as const) {
     if (language === "ar") {
-      await page.getByRole("button", { name: "العربية" }).click();
-      await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
+      await switchToArabic(page, SLOW);
     }
     await centerInView(page.locator("#usage-meter"));
     // Bars slide inside the capsules that clip them; only what is outside a clip may not overflow.
@@ -241,7 +235,7 @@ test("fits a 320 px wide screen with no sideways scroll, in both languages", asy
 for (const language of ["en", "ar"] as const) {
   test(`passes WCAG 2.2 AA (${language})`, async ({ page }) => {
     test.slow();
-    await openPlayground(page, language);
+    await openPlayground(page, language, SLOW);
     await centerInView(page.locator("#usage-meter"));
     await settle(page.locator("#usage-meter"));
     const results = await new AxeBuilder({ page })

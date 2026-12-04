@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { WCAG_TAGS } from "./axe";
 
 /**
@@ -8,16 +9,6 @@ import { WCAG_TAGS } from "./axe";
  * Announcement.md, ActionCard.md), in Chromium, Firefox and WebKit. The whole playground's WCAG 2.2 AA
  * scans, in every appearance and both languages, cover them too (buttons.spec.ts, appearance.spec.ts).
  */
-
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 function specimen(page: Page, section: string, title: string): Locator {
   return page
@@ -152,9 +143,6 @@ test.describe("announcement", () => {
     const below = controlled.getByText("What sits below the announcement moves up when it closes.");
     // Measured from the example's own top, so a scroll that focus causes does not count.
     const offset = async () => (await box(below)).y - (await box(controlled)).y;
-    // Text shows in the fallback font until the web fonts arrive (`font-display: swap`), and wraps
-    // differently there: the place to come back to is where it rests in its own font.
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const before = await offset();
 
     // While it leaves it is still there, closed and out of reach. Read in the page the moment it

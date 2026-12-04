@@ -1,19 +1,9 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { wcagViolations } from "./axe";
 
 /** The button family in the design playground (docs/design/components/Button.md). */
-
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible`: in Playwright's Firefox, a visibility check followed by axe's
-  // geometry rules crashes the page (see the Toast test below).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 /** The first specimen with this title, in page order (sections reuse titles such as "Sizes"). */
 function specimen(page: Page, title: string): Locator {

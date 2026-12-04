@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { settle } from "./settle";
 
 /**
@@ -17,11 +18,8 @@ test.use({ deviceScaleFactor: 2 });
 /** How long a person's press lasts, give or take: past the end of the settle. */
 const HOLD_MS = 200;
 
-async function openPlayground(page: Page) {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, { timeout: 15_000 });
-}
+/** A busy machine can take several seconds to start the playground. */
+const SLOW = { timeout: 15_000 };
 
 function specimen(page: Page, section: string, title: string): Locator {
   return page
@@ -72,7 +70,7 @@ async function holdPress(page: Page, x: number, y: number, control?: Locator) {
 
 test.describe("a held press at the edge of the 44 px target", () => {
   test("chooses a Button", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const grid = page.getByRole("group", { name: "View" }).getByRole("button", { name: "Grid" });
     await expect(grid).toHaveAttribute("aria-pressed", "false");
     const box = await settledBox(grid);
@@ -83,7 +81,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
   });
 
   test("chooses a Chip", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const notes = specimen(page, "chip", "As filters").getByRole("button", {
       name: "Notes",
       exact: true,
@@ -96,7 +94,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
   });
 
   test("checks a Checkbox without a visible label", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const box = specimen(page, "checkbox", "States").locator(".eulen-choice-box[data-standalone]");
     await expect(box).toHaveAttribute("aria-checked", "false");
     const drawn = await settledBox(box);
@@ -106,7 +104,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
   });
 
   test("steps a Number Field", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const shell = specimen(page, "number-field", "Sizes").locator(".eulen-number-field").first();
     const increase = shell.getByRole("button", { name: "Increase" });
     const field = shell.getByRole("spinbutton");
@@ -120,7 +118,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
   });
 
   test("chooses a Date Picker day", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const single = specimen(page, "date-picker", "A single date");
     await centerInView(single);
     await single.getByRole("button", { name: /Exam day/ }).click();
@@ -138,7 +136,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
   });
 
   test("chooses an Action Card", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const notes = specimen(page, "action-card", "As a filter").getByRole("button", {
       name: "Notes",
     });

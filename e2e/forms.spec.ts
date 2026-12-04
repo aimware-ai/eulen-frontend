@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { settle } from "./settle";
 
 /**
@@ -9,16 +10,6 @@ import { settle } from "./settle";
  */
 
 type Section = "input" | "textarea" | "checkbox" | "radio";
-
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 /** The first specimen with this title within a section. */
 function specimen(page: Page, section: Section, title: string): Locator {
