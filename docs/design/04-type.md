@@ -99,7 +99,7 @@ Text in the other script loads its face's subset on demand: Arabic words in the 
 
 - `src/styles/fonts.css` imports Fontsource's stylesheets for the two weights of each face. Every subset is its own `@font-face` behind a `unicode-range`, so a page downloads only the subsets its text uses.
 - `font-display: swap`, with metric-matched fallbacks (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`): a local Arial for Regular and Arial Bold for SemiBold, each given its own weight's metrics from the shipped files by `build-tools/font-fallbacks.ts` into `src/styles/font-fallbacks.css`, which a test holds to the installed fonts. Each face covers exactly the characters the web font draws in both weights, so once the fonts load every character is drawn as it would be without fallbacks. Arabic falls through to the system's interface font, which measured closer to Rubik's Arabic than a resized Arial. Measured on 2026-12-04 in Chromium on Windows, on the sign-in screen: the swap moved English text by 4 px in total, against 26 px before; Arabic, about 5 px as before.
-- Preload only the current locale's Regular file.
+- No font preload (revised 2026-12-04; this rule said to preload the current locale's Regular file). Measured on the production build with Lighthouse's mobile profile on Linux Chromium, six runs each on the sign-in page: the preload gave no LCP gain, and together with the metric-matched fallbacks it doubled Total Blocking Time (median 152 ms, against about 80 ms without it and 77 ms before either was built; the budget is 200 ms). The fallbacks, which keep text still on the swap, are kept.
 - `font-synthesis: none` everywhere: no faux bold, and no synthetic italic on Arabic.
 
 ## 5. Licences

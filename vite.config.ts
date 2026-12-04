@@ -37,54 +37,6 @@ function thirdPartyNotices(): Plugin {
   };
 }
 
-/**
- * The Regular file each language's first text is drawn in (docs/design/04-type.md §4): Inter's Latin
- * subset for English, Rubik's Arabic subset for Arabic. The boot script in `index.html` preloads the
- * current language's file only.
- */
-const FIRST_PAINT_FONTS = { en: "inter-latin-400-normal", ar: "rubik-arabic-400-normal" } as const;
-
-/** Where `index.html`'s boot script receives the built addresses of `FIRST_PAINT_FONTS`. */
-const FIRST_PAINT_FONTS_SLOT = "__EULEN_FIRST_PAINT_FONTS__";
-
-/**
- * Writes each language's first-paint font address into the boot script: the hashed file the bundled
- * stylesheet also uses, so the preload is the same request. A build that cannot find one fails, rather
- * than shipping a preload of nothing. The development server writes an empty map: its font addresses
- * are not stable files, and nothing there is measured.
- */
-function firstPaintFonts(): Plugin {
-  let base = "/";
-  return {
-    name: "eulen-first-paint-fonts",
-    configResolved(resolved) {
-      base = resolved.base;
-    },
-    transformIndexHtml: {
-      order: "post",
-      handler(html, context) {
-        if (!html.includes(FIRST_PAINT_FONTS_SLOT)) {
-          throw new Error(`index.html's boot script has no ${FIRST_PAINT_FONTS_SLOT} to fill.`);
-        }
-        const files: Partial<Record<keyof typeof FIRST_PAINT_FONTS, string>> = {};
-        if (context.bundle !== undefined) {
-          const assets = Object.values(context.bundle).filter((output) => output.type === "asset");
-          for (const locale of ["en", "ar"] as const) {
-            const name = FIRST_PAINT_FONTS[locale];
-            const file = assets.find((asset) =>
-              new RegExp(`(^|/)${name}-[\\w-]+\\.woff2$`).test(asset.fileName),
-            )?.fileName;
-            if (file === undefined)
-              throw new Error(`The build has no ${name} font file to preload.`);
-            files[locale] = `${base}${file}`;
-          }
-        }
-        return html.replace(FIRST_PAINT_FONTS_SLOT, JSON.stringify(files));
-      },
-    },
-  };
-}
-
 /** Where the build writes the Caddy snippet with this build's CSP; the image copies it (`Dockerfile`). */
 const CSP_SNIPPET = fileURLToPath(new URL("./server/generated/csp.caddy", import.meta.url));
 
@@ -196,7 +148,6 @@ export default defineConfig(({ command, mode }) => {
       tanstackRouter({ target: "react", autoCodeSplitting: true }),
       react(),
       thirdPartyNotices(),
-      firstPaintFonts(),
       serverArtifacts(config),
       ...uploading,
     ],

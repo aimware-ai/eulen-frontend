@@ -7,8 +7,7 @@
     <!--
       Boot (FRONTEND_TECH_STACK.md §7.2): before anything else loads, set the language, direction,
       appearance and contrast from what this browser stored (src/lib/i18n/preference.ts,
-      src/lib/appearance/appearance.ts), so the first paint is already right, and preload the language's
-      Regular font file. The production CSP allows
+      src/lib/appearance/appearance.ts), so the first paint is already right. The production CSP allows
       this script and the style below by their SHA-256 hashes, read from the built file (vite.config.ts,
       `contentSecurityPolicy`); never by 'unsafe-inline'. src/boot.test.ts holds this script to the
       same answers as those modules.
@@ -37,19 +36,6 @@
         }
         root.lang = locale;
         root.dir = locale === "ar" ? "rtl" : "ltr";
-        // The Regular file the locale's first text is drawn in, fetched before the stylesheet asks for it
-        // (docs/design/04-type.md §4). The build writes each locale's hashed address here
-        // (vite.config.ts, `firstPaintFonts`); the development server writes none.
-        var font = __EULEN_FIRST_PAINT_FONTS__[locale];
-        if (font) {
-          var preload = document.createElement("link");
-          preload.setAttribute("rel", "preload");
-          preload.setAttribute("as", "font");
-          preload.setAttribute("type", "font/woff2");
-          preload.setAttribute("crossorigin", "anonymous");
-          preload.setAttribute("href", font);
-          document.head.appendChild(preload);
-        }
         var appearance = read("eulen.appearance");
         if (appearance === "light" || appearance === "dark") {
           root.setAttribute("data-appearance", appearance);
