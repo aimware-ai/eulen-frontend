@@ -109,26 +109,41 @@ test.describe("buttons", () => {
     await openPlayground(page);
     const button = specimen(page, "Content that changes in place").getByRole("button").first();
     await button.scrollIntoViewIfNeeded();
-    // Press it and read the drawn width at the moment the outgoing copy appears. Checking the start of
-    // the change, not frame timing, keeps this exact on a slow runner, where frames can be far apart.
-    const { before, atStart } = await button.evaluate(
+    // Press it and read the drawn width in the page, at the two moments that matter: when the outgoing
+    // copy appears, and when it is removed (the change has settled: `settle()` clears the inline sizes,
+    // then the copy). Reading at those moments, not by polling from the test, keeps this exact on a slow
+    // runner: the specimen moves on by itself 1.6 s later ("Saved"), then back to "Save", and a poll
+    // that arrived late measured "Save" against "Save" (WebKit in CI, 2026-12-04).
+    const { before, atStart, settled, settledStyle } = await button.evaluate(
       (element) =>
-        new Promise<{ before: number; atStart: number }>((resolve) => {
-          const initial = element.getBoundingClientRect().width;
-          const observer = new MutationObserver(() => {
-            if (!element.querySelector(".eulen-button-morph")) return;
-            observer.disconnect();
-            resolve({ before: initial, atStart: element.getBoundingClientRect().width });
-          });
-          observer.observe(element, { childList: true, subtree: true });
-          if (element instanceof HTMLElement) element.click();
-        }),
+        new Promise<{ before: number; atStart: number; settled: number; settledStyle: string }>(
+          (resolve) => {
+            const initial = element.getBoundingClientRect().width;
+            let start: number | undefined;
+            const observer = new MutationObserver(() => {
+              const copy = element.querySelector(".eulen-button-morph");
+              if (start === undefined) {
+                if (copy) start = element.getBoundingClientRect().width;
+                return;
+              }
+              if (copy) return;
+              observer.disconnect();
+              resolve({
+                before: initial,
+                atStart: start,
+                settled: element.getBoundingClientRect().width,
+                settledStyle:
+                  element.querySelector(".eulen-button-content")?.getAttribute("style") ?? "",
+              });
+            });
+            observer.observe(element, { childList: true, subtree: true });
+            if (element instanceof HTMLElement) element.click();
+          },
+        ),
     );
     expect(Math.abs(atStart - before)).toBeLessThan(1);
-    await expect(button.locator(".eulen-button-morph")).toHaveCount(0, { timeout: 3000 });
-    const after = (await button.boundingBox())?.width ?? 0;
-    expect(Math.abs(after - before)).toBeGreaterThan(8);
-    await expect(button.locator(".eulen-button-content")).not.toHaveAttribute("style", /width/);
+    expect(Math.abs(settled - before)).toBeGreaterThan(8);
+    expect(settledStyle).not.toMatch(/width/);
   });
 
   test("the split button's menu opens on hover and by keyboard, and its choice shows a toast", async ({
