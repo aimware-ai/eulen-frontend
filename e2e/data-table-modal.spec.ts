@@ -2,7 +2,15 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { WCAG_TAGS, wcagViolations } from "./axe";
+import { REQUEST_MS } from "../src/preview/tableData";
 import { settle } from "./settle";
+
+declare global {
+  interface Window {
+    /** Lets the stand-in server's held answers land (the server-side table's test, below). */
+    releaseHeldAnswers?: () => void;
+  }
+}
 
 /**
  * The Data Table and the Modal in the design playground (docs/design/components/DataTable.md,
@@ -12,11 +20,12 @@ import { settle } from "./settle";
 
 async function openPlayground(page: Page, language: "en" | "ar" = "en") {
   await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  // Waits by count, not `toBeVisible` (see buttons.spec.ts). A busy machine can take several seconds
+  // to start the playground, as in tabs-bar-chart.spec.ts and usage-meter.spec.ts.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, { timeout: 15_000 });
   if (language === "ar") {
     await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
   }
 }
 
@@ -190,24 +199,75 @@ test.describe("data table", () => {
   test("asks a server for each page, keeps the rows while it waits, and recovers from a failure", async ({
     page,
   }) => {
+    // The page's stand-in server answers after a timer of REQUEST_MS (src/preview/tableData.ts). The
+    // test holds those timers and lets each answer land only once the wait has been checked, so it does
+    // not race the answer, however fast or slow the machine is. Every other timer runs as usual.
+    await page.addInitScript((requestMs) => {
+      const held: (() => void)[] = [];
+      const setTimeoutAsUsual = window.setTimeout.bind(window);
+      window.releaseHeldAnswers = () => {
+        for (const answer of held.splice(0)) answer();
+      };
+      Reflect.set(
+        window,
+        "setTimeout",
+        (handler: TimerHandler, ms?: number, ...args: unknown[]) => {
+          if (ms !== requestMs || typeof handler !== "function") {
+            return setTimeoutAsUsual(handler, ms, ...args);
+          }
+          held.push(() => {
+            handler(...args);
+          });
+          return 0;
+        },
+      );
+    }, REQUEST_MS);
+    /** Lets the answers held so far land, as soon as the request has been asked. */
+    const answer = async (landed: () => Promise<void>) => {
+      await expect(async () => {
+        await page.evaluate(() => window.releaseHeldAnswers?.());
+        await landed();
+      }).toPass();
+    };
+
     await openPlayground(page);
     const example = specimen(page, "data-table", "Server-side data");
     await centerInView(example);
     const table = example.getByRole("table", { name: "Practice quizzes" });
-    await expect(table.getByRole("cell", { name: "Practice quiz 1", exact: true })).toHaveCount(1);
+    await answer(async () => {
+      await expect(table.getByRole("cell", { name: "Practice quiz 1", exact: true })).toHaveCount(
+        1,
+        { timeout: 250 },
+      );
+    });
     await expect(table).toHaveAttribute("aria-rowcount", "58");
 
+    // While the next page is on its way, the rows already shown stay.
     await example.getByRole("button", { name: "Next page" }).click();
     await expect(table).toHaveAttribute("aria-busy", "true");
     await expect(table.getByRole("cell", { name: "Practice quiz 1", exact: true })).toHaveCount(1);
-    await expect(table.getByRole("cell", { name: "Practice quiz 11", exact: true })).toHaveCount(1);
+    await answer(async () => {
+      await expect(table.getByRole("cell", { name: "Practice quiz 11", exact: true })).toHaveCount(
+        1,
+        { timeout: 250 },
+      );
+    });
     await expect(table).not.toHaveAttribute("aria-busy");
 
     await example.getByRole("switch", { name: "Fail the next request" }).click();
     await example.getByRole("button", { name: "Next page" }).click();
-    await expect(example.getByRole("alert")).toHaveText(/These rows didn’t load/);
+    await answer(async () => {
+      await expect(example.getByRole("alert")).toHaveText(/These rows didn’t load/, {
+        timeout: 250,
+      });
+    });
     await example.getByRole("button", { name: "Try again" }).click();
-    await expect(table.getByRole("cell", { name: "Practice quiz 21", exact: true })).toHaveCount(1);
+    await answer(async () => {
+      await expect(table.getByRole("cell", { name: "Practice quiz 21", exact: true })).toHaveCount(
+        1,
+        { timeout: 250 },
+      );
+    });
 
     // A new order is one request, from the first page, and the order holds (numbers largest first).
     await table.getByRole("button", { name: "Score" }).click();
@@ -215,8 +275,10 @@ test.describe("data table", () => {
       "aria-sort",
       "descending",
     );
+    await answer(async () => {
+      await expect(table).not.toHaveAttribute("aria-busy", { timeout: 250 });
+    });
     await expect(example.getByText("1–10 of 57 rows")).toHaveCount(1);
-    await expect(table).not.toHaveAttribute("aria-busy");
     const scores = await table
       .locator("tbody tr[data-row-id] td[data-align='end']:first-of-type")
       .allTextContents();
