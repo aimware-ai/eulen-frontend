@@ -32,7 +32,7 @@ Motion in Eulen confirms; it does not perform (`02-direction.md`). This document
 
 ## 3. Tokens (named by job)
 
-Values were derived from the measured references (study §3–§5), moved toward calm, and confirmed in the playground review (2026-11-21). They live in one typed token module that generates CSS custom properties and Motion transition objects (`12-design-system.md` §6).
+Values were derived from the measured references (study §3–§5), moved toward calm, and confirmed in the playground review (2026-11-21). They live as CSS custom properties in `src/styles/tokens.css`; a component whose motion runs in Motion keeps its values beside it, naming this document (`12-design-system.md` §6, D32).
 
 | Token | Job | Value | Reference measurement |
 |---|---|---|---|

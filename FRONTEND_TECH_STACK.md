@@ -12,7 +12,7 @@ The official technology standard for the Eulen web frontend: what the stack is, 
 
 | Input | What it contributed |
 |---|---|
-| `eulen-backend/AIMWARE_CONCEPT.md` §4.12–4.13 | Founder decisions that predate this document: TypeScript + Vite, shadcn/ui as the exclusive component library, web first, Tauri desktop later. |
+| `eulen-backend/AIMWARE_CONCEPT.md` §4.12–4.13 | Founder decisions that predate this document: TypeScript + Vite, shadcn/ui as the exclusive component library, web first, Tauri desktop later. The shadcn/ui line is superseded by D32 (2026-12-04, §3.3). |
 | `eulen-backend` source (§4 below) | Bearer-only auth, SSE-only streaming with `Last-Event-ID` resume, typed error envelope, CORS header allowlist. |
 | An independent investigation of the competitor Anara's production frontend (November 2026) | A real production stack, used as a practical reference for patterns, not for visual identity. The findings this standard relies on are stated where they are used, and summarized in §6.1. |
 | Review of 14 component and effect libraries | Which sources may feed components and effects, and which fail the accessibility or RTL floor (§6.2). |
@@ -29,8 +29,8 @@ Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitorin
 | UI runtime | React | 19.x | Rendering. |
 | Build | Vite | 8.x | Dev server and production build. |
 | Routing | TanStack Router, SPA mode | 1.x | Type-safe routes, search-param state, route loaders, code splitting. |
-| Styling | Tailwind CSS | 4.x | Utility styling on top of semantic tokens. Built-in container queries. |
-| Components | shadcn/ui (official, ui.shadcn.com) | CLI 4.x | The exclusive component library. Components are copied into the repo and owned. |
+| Styling | Plain CSS over CSS custom-property tokens (`src/styles/`) | — | Each component's stylesheet beside it, reading semantic tokens by role; container queries in CSS. No Tailwind (D32, §3.3). |
+| Components | Eulen's own (`src/components/`) | — | **The** component library: React components on Base UI, styled with the plain CSS above, each specified in `docs/design/components/`. shadcn/ui's official registry is a source to port from, not installed (D32, §3.3). |
 | Primitives | Base UI (`@base-ui/react`) | 1.x | **The only** headless primitive layer: focus, keyboard, ARIA, positioning. |
 | Animation | Motion (`motion`) | 14.x | **The only** animation engine. |
 | Server state | TanStack Query | 5.x | Fetching, caching, invalidation, optimistic updates for REST calls. |
@@ -52,7 +52,7 @@ Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitorin
 
 1. **One primitive layer.** Every interactive component sits on Base UI. A component taken from a Radix-based source is ported to Base UI before it is committed. Mixing Radix and Base UI gives two focus-management systems in one app. Anara's production frontend is the cautionary example: it was observed partway through a migration from Radix to Base UI, with Radix still behind its Slot and AlertDialog components.
 2. **One animation engine.** Motion only. GSAP, react-spring, anime.js and per-library engines are not added. CSS transitions and keyframes are allowed for simple state changes and are subject to the same reduced-motion rules.
-3. **One component library.** shadcn/ui, via the official registry. Third-party registries are sources to port from (§6.2), never a second library installed alongside.
+3. **One component library.** Eulen's own, in `src/components/`. Registries, shadcn/ui's official one included, are sources to port from (§6.2), never a second library installed alongside; a component taken from one replaces a hand-built one only when it matches its quality (D32, §3.3).
 4. **No hand-rolled replacements** for anything in §2, and no second library doing the same job (no second toast, table, router, state, form-validation, logging or icon library).
 5. **Every backend response is parsed with Zod** at the client-layer boundary. Components never see unvalidated JSON.
 6. **Vendors stay behind one module each.** Only `src/lib/auth` imports the sign-in client, and only `src/lib/log` imports LogTape and Sentry. The rest of the app calls those modules, so replacing a vendor rewrites one module, the same principle the backend applies to its identity provider (`EULEN_BACKEND_ARCHITECTURE.md` §32.67). Lint enforces it (§3.14).
@@ -68,9 +68,10 @@ Development tools, not shipped to users. Checked on npm on 2026-11-21.
 | Unit and component tests | Vitest with jsdom, Testing Library (`@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`) and `@vitest/coverage-v8` | Vitest 5.x; jsdom 31.x; React Testing Library 16.x, user-event 14.x, jest-dom 8.x | MIT |
 | End-to-end, visual, accessibility and interaction-performance tests | Playwright Test (`@playwright/test`) with `@axe-core/playwright` | 1.x; 4.x | Apache-2.0; MPL-2.0 (a test tool, used unmodified, never shipped) |
 | Type checking | `tsc --noEmit` from TypeScript 7 | 7.x | Apache-2.0 |
-| Linting | Oxlint with `oxlint-tsgolint` for type-aware rules, plus three ESLint plugins run through Oxlint: `eslint-plugin-react-hooks`, `eslint-plugin-better-tailwindcss`, `eslint-plugin-formatjs` | Oxlint 1.x; tsgolint 7.x; plugins 7.x, 4.x, 8.x | MIT |
-| Formatting | Prettier with `prettier-plugin-tailwindcss` | 3.x; 0.8.x | MIT |
+| Linting | Oxlint with `oxlint-tsgolint` for type-aware rules, plus two ESLint plugins run through Oxlint: `eslint-plugin-react-hooks`, `eslint-plugin-formatjs`; Stylelint for the stylesheets (§3.14) | Oxlint 1.x; tsgolint 7.x; plugins 7.x, 8.x; Stylelint 18.x | MIT |
+| Formatting | Prettier | 3.x | MIT |
 | Bundle budgets | size-limit with `@size-limit/file` | 14.x | MIT |
+| Font fallback metrics | Capsize: `@capsizecss/core`, `@capsizecss/unpack`, `@capsizecss/metrics` (read at build time and in tests, never shipped) | 4.x | MIT |
 | Lab performance | Lighthouse CI (`@lhci/cli`) | 0.16.x | Apache-2.0 |
 | Readable error reports | `@sentry/vite-plugin` (uploads source maps at build) | 11.x | MIT |
 | Hosting | Railway, Pro plan, EU West (Amsterdam), with its CDN on (§8.3) | — | Service |
@@ -89,7 +90,7 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 
 | Tool or library | Added with |
 |---|---|
-| Tailwind CSS, shadcn/ui, Base UI, Motion, the fonts, `eslint-plugin-better-tailwindcss` (and with it the logical-direction and tokens-only lint rules), `prettier-plugin-tailwindcss` | the token module and design system (`docs/design/12-design-system.md` §10) |
+| Base UI, Motion, the fonts | the design system (`docs/design/12-design-system.md` §10). Tailwind CSS, shadcn/ui, `eslint-plugin-better-tailwindcss` and `prettier-plugin-tailwindcss` were never added (D32); Stylelint carries the logical-direction and tokens-only rules (§3.14) |
 | FormatJS / react-intl and `eslint-plugin-formatjs` (and with it the translated-text lint rule) | the first user-visible string |
 | LogTape, Sentry and `@sentry/vite-plugin` | `src/lib/log` |
 | `@supabase/auth-js` | `src/lib/auth` |
@@ -97,7 +98,7 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 | `@testing-library/user-event` | the first interaction test |
 | Lighthouse CI | the first screen, so there is a page to measure |
 
-**Added with the Toast preview (2026-11-29, founder instruction):** Base UI, FormatJS / react-intl with `eslint-plugin-formatjs` (the translated-text rule `formatjs/no-literal-string-in-jsx` is on), Lucide, the fonts (Inter and Rubik, `src/styles/fonts.css`), and `@testing-library/user-event`. Tailwind CSS and shadcn/ui join with the token module (Motion joined with the button family, below): the Toast is styled with plain CSS over a hand-written subset of the approved values (`src/styles/tokens.css`), and its motion uses CSS transitions and keyframes (§2.1 rule 2). No dependency runs an install script (`pnpm-workspace.yaml`). The design playground (`src/preview/`, route `/preview`) exists in the development server and in `--mode design-preview` builds, which the end-to-end tests use; a production build compiles it out.
+**Added with the Toast preview (2026-11-29, founder instruction):** Base UI, FormatJS / react-intl with `eslint-plugin-formatjs` (the translated-text rule `formatjs/no-literal-string-in-jsx` is on), Lucide, the fonts (Inter and Rubik, `src/styles/fonts.css`), and `@testing-library/user-event`. The Toast is styled with plain CSS over the approved values in `src/styles/tokens.css`, as every later component is (D32), and its motion uses CSS transitions and keyframes (§2.1 rule 2; Motion joined with the button family, below). No dependency runs an install script (`pnpm-workspace.yaml`). The design playground (`src/preview/`, route `/preview`) exists in the development server and in `--mode design-preview` builds, which the end-to-end tests use; a production build compiles it out.
 
 **Sound:** Cuelume (`cuelume`, 0.2.x, MIT), the library that synthesizes Eulen's fourteen cues live with Web Audio (`docs/design/15-sound.md`). Only `src/lib/sound/` imports it; components call `cue()`. A build step ships its MIT notice and the fonts' licences under `third-party/`.
 
@@ -118,6 +119,8 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 - **Interface sounds start on a click or a key press,** not on the press itself (`lib/sound/sound.tsx`): starting audio builds Cuelume's output and room at once, and on `pointerdown` that would hold back the press's first frame (§8.1 C).
 - **Zod parses without compiled parsers** (`src/lib/api/zod.ts`, `jitless`): its compiled parsers need `new Function`, which the CSP refuses (§8.2). Every module takes `z` from there; lint enforces it.
 - **The playground's connected specimens use the browser's real sign-in session** (`src/preview/Connection.tsx`), ending §8.2's one exception.
+
+**Added with the foundations (2026-12-04, founder instruction; D32):** Stylelint (`stylelint` 18.1, MIT, dev only, no install script), which enforces the logical-direction and tokens-only rules the plain-CSS components were found not to be held to (§3.14); and Capsize (`@capsizecss/core` 4.1, `@capsizecss/unpack` 4.0, `@capsizecss/metrics` 4.5, MIT, dev only), which computes the metric-matched font fallbacks of §5.3 from the shipped font files (`build-tools/font-fallbacks.ts`, `docs/design/04-type.md` §4). The token module the design system planned is not built: the tokens stay CSS custom properties (§3.3). The boot script also preloads the current language's Regular font file, whose hashed address the build writes into it (`vite.config.ts`, `firstPaintFonts`), and the root sets `font-synthesis: none` (`04-type.md` §4).
 
 **Recorded deviations:**
 - Oxlint reserves the plugin name `react-hooks` for its native rules, so `rules-of-hooks` and `exhaustive-deps` run natively and `eslint-plugin-react-hooks` loads under the alias `react-compiler` for the React Compiler rules. It loads and reports under Oxlint (checked on 2026-11-28), so the ESLint fallback in §3.14 is not needed for it.
@@ -141,11 +144,14 @@ TypeScript and Vite are founder decisions (`AIMWARE_CONCEPT.md` §4.13). React i
 
 **Rejected:** Next.js (server-first model fights bearer auth and Tauri), React Router framework mode (weaker type safety for search params), TanStack Start now (SSR cost with no current consumer).
 
-### 3.3 Tailwind v4 + shadcn/ui + Base UI
+### 3.3 Components: Eulen's own, on Base UI, in plain CSS (D32)
 
-- shadcn/ui is a founder decision. The official registry made Base UI its default primitive layer and supports RTL natively (`rtl: true` in `components.json`, `DirectionProvider`). That is why Base UI, not Radix, is the primitive layer.
-- Tailwind v4: CSS-first configuration with `@theme`, native cascade layers, built-in container query variants (`@container`, `@sm:` …), logical-property utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`). Anara's production frontend still runs Tailwind v3.4; every library reviewed has moved to v4.
-- **Tokens:** colors, type, spacing, radii, shadows and motion durations are semantic tokens defined once in CSS (`@theme` plus custom properties), with light, dark, increased-contrast and forced-colors variants. Values are expressed in OKLCH. Components use role names (`--color-surface`, `--color-text-secondary`, `--color-accent`), never raw values. The token **values** come from the founder-approved design direction (`CLAUDE.md` §4.1); this document fixes the mechanism, not the look.
+**What was built, and is kept (founder instruction, 2026-12-04).** Every component in `src/components/` is Eulen's own React component, specified first in `docs/design/components/` from a measured study of a reference (`docs/design/research/`), then built to that spec. Where a component needs focus management, keyboard behavior, ARIA or positioning, it sits on Base UI (menus, selects, dialogs, tabs, popovers, checkboxes, radios, switches, sliders, the number field, toasts); where it needs none, it is plain elements (badges, avatars, the field parts, the textarea, the Data Table), with Base UI's `useRender` where a part may render as another element. Each component's stylesheet sits beside it, in plain CSS that reads the design tokens by role.
+
+- **Base UI** stays the only primitive layer (§2.1 rule 1). It was chosen because shadcn/ui's official registry had made it its default primitive layer, with native RTL support (`DirectionProvider`); that reason still holds for anything ported from there.
+- **shadcn/ui is not installed** (no `components.json`, no `cn` or `cva`). The founders' earlier decision that it be the exclusive component library, with no native elements (`AIMWARE_CONCEPT.md` §4.13), is superseded: native elements are used wherever they carry the right semantics, as Base UI's own parts do. The official registry remains a source a component may be generated or ported from (§6.2). A generated component replaces a hand-built one only when it demonstrably matches it: the same states, motion, sounds, sliding highlight (D31), both languages and directions, every appearance and both motion settings, judged in the design playground against the component it would replace. Until one does, the hand-built component stands.
+- **Tailwind CSS is not used.** About 8,600 lines of component CSS already express every state, appearance, direction and motion setting through tokens and `data-*` attributes, and the parts Tailwind would have added are covered without it: logical properties are plain CSS, container queries are native `@container`, and the logical-direction and tokens-only rules it would have carried are enforced by Stylelint (§3.14). Adding it would give the same components a second way of writing styles, in a codebase whose quality comes from each component's stylesheet reading as one designed whole.
+- **Tokens:** colors, type, spacing, radii, elevation, targets and motion are semantic tokens written once as CSS custom properties (`src/styles/tokens.css`, `tokens-color.css`), with light, dark, increased-contrast and forced-colors variants; colors in OKLCH. Components use role names (`--color-text-secondary`, `--motion-enter`), never raw colors, durations or easings. There is no generated token module (`docs/design/12-design-system.md` §6). The token **values** come from the founder-approved design direction (`CLAUDE.md` §4.1); this document fixes the mechanism, not the look.
 
 ### 3.4 Motion as the only animation engine
 
@@ -260,34 +266,35 @@ Unit tests stub `fetch` directly with Vitest, using a `ReadableStream` body for 
 | MSW 3 | A stubbed `fetch` covers unit tests with finer control over stream timing, and Playwright's own request routing covers browser tests. |
 | Storybook | A second rendering environment to maintain. Component states are tested in Vitest and screenshotted in the real app with Playwright. |
 
-### 3.14 Linting and formatting: Oxlint and Prettier
+### 3.14 Linting and formatting: Oxlint, Stylelint and Prettier
 
 **The deciding fact.** This stack uses TypeScript 7. typescript-eslint, the type-aware layer under ESLint, supports only `typescript >=4.8.4 <6.1.0` and publishes no plan for 7 (`typescript-eslint.io/users/dependency-versions`, v8.73.0). Oxlint's type-aware linting runs on TypeScript 7 itself ("tsgolint uses the Go implementation of TypeScript 7.0") and supports 60 of typescript-eslint's 62 type-aware rules (`oxc.rs/docs/guide/usage/linter/type-aware.html`).
 
 **Oxlint 1.x** (MIT; 1.94.0, released 2026-11-16; 54 million weekly downloads) is the linter.
 - It has 872 rules, including the React hooks rules (`rules-of-hooks`, `exhaustive-deps`), 36 jsx-a11y rules and `no-restricted-imports`, implemented natively (`oxc.rs/docs/guide/usage/linter/rules.html`).
 - It is fast enough to run on every save and in every CI job.
-- Three ESLint plugins run through its JavaScript plugin support:
+- Two ESLint plugins run through its JavaScript plugin support:
   - `eslint-plugin-react-hooks`, which Oxlint lists as known to work, for the React Compiler rules;
-  - `eslint-plugin-better-tailwindcss`, which declares Oxlint support;
   - `eslint-plugin-formatjs`.
 
+**Stylelint 18.x** (MIT; 18.1.0, released 2026-11-20) lints the stylesheets, with built-in rules only and no shared preset (`stylelint.config.mjs`): formatting is Prettier's, and the rest is held by the browsers and the end-to-end tests. It runs in `pnpm lint`, after Oxlint. A deliberate exception is disabled for its one line with its reason after `--`; a disable without a reason, or one that disables nothing, fails. It joined on 2026-12-04, when the logical-direction and tokens-only rules were found unenforced: they had been assigned to `eslint-plugin-better-tailwindcss`, which reads Tailwind class names and was never added (D32).
+
 What lint enforces:
-- **Logical direction only.** Physical utilities (`ml-*`, `pl-*`, `left-*`, `text-left`, `rounded-l-*` and the rest) are banned (§5.1).
-- **Tokens only.** No arbitrary color, size or duration values in class names (`docs/design/12-design-system.md` §6).
+- **Logical direction only** (Stylelint). No property or value naming a physical side (`margin-left`, `left`, `border-right`, `border-top-left-radius`, `text-align: right`, a transition of `left`), and a logical side never takes one physical safe-area inset alone (§5.1; `docs/design/05-layout.md` §6, §9).
+- **Tokens only** (Stylelint). No raw color (hex, a named color outside `color-mix()`, a color function), no duration other than zero and no easing function in a component's stylesheet; only `src/styles/tokens.css` and `tokens-color.css` write them (`docs/design/12-design-system.md` §6). Sizes follow `docs/design/05-layout.md` §2.
 - **Translated text only.** No user-visible string literals in JSX, and ICU placeholders and plural rules are checked (`CLAUDE.md` §5).
 - **Restricted imports.** No Radix, GSAP, react-spring or Sonner, and no second toast, state, router, table, logging or icon library (rules 1, 2 and 4). The sign-in client is allowed only in `src/lib/auth`, and LogTape and Sentry only in `src/lib/log` (rule 6).
 - **Correctness and accessibility.** The jsx-a11y and React hooks rules, and type-aware rules such as `no-floating-promises` and `no-misused-promises`.
 
-**Risk and its containment.** Oxlint's JavaScript plugins are in alpha ("JS plugins are currently in alpha", `oxc.rs/docs/guide/usage/linter/js-plugins.html`). Only the three plugins above depend on them, and none needs type information, which those plugins cannot use yet. Each is confirmed to load when it is installed; `eslint-plugin-react-hooks` was confirmed at scaffolding (§2.3). If one does not, that plugin alone runs under ESLint 10 in a minimal flat config with no type-aware rules until Oxlint supports it, and the exception is recorded here.
+**Risk and its containment.** Oxlint's JavaScript plugins are in alpha ("JS plugins are currently in alpha", `oxc.rs/docs/guide/usage/linter/js-plugins.html`). Only the two plugins above depend on them, and none needs type information, which those plugins cannot use yet. Each is confirmed to load when it is installed; `eslint-plugin-react-hooks` was confirmed at scaffolding (§2.3). If one does not, that plugin alone runs under ESLint 10 in a minimal flat config with no type-aware rules until Oxlint supports it, and the exception is recorded here.
 
-**Prettier 3.x** (MIT; 3.10.1) formats, with `prettier-plugin-tailwindcss` 0.8.x (MIT, from Tailwind Labs) for the canonical class order.
+**Prettier 3.x** (MIT; 3.10.1) formats TypeScript, CSS and JSON.
 
 | Alternative | Why not |
 |---|---|
 | ESLint 10 with typescript-eslint | No TypeScript 7 support. Type-aware rules would need a second, older TypeScript installed beside 7, and two compilers can disagree. `eslint-plugin-jsx-a11y` also declares support only up to ESLint 9. |
 | Biome 2.6 | One fast tool for both jobs, but its type-aware rules such as `noFloatingPromises` are experimental "nursery" rules, its GritQL plugins cannot see the semantic model, and nothing replaces the FormatJS rules (`biomejs.dev`). |
-| Oxfmt 0.79 instead of Prettier | Matches Prettier's output by design and sorts Tailwind classes itself, but it is still pre-1.0. Because the output matches, switching later costs almost nothing; revisit at 1.0. |
+| Oxfmt 0.79 instead of Prettier | Matches Prettier's output by design, but it is still pre-1.0. Because the output matches, switching later costs almost nothing; revisit at 1.0. |
 
 **TypeScript 7 confirmed.** Type checking uses TypeScript 7's own `tsc`. Oxlint lints types with TypeScript 7. Prettier, Vite, Vitest and Playwright bring their own parsers or transpilers, and `@formatjs/cli` declares no TypeScript dependency. The fallback line in §2 is therefore not needed.
 
@@ -504,8 +511,8 @@ Tests: `src/lib/api/client.test.ts` stubs `fetch` and `XMLHttpRequest` (§3.13) 
 ### 5.1 Direction
 
 - `<html lang dir>` is set from the active locale **before first paint** (§7), so there is no flash of the wrong direction.
-- shadcn/ui is configured with `rtl: true`; Base UI's `DirectionProvider` wraps the app.
-- Only logical properties and utilities: `ms-*`/`me-*`, `ps-*`/`pe-*`, `start-*`/`end-*`, `text-start`/`text-end`, `border-s`/`border-e`, `rounded-s-*`/`rounded-e-*`. Physical `left`/`right` utilities and inline styles are not used. Lint against them.
+- Base UI's `DirectionProvider` wraps the app with the locale's direction (`src/lib/i18n/I18nProvider.tsx`).
+- Only logical properties: `margin-inline-start`, `padding-inline-end`, `inset-inline-start`, `text-align: start`, `border-inline-start`, `border-start-end-radius` and the rest. Physical `left`/`right` sides are not used. Stylelint refuses them (§3.14); the few deliberate exceptions, positions measured with the physical `offsetLeft`, are each disabled for their one line with the reason (`docs/design/05-layout.md` §9). Safe-area insets, which are physical, are taken as `05-layout.md` §6 states.
 - Directional icons (back, forward, chevrons, progress) mirror with `rtl:` variants. Non-directional icons (check, clock, media playback, logos) do not mirror.
 - Motion that travels horizontally reads its direction from the document direction, never a hard-coded sign.
 
@@ -520,7 +527,7 @@ Tests: `src/lib/api/client.test.ts` stubs `fetch` and `XMLHttpRequest` (§3.13) 
 - No `letter-spacing` on Arabic text. It breaks letter joining. Anara's `letter-spacing: -.02rem` on body text is not copied.
 - No synthetic italics, no `text-transform`.
 - Arabic gets its own type tokens: larger size and line-height than Latin at the same role, verified visually. The Arabic typeface is Rubik, for the interface and for Arabic reading text; Arabic sizes and leading per role are in `docs/design/04-type.md` §2.
-- Fonts load with `font-display: swap` and size-adjusted fallbacks so text does not shift when the font arrives.
+- Fonts load with `font-display: swap` and size-adjusted fallbacks so text does not shift when the font arrives (`src/styles/font-fallbacks.css`, generated from the shipped files; `docs/design/04-type.md` §4).
 
 ### 5.4 Strings, plurals and numbers
 
@@ -548,7 +555,7 @@ Every string exists in English and Arabic before a feature ships. A missing key 
 
 ### 6.1 From Anara: patterns yes, identity no
 
-**Adopted patterns:** shadcn idioms (`cn`, `cva`, slot composition) on Base UI; Lector on PDF.js; Streamdown for streaming markdown; Plate for rich text; container queries for components that live in resizable panels; a boot skeleton shown before JavaScript runs; route-level code splitting.
+**Adopted patterns:** slot composition on Base UI (`useRender`, a `render` prop); Lector on PDF.js; Streamdown for streaming markdown; Plate for rich text; container queries for components that live in resizable panels; a boot skeleton shown before JavaScript runs; route-level code splitting.
 
 **Not adopted:** Anara's colors, typography, iconography, layout signatures and copy; Tailwind v3.4; a mixed Radix and Base UI primitive layer; debug probes and `REMOVE_BEFORE_MERGE_*` code in production bundles; `letter-spacing` on body text; General Translation.
 
@@ -560,7 +567,7 @@ These are **sources to port from**, not dependencies, unless a row says otherwis
 
 | Library | Use |
 |---|---|
-| shadcn/ui (official) | The component library (§2). |
+| shadcn/ui (official) | A source to port from or generate with its CLI, not installed. A component taken from it is rewritten onto Eulen's tokens, plain CSS, motion and sounds, and replaces a hand-built one only when it demonstrably matches its visual, sensory and experiential quality (D32, §3.3). |
 | Dashral | Main source for component breadth (data table, tree view, pickers, command, heatmap, gauge). Its RTL handling is the strongest of those reviewed. Port from Radix to Base UI. |
 | Animate UI | Animated primitives, Base UI variant. License is MIT with Commons Clause: commercial use allowed, reselling the components is not. Convert physical classes to logical ones. |
 | Gradient Deck | **Code may not be used.** No licence grants rights to its components (§6.3). It may be looked at as a general interaction reference only; no code, markup, styles or distinctive visual expression is copied or adapted. |
@@ -597,13 +604,13 @@ Why "free" is not enough: copyright applies by default. A statement that compone
 
 ### 7.1 Container queries
 
-Components that live in panels whose width the user controls (chat column, document viewer, sources, Library) size themselves with container queries (`@container` and Tailwind's `@sm:`/`@md:` variants), not viewport media queries. Viewport media queries remain for page-level layout and safe areas.
+Components that live in panels whose width the user controls (chat column, document viewer, sources, Library) size themselves with CSS container queries (`container-type` and `@container`), not viewport media queries (`docs/design/05-layout.md` §5). Viewport media queries remain for page-level layout and safe areas.
 
 ### 7.2 Initial loading structure
 
 As an SPA, the first paint comes from static `index.html`:
 
-1. **Before any bundle loads**, a small inline script reads the stored locale and appearance preferences and sets `lang`, `dir`, the theme and the contrast attribute on `<html>` (built 2026-12-04: `index.html`; `src/boot.test.ts` holds it to the app's own choices). No flash of the wrong theme or direction. If the hosting CSP disallows inline scripts, the script is allowed by hash, never by `unsafe-inline`.
+1. **Before any bundle loads**, a small inline script reads the stored locale and appearance preferences and sets `lang`, `dir`, the theme and the contrast attribute on `<html>`, then preloads that language's Regular font file (built 2026-12-04: `index.html`; `src/boot.test.ts` holds it to the app's own choices). No flash of the wrong theme or direction. If the hosting CSP disallows inline scripts, the script is allowed by hash, never by `unsafe-inline`.
 2. **A static boot skeleton** in `index.html`, styled by inline critical CSS that uses the same tokens, mirrors the app frame (navigation, main column) so the swap to the live app causes no layout shift. It respects reduced motion and is announced as loading to assistive technology.
 3. **Route-level code splitting** through TanStack Router. Heavy modules (PDF.js and its worker, Plate, syntax highlighting, math rendering) load only on routes that use them.
 4. **Route loaders** prefetch data through TanStack Query (`ensureQueryData`). Pending UI appears only after a short delay so fast loads do not flash a spinner; once shown, it stays long enough not to flicker.
@@ -905,6 +912,7 @@ The build output stays the same. A `_headers` file (up to 100 rules, 2,000 chara
 | Diagrams drawn by the server | Every chart and diagram inside an answer reaches the client as light and dark pictures the backend drew; the client draws none of those and loads no Mermaid. The CSP gains `img-src 'self' data: blob:` and nothing else. Founder decision; scope narrowed to answers by D30 (2026-12-03). | 2026-11-23 | §3.6, §8.2. |
 | Profile pictures and presence | Pictures are fetched through the API with the bearer token into `blob:` addresses, cached by their immutable id and freed when the cache drops them; the CSP is unchanged. Presence arrives over the SSE client of §4.2 into a Zustand store, resumed with `Last-Event-ID`. Zustand joins the installed stack as its first user. Founder instruction. | 2026-12-03 | §2.3, §4.2, §4.5, §8.2; `docs/design/components/Avatar.md`. |
 | Interface charts drawn by the client (D30) | Not every interface relies on data or pictures the backend sends: interface charts (the Bar Chart first) are general components the client draws, in HTML and CSS with the chart tokens, from values a page passes in, in any context (usage limits, study activity), not tied to the chat. No chart library is added. Founder decision. | 2026-12-03 | §3.6; `docs/design/06-color.md` §5.7; `docs/design/12-design-system.md` §9. |
+| Components and styling as built (D32) | Eulen's own components on Base UI in plain CSS over CSS custom-property tokens are kept. shadcn/ui is not installed: its official registry is a source to port from, and a generated component replaces a hand-built one only when it demonstrably matches its quality. Tailwind CSS is not used, and there is no generated token module. Stylelint enforces logical sides and refuses raw colors, durations and easings. Supersedes the shadcn/ui and Tailwind lines of §2 and `AIMWARE_CONCEPT.md` §4.12–§4.13 for the web. Founder instruction. | 2026-12-04 | §2, §2.1, §3.3, §3.14, §5.1, §6.2; `docs/design/12-design-system.md` §6, §9; `docs/design/05-layout.md` |
 | Frontend hosting | Railway, Pro plan, EU West (Amsterdam), on the stated conditions and acceptance checks, with Cloudflare Workers static assets as the alternative. Founder decision. | 2026-11-21 | §8.3. |
 | Visual identity | Typefaces Inter (English) and Rubik (Arabic); one brand color, Royal Blue, on one background, Ivory, with semantic colors for system states; the name in Latin script in both languages; the founders' mascot as the logo, with no wordmark; illustrations drawn in-house as SVG. Founder decisions; the color and background choice, roles and tokens by design judgment, approved by the founders. | 2026-11-22 | §2; `docs/design/04-type.md`, `06-color.md`, `16-brand.md`, `17-illustration.md`. |
 

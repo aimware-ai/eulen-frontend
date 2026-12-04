@@ -5,9 +5,10 @@
 | `01-brief.md` | purpose, people, emotion, constraints | accepted 2026-11-21 |
 | `02-direction.md` | visual direction "Quiet Editorial" | accepted 2026-11-21 |
 | `03-ia-map.md` | information architecture of the application spine: addresses, guards, frames, moving between them, every screen's states | written 2026-12-04 with the spine, for founder review |
-| `04-type.md` | type roles, scale, Latin and Arabic faces, loading and licences | approved 2026-11-22 |
+| `04-type.md` | type roles, scale, Latin and Arabic faces, loading and licences | approved 2026-11-22; metric-matched fallbacks and the first-paint preload built 2026-12-04 (§4) |
+| `05-layout.md` | layout: space, radii, elevation, targets, adapting to the space, safe areas, reflow, direction, the frames | written 2026-12-04, settling the values that were provisional |
 | `06-color.md` | brand color and background, semantic colors, tokens in four appearances, contrast checks, rules, chart and diagram colors | approved 2026-11-22; chart and diagram colors (§5, D17) added 2026-11-22; dark brand values (D18) and server-drawn pictures (§5.4, D19) added 2026-11-23; interface charts drawn by the client (§5.7, D30) added 2026-12-03 |
-| `08-interaction.md` | interaction states and patterns | not yet written |
+| `08-interaction.md` | interaction states and patterns: control states, moving through a set, layers, forms, waiting and failing, undo and confirmation, input modalities | written 2026-12-04, gathering the rules the components and the spine follow |
 | `09-motion.md` | motion language, tokens, patterns, reduced motion | approved 2026-11-21 |
 | `12-design-system.md` | behavioral language, state model, tokens, conventions, decision log, order of work | approved 2026-11-21; identity decisions D12–D16 and chart and diagram colors (D17) added 2026-11-22; D18 and D19 added 2026-11-23, closing O1; D30 (interface charts drawn by the client) added 2026-12-03; no design question open |
 | `15-sound.md` | sound language: the library, material, where sound is used, timing and frequency, contexts, delivery | approved (D2–D5) |

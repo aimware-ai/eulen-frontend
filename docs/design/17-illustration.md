@@ -1,6 +1,6 @@
 status: the approach is a founder decision of 2026-11-22 (illustrations drawn in-house, as SVG). The style and the three studies below, in the one color and one background of 06-color.md, were approved by the founders on 2026-11-22.
 inputs: founder instruction of 2026-11-22, 16-brand.md, 06-color.md, 02-direction.md §6 item 4 and §7 item 5, CLAUDE.md §6
-unknowns: the full inventory, which follows the screen and state inventory in 03-ia-map.md (not yet written); marketing illustration, which waits for the marketing pages
+unknowns: the full inventory, which follows the product's screens as each joins 03-ia-map.md (the spine's screens use none); marketing illustration, which waits for the marketing pages
 grounding: HIG-PRINCIPLES, WCAG 1.1.1
 
 # Eulen — Illustration
