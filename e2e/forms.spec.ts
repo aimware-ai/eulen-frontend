@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { settle } from "./settle";
 
 /**
  * The form controls in the design playground (docs/design/components/Input.md, Textarea.md,
@@ -377,13 +378,7 @@ test.describe("radio", () => {
       const row = (name: string) =>
         group.getByRole("radio", { name }).locator("xpath=ancestor::label[1]");
       const lies = async (name: string) => {
-        // Waits for the highlight's own glide, not for the whole page: a chip elsewhere sweeps its
-        // label for 4.8 s after each language change, which says nothing about where this one rests.
-        await highlight.evaluate((element) =>
-          Promise.all(
-            element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
-          ),
-        );
+        await settle(highlight);
         await expect(highlight).toHaveAttribute("data-visible", "");
         const [surface, box] = await Promise.all([
           highlight.boundingBox(),
