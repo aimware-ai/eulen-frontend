@@ -152,15 +152,26 @@ test.describe("announcement", () => {
     const below = controlled.getByText("What sits below the announcement moves up when it closes.");
     // Measured from the example's own top, so a scroll that focus causes does not count.
     const offset = async () => (await box(below)).y - (await box(controlled)).y;
+    // Text shows in the fallback font until the web fonts arrive (`font-display: swap`), and wraps
+    // differently there: the place to come back to is where it rests in its own font.
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const before = await offset();
 
+    // While it leaves it is still there, closed and out of reach. Read in the page the moment it
+    // closes: it is gone within about a third of a second, sooner than the next step of a test on a
+    // busy machine can be sure to look.
+    const closing = await region.evaluateHandle((element) => ({
+      drawn: new Promise<[string | undefined, boolean]>((resolve) => {
+        new MutationObserver((_, observer) => {
+          if (element.dataset["state"] !== "closed") return;
+          observer.disconnect();
+          resolve([element.dataset["state"], element.hasAttribute("inert")]);
+        }).observe(element, { attributes: true, attributeFilter: ["data-state", "inert"] });
+      }),
+    }));
     await region.getByRole("button", { name: "Close" }).focus();
     await page.keyboard.press("Enter");
-    // While it leaves it is still there, closed and out of reach.
-    // Read at once: it is gone within about a third of a second.
-    expect(
-      await region.evaluate((element) => [element.dataset["state"], element.hasAttribute("inert")]),
-    ).toEqual(["closed", true]);
+    expect(await closing.evaluate(({ drawn }) => drawn)).toEqual(["closed", true]);
     await expect(region).toHaveCount(0);
     expect(await offset()).toBeLessThan(before - 40);
     await expect(page.locator(":focus")).toHaveCount(1);
