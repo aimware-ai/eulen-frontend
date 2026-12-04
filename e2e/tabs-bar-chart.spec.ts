@@ -77,7 +77,7 @@ test.describe("tabs", () => {
         await third.click();
         // It travels on motion.toggle, 300 ms.
         await expect(indicator).toHaveCSS("transition-duration", /0\.3s/);
-        await settle(page);
+        await settle(tabs);
         const tabBox = await box(third);
         const indicatorBox = await box(indicator);
         expect(Math.abs(indicatorBox.x - tabBox.x)).toBeLessThanOrEqual(1);
@@ -353,7 +353,7 @@ test.describe("bar chart", () => {
       await openPlayground(page, language);
       const signed = specimen(page, "bar-chart", language === "en" ? "Below zero" : "تحت الصفر");
       await centerInView(signed);
-      await settle(page);
+      await settle(signed);
       const chart = signed.locator(".eulen-bar-chart");
       const tuesday = chart.locator(".eulen-bar-chart-column").nth(1);
       await expect(tuesday).toHaveAccessibleName(
@@ -487,7 +487,7 @@ for (const language of ["en", "ar"] as const) {
     await openPlayground(page, language);
     for (const id of ["tabs", "bar-chart"]) {
       await centerInView(page.locator(`#${id}`));
-      await settle(page);
+      await settle(page.locator(`#${id}`));
       const results = await new AxeBuilder({ page })
         .withTags(WCAG_TAGS)
         .include(`#${id}`)

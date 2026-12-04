@@ -41,7 +41,7 @@ function day(page: Page, name: string): Locator {
 
 /** Whether the sliding highlight lies exactly on this day, once it has settled. */
 async function expectHighlightOn(page: Page, target: Locator) {
-  await settle(page);
+  await settle(page.locator(".eulen-date-picker-popup"));
   const highlight = page.locator(".eulen-calendar-highlight");
   await expect(highlight).toHaveAttribute("data-visible", "");
   const [surface, box] = await Promise.all([highlight.boundingBox(), target.boundingBox()]);
@@ -61,7 +61,7 @@ async function measureCalendar(page: Page, width: number, language: "en" | "ar")
   await single.locator(".eulen-date-picker-trigger").click();
   const popup = page.locator(".eulen-date-picker-popup");
   await expect(page.getByRole("grid")).toHaveCount(1);
-  await settle(page);
+  await settle(popup);
   return popup.evaluate((element) => {
     const box = element.getBoundingClientRect();
     const days = [...element.querySelectorAll(".eulen-calendar-day")].map((cell) => {
@@ -110,7 +110,7 @@ test.describe("date picker", () => {
     await expect(today).toHaveAttribute("aria-current", "date");
 
     // Each day is a 44 px target, measured once the calendar has finished growing in.
-    await settle(page);
+    await settle(page.locator(".eulen-date-picker-popup"));
     const cell = await today.boundingBox();
     expect(cell?.width).toBe(44);
     expect(cell?.height).toBe(44);
@@ -256,7 +256,7 @@ test.describe("date picker", () => {
       await centerInView(single);
       await single.getByRole("button", { name: button }).click();
       await expect(page.getByRole("grid")).toHaveCount(1);
-      await settle(page);
+      await settle(page.locator(".eulen-date-picker-popup"));
 
       const highlight = page.locator(".eulen-calendar-highlight");
       await expect(highlight).toHaveAttribute("aria-hidden", "true");

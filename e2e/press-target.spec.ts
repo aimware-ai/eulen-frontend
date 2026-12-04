@@ -36,10 +36,10 @@ async function centerInView(locator: Locator) {
   );
 }
 
-/** The control's drawn box, once nothing on the page is moving. */
-async function settledBox(page: Page, control: Locator) {
+/** The control's drawn box, once it has stopped moving. */
+async function settledBox(control: Locator) {
   await centerInView(control);
-  await settle(page);
+  await settle(control);
   const box = await control.boundingBox();
   if (!box) throw new Error("not drawn");
   return box;
@@ -75,7 +75,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     await openPlayground(page);
     const grid = page.getByRole("group", { name: "View" }).getByRole("button", { name: "Grid" });
     await expect(grid).toHaveAttribute("aria-pressed", "false");
-    const box = await settledBox(page, grid);
+    const box = await settledBox(grid);
     // Drawn shorter than 44 px, so 21.5 px above its center lies in the reach the hit area adds.
     expect(box.height).toBeLessThan(43);
     await holdPress(page, box.x + box.width / 2, box.y + box.height / 2 - 21.5);
@@ -89,7 +89,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
       exact: true,
     });
     await expect(notes).toHaveAttribute("aria-pressed", "false");
-    const box = await settledBox(page, notes);
+    const box = await settledBox(notes);
     expect(box.height).toBeLessThan(43);
     await holdPress(page, box.x + box.width / 2, box.y + box.height / 2 - 21.5);
     await expect(notes).toHaveAttribute("aria-pressed", "true");
@@ -99,7 +99,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     await openPlayground(page);
     const box = specimen(page, "checkbox", "States").locator(".eulen-choice-box[data-standalone]");
     await expect(box).toHaveAttribute("aria-checked", "false");
-    const drawn = await settledBox(page, box);
+    const drawn = await settledBox(box);
     expect(drawn.height).toBe(16);
     await holdPress(page, drawn.x + drawn.width / 2, drawn.y + drawn.height / 2 - 21.5);
     await expect(box).toHaveAttribute("aria-checked", "true");
@@ -111,7 +111,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     const increase = shell.getByRole("button", { name: "Increase" });
     const field = shell.getByRole("spinbutton");
     await expect(field).toHaveValue("20");
-    const box = await settledBox(page, increase);
+    const box = await settledBox(increase);
     expect(box.height).toBe(22);
     // A step steps on the press and repeats while it is held, as at the center: the point stays the
     // button's throughout, so the repeat is not cut short. How many repeats a hold makes is timing.
@@ -128,7 +128,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
       .getByRole("grid")
       .getByRole("button", { name: "Friday, December 18, 2026", exact: true });
     await expect(target).toHaveCount(1);
-    await settle(page);
+    await settle(page.locator(".eulen-date-picker-popup"));
     const box = await target.boundingBox();
     if (!box) throw new Error("no day");
     // The day is the 44 px target itself; held, it settles to 90%, inside the point.
@@ -143,7 +143,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
       name: "Notes",
     });
     await expect(notes).toHaveAttribute("aria-pressed", "false");
-    const box = await settledBox(page, notes);
+    const box = await settledBox(notes);
     // Half a pixel inside its top edge: the card is its own target; held, it settles inside the point.
     await holdPress(page, box.x + box.width / 2, box.y + 0.5, notes);
     await expect(notes).toHaveAttribute("aria-pressed", "true");

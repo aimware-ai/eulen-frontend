@@ -283,7 +283,7 @@ test.describe("modal", () => {
     const close = page.getByRole("dialog").getByRole("button", { name: "Close" });
     await expect(close).toHaveCount(1);
     // Measured where the dialog comes to rest, not while it is still growing in.
-    await settle(page);
+    await settle(page.getByRole("dialog"));
     const drawn = await box(close);
     expect(Math.round(drawn.height)).toBe(32);
     const centerX = drawn.x + drawn.width / 2;
