@@ -30,12 +30,24 @@ export const REDACTED_FIELDS = [...DEFAULT_REDACT_FIELDS, /cookie/i];
 /** How many errors are held for Sentry while it loads; beyond this, the oldest are dropped. */
 const HELD = 50;
 
+/** How long after the first screen Sentry waits to load, when no error has asked for it sooner. */
+const MONITORING_DELAY_MS = 10_000;
+
+function nothing(): void {
+  // Monitoring is not waiting to start.
+}
+
+/** Starts loading Sentry at once; set while it is waiting, so an error does not wait with it. */
+let loadMonitoringNow = nothing;
+
 type Monitoring = typeof import("./monitoring");
 
 /**
- * Sentry loads in its own chunk once the page has loaded and gone idle, so it stays out of the initial
- * JavaScript (§8.1 D) and off the first screen's critical path (§8.1 B). Until it arrives, error records
- * and the page's uncaught errors are held, then handed over.
+ * Sentry loads in its own chunk, out of the initial JavaScript (§8.1 D), and out of the page's load: 10 s
+ * after the first screen has rendered and the page has gone idle, or at once when an error is logged or
+ * thrown (§8.1 B, decided 2026-12-04: its code takes one long task to evaluate, and in the load phase
+ * that task is Total Blocking Time). Until it arrives, error records and the page's uncaught errors are
+ * held, then handed over, so none is lost.
  */
 const pending = {
   records: [] as LogRecord[],
@@ -48,6 +60,7 @@ const pending = {
 function holdError(event: ErrorEvent | PromiseRejectionEvent): void {
   if (pending.errors.length >= HELD) pending.errors.shift();
   pending.errors.push(event instanceof ErrorEvent ? (event.error ?? event.message) : event.reason);
+  loadMonitoringNow();
 }
 
 /** The Sentry sink, or a holder for its records until Sentry has loaded. */
@@ -58,6 +71,7 @@ const sentry: Sink = (record) => {
   }
   if (pending.records.length >= HELD) pending.records.shift();
   pending.records.push(record);
+  loadMonitoringNow();
 };
 
 function startMonitoring(options: MonitoringOptions): void {
@@ -67,31 +81,36 @@ function startMonitoring(options: MonitoringOptions): void {
     window.removeEventListener("error", holdError);
     window.removeEventListener("unhandledrejection", holdError);
   };
-  // Sentry starts once the page is loaded and idle: it is not needed to show the first screen, and
-  // starting it sooner would compete with that screen for the network and the main thread (§8.1 B).
-  whenIdle(
-    () =>
-      void import("./monitoring").then(
-        (monitoring) => {
-          stopHolding();
-          if (!monitoring.configureMonitoring(options)) return;
-          pending.module = monitoring;
-          for (const error of pending.errors) monitoring.captureEarlyError(error);
-          pending.errors = [];
-          pending.sink = monitoring.sentrySink();
-          for (const record of pending.records) pending.sink(record);
-          pending.records = [];
-          if (pending.router !== null) monitoring.monitorRouter(pending.router);
-        },
-        () => {
-          // Without monitoring, the console still has every warning and error.
-          stopHolding();
-          pending.records = [];
-          pending.errors = [];
-          logger("log").warn("Error monitoring could not load");
-        },
-      ),
-  );
+  let cancelWait = nothing;
+  const load = () => {
+    loadMonitoringNow = nothing;
+    cancelWait();
+    void import("./monitoring").then(
+      (monitoring) => {
+        stopHolding();
+        if (!monitoring.configureMonitoring(options)) return;
+        pending.module = monitoring;
+        for (const error of pending.errors) monitoring.captureEarlyError(error);
+        pending.errors = [];
+        pending.sink = monitoring.sentrySink();
+        for (const record of pending.records) pending.sink(record);
+        pending.records = [];
+        if (pending.router !== null) monitoring.monitorRouter(pending.router);
+      },
+      () => {
+        // Without monitoring, the console still has every warning and error.
+        stopHolding();
+        pending.records = [];
+        pending.errors = [];
+        logger("log").warn("Error monitoring could not load");
+      },
+    );
+  };
+  loadMonitoringNow = load;
+  cancelWait = whenIdle(() => {
+    const timer = window.setTimeout(load, MONITORING_DELAY_MS);
+    cancelWait = () => window.clearTimeout(timer);
+  });
 }
 
 let configured = false;

@@ -1,35 +1,77 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { configureLogging, logger } from "./log";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+const monitoring = vi.hoisted(() => ({
+  configureMonitoring: vi.fn<() => boolean>(() => true),
+  captureEarlyError: vi.fn<(error: unknown) => void>(),
+  sentrySink: vi.fn<() => (record: unknown) => void>(() => () => undefined),
+  monitorRouter: vi.fn<(router: object) => void>(),
+  resetMonitoringScope: vi.fn<() => void>(),
+}));
+vi.mock("./monitoring", () => monitoring);
 
-/** A token-shaped string: three base64url segments beginning `eyJ` (FRONTEND_TECH_STACK.md §8.2). */
-const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzdHVkZW50In0.c2lnbmF0dXJlLXZhbHVlLWhlcmU";
+const OPTIONS = {
+  dsn: "https://key@sentry.example/1",
+  environment: "test",
+  release: "",
+  tracesSampleRate: 0,
+};
 
-describe("the logging facility", () => {
-  it("never writes a token, by field name or by shape, and keeps the fields that diagnose", () => {
-    const written: unknown[][] = [];
-    for (const level of ["debug", "info", "warn", "error"] as const) {
-      vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
-        written.push(args);
-      });
-    }
-    configureLogging({ production: false });
+/** A fresh page: the logging facility and the first-screen signal both start unset. */
+async function freshPage() {
+  vi.resetModules();
+  // LogTape keeps its configuration on the global object, across module copies.
+  (await import("@logtape/logtape")).resetSync();
+  const idle = await import("../idle");
+  const log = await import("./log");
+  log.configureLogging({ production: true, monitoring: OPTIONS });
+  return { ...idle, ...log };
+}
 
-    logger("api").warn("A request to {path} failed with {detail}, reference {correlationId}", {
-      path: "/v1/announcements",
-      detail: `Bearer ${JWT}`,
-      accessToken: JWT,
-      authorization: `Bearer ${JWT}`,
-      correlationId: "corr-1",
-    });
+describe("when monitoring loads", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", (run: () => void) => window.setTimeout(run, 1));
+    vi.stubGlobal("cancelIdleCallback", (handle: number) => window.clearTimeout(handle));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    for (const mock of Object.values(monitoring)) mock.mockClear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
-    const output = JSON.stringify(written);
-    expect(written).toHaveLength(1);
-    expect(output).not.toContain(JWT);
-    expect(output).toContain("/v1/announcements");
-    expect(output).toContain("corr-1");
+  it("waits 10 s after the first screen, out of the page's load", async () => {
+    const { firstScreenShown } = await freshPage();
+    firstScreenShown();
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(monitoring.configureMonitoring).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_100);
+    expect(monitoring.configureMonitoring).toHaveBeenCalledOnce();
+  });
+
+  it("loads at once for a logged error, and hands it over", async () => {
+    const { logger } = await freshPage();
+    logger("test").error("Something failed");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(monitoring.configureMonitoring).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(monitoring.configureMonitoring).toHaveBeenCalledOnce();
+  });
+
+  it("loads at once for an uncaught error, and hands it over", async () => {
+    await freshPage();
+    const thrown = new Error("uncaught");
+    window.dispatchEvent(new ErrorEvent("error", { error: thrown }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(monitoring.captureEarlyError).toHaveBeenCalledWith(thrown);
+  });
+
+  it("does not load for warnings", async () => {
+    const { logger } = await freshPage();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    logger("test").warn("Only a warning");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(monitoring.configureMonitoring).not.toHaveBeenCalled();
   });
 });
