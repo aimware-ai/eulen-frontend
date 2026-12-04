@@ -4,9 +4,88 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Eulen</title>
+    <!--
+      Boot (FRONTEND_TECH_STACK.md §7.2): before anything else loads, set the language, direction,
+      appearance and contrast from what this browser stored (src/lib/i18n/preference.ts,
+      src/lib/appearance/appearance.ts), so the first paint is already right. The production CSP allows
+      this script and the style below by their SHA-256 hashes, read from the built file (vite.config.ts,
+      `contentSecurityPolicy`); never by 'unsafe-inline'. src/boot.test.ts holds this script to the
+      same answers as those modules.
+    -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        function read(key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (e) {
+            return null;
+          }
+        }
+        var locale = read("eulen.locale");
+        if (locale !== "en" && locale !== "ar") {
+          locale = "en";
+          var languages = navigator.languages || [navigator.language || ""];
+          for (var i = 0; i < languages.length; i++) {
+            var primary = String(languages[i]).toLowerCase().split("-")[0];
+            if (primary === "en" || primary === "ar") {
+              locale = primary;
+              break;
+            }
+          }
+        }
+        root.lang = locale;
+        root.dir = locale === "ar" ? "rtl" : "ltr";
+        var appearance = read("eulen.appearance");
+        if (appearance === "light" || appearance === "dark") {
+          root.setAttribute("data-appearance", appearance);
+        }
+        var contrast = read("eulen.contrast");
+        if (contrast === "standard" || contrast === "more") {
+          root.setAttribute("data-contrast", contrast);
+        }
+      })();
+    </script>
+    <!--
+      The boot skeleton's critical style: the app frame's bar on the page's ground, in the color tokens
+      the bundled stylesheet defines (src/styles/tokens-color.css), so it matches every appearance. It
+      does not move, so reduced motion needs nothing more. Its label is announced in the page's language.
+    -->
+    <style>
+      html {
+        background: var(--color-background, Canvas);
+      }
+      .boot {
+        display: block;
+        min-block-size: 100dvh;
+      }
+      .boot-bar {
+        display: block;
+        block-size: 3.5rem;
+        border-block-end: 1px solid var(--color-border-hairline, CanvasText);
+      }
+      .boot-label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      html:lang(ar) .boot-label:lang(en),
+      html:not(:lang(ar)) .boot-label:lang(ar) {
+        display: none;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <output class="boot" aria-busy="true">
+        <span class="boot-label" lang="en">Opening Eulen</span>
+        <span class="boot-label" lang="ar">جارٍ فتح Eulen</span>
+        <span class="boot-bar"></span>
+      </output>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

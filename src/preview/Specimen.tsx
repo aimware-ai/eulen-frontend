@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useId } from "react";
 import { useIntl } from "react-intl";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 
 /** Translates a catalog key. Playground strings are always whole messages (CLAUDE.md §5). */
 export function useT(): (id: MessageId) => string {

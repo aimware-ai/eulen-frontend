@@ -67,3 +67,21 @@ export function updatePreference(
     idempotencyKey,
   });
 }
+
+/**
+ * Sets the account's language: every string the backend writes from then on, emails included, is in
+ * it (`PreferencesPatch.preferred_language`, which has no gate). Repeatable, like `updatePreference`.
+ */
+export function updateLanguage(
+  client: ApiClient,
+  language: "en" | "ar",
+  idempotencyKey: string,
+): Promise<Me> {
+  return client.request({
+    method: "PATCH",
+    path: "/v1/me/preferences",
+    body: { preferred_language: language },
+    schema: meSchema,
+    idempotencyKey,
+  });
+}

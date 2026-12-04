@@ -20,7 +20,7 @@ import {
 } from "../components/action-card";
 import { DropdownRadioGroup, DropdownRadioItem } from "../components/dropdown";
 import { toast } from "../components/toast/toast";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { ITEMS, KINDS, type Kind } from "./ChipSection";
 import { Row, Section, Specimen, useT } from "./Specimen";
 import libraryStill from "./media/library-still.png";

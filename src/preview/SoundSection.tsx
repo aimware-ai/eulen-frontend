@@ -3,7 +3,7 @@ import { ButtonGroup, ButtonGroupItem } from "../components/button";
 import { Textarea } from "../components/textarea";
 import { CUES, type Cue, EULEN_MATERIAL, MATERIALS, type Material } from "../lib/sound/cues";
 import { cue, setSoundMaterial } from "../lib/sound/sound";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { Row, Section, Specimen, useT } from "./Specimen";
 
 const CUE_LABEL: Record<Cue, MessageId> = {

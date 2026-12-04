@@ -7,7 +7,7 @@ import {
   PRESENCE_STATES,
 } from "../components/avatar";
 import { Chip } from "../components/chip";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import libraryStill from "./media/library-still.png";
 import readingStill from "./media/reading-still.png";
 import { ConnectedPeople } from "./PeopleConnected";

@@ -12,7 +12,7 @@ import {
   type TabsSize,
   type TabsVariant,
 } from "../components/tabs";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { SIZE_LABEL } from "./ButtonSections";
 import { Row, Section, Specimen, useT } from "./Specimen";
 

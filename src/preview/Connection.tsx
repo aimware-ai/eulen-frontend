@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "../components/button";
 import { Input } from "../components/input";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { ApiProvider, type ApiClient, createApiClient, createQueryClient } from "../lib/api";
 import { useT } from "./Specimen";
 

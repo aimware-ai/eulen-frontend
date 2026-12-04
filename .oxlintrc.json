@@ -322,7 +322,7 @@
       }
     },
     {
-      "files": ["src/lib/log/**"],
+      "files": ["src/lib/log/**", "vite.config.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",

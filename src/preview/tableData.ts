@@ -1,4 +1,4 @@
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { wait } from "./timers";
 
 /**

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 import { BADGE_SIZES, BADGE_VARIANTS, Badge, type BadgeVariant } from "../components/badge";
 import { Button, ButtonGroup, ButtonGroupItem, IconButton } from "../components/button";
-import type { MessageId } from "../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { SIZE_LABEL } from "./ButtonSections";
 import { Row, Section, Specimen, useT } from "./Specimen";
 
