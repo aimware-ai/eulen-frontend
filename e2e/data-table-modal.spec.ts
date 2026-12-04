@@ -200,8 +200,11 @@ test.describe("data table", () => {
     page,
   }) => {
     // The page's stand-in server answers after a timer of REQUEST_MS (src/preview/tableData.ts). The
-    // test holds those timers and lets each answer land only once the wait has been checked, so it does
-    // not race the answer, however fast or slow the machine is. Every other timer runs as usual.
+    // test holds every timer of that length on the page and lets the held ones run only once the wait
+    // has been checked, so it does not race the answer, however fast or slow the machine is. Other
+    // playground sections that happen to wait as long (the Bar Chart's and the Usage Meter's simulated
+    // loads) are held and released with the answers too; that is harmless, as this test checks only
+    // the server-side table. Timers of any other length run as usual.
     await page.addInitScript((requestMs) => {
       const held: (() => void)[] = [];
       const setTimeoutAsUsual = window.setTimeout.bind(window);
