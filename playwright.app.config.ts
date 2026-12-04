@@ -29,9 +29,21 @@ export default defineConfig({
   // (§8.1 C) are their own project, run alone (`--project=performance --workers=1`): a time measured
   // while other tests share the machine says nothing about the app.
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /performance\.spec\.ts/ },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: /performance\.spec\.ts/ },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: /performance\.spec\.ts/,
+    },
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"] },
+      testIgnore: /performance\.spec\.ts/,
+    },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: /performance\.spec\.ts/ },
-    { name: "performance", use: { ...devices["Desktop Chrome"] }, testMatch: /performance\.spec\.ts/ },
+    {
+      name: "performance",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /performance\.spec\.ts/,
+    },
   ],
 });
