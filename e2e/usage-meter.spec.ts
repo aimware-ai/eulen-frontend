@@ -2,6 +2,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { WCAG_TAGS } from "./axe";
+import { settle } from "./settle";
 
 /**
  * The Usage Meter in the design playground (docs/design/components/UsageMeter.md), in Chromium,
@@ -52,18 +53,6 @@ async function headline(meter: Locator): Promise<string> {
   });
 }
 
-/** Waits for every finite animation and transition on the page to finish. */
-async function settle(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
-}
-
 test("reads the allowance, its parts, its pace and its caps", async ({ page }) => {
   await openPlayground(page);
   const full = specimen(page, "Parts, pace and daily use");
@@ -98,7 +87,7 @@ test("using credits rolls the figures, warns once and changes the next step", as
   await expect(full.getByRole("status")).toHaveText("Over your allowance by 700 credits");
   // Credits are offered only once the allowance is used up.
   await expect(full.getByRole("button", { name: "Add credits" })).toBeVisible();
-  await settle(page);
+  await settle(card);
   // The bar ends at the usage; the allowance's line stands where 10,000 is.
   const track = await box(card.locator(".eulen-usage-meter-track"));
   const line = await box(card.locator(".eulen-usage-meter-allowance"));
@@ -151,7 +140,7 @@ test("runs from the start edge in Arabic, in Arabic-Indic digits", async ({ page
   const track = await box(card.locator(".eulen-usage-meter-track"));
   // The bar fills from the right: the first part, drawn from the start edge and slid into place,
   // begins 2,976 credits in from the right edge of the track.
-  await settle(page);
+  await settle(card);
   const chat = await box(card.locator('[data-part-id="chat"]'));
   expect((chat.x - track.x) / track.width).toBeCloseTo(1 - 2976 / 10_000, 1);
   await expect(full.getByRole("meter", { name: "الأرصدة" })).toHaveAttribute(
@@ -254,7 +243,7 @@ for (const language of ["en", "ar"] as const) {
     test.slow();
     await openPlayground(page, language);
     await centerInView(page.locator("#usage-meter"));
-    await settle(page);
+    await settle(page.locator("#usage-meter"));
     const results = await new AxeBuilder({ page })
       .withTags(WCAG_TAGS)
       .include("#usage-meter")

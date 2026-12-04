@@ -82,7 +82,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 3. **Motion:** only through tokens and the patterns in `09-motion.md` §4. Each spec lists every animation's job, pattern, tokens and reduced form.
 4. **Sound:** only through `cue()` from the sound provider. Each spec lists its cues, or states "silent".
 5. **Text:** every text slot sets `dir="auto"`. Labels are whole-message keys (`CLAUDE.md` §5). Text morphs split on spaces only.
-6. **Layout:** logical properties only. Targets are at least 44 × 44 px; a small visible glyph gets an extended hit area.
+6. **Layout:** logical properties only. Targets are at least 44 × 44 px; a small visible glyph gets an extended hit area, and a control that settles while pressed keeps that area for the whole press (09-motion.md §4.8).
 7. **Accessibility:** each spec carries a contract covering role, name, live-region behavior, keyboard and focus, forced colors and large text (`CLAUDE.md` §4.4).
 8. **Read only:** a read-only control shows its value and cannot be changed. It keeps its focus stop, so the value can be reached and read. It is drawn with a dashed edge and is silent. Assistive technology is always told it is read only:
    - **Text fields** (Input, Textarea) carry the native `readonly`, which browsers announce. They add nothing more.

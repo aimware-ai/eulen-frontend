@@ -55,6 +55,8 @@
   content: "";
   position: absolute;
   inset: min(0px, calc((var(--step-size) - var(--target-min)) / 2));
+  /* Counter-scales with the press, in step with it (below), so the target never shrinks. */
+  transition: scale var(--motion-press) var(--ease-out);
 }
 
 .eulen-number-field-step svg {
@@ -74,6 +76,11 @@
   scale: var(--motion-press-scale);
 }
 
+/* The press keeps its whole target (09-motion.md §4.8): the hit area grows back by the press's scale. */
+.eulen-number-field-step:not([data-disabled], [data-readonly]):active::after {
+  scale: calc(1 / var(--motion-press-scale));
+}
+
 /* At the end of the range, in a read-only or disabled field: the button rests in the disabled color. */
 .eulen-number-field-step:is([data-disabled], [data-readonly]) {
   color: color-mix(
@@ -91,21 +98,26 @@
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .eulen-number-field-step {
+  .eulen-number-field-step,
+  .eulen-number-field-step::after {
     transition: none;
   }
 
   /* As specific as the press it undoes. */
-  .eulen-number-field-step:not([data-disabled], [data-readonly]):active {
+  .eulen-number-field-step:not([data-disabled], [data-readonly]):active,
+  .eulen-number-field-step:not([data-disabled], [data-readonly]):active::after {
     scale: none;
   }
 }
 
-:root[data-reduce-motion] .eulen-number-field-step {
+:root[data-reduce-motion] .eulen-number-field-step,
+:root[data-reduce-motion] .eulen-number-field-step::after {
   transition: none;
 }
 
-:root[data-reduce-motion] .eulen-number-field-step:not([data-disabled], [data-readonly]):active {
+:root[data-reduce-motion] .eulen-number-field-step:not([data-disabled], [data-readonly]):active,
+:root[data-reduce-motion]
+  .eulen-number-field-step:not([data-disabled], [data-readonly]):active::after {
   scale: none;
 }
 

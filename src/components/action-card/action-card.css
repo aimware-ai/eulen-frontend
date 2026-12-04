@@ -18,6 +18,8 @@
   --action-card-active: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 14%);
 
   position: relative;
+  /* Its own layer, so its hit area (below) stays within it. */
+  isolation: isolate;
   display: inline-flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -119,6 +121,23 @@
   scale: var(--motion-press-scale);
 }
 
+/* The card's own area, as a hit area that keeps it while pressed (09-motion.md §4.8): it grows back by
+   the press's scale, in step with it. Behind the card's content, so the card itself is hit at rest; the
+   card isolates (above), so the hit area never falls behind what is under the card. */
+.eulen-action-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  corner-shape: inherit;
+  transition: scale var(--motion-chip) var(--ease-standard);
+}
+
+.eulen-action-card:not([data-disabled]):active::after {
+  scale: calc(1 / var(--motion-press-scale));
+}
+
 .eulen-action-card:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -152,22 +171,28 @@
 /* ---------- Reduced motion (09-motion.md §5): colors still change; the press stops ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .eulen-action-card {
+  .eulen-action-card,
+  .eulen-action-card::after {
     transition: none;
   }
 
-  .eulen-action-card:active {
+  .eulen-action-card:active,
+  .eulen-action-card:not([data-disabled]):active::after {
     scale: none;
   }
 }
 
 :root[data-reduce-motion] .eulen-action-card,
-.eulen-action-card[data-reduced-motion] {
+:root[data-reduce-motion] .eulen-action-card::after,
+.eulen-action-card[data-reduced-motion],
+.eulen-action-card[data-reduced-motion]::after {
   transition: none;
 }
 
 :root[data-reduce-motion] .eulen-action-card:active,
-.eulen-action-card[data-reduced-motion]:active {
+:root[data-reduce-motion] .eulen-action-card:not([data-disabled]):active::after,
+.eulen-action-card[data-reduced-motion]:active,
+.eulen-action-card[data-reduced-motion]:not([data-disabled]):active::after {
   scale: none;
 }
 
