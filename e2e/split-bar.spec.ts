@@ -1,6 +1,8 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { guardFirefoxAriaReflection, wcagViolations } from "./axe";
+import { openPlayground, switchToArabic } from "./playground";
+import { settle } from "./settle";
 
 /**
  * The Split Bar in the design playground (docs/design/components/SplitBar.md), in Chromium, Firefox and
@@ -13,15 +15,6 @@ test.beforeEach(({ browserName }) => {
   if (browserName === "webkit") test.setTimeout(test.info().timeout * 3);
 });
 
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, { timeout: 15_000 });
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
-  }
-}
-
 function specimen(page: Page, title: string): Locator {
   return page
     .locator("#split-bar figure.pg-specimen")
@@ -32,18 +25,6 @@ function specimen(page: Page, title: string): Locator {
 async function centerInView(locator: Locator) {
   await locator.evaluate((element) =>
     element.scrollIntoView({ block: "center", behavior: "instant" }),
-  );
-}
-
-/** Waits for every finite animation and transition on the page to finish. */
-async function settle(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
   );
 }
 
@@ -71,7 +52,7 @@ async function stretch(bar: Locator, id: string): Promise<{ left: number; right:
 const readout = (bar: Locator) => bar.locator(".eulen-split-bar-readout-slot");
 
 test("reads every part, its share, its value and the total", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const full = specimen(page, "Parts of a whole");
   await centerInView(full);
   const list = full.getByRole("list", { name: "Study time by course", exact: true });
@@ -91,7 +72,7 @@ test("reads every part, its share, its value and the total", async ({ page }) =>
 test("pointing at a part reads it above the bar and widens it until its name fits", async ({
   page,
 }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const full = specimen(page, "Parts of a whole");
   await centerInView(full);
   const bar = full.locator(".eulen-split-bar-bar");
@@ -107,7 +88,7 @@ test("pointing at a part reads it above the bar and widens it until its name fit
   await expect(chemistry).toHaveAttribute("data-active", "");
   await expect(readout(full)).toHaveText("Organic Chemistry27.7%6.5 hr of 23.5 hr");
   await expect(chemistry).toHaveAttribute("data-fit", "full");
-  await settle(page);
+  await settle(full);
   const after = await stretch(bar, "chemistry");
   expect(after.left).toBeLessThanOrEqual(before.left + 0.001);
   expect(after.right).toBeGreaterThan(before.right);
@@ -119,7 +100,7 @@ test("pointing at a part reads it above the bar and widens it until its name fit
 test("the legend turns a part off and on, the rest stretch, and the total follows", async ({
   page,
 }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const full = specimen(page, "Parts of a whole");
   await centerInView(full);
   const bar = full.locator(".eulen-split-bar-bar");
@@ -133,7 +114,7 @@ test("the legend turns a part off and on, the rest stretch, and the total follow
     full.getByRole("list", { name: "Study time by course", exact: true }),
   ).toHaveAccessibleDescription("Total hours: 14 hr");
   await expect(legend.getByRole("button", { name: /Organic Chemistry/ })).toContainText("46.4%");
-  await settle(page);
+  await settle(full);
   // Chemistry now starts the bar.
   expect((await stretch(bar, "chemistry")).left).toBeCloseTo(0, 2);
   await biology.click();
@@ -142,7 +123,7 @@ test("the legend turns a part off and on, the rest stretch, and the total follow
 });
 
 test("the keyboard reads each part in turn, with focus shown on the bar", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const full = specimen(page, "Parts of a whole");
   await centerInView(full);
   const list = full.getByRole("list", { name: "Study time by course", exact: true });
@@ -166,7 +147,7 @@ test("the keyboard reads each part in turn, with focus shown on the bar", async 
 test("a new period dims the bar while it loads, then moves each part to its new share", async ({
   page,
 }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const full = specimen(page, "Parts of a whole");
   await centerInView(full);
   const chart = full.locator("figure.eulen-split-bar");
@@ -193,11 +174,11 @@ test("a new period dims the bar while it loads, then moves each part to its new 
 });
 
 test("in Arabic the bar runs from the right, in Arabic-Indic digits", async ({ page }) => {
-  await openPlayground(page, "ar");
+  await openPlayground(page, "ar", { timeout: 15_000 });
   const full = specimen(page, "أجزاء من كل");
   await centerInView(full);
   const bar = full.locator(".eulen-split-bar-bar");
-  await settle(page);
+  await settle(full);
   const first = await stretch(bar, "biology");
   expect(first.right).toBeCloseTo(1, 2);
   expect(first.left).toBeGreaterThan(0.5);
@@ -210,7 +191,7 @@ test("in Arabic the bar runs from the right, in Arabic-Indic digits", async ({ p
 });
 
 test("a long legend keeps its rest behind one button", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const many = specimen(page, "Many parts");
   await centerInView(many);
   const legend = many.getByRole("list", { name: "Parts of Questions answered by topic" });
@@ -221,7 +202,7 @@ test("a long legend keeps its rest behind one button", async ({ page }) => {
 });
 
 test("states: loading, failed with a retry, empty, and every part hidden", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const states = specimen(page, "Loading, failed, empty and hidden");
   await centerInView(states);
   const bars = states.locator("figure.eulen-split-bar");
@@ -262,7 +243,7 @@ test("states: loading, failed with a retry, empty, and every part hidden", async
 });
 
 test("legend toggles are 44 px targets", async ({ page }) => {
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const full = specimen(page, "Parts of a whole");
   await centerInView(full);
   for (const button of await full
@@ -277,7 +258,7 @@ test("legend toggles are 44 px targets", async ({ page }) => {
 
 test("with reduced motion the parts move at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const full = specimen(page, "Parts of a whole");
   await centerInView(full);
   await expect(full.locator('[data-segment-id="biology"]')).toHaveCSS("transition-duration", "0s");
@@ -286,7 +267,7 @@ test("with reduced motion the parts move at once", async ({ page }) => {
 test("in forced colors the parts are drawn in system colors", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "forced colors are emulated in Chromium only");
   await page.emulateMedia({ forcedColors: "active" });
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   const full = specimen(page, "Parts of a whole");
   await centerInView(full);
   const biology = full.locator('[data-segment-id="biology"]');
@@ -304,11 +285,10 @@ test("in forced colors the parts are drawn in system colors", async ({ page, bro
 test("fits a 320 px wide screen with no sideways scroll, in both languages", async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 320, height: 720 });
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   for (const language of ["en", "ar"] as const) {
     if (language === "ar") {
-      await page.getByRole("button", { name: "العربية" }).click();
-      await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
+      await switchToArabic(page, { timeout: 15_000 });
     }
     await centerInView(page.locator("#split-bar"));
     // Parts slide inside the bar that clips them, and words are measured unseen; nothing else may
@@ -357,9 +337,9 @@ test("does no work at rest: no re-render, no resize callback, no motion but the 
       }
     };
   });
-  await openPlayground(page);
+  await openPlayground(page, "en", { timeout: 15_000 });
   await centerInView(page.locator("#split-bar"));
-  await settle(page);
+  await settle(page.locator("#split-bar"));
   const work = await page.locator("#split-bar").evaluate(async (section) => {
     const resizeBefore = Number(Reflect.get(window, "splitBarResizes"));
     let mutations = 0;
