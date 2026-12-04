@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { ApiProvider, type ApiClient, createQueryClient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { ConversationProvider } from "../conversation";
 import { PresenceProvider } from "../people/presence";
 import { useAccountLanguage, useAccountPreferences } from "../preferences/usePreferences";
 
@@ -20,7 +19,6 @@ function AccountPreferences() {
  * - its own query cache, which is cancelled and emptied the moment the session ends, before any screen
  *   can read from it again;
  * - the presence stream and its store (`PresenceProvider`), closed and dropped when this unmounts;
- * - the turns being followed (`ConversationProvider`), whose streams close when this unmounts;
  * - the account's preferences, applied while it is signed in and handed back to the device after.
  */
 export function SignedInScope({ client, children }: { client: ApiClient; children: ReactNode }) {
@@ -42,10 +40,8 @@ export function SignedInScope({ client, children }: { client: ApiClient; childre
   return (
     <ApiProvider client={client} queryClient={queryClient}>
       <PresenceProvider>
-        <ConversationProvider>
-          <AccountPreferences />
-          {children}
-        </ConversationProvider>
+        <AccountPreferences />
+        {children}
       </PresenceProvider>
     </ApiProvider>
   );

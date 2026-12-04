@@ -153,8 +153,9 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
 const EngineContext = createContext<Engine | null>(null);
 
 /**
- * Holds the turns followed while the account is signed in. Every stream closes when it unmounts:
- * leaving never stops a turn, only following it.
+ * Holds the turns followed below it. Mount it at chat's layout route, inside the signed-in scope, so
+ * the engine loads with chat and not with the first screen (FRONTEND_TECH_STACK.md §4.5). Every stream
+ * closes when it unmounts: leaving never stops a turn, only following it.
  */
 export function ConversationProvider({ children }: { children: ReactNode }) {
   const client = useApiClient();
