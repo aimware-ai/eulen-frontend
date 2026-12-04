@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 
 /**
  * Eulen's own "Reduce motion" setting (docs/design/09-motion.md §5, D10), in Chromium, Firefox and
@@ -7,12 +8,6 @@ import { type BrowserContext, expect, type Locator, type Page, test } from "@pla
  * setting cannot undo the device's; it takes effect at once, settling what is already moving; and it
  * persists and follows other tabs.
  */
-
-async function openPlayground(page: Page) {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-}
 
 function specimen(page: Page, section: string, title: string): Locator {
   return page

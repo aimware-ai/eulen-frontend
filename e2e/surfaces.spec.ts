@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { wcagViolations } from "./axe";
 
 /**
@@ -7,16 +8,6 @@ import { wcagViolations } from "./axe";
  * Avatar.md), in Chromium, Firefox and WebKit. The whole playground's WCAG 2.2 AA scans, in every
  * appearance and both languages, cover them too (buttons.spec.ts, appearance.spec.ts).
  */
-
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 function specimen(page: Page, section: string, title: string): Locator {
   return page

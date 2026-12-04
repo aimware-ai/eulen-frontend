@@ -1,21 +1,12 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 
 /**
  * The slider in the design playground (docs/design/components/Slider.md), in Chromium, Firefox and
  * WebKit. Its WCAG 2.2 AA scans run with the whole playground, in every appearance and both languages
  * (buttons.spec.ts, appearance.spec.ts).
  */
-
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 /** The first specimen with this title in the slider's section. */
 function specimen(page: Page, title: string): Locator {

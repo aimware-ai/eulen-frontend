@@ -1,5 +1,7 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
+import { settle } from "./settle";
 
 /**
  * The form controls in the design playground (docs/design/components/Input.md, Textarea.md,
@@ -8,16 +10,6 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
  */
 
 type Section = "input" | "textarea" | "checkbox" | "radio";
-
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 /** The first specimen with this title within a section. */
 function specimen(page: Page, section: Section, title: string): Locator {
@@ -377,14 +369,7 @@ test.describe("radio", () => {
       const row = (name: string) =>
         group.getByRole("radio", { name }).locator("xpath=ancestor::label[1]");
       const lies = async (name: string) => {
-        await page.evaluate(() =>
-          Promise.all(
-            document
-              .getAnimations()
-              .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-              .map((animation) => animation.finished.catch(() => undefined)),
-          ),
-        );
+        await settle(highlight);
         await expect(highlight).toHaveAttribute("data-visible", "");
         const [surface, box] = await Promise.all([
           highlight.boundingBox(),

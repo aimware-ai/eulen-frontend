@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground, switchToArabic } from "./playground";
 import { WCAG_TAGS } from "./axe";
 import { settle } from "./settle";
 
@@ -18,16 +19,8 @@ test.beforeEach(({ browserName }) => {
   if (browserName === "webkit") test.setTimeout(test.info().timeout * 3);
 });
 
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  // WebKit on a slow machine takes several seconds to start the playground.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, { timeout: 15_000 });
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
-  }
-}
+/** WebKit on a slow machine takes several seconds to start the playground or turn it to Arabic. */
+const SLOW = { timeout: 15_000 };
 
 function specimen(page: Page, section: string, title: string): Locator {
   return page
@@ -67,7 +60,7 @@ test.describe("tabs", () => {
     test(`the indicator glides to the chosen tab and lands on it (${language})`, async ({
       page,
     }) => {
-      await openPlayground(page, language);
+      await openPlayground(page, language, SLOW);
       const variants = specimen(page, "tabs", language === "en" ? "Variants" : "الأنماط");
       await centerInView(variants);
       for (const variant of ["segmented", "line"]) {
@@ -95,7 +88,7 @@ test.describe("tabs", () => {
   }
 
   test("follows the reading direction with the arrow keys, and Home and End", async ({ page }) => {
-    await openPlayground(page, "ar");
+    await openPlayground(page, "ar", SLOW);
     const variants = specimen(page, "tabs", "الأنماط");
     await centerInView(variants);
     const tabs = variants.locator(".eulen-tabs").first().getByRole("tab");
@@ -112,7 +105,7 @@ test.describe("tabs", () => {
   });
 
   test("answers anywhere in a 44 px band around each tab, at every size", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const sizes = specimen(page, "tabs", "Sizes");
     await centerInView(sizes);
     for (const tab of await sizes.getByRole("tab", { name: "Sources" }).all()) {
@@ -139,7 +132,7 @@ test.describe("tabs", () => {
       page,
     }) => {
       await page.setViewportSize({ width: 390, height: 800 });
-      await openPlayground(page, language);
+      await openPlayground(page, language, SLOW);
       const overflow = specimen(page, "tabs", language === "en" ? "Overflow" : "الفائض");
       await centerInView(overflow);
       const tabs = overflow.locator(".eulen-tabs").first();
@@ -173,7 +166,7 @@ test.describe("tabs", () => {
   test("mirrors a directional icon in Arabic and leaves the others as they are", async ({
     page,
   }) => {
-    await openPlayground(page, "ar");
+    await openPlayground(page, "ar", SLOW);
     const icons = specimen(page, "tabs", "مع أيقونات");
     await centerInView(icons);
     const svgs = icons.locator(".eulen-tab-icon svg");
@@ -183,7 +176,7 @@ test.describe("tabs", () => {
   });
 
   test("moves the indicator at once when motion is reduced", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     await page.getByRole("button", { name: "Reduced", exact: true }).click();
     const variants = specimen(page, "tabs", "Variants");
     await centerInView(variants);
@@ -198,7 +191,7 @@ test.describe("bar chart", () => {
   test("a new period dims the bars while it loads, then rolls the total and eases the bars", async ({
     page,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const periods = specimen(page, "bar-chart", "With period controls");
     await centerInView(periods);
     const chart = periods.locator(".eulen-bar-chart");
@@ -231,7 +224,7 @@ test.describe("bar chart", () => {
   test("shows a bar's value where the total stands, by pointer and by keyboard", async ({
     page,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const limit = specimen(page, "bar-chart", "At the limit");
     await centerInView(limit);
     const chart = limit.locator(".eulen-bar-chart");
@@ -251,7 +244,7 @@ test.describe("bar chart", () => {
   });
 
   test("runs from the start edge in Arabic, in Arabic-Indic digits", async ({ page }) => {
-    await openPlayground(page, "ar");
+    await openPlayground(page, "ar", SLOW);
     const limit = specimen(page, "bar-chart", "عند الحد");
     await centerInView(limit);
     const bars = limit.getByRole("listitem");
@@ -264,7 +257,7 @@ test.describe("bar chart", () => {
   test("draws its bars in the first series and its tracks pale, in each appearance", async ({
     page,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const limit = specimen(page, "bar-chart", "At the limit");
     await centerInView(limit);
     const bar = limit.locator(".eulen-bar-chart-bar").first();
@@ -281,7 +274,7 @@ test.describe("bar chart", () => {
   });
 
   test("changes values at once when motion is reduced", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     await page.getByRole("button", { name: "Reduced", exact: true }).click();
     const rolling = specimen(page, "bar-chart", "Rolling numbers");
     await centerInView(rolling);
@@ -304,7 +297,7 @@ test.describe("bar chart", () => {
   test("shows an honest empty state with a next step, and a loading line, with no bars", async ({
     page,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const empty = specimen(page, "bar-chart", "Empty");
     await centerInView(empty);
     await expect(empty.getByRole("listitem")).toHaveCount(0);
@@ -321,7 +314,7 @@ test.describe("bar chart", () => {
   test("reads every series of a comparison by keyboard, beside a key, in the series' colors", async ({
     page,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const comparison = specimen(page, "bar-chart", "Comparison");
     await centerInView(comparison);
     const chart = comparison.locator(".eulen-bar-chart");
@@ -350,7 +343,7 @@ test.describe("bar chart", () => {
     test(`grows values below zero down from the zero line, with the sign where the language puts it (${language})`, async ({
       page,
     }) => {
-      await openPlayground(page, language);
+      await openPlayground(page, language, SLOW);
       const signed = specimen(page, "bar-chart", language === "en" ? "Below zero" : "تحت الصفر");
       await centerInView(signed);
       await settle(signed);
@@ -380,7 +373,7 @@ test.describe("bar chart", () => {
   }
 
   test("draws a missing value as an empty outline and reads it as no data", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const missing = specimen(page, "bar-chart", "Missing values");
     await centerInView(missing);
     const chart = missing.locator(".eulen-bar-chart");
@@ -404,7 +397,7 @@ test.describe("bar chart", () => {
   });
 
   test("says when values could not load, and recovers through Try again", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const failed = specimen(page, "bar-chart", "Couldn’t load");
     await centerInView(failed);
     const chart = failed.locator(".eulen-bar-chart");
@@ -421,7 +414,7 @@ test.describe("bar chart", () => {
 
   test("never cuts a long name short, at any size", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const long = specimen(page, "bar-chart", "Long names and large numbers");
     await centerInView(long);
     const chart = long.locator(".eulen-bar-chart");
@@ -452,11 +445,10 @@ test("both sections fit a 320 px wide screen with no sideways scroll, in both la
 }) => {
   test.slow();
   await page.setViewportSize({ width: 320, height: 720 });
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   for (const language of ["en", "ar"] as const) {
     if (language === "ar") {
-      await page.getByRole("button", { name: "العربية" }).click();
-      await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
+      await switchToArabic(page, SLOW);
     }
     for (const id of ["tabs", "bar-chart"]) {
       await centerInView(page.locator(`#${id}`));
@@ -484,7 +476,7 @@ test("both sections fit a 320 px wide screen with no sideways scroll, in both la
 for (const language of ["en", "ar"] as const) {
   test(`both sections pass WCAG 2.2 AA (${language})`, async ({ page }) => {
     test.slow();
-    await openPlayground(page, language);
+    await openPlayground(page, language, SLOW);
     for (const id of ["tabs", "bar-chart"]) {
       await centerInView(page.locator(`#${id}`));
       await settle(page.locator(`#${id}`));

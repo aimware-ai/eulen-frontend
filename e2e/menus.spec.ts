@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { wcagViolations } from "./axe";
 
 /** Scans with a menu open leave out the target-size rule (e2e/axe.ts). */
@@ -9,17 +10,6 @@ const MENU_OPEN = ["target-size"] as const;
  * The Dropdown and the Select in the design playground (docs/design/components/Dropdown.md, Select.md),
  * in Chromium, Firefox and WebKit.
  */
-
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible`: in Playwright's Firefox, a visibility check followed by axe's
-  // geometry rules crashes the page (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 /** The first specimen with this title, in page order, within a section when one is given. */
 function specimen(page: Page, title: string, section?: "dropdown" | "select"): Locator {
@@ -289,10 +279,7 @@ test.describe("select", () => {
   });
 
   test("works in Arabic: mirrored, with Arabic-Indic digits", async ({ page, browserName }) => {
-    await page.goto("/preview#select");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await openPlayground(page, "ar", { section: "select" });
     const trigger = page.getByRole("combobox", { name: "تذكير يومي بالمذاكرة" });
     await expect(trigger).toHaveText(/٦:٠٠/);
     // Opened from the keyboard and scanned before anything is measured (see above).

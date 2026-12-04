@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { WCAG_TAGS } from "./axe";
 
 /**
@@ -8,16 +9,6 @@ import { WCAG_TAGS } from "./axe";
  * Announcement.md, ActionCard.md), in Chromium, Firefox and WebKit. The whole playground's WCAG 2.2 AA
  * scans, in every appearance and both languages, cover them too (buttons.spec.ts, appearance.spec.ts).
  */
-
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 function specimen(page: Page, section: string, title: string): Locator {
   return page
@@ -154,13 +145,21 @@ test.describe("announcement", () => {
     const offset = async () => (await box(below)).y - (await box(controlled)).y;
     const before = await offset();
 
+    // While it leaves it is still there, closed and out of reach. Read in the page the moment it
+    // closes: it is gone within about a third of a second, sooner than the next step of a test on a
+    // busy machine can be sure to look.
+    const closing = await region.evaluateHandle((element) => ({
+      drawn: new Promise<[string | undefined, boolean]>((resolve) => {
+        new MutationObserver((_, observer) => {
+          if (element.dataset["state"] !== "closed") return;
+          observer.disconnect();
+          resolve([element.dataset["state"], element.hasAttribute("inert")]);
+        }).observe(element, { attributes: true, attributeFilter: ["data-state", "inert"] });
+      }),
+    }));
     await region.getByRole("button", { name: "Close" }).focus();
     await page.keyboard.press("Enter");
-    // While it leaves it is still there, closed and out of reach.
-    // Read at once: it is gone within about a third of a second.
-    expect(
-      await region.evaluate((element) => [element.dataset["state"], element.hasAttribute("inert")]),
-    ).toEqual(["closed", true]);
+    expect(await closing.evaluate(({ drawn }) => drawn)).toEqual(["closed", true]);
     await expect(region).toHaveCount(0);
     expect(await offset()).toBeLessThan(before - 40);
     await expect(page.locator(":focus")).toHaveCount(1);

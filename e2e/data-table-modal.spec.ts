@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { WCAG_TAGS, wcagViolations } from "./axe";
 import { REQUEST_MS } from "../src/preview/tableData";
 import { settle } from "./settle";
@@ -18,16 +19,8 @@ declare global {
  * appearance and both languages, cover them too (appearance.spec.ts).
  */
 
-async function openPlayground(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible` (see buttons.spec.ts). A busy machine can take several seconds
-  // to start the playground, as in tabs-bar-chart.spec.ts and usage-meter.spec.ts.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, { timeout: 15_000 });
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl", { timeout: 15_000 });
-  }
-}
+/** A busy machine can take several seconds to start the playground or turn it to Arabic. */
+const SLOW = { timeout: 15_000 };
 
 function specimen(page: Page, section: string, title: string): Locator {
   return page
@@ -61,7 +54,7 @@ test.describe("data table", () => {
   test("sorts from a header with aria-sort, and the rows glide to their new places", async ({
     page,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const example = specimen(page, "data-table", "Filters and selection");
     await centerInView(example);
     const table = example.getByRole("table", { name: "Readings" });
@@ -93,7 +86,7 @@ test.describe("data table", () => {
   });
 
   test("changes order at once when motion is reduced", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     await page.getByRole("button", { name: "Reduced", exact: true }).click();
     const example = specimen(page, "data-table", "Filters and selection");
     await centerInView(example);
@@ -113,7 +106,7 @@ test.describe("data table", () => {
     page,
     browserName,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const example = specimen(page, "data-table", "Filters and selection");
     await centerInView(example);
     const table = example.getByRole("table", { name: "Readings" });
@@ -139,7 +132,7 @@ test.describe("data table", () => {
   });
 
   test("filters by kind, and a search that finds nothing offers to clear it", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const example = specimen(page, "data-table", "Filters and selection");
     await centerInView(example);
     // The filter, not the column's sort button of the same name.
@@ -160,7 +153,7 @@ test.describe("data table", () => {
   });
 
   test("shows and hides columns from its menu", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const example = specimen(page, "data-table", "Filters and selection");
     await centerInView(example);
     await example.getByRole("button", { name: "Columns" }).click();
@@ -170,7 +163,7 @@ test.describe("data table", () => {
   });
 
   test("keeps the dense table's header in place while its body scrolls", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const example = specimen(page, "data-table", "Dense, with a header that stays");
     await centerInView(example);
     const scroll = example.locator(".eulen-data-table-scroll");
@@ -183,7 +176,7 @@ test.describe("data table", () => {
   });
 
   test("tells a load from no rows yet, and a search that found nothing", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const example = specimen(page, "data-table", "Loading and empty");
     await centerInView(example);
     await example.getByRole("button", { name: "Loading", exact: true }).click();
@@ -233,7 +226,7 @@ test.describe("data table", () => {
       }).toPass();
     };
 
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const example = specimen(page, "data-table", "Server-side data");
     await centerInView(example);
     const table = example.getByRole("table", { name: "Practice quizzes" });
@@ -294,7 +287,7 @@ test.describe("data table", () => {
   }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     for (const language of ["en", "ar"] as const) {
-      await openPlayground(page, language);
+      await openPlayground(page, language, SLOW);
       const section = page.locator("#data-table");
       await centerInView(section.locator("figure").first());
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -317,7 +310,7 @@ test.describe("modal", () => {
   test("moves focus in, locks the page without shifting it, and returns focus on Escape", async ({
     page,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const sizes = specimen(page, "modal", "Sizes");
     await centerInView(sizes);
     const trigger = sizes.getByRole("button", { name: "Medium" });
@@ -341,7 +334,7 @@ test.describe("modal", () => {
   });
 
   test("answers anywhere in the close button's 44 px target", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const sizes = specimen(page, "modal", "Sizes");
     await centerInView(sizes);
     await sizes.getByRole("button", { name: "Small" }).click();
@@ -370,7 +363,7 @@ test.describe("modal", () => {
   });
 
   test("only fades when motion is reduced", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     await page.getByRole("button", { name: "Reduced", exact: true }).click();
     const sizes = specimen(page, "modal", "Sizes");
     await centerInView(sizes);
@@ -382,7 +375,7 @@ test.describe("modal", () => {
 
   test("scrolls a long body between a header and actions that stay", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 640 });
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const long = specimen(page, "modal", "Long content");
     await centerInView(long);
     await long.getByRole("button", { name: "Read the guide" }).click();
@@ -399,7 +392,7 @@ test.describe("modal", () => {
   });
 
   test("checks the form on submit, waits in place, then closes and confirms", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const form = specimen(page, "modal", "Form");
     await centerInView(form);
     await form.getByRole("button", { name: "New study set" }).click();
@@ -426,7 +419,7 @@ test.describe("modal", () => {
   });
 
   test("confirms a deletion on an alert dialog that starts on Cancel", async ({ page }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const confirm = specimen(page, "modal", "Confirmation");
     await centerInView(confirm);
     await confirm.getByRole("button", { name: "Delete set" }).click();
@@ -451,7 +444,7 @@ test.describe("modal", () => {
   test("opens from the page when controlled, and gives focus back to what opened it", async ({
     page,
   }) => {
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const controlled = specimen(page, "modal", "Controlled");
     await centerInView(controlled);
     const open = controlled.getByRole("button", { name: "Open from the page" });
@@ -470,7 +463,7 @@ test.describe("modal", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await openPlayground(page);
+    await openPlayground(page, "en", SLOW);
     const placement = specimen(page, "modal", "Placement");
     await centerInView(placement);
     await placement.getByRole("button", { name: "Bottom sheet" }).click();
@@ -486,7 +479,7 @@ test.describe("modal", () => {
 test("the two sections pass WCAG 2.2 AA, in both languages", async ({ page }) => {
   test.slow();
   for (const language of ["en", "ar"] as const) {
-    await openPlayground(page, language);
+    await openPlayground(page, language, SLOW);
     for (const id of ["data-table", "modal"]) {
       await centerInView(page.locator(`#${id}`));
       const results = await new AxeBuilder({ page })
@@ -504,7 +497,7 @@ test("the two sections pass WCAG 2.2 AA, in both languages", async ({ page }) =>
 
 test("open dialogs pass WCAG 2.2 AA, light and dark", async ({ page }) => {
   test.slow();
-  await openPlayground(page);
+  await openPlayground(page, "en", SLOW);
   for (const appearance of ["Light", "Dark"]) {
     await page.getByRole("button", { name: appearance, exact: true }).click();
     const long = specimen(page, "modal", "Long content");

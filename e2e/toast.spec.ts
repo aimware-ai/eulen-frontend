@@ -1,16 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openPlayground } from "./playground";
 import { wcagViolations } from "./axe";
-
-async function openPreview(page: Page, language: "en" | "ar" = "en") {
-  await page.goto("/preview");
-  // Waits by count, not `toBeVisible`: in Playwright's Firefox, a visibility check followed by axe's
-  // geometry rules crashes the page (see the Toast test below).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  if (language === "ar") {
-    await page.getByRole("button", { name: "العربية" }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  }
-}
 
 /** Toasts that are on screen and not leaving. */
 function cards(page: Page) {
@@ -29,7 +19,7 @@ test.describe("toast", () => {
     // Four scans and two page loads, in two languages: more than the default 30 s in WebKit.
     test.slow();
     for (const language of ["en", "ar"] as const) {
-      await openPreview(page, language);
+      await openPlayground(page, language);
       const isEnglish = language === "en";
       await page.getByRole("button", { name: isEnglish ? "Copy a link" : "نسخ رابط" }).click();
       await page
@@ -58,7 +48,7 @@ test.describe("toast", () => {
   test("closes a settled toast after five seconds but keeps a failure until it is dismissed", async ({
     page,
   }) => {
-    await openPreview(page);
+    await openPlayground(page);
     await page.getByRole("button", { name: "Copy a link" }).click();
     await page.getByRole("button", { name: "Export that fails" }).click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toBeVisible();
@@ -73,7 +63,7 @@ test.describe("toast", () => {
   });
 
   test("pauses the timer while the stack is hovered", async ({ page }) => {
-    await openPreview(page);
+    await openPlayground(page);
     await page.getByRole("button", { name: "Copy a link" }).click();
     const card = cards(page).first();
     await card.hover();
@@ -85,7 +75,7 @@ test.describe("toast", () => {
   });
 
   test("turns a failure into a success in place when the retry works", async ({ page }) => {
-    await openPreview(page);
+    await openPlayground(page);
     await page.getByRole("button", { name: "Export that fails" }).click();
     const failure = page.locator('.eulen-toast[data-status="failure"]');
     await expect(failure).toBeVisible();
@@ -99,7 +89,7 @@ test.describe("toast", () => {
   });
 
   test("updates the same failure instead of stacking a second one", async ({ page }) => {
-    await openPreview(page);
+    await openPlayground(page);
     const failingExport = page.getByRole("button", { name: "Export that fails" });
     await failingExport.click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toBeVisible();
@@ -109,7 +99,7 @@ test.describe("toast", () => {
   });
 
   test("dismisses the focused toast with Escape", async ({ page }) => {
-    await openPreview(page);
+    await openPlayground(page);
     await page.getByRole("button", { name: "Export that fails" }).click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toBeVisible();
     await page.keyboard.press("F6");
@@ -121,7 +111,7 @@ test.describe("toast", () => {
 
   test("sits at inline-end: bottom right in English, bottom left in Arabic", async ({ page }) => {
     for (const language of ["en", "ar"] as const) {
-      await openPreview(page, language);
+      await openPlayground(page, language);
       await page
         .getByRole("button", { name: language === "en" ? "Copy a link" : "نسخ رابط" })
         .click();
@@ -141,7 +131,7 @@ test.describe("toast", () => {
     // Two page loads, in two languages: more than the default 30 s in WebKit.
     test.slow();
     for (const language of ["en", "ar"] as const) {
-      await openPreview(page, language);
+      await openPlayground(page, language);
       await page
         .getByRole("button", { name: language === "en" ? "Export a summary" : "تصدير ملخّص" })
         .click();
@@ -170,7 +160,7 @@ test.describe("toast", () => {
 
   test("works with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openPreview(page);
+    await openPlayground(page);
     await page.getByRole("button", { name: "Export a summary" }).click();
     const pendingWords = page.locator('.eulen-toast[data-status="pending"] [data-shimmer]');
     await expect(pendingWords).toHaveCSS("animation-name", "none");
