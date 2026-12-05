@@ -34,6 +34,16 @@ const RUNNING: TurnRequest = {
   created_at: AT,
 };
 
+/** A submission waiting behind `RUNNING`, with no answer started yet. */
+const QUEUED: TurnRequest = {
+  ...RUNNING,
+  id: "5adec263-9a6f-4b8e-8fa6-b26ebebe5f56",
+  status: "queued",
+  content: "Next",
+  position: 1,
+  generation_id: null,
+};
+
 function detail(running: TurnRequest | null): ThreadDetail {
   return {
     thread: {
@@ -100,6 +110,16 @@ function setup({ open = false }: { open?: boolean } = {}) {
 
 function emit(options: TurnStreamOptions, kind: string, data: unknown) {
   act(() => options.onEvent({ event: kind, data: JSON.stringify(data), lastEventId: null }));
+}
+
+/** Lets every effect, query update and stream opening that is due run. */
+async function settle() {
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+}
+
+/** The thread's activity stream names `running` as its running turn. */
+function announce(fake: ReturnType<typeof fakeClient>, running: TurnRequest) {
+  fake.activity.onEvent?.({ event: "turns", data: JSON.stringify({ running, queue: [] }) });
 }
 
 describe("the conversation's live turns", () => {
@@ -180,20 +200,56 @@ describe("following a thread's running turns", () => {
     });
 
     // The backend announces the running turn on the thread's activity before `accepted`.
-    act(() =>
-      fake.activity.onEvent?.({
-        event: "turns",
-        data: JSON.stringify({ running: RUNNING, queue: [] }),
-      }),
-    );
-    await expect.poll(() => fake.streams).toHaveLength(2);
-    const [sent, seen] = fake.streams;
-    if (sent === undefined || seen === undefined) throw new Error("Two streams were expected.");
+    act(() => announce(fake, RUNNING));
+    await settle();
+    // Not followed a second time while this tab's submission is still unnamed: no second stream
+    // replaying the answer, and no second turn on the screen.
+    expect(fake.streams).toHaveLength(1);
+    expect(view.result.current.turns).toHaveLength(1);
 
+    const [sent] = fake.streams;
+    if (sent === undefined) throw new Error("No stream was opened.");
     emit(sent.options, "accepted", { request: RUNNING });
-    expect(seen.closed).toBe(true);
+    await act(() => Promise.resolve());
+    expect(fake.streams).toHaveLength(1);
     expect(view.result.current.turns).toHaveLength(1);
     expect(view.result.current.turns[0]?.requestId).toBe(REQUEST);
+  });
+
+  it("follows another turn the thread named once this tab's submission turns out to be a different one", async () => {
+    const { fake, view } = setup({ open: true });
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    act(() => {
+      view.result.current.conversation.send(THREAD, { content: "Next" });
+    });
+    act(() => announce(fake, RUNNING));
+    await settle();
+    expect(fake.streams).toHaveLength(1);
+
+    // This tab's message waits behind the turn already running (a group member's, or another tab's).
+    const [sent] = fake.streams;
+    if (sent === undefined) throw new Error("No stream was opened.");
+    emit(sent.options, "accepted", { request: QUEUED });
+    await expect.poll(() => fake.streams).toHaveLength(2);
+    const named = view.result.current.turns.map((turn) => turn.requestId);
+    expect(named).toHaveLength(2);
+    expect(named).toEqual(expect.arrayContaining([QUEUED.id, REQUEST]));
+  });
+
+  it("follows a turn the thread named once this tab's submission ended before it was named", async () => {
+    const { fake, view } = setup({ open: true });
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    act(() => {
+      view.result.current.conversation.send(THREAD, { content: "Next" });
+    });
+    act(() => announce(fake, RUNNING));
+    await settle();
+
+    const [sent] = fake.streams;
+    if (sent === undefined) throw new Error("No stream was opened.");
+    emit(sent.options, "error", { code: "queue_full" });
+    await expect.poll(() => fake.streams).toHaveLength(2);
+    expect(view.result.current.turns.map((turn) => turn.requestId)).toContain(REQUEST);
   });
 
   it("does not follow a turn again that finished here while the thread still names it running", async () => {
