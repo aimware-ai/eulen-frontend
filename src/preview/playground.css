@@ -1043,3 +1043,42 @@ body:has(.pg) {
   max-inline-size: 44rem;
   padding: var(--space-6) var(--space-4);
 }
+
+/* The chat's components (ChatSections.tsx): controls above what they drive, a conversation in a view
+   of its own height, and a sentence that holds a source chip. */
+.pg-chat-stack {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+  justify-items: stretch;
+}
+
+.pg-chat-stack > .eulen-button {
+  justify-self: start;
+}
+
+/* Controls, or cards, side by side, wrapping. */
+.pg-chat-row {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pg-chat-list {
+  block-size: 32rem;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.pg-chat-wide {
+  inline-size: 100%;
+}
+
+.pg-chat-sentence {
+  margin: 0;
+  max-inline-size: var(--reading-measure);
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+}

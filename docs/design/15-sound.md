@@ -159,6 +159,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 - **Tabs and Bar Chart:** a tab chosen, with its direction; a scroll button; a chart's summary rolling (`components/Tabs.md` §Sound, `components/BarChart.md` §Sound).
 - **Usage Meter:** its figure rolling, and a status that grows more urgent (`components/UsageMeter.md` §Sound).
 - **Split Bar:** a legend press, "Show all", the long legend opening and closing, and the total rolling (`components/SplitBar.md` §Sound).
+- **The chat's components:** the Composer (Send `tap`, Stop `close`), attachments (`loading`, `success`, `error` for changes only; remove `close`), messages (`ready`, subtle, for a finish seen here; a notice's `error` or `warning`; copy `success`; versions `navigate`), Jump to latest (`navigate`), sources (`open`), the run status card (`loading`, `success` or `ready` strong, `error`; Cancel `close`) and the Banner (`warning`, `error`) (`components/Composer.md`, `Attachment.md`, `Message.md`, `MessageList.md`, `Source.md`, `RunStatus.md`, `Banner.md`).
 - **Design playground:** every control sounds as in the product, its settings bar included. The Sound section plays every cue at each emphasis and direction in each material, with a field for typing.
 
 **The setting:**

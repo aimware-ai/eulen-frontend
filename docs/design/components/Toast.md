@@ -97,7 +97,7 @@ Not yet committed: the founders review the preview first. Review screenshots wer
 
 ## Implementation (2026-11-29)
 
-**Files.** `src/components/toast/toast.ts` (the `toast()` API over a Base UI toast manager), `Toaster.tsx` (the stack and the card), `StatusBadge.tsx`, `MorphText.tsx` (its `shimmer` prop marks the drawn words, never the announced copy), `ReferenceId.tsx`, `toast.css`; the shimmer itself is the shared `src/styles/shimmer.css`. Strings are in `src/lib/i18n/messages.ts` in both languages. Design values come from `src/styles/tokens.css`, a hand-written subset of 04, 06 and 09 that the Phase Two token module replaces.
+**Files.** `src/components/toast/toast.ts` (the `toast()` API over a Base UI toast manager), `Toaster.tsx` (the stack and the card), `StatusBadge.tsx`, `toast.css`; the reference is the shared `src/components/reference-id/` (`ReferenceId`, `reference-id.css`); the text morph is the shared `src/components/morph-text/` (`MorphText`, whose `shimmer` prop marks the drawn words, never the announced copy, and `morph-text.css`); the shimmer itself is the shared `src/styles/shimmer.css`. Strings are in `src/lib/i18n/messages.ts` in both languages. Design values come from `src/styles/tokens.css`, a hand-written subset of 04, 06 and 09 that the Phase Two token module replaces.
 
 **Base UI 1.9.0 behavior, confirmed against the installed version** (`FRONTEND_TECH_STACK.md` §3.10 asked for this):
 - The viewport is a `region` with a polite live region; Eulen labels it "Notifications" / "الإشعارات".
@@ -118,7 +118,7 @@ Not yet committed: the founders review the preview first. Review screenshots wer
 
 **Action.** The action is the family's outline `Button` at size `sm`, rendered through Base UI's `Toast.Action`, so it has the same press, colors, focus ring and 44 px target as every other button.
 
-**Tests.** `Toaster.test.tsx`, `toast.sound.test.ts`, `MorphText.test.tsx` and `src/lib/i18n/messages.test.ts` (Vitest, jsdom); `e2e/toast.spec.ts` (Playwright with axe) and `e2e/sound.spec.ts` (cues synthesized through each browser's Web Audio), in Chromium, Firefox and WebKit.
+**Tests.** `Toaster.test.tsx`, `toast.sound.test.ts`, `src/components/morph-text/MorphText.test.tsx` and `src/lib/i18n/messages.test.ts` (Vitest, jsdom); `e2e/toast.spec.ts` (Playwright with axe) and `e2e/sound.spec.ts` (cues synthesized through each browser's Web Audio), in Chromium, Firefox and WebKit.
 
 ## Owner and version introduced
 Introduced on 2026-11-29 as the reference component; owned by the frontend design system.

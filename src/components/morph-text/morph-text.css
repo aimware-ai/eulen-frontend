@@ -1,0 +1,45 @@
+/*
+ * Text that changes in place (docs/design/09-motion.md §4.3, `motion.text`): only the words that changed
+ * resolve in from a subtle blur, staggered in reading order, at most four steps. Used by the Toast's
+ * title and description and the chat's turn status line. Reduced motion swaps the words at once.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-morph-word[data-changed] {
+  --word-stagger: 0;
+  display: inline-block;
+  animation: eulen-word-in var(--motion-text-in) var(--ease-out-strong) both;
+  animation-delay: calc(
+    var(--motion-text-delay) + var(--word-stagger) * var(--motion-text-stagger)
+  );
+}
+
+.eulen-morph-word[data-stagger="1"] {
+  --word-stagger: 1;
+}
+
+.eulen-morph-word[data-stagger="2"] {
+  --word-stagger: 2;
+}
+
+.eulen-morph-word[data-stagger="3"] {
+  --word-stagger: 3;
+}
+
+@keyframes eulen-word-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--motion-blur));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-morph-word[data-changed] {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-morph-word[data-changed] {
+  animation: none;
+}

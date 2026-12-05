@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { openPlayground } from "./playground";
+import { openPlayground, playgroundShown } from "./playground";
 import { wcagViolations } from "./axe";
 
 /** Scans with a menu open leave out the target-size rule (e2e/axe.ts). */
@@ -210,7 +210,7 @@ test.describe("select", () => {
     browserName,
   }) => {
     await page.goto("/preview#select");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await playgroundShown(page);
     const trigger = specimen(page, "With a label and a hint").getByRole("combobox", {
       name: "Citation style",
     });
@@ -313,7 +313,7 @@ test.describe("select", () => {
     browserName,
   }) => {
     await page.goto("/preview#select");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await playgroundShown(page);
     await page.getByRole("button", { name: "Dark", exact: true }).click();
     await page.getByRole("button", { name: "High", exact: true }).click();
     // Opened from the keyboard and scanned before anything is measured (see above).

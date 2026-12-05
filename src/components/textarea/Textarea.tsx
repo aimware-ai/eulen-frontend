@@ -4,16 +4,13 @@ import {
   type MouseEvent,
   type ReactNode,
   type Ref,
-  useCallback,
-  useEffect,
   useId,
-  useLayoutEffect,
-  useRef,
 } from "react";
 import { TYPING_FIELD_PROPS } from "../../lib/sound/sound";
 import { FieldMessages, joinIds, textControlIn, useCharacterCount } from "../field/Field";
 import "../field/field.css";
 import "../field/text-field.css";
+import { useGrowingTextarea } from "./grow";
 import "./textarea.css";
 
 /**
@@ -91,7 +88,7 @@ export function Textarea({
   ref,
   ...native
 }: TextareaProps) {
-  const shell = useRef<HTMLDivElement>(null);
+  const { shell, fit } = useGrowingTextarea({ enabled: autoResize, rows, maxRows });
   const generatedId = useId();
   const textareaId = id ?? generatedId;
   const descriptionId = useId();
@@ -101,72 +98,6 @@ export function Textarea({
   const counting = showCount ?? maxLength !== undefined;
   const { length, onText } = useCharacterCount(value, defaultValue, shell);
   const minRows = Math.max(1, rows);
-  const mostRows = Math.max(minRows, maxRows);
-
-  // Fits the height to the text, between `rows` and `maxRows` lines. The shell holds its height while
-  // the textarea is measured, so the page never shortens for a frame and jumps.
-  const fit = useCallback(() => {
-    const outer = shell.current;
-    const element = textControlIn(outer);
-    if (!autoResize || !element || !outer) return;
-    const style = getComputedStyle(element);
-    const line = Number.parseFloat(style.lineHeight);
-    const padding = Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
-    if (!Number.isFinite(line) || !Number.isFinite(padding)) return;
-    const scrollTop = element.scrollTop;
-    outer.style.minBlockSize = `${outer.offsetHeight}px`;
-    element.style.blockSize = "0px";
-    const content = element.scrollHeight;
-    const least = minRows * line + padding;
-    const most = mostRows * line + padding;
-    element.style.blockSize = `${Math.min(Math.max(content, least), most)}px`;
-    element.style.overflowY = content > most ? "auto" : "hidden";
-    element.scrollTop = scrollTop;
-    outer.style.minBlockSize = "";
-  }, [autoResize, minRows, mostRows]);
-
-  // Measured before paint after every render: a render is how a new value, size or limit arrives.
-  useLayoutEffect(() => {
-    fit();
-  });
-
-  // And again when the width changes the wrapping, when the fonts arrive, and after a form reset.
-  useEffect(() => {
-    const element = textControlIn(shell.current);
-    if (!autoResize || !element) return undefined;
-    let frame = 0;
-    const later = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
-    };
-    let width = element.clientWidth;
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(() => {
-            if (element.clientWidth === width) return;
-            width = element.clientWidth;
-            later();
-          });
-    observer?.observe(element);
-    const form = element.form;
-    form?.addEventListener("reset", later);
-    // Not every environment has the font loading API (jsdom has none).
-    if ("fonts" in document) void document.fonts.ready.then(later);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-      form?.removeEventListener("reset", later);
-    };
-  }, [autoResize, fit]);
-
-  // Turning growth off hands the height back to `rows`.
-  useEffect(() => {
-    const element = textControlIn(shell.current);
-    if (autoResize || !element) return;
-    element.style.blockSize = "";
-    element.style.overflowY = "";
-  }, [autoResize]);
 
   const onShellMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     const control = textControlIn(shell.current);

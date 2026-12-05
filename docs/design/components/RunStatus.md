@@ -1,0 +1,90 @@
+# Component spec: Run status card (Deep research, Council)
+
+status: built 2026-12-05 for founder review, in `src/components/run-status/`, live in the design playground at `/preview#run-status`. No screen uses it yet.
+inputs: `eulen-backend` `DeepResearchStatus` and `DeepResearchResponse` (`batches_completed`, `cancel_requested`), the `research_progress` event (`batches_completed`, `status`), `CouncilStatus`, `CouncilStage` (`take`, `review`, `synthesis`) and the `council_stage` event (a stage whose calls all finished) in `eulen/agent/models.py`, `schemas.py` and `eulen/chat/streaming.py`; `09-motion.md` §4.6 and D8; `12-design-system.md` §2 and §8 ("Deep research run, Council session"); `15-sound.md` §4
+unknowns: the research and Council screens around it
+
+## Purpose and admission
+
+**Used for:** a Deep research run's and a Council session's own surface, wherever the work is shown.
+**Not for:** an agent task (a still working state, no light), an upload, an export, a chat turn (D8).
+
+## Anatomy
+
+| Part | What it is |
+|---|---|
+| Card | a card's drawing: hairline, 14 px corners, flat, 16 px padding, at most 40 rem |
+| Edge | while the work runs, the still working edge in `color.brand` |
+| Light | one lap of the working light: a conic gradient masked to the border, 2 px |
+| Badge | 40 px: the kind's icon (a telescope, a group of people), the spinner while queued, a check, a stop square or a circled mark |
+| Heading | the kind ("Deep research", "Council") above the student's question |
+| Progress | where it stands, in words; for Council, "Step 2 of 3" at the inline end |
+| Actions | Cancel while it waits or runs; the caller's action once it has ended |
+
+## API
+
+`RunStatusCardProps` is one of:
+- `{ kind: "research", rounds: number, …common }`;
+- `{ kind: "council", completedStage: "take" | "review" | "synthesis" | null, …common }`;
+
+with `status: "queued" | "running" | "completed" | "cancelled" | "failed"`, `question`, `cancelling?`, `onCancel?`, `failureMessage?`, `action?`, `away?`.
+
+## States
+
+| Status | `data-status` | Words |
+|---|---|---|
+| `queued` | `pending` | "Waiting to start" |
+| `running`, research | `working` | "Starting the research", "1 round done", "4 rounds done"; never a total, which the backend does not know |
+| `running`, Council | `working` | "Writing independent takes", "Reviewing each take", "Writing the final answer", with "Step n of 3" |
+| `completed` | `success` | "Finished after 6 rounds"; "Finished" |
+| `cancelled` | `idle` | "Stopped after 2 rounds"; "Stopped" |
+| `failed` | `failure` | the caller's words (default "Didn't finish") |
+| Cancelling | — | Cancel shows "Cancelling…" with its spinner |
+
+## Behavior: the working light (D8)
+
+1. One lap when the run starts (queued to running) and one each time real progress arrives (`rounds` rises; `completedStage` changes).
+2. At most one lap every 15 s on a card: progress inside that gap changes the words only.
+3. Never two laps on the page: a lap due while another card's runs is skipped (`working-light.ts`, one lap per page).
+4. A card that appears with its work already running (a page opened again) holds still until real progress arrives.
+5. Between laps, the still edge; on settle, the edge fades over 300 ms.
+6. No laps when motion is reduced (the device's setting or Eulen's), and none in forced colors; the edge and the words carry it.
+
+A lap lasts `motion.working` (3 s), under WCAG 2.2.2's 5 s.
+
+## Motion
+
+| Moment | Values | Reduced form |
+|---|---|---|
+| A lap | `motion.working`: 3 s, linear, fading in and out over its first and last 12% | none |
+| The edge settling | `motion.working-settle`, 300 ms | instant |
+| The badge's glyph | `motion.icon` | instant |
+| The words | the text morph (`motion.text`) | instant |
+
+## Sound
+
+`loading`, subtle, when it starts (queued to running); `success` when it finishes, or `ready`, strong, when the student is elsewhere in Eulen (`away`); `error` when it fails. Cancel plays `close`. A card that appears settled is silent.
+
+## Accessibility contract
+
+- **Card:** a `section` named by the question.
+- **Progress:** an `output` (polite), read at the start, at each step and at the end; Council's step is part of what is read.
+- **Light and edge** are decoration of words that already say the state; meaning is never color or motion alone.
+- **Cancel:** a button that stays focused while cancelling (`aria-busy`).
+- **Forced colors:** `CanvasText` edges; no light.
+
+## RTL
+
+Logical sides; the lap runs counter-clockwise in Arabic (it mirrors). Numbers are in the interface's digits.
+
+## Copy keys
+
+`run.research`, `run.council`, `run.queued`, `run.research.running`, `run.research.done`, `run.research.stopped`, `run.council.take`, `run.council.review`, `run.council.synthesis`, `run.council.step`, `run.council.done`, `run.council.stopped`, `run.failed`, `run.cancel`, `run.cancelling`.
+
+## Tests
+
+`RunStatusCard.test.tsx` (rounds with no total; Council's steps in Arabic; laps at the start and per progress, at most every 15 s, never on arrival; one lap per page; sounds; cancel and outcome; failure words; the lap's length in both units a stylesheet writes). `e2e/chat.spec.ts` (a lap drawn and gone within about 3 s, words only inside 15 s; no light when motion is reduced; Council's step in Arabic).
+
+## Open items
+
+- **The research and Council screens,** and how `away` is known: their briefs.
