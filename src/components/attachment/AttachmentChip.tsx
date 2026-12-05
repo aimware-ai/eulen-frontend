@@ -68,7 +68,7 @@ function knownProgress(attachment: AttachmentItem): number | null {
 /**
  * The sounds of an attachment's work (12-design-system.md §8, "Attachment chip"): `loading` when the
  * work starts, `success` or `error` when it ends. Only changes are heard: a chip that appears already
- * ready or failed (a message read again) is silent, and the sound module keeps several files that
+ * working, ready or failed (a message read again, a page opened) is silent, and the sound module keeps several files that
  * settle together to one sound (15-sound.md §5).
  */
 function useAttachmentSounds(status: AttachmentStatus) {
@@ -77,7 +77,7 @@ function useAttachmentSounds(status: AttachmentStatus) {
     const before = previous.current;
     previous.current = status;
     if (before === status) return;
-    if (WORKING.has(status) && (before === null || !WORKING.has(before))) {
+    if (WORKING.has(status) && before !== null && !WORKING.has(before)) {
       cue("loading", { emphasis: "subtle" });
     } else if (before !== null && status === "ready") {
       cue("success", { emphasis: "subtle" });

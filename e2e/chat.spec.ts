@@ -167,10 +167,27 @@ test.describe("attachments", () => {
       buffer: Buffer.from("%PDF-1.7"),
     });
     const chip = writing.locator(".eulen-attachment");
-    await expect(chip).toHaveAttribute("data-step", "pending");
-    await expect(chip.getByRole("progressbar")).toHaveCount(1);
-    await expect(chip).toHaveAttribute("data-step", "processing");
-    await expect(chip).toHaveAttribute("data-step", "ready", { timeout: 6_000 });
+    // Every step the chip passes through, recorded as it changes, however fast the browser is.
+    await chip.evaluate((element) => {
+      const steps = [element.getAttribute("data-step") ?? ""];
+      const progress: string[] = [];
+      new MutationObserver(() => {
+        const step = element.getAttribute("data-step") ?? "";
+        if (steps.at(-1) !== step) steps.push(step);
+        const bar = element.querySelector("progress");
+        if (bar) progress.push(bar.getAttribute("value") ?? "");
+        element.dataset["seen"] = `${steps.join(" ")}|${progress.join(" ")}`;
+        // Only the step and the share are watched, so writing what was seen is not itself a change.
+      }).observe(element, {
+        attributeFilter: ["data-step", "value"],
+        subtree: true,
+        childList: true,
+      });
+    });
+    await expect(chip).toHaveAttribute("data-step", "ready", { timeout: 8_000 });
+    const [steps = "", shares = ""] = ((await chip.getAttribute("data-seen")) ?? "").split("|");
+    expect(steps).toMatch(/^(pending )?uploading processing ready$/);
+    expect(shares).toContain("100");
     await expect(writing.getByRole("status")).toHaveText(
       "Lecture notes on membrane transport.pdf is ready.",
     );
@@ -203,6 +220,8 @@ test.describe("messages", () => {
   test("morph the status line, stream the answer, then offer its actions and sources", async ({
     page,
   }) => {
+    // The recorded answer streams at the measured rate, about 13 s, and a CI runner can be slower.
+    test.slow();
     await openPlayground(page, "en", { section: "message" });
     const exchange = specimen(page, "message", "An exchange");
     await centerInView(exchange);
@@ -213,7 +232,7 @@ test.describe("messages", () => {
     await expect(exchange.getByRole("button", { name: "Copy answer" })).toHaveCount(0);
     await expect(status).toHaveText(/^Writing the answer/);
     await expect(exchange.getByRole("button", { name: "Copy answer" })).toBeVisible({
-      timeout: 20_000,
+      timeout: 45_000,
     });
     await expect(status).toHaveCount(0);
     await expect(exchange.getByRole("region", { name: "Sources" })).toBeVisible();
@@ -252,9 +271,12 @@ test.describe("message list", () => {
 
     // The reader scrolls up to the top: earlier messages load, and the message being read stays put.
     await list.hover();
-    await page.mouse.wheel(0, -100_000);
     const loading = list.locator(".eulen-message-list-older");
-    await expect(loading).toHaveText("Loading earlier messages…");
+    // Wheel up until the top is near; each browser scrolls a wheel step its own way.
+    await expect(async () => {
+      await page.mouse.wheel(0, -4_000);
+      await expect(loading).toHaveText("Loading earlier messages…", { timeout: 500 });
+    }).toPass({ timeout: 15_000 });
     await settle(scroller);
     // Far from the latest message, the feed still has its one tab stop, drawn.
     await expect(scroller.locator('article[tabindex="0"]')).toHaveCount(1);

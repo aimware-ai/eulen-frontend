@@ -1559,6 +1559,12 @@ const en = {
   "demo.banner.offline":
     "Eulen can’t connect right now. Your answer will continue once you’re back online.",
   "demo.banner.retry": "Try again",
+  "banner.appearing": "Appearing in place",
+  "banner.appearing.caption":
+    "The banner stays mounted on its surface and shows when there is something to say. Step through a connection that drops, is retried and is lost: each change is heard; a banner already showing when the page opens is not.",
+  "demo.banner.next": "Next connection state",
+  "demo.banner.reconnecting":
+    "The connection dropped. Eulen is reconnecting, and your answer will continue.",
 } as const;
 
 type PreviewMessageId = keyof typeof en;
@@ -3103,6 +3109,11 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.banner.plans": "عرض الخطط",
   "demo.banner.offline": "يتعذّر على Eulen الاتصال الآن. ستكتمل إجابتك حين يعود اتصالك.",
   "demo.banner.retry": "حاول مرة أخرى",
+  "banner.appearing": "الظهور في المكان",
+  "banner.appearing.caption":
+    "يبقى الشريط مثبّتًا في سطحه ويظهر حين يكون هناك ما يُقال. تنقّل بين اتصال ينقطع، ثم تُعاد محاولته، ثم يُفقد: كل تغيير يُسمع، أما الشريط الظاهر عند فتح الصفحة فلا.",
+  "demo.banner.next": "حالة الاتصال التالية",
+  "demo.banner.reconnecting": "انقطع الاتصال. يعيد Eulen الاتصال، وستكتمل إجابتك.",
 };
 
 /** Any message the playground can show: the app's and its own. */

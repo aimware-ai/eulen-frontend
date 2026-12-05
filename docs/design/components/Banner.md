@@ -15,7 +15,7 @@ The tone's icon (a triangle for a warning, a circled mark for a failure), the wo
 
 ## API
 
-`tone: "warning" | "failure"`, `children` (the words), `action?` (one control).
+`tone: "warning" | "failure" | null`, `children` (the words), `action?` (one control). Keep it mounted on its surface and pass `null` while there is nothing to say: then nothing is drawn.
 
 ## States
 
@@ -26,7 +26,7 @@ The tone's icon (a triangle for a warning, a circled mark for a failure), the wo
 
 ## Behavior
 
-Shown and removed by the caller. It enters in place; it does not shake. A warning that becomes a failure changes in place.
+It appears when its tone stops being `null`, and enters in place; it does not shake. A warning that becomes a failure changes in place. A banner already showing when its surface opens is read, not heard.
 
 ## Motion
 
@@ -36,7 +36,7 @@ Shown and removed by the caller. It enters in place; it does not shake. A warnin
 
 ## Sound
 
-`warning` or `error` when it appears and when its tone changes; the sound module drops a repeat.
+`warning` or `error` when it appears on its surface and when its tone changes; never for a banner already showing when the surface opens (nothing sounds on load, `15-sound.md` §4). Found by `e2e/sound.spec.ts`: the playground's banners sounded on load.
 
 ## Accessibility contract
 
@@ -52,4 +52,4 @@ None of its own: the words and the action are the caller's.
 
 ## Tests
 
-`Banner.test.tsx` (roles, action, cues, a warning becoming a failure). `e2e/chat.spec.ts` (roles in the playground, axe).
+`Banner.test.tsx` (nothing drawn for `null`; silent on arrival; roles, action and cues on appearing; a warning becoming a failure). `e2e/chat.spec.ts` (roles in the playground, axe).

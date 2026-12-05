@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentChip, AttachmentPreview, type AttachmentItem } from "../components/attachment";
-import { Banner } from "../components/banner";
+import { Banner, type BannerTone } from "../components/banner";
 import { Button } from "../components/button";
 import { Composer, type SendMode } from "../components/composer";
 import { AssistantMessage, UserMessage } from "../components/message";
@@ -294,6 +294,21 @@ export function AttachmentSection() {
 
 // ---------- Messages ----------
 
+/** Markdown's paragraph break. */
+const PARAGRAPH = "\n\n";
+
+/**
+ * The recorded answers' opening paragraphs: short answers of different heights, so the specimens show
+ * many messages without rendering a long answer each time.
+ */
+const OPENINGS = [
+  ...RECORDED_ENGLISH.split(PARAGRAPH).slice(0, 3),
+  ...RECORDED_ARABIC.split(PARAGRAPH).slice(0, 2),
+];
+
+/** The answer a new question in the conversation streams: the recorded Arabic answer's opening. */
+const LIVE_ANSWER = RECORDED_ARABIC.split(PARAGRAPH).slice(0, 4).join(PARAGRAPH);
+
 const SOURCES: SourceItem[] = [
   {
     id: "s1",
@@ -382,7 +397,7 @@ function Notices() {
         <Answer content="" />
       </AssistantMessage>
       <AssistantMessage
-        copyText={RECORDED_ARABIC.slice(0, 220)}
+        copyText={OPENINGS[3]}
         notice={
           dismissed
             ? null
@@ -393,10 +408,10 @@ function Notices() {
               }
         }
       >
-        <Answer content={RECORDED_ARABIC.slice(0, 220)} />
+        <Answer content={OPENINGS[3] ?? ""} />
       </AssistantMessage>
       <AssistantMessage notice={{ tone: "info", message: t("conversation.truncated") }}>
-        <Answer content={RECORDED_ENGLISH.slice(0, 400)} />
+        <Answer content={OPENINGS.slice(0, 2).join(PARAGRAPH)} />
       </AssistantMessage>
     </div>
   );
@@ -435,8 +450,7 @@ const HISTORY = 60;
 const PAGE = 10;
 
 function exchange(index: number, question: string): Line[] {
-  const answer =
-    index % 3 === 0 ? RECORDED_ENGLISH : RECORDED_ENGLISH.slice(0, 600 + (index % 5) * 180);
+  const answer = OPENINGS.slice(0, 1 + (index % 3)).join(PARAGRAPH);
   return [
     { id: `q${index}`, author: "student", text: question },
     { id: `a${index}`, author: "eulen", text: answer },
@@ -460,7 +474,7 @@ function Conversation() {
   const [lines, setLines] = useState<Line[]>(() => page(HISTORY - PAGE, HISTORY));
   const [loading, setLoading] = useState(false);
   const [run, setRun] = useState(0);
-  const { text, streaming } = useReplay(RECORDED_ARABIC, run);
+  const { text, streaming } = useReplay(LIVE_ANSWER, run);
   // The newest answer is the replay, as it streams; earlier ones were kept whole when they ended.
   const shown = lines.map((line) =>
     line.id === `live${run}` ? { ...line, text, streaming } : line,
@@ -489,9 +503,7 @@ function Conversation() {
           const next = run + 1;
           setLines((all) => [
             ...all.map((line) =>
-              line.id === `live${run}`
-                ? { ...line, text: RECORDED_ARABIC, streaming: false }
-                : line,
+              line.id === `live${run}` ? { ...line, text: LIVE_ANSWER, streaming: false } : line,
             ),
             { id: `ask${next}`, author: "student" as const, text: t("demo.chat.question") },
             { id: `live${next}`, author: "eulen" as const, text: "", streaming: true },
@@ -737,6 +749,25 @@ export function RunStatusSection() {
 
 // ---------- Banners ----------
 
+/** The tones a connection goes through in the playground: fine, retrying, lost, and back. */
+const CONNECTION: readonly (BannerTone | null)[] = [null, "warning", "failure"];
+
+function ConnectionBanner() {
+  const t = useT();
+  const [step, setStep] = useState(0);
+  const tone = CONNECTION[step % CONNECTION.length] ?? null;
+  return (
+    <div className="pg-chat-stack">
+      <Button variant="outline" size="sm" onClick={() => setStep(step + 1)}>
+        {t("demo.banner.next")}
+      </Button>
+      <Banner tone={tone}>
+        {t(tone === "failure" ? "demo.banner.offline" : "demo.banner.reconnecting")}
+      </Banner>
+    </div>
+  );
+}
+
 export function BannerSection() {
   const t = useT();
   return (
@@ -762,6 +793,9 @@ export function BannerSection() {
         >
           {t("demo.banner.offline")}
         </Banner>
+      </Specimen>
+      <Specimen title="banner.appearing" caption="banner.appearing.caption" layout="stack">
+        <ConnectionBanner />
       </Specimen>
     </Section>
   );
