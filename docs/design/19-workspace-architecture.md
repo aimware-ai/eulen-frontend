@@ -184,7 +184,7 @@ Both languages and both directions in every row. Each message, paragraph and inp
 | Attachments in the composer | choosing; too large (refused before upload); opening; uploading (determinate); being read; ready; failed (why, Retry, Remove); at the per-message maximum (the trigger says so) |
 | Attachments on a sent message | listed with their names, types and sizes (§12, gap 2); a group member's files by name only |
 | Sources | a marker in the text; open (the passage, on the menu surface); the source panel (`?source=`), with the page picture where the backend has one (`GET /v1/citations/{id}/page`); an answer grounded in nothing says so plainly (blueprint §6.2) |
-| Allowance | within (nothing shown); near (shown by the composer); out (`window_exhausted`, the reset, the words kept); a queued turn refused when its time came |
+| Allowance | within (nothing shown); near (shown by the composer); out (`window_exhausted`, the reset, the words kept); Idle's free allowance used (`free_allowance_exhausted`, `eulen/accounts/credits.py`; `GET /v1/usage` `free_allowance`); a queued turn refused when its time came |
 | Offline | each action says it can't connect, in place; streams resume when the connection returns; nothing typed is lost |
 | Large text and narrow space | the rail becomes a sheet; the composer grows to a cap and then scrolls; nothing is clipped at 200% text |
 
@@ -200,7 +200,7 @@ Both languages and both directions in every row. Each message, paragraph and inp
 | W4 | Drafts | kept for the tab's life (`sessionStorage`), cleared on sign-out | Keeps words across a reload without leaving unsent writing on a shared computer. |
 | W5 | Choosing an older branch | the reader's own view, never thread state; sending continues the branch shown (§12 gap 1) | Matches the forked-chat convention students know; in a shared thread, one member's browsing must not move everyone's view. |
 | W6 | Archiving | immediate, with undo (§12 gap 3), not a confirmation | `CLAUDE.md` §4.3 prefers undo; the backend archives rather than destroys. |
-| W7 | Real-backend tests in CI | a repository secret that lets CI check out `eulen-backend` read-only (§13) | `CLAUDE.md` §9 requires real-backend verification; today it runs only by hand. |
+| W7 | Real-backend tests in CI | a fine-grained token with Contents: read on `aimware-ai/eulen-backend` alone, stored as the repository secret `EULEN_BACKEND_READ_TOKEN` (§13) | `CLAUDE.md` §9 requires real-backend verification; today it runs only by hand. |
 
 **Lead decisions** (made under `CLAUDE.md` §1.3 and the founders' delegation of this architecture; open to review):
 - Provider placement (§4), URL state (§5), state ownership (§6), the hand-off (§8), the attachment flow and its client-layer and CSP changes (§9.2).
@@ -221,4 +221,16 @@ Not changed (`W3` waits for the founders): the thread list's order.
 
 ## 13. Verification against the real backend
 
-A reproducible stack runs the real `eulen-backend` (its API and its turn worker, Postgres with pgvector, Redis, the GoTrue release it deploys), with one test double at the external boundary: a scripted model provider speaking the inference API's own shape, so answers are deterministic and slow enough to stop and resume. Focused tests drive the conversation engine in a real browser against it: **send**, **stream**, **stop**, **resume**. They run through a bare test page that exists only in design-preview builds; no chat screen is involved. Running it in CI needs W7.
+Built in PR #53 (`e2e/backend-stack/`, `e2e/backend/`; `README.md`, "Testing against a real backend"):
+
+- **The stack** runs the real `eulen-backend`, built from a sibling checkout at the commit pinned in `e2e/backend-stack/backend-commit.txt`. That means its migrations, API and `interactive` turn worker, plus Postgres with pgvector and Redis at the backend CI's own digests, and the GoTrue release it deploys. Start it with `node e2e/backend-stack/up.mjs` and run the tests with `pnpm test:backend`. A warm start takes about 30 s.
+- **One test double, at the external boundary:** a scripted model provider speaking exactly what `eulen/inference/client.py` calls. A turn's `router` decision and its streamed answer are 60 numbered words, 150 ms apart, then the usage block. Any other call is refused loudly rather than guessed. A run against a real provider key is supported but not yet exercised.
+- **Five focused tests** drive the engine in a real browser through `/preview/engine`, a bare test page compiled out of production. It is not a chat screen.
+  - **send:** one submission with its key, answered and stored.
+  - **stream:** word by word, in order, each word once.
+  - **stop:** cancelled midway; the stored message keeps the words written and who stopped it.
+  - **resume:** a dropped connection continues the same answer from `Last-Event-ID`, with nothing repeated or lost and **never followed twice**.
+  - **a queued submission re-sent after a drop** is the same submission.
+- **Seeds:** a new Idle account has one free chat turn, so the tests that need more move the account onto a paid plan through the backend's own plan transition (the function its billing webhook calls). Nothing is faked in the API.
+- **What it found:** the thread's activity stream can name a turn this tab sent before that turn's own stream does. The engine then followed it twice, replaying the answer from its start. Fixed in PR #54, with unit tests and the stricter resume assertion. The fix was verified against this stack: without it the assertion fails 2 of 2, and with it all five tests pass.
+- **CI:** `.github/workflows/real-backend.yml` runs the five tests in Chromium, Firefox and WebKit. It needs the repository secret `EULEN_BACKEND_READ_TOKEN` (W7). Until the secret exists, the run says so and the tests show as skipped, never as passed.
