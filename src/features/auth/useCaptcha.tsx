@@ -1,11 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { appearanceSetting } from "../../lib/appearance/appearance";
 import { loadTurnstile, type Turnstile } from "../../lib/auth";
-import { whenIdle } from "../../lib/idle";
 import { useLocale } from "../../lib/i18n/preference";
 
 /** Turnstile's narrowest "flexible" widget (Cloudflare's widget sizes). */
 const FLEXIBLE_MIN_WIDTH = 300;
+
+/** What counts as the student starting to use the page: the check loads then, not before. */
+const FIRST_INTERACTION = ["pointerdown", "focusin", "keydown"] as const;
 
 /** How long a submit waits for the check to finish before saying it could not run. */
 const TOKEN_WAIT_MS = 30_000;
@@ -37,8 +39,14 @@ function theme(): "light" | "dark" {
 
 /**
  * The captcha the sign-in server requires on sign-up, password sign-in, recovery and resending a
- * link (`lib/auth/turnstile.ts`). It runs as soon as the form is on screen, appears only if the
- * student must interact with it, and hands each submit its own token, since a token is used once.
+ * link (`lib/auth/turnstile.ts`). It loads when the student first touches, clicks or types on the
+ * page, or when a submit asks for a token, appears only if the student must interact with it, and
+ * hands each submit its own token, since a token is used once.
+ *
+ * Not while the page loads: the check is a third-party script, a challenge page and a widget, and run
+ * in the page's first seconds it was most of the sign-in page's Total Blocking Time (FRONTEND_TECH_STACK.md
+ * §8.1 B). Typing an address and a password takes far longer than the check needs, and a submit that
+ * comes sooner (an autofilled form) waits for it, as it always has.
  */
 export function useCaptcha(): Captcha {
   const container = useRef<HTMLDivElement>(null);
@@ -49,7 +57,19 @@ export function useCaptcha(): Captcha {
     [],
   );
   const [unavailable, setUnavailable] = useState(false);
+  const [wanted, setWanted] = useState(false);
   const locale = useLocale();
+
+  useEffect(() => {
+    if (wanted) return undefined;
+    const start = () => setWanted(true);
+    for (const type of FIRST_INTERACTION) document.addEventListener(type, start, { capture: true });
+    return () => {
+      for (const type of FIRST_INTERACTION) {
+        document.removeEventListener(type, start, { capture: true });
+      }
+    };
+  }, [wanted]);
 
   const settle = useCallback((token: string | null, error?: Error) => {
     const pending = waiting.current;
@@ -61,66 +81,63 @@ export function useCaptcha(): Captcha {
   }, []);
 
   useEffect(() => {
+    if (!wanted) return undefined;
     let cancelled = false;
-    // The check loads once the page is loaded and idle: the form shows first, and the check has long
-    // finished by the time anyone has typed an address and a password (a submit waits for it anyway).
-    const cancelLoad = whenIdle(
-      () =>
-        void loadTurnstile().then(
-          (turnstile) => {
-            const element = container.current;
-            if (cancelled || element === null) return;
-            api.current = turnstile;
-            const id = turnstile.render(element, {
-              sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
-              theme: theme(),
-              language: locale,
-              // "flexible" needs at least 300 px; a narrower column (a 320 px screen) takes "compact".
-              size: element.clientWidth >= FLEXIBLE_MIN_WIDTH ? "flexible" : "compact",
-              appearance: "interaction-only",
-              "refresh-expired": "manual",
-              callback: (token) => {
-                setUnavailable(false);
-                if (waiting.current.length > 0) settle(token);
-                else current.current = token;
-              },
-              "error-callback": () => {
-                current.current = null;
-                setUnavailable(true);
-                settle(null);
-                // Handled here: Turnstile must not also report it.
-                return true;
-              },
-              "expired-callback": () => {
-                current.current = null;
-                if (widgetId.current !== null) turnstile.reset(widgetId.current);
-              },
-              "timeout-callback": () => {
-                current.current = null;
-                if (widgetId.current !== null) turnstile.reset(widgetId.current);
-              },
-            });
-            widgetId.current = id ?? null;
+    void loadTurnstile().then(
+      (turnstile) => {
+        const element = container.current;
+        if (cancelled || element === null) return;
+        api.current = turnstile;
+        const id = turnstile.render(element, {
+          sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+          theme: theme(),
+          language: locale,
+          // "flexible" needs at least 300 px; a narrower column (a 320 px screen) takes "compact".
+          size: element.clientWidth >= FLEXIBLE_MIN_WIDTH ? "flexible" : "compact",
+          appearance: "interaction-only",
+          "refresh-expired": "manual",
+          callback: (token) => {
+            setUnavailable(false);
+            if (waiting.current.length > 0) settle(token);
+            else current.current = token;
           },
-          () => {
-            if (cancelled) return;
+          "error-callback": () => {
+            current.current = null;
             setUnavailable(true);
             settle(null);
+            // Handled here: Turnstile must not also report it.
+            return true;
           },
-        ),
+          "expired-callback": () => {
+            current.current = null;
+            if (widgetId.current !== null) turnstile.reset(widgetId.current);
+          },
+          "timeout-callback": () => {
+            current.current = null;
+            if (widgetId.current !== null) turnstile.reset(widgetId.current);
+          },
+        });
+        widgetId.current = id ?? null;
+      },
+      () => {
+        if (cancelled) return;
+        setUnavailable(true);
+        settle(null);
+      },
     );
     return () => {
       cancelled = true;
-      cancelLoad();
       if (api.current !== null && widgetId.current !== null) api.current.remove(widgetId.current);
       widgetId.current = null;
       current.current = null;
       // A submit still waiting keeps waiting: the check drawn next (in a new language) answers it.
     };
     // A change of language draws the check again, in the new language.
-  }, [settle, locale]);
+  }, [settle, locale, wanted]);
 
   const token = useCallback((): Promise<string> => {
+    // A submit before any other interaction (an autofilled form) starts the check itself.
+    setWanted(true);
     const ready = current.current;
     if (ready !== null) {
       current.current = null;
