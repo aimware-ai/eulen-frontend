@@ -229,8 +229,15 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
     const content: HTMLElement = scope;
     const button = content.parentElement;
 
-    let width = widthOf(scope);
-    let padding = paddingOf(button);
+    // The resting width and padding a change starts from. Measured by the ResizeObserver below, whose
+    // first callback comes right after the browser's own layout, rather than here: reading them now
+    // would force a layout of the page before its first paint, once per button (Total Blocking Time,
+    // FRONTEND_TECH_STACK.md §8.1 B). Without ResizeObserver they are read at once.
+    const observesSize = typeof ResizeObserver !== "undefined";
+    let width: number | undefined = observesSize ? undefined : widthOf(scope);
+    let padding: { start: number; end: number } | undefined = observesSize
+      ? undefined
+      : paddingOf(button);
     let previous = { copy: copyOf(scope), slots: slotsOf(scope) };
     let markup = markupOf(previous.slots);
     let running: Controls[] = [];
@@ -290,6 +297,13 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
         ),
       );
       if (changed.size === 0) return false;
+      if (width === undefined || padding === undefined) {
+        // Changed before the button was first laid out: nothing was drawn to move from, so the new
+        // content simply becomes what the next change starts from.
+        previous = { copy: copyOf(content), slots };
+        markup = nextMarkup;
+        return false;
+      }
 
       // Read what is on screen before anything is reset, so an interrupted change continues from there.
       const moving = running.length > 0;
@@ -344,7 +358,8 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
     }
 
     function launch() {
-      if (!change) return;
+      // `measure` has just read the width and padding the change ends at.
+      if (!change || width === undefined || padding === undefined) return;
       const { slots, changed, starts, fromWidth, fromPadding, copies, travels } = change;
       change = undefined;
 
@@ -447,14 +462,13 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
     }
 
     observe();
-    const sizes =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(() => {
-            if (resizing) return;
-            width = widthOf(scope);
-            padding = paddingOf(button);
-          });
+    const sizes = !observesSize
+      ? undefined
+      : new ResizeObserver(() => {
+          if (resizing) return;
+          width = widthOf(scope);
+          padding = paddingOf(button);
+        });
     sizes?.observe(scope);
     if (button) sizes?.observe(button);
     return () => {
