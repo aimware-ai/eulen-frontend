@@ -23,6 +23,15 @@ import { BadgeSection } from "./BadgeSection";
 import { BarChartSection } from "./BarChartSection";
 import { ButtonLinkSection, ButtonSection, IconButtonSection } from "./ButtonSections";
 import { CardSection } from "./CardSection";
+import {
+  AttachmentSection,
+  BannerSection,
+  ComposerSection,
+  MessageListSection,
+  MessageSection,
+  RunStatusSection,
+  SourceSection,
+} from "./ChatSections";
 import { CheckboxSection, RadioSection } from "./ChoiceSections";
 import { DataTableSection } from "./DataTableSection";
 import { ChipSection } from "./ChipSection";
@@ -80,6 +89,13 @@ const SECTIONS = [
   { id: "usage-meter", title: "section.usageMeter.title" },
   { id: "split-bar", title: "section.splitBar.title" },
   { id: "answer", title: "section.answer.title" },
+  { id: "composer", title: "section.composer.title" },
+  { id: "attachment", title: "section.attachment.title" },
+  { id: "message", title: "section.message.title" },
+  { id: "message-list", title: "section.messageList.title" },
+  { id: "source", title: "section.source.title" },
+  { id: "run-status", title: "section.runStatus.title" },
+  { id: "banner", title: "section.banner.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -326,6 +342,13 @@ export function Playground() {
               <UsageMeterSection />
               <SplitBarSection />
               <AnswerSection />
+              <ComposerSection />
+              <AttachmentSection />
+              <MessageSection />
+              <MessageListSection />
+              <SourceSection />
+              <RunStatusSection />
+              <BannerSection />
               <SoundSection />
             </main>
           </div>

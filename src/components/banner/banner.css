@@ -1,0 +1,94 @@
+/*
+ * The Banner (docs/design/components/Banner.md): a limit or a connection problem across the top of the
+ * surface it affects. Limits are in warning, never red (06-color.md); a refusal is in failure. Each
+ * carries its icon and words, so the color is never the only sign. It enters in place (`motion.enter`,
+ * no travel beyond the token's, no shake); reduced, it fades.
+ */
+
+.eulen-banner {
+  --banner-ink: var(--color-status-warning);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  font-family: var(--font-ui);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-primary);
+  background-color: var(--color-status-warning-subtle);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+  animation: eulen-banner-in var(--motion-enter) var(--ease-out-strong) both;
+}
+
+.eulen-banner[data-tone="failure"] {
+  --banner-ink: var(--color-status-failure);
+
+  background-color: var(--color-status-failure-subtle);
+}
+
+.eulen-banner-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  block-size: var(--type-subhead-leading);
+  color: var(--banner-ink);
+}
+
+.eulen-banner-icon svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.eulen-banner-message {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  text-wrap: pretty;
+}
+
+.eulen-banner-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: calc(-1 * var(--space-1));
+}
+
+@keyframes eulen-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--motion-enter-travel)));
+  }
+}
+
+@keyframes eulen-banner-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-banner {
+    animation-name: eulen-banner-fade;
+    animation-duration: var(--motion-reduced-fade);
+  }
+}
+
+:root[data-reduce-motion] .eulen-banner {
+  animation-name: eulen-banner-fade;
+  animation-duration: var(--motion-reduced-fade);
+}
+
+@media (forced-colors: active) {
+  .eulen-banner {
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-banner-icon {
+    color: CanvasText;
+  }
+}

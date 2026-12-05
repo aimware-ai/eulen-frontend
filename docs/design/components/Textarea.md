@@ -35,7 +35,7 @@ The Input's, including read-only (dashed edge, no grip) and disabled (no grip).
 
 ## Behavior
 
-- **Growing:** measured before paint after each change, so the text never lags the caret; the field holds its height while it is measured, so the page never jumps. It is measured again when its width changes the wrapping, when the fonts arrive, and after a form reset. Turning growth off hands the height back to `rows`.
+- **Growing:** measured before paint after each change, so the text never lags the caret; the field holds its height while it is measured, so the page never jumps. It is measured again when its width changes the wrapping, when the fonts arrive, and after a form reset. Turning growth off hands the height back to `rows`. The growth is `useGrowingTextarea` (`src/components/textarea/grow.ts`), shared with the Composer (`Composer.md`), so a field that grows does so the same way everywhere.
 - **Keys:** Enter starts a new line; Tab moves on (focus is never trapped).
 - **Forms:** native, as the Input; reset clears it and its count.
 

@@ -67,7 +67,7 @@ Opening a citation plays `open`, subtle; closing it, `close`, subtle; a copy, `s
 
 ## Copy keys
 
-`answer.code.copy`, `answer.code.copied`, `answer.citation.one`, `answer.citation.many`, `answer.citation.page`, `answer.diagram.diagram`, `answer.diagram.chart`, `answer.diagram.text`, `answer.footnotes` (`src/lib/i18n/messages.ts`, English and Arabic).
+`answer.code.copy`, `answer.code.copied`, `answer.citation.one`, `answer.citation.many`, `answer.diagram.diagram`, `answer.diagram.chart`, `answer.diagram.text`, `answer.footnotes` (`src/lib/i18n/messages.ts`, English and Arabic). A cited source's title, page (`source.page`) and quote are drawn by the shared `SourcePassage` (`src/components/source/`, `components/Source.md`), so a source reads the same in the popover and in an answer's source list.
 
 ## Open items
 

@@ -2,6 +2,7 @@ import { Check, Copy } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
+import "./reference-id.css";
 
 interface ReferenceIdProps {
   id: string;
@@ -34,14 +35,14 @@ export function ReferenceId({ id }: ReferenceIdProps) {
   });
 
   return (
-    <div className="eulen-toast-reference" data-base-ui-swipe-ignore="">
+    <div className="eulen-reference" data-base-ui-swipe-ignore="">
       <span>{intl.formatMessage({ id: "toast.reference" })}</span>
-      <bdi className="eulen-toast-reference-value" dir="ltr" ref={valueRef}>
+      <bdi className="eulen-reference-value" dir="ltr" ref={valueRef}>
         {id}
       </bdi>
       <button
         type="button"
-        className="eulen-toast-reference-copy"
+        className="eulen-reference-copy"
         aria-label={label}
         title={label}
         onClick={() => void copy()}

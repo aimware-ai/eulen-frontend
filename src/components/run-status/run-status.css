@@ -1,0 +1,255 @@
+/*
+ * The run status card (docs/design/components/RunStatus.md): a Deep research run's or a Council
+ * session's own surface. A card's drawing (hairline, 14 px corners, flat), and while the work runs a
+ * still edge in the working color, Royal Blue. The working light (09-motion.md §4.6, D8) is a CSS port
+ * of the `border-beam` technique (MIT, FRONTEND_TECH_STACK.md §6.2): a conic gradient, masked to the
+ * border, turned once through a registered angle; working-light.ts decides when a lap may run.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+@property --eulen-working-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.eulen-run {
+  /* The card's own geometry (RunStatus.md §Anatomy). */
+  --run-badge: 2.5rem;
+  --run-edge: 1px;
+  --run-light-width: 2px;
+
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: var(--reading-measure);
+  padding: var(--space-4);
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border: var(--run-edge) solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+  transition: border-color var(--motion-working-settle) var(--ease-out);
+}
+
+/* The still working edge, between laps and for as long as the work runs; it fades on settle. */
+.eulen-run[data-status="working"] {
+  border-color: var(--color-brand);
+}
+
+/* ---------- The working light: one lap ---------- */
+
+.eulen-run-light {
+  position: absolute;
+  inset: calc(-1 * var(--run-edge));
+  padding: var(--run-light-width);
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: conic-gradient(
+    from var(--eulen-working-angle),
+    transparent 0deg,
+    transparent 270deg,
+    color-mix(in oklch, var(--color-brand) 40%, transparent) 320deg,
+    var(--color-brand) 352deg,
+    transparent 360deg
+  );
+  /* Only the border's ring shows: the padding box less the content box. */
+  mask:
+    linear-gradient(currentColor 0 0) content-box exclude,
+    linear-gradient(currentColor 0 0);
+  pointer-events: none;
+  animation: eulen-working-lap var(--motion-working) linear 1 both;
+}
+
+/* The lap goes the way the reading goes: counter-clockwise in Arabic. */
+.eulen-run-light:dir(rtl) {
+  scale: -1 1;
+}
+
+@keyframes eulen-working-lap {
+  0% {
+    --eulen-working-angle: 0deg;
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    --eulen-working-angle: 360deg;
+    opacity: 0;
+  }
+}
+
+/* ---------- Header: what kind of work, and the question ---------- */
+
+.eulen-run-header {
+  display: grid;
+  grid-template-columns: var(--run-badge) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.eulen-run-badge {
+  display: grid;
+  place-items: center;
+  inline-size: var(--run-badge);
+  block-size: var(--run-badge);
+  color: var(--color-text-secondary);
+  background-color: var(--color-fill);
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-run-glyph {
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  animation: eulen-run-glyph-in var(--motion-icon) var(--ease-out) both;
+}
+
+.eulen-run-glyph svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+@keyframes eulen-run-glyph-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.eulen-run[data-status="working"] .eulen-run-badge {
+  color: var(--color-brand);
+}
+
+.eulen-run[data-status="success"] .eulen-run-badge {
+  color: var(--color-status-success);
+  background-color: var(--color-status-success-subtle);
+}
+
+.eulen-run[data-status="failure"] .eulen-run-badge {
+  color: var(--color-status-failure);
+  background-color: var(--color-status-failure-subtle);
+}
+
+.eulen-run-heading {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.eulen-run-kind {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-run-question {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Where it stands ---------- */
+
+.eulen-run-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.eulen-run-status {
+  display: block;
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+.eulen-run[data-status="failure"] .eulen-run-status {
+  color: var(--color-status-failure);
+}
+
+.eulen-run-step {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.eulen-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Reduced motion: no laps; the still edge and the words carry it ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-run-light {
+    display: none;
+  }
+
+  .eulen-run,
+  .eulen-run-badge {
+    transition: none;
+  }
+
+  .eulen-run-glyph {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-run-light {
+  display: none;
+}
+
+:root[data-reduce-motion] :is(.eulen-run, .eulen-run-badge) {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-run-glyph {
+  animation: none;
+}
+
+/* ---------- Forced colors: no light; the edge and the words carry the state ---------- */
+
+@media (forced-colors: active) {
+  .eulen-run-light {
+    display: none;
+  }
+
+  .eulen-run,
+  .eulen-run[data-status="working"] {
+    border-color: CanvasText;
+  }
+
+  .eulen-run-badge {
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-run[data-status="failure"] .eulen-run-status {
+    color: CanvasText;
+  }
+}

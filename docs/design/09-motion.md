@@ -132,6 +132,8 @@ The one expressive moment the direction allows: a slow light travelling around t
 
 Each bout of motion lasts about 3 s and then stops, so the light stays under WCAG 2.2.2's 5-second line, and every movement means something real happened. The edge shows only while the work runs, fades out on settle, and is hidden in forced-colors mode, where the status text carries the state.
 
+**As built (2026-12-05, `src/components/run-status/`, `components/RunStatus.md`).** `run-status.css` draws a lap with `@property --eulen-working-angle` turned once over `motion.working` (`--motion-working`, 3 s; the edge settles over `--motion-working-settle`, 300 ms). `working-light.ts` holds the rules: a lap at the start and per progress step, at most one every 15 s per surface, one lap on the page at a time, none for a surface that appears with its work already running, none when motion is reduced. A lap is ended by its length, read from the token in either unit (a built stylesheet writes 3000ms as 3s), never by `animationend`, which does not fire where the light is not drawn.
+
 ### 4.7 Stack
 Newer surfaces sit in front. Each step back dims and shrinks per `motion.stack`, and hover or keyboard focus spreads the stack. Swipe-to-dismiss follows the pointer 1:1, carries its release velocity, and goes toward inline-end or down.
 

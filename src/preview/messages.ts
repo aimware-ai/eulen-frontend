@@ -1445,6 +1445,126 @@ const en = {
   "demo.split.empty": "Your study time will show here, split by course, after your first session.",
   "demo.split.startSession": "Start a session",
   "demo.split.sessionStarted": "Session started",
+  "section.composer.title": "Composer",
+  "section.composer.lead":
+    "Where a student writes to Eulen. It grows with the text, sends with Enter but never in the middle of typing with an input method, and keeps the draft whenever sending has to wait.",
+  "composer.writing": "Writing and sending",
+  "composer.writing.caption":
+    "Enter sends and Shift+Enter starts a new line. Attach with the paperclip or drop files on the field; a file whose name contains “fail” shows a failure, and trying again succeeds.",
+  "composer.running": "While an answer runs",
+  "composer.running.caption":
+    "Stop is the primary action while the draft is empty. Type, and Send returns with Stop beside it; choose whether your message waits for the answer or goes now.",
+  "composer.states": "Scope, blocked and offline",
+  "composer.states.caption":
+    "The message narrowed to one file, shown as a chip you can remove; sending blocked, with the reason and what to do; offline, with the draft kept.",
+  "demo.chat.placeholder": "Ask about your lecture notes",
+  "demo.chat.sent": "Sent: {text}",
+  "demo.chat.sentQueued": "Sent. It runs after this answer.",
+  "demo.chat.sentNow": "Sent. It runs now, and the current answer stops.",
+  "demo.chat.runAgain": "Start another answer",
+  "demo.chat.draft": "How is osmosis different from diffusion?",
+  "demo.chat.scopeFile": "Lecture 7 — membranes.pdf",
+  "demo.chat.blocked": "Confirm your email to start chatting. We sent a link to your inbox.",
+  "demo.chat.resend": "Resend the link",
+  "demo.chat.linkSent": "Link sent",
+  "demo.chat.fileFailed": "This file couldn’t be read. Try again, or choose another copy.",
+
+  "section.attachment.title": "Attachments",
+  "section.attachment.lead":
+    "A file on its way into a message: waiting, uploading, being read, ready or failed, each changing in place. And a preview card for a file in a message.",
+  "attachment.states": "States",
+  "attachment.states.caption":
+    "Each chip as it is at one moment. A long name is cut short in the middle and keeps its extension; sizes are in the interface’s digits.",
+  "attachment.previews": "Previews",
+  "attachment.previews.caption":
+    "A picture the app already holds, or the file’s icon, with its pages and size. The whole card opens the file.",
+  "demo.chat.removed": "Removed",
+  "demo.chat.retrying": "Trying again",
+  "demo.chat.opened": "Opened",
+
+  "section.message.title": "Messages",
+  "section.message.lead":
+    "The student’s message and Eulen’s answer: a status line while it works, the answer as it arrives, a notice when it ends another way, and its actions once it is done.",
+  "message.exchange": "An exchange",
+  "message.exchange.caption":
+    "Replay runs the turn again: the status line morphs from one phrase to the next, then the recorded answer streams. Copy, Answer again and the sources appear when it finishes.",
+  "message.notices": "When a turn ends another way",
+  "message.notices.caption":
+    "A failure with its reference and Try again; an answer you stopped, which you can dismiss; an answer that reached its length limit.",
+  "demo.chat.question": "What causes chilling injury in grapefruit, and how does it show?",
+  "demo.chat.status.searching": "Searching your sources",
+  "demo.chat.status.reading": "Reading the passages",
+  "demo.chat.status.writing": "Writing the answer",
+  "demo.chat.edit": "Editing opens in the chat itself",
+  "demo.chat.version": "Showing the earlier version",
+  "demo.chat.again": "Answering again",
+  "demo.chat.stopped": "You stopped this answer. What it wrote so far is above.",
+
+  "section.messageList.title": "Message list",
+  "section.messageList.lead":
+    "A conversation of any length. It opens at the latest message and follows an answer as it grows, unless you scroll up. Earlier messages load as you near the top, without moving what you are reading.",
+  "messageList.conversation": "A long conversation",
+  "messageList.conversation.caption":
+    "Scroll up to load earlier messages, ten exchanges at a time; Jump to latest brings you back. Ask starts an answer that streams. Page Up and Page Down move between messages.",
+  "demo.chat.ask": "Ask a new question",
+  "demo.chat.answerReady": "Answer ready",
+  "demo.chat.numbered": "Question {number, number}: {topic}",
+  "demo.chat.topic.osmosis": "how does osmosis work?",
+  "demo.chat.topic.enzymes": "why do enzymes stop working when it is hot?",
+  "demo.chat.topic.mitosis": "what happens in each stage of mitosis?",
+  "demo.chat.topic.photosynthesis": "where does the oxygen in photosynthesis come from?",
+
+  "section.source.title": "Sources",
+  "section.source.lead":
+    "Where an answer’s evidence comes from: a list beneath the answer, and a chip that names one source in a line. Each opens its passage.",
+  "source.listing": "Source list",
+  "source.listing.caption":
+    "The number the answer cites it by, its title, its page and the quoted words. One highlight slides between the rows.",
+  "source.inline": "Source chip",
+  "source.inline.caption":
+    "A source named inside a sentence. Pointing at it or focusing it lights it in the evidence color.",
+  "demo.chat.sourceSentence":
+    "The guide describes milder cases as discoloration or scalding {chip}.",
+
+  "section.runStatus.title": "Deep research and Council",
+  "section.runStatus.lead":
+    "A long job’s own surface: where it stands, as the backend reports it, a way to cancel, and its outcome. The working light makes one lap when it starts and one for each step of real progress, at most every 15 seconds.",
+  "runStatus.research": "Deep research",
+  "runStatus.research.caption":
+    "Start it, then finish rounds. Research has no known total, so only rounds done are shown. A round sooner than 15 seconds after the last lap changes the words only.",
+  "runStatus.council": "Council",
+  "runStatus.council.caption":
+    "Three steps: independent takes, a review of each, the final answer.",
+  "runStatus.outcomes": "Outcomes",
+  "runStatus.outcomes.caption": "Finished, stopped and failed.",
+  "demo.run.question.research": "How do coral reefs recover after a bleaching event?",
+  "demo.run.question.council": "Should a first-year student specialise early or explore broadly?",
+  "demo.run.start": "Start",
+  "demo.run.round": "Finish a round",
+  "demo.run.step": "Finish a step",
+  "demo.run.finish": "Finish",
+  "demo.run.fail": "Fail",
+  "demo.run.reset": "Reset",
+  "demo.run.read": "Read the report",
+  "demo.run.failed": "The research stopped before it could finish. Try again.",
+
+  "section.banner.title": "Banners",
+  "section.banner.lead":
+    "A limit or a connection problem, stated in place above what it affects. A limit is a warning, never red; a refusal is a failure.",
+  "banner.tones": "Warning and failure",
+  "banner.tones.caption": "Each with its icon, its words and the one action that resolves it.",
+  "demo.banner.limit":
+    "You’ve used today’s allowance. You can ask again tomorrow, or move to a plan with more.",
+  "demo.banner.plans": "See plans",
+  "demo.banner.offline":
+    "Eulen can’t connect right now. Your answer will continue once you’re back online.",
+  "demo.banner.retry": "Try again",
+  "banner.appearing": "Appearing in place",
+  "banner.appearing.caption":
+    "The banner stays mounted on its surface and shows when there is something to say. Step through a connection that drops, is retried and is lost: each change is heard; a banner already showing when the page opens is not.",
+  "demo.banner.next": "Next connection state",
+  "demo.banner.reconnecting":
+    "The connection dropped. Eulen is reconnecting, and your answer will continue.",
 } as const;
 
 type PreviewMessageId = keyof typeof en;
@@ -2880,6 +3000,120 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.split.empty": "سيظهر وقت مذاكرتك هنا، مقسّمًا حسب المقرر، بعد أول جلسة.",
   "demo.split.startSession": "ابدأ جلسة",
   "demo.split.sessionStarted": "بدأت الجلسة",
+  "section.composer.title": "مربع الكتابة",
+  "section.composer.lead":
+    "حيث يكتب الطالب إلى Eulen. يتّسع مع النص، ويُرسل بمفتاح Enter دون أن يُرسل أبدًا أثناء الكتابة بأداة إدخال، ويحتفظ بالمسودة كلما وجب انتظار الإرسال.",
+  "composer.writing": "الكتابة والإرسال",
+  "composer.writing.caption":
+    "يُرسل Enter، ويبدأ Shift+Enter سطرًا جديدًا. أرفق الملفات بمشبك الورق أو أفلتها على الحقل؛ والملف الذي يحتوي اسمه على «fail» يُظهر حالة الفشل، وتنجح إعادة المحاولة.",
+  "composer.running": "أثناء تشغيل إجابة",
+  "composer.running.caption":
+    "الإيقاف هو الإجراء الرئيسي ما دامت المسودة فارغة. اكتب، فيعود زر الإرسال وبجانبه زر الإيقاف؛ واختر إن كانت رسالتك تنتظر الإجابة أو تُرسل الآن.",
+  "composer.states": "النطاق والحظر وانقطاع الاتصال",
+  "composer.states.caption":
+    "رسالة مقصورة على ملف واحد يظهر كشريحة يمكنك إزالتها؛ وإرسال محظور مع سببه وما يمكن فعله؛ وانقطاع الاتصال مع الاحتفاظ بالمسودة.",
+  "demo.chat.placeholder": "اسأل عن ملاحظات محاضرتك",
+  "demo.chat.sent": "أُرسلت: {text}",
+  "demo.chat.sentQueued": "أُرسلت. ستبدأ بعد هذه الإجابة.",
+  "demo.chat.sentNow": "أُرسلت. ستبدأ الآن، وتتوقف الإجابة الحالية.",
+  "demo.chat.runAgain": "ابدأ إجابة أخرى",
+  "demo.chat.draft": "ما الفرق بين التناضح والانتشار؟",
+  "demo.chat.scopeFile": "المحاضرة ٧ — الأغشية.pdf",
+  "demo.chat.blocked": "أكّد بريدك الإلكتروني لتبدأ المحادثة. أرسلنا رابطًا إلى بريدك الوارد.",
+  "demo.chat.resend": "أعد إرسال الرابط",
+  "demo.chat.linkSent": "أُرسل الرابط",
+  "demo.chat.fileFailed": "تعذّرت قراءة هذا الملف. حاول مرة أخرى، أو اختر نسخة أخرى.",
+
+  "section.attachment.title": "المرفقات",
+  "section.attachment.lead":
+    "ملف في طريقه إلى رسالة: في الانتظار، أو قيد الرفع، أو قيد القراءة، أو جاهز، أو فشل، وكل حالة تتغيّر في مكانها. وبطاقة معاينة لملف في رسالة.",
+  "attachment.states": "الحالات",
+  "attachment.states.caption":
+    "كل شريحة كما تكون في لحظة واحدة. يُختصر الاسم الطويل من وسطه ويحتفظ بامتداده؛ والأحجام بأرقام الواجهة.",
+  "attachment.previews": "المعاينات",
+  "attachment.previews.caption":
+    "صورة يحملها التطبيق بالفعل، أو أيقونة الملف، مع عدد صفحاته وحجمه. البطاقة كلها تفتح الملف.",
+  "demo.chat.removed": "أُزيل",
+  "demo.chat.retrying": "إعادة المحاولة",
+  "demo.chat.opened": "فُتح",
+
+  "section.message.title": "الرسائل",
+  "section.message.lead":
+    "رسالة الطالب وإجابة Eulen: سطر حالة أثناء العمل، والإجابة كما تصل، وإشعار حين تنتهي بطريقة أخرى، وإجراءاتها حين تكتمل.",
+  "message.exchange": "سؤال وإجابة",
+  "message.exchange.caption":
+    "تعيد إعادة التشغيل الدور من جديد: يتبدّل سطر الحالة من عبارة إلى أخرى، ثم تُبث الإجابة المسجّلة. يظهر النسخ وأجب مرة أخرى والمصادر حين تكتمل.",
+  "message.notices": "حين ينتهي الدور بطريقة أخرى",
+  "message.notices.caption":
+    "فشل مع رقمه المرجعي وزر حاول مرة أخرى؛ وإجابة أوقفتها ويمكنك إغلاق إشعارها؛ وإجابة بلغت حدّ طولها.",
+  "demo.chat.question": "ما سبب ضرر البرودة في الجريب فروت، وكيف يظهر؟",
+  "demo.chat.status.searching": "البحث في مصادرك",
+  "demo.chat.status.reading": "قراءة المقاطع",
+  "demo.chat.status.writing": "كتابة الإجابة",
+  "demo.chat.edit": "يُفتح التعديل في المحادثة نفسها",
+  "demo.chat.version": "عرض النسخة السابقة",
+  "demo.chat.again": "الإجابة مرة أخرى",
+  "demo.chat.stopped": "أوقفت هذه الإجابة. ما كُتب منها حتى الآن موجود أعلاه.",
+
+  "section.messageList.title": "قائمة الرسائل",
+  "section.messageList.lead":
+    "محادثة بأي طول. تُفتح عند أحدث رسالة وتتبع الإجابة كلما طالت، ما لم تمرّر إلى الأعلى. وتُحمَّل الرسائل السابقة كلما اقتربت من البداية، دون أن يتحرك ما تقرؤه.",
+  "messageList.conversation": "محادثة طويلة",
+  "messageList.conversation.caption":
+    "مرّر إلى الأعلى لتحميل الرسائل السابقة، عشرة أسئلة في كل مرة؛ ويعيدك زر الانتقال إلى الأحدث. يبدأ زر السؤال إجابة تُبث. ينقلك Page Up وPage Down بين الرسائل.",
+  "demo.chat.ask": "اطرح سؤالًا جديدًا",
+  "demo.chat.answerReady": "الإجابة جاهزة",
+  "demo.chat.numbered": "السؤال {number, number}: {topic}",
+  "demo.chat.topic.osmosis": "كيف يعمل التناضح؟",
+  "demo.chat.topic.enzymes": "لماذا تتوقف الإنزيمات عن العمل حين ترتفع الحرارة؟",
+  "demo.chat.topic.mitosis": "ماذا يحدث في كل مرحلة من مراحل الانقسام المتساوي؟",
+  "demo.chat.topic.photosynthesis": "من أين يأتي الأكسجين في البناء الضوئي؟",
+
+  "section.source.title": "المصادر",
+  "section.source.lead":
+    "مصدر أدلة الإجابة: قائمة أسفل الإجابة، وشريحة تذكر مصدرًا واحدًا داخل سطر. كل منهما يفتح مقطعه.",
+  "source.listing": "قائمة المصادر",
+  "source.listing.caption":
+    "الرقم الذي تستشهد به الإجابة، والعنوان، والصفحة، والكلمات المقتبسة. يتنقّل تمييز واحد بين الصفوف.",
+  "source.inline": "شريحة المصدر",
+  "source.inline.caption": "مصدر مذكور داخل جملة. حين تشير إليه أو تنتقل إليه يُضاء بلون الأدلة.",
+  "demo.chat.sourceSentence": "يصف الدليل الحالات الأخف بأنها تغيّر في اللون أو احتراق سطحي {chip}.",
+
+  "section.runStatus.title": "البحث المعمّق والمجلس",
+  "section.runStatus.lead":
+    "سطح خاص بعمل طويل: موضعه كما يذكره الخادم، وطريقة لإلغائه، ونتيجته. يدور الضوء العامل دورة واحدة عند البدء، ودورة لكل خطوة تقدّم حقيقية، مرة كل ١٥ ثانية على الأكثر.",
+  "runStatus.research": "بحث معمّق",
+  "runStatus.research.caption":
+    "ابدأه، ثم أكمل الجولات. ليس للبحث عدد معروف من الجولات، فيظهر ما اكتمل منها فقط. والجولة التي تكتمل قبل مرور ١٥ ثانية على آخر دورة تغيّر الكلمات فقط.",
+  "runStatus.council": "المجلس",
+  "runStatus.council.caption": "ثلاث خطوات: آراء مستقلة، ثم مراجعة كل رأي، ثم الإجابة النهائية.",
+  "runStatus.outcomes": "النتائج",
+  "runStatus.outcomes.caption": "اكتمل، وأُوقف، وفشل.",
+  "demo.run.question.research": "كيف تتعافى الشعاب المرجانية بعد ابيضاضها؟",
+  "demo.run.question.council": "هل يتخصّص طالب السنة الأولى مبكرًا أم يستكشف مجالات كثيرة؟",
+  "demo.run.start": "ابدأ",
+  "demo.run.round": "أكمل جولة",
+  "demo.run.step": "أكمل خطوة",
+  "demo.run.finish": "أنهِ",
+  "demo.run.fail": "أفشِل",
+  "demo.run.reset": "أعد الضبط",
+  "demo.run.read": "اقرأ التقرير",
+  "demo.run.failed": "توقف البحث قبل أن يكتمل. حاول مرة أخرى.",
+
+  "section.banner.title": "الشرائط",
+  "section.banner.lead":
+    "حدّ أو مشكلة في الاتصال، تُذكر في مكانها فوق ما تؤثر فيه. الحدّ تحذير، وليس أحمر أبدًا؛ والرفض فشل.",
+  "banner.tones": "تحذير وفشل",
+  "banner.tones.caption": "لكلٍّ منهما أيقونته وكلماته والإجراء الواحد الذي يعالجه.",
+  "demo.banner.limit": "استخدمت حصة اليوم. يمكنك السؤال مجددًا غدًا، أو الانتقال إلى خطة بحصة أكبر.",
+  "demo.banner.plans": "عرض الخطط",
+  "demo.banner.offline": "يتعذّر على Eulen الاتصال الآن. ستكتمل إجابتك حين يعود اتصالك.",
+  "demo.banner.retry": "حاول مرة أخرى",
+  "banner.appearing": "الظهور في المكان",
+  "banner.appearing.caption":
+    "يبقى الشريط مثبّتًا في سطحه ويظهر حين يكون هناك ما يُقال. تنقّل بين اتصال ينقطع، ثم تُعاد محاولته، ثم يُفقد: كل تغيير يُسمع، أما الشريط الظاهر عند فتح الصفحة فلا.",
+  "demo.banner.next": "حالة الاتصال التالية",
+  "demo.banner.reconnecting": "انقطع الاتصال. يعيد Eulen الاتصال، وستكتمل إجابتك.",
 };
 
 /** Any message the playground can show: the app's and its own. */

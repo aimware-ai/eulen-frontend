@@ -2,6 +2,7 @@ import { useDirection } from "@base-ui/react/direction-provider";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
+import { SourcePassage } from "../../components/source";
 import type { ResolvedMarker } from "./citations";
 
 /** First Strong Isolate and Pop Directional Isolate: a value in its own direction inside a sentence. */
@@ -60,24 +61,12 @@ export function CitationMarker({ marker }: { marker: ResolvedMarker }) {
           >
             <ol className="eulen-answer-citation-list">
               {marker.citations.map((citation) => (
-                <li key={citation.id} className="eulen-answer-citation-item">
-                  <p className="eulen-answer-citation-source">
-                    <bdi dir="auto" className="eulen-answer-citation-title">
-                      {citation.document_title}
-                    </bdi>
-                    {citation.page === null ? null : (
-                      <span className="eulen-answer-citation-page">
-                        {intl.formatMessage(
-                          { id: "answer.citation.page" },
-                          // A page locator keeps its own digits (FRONTEND_TECH_STACK.md §5.4).
-                          { page: String(citation.page) },
-                        )}
-                      </span>
-                    )}
-                  </p>
-                  <blockquote className="eulen-answer-citation-quote" dir="auto">
-                    {citation.quote}
-                  </blockquote>
+                <li key={citation.id}>
+                  <SourcePassage
+                    title={citation.document_title}
+                    page={citation.page}
+                    quote={citation.quote}
+                  />
                 </li>
               ))}
             </ol>
