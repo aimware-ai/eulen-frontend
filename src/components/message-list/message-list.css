@@ -34,10 +34,13 @@
   inline-size: 100%;
 }
 
+/* Placed by the virtualizer from the top and the physical left (its translate3d), as it requires. */
 .eulen-message-list-item {
   position: absolute;
   inset-block-start: 0;
-  inset-inline: 0;
+  /* stylelint-disable-next-line property-disallowed-list -- the virtualizer's direct placement needs the item anchored at the physical left; the item spans the whole width, so nothing mirrors */
+  left: 0;
+  inline-size: 100%;
   box-sizing: border-box;
   padding-block: calc(var(--message-list-gap) / 2);
   padding-inline: var(--space-4);

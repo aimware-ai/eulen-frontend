@@ -95,6 +95,10 @@ export function MessageList<Item>({
     anchorTo: "end",
     followOnAppend: true,
     scrollEndThreshold: MEASURES.pinned,
+    // The virtualizer writes each message's place and the list's height straight to the page, in the
+    // frame it measures them, so an answer growing at the end stays in view without waiting a render
+    // (through a render, the list's height trailed the drawn answer by a line: measured in Chromium).
+    directDomUpdates: true,
   });
 
   // Opens at the latest message.
@@ -122,6 +126,7 @@ export function MessageList<Item>({
     asked.current = true;
     onLoadOlder();
   };
+
   const onScroll = () => {
     const element = scroller.current;
     if (!element || !opened.current) return;
@@ -186,7 +191,7 @@ export function MessageList<Item>({
         onKeyDown={onKeyDown}
         onScroll={onScroll}
       >
-        <div className="eulen-message-list-body" style={{ blockSize: virtualizer.getTotalSize() }}>
+        <div ref={virtualizer.containerRef} className="eulen-message-list-body">
           {virtualizer.getVirtualItems().map((row) => {
             const item = items[row.index];
             if (item === undefined) return null;
@@ -199,7 +204,6 @@ export function MessageList<Item>({
                 data-index={row.index}
                 data-message-index={row.index}
                 className="eulen-message-list-item"
-                style={{ transform: `translateY(${row.start}px)` }}
                 aria-label={getItemLabel(item)}
                 aria-posinset={row.index + 1}
                 // While earlier messages remain, the conversation's full length is not known.
