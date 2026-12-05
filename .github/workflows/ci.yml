@@ -217,7 +217,7 @@ jobs:
         run: |
           node e2e/auth-server/keys.mjs
           docker compose -f e2e/auth-server/compose.yaml up --build --wait --wait-timeout 300
-      - name: Lighthouse, constrained mobile and desktop, median of three
+      - name: Lighthouse, constrained mobile (median of five) and desktop (median of three)
         run: pnpm lighthouse
       - name: Upload reports
         if: always()
