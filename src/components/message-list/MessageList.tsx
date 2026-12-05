@@ -1,4 +1,4 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown } from "lucide-react";
 import {
   type KeyboardEvent,
@@ -81,6 +81,13 @@ export function MessageList<Item>({
     return item === undefined ? String(index) : getKey(item);
   };
 
+  // The message that holds the feed's one tab stop: the last one focused, or the latest.
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const lastKey = items.length > 0 ? keyAt(items.length - 1) : null;
+  const tabKey =
+    activeKey !== null && items.some((item) => getKey(item) === activeKey) ? activeKey : lastKey;
+  const tabIndex = tabKey === null ? -1 : items.findIndex((item) => getKey(item) === tabKey);
+
   // TanStack Virtual's instance is read afresh on every render, by design; nothing here is memoized
   // around it, and the app does not run the React Compiler.
   // oxlint-disable-next-line react/incompatible-library, react-compiler/incompatible-library
@@ -90,6 +97,14 @@ export function MessageList<Item>({
     estimateSize: () => MEASURES.estimate,
     getItemKey: keyAt,
     overscan: MEASURES.overscan,
+    // The feed's tab stop stays drawn wherever the reader has scrolled, so Tab always reaches the feed
+    // and a focused message is never taken from under its focus.
+    rangeExtractor: (range) => {
+      const indexes = defaultRangeExtractor(range);
+      return tabIndex < 0 || indexes.includes(tabIndex)
+        ? indexes
+        : [...indexes, tabIndex].toSorted((a, b) => a - b);
+    },
     // A chat list: anchored at its end, so prepending keeps the reader's message where it was and
     // growth at the end keeps a reader who is there at the end; appending follows them.
     anchorTo: "end",
@@ -109,18 +124,14 @@ export function MessageList<Item>({
     virtualizer.scrollToEnd();
   }, [items.length, virtualizer]);
 
-  // The message that holds the feed's one tab stop: the last one focused, or the latest.
-  const [activeKey, setActiveKey] = useState<string | null>(null);
-  const lastKey = items.length > 0 ? keyAt(items.length - 1) : null;
-  const tabKey =
-    activeKey !== null && items.some((item) => getKey(item) === activeKey) ? activeKey : lastKey;
-
   // Earlier messages: asked for once each time the reader nears the top, read from the scroller itself
   // (a render's offset can lag the scroll), or at once while the messages do not fill the view.
   const asked = useRef(false);
+  // Asked again only once more messages have arrived, or after the reader has left the top: a load
+  // that fails is not retried in a loop.
   useEffect(() => {
     asked.current = false;
-  }, [items.length, loadingOlder]);
+  }, [items.length]);
   const askForOlder = () => {
     if (!hasOlder || loadingOlder || asked.current || !onLoadOlder) return;
     asked.current = true;
@@ -131,7 +142,8 @@ export function MessageList<Item>({
     const element = scroller.current;
     if (!element || !opened.current) return;
     const fromEnd = element.scrollHeight - element.clientHeight - element.scrollTop;
-    if (element.scrollTop < MEASURES.older && fromEnd > MEASURES.pinned) askForOlder();
+    if (element.scrollTop >= MEASURES.older) asked.current = false;
+    else if (fromEnd > MEASURES.pinned) askForOlder();
   };
   useEffect(() => {
     const element = scroller.current;

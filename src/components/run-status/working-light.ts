@@ -92,11 +92,15 @@ export function useWorkingLight(
     if (!before.working || before.progress !== progress) tryLap();
   }, [working, progress, tryLap]);
 
-  // Work that settles or motion that becomes reduced: the lap stops showing at once, and the page's
-  // one lap is free for another surface; its timer still clears it here.
+  // Work that settles or motion that becomes reduced: the lap stops showing at once, frees the page's
+  // one lap, and is cleared (on the next task), so motion turned back on never redraws a lap that no
+  // longer holds the page's claim.
   useEffect(() => {
-    if (!working || reduced) release.current?.();
-  }, [working, reduced]);
+    if (working && !reduced) return;
+    release.current?.();
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(end, 0);
+  }, [working, reduced, end]);
   // A surface that goes gives the lap back.
   useEffect(
     () => () => {

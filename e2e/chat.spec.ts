@@ -256,6 +256,8 @@ test.describe("message list", () => {
     const loading = list.locator(".eulen-message-list-older");
     await expect(loading).toHaveText("Loading earlier messages…");
     await settle(scroller);
+    // Far from the latest message, the feed still has its one tab stop, drawn.
+    await expect(scroller.locator('article[tabindex="0"]')).toHaveCount(1);
     const reading = list.getByText("Question 51:", { exact: false });
     const before = await box(reading);
     await expect(loading).toHaveCount(0);

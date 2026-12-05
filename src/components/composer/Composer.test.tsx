@@ -165,6 +165,29 @@ describe("Composer", () => {
     expect(composer).not.toHaveAttribute("data-dragging");
   });
 
+  it("drops the hint when attaching turns off in the middle of a drag", () => {
+    const file = new File(["%PDF"], "notes.pdf", { type: "application/pdf" });
+    const dataTransfer = { types: ["Files"], files: [file], dropEffect: "none" };
+    const { container, rerender } = renderIn(<Harness onAttach={() => undefined} />);
+    const composer = container.querySelector(".eulen-composer");
+    if (!composer) throw new Error("no composer");
+    fireEvent.dragEnter(composer, { dataTransfer });
+    expect(composer).toHaveAttribute("data-dragging");
+    rerender(
+      <I18nProvider locale="en">
+        <Harness onAttach={() => undefined} offline />
+      </I18nProvider>,
+    );
+    expect(composer).not.toHaveAttribute("data-dragging");
+    fireEvent.dragLeave(composer, { dataTransfer });
+    rerender(
+      <I18nProvider locale="en">
+        <Harness onAttach={() => undefined} />
+      </I18nProvider>,
+    );
+    expect(composer).not.toHaveAttribute("data-dragging");
+  });
+
   it("speaks Arabic, with each line's direction its own", () => {
     renderIn(<Harness />, "ar");
     const input = screen.getByRole("textbox", { name: "الرسالة" });

@@ -9,6 +9,7 @@ const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
 
 const { RunStatusCard } = await import("./index");
+const { setDeviceReduceMotion } = await import("../../lib/motion/preference");
 const { lapLength } = await import("./working-light");
 
 beforeEach(() => {
@@ -89,6 +90,19 @@ describe("RunStatusCard", () => {
     });
     second.rerender(inIntl(research({ status: "running", rounds: 2 })));
     expect(light()).not.toBeNull();
+  });
+
+  it("ends a lap when motion becomes reduced, and never redraws it when motion returns", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(inIntl(research({ status: "queued" })));
+    rerender(inIntl(research({ status: "running", rounds: 0 })));
+    expect(light()).not.toBeNull();
+    act(() => setDeviceReduceMotion(true));
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    act(() => setDeviceReduceMotion(false));
+    expect(light()).toBeNull();
   });
 
   it("never runs two laps at once on the page", () => {

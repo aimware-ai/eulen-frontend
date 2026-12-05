@@ -185,8 +185,9 @@ export function Composer({
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
   };
+  // Leaving and dropping always count, so the hint never sticks when attaching turns off mid-drag.
   const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
-    if (!canAttach || !hasFiles(event)) return;
+    if (!hasFiles(event)) return;
     setDragDepth((depth) => Math.max(0, depth - 1));
   };
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
@@ -196,7 +197,7 @@ export function Composer({
     const files = [...event.dataTransfer.files];
     if (files.length > 0) onAttach?.(files);
   };
-  const dragging = dragDepth > 0;
+  const dragging = canAttach && dragDepth > 0;
 
   const reason: ReactNode = offline ? (
     <>
