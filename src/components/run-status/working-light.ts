@@ -30,10 +30,17 @@ export function claimLap(): (() => void) | null {
   };
 }
 
-function lapLength(element: Element | null): number {
+/**
+ * `motion.working` in milliseconds, as the stylesheet sets it. A built stylesheet may write it in
+ * seconds ("3s" for "3000ms"), so the unit is read too.
+ */
+export function lapLength(element: Element | null): number {
   if (!element) return LAP_FALLBACK_MS;
-  const value = Number.parseFloat(getComputedStyle(element).getPropertyValue("--motion-working"));
-  return Number.isFinite(value) && value > 0 ? value : LAP_FALLBACK_MS;
+  const raw = getComputedStyle(element).getPropertyValue("--motion-working").trim();
+  const value = Number.parseFloat(raw);
+  if (!Number.isFinite(value) || value <= 0) return LAP_FALLBACK_MS;
+  if (raw.endsWith("ms")) return value;
+  return raw.endsWith("s") ? value * 1000 : LAP_FALLBACK_MS;
 }
 
 /**

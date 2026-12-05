@@ -9,6 +9,7 @@ const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
 
 const { RunStatusCard } = await import("./index");
+const { lapLength } = await import("./working-light");
 
 beforeEach(() => {
   cue.mockClear();
@@ -144,5 +145,20 @@ describe("RunStatusCard", () => {
       ),
     );
     expect(screen.getByRole("status")).toHaveTextContent("The research stopped early. Try again.");
+  });
+});
+
+describe("the lap's length", () => {
+  it("reads `motion.working` in either unit a stylesheet writes it in", () => {
+    const element = document.createElement("div");
+    document.body.append(element);
+    element.style.setProperty("--motion-working", "3000ms");
+    expect(lapLength(element)).toBe(3000);
+    // A minified build writes 3000ms as 3s (found in the design-preview build, 2026-12-05).
+    element.style.setProperty("--motion-working", "3s");
+    expect(lapLength(element)).toBe(3000);
+    element.style.setProperty("--motion-working", "");
+    expect(lapLength(element)).toBe(3000);
+    element.remove();
   });
 });
