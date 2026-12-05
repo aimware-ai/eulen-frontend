@@ -142,9 +142,11 @@ test("stopping: the answer is cancelled midway and keeps what was written", asyn
   expect(message?.role).toBe("assistant");
   expect(message?.content).toBe(stopped.text);
   expect(message?.stopped_by_user_id).toBe(student.accountId);
-  // The provider's stream was closed before its end.
-  const [call] = await answerCalls(nonce);
-  expect(call?.outcome).toMatch(/^closed by the backend after \d+ of \d+ tokens$/);
+  // The provider's stream was closed before its end. The scripted provider learns of the close at its
+  // next token, up to one token's delay after the backend has said `stopped`.
+  await expect
+    .poll(async () => (await answerCalls(nonce)).map((call) => call.outcome))
+    .toEqual([expect.stringMatching(/^closed by the backend after \d+ of \d+ tokens$/)]);
 });
 
 test("resuming: a dropped connection continues the same answer, with nothing repeated or lost", async ({
