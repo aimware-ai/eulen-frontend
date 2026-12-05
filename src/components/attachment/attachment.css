@@ -1,0 +1,236 @@
+/*
+ * Attachments (docs/design/components/Attachment.md): the chip a file becomes in the Composer and on a
+ * sent message, the row that holds the chips, the picker's hidden input, and the preview card. Type is
+ * by role, so Arabic takes its own sizes (tokens.css); every side is logical.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+/* ---------- The row ---------- */
+
+.eulen-attachment-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-attachment-row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+/* ---------- The chip ---------- */
+
+.eulen-attachment {
+  /* The chip's own geometry (Attachment.md §Anatomy). */
+  --attachment-badge: 2.25rem;
+  --attachment-icon: 1.125rem;
+
+  display: grid;
+  grid-template-columns: var(--attachment-badge) minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  box-sizing: border-box;
+  inline-size: 16rem;
+  max-inline-size: 100%;
+  padding-block: calc(var(--space-1) + 2px);
+  padding-inline: calc(var(--space-1) + 2px) var(--space-1);
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+  transition: border-color var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-attachment-badge {
+  display: grid;
+  place-items: center;
+  inline-size: var(--attachment-badge);
+  block-size: var(--attachment-badge);
+  color: var(--color-text-secondary);
+  background-color: var(--color-fill);
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-attachment-glyph {
+  display: grid;
+  place-items: center;
+  font-size: var(--attachment-icon);
+  animation: eulen-attachment-glyph-in var(--motion-icon) var(--ease-out) both;
+}
+
+.eulen-attachment-glyph svg {
+  inline-size: var(--attachment-icon);
+  block-size: var(--attachment-icon);
+}
+
+@keyframes eulen-attachment-glyph-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* A failure fills the badge in the failure color; its glyph, a circled mark, says it without color. */
+.eulen-attachment[data-status="failure"] .eulen-attachment-badge {
+  color: var(--color-status-failure);
+  background-color: var(--color-status-failure-subtle);
+}
+
+/* The determinate ring: a faint track and the share sent, from the top. */
+.eulen-attachment-ring {
+  transform: rotate(-90deg);
+}
+
+.eulen-attachment-ring circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.eulen-attachment-ring-track {
+  opacity: 0.22;
+}
+
+.eulen-attachment-ring-value {
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--motion-resize) var(--ease-out);
+}
+
+/* Progress runs in the reading direction (CLAUDE.md §5): counter-clockwise in Arabic. */
+.eulen-attachment:dir(rtl) .eulen-attachment-ring {
+  transform: scaleX(-1) rotate(-90deg);
+}
+
+.eulen-attachment-text {
+  display: grid;
+  min-inline-size: 0;
+}
+
+/* The name: the stem is cut short where it must be, and the extension always stays. */
+.eulen-attachment-name {
+  display: flex;
+  min-inline-size: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-attachment-stem {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eulen-attachment-extension {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.eulen-attachment-meta {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.eulen-attachment[data-status="failure"] .eulen-attachment-meta {
+  color: var(--color-status-failure);
+}
+
+/* ---------- The picker's input: the button opens it, so it is never seen or reached ---------- */
+
+.eulen-attachment-input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- The preview card ---------- */
+
+.eulen-attachment-preview {
+  inline-size: 12rem;
+  max-inline-size: 100%;
+}
+
+.eulen-attachment-preview .eulen-card-header {
+  min-inline-size: 0;
+}
+
+.eulen-attachment-preview .eulen-card-title {
+  min-inline-size: 0;
+}
+
+.eulen-attachment-preview-media {
+  display: grid;
+  place-items: center;
+}
+
+.eulen-attachment-preview-icon {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
+.eulen-attachment-preview-icon svg {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-attachment,
+  .eulen-attachment-badge,
+  .eulen-attachment-ring-value {
+    transition: none;
+  }
+
+  .eulen-attachment-glyph {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion]
+  :is(.eulen-attachment, .eulen-attachment-badge, .eulen-attachment-ring-value) {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-attachment-glyph {
+  animation: none;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-attachment {
+    border-color: CanvasText;
+  }
+
+  .eulen-attachment-badge {
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-attachment[data-status="failure"] .eulen-attachment-meta,
+  .eulen-attachment[data-status="failure"] .eulen-attachment-badge {
+    color: CanvasText;
+  }
+}
