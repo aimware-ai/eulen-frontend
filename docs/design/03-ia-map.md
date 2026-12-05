@@ -51,4 +51,4 @@
 
 ## 5. What this map does not decide
 
-The product's screens and their navigation, the plan and usage surfaces, and onboarding are decided in their own briefs. Until then, home shows only what the backend reports about the account, and nothing is invented to fill it (`CLAUDE.md` §6 item 3).
+The product's screens and their navigation, the plan and usage surfaces, and onboarding are decided in their own briefs. The signed-in workspace's navigation, addresses and Chat's states are proposed in `19-workspace-architecture.md`, for founder approval; this map takes their rows once it is approved. Until then, home shows only what the backend reports about the account, and nothing is invented to fill it (`CLAUDE.md` §6 item 3).

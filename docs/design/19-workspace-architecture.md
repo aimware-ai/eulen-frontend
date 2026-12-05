@@ -1,0 +1,224 @@
+# The signed-in workspace: architecture, from Chat
+
+- **Status:** written 2026-12-05 under the founders' instruction to design Chat's functional architecture; **for founder approval before any screen-level UI work** (`CLAUDE.md` §4.1). It decides structure, addresses, state ownership, contracts and states. It decides no visual design: that waits until the component library is complete and mature (founder instruction, 2026-12-04; `12-design-system.md` §10, step 12). Items marked **Founder decision** in §11 are proposed, not settled.
+- **Extends:** `03-ia-map.md` (the spine), which this document does not change for the public screens.
+- **Sources, read for this document:** `eulen-backend` at `62198b4b`: `EULEN_UX_BLUEPRINT.md` §4 (surfaces and navigation, founder decisions), §6.1–§6.7 (composer, citations, deep research, attachments, reasoning, scope), §10.3–§10.4 (usage window, limits); `EULEN_BACKEND_ARCHITECTURE.md` §7.3–§7.9; `eulen/chat/schemas.py`, `router.py`, `attachment_router.py`; `eulen/accounts/capabilities.py`, `router.py` (preferences); `eulen/agent/router.py`. This repository: `src/features/conversation/`, `src/features/answer/`, `src/lib/api/`, `src/routes/`, `build-tools/csp.ts`, `FRONTEND_TECH_STACK.md` §3.5, §4.2–§4.5, §8.1–§8.2.
+
+## 1. Why, how, what
+
+- **Why.** Chat is where a student spends most of their time (`EULEN_UX_BLUEPRINT.md` §4.1), and every other surface (Library, the Writer, deep research, Council, study groups) either sits beside a conversation or opens into one. The conversation engine and the answer renderer are built and tested, but no screen uses them. Their address, the provider's place and the ownership of state must be fixed once, before any surface copies a guess.
+- **How.** The founders' navigation model, made concrete for the web: one signed-in frame with a persistent rail (surfaces, then threads), Chat as the default landing surface, every view that can be shared or restored at its own address, and the backend as the only judge of what a student may do.
+- **What.** The workspace's addresses and route tree (§3), where each provider lives (§4), what the URL holds (§5), who owns each piece of state (§6), drafts (§7), the hand-off between a live turn and the cache (§8), the Composer's contract with the backend (§9), every Chat state (§10), the decisions this needs (§11), and the backend changes it relies on (§12). How it is verified against the real backend is §13.
+
+## 2. Objects and tasks
+
+| Object | Tasks, most frequent first |
+|---|---|
+| Thread | continue one; start one; find one; rename; archive (with undo) |
+| Message (the student's) | send; attach files; narrow to a source; edit (forks); see its other branches |
+| Answer | read while it streams; open a source; stop; ask again (regenerate); copy |
+| Turn waiting in a queue | see it; reword it; withdraw it; send now instead (steer) |
+| Attachment | add; watch it become ready; retry if it failed; remove before sending |
+| Source (a citation) | open the passage beside the answer; save to Library (Library brief) |
+| Allowance | see it when it matters; learn when it resets; upgrade (plans brief) |
+
+Continuing a thread and reading an answer dominate. They are kept where the attention already is: the thread list in the rail and the composer at the foot of the conversation (`CLAUDE.md` §4.2, Fitts and Hick).
+
+## 3. Addresses and the route tree
+
+The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the Writer are coequal top-level surfaces, with the Dashboard (Plus and Pro), Council (Pro only, absent from the rail on other plans, not greyed out) and Settings from the account area. Chat is the default landing surface.
+
+| Address | Purpose | Built by | Guard |
+|---|---|---|---|
+| `/` | **A new chat.** The empty conversation: the composer, ready. A thread is created only when the first message is sent (§9.1), so no empty thread is ever made by visiting | this architecture | signed in |
+| `/chat/$threadId` | One thread: its active path, its live turns and its queue | this architecture | signed in; a thread the student may not read is the "not available" state (§10) |
+| `/settings` | unchanged (`03-ia-map.md`) | spine | signed in |
+| `/library`, `/library/$itemId` | Library | its own brief | signed in |
+| `/writer`, `/writer/$documentId` | the Writer | its own brief | signed in |
+| `/dashboard` | the Dashboard | its own brief | signed in; absent from the rail on Idle (blueprint §4.4) |
+| `/council`, `/council/$sessionId` | Council | its own brief | signed in; absent from the rail below Pro (blueprint §4.6) |
+| `/groups/$groupId` | a study group and its shared threads | its own brief | signed in |
+
+The Library, Writer, Dashboard, Council and group addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`.
+
+**Route files** (TanStack Router, file-based, each route its own chunk, `FRONTEND_TECH_STACK.md` §3.2):
+
+```
+__root.tsx                     (unchanged)
+_public.*                      (unchanged)
+_app.tsx                       guard, SignedInScope, the workspace frame (rail + outlet), ConversationProvider (§4)
+_app.index.tsx                 "/"  — new chat
+_app.chat.$threadId.tsx        "/chat/$threadId" — one thread; validates its search params (§5)
+_app.settings.tsx              (unchanged)
+```
+
+**Moving between them.**
+- Sending the first message on `/` creates the thread, then **replaces** the address with `/chat/$threadId` (`replace: true`), so Back does not return to an empty composer that no longer holds the message.
+- "New chat" in the rail goes to `/`. When the composer on `/` already holds a draft, the draft stays (§7).
+- Archiving the open thread goes to `/` with an undo toast (§12, gap 3).
+- An address for a thread that does not exist, or that the student may no longer read, shows the "not available" state in place, with "New chat"; it never redirects silently.
+- Home's account content moves: the name and address are in the account menu already (`AccountMenu.tsx`), and the unconfirmed-email notice becomes a notice above the composer, where its consequence is felt (the backend refuses credit-spending work with `email_unverified`). `HomeScreen.tsx` and its locale keys are removed when `/` becomes the new chat (`CLAUDE.md` §8.2).
+
+**The rail adapts to the space, not to the device** (`05-layout.md`): beside the content when there is room, a sheet opened from the bar's leading edge when there is not. Same items, same order; in RTL the whole layout mirrors (blueprint §12.6).
+
+## 4. Where each provider lives
+
+| Provider / follower | Mounted in | Why there |
+|---|---|---|
+| `ConversationProvider` (the engine, its store, its streams) | `_app.tsx`'s component, inside `SignedInScope` | One engine for every signed-in surface, so a running answer stays followed while the student opens Settings or (later) Library, and the rail can show which threads are answering. Unmounted on sign-out or account change (`SignedInScope` is keyed by the user id), which closes every stream; leaving never stops a turn on the server (`FRONTEND_TECH_STACK.md` §4.5). |
+| Thread-list query (`useThreads`) | the rail | Query only; no engine needed. |
+| Thread query and activity stream (`useThread`) | `/chat/$threadId` only | The activity stream is per thread and is held only while that thread is shown. |
+| Capabilities and usage queries (§9.4) | the rail and the composer, from one query key each | Read by several places; fetched once. |
+| The notification stream (`GET /v1/events`) | `SignedInScope`, loaded when the page is idle (as Sentry is, `FRONTEND_TECH_STACK.md` §2.3) | One long-lived stream per signed-in tab: usage warnings, research and Council progress, recap. It updates query caches; it renders nothing itself. Built with the first surface that shows one of its events. |
+
+**The constraint this placement must meet, measured:** the engine's code and schema construction must not reach the public routes' first paint. The 2026-12-05 measurement that moved the provider out of `SignedInScope` (205 ms Total Blocking Time on `/sign-in`, `FRONTEND_TECH_STACK.md` §4.5) applies: `_app.tsx`'s component is its own chunk, loaded only for a signed-in address, and the slice (§13) must show `/sign-in`'s initial JavaScript (`pnpm size`) and Lighthouse budgets unchanged. If they move, the provider goes into a pathless `_app/_workspace` layout instead, and this section is corrected.
+
+## 5. What the URL holds
+
+| State | Where | Why |
+|---|---|---|
+| Which thread | path, `$threadId` | shareable, restorable |
+| Which branch is shown | search param `branch` = the id of a message on the chosen branch, absent for the newest | a reload or a shared link shows the same path; absent means the default the backend chooses (§12, gap 1) |
+| An open source | search param `source` = a citation id | the passage panel survives reload and Back closes it |
+| Everything else (scroll position, an open menu, the composer's text) | component or store state | not a view anyone would share; restoring it from a URL would surprise |
+
+Search params are validated with Zod in the route (`validateSearch`), so a malformed or stale value is dropped rather than crashing the view. A `branch` that no longer resolves (a deleted message) falls back to the newest path, and the address is replaced.
+
+## 6. Who owns what
+
+One owner for each piece of state (`FRONTEND_TECH_STACK.md` §3.5). Server data is never copied into Zustand.
+
+| State | Owner | Key / store | Written by |
+|---|---|---|---|
+| The thread list | TanStack Query | `["conversation", "threads"]` (infinite, cursor) | create, rename, archive, restore; invalidated when a turn finishes (a thread is titled by its first turn) |
+| A thread: its path and `turns` | TanStack Query | `["conversation", "thread", id]` (+ `branch`, §12) | `GET`, the activity stream's `turns` snapshots, re-read when a turn finishes |
+| Live turns: phase, streamed text, reasoning, status phrases, failure | the engine's Zustand store | `turns[key]` | the turn streams (`turn.ts` reducer) |
+| Drafts: the composer's text, attachments, scope, skills and mode per thread | a drafts Zustand store | `drafts[threadId \| "new"]` | the composer (§7) |
+| An attachment's upload progress | the drafts store (bytes sent, total) | per attachment, in its draft | the upload (§9.2) |
+| An attachment's server state (`ingest_status`) | TanStack Query | `["attachments", id]` | polled until `ready` or `failed` (§9.2) |
+| Capabilities (plan, entitlements, reasoning levels, limits) | TanStack Query | `["capabilities"]` | `GET /v1/capabilities`; invalidated by billing events |
+| Remaining allowance | TanStack Query | `["usage"]` | `GET /v1/usage`; replaced by a turn's `usage` / `budget` events; invalidated when a turn ends |
+| Attachment registry | TanStack Query | `["capabilities", "attachments"]` | `GET /v1/capabilities/attachments`, once per session (the backend says it may be cached for the session) |
+| The account's reasoning default | TanStack Query (`/v1/me`), written optimistically | the existing preferences module | `PATCH /v1/me/preferences` `reasoning_default` (blueprint §6.5) |
+| Thread, branch, open source | the URL | §5 | navigation |
+
+## 7. Drafts
+
+- **One draft per thread**, keyed by the thread id, and one for the new chat (`"new"`). A draft holds the text, the attachments (their ids, names, types, sizes and upload progress, never their bytes), a scope, chosen skills and the queue or steer choice.
+- **Kept in the tab, not on the device.** The store persists to `sessionStorage`, so a reload or a crash in the same tab keeps the words, and closing the tab, signing out or switching account removes them. A draft is the student's unsent writing: on a shared or library computer it must not outlive the session (`CLAUDE.md` §7.4).
+- **When the first message of a new chat is sent**, the `"new"` draft moves to the created thread's id before the address is replaced, so nothing is lost if the send is refused.
+- **Clearing.** The composer clears as soon as a send is handed to the engine; the message then shows as the live turn's own (§8). If the submission is **refused before it was accepted** (`not_entitled`, `window_exhausted`, `context_too_large`, `queue_full`, `steer_not_permitted`, `email_unverified`, `read_only`), the words, attachments and scope go back into the composer if it is still empty, and the refusal shows beside it. The backend refuses these "before anything is stored … the student still has their words in front of them" (`EULEN_BACKEND_ARCHITECTURE.md` §7.9), and so must the interface.
+- **Offline:** sending is held with the words kept, and the composer says it can't connect (`03-ia-map.md` §4, Offline). Nothing is queued silently for later.
+
+## 8. The hand-off between a live turn and the cache
+
+Built in the engine (`FRONTEND_TECH_STACK.md` §4.5). The rules the screen relies on:
+
+1. A sent message appears at once, from the live turn (its `content`), with the answer following it as it streams.
+2. While a turn is live, the thread's stored messages are shown up to the point where the live turn starts, and the live turn after them. No message is shown twice: when the turn finishes, the engine re-reads the thread and the live turn steps aside once the stored messages contain it.
+3. A turn started elsewhere (another tab, a group member) arrives through the activity stream and is followed the same way.
+4. A turn that ended with something to tell (failed, stopped by someone else, cut at its length limit, a message removed by someone else) stays as a notice under its message until dismissed.
+5. A turn's `usage` and `budget` events update `["usage"]`. Its end invalidates `["usage"]` and the thread list (a first turn titles its thread).
+6. **Missing from the engine, needed by the screen:** rewording a queued message (`PATCH /v1/turn-requests/{id}`, `eulen/chat/router.py:541`). It joins the engine with the slice, as a mutation that updates `turns` in the thread's cache.
+
+## 9. The Composer's contract with the backend
+
+Every rule here is the backend's; the client renders it and never recalculates it (`CLAUDE.md` §1.1).
+
+### 9.1 Sending
+
+| What the student does | Request | Notes |
+|---|---|---|
+| Sends the first message on `/` | `POST /v1/threads`, then `POST /v1/threads/{id}/messages` | Thread creation is not retried (a repeat would make a second thread, `api.ts`); the message carries its own `Idempotency-Key` (§4.2). |
+| Sends in a thread | `POST /v1/threads/{id}/messages` with `TurnRequest` | `content` (stripped, at least one visible character, `schemas.py:65`), `attachment_ids` (published maximum, §12 gap 4), `scope`, `skills`, `mode`. |
+| Sends while an answer is running | the same, `mode: "queue"` (default) or `"steer"` | Queue: it waits, visible to everyone in the thread, rewordable and withdrawable until it starts. Steer: the running answer stops where it is, keeps its words, and this runs next (`EULEN_BACKEND_ARCHITECTURE.md` §7.9). Steer is offered as a secondary choice beside Send, never the default. |
+| Stops | `POST /v1/generations/{id}/cancel`, or withdraws a waiting submission (`DELETE /v1/turn-requests/{id}`) | The engine already does both (`useConversation().stop`). The Send button becomes Stop only for the student's own running turn. |
+| Edits a message | `PATCH /v1/messages/{id}` `{ content, mode }` | Forks; the new branch becomes the active path. |
+| Regenerates | `POST /v1/messages/{userMessageId}/regenerate` `{ mode }` | Named by the student's own message (`conversation.tsx`). |
+| Continues an older branch | per §12 gap 1 | The new message continues the branch being viewed. |
+
+**Refusals** are the backend's typed codes, worded by the engine's catalog where the backend sends no message (`failures.ts`): up front (`read_only`, `not_entitled`, `queue_full`, `steer_not_permitted`, `context_too_large`, `email_unverified`, `window_exhausted` with its `reset_at`), and when a queued turn's time comes (`refused` with the same codes).
+
+### 9.2 Attachments
+
+1. **What may be attached** comes from `GET /v1/capabilities/attachments`: the accepted MIME types and extensions (the file picker's `accept`), each type's `max_bytes`, and the per-message maximum (§12 gap 4). A file over its cap is refused in the composer before any upload, with the cap in the student's digits ("disclosed, never discovered on rejection", `EULEN_BACKEND_ARCHITECTURE.md` §7.6). A type not on the list is not offered.
+2. **Opening an upload:** the client computes the file's SHA-256 (`crypto.subtle.digest`), then `POST /v1/attachments` `{ filename, mime, bytes, sha256 }`. The backend reserves the processing cost here, so `window_exhausted` can arrive now, and is shown on the attachment.
+3. **Sending the bytes:** if the response has `upload`, the client `PUT`s the file to `upload.url` with exactly `upload.headers`, with progress. This goes **to the storage bucket, not to the API**: no bearer token, a different origin. If `upload` is null, the bytes are already stored and nothing is sent.
+4. **Becoming ready:** the attachment is polled (`GET /v1/attachments/{id}`, backoff from 1 s to 5 s, paused while the tab is hidden) until `ready` or `failed`. A failed attachment shows its `error_reason` in words and offers Retry (the same `POST`, which reuses the row).
+5. **Sending with it:** a message may be sent while its files are still being read. The turn waits for them, up to the backend's bound, and says so (`attachments_pending`). A failed file must be removed or retried first.
+
+**Client-layer changes this needs** (built with the slice, reviewed as critical-path changes, `CLAUDE.md` §7.5):
+- `ApiClient.upload` sends only to the API origin with the bearer token. A second, explicit operation is needed to `PUT` to a presigned address with no `Authorization` and only the headers the backend gave.
+- **The content policy:** `connect-src` gains the storage bucket's origin (`build-tools/csp.ts`, from build configuration per environment). This is the one CSP change; `img-src` already admits `blob:` for local previews, and a ready attachment's presigned read `url` is fetched into a `blob:` address as profile pictures are, so `img-src` does not change.
+- **Hashing large files:** `crypto.subtle.digest` needs the whole file in memory. That is fine for 25 MB documents, but a 200 MB recording on a phone is a risk. The slice measures it on a constrained device profile. If it fails, an incremental hasher becomes an architecture decision (`designing-architecture`), not an improvisation.
+
+### 9.3 Beside the composer
+
+| Control | Contract | Shown |
+|---|---|---|
+| How much Eulen should think (reasoning) | the account's `reasoning_default`, `PATCH /v1/me/preferences`; the levels and which are permitted come from `GET /v1/capabilities` (`reasoning`, `capabilities.reasoning_levels`) | every plan; a level the plan does not include is shown locked, not hidden (blueprint §6.5) |
+| Deep research | `POST /v1/threads/{id}/deep-research` after a confirmation that names its cost; suggested by the stream's `deep_research_suggested` event | every plan; locked on Idle with the reason and "See plans" (blueprint §6.3) |
+| Skills | `GET /v1/skills` for the menu; `POST /v1/skills/match` while typing (debounced) for a suggestion; at most one per category | as the backend lists them |
+| Scope ("only this file") | `scope` on the turn: `library_item` or `attachment` with ids, or `course_context` | an @-mention or a picker (blueprint §6.7); the default stays automatic |
+
+### 9.4 Capability and usage gating
+
+- **What a student may do** is read from `GET /v1/capabilities` (plan, entitlements matrix, reasoning levels, limits) and **refused by the backend** regardless. The client uses it only to choose between shown, shown locked and absent, following the blueprint's rule: a capability the plan does not have at all is absent (Council below Pro, the Dashboard on Idle); a control that exists on every plan with a locked level or allowance is shown locked (reasoning, deep research).
+- **How much is left** is `GET /v1/usage` (`general` and `web_search` windows, each `fraction_remaining`, overage credits, the free allowance), refreshed by a turn's `usage` and `budget` events. The composer shows it only when it matters (near or out, blueprint §10.3), with the reset instant in the student's time zone and digits. It uses the Usage Meter (D30) where a full view is needed.
+- **When it runs out,** `window_exhausted` carries the binding window and its exact reset (`EULEN_BACKEND_ARCHITECTURE.md` §18.8): the composer keeps the words, says when the student can go on, and offers what the backend offers (overage, upgrade), never a countdown or a pressure line (`CLAUDE.md` §6, item 3).
+
+## 10. Chat: every state
+
+Both languages and both directions in every row. Each message, paragraph and input resolves its own direction (`CLAUDE.md` §5).
+
+| Area | States |
+|---|---|
+| New chat (`/`) | idle (the composer focused on desktop, not on touch); a draft restored; email not confirmed (the notice above the composer, Send refused with the reason); out of allowance (the reset time, the words kept); offline |
+| Thread, loading | the frame and composer at once, the conversation's place held (no layout shift); a draft already typed stays typeable |
+| Thread, loaded | the active path; older messages paged upward on scroll, keeping the reader's place; a very long thread virtualized (`FRONTEND_TECH_STACK.md` §3.7) |
+| Thread, not available | does not exist, archived by its creator, or no longer shared with the student: says so, with "New chat"; a student's own copy of a shared thread they no longer have access to (`snapshot_of_thread_id`) says it is exact to `snapshot_at`; what may still be done in it is whatever the backend accepts, with its refusals shown as for any thread |
+| Thread, failed to load | in place, with "Try again" and a copyable reference; the composer still holds the draft |
+| A turn | submitting; waiting (its place in this thread's queue, `position`); preparing (status phrases: searching sources, reading your files); answering (streamed text; reasoning on its own channel, for its author only); done; stopped (by the student, or by someone else, named); withdrawn; failed (why, and "Try again"); truncated at its length limit (says so); the connection dropped and resumed (no visible gap, no word twice) |
+| The queue | the student's own waiting messages, rewordable and withdrawable; a group member's waiting messages, read-only (withdrawable by the thread's creator or the group's owner); full (`queue_full`) |
+| Branches | "2 of 3" on any message with siblings; switching shows that branch and its newest descendants; sending continues the branch shown |
+| Attachments in the composer | choosing; too large (refused before upload); opening; uploading (determinate); being read; ready; failed (why, Retry, Remove); at the per-message maximum (the trigger says so) |
+| Attachments on a sent message | listed with their names, types and sizes (§12, gap 2); a group member's files by name only |
+| Sources | a marker in the text; open (the passage, on the menu surface); the source panel (`?source=`), with the page picture where the backend has one (`GET /v1/citations/{id}/page`); an answer grounded in nothing says so plainly (blueprint §6.2) |
+| Allowance | within (nothing shown); near (shown by the composer); out (`window_exhausted`, the reset, the words kept); a queued turn refused when its time came |
+| Offline | each action says it can't connect, in place; streams resume when the connection returns; nothing typed is lost |
+| Large text and narrow space | the rail becomes a sheet; the composer grows to a cap and then scrolls; nothing is clipped at 200% text |
+
+## 11. Decisions
+
+**Founder decisions** (proposed here, with the reasoning; nothing is built on them until approved):
+
+| # | Question | Proposal | Why |
+|---|---|---|---|
+| W1 | Where a signed-in student lands | `/` is a new chat; the account details on today's Home move to the account menu and a notice by the composer | The blueprint makes Chat the default landing surface (§4.1); a page that only repeats the account adds a step before every session (`CLAUDE.md` §4.2). |
+| W2 | Thread addresses | `/chat/$threadId` | Readable and conventional; leaves room for the other surfaces' addresses. |
+| W3 | Order of the thread list | **Needs your decision.** The backend lists threads by when they were created (`eulen/chat/router.py`, `list_threads`), so a thread continued today stays where it was started. Most students expect the threads they used last at the top ("continue where you left off", blueprint §4.4). Ordering by last activity is a backend change (a `last_activity_at` cursor). | The order of the list is the main way back into work. |
+| W4 | Drafts | kept for the tab's life (`sessionStorage`), cleared on sign-out | Keeps words across a reload without leaving unsent writing on a shared computer. |
+| W5 | Choosing an older branch | the reader's own view, never thread state; sending continues the branch shown (§12 gap 1) | Matches the forked-chat convention students know; in a shared thread, one member's browsing must not move everyone's view. |
+| W6 | Archiving | immediate, with undo (§12 gap 3), not a confirmation | `CLAUDE.md` §4.3 prefers undo; the backend archives rather than destroys. |
+| W7 | Real-backend tests in CI | a repository secret that lets CI check out `eulen-backend` read-only (§13) | `CLAUDE.md` §9 requires real-backend verification; today it runs only by hand. |
+
+**Lead decisions** (made under `CLAUDE.md` §1.3 and the founders' delegation of this architecture; open to review):
+- Provider placement (§4), URL state (§5), state ownership (§6), the hand-off (§8), the attachment flow and its client-layer and CSP changes (§9.2).
+- The Composer and the chat components are general components that take data and callbacks (`docs/design/components/`); only the routes and feature modules know the engine. A screen is assembled from them only after this document is approved.
+
+## 12. Backend changes this relies on
+
+Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3, reviewed by the lead, and submitted for approval with this document.
+
+| # | Gap | Found at |
+|---|---|---|
+| 1 | Reading and continuing an older branch: the active path is always the newest sibling, and nothing lets a reader choose another or continue it | `eulen/chat/service.py` `active_path`; `schemas.py` `branch_position`/`branch_total` with no way to act on them |
+| 2 | A message's attachments are not listed: `MessageResponse` has no attachments, though they are stored with the message | `eulen/chat/schemas.py` `MessageResponse`; `EULEN_BACKEND_ARCHITECTURE.md` §7.7 (`message_attachments`) |
+| 3 | An archived thread cannot be restored, so archiving cannot be undone | `eulen/chat/router.py:301` (`DELETE` archives); no restore in `eulen/chat` |
+| 4 | The per-message attachment maximum is not published, so a client would hardcode it | `MAXIMUM_ATTACHMENTS_PER_MESSAGE` used at `schemas.py:452`; absent from `AttachmentCapabilities` (`attachment_router.py:105`) |
+
+Not changed (`W3` waits for the founders): the thread list's order.
+
+## 13. Verification against the real backend
+
+A reproducible stack runs the real `eulen-backend` (its API and its turn worker, Postgres with pgvector, Redis, the GoTrue release it deploys), with one test double at the external boundary: a scripted model provider speaking the inference API's own shape, so answers are deterministic and slow enough to stop and resume. Focused tests drive the conversation engine in a real browser against it: **send**, **stream**, **stop**, **resume**. They run through a bare test page that exists only in design-preview builds; no chat screen is involved. Running it in CI needs W7.
