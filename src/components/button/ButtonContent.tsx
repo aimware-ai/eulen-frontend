@@ -176,6 +176,11 @@ interface MorphStep {
   measure: () => void;
   /** Starts the animations. */
   launch: () => void;
+  /**
+   * Undoes a change that failed after `swap`: takes the inert copy away and listens for changes again,
+   * so a button whose change threw is left showing its new content and still morphs the next one.
+   */
+  recover: () => void;
 }
 
 const queued = new Set<MorphStep>();
@@ -204,7 +209,11 @@ function flush() {
   const changing = each(steps, (step) => step.read());
   const swapped = each(changing, (step) => step.swap());
   const measured = each(swapped, (step) => step.measure());
-  each(measured, (step) => step.launch());
+  const launched = new Set(each(measured, (step) => step.launch()));
+  // A button that failed once `swap` began may hold the inert copy and no longer be observed.
+  for (const step of changing) {
+    if (!launched.has(step)) each([step], (failed) => failed.recover());
+  }
 }
 
 /**
@@ -262,7 +271,7 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
       resizing = false;
     };
 
-    const step: MorphStep = { read, swap, measure, launch };
+    const step: MorphStep = { read, swap, measure, launch, recover };
     const observer = new MutationObserver(() => enqueue(step));
     const observe = () =>
       observer.observe(content, {
@@ -342,6 +351,12 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
         const name = slotNameOf(element);
         if (name) change.copies.set(name, element);
       }
+    }
+
+    function recover() {
+      change = undefined;
+      settle();
+      observe();
     }
 
     function measure() {
