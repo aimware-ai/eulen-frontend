@@ -78,7 +78,7 @@ _app.settings.tsx              (unchanged)
 | State | Where | Why |
 |---|---|---|
 | Which thread | path, `$threadId` | shareable, restorable |
-| Which branch is shown | search param `branch` = the id of a message on the chosen branch, absent for the newest | a reload or a shared link shows the same path; absent means the default the backend chooses (§12, gap 1) |
+| Which branch is shown | search param `branch` = the id of a message on the chosen branch, absent for the thread's present | a reload or a shared link shows the same path; it is sent as `GET /v1/threads/{id}?through_message_id=`, and absent means the present the backend chooses (§12, gap 1) |
 | An open source | search param `source` = a citation id | the passage panel survives reload and Back closes it |
 | Everything else (scroll position, an open menu, the composer's text) | component or store state | not a view anyone would share; restoring it from a URL would surprise |
 
@@ -135,7 +135,7 @@ Every rule here is the backend's; the client renders it and never recalculates i
 | Stops | `POST /v1/generations/{id}/cancel`, or withdraws a waiting submission (`DELETE /v1/turn-requests/{id}`) | The engine already does both (`useConversation().stop`). The Send button becomes Stop only for the student's own running turn. |
 | Edits a message | `PATCH /v1/messages/{id}` `{ content, mode }` | Forks; the new branch becomes the active path. |
 | Regenerates | `POST /v1/messages/{userMessageId}/regenerate` `{ mode }` | Named by the student's own message (`conversation.tsx`). |
-| Continues an older branch | per §12 gap 1 | The new message continues the branch being viewed. |
+| Continues an older branch | `POST /v1/threads/{id}/messages` with `through_message_id` = the branch shown | The message continues that branch, attached at its tip when the turn starts (queued messages on one branch chain), and becomes the thread's present for everyone, as an edit does. A branch hidden meanwhile refuses the turn `not_found` when it starts, uncharged. |
 
 **Refusals** are the backend's typed codes, worded by the engine's catalog where the backend sends no message (`failures.ts`): up front (`read_only`, `not_entitled`, `queue_full`, `steer_not_permitted`, `context_too_large`, `email_unverified`, `window_exhausted` with its `reset_at`), and when a queued turn's time comes (`refused` with the same codes).
 
@@ -150,7 +150,9 @@ Every rule here is the backend's; the client renders it and never recalculates i
 **Client-layer changes this needs** (built with the slice, reviewed as critical-path changes, `CLAUDE.md` §7.5):
 - `ApiClient.upload` sends only to the API origin with the bearer token. A second, explicit operation is needed to `PUT` to a presigned address with no `Authorization` and only the headers the backend gave.
 - **The content policy:** `connect-src` gains the storage bucket's origin (`build-tools/csp.ts`, from build configuration per environment). This is the one CSP change; `img-src` already admits `blob:` for local previews, and a ready attachment's presigned read `url` is fetched into a `blob:` address as profile pictures are, so `img-src` does not change.
-- **Hashing large files:** `crypto.subtle.digest` needs the whole file in memory. That is fine for 25 MB documents, but a 200 MB recording on a phone is a risk. The slice measures it on a constrained device profile. If it fails, an incremental hasher becomes an architecture decision (`designing-architecture`), not an improvisation.
+- **Hashing large files:** the digest is required (the storage key is the file's SHA-256, `attachment_router.py:149`). `crypto.subtle.digest` needs the whole file in memory, which is fine for 25 MB documents, but a 200 MB recording on a phone is a risk. Hashing runs off the main thread and shows as the attachment's first progress. The slice measures it on a constrained device profile. If it fails, an incremental hasher becomes an architecture decision (`designing-architecture`), not an improvisation.
+- **The bucket must allow the browser** (an operations task, W9): no CORS rule exists for the storage bucket (eulen-backend `config/base.py:279-295` configures the API's CORS only). The `PUT` is signed over `Content-Type` and `Content-Length` (`eulen/data/objects.py:378-416`), so the client sends exactly `upload.headers` and the declared size, within the 300 s the address lives.
+- **Every failure reason has words:** each `IngestErrorReason` code (`eulen/knowledge/ingestion/upload.py:138-167`) gets a whole-message key in both languages, like the turn codes (`failures.ts`).
 
 ### 9.3 Beside the composer
 
@@ -180,9 +182,9 @@ Both languages and both directions in every row. Each message, paragraph and inp
 | Thread, failed to load | in place, with "Try again" and a copyable reference; the composer still holds the draft |
 | A turn | submitting; waiting (its place in this thread's queue, `position`); preparing (status phrases: searching sources, reading your files); answering (streamed text; reasoning on its own channel, for its author only); done; stopped (by the student, or by someone else, named); withdrawn; failed (why, and "Try again"); truncated at its length limit (says so); the connection dropped and resumed (no visible gap, no word twice) |
 | The queue | the student's own waiting messages, rewordable and withdrawable; a group member's waiting messages, read-only (withdrawable by the thread's creator or the group's owner); full (`queue_full`) |
-| Branches | "2 of 3" on any message with siblings; switching shows that branch and its newest descendants; sending continues the branch shown |
+| Branches | "2 of 3" on any message with visible siblings (`branch_position`, `branch_total`); the arrows switch to `branch_previous_id` / `branch_next_id`, which become `?branch=`; switching shows that branch and its most recent descendants, for this reader only; sending continues the branch shown |
 | Attachments in the composer | choosing; too large (refused before upload); opening; uploading (determinate); being read; ready; failed (why, Retry, Remove); at the per-message maximum (the trigger says so) |
-| Attachments on a sent message | listed with their names, types and sizes (§12, gap 2); a group member's files by name only |
+| Attachments on a sent message | `MessageResponse.attachments`: name, type, size, status, pages (§12, gap 2); why a file failed (`error_reason`) only to its owner; opening a file (`GET /v1/attachments/{id}`) only for its owner, so a group member's files show by name |
 | Sources | a marker in the text; open (the passage, on the menu surface); the source panel (`?source=`), with the page picture where the backend has one (`GET /v1/citations/{id}/page`); an answer grounded in nothing says so plainly (blueprint §6.2) |
 | Allowance | within (nothing shown); near (shown by the composer); out (`window_exhausted`, the reset, the words kept); Idle's free allowance used (`free_allowance_exhausted`, `eulen/accounts/credits.py`; `GET /v1/usage` `free_allowance`); a queued turn refused when its time came |
 | Offline | each action says it can't connect, in place; streams resume when the connection returns; nothing typed is lost |
@@ -200,6 +202,8 @@ Both languages and both directions in every row. Each message, paragraph and inp
 | W4 | Drafts | kept for the tab's life (`sessionStorage`), cleared on sign-out | Keeps words across a reload without leaving unsent writing on a shared computer. |
 | W5 | Choosing an older branch | the reader's own view, never thread state; sending continues the branch shown (§12 gap 1) | Matches the forked-chat convention students know; in a shared thread, one member's browsing must not move everyone's view. |
 | W6 | Archiving | immediate, with undo (§12 gap 3), not a confirmation | `CLAUDE.md` §4.3 prefers undo; the backend archives rather than destroys. |
+| W8 | A hidden newest reply hides the older branch | When the newest sibling at a fork is deleted, the path still passes through it, so the older sibling loses its arrows and cannot be reached. This predates this work. Proposal: (a) skip hidden siblings when choosing at a fork, so the older branch is shown; the alternatives are (b) moving the arrows to the first visible descendant, or (c) leaving it | It changes what a deletion shows, so it is a product decision (eulen-backend #152). |
+| W9 | Storage bucket CORS | Allow `PUT` and `GET` from Eulen's web origins with `Content-Type` and `Content-Length`, on the attachment bucket only | Without it no browser upload can work. It is an operations change on the storage provider, outside both repositories. |
 | W7 | Real-backend tests in CI | a fine-grained token with Contents: read on `aimware-ai/eulen-backend` alone, stored as the repository secret `EULEN_BACKEND_READ_TOKEN` (§13) | `CLAUDE.md` §9 requires real-backend verification; today it runs only by hand. |
 
 **Lead decisions** (made under `CLAUDE.md` §1.3 and the founders' delegation of this architecture; open to review):
@@ -208,16 +212,18 @@ Both languages and both directions in every row. Each message, paragraph and inp
 
 ## 12. Backend changes this relies on
 
-Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3, reviewed by the lead, and submitted for approval with this document.
+Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3 and reviewed and approved by the lead: **eulen-backend PR #152**, CI green, no migration, every change additive for existing clients. It waits for the founders' approval of this document before merging.
 
-| # | Gap | Found at |
-|---|---|---|
-| 1 | Reading and continuing an older branch: the active path is always the newest sibling, and nothing lets a reader choose another or continue it | `eulen/chat/service.py` `active_path`; `schemas.py` `branch_position`/`branch_total` with no way to act on them |
-| 2 | A message's attachments are not listed: `MessageResponse` has no attachments, though they are stored with the message | `eulen/chat/schemas.py` `MessageResponse`; `EULEN_BACKEND_ARCHITECTURE.md` §7.7 (`message_attachments`) |
-| 3 | An archived thread cannot be restored, so archiving cannot be undone | `eulen/chat/router.py:301` (`DELETE` archives); no restore in `eulen/chat` |
-| 4 | The per-message attachment maximum is not published, so a client would hardcode it | `MAXIMUM_ATTACHMENTS_PER_MESSAGE` used at `schemas.py:452`; absent from `AttachmentCapabilities` (`attachment_router.py:105`) |
+| # | Gap | Found at | Closed by |
+|---|---|---|---|
+| 1 | Reading and continuing an older branch: the active path was always the newest sibling, and nothing let a reader choose another or continue it | `eulen/chat/service.py` `active_path`; `schemas.py` `branch_position`/`branch_total` with no way to act on them | `GET /v1/threads/{id}?through_message_id=` (a read for this reader only); `MessageResponse.branch_previous_id` / `branch_next_id`, with positions counted over visible siblings; `TurnRequest.through_message_id`. **The active path now follows the most recent activity**: at a fork, the branch holding the thread's newest message. Edits, resends and regenerations behave as before, and a branch someone continues becomes the present again. This is a lead decision under delegation, recorded in eulen-backend's architecture §7.3. |
+| 2 | A message's attachments were not listed | `eulen/chat/schemas.py` `MessageResponse`; `EULEN_BACKEND_ARCHITECTURE.md` §7.7 | `MessageResponse.attachments` (`MessageAttachmentResponse`: id, filename, mime, bytes, ingest status, pages, and `error_reason` for the owner only), one query per thread read. A member leaving a shared thread now keeps their own files in their copy. |
+| 3 | An archived thread could not be restored | `eulen/chat/router.py:301` | `POST /v1/threads/{id}/restore`: creator only, idempotent; the thread returns to its place in the list |
+| 4 | The per-message attachment maximum was not published | `schemas.py:452`; `AttachmentCapabilities` | `AttachmentCapabilities.max_per_message` |
 
-Not changed (`W3` waits for the founders): the thread list's order.
+Still open: the thread list's order (W3), a hidden newest reply (W8), the bucket's CORS (W9). Learning that an attachment is ready still means polling `GET /v1/attachments/{id}`: nothing pushes it (the stream's `attachments_pending` carries a count only). That is enough for the composer (§9.2), so no change is asked for.
+
+**The engine changes these need** (built with the slice, not before): `through_message_id` on `TurnInput` and the thread read; the restore mutation; and `attachments`, `branch_previous_id` and `branch_next_id` in the message schema.
 
 ## 13. Verification against the real backend
 
