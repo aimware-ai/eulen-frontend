@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "url": ["https://localhost:8443/sign-in", "https://localhost:8443/verify"],
-      "numberOfRuns": 3,
+      "numberOfRuns": 5,
       "settings": {
         "formFactor": "mobile",
         "throttlingMethod": "simulate",

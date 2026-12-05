@@ -657,7 +657,7 @@ Measurable limits for production, checked automatically, so that a slow phone on
 | Cumulative Layout Shift (CLS) | ≤ 0.1 | Nothing jumps while the student reads or taps. |
 | Time to First Byte (TTFB) | ≤ 0.8 s | Static files arrive quickly from the edge. |
 
-**B. Lab budgets: every pull request, before release.** These use the constrained profile (desktop values in brackets) and take the median of three runs.
+**B. Lab budgets: every pull request, before release.** These use the constrained profile (desktop values in brackets) and take the median of five runs on the constrained profile and of three on desktop. The constrained profile went from three runs to five on 2026-12-05 (founder decision): on CI runners the same build's Total Blocking Time on `/sign-in` ranged from 86 to 205 ms, with single runs near 950 ms, so a median of three put the 200 ms budget inside the runner's noise. The budgets themselves are unchanged.
 
 | Metric | Budget | Why this value |
 |---|---|---|
@@ -916,6 +916,7 @@ The build output stays the same. A `_headers` file (up to 100 rules, 2,000 chara
 | Tooling: package manager, tests, lint, formatting, logging, icons | Node.js 26 LTS and pnpm 12; Vitest 5 and Playwright 1; Oxlint 1 and Prettier 3; LogTape 2 with Sentry 11; Lucide 1. TypeScript 7 confirmed across the toolchain. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §2, §2.2, §3.12–§3.14, §3.16, §3.17. |
 | Sign-in token client | `@supabase/auth-js` 2.x on its own, PKCE flow, behind `src/lib/auth`. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §3.15, §4.1. |
 | Performance budgets | Field Core Web Vitals at the 75th percentile; lab, interaction and byte budgets; their measurement. Decided under the founders' delegation; approved by the founders. | 2026-11-21 | §8.1. |
+| Lab budget samples | The constrained (mobile) Lighthouse profile takes the median of five runs instead of three, against the same budgets; desktop stays at three. Founder decision. | 2026-12-05 | §8.1 B; `lighthouse/mobile.json`. |
 | Token protection | Mandatory security requirement set by the founders: CSP, content sanitization and session controls, and authentication tokens never reach logs or monitoring. It blocks the release of sign-in. | 2026-11-21 | §8.2. |
 | Diagrams drawn by the server | Every chart and diagram inside an answer reaches the client as light and dark pictures the backend drew; the client draws none of those and loads no Mermaid. The CSP gains `img-src 'self' data: blob:` and nothing else. Founder decision; scope narrowed to answers by D30 (2026-12-03). | 2026-11-23 | §3.6, §8.2. |
 | Profile pictures and presence | Pictures are fetched through the API with the bearer token into `blob:` addresses, cached by their immutable id and freed when the cache drops them; the CSP is unchanged. Presence arrives over the SSE client of §4.2 into a Zustand store, resumed with `Last-Event-ID`. Zustand joins the installed stack as its first user. Founder instruction. | 2026-12-03 | §2.3, §4.2, §4.5, §8.2; `docs/design/components/Avatar.md`. |
