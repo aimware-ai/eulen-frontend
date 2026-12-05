@@ -194,7 +194,9 @@
               "shiki/*",
               "rehype-harden",
               "mdast-util-from-markdown",
-              "@shikijs/*"
+              "@shikijs/*",
+              "remark-math",
+              "rehype-katex"
             ],
             "message": "Only src/features/answer renders model output (FRONTEND_TECH_STACK.md §3.6, §2.1 rule 6)."
           }
@@ -349,7 +351,9 @@
                   "shiki/*",
                   "rehype-harden",
                   "mdast-util-from-markdown",
-                  "@shikijs/*"
+                  "@shikijs/*",
+                  "remark-math",
+                  "rehype-katex"
                 ],
                 "message": "Only src/features/answer renders model output (FRONTEND_TECH_STACK.md §3.6, §2.1 rule 6)."
               }
@@ -495,7 +499,9 @@
                   "shiki/*",
                   "rehype-harden",
                   "mdast-util-from-markdown",
-                  "@shikijs/*"
+                  "@shikijs/*",
+                  "remark-math",
+                  "rehype-katex"
                 ],
                 "message": "Only src/features/answer renders model output (FRONTEND_TECH_STACK.md §3.6, §2.1 rule 6)."
               }
@@ -641,7 +647,9 @@
                   "shiki/*",
                   "rehype-harden",
                   "mdast-util-from-markdown",
-                  "@shikijs/*"
+                  "@shikijs/*",
+                  "remark-math",
+                  "rehype-katex"
                 ],
                 "message": "Only src/features/answer renders model output (FRONTEND_TECH_STACK.md §3.6, §2.1 rule 6)."
               }

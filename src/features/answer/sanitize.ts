@@ -1,7 +1,7 @@
 import type { Element, ElementContent, Root, RootContent } from "hast";
 import { harden } from "rehype-harden";
 import { defaultRehypePlugins, type StreamdownProps } from "streamdown";
-import { type ResolvedMarker, rehypeCitations } from "./citations";
+import { MARKER_OPEN, type ResolvedMarker, rehypeCitations } from "./citations";
 
 type PluggableList = NonNullable<StreamdownProps["rehypePlugins"]>;
 type Pluggable = PluggableList[number];
@@ -40,6 +40,33 @@ export function safeHref(href: unknown): string | null {
   return LINK_PROTOCOLS.has(url.protocol) ? url.href : null;
 }
 
+/** A citation marker's opening sentinel as it appears inside an address: percent-encoded UTF-8. */
+const ENCODED_MARKER = encodeURIComponent(MARKER_OPEN);
+
+/**
+ * A bare address the parser linked on its own, written straight before a citation marker
+ * (`https://example.org/a[1]`), takes the marker into the link. It is cut where the marker begins, so
+ * the link keeps only its address and the marker stays a marker; where the address alone is not one
+ * an answer may link to, the words stay words.
+ */
+function cutAtMarker(link: Element, href: string): ElementContent[] | null {
+  const [only] = link.children;
+  if (link.children.length !== 1 || only?.type !== "text") return null;
+  const at = only.value.indexOf(MARKER_OPEN);
+  const encodedAt = href.indexOf(ENCODED_MARKER);
+  if (at === -1 || encodedAt === -1) return null;
+  const kept = at > 0 ? safeHref(href.slice(0, encodedAt)) : null;
+  if (kept === null) return [only];
+  return [
+    {
+      ...link,
+      properties: { href: kept },
+      children: [{ type: "text", value: only.value.slice(0, at) }],
+    },
+    { type: "text", value: only.value.slice(at) },
+  ];
+}
+
 function strictLinks() {
   const visit = (node: Root | Element) => {
     const children: (RootContent | ElementContent)[] = [];
@@ -53,6 +80,11 @@ function strictLinks() {
         const href = safeHref(child.properties["href"]);
         if (href === null) {
           children.push(...child.children);
+          continue;
+        }
+        const cut = cutAtMarker(child, href);
+        if (cut !== null) {
+          children.push(...cut);
           continue;
         }
         child.properties = { href };

@@ -36,6 +36,9 @@ The renderer every surface that shows model output uses: a chat answer, finished
 - **Safety** (`FRONTEND_TECH_STACK.md` §8.2): the Markdown and any raw HTML in it become a tree; GitHub's safe set of elements and attributes survives; pictures become their descriptions; only absolute `https:`, `http:` and `mailto:` links stay links, opening in a new tab with `noopener noreferrer nofollow`, and anything else keeps its words. Nothing reaches an HTML sink, so the page's one Trusted Types policy needs no HTML rule.
 - **Citations:** `citation_markers` says where each marker stands in `content` and which verified citations it names; the client never reads the citation grammar itself. Pressing a marker opens a popover listing each source it cites: the document's title, its page where it has one, and the quoted words beside the evidence rule. Escape or a press outside closes it, and focus returns to the marker.
 - **Diagrams:** a block is drawable only where `diagrams` judges its ordinal valid; the ordinal counts the answer's diagram fences as the backend does (CommonMark, nested ones included). The picture's width and height are the server's, scaled down to the column.
+- **Formulas** are the answer's own markup, so they are held in: every size a formula writes itself (`\rule`, `\kern`, a space) is capped at 10 em, and nothing the answer draws reaches outside it (`overflow: clip` on the answer, with room for a focus ring at its edge). A display formula wider than the column scrolls.
+- **Footnotes** (GFM) gather at the end under the interface's word for them ("Notes", "الحواشي"); their numbers stay as text and their links back are not drawn, since an answer may not link within the page.
+- **A bare address straight before a marker** (`https://example.org/a[1]`) is cut where the marker begins: the link keeps its address, the marker its source.
 - **Code:** highlighted in the neutrals, with comments receding and keywords in SemiBold (`06-color.md` §5.8); a block still arriving is read only at its new lines. Copy writes the code as written and says so; where the clipboard is refused, the code is selected to copy by hand.
 
 ## Motion
@@ -57,12 +60,14 @@ Opening a citation plays `open`, subtle; closing it, `close`, subtle; a copy, `s
 
 ## Direction and type
 
+- A block of text (a paragraph, a heading, a table cell) resolves its own direction with `dir="auto"`. A block of blocks (a list, a table, a quotation) cannot: `dir="auto"` skips every descendant with a `dir` of its own, so it would find no text and fall back to left to right, laying an Arabic table's columns out the wrong way. It takes the direction of its first strong letter from the answer's tree instead, leaving out code and formulas (`direction.ts`). A list item takes its list's direction, so its marker stands on the side the list makes room on; a paragraph inside it still resolves its own.
+
 - Text in an answer has no stated language, so each block takes its script's family and sizes from the direction it resolves to (`04-type.md` §3; `tokens.css`, `[data-reading-text]`): an Arabic paragraph in the English interface reads in Rubik at Arabic sizes, an English one in the Arabic interface in Inter.
 - A marker and a page locator keep the digits they were written with (`FRONTEND_TECH_STACK.md` §5.4); the interface's own words around them follow the interface's language.
 
 ## Copy keys
 
-`answer.code.copy`, `answer.code.copied`, `answer.citation.one`, `answer.citation.many`, `answer.citation.page`, `answer.diagram.diagram`, `answer.diagram.chart`, `answer.diagram.text` (`src/lib/i18n/messages.ts`, English and Arabic).
+`answer.code.copy`, `answer.code.copied`, `answer.citation.one`, `answer.citation.many`, `answer.citation.page`, `answer.diagram.diagram`, `answer.diagram.chart`, `answer.diagram.text`, `answer.footnotes` (`src/lib/i18n/messages.ts`, English and Arabic).
 
 ## Open items
 

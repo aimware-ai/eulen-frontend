@@ -178,6 +178,17 @@ test.describe("direction and type", () => {
     expect(await style(arabic.locator(".eulen-answer-code").first())).toMatchObject({
       direction: "ltr",
     });
+    // Its list and its table read right to left as wholes: the list's markers on the right, and the
+    // table's first column at the right, though some of its cells quote English.
+    expect(await style(arabic.locator("ul").first())).toMatchObject({ direction: "rtl" });
+    expect(await style(arabic.locator("ul li").first())).toEqual({
+      direction: "rtl",
+      font: "Rubik",
+    });
+    const headers = arabic.locator("table").first().locator("th");
+    const firstHeader = await headers.first().boundingBox();
+    const lastHeader = await headers.last().boundingBox();
+    expect(firstHeader?.x ?? 0).toBeGreaterThan(lastHeader?.x ?? 0);
     // The English answer, in Inter.
     const english = answer(page, "recorded-answer");
     expect(await style(english.locator("p").first())).toEqual({ direction: "ltr", font: "Inter" });

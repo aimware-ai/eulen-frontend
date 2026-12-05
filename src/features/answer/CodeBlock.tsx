@@ -1,5 +1,5 @@
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { IconButton } from "../../components/button";
 import { logger } from "../../lib/log/log";
@@ -10,6 +10,34 @@ const log = logger("answer");
 
 /** Between two highlighted lines: the code's own line break, kept so a copied selection keeps it. */
 const LINE_BREAK = "\n";
+
+type Highlighter = typeof import("./highlight");
+
+/** The highlighter, once its chunk has loaded: every later code block has it at once. */
+let loadedHighlighter: Highlighter | null = null;
+
+/** The highlighter, loaded with its own chunk the first time a code block needs it. */
+function useHighlighter(): Highlighter | null {
+  const [highlighter, setHighlighter] = useState(loadedHighlighter);
+  useEffect(() => {
+    let current = true;
+    if (highlighter === null) {
+      import("./highlight")
+        .then((module) => {
+          loadedHighlighter = module;
+          if (current) setHighlighter(module);
+        })
+        .catch((error: unknown) => {
+          // The code stays readable as plain text; only its highlighting is missing.
+          log.warn("The code highlighter could not load: {error}", { error });
+        });
+    }
+    return () => {
+      current = false;
+    };
+  }, [highlighter]);
+  return highlighter;
+}
 
 interface CodeBlockProps {
   code: string;
@@ -27,30 +55,22 @@ interface CodeBlockProps {
 export function CodeBlock({ code, language, incomplete }: CodeBlockProps) {
   const intl = useIntl();
   const key = `${language}\n${code}`;
-  const [highlighted, setHighlighted] = useState<{ key: string; lines: Highlighted } | null>(null);
+  const highlighter = useHighlighter();
+  // A language's grammar loads the first time it is used, and its first result arrives then.
+  const [late, setLate] = useState<{ key: string; lines: Highlighted } | null>(null);
+  // Once it has, a block is highlighted as it renders, so a block that grows as the answer streams
+  // never shows as plain code between one update and the next.
+  const now = useMemo(
+    () =>
+      highlighter === null
+        ? null
+        : highlighter.highlight(code, language, incomplete, (lines) => setLate({ key, lines })),
+    [highlighter, key, code, language, incomplete],
+  );
   // A copy is acknowledged until the code changes.
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copied = copiedKey === key;
   const codeRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    let current = true;
-    const show = (lines: Highlighted) => {
-      if (current) setHighlighted({ key, lines });
-    };
-    import("./highlight")
-      .then(({ highlight }) => {
-        const now = highlight(code, language, incomplete, show);
-        if (now !== null) show(now);
-      })
-      .catch((error: unknown) => {
-        // The code stays readable as plain text; only its highlighting is missing.
-        log.warn("The code highlighter could not load: {error}", { error });
-      });
-    return () => {
-      current = false;
-    };
-  }, [key, code, language, incomplete]);
 
   async function copy() {
     try {
@@ -66,7 +86,7 @@ export function CodeBlock({ code, language, incomplete }: CodeBlockProps) {
   }
 
   const label = intl.formatMessage({ id: copied ? "answer.code.copied" : "answer.code.copy" });
-  const lines = highlighted?.key === key ? highlighted.lines : null;
+  const lines = now ?? (late?.key === key ? late.lines : null);
 
   return (
     <div className="eulen-answer-code" dir="ltr">

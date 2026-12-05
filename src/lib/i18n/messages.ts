@@ -341,6 +341,7 @@ const en = {
   "answer.diagram.diagram": "Diagram",
   "answer.diagram.chart": "Chart",
   "answer.diagram.text": "Text version",
+  "answer.footnotes": "Notes",
 } as const;
 
 export type MessageId = keyof typeof en;
@@ -681,6 +682,7 @@ const ar: Record<MessageId, string> = {
   "answer.diagram.diagram": "مخطط",
   "answer.diagram.chart": "رسم بياني",
   "answer.diagram.text": "النسخة النصية",
+  "answer.footnotes": "الحواشي",
 };
 
 export const MESSAGES: Record<Locale, Record<MessageId, string>> = { en, ar };

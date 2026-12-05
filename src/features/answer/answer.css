@@ -52,6 +52,16 @@
   margin-block-start: 0;
 }
 
+/*
+ * Nothing an answer draws reaches outside it: a formula's rule or negative space (math.ts caps their
+ * size) is clipped at the answer's edge, never painted over the interface around it. The margin keeps
+ * an edge control's focus ring; full-width regions draw theirs inside (below).
+ */
+.eulen-answer-body {
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
 .eulen-answer :is(ul, ol) {
   padding-inline-start: var(--space-6);
 }
@@ -96,6 +106,11 @@
   outline-offset: 2px;
 }
 
+/* A code block or table spans the answer's width: its ring is drawn inside, where no edge clips it. */
+.eulen-answer :is(.eulen-answer-code-body, .eulen-answer-table):focus-visible {
+  outline-offset: -2px;
+}
+
 /* ---------- Code ---------- */
 
 .eulen-answer-inline-code,
@@ -106,6 +121,16 @@
   font-family: var(--font-code);
   font-size: var(--type-code-size);
   padding-inline: 0.3em;
+}
+
+/*
+ * A block that scrolls inside itself sets no least width for the answer: it asks for none (`0`) and then
+ * fills the answer's width (`100%`), so a long line of code or a wide table never widens what holds the
+ * answer (answer-shell.css).
+ */
+.eulen-answer :is(.eulen-answer-code, .eulen-answer-table, .katex-display) {
+  inline-size: 0;
+  min-inline-size: 100%;
 }
 
 .eulen-answer-code {
@@ -171,6 +196,9 @@
   padding-inline: var(--space-3);
   text-align: start;
   vertical-align: top;
+  /* A table sizes its columns by their narrowest content: words stay whole (an Arabic word broken
+     inside loses its joining), and the table scrolls instead. */
+  overflow-wrap: break-word;
 }
 
 .eulen-answer th {

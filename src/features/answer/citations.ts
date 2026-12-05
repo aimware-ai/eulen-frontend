@@ -13,10 +13,11 @@ import type { Citation, CitationMarker } from "../conversation";
  */
 
 /** Private-use characters that open and close a sentinel. Nothing a student reads uses them. */
-const OPEN = "";
-const CLOSE = "";
-const SENTINEL = /(\d+)/g;
-const STRAY = /[]/g;
+export const MARKER_OPEN = "\uE000";
+const OPEN = MARKER_OPEN;
+const CLOSE = "\uE001";
+const SENTINEL = /\uE000(\d+)\uE001/g;
+const STRAY = /[\uE000\uE001]/g;
 
 /** What a marker in the text points at: its words as written, and its sources, in its own order. */
 export interface ResolvedMarker {
@@ -49,7 +50,7 @@ export function markCitations(
   markers: readonly CitationMarker[],
   citations: readonly Citation[],
 ): MarkedContent {
-  const safe = content.replace(STRAY, "�");
+  const safe = content.replace(STRAY, "\uFFFD");
   if (markers.length === 0 || citations.length === 0) return { text: safe, markers: NONE };
   const byId = new Map(citations.map((citation) => [citation.id, citation]));
   const resolved: ResolvedMarker[] = [];
@@ -95,6 +96,19 @@ function split(value: string, markers: readonly ResolvedMarker[]): ElementConten
   return parts;
 }
 
+/** A marker inside an attribute the safe set keeps (a title, an abbreviation) is its own words. */
+function restoreProperties(element: Element, markers: readonly ResolvedMarker[]): void {
+  for (const [name, value] of Object.entries(element.properties)) {
+    if (typeof value === "string" && value.includes(OPEN)) {
+      element.properties[name] = restore(value, markers);
+    } else if (Array.isArray(value)) {
+      element.properties[name] = value.map((item) =>
+        typeof item === "string" ? restore(item, markers) : item,
+      );
+    }
+  }
+}
+
 function walk(node: Root | Element, markers: readonly ResolvedMarker[], literal: boolean): void {
   const children: (RootContent | ElementContent)[] = [];
   for (const child of node.children) {
@@ -104,6 +118,7 @@ function walk(node: Root | Element, markers: readonly ResolvedMarker[], literal:
       else if (literal) children.push({ type: "text", value: restore(text.value, markers) });
       else children.push(...split(text.value, markers));
     } else if (child.type === "element") {
+      restoreProperties(child, markers);
       walk(child, markers, literal || LITERAL.has(child.tagName));
       children.push(child);
     } else {

@@ -9,11 +9,14 @@ import {
   useMemo,
   useState,
 } from "react";
+import type { Element as HastElement } from "hast";
 import { type Components, Streamdown, useIsCodeFenceIncomplete } from "streamdown";
+import { useIntl } from "react-intl";
 import { logger } from "../../lib/log/log";
 import { CitationMarker } from "./CitationMarker";
 import { markCitations, type ResolvedMarker } from "./citations";
 import { CodeBlock } from "./CodeBlock";
+import { directionOf } from "./direction";
 import { type AnswerDiagrams, DiagramBlock } from "./DiagramBlock";
 import { rehypePlugins } from "./sanitize";
 import type { AnswerProps } from "./types";
@@ -30,19 +33,22 @@ interface Shared {
 const SharedContext = createContext<Shared>({ markers: [], diagrams: null });
 
 type Props<Tag extends keyof React.JSX.IntrinsicElements> = ComponentProps<Tag> & {
-  node?: unknown;
+  /** The element in the answer's tree that Streamdown renders through this component. */
+  node?: HastElement | undefined;
 };
 
 /*
  * Every block resolves its direction from its own first strong character (FRONTEND_TECH_STACK.md §5.2),
- * so an Arabic paragraph in an English answer reads right to left, and the reverse. Only the element
- * and its children pass through: the answer's attributes stay with the sanitizer's verdict.
+ * so an Arabic paragraph in an English answer reads right to left, and the reverse: a block of text by
+ * `dir="auto"`, a block of blocks (a list, a table, a quotation) from its tree (`direction.ts`). A list
+ * item takes its list's direction, so its marker stands on the side the list makes room on. Only the
+ * element and its children pass through: the answer's attributes stay with the sanitizer's verdict.
  */
 const P = ({ children }: Props<"p">) => <p dir="auto">{children}</p>;
-const Li = ({ children }: Props<"li">) => <li dir="auto">{children}</li>;
-const Ul = ({ children }: Props<"ul">) => <ul dir="auto">{children}</ul>;
-const Ol = ({ children, start }: Props<"ol">) => (
-  <ol dir="auto" start={start}>
+const Li = ({ children }: Props<"li">) => <li>{children}</li>;
+const Ul = ({ children, node }: Props<"ul">) => <ul dir={directionOf(node)}>{children}</ul>;
+const Ol = ({ children, start, node }: Props<"ol">) => (
+  <ol dir={directionOf(node)} start={start}>
     {children}
   </ol>
 );
@@ -52,8 +58,8 @@ const H3 = ({ children }: Props<"h3">) => <h3 dir="auto">{children}</h3>;
 const H4 = ({ children }: Props<"h4">) => <h4 dir="auto">{children}</h4>;
 const H5 = ({ children }: Props<"h5">) => <h5 dir="auto">{children}</h5>;
 const H6 = ({ children }: Props<"h6">) => <h6 dir="auto">{children}</h6>;
-const Blockquote = ({ children }: Props<"blockquote">) => (
-  <blockquote dir="auto">{children}</blockquote>
+const Blockquote = ({ children, node }: Props<"blockquote">) => (
+  <blockquote dir={directionOf(node)}>{children}</blockquote>
 );
 
 /*
@@ -138,11 +144,13 @@ function Anchor({ node: _node, href, children }: Props<"a">) {
   );
 }
 
-function Table({ children }: Props<"table">) {
+function Table({ children, node }: Props<"table">) {
+  // The table's direction sets its columns' order; each cell's text then takes its own (`Th`, `Td`).
+  const dir = directionOf(node);
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must be reachable by keyboard (WCAG 2.1.1).
-    <div className="eulen-answer-table" tabIndex={0}>
-      <table dir="auto">{children}</table>
+    <div className="eulen-answer-table" tabIndex={0} dir={dir}>
+      <table dir={dir}>{children}</table>
     </div>
   );
 }
@@ -263,6 +271,20 @@ export default function AnswerBody({
   );
   const math = useMath(mayHoldMath(content));
   const mathPlugins = useMemo(() => (math === null ? undefined : { math }), [math]);
+  const intl = useIntl();
+  const footnotesLabel = intl.formatMessage({ id: "answer.footnotes" });
+  // GFM footnotes: their heading is the interface's, shown; their links back are fragments, which an
+  // answer may not carry (sanitize.ts), so they are drawn as nothing rather than as a bare "↩".
+  const remarkRehypeOptions = useMemo(
+    () => ({
+      footnoteLabel: footnotesLabel,
+      footnoteLabelProperties: {},
+      // A function, since an empty string is read as "use the default ↩".
+      footnoteBackContent: () => [],
+      footnoteBackLabel: footnotesLabel,
+    }),
+    [footnotesLabel],
+  );
 
   return (
     <SharedContext value={shared}>
@@ -273,6 +295,7 @@ export default function AnswerBody({
         isAnimating={streaming}
         components={COMPONENTS}
         rehypePlugins={plugins}
+        remarkRehypeOptions={remarkRehypeOptions}
         plugins={mathPlugins}
         controls={false}
         lineNumbers={false}

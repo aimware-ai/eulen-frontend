@@ -15,9 +15,9 @@ const require = createRequire(import.meta.url);
 /**
  * Third-party notices that must ship with what the app delivers: the MIT notice of Cuelume, which
  * synthesizes the interface sounds (docs/design/15-sound.md §7), the SIL Open Font License texts of the fonts
- * (docs/design/04-type.md §5), and the Apache License of Streamdown and its formula plugin, which
- * render model output (FRONTEND_TECH_STACK.md §3.6); neither ships a NOTICE file. Each is read from its
- * source at build time, so there is one copy.
+ * (docs/design/04-type.md §5), and the Apache License of Streamdown, which renders model output
+ * (FRONTEND_TECH_STACK.md §3.6) and ships no NOTICE file. Each is read from its source at build time, so
+ * there is one copy.
  */
 const THIRD_PARTY_NOTICES: Record<string, string> = {
   "third-party/cuelume-NOTICE.txt": fileURLToPath(
@@ -27,9 +27,6 @@ const THIRD_PARTY_NOTICES: Record<string, string> = {
   "third-party/rubik-LICENSE.txt": require.resolve("@fontsource/rubik/LICENSE"),
   "third-party/streamdown-LICENSE.txt": fileURLToPath(
     new URL("./node_modules/streamdown/LICENSE", import.meta.url),
-  ),
-  "third-party/streamdown-math-LICENSE.txt": fileURLToPath(
-    new URL("./node_modules/@streamdown/math/LICENSE", import.meta.url),
   ),
 };
 

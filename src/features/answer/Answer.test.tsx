@@ -151,6 +151,14 @@ describe("direction", () => {
           "- بند أول",
           "- second item",
           "",
+          // Another bullet starts another list (CommonMark).
+          "* First item",
+          "* البند الثاني",
+          "",
+          "| المحور | Axis |",
+          "| --- | --- |",
+          "| الفكر | Thought |",
+          "",
           "استخدم `print()` هنا.",
           "",
           "```js",
@@ -161,9 +169,18 @@ describe("direction", () => {
       "ar",
     );
     const root = view.container;
-    const blocks = [...root.querySelectorAll("p, li, ul")];
-    expect(blocks.length).toBeGreaterThan(5);
-    expect(blocks.filter((block) => block.getAttribute("dir") !== "auto")).toEqual([]);
+    // A block of text resolves its own direction.
+    const texts = [...root.querySelectorAll("p, th, td")];
+    expect(texts.length).toBeGreaterThan(5);
+    expect(texts.filter((block) => block.getAttribute("dir") !== "auto")).toEqual([]);
+    // A block of blocks takes its first strong letter's: dir="auto" would skip children that resolve
+    // their own, and fall back to left to right. Its items follow it, markers on its side.
+    expect([...root.querySelectorAll("ul")].map((list) => list.getAttribute("dir"))).toEqual([
+      "rtl",
+      "ltr",
+    ]);
+    expect([...root.querySelectorAll("li")].filter((item) => item.hasAttribute("dir"))).toEqual([]);
+    expect(root.querySelector("table")?.getAttribute("dir")).toBe("rtl");
     expect(root.querySelector(".eulen-answer-inline-code")?.getAttribute("dir")).toBe("ltr");
     expect(root.querySelector(".eulen-answer-code")?.getAttribute("dir")).toBe("ltr");
     // The interface around it stays in the interface's language: the copy control is in Arabic.
@@ -354,5 +371,67 @@ describe("diagrams", () => {
   it("asks nothing of the API for an answer the backend found no diagram in", async () => {
     const view = await renderAnswer({ content: DIAGRAM });
     expect(view.container.querySelector("pre code")?.textContent).toBe("flowchart TD; A-->B");
+  });
+});
+
+describe("found in review", () => {
+  it("keeps a formula's own sizes small, so it cannot paint a wall over the page", async () => {
+    const view = await renderAnswer({
+      content: String.raw`Take $$x \rule{100em}{100em} \kern{-50em} y$$ now.`,
+    });
+    await waitFor(() => expect(view.container.querySelector(".katex")).not.toBeNull());
+    const rule = view.container.querySelector<HTMLElement>(".katex .rule");
+    expect(rule?.style.borderRightWidth).toBe("10em");
+    expect(rule?.style.borderTopWidth).toBe("10em");
+  });
+
+  it("titles footnotes in the interface's language, with no bare link back", async () => {
+    const view = await renderAnswer({ content: "نص مع حاشية.[^1]\n\n[^1]: الحاشية نفسها." }, "ar");
+    const section = view.container.querySelector("section");
+    expect(section?.querySelector("h2")?.textContent).toBe("الحواشي");
+    expect(view.container.textContent).not.toContain("Footnotes");
+    expect(view.container.textContent).not.toContain("↩");
+    expect(view.container.querySelectorAll("a")).toHaveLength(0);
+  });
+
+  it("cuts a bare address at the marker after it: the link keeps its address, the marker its source", async () => {
+    const content = 'It says "the cell divides into two" see https://example.org/a[1] here.';
+    const start = content.indexOf("[1]");
+    const view = await renderAnswer({
+      content,
+      citations: [CITED],
+      citationMarkers: [{ start, end: start + 3, citation_ids: [CITED.id] }],
+    });
+    const link = view.container.querySelector("a");
+    expect(link?.getAttribute("href")).toBe("https://example.org/a");
+    expect(link?.textContent).toBe("https://example.org/a");
+    expect(within(view.container).getByRole("button").textContent).toBe("[1]");
+  });
+
+  it("puts a marker inside an attribute back as its own words", async () => {
+    const content = '"the cell divides into two" [1] and <kbd title="see [1]">CI</kbd>.';
+    const first = content.indexOf("[1]");
+    const second = content.indexOf("[1]", first + 1);
+    const view = await renderAnswer({
+      content,
+      citations: [CITED],
+      citationMarkers: [
+        { start: first, end: first + 3, citation_ids: [CITED.id] },
+        { start: second, end: second + 3, citation_ids: [CITED.id] },
+      ],
+    });
+    expect(view.container.querySelector("kbd")?.getAttribute("title")).toBe("see [1]");
+  });
+
+  it("keeps a growing code block highlighted from one update to the next", async () => {
+    const view = await renderAnswer({ content: "```ts\nconst a = 1;", streaming: true });
+    await waitFor(() =>
+      expect(view.container.querySelector("pre [data-strong]")?.textContent).toBe("const"),
+    );
+    view.rerender(inIntl(<Answer content={"```ts\nconst a = 1;\nlet b = 2;"} streaming />));
+    // No wait: once its grammar has loaded, a block is highlighted as it renders.
+    expect(
+      [...view.container.querySelectorAll("pre [data-strong]")].map((token) => token.textContent),
+    ).toEqual(["const", "let"]);
   });
 });

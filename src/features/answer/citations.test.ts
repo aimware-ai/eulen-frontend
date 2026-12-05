@@ -31,7 +31,9 @@ describe("markCitations", () => {
       ],
       [citation(A), citation(B, "Genetics")],
     );
-    expect(marked.text).toBe('He wrote "the cell divides" 0, and "it grows" 1.');
+    expect(marked.text).toBe(
+      'He wrote "the cell divides" \uE0000\uE001, and "it grows" \uE0001\uE001.',
+    );
     expect(marked.markers.map((marker) => marker.label)).toEqual(["[2, p. 14]", "[2]–[3]"]);
     expect(marked.markers[1]?.citations.map((each) => each.document_title)).toEqual([
       "Cell Biology",
@@ -65,15 +67,15 @@ describe("markCitations", () => {
       ],
       [citation(A)],
     );
-    expect(marked.text).toBe('"q" 0 and "r" [2].');
+    expect(marked.text).toBe('"q" \uE0000\uE001 and "r" [2].');
     expect(marked.markers).toHaveLength(1);
   });
 
   it("never lets an answer forge a sentinel of its own", () => {
-    const content = "Forged 0 here.";
+    const content = "Forged \uE0000\uE001 here.";
     const marked = markCitations(content, [], [citation(A)]);
-    expect(marked.text).toBe("Forged �0� here.");
-    expect(marked.text).not.toMatch(/[]/);
+    expect(marked.text).toBe("Forged \uFFFD0\uFFFD here.");
+    expect(marked.text).not.toMatch(/[\uE000\uE001]/);
   });
 
   it("keeps the text as it is when the answer has no resolved marker", () => {
@@ -92,19 +94,19 @@ describe("rehypeCitations", () => {
           type: "element",
           tagName: "p",
           properties: {},
-          children: [{ type: "text", value: "Said 0." }],
+          children: [{ type: "text", value: "Said \uE0000\uE001." }],
         },
         {
           type: "element",
           tagName: "code",
           properties: {},
-          children: [{ type: "text", value: "x0" }],
+          children: [{ type: "text", value: "x\uE0000\uE001" }],
         },
         {
           type: "element",
           tagName: "a",
           properties: { href: "https://example.org" },
-          children: [{ type: "text", value: "see 0" }],
+          children: [{ type: "text", value: "see \uE0000\uE001" }],
         },
       ],
     };

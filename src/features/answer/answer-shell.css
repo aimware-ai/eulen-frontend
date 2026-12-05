@@ -6,7 +6,12 @@
 .eulen-answer {
   color: var(--color-text-primary);
   max-inline-size: var(--reading-measure);
-  overflow-wrap: break-word;
+  /*
+   * Nothing in an answer sets a least width for what holds it: a grid or flex parent sizes its column to
+   * its items' narrowest, and a long address would otherwise be that. Code, tables and wide formulas
+   * scroll inside themselves for the same reason (answer.css).
+   */
+  overflow-wrap: anywhere;
 }
 
 .eulen-answer-plain > p {
