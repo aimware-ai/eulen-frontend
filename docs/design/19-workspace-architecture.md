@@ -223,7 +223,7 @@ Both languages and both directions in every row. Each message, paragraph and inp
 
 ## 12. Backend changes this relies on
 
-Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3 and reviewed and approved by the lead: **eulen-backend PR #152**, CI green, no migration, every change additive for existing clients. It waits for the founders' approval of this document before merging.
+Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3 and reviewed and approved by the lead: **eulen-backend PR #152**, approved for merging by the founders with this document. Gaps 1–4 are additive for existing clients. W3, added after approval, brings migration 0067 and one change of wire shape, the thread list's opaque cursor, which the client already accepts (#59, merged first). It merges after eulen-backend #153, which moves `filelock` past an advisory on backend `main` that fails every backend PR's dependency audit.
 
 | # | Gap | Found at | Closed by |
 |---|---|---|---|
