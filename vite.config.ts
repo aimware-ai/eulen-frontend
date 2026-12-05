@@ -14,8 +14,10 @@ const require = createRequire(import.meta.url);
 
 /**
  * Third-party notices that must ship with what the app delivers: the MIT notice of Cuelume, which
- * synthesizes the interface sounds (docs/design/15-sound.md §7), and the SIL Open Font License texts of the fonts
- * (docs/design/04-type.md §5). Each is read from its source at build time, so there is one copy.
+ * synthesizes the interface sounds (docs/design/15-sound.md §7), the SIL Open Font License texts of the fonts
+ * (docs/design/04-type.md §5), and the Apache License of Streamdown, which renders model output
+ * (FRONTEND_TECH_STACK.md §3.6) and ships no NOTICE file. Each is read from its source at build time, so
+ * there is one copy.
  */
 const THIRD_PARTY_NOTICES: Record<string, string> = {
   "third-party/cuelume-NOTICE.txt": fileURLToPath(
@@ -23,6 +25,9 @@ const THIRD_PARTY_NOTICES: Record<string, string> = {
   ),
   "third-party/inter-LICENSE.txt": require.resolve("@fontsource/inter/LICENSE"),
   "third-party/rubik-LICENSE.txt": require.resolve("@fontsource/rubik/LICENSE"),
+  "third-party/streamdown-LICENSE.txt": fileURLToPath(
+    new URL("./node_modules/streamdown/LICENSE", import.meta.url),
+  ),
 };
 
 function thirdPartyNotices(): Plugin {
@@ -33,6 +38,33 @@ function thirdPartyNotices(): Plugin {
       for (const [fileName, source] of Object.entries(THIRD_PARTY_NOTICES)) {
         this.emitFile({ type: "asset", fileName, source: readFileSync(source, "utf8") });
       }
+    },
+  };
+}
+
+/**
+ * Keeps model output's rendering off the page's HTML sinks (FRONTEND_TECH_STACK.md §8.2). KaTeX
+ * typesets a formula as markup, which `rehype-katex` turns into a tree with
+ * `hast-util-from-html-isomorphic`. That package's browser build parses with `template.innerHTML`, an
+ * HTML sink the policy's Trusted Types refuse; its default build parses with parse5, as on a server,
+ * and never touches the DOM. This takes the default build in the browser too. A layout it does not
+ * recognise fails the build rather than falling back to the sink.
+ */
+function withoutHtmlSinks(): Plugin {
+  const PACKAGE = "hast-util-from-html-isomorphic";
+  const BROWSER = /[\\/]lib[\\/]browser\.js$/;
+  return {
+    name: "eulen-without-html-sinks",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      if (source !== PACKAGE) return null;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      if (resolved === null) return null;
+      if (BROWSER.test(resolved.id)) {
+        return { ...resolved, id: resolved.id.replace(BROWSER, "/index.js") };
+      }
+      if (/[\\/]index\.js$/.test(resolved.id)) return resolved;
+      throw new Error(`${PACKAGE} resolved to ${resolved.id}, a layout this build does not know`);
     },
   };
 }
@@ -48,39 +80,85 @@ const INITIAL_ASSETS = fileURLToPath(
 /** The route modules whose screens make the first signed-in page: the signed-in frame and home. */
 const FIRST_SIGNED_IN_ROUTE = /[\\/]src[\\/]routes[\\/]_app(?:\.index)?\.tsx/;
 
+/** The module a chunk was made for, or nothing for a chunk of shared code. */
+function facade(chunk: Rollup.OutputChunk): string {
+  return chunk.facadeModuleId ?? "";
+}
+
+/** Chunks' file names, in a stable order. */
+function names(list: Iterable<Rollup.OutputChunk>): string[] {
+  return [...list].map((chunk) => chunk.fileName).toSorted();
+}
+
+/** The module that loads model output's renderer on demand (`src/features/answer/Answer.tsx`). */
+const ANSWER_RENDERER = /[\\/]src[\\/]features[\\/]answer[\\/]AnswerBody\.tsx$/;
+
+/**
+ * What the renderer loads only when an answer needs it: its highlighter and formula typesetter, each
+ * language's grammar the highlighter loads in turn, and Streamdown's own lazy parts.
+ */
+const ANSWER_ON_DEMAND =
+  /[\\/]src[\\/]features[\\/]answer[\\/](?:highlight|math)\.ts$|[\\/]@shikijs[\\/]langs[\\/]|[\\/]streamdown[\\/]dist[\\/]/;
+
 /**
  * Sorts the build's JavaScript and CSS by budget: what the first signed-in route needs (the entry,
- * everything it imports statically, and the frame and home route chunks with theirs), and every other
- * chunk on its own.
+ * everything it imports statically, and the frame and home route chunks with theirs); message
+ * rendering, loaded on demand (the renderer's chunk and the chunks it imports statically that
+ * nothing else in the app reaches, so code it shares with a screen counts there); the chunks the
+ * renderer loads only when an answer needs them (highlighting, formulas, a language's grammar); and
+ * every other chunk on its own.
  */
 function initialAssets(bundle: Rollup.OutputBundle): {
   initialJs: string[];
   initialCss: string[];
+  answerJs: string[];
+  answerOnDemandJs: string[];
   otherJs: string[];
 } {
   const chunks = Object.values(bundle).filter(
     (output): output is Rollup.OutputChunk => output.type === "chunk",
   );
   const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
-  const initial = new Set<Rollup.OutputChunk>();
-  const visit = (chunk: Rollup.OutputChunk | undefined) => {
-    if (chunk === undefined || initial.has(chunk)) return;
-    initial.add(chunk);
-    for (const name of chunk.imports) visit(byName.get(name));
+  const closure = (roots: Rollup.OutputChunk[], skip: ReadonlySet<Rollup.OutputChunk>) => {
+    const found = new Set<Rollup.OutputChunk>();
+    const visit = (chunk: Rollup.OutputChunk | undefined) => {
+      if (chunk === undefined || found.has(chunk) || skip.has(chunk)) return;
+      found.add(chunk);
+      for (const name of chunk.imports) visit(byName.get(name));
+    };
+    for (const root of roots) visit(root);
+    return found;
   };
-  for (const chunk of chunks) {
-    if (chunk.isEntry || FIRST_SIGNED_IN_ROUTE.test(chunk.facadeModuleId ?? "")) visit(chunk);
-  }
+  const initial = closure(
+    chunks.filter(
+      (chunk) => chunk.isEntry || FIRST_SIGNED_IN_ROUTE.test(chunk.facadeModuleId ?? ""),
+    ),
+    new Set(),
+  );
+  const renderer = chunks.filter((chunk) => ANSWER_RENDERER.test(facade(chunk)));
+  const onDemandRoots = chunks.filter((chunk) => ANSWER_ON_DEMAND.test(facade(chunk)));
+  // What the rest of the app reaches: the first route, and every chunk loaded on demand that is not
+  // the renderer or one of its own on-demand parts.
+  const elsewhere = closure(
+    chunks.filter(
+      (chunk) =>
+        chunk.isEntry ||
+        FIRST_SIGNED_IN_ROUTE.test(facade(chunk)) ||
+        (chunk.isDynamicEntry && !renderer.includes(chunk) && !onDemandRoots.includes(chunk)),
+    ),
+    new Set(),
+  );
+  const answer = closure(renderer, elsewhere);
+  const answerOnDemand = closure(onDemandRoots, new Set([...elsewhere, ...answer]));
   const css = new Set<string>();
   for (const chunk of initial)
     for (const file of chunk.viteMetadata?.importedCss ?? []) css.add(file);
   return {
-    initialJs: [...initial].map((chunk) => chunk.fileName).toSorted(),
+    initialJs: names(initial),
     initialCss: [...css].toSorted(),
-    otherJs: chunks
-      .filter((chunk) => !initial.has(chunk))
-      .map((chunk) => chunk.fileName)
-      .toSorted(),
+    answerJs: names(answer),
+    answerOnDemandJs: names(answerOnDemand),
+    otherJs: names(chunks.filter((chunk) => !initial.has(chunk) && !answer.has(chunk))),
   };
 }
 
@@ -90,19 +168,23 @@ function initialAssets(bundle: Rollup.OutputBundle): {
  */
 function serverArtifacts(config: PublicConfig): Plugin {
   let outDir = "dist";
+  let mode = "production";
   return {
     name: "eulen-server-artifacts",
     apply: "build",
     configResolved(resolved) {
       outDir = resolved.build.outDir;
+      mode = resolved.mode;
     },
     generateBundle(_, bundle) {
       mkdirSync(fileURLToPath(new URL("./server/generated/", import.meta.url)), {
         recursive: true,
       });
+      // The build's mode goes with its lists: a design-preview build holds the playground, so only
+      // the budgets that build is the one to measure apply to it (`.size-limit.ts`).
       writeFileSync(
         INITIAL_ASSETS,
-        `${JSON.stringify(initialAssets(bundle), null, 2)}
+        `${JSON.stringify({ mode, ...initialAssets(bundle) }, null, 2)}
 `,
       );
     },
@@ -146,12 +228,23 @@ export default defineConfig(({ command, mode }) => {
     // route into its own chunk (FRONTEND_TECH_STACK.md §3.2).
     plugins: [
       tanstackRouter({ target: "react", autoCodeSplitting: true }),
+      withoutHtmlSinks(),
       react(),
       thirdPartyNotices(),
       serverArtifacts(config),
       ...uploading,
     ],
-    build: { sourcemap: uploading.length > 0 ? "hidden" : false },
+    build: {
+      sourcemap: uploading.length > 0 ? "hidden" : false,
+      // Vite's "baseline widely available" targets, with Chromium and Edge at 120, the first to read
+      // `:dir()` (FRONTEND_TECH_STACK.md §8: current browsers only). Below it, the minifier rewrites
+      // `:dir()` as a list of languages, which cannot see the direction `dir="auto"` gives a block of
+      // model output whose language no one states (tokens.css, `[data-reading-text]`).
+      cssTarget: ["chrome120", "edge120", "firefox114", "safari16.4", "ios16.4"],
+      // Fonts are always files, never inlined as `data:` addresses, which the CSP's `font-src 'self'`
+      // refuses (FRONTEND_TECH_STACK.md §8.2): KaTeX's smallest faces fall under Vite's inline limit.
+      assetsInlineLimit: (file) => (/\.(?:woff2?|ttf|otf|eot)$/i.test(file) ? false : undefined),
+    },
     define: {
       // Design previews (src/preview) render in the development server and in `--mode design-preview`
       // builds only; a production build compiles them out.

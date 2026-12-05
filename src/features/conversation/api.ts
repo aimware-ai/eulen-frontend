@@ -30,6 +30,18 @@ export const citationSchema = z.object({
 });
 export type Citation = z.output<typeof citationSchema>;
 
+/**
+ * `CitationMarker`: where one citation marker (`[2, p. 14]`, or a run `[2]–[5]`) sits in an answer's
+ * `content`, as a half-open range in UTF-16 code units (JavaScript string indices), and the verified
+ * citations it names, in its own order. Markers the backend could not resolve are not listed.
+ */
+export const citationMarkerSchema = z.object({
+  start: z.number().int().nonnegative(),
+  end: z.number().int().positive(),
+  citation_ids: z.array(z.uuid()).min(1),
+});
+export type CitationMarker = z.output<typeof citationMarkerSchema>;
+
 /** `InlineDiagram`: a diagram fence in an answer, and whether it can be drawn. */
 export const inlineDiagramSchema = z.object({
   ordinal: z.number().int().nonnegative(),
@@ -54,6 +66,7 @@ export const messageSchema = z.object({
   branch_position: z.number().int().positive(),
   branch_total: z.number().int().positive(),
   citations: z.array(citationSchema).default([]),
+  citation_markers: z.array(citationMarkerSchema).default([]),
   diagrams: z.array(inlineDiagramSchema).default([]),
   skills: z.array(z.string()).default([]),
   created_at: timestamp,

@@ -1345,6 +1345,30 @@ const en = {
   "demo.usage.research.title": "Research credits",
   "demo.usage.library.title": "Library storage",
   "demo.usage.loadingSwitch": "Loading",
+  "section.answer.title": "Answers",
+  "section.answer.lead":
+    "Model output as reading text: its Markdown made safe, each paragraph in its own direction, code and formulas left to right, markers that open the passage they cite, and diagrams the server draws.",
+  "answer.recorded": "A recorded answer, as it streams",
+  "answer.recorded.caption":
+    "A real answer, replayed in the server’s 100 ms batches faster than the model was measured writing. Unfinished Markdown shows as it will end. Type in the field while it streams: typing stays immediate.",
+  "answer.replay": "Replay",
+  "answer.typeWhileStreaming": "Type while it streams",
+  "answer.arabic": "Arabic and mixed direction",
+  "answer.arabic.caption":
+    "Each block takes its direction from its own words: English quotations inside an Arabic table stay readable, and the diagram’s source stays left to right.",
+  "answer.code": "Code and formulas",
+  "answer.code.caption":
+    "Code is highlighted in the interface’s neutrals and copies as written; a formula between double dollars is typeset, and a price stays text.",
+  "answer.citations": "Citations",
+  "answer.citations.caption":
+    "Each marker the backend verified opens the passage it cites: the document, and the quoted words.",
+  "answer.safety": "Hostile content",
+  "answer.safety.caption":
+    "Scripts, event handlers, frames, pictures and unsafe links arrive as inert words; only https, http and mailto links stay links.",
+  "answer.diagram": "A diagram the server draws",
+  "answer.diagram.caption":
+    "Connected to Eulen, the diagram block is drawn by the backend in light and dark, with its text one press away.",
+  "answer.connect": "Connect to draw the diagram",
   "section.splitBar.title": "Split Bar",
   "section.splitBar.lead":
     "One bar that is always the whole: each part’s share at a glance, its numbers when you point at it, and a legend that takes parts out of the picture.",
@@ -2752,6 +2776,30 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.usage.research.title": "أرصدة البحث",
   "demo.usage.library.title": "مساحة المكتبة",
   "demo.usage.loadingSwitch": "التحميل",
+  "section.answer.title": "الإجابات",
+  "section.answer.lead":
+    "مخرجات النموذج نصًا للقراءة: Markdown آمن، وكل فقرة باتجاهها، والكود والمعادلات من اليسار إلى اليمين، وعلامات تفتح المقطع الذي تستشهد به، ومخططات يرسمها الخادم.",
+  "answer.recorded": "إجابة مسجَّلة أثناء البث",
+  "answer.recorded.caption":
+    "إجابة حقيقية تُعاد في دفعات الخادم كل 100 ملّي ثانية، بأسرع مما قيست كتابة النموذج. يظهر Markdown غير المكتمل كما سينتهي. اكتب في الحقل أثناء البث: تبقى الكتابة فورية.",
+  "answer.replay": "إعادة التشغيل",
+  "answer.typeWhileStreaming": "اكتب أثناء البث",
+  "answer.arabic": "العربية والاتجاهات المختلطة",
+  "answer.arabic.caption":
+    "تأخذ كل كتلة اتجاهها من كلماتها: تبقى الاقتباسات الإنجليزية داخل جدول عربي مقروءة، ويبقى نص المخطط من اليسار إلى اليمين.",
+  "answer.code": "الكود والمعادلات",
+  "answer.code.caption":
+    "يُبرَز الكود بألوان الواجهة المحايدة ويُنسخ كما كُتب؛ وتُنضَّد المعادلة بين علامتَي دولار مزدوجتين، ويبقى السعر نصًا.",
+  "answer.citations": "الاستشهادات",
+  "answer.citations.caption":
+    "كل علامة تحقّق منها الخادم تفتح المقطع الذي تستشهد به: المستند والكلمات المقتبسة.",
+  "answer.safety": "محتوى ضار",
+  "answer.safety.caption":
+    "تصل البرامج النصية ومعالجات الأحداث والإطارات والصور والروابط غير الآمنة كلمات خاملة؛ ولا يبقى رابطًا إلا ما كان https أو http أو mailto.",
+  "answer.diagram": "مخطط يرسمه الخادم",
+  "answer.diagram.caption":
+    "عند الاتصال بـ Eulen يرسم الخادم كتلة المخطط بالوضعين الفاتح والداكن، ونصّه على بُعد ضغطة واحدة.",
+  "answer.connect": "اتصل لرسم المخطط",
   "section.splitBar.title": "الشريط المقسَّم",
   "section.splitBar.lead":
     "شريط واحد يمثّل الكل دائمًا: نسبة كل جزء بنظرة، وأرقامه حين تشير إليه، ومفتاح يُخرج الأجزاء من الصورة.",

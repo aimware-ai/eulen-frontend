@@ -1,0 +1,23 @@
+/*
+ * What an answer needs before its renderer has loaded (`Answer.tsx`): its measure, and its words as
+ * plain paragraphs at reading size. The rest is in answer.css, loaded with the renderer.
+ */
+
+.eulen-answer {
+  color: var(--color-text-primary);
+  max-inline-size: var(--reading-measure);
+  /*
+   * Nothing in an answer sets a least width for what holds it: a grid or flex parent sizes its column to
+   * its items' narrowest, and a long address would otherwise be that. Code, tables and wide formulas
+   * scroll inside themselves for the same reason (answer.css).
+   */
+  overflow-wrap: anywhere;
+}
+
+.eulen-answer-plain > p {
+  font-family: var(--font-ui);
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+  margin-block: 0 var(--space-4);
+  white-space: pre-wrap;
+}
