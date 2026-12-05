@@ -3,3 +3,7 @@
 minimumReleaseAge: 4320
 # No dependency runs an install script; any package that asks to is listed here and reviewed in its
 # pull request.
+# KaTeX 0.18.2 fixes GHSA-238p-pmpm-9mq7. rehype-katex 7.0.1 still declares katex ^0.16, so its copy
+# is held to the app's own line (FRONTEND_TECH_STACK.md §2.3). Remove once rehype-katex declares 0.18.
+overrides:
+  katex: 0.18.11
