@@ -128,7 +128,9 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
 
   /**
    * Follows each held turn whose thread no longer has an unnamed submission of this tab, if the thread
-   * still names it running: one that ended meanwhile would only replay a finished answer.
+   * still names it running. One that ended meanwhile is not followed (that would only replay a finished
+   * answer), but its thread is read again, as following it to its end would have done, so its answer
+   * is not missing from the screen.
    */
   function release() {
     const threads = new Set(unnamed.values());
@@ -137,7 +139,16 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       held.delete(request.id);
       const running = queryClient.getQueryData<ThreadDetail>(threadKey(request.thread_id))?.turns
         .running;
-      if (running?.id === request.id) follow(request);
+      if (running?.id === request.id) {
+        follow(request);
+        continue;
+      }
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: threadKey(request.thread_id) }),
+        queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+      ]).catch((error: unknown) => {
+        log.warn("A thread whose held turn ended could not be read again: {error}", { error });
+      });
     }
   }
 

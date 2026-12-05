@@ -38,7 +38,7 @@ const RUNNING: TurnRequest = {
 const QUEUED: TurnRequest = {
   ...RUNNING,
   id: "5adec263-9a6f-4b8e-8fa6-b26ebebe5f56",
-  status: "queued",
+  status: "pending",
   content: "Next",
   position: 1,
   generation_id: null,
@@ -62,13 +62,14 @@ function detail(running: TurnRequest | null): ThreadDetail {
 function fakeClient() {
   const streams: { options: TurnStreamOptions; closed: boolean }[] = [];
   const activity: { onEvent?: (event: { event: string; data: string }) => void } = {};
-  /** What `GET /v1/threads/{id}` answers now. */
-  const thread = { current: detail(null) };
+  /** What `GET /v1/threads/{id}` answers now, and how many times it was read. */
+  const thread = { current: detail(null), reads: 0 };
   const client: ApiClient = {
-    request: <Schema extends z.ZodType>(call: RequestOptions<Schema>) =>
-      call.path === `/v1/threads/${THREAD}`
-        ? Promise.resolve(call.schema.parse(thread.current))
-        : Promise.reject(new Error(call.path)),
+    request: <Schema extends z.ZodType>(call: RequestOptions<Schema>) => {
+      if (call.path !== `/v1/threads/${THREAD}`) return Promise.reject(new Error(call.path));
+      thread.reads += 1;
+      return Promise.resolve(call.schema.parse(thread.current));
+    },
     requestBytes: () => Promise.reject(new Error("unused")),
     upload: () => Promise.reject(new Error("unused")),
     stream: (options) => {
@@ -236,6 +237,32 @@ describe("following a thread's running turns", () => {
     expect(named).toEqual(expect.arrayContaining([QUEUED.id, REQUEST]));
   });
 
+  it("reads the thread again for a turn it held that ended before this tab's submission was named", async () => {
+    const { fake, view } = setup({ open: true });
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    act(() => {
+      view.result.current.conversation.send(THREAD, { content: "Next" });
+    });
+    act(() => announce(fake, RUNNING));
+    await settle();
+
+    // The held turn (a group member's) finishes while this tab's submission is still unnamed.
+    fake.thread.current = detail(null);
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "turns",
+        data: JSON.stringify({ running: null, queue: [] }),
+      }),
+    );
+    const reads = fake.thread.reads;
+    const [sent] = fake.streams;
+    if (sent === undefined) throw new Error("No stream was opened.");
+    emit(sent.options, "accepted", { request: QUEUED });
+
+    // Not followed (it would only replay a finished answer), but its answer is read into the thread.
+    await expect.poll(() => fake.thread.reads).toBeGreaterThan(reads);
+    expect(fake.streams).toHaveLength(1);
+  });
   it("follows a turn the thread named once this tab's submission ended before it was named", async () => {
     const { fake, view } = setup({ open: true });
     await expect.poll(() => view.result.current.shown?.data).toBeDefined();
