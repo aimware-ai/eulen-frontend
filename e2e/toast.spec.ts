@@ -130,8 +130,13 @@ test.describe("toast", () => {
   }) => {
     // Two page loads, in two languages: more than the default 30 s in WebKit.
     test.slow();
+    // The page's clock is held while the pending title is read: the export's work (1.6 s) must not
+    // finish first, as it did on a slow WebKit runner, leaving no pending title for the reads below.
+    await page.clock.install();
     for (const language of ["en", "ar"] as const) {
       await openPlayground(page, language);
+      // Stopped before the export starts, so its 1.6 s cannot run out while the reads below are made.
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2_000);
       await page
         .getByRole("button", { name: language === "en" ? "Export a summary" : "تصدير ملخّص" })
         .click();
@@ -153,6 +158,8 @@ test.describe("toast", () => {
         return color;
       });
       expect(ground).toBe(secondary);
+      // The work goes on, and settles.
+      await page.clock.resume();
       await expect(cards(page).first()).toHaveAttribute("data-status", "success");
       await expect(cards(page).first().locator("[data-shimmer]")).toHaveCount(0);
     }
