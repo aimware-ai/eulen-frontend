@@ -380,7 +380,9 @@ describe("found in review", () => {
       content: String.raw`Take $$x \rule{100em}{100em} \kern{-50em} y$$ now.`,
     });
     await waitFor(() => expect(view.container.querySelector(".katex")).not.toBeNull());
-    const rule = view.container.querySelector<HTMLElement>(".katex .rule");
+    // KaTeX 0.18 prefixes its internal classes (`rule` is now `katex-rule`).
+    const rule = view.container.querySelector<HTMLElement>(".katex .katex-rule");
+    expect(rule).not.toBeNull();
     expect(rule?.style.borderRightWidth).toBe("10em");
     expect(rule?.style.borderTopWidth).toBe("10em");
   });
