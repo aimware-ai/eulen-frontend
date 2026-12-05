@@ -1,0 +1,137 @@
+/*
+ * The Message list (docs/design/components/MessageList.md): a scrolling feed that fills its container,
+ * drawing only the messages near the view (TanStack Virtual places each one). The column of messages
+ * keeps the reading measure plus room for the student's bubble, centered; "Jump to latest" floats at
+ * the bottom of the view; loading earlier messages shows at its top.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-message-list {
+  /* The list's own geometry (MessageList.md §Anatomy). */
+  --message-list-column: 46rem;
+  --message-list-gap: var(--space-6);
+
+  position: relative;
+  display: grid;
+  min-block-size: 0;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.eulen-message-list-scroller {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The view's own edges never hide a focused message's ring. */
+  scroll-padding-block: var(--space-4);
+  /* The scrollbar's room is kept, so a list that starts to scroll does not shift its column. */
+  scrollbar-gutter: stable;
+}
+
+.eulen-message-list-body {
+  position: relative;
+  inline-size: 100%;
+}
+
+.eulen-message-list-item {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  box-sizing: border-box;
+  padding-block: calc(var(--message-list-gap) / 2);
+  padding-inline: var(--space-4);
+  outline: none;
+}
+
+.eulen-message-list-column {
+  max-inline-size: var(--message-list-column);
+  margin-inline: auto;
+}
+
+/* A message reached by Page Up, Page Down or Tab shows where focus is, around its column. */
+.eulen-message-list-item:focus-visible > .eulen-message-list-column {
+  outline: 2px solid var(--color-focus);
+  outline-offset: var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+/* ---------- Earlier messages loading ---------- */
+
+.eulen-message-list-older {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  inline-size: fit-content;
+  margin-block: 0;
+  margin-inline: auto;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  box-shadow: var(--elevation-float);
+}
+
+/* ---------- Jump to latest ---------- */
+
+.eulen-message-list-jump {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  box-shadow: var(--elevation-float);
+  animation: eulen-message-list-jump-in var(--motion-enter) var(--ease-out-strong) both;
+}
+
+.eulen-message-list-jump:dir(rtl) {
+  translate: 50% 0;
+}
+
+@keyframes eulen-message-list-jump-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-travel));
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-message-list-jump {
+    animation-name: eulen-message-list-jump-fade;
+    animation-duration: var(--motion-reduced-fade);
+  }
+}
+
+:root[data-reduce-motion] .eulen-message-list-jump {
+  animation-name: eulen-message-list-jump-fade;
+  animation-duration: var(--motion-reduced-fade);
+}
+
+@keyframes eulen-message-list-jump-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-message-list-older {
+    border-color: CanvasText;
+  }
+
+  .eulen-message-list-item:focus-visible > .eulen-message-list-column {
+    outline-color: Highlight;
+  }
+}
