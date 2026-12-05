@@ -108,7 +108,8 @@ export function DropdownTrigger({
   return (
     <Menu.Trigger
       {...props}
-      aria-label={iconOnly ? label : undefined}
+      // An icon-only trigger is named by `label`; any other keeps the name it was given, if any.
+      aria-label={iconOnly ? label : props["aria-label"]}
       render={
         <Button
           variant={variant}

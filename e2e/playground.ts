@@ -4,8 +4,26 @@ import { expect, type Page } from "@playwright/test";
 export interface PlaygroundOptions {
   /** The section to open at (`/preview#select`). Default: the top of the playground. */
   section?: string;
-  /** How long the heading and the direction may take to appear. Default: `expect`'s timeout. */
+  /**
+   * How long the heading and the direction may take to appear. Default: 20 s for the heading
+   * (`playgroundShown`), `expect`'s timeout for the direction.
+   */
   timeout?: number;
+}
+
+/**
+ * How long the playground may take to appear. Every component is on one page, and on CI's WebKit
+ * runners its first render outgrew `expect`'s 5 s once the chat components joined it (2026-12-05).
+ */
+const PLAYGROUND_LOAD_MS = 20_000;
+
+/**
+ * Waits for the playground to be on the page: its one top-level heading. By count, not `toBeVisible`:
+ * in Playwright's Firefox, a visibility check followed by axe's geometry rules crashes the page
+ * (toast.spec.ts).
+ */
+export async function playgroundShown(page: Page, timeout = PLAYGROUND_LOAD_MS): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, { timeout });
 }
 
 /** A wait's own timeout when one is given, and `expect`'s otherwise. */
@@ -48,9 +66,7 @@ export async function openPlayground(
   { section, timeout }: PlaygroundOptions = {},
 ): Promise<void> {
   await page.goto(section === undefined ? "/preview" : `/preview#${section}`);
-  // Waits by count, not `toBeVisible`: in Playwright's Firefox, a visibility check followed by axe's
-  // geometry rules crashes the page (toast.spec.ts).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1, waitFor(timeout));
+  await playgroundShown(page, timeout);
   if (language === "ar") await switchToArabic(page, waitFor(timeout));
   else await fontsLoaded(page);
 }

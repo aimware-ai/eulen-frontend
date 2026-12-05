@@ -40,6 +40,16 @@ docker compose -f e2e/auth-server/compose.yaml up --build --wait
 
 Sign-up emails arrive in the mail sink; the captcha uses Cloudflare's always-passing test keys. Stop it with `docker compose -f e2e/auth-server/compose.yaml down -v`.
 
+**Testing against a real backend.** `e2e/backend-stack/compose.yaml` runs a real `eulen-backend` beside that sign-in stack: its migrations, its API on <http://localhost:8000> and the worker every chat turn runs on, with Postgres (pgvector) and Redis, and a scripted model provider in place of the real one (the only double; what it does and what is pinned is in `e2e/backend-stack/README.md`). It needs Docker and an `eulen-backend` checkout beside this repository (`../eulen-backend`), or its path in `EULEN_BACKEND_DIR`. The same commands work in Windows PowerShell and a POSIX shell:
+
+```sh
+node e2e/backend-stack/up.mjs                                  # builds the backend, starts everything, waits until ready
+pnpm test:backend --project=chromium                           # the conversation engine against it
+docker compose -f e2e/backend-stack/compose.yaml down -v       # stop it and delete its data
+```
+
+The first start builds the backend's image (about 1.9 GB) and takes minutes; later starts take about 30 seconds. The tests take about a minute and a half per browser, their design-preview build included. To build another backend commit, check it out in the backend repository and run `up.mjs` again; it names the commit it builds, against the one the tests are pinned to (`e2e/backend-stack/backend-commit.txt`). To use a real model provider, set `INFERENCE_API_KEY` (PowerShell `$env:INFERENCE_API_KEY = "..."`, POSIX `export INFERENCE_API_KEY=...`) before `up.mjs`; the key is never written to disk, and the tests skip themselves, since a real answer is not known in advance.
+
 **The app.** Signed out, every address leads to sign-in (Google, Facebook, or email and password), sign-up, password recovery, and the email-link and OAuth landings; signed in, home and Settings (`docs/design/03-ia-map.md`). The production image is the root `Dockerfile`: the build, served by Caddy (`server/Caddyfile`) with the CSP and headers of `FRONTEND_TECH_STACK.md` §8.2–§8.3.
 
 **Design playground.** Run `pnpm dev` and open `/preview` for the design playground: the Toast, the button family (Button, IconButton, ButtonLink, ButtonGroup, SplitButton, Link Button), the Dropdown, the Select, the form controls (Input, Textarea, Number field, Checkbox, Radio, Switch, Slider, Date Picker), the surfaces (Badge, Chip, Avatar, Card, Announcement, Action Card), the Data Table, the Modal, Tabs, the Bar Chart, the Usage Meter, the Split Bar, answers (model output as reading text: Markdown, code, formulas, citations and diagrams, with a recorded answer replayed as it streams) and the sound library, every variant, size, state and cue, live, in English and Arabic, in light (Ivory) or dark with standard or high contrast, with full or reduced motion and sounds on or off. It opens in light whatever the device prefers. Previews exist only in the development server and in `pnpm build --mode design-preview` builds (the end-to-end tests use one); a production build compiles them out. `/preview/answer-stream` holds the recorded answer alone, streaming beside a field, where its interaction budget is measured.
@@ -55,6 +65,7 @@ Sign-up emails arrive in the mail sink; the captcha uses Cloudflare's always-pas
 | `pnpm test` | Unit and component tests (Vitest, jsdom, Testing Library). `pnpm test:watch` reruns on change; `pnpm test:coverage` adds a coverage report. |
 | `pnpm test:e2e` | End-to-end and accessibility tests of the design playground and the first screen (Playwright with axe) against a design-preview build, in Chromium, Firefox and WebKit. Install the browsers once with `pnpm exec playwright install`; add `--project=chromium` to run one browser. |
 | `pnpm test:app` | The whole app against the local sign-in stack above (start it first): every sign-in flow, sessions across tabs and refreshes, the token-leak and CSP tests, and accessibility in both languages and every appearance (`e2e/app`). The interaction budgets run alone: `pnpm test:app --project=performance --workers=1`. With `EULEN_E2E_API=real`, the signed-in screens talk to a real `eulen-backend` on port 8000 instead of the tests' stand-in. |
+| `pnpm test:backend` | The conversation engine against a real `eulen-backend` (start `e2e/backend-stack` first, above): sending, streaming, stopping, resuming after a dropped connection and re-sending a queued submission, driven through a test-only page (`/preview/engine`, design-preview builds only) and checked against what the backend stores (`e2e/backend`). |
 | `pnpm size` | The byte budgets (`FRONTEND_TECH_STACK.md` §8.1 D): initial JavaScript, the entry and the first signed-in route, 250 kB brotli; initial CSS 40 kB; every other chunk 120 kB. Run `pnpm build` first. |
 | `pnpm lighthouse` | The lab budgets (§8.1 B) with Lighthouse CI on `/sign-in` and `/verify`, constrained mobile (median of five runs) and desktop (median of three), against the image the local stack serves, through its TLS and HTTP/2 edge at <https://localhost:8443> (as Railway serves it). |
 
@@ -79,7 +90,7 @@ Sign-up emails arrive in the mail sink; the captcha uses Cloudflare's always-pas
 | `build-tools/` | The build's configuration checks, the CSP and precompression. |
 | `server/` | The Caddy configuration of the production image. |
 | `src/test/setup.ts` | Shared setup for unit tests. |
-| `e2e/` | Playwright tests: the playground's at the top, the whole app's in `e2e/app`, and the local sign-in stack in `e2e/auth-server`. |
+| `e2e/` | Playwright tests: the playground's at the top, the whole app's in `e2e/app`, the conversation engine's against a real backend in `e2e/backend`, the local sign-in stack in `e2e/auth-server` and the real-backend stack in `e2e/backend-stack`. |
 | `docs/` | Design and engineering documents. |
 
 Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`.
@@ -92,5 +103,7 @@ Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`.
 - **End-to-end:** the playground's Playwright tests, once per browser (Chromium, Firefox, WebKit).
 - **App:** the local sign-in stack in Docker and the whole app against it, once per browser.
 - **Lab budgets:** Lighthouse CI against the production image.
+
+`.github/workflows/real-backend.yml` runs `pnpm test:backend` against a real `eulen-backend`, once per browser, on pull requests and on demand (with an optional backend commit). It needs the repository secret `EULEN_BACKEND_READ_TOKEN`, a read-only token for the private `aimware-ai/eulen-backend`; without it the workflow says so and skips the tests.
 
 A change merges only when every job passes (`CLAUDE.md` §10).

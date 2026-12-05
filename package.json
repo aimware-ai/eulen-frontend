@@ -20,6 +20,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:app": "playwright test --config playwright.app.config.ts",
+    "test:backend": "playwright test --config playwright.backend.config.ts",
     "size": "size-limit",
     "lighthouse": "lhci autorun --config=lighthouse/mobile.json && lhci autorun --config=lighthouse/desktop.json"
   },
@@ -36,6 +37,7 @@
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-table": "^9.3.1",
+    "@tanstack/react-virtual": "^3.14.31",
     "cuelume": "0.2.10",
     "katex": "0.16.47",
     "lucide-react": "^1.81.0",

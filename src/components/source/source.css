@@ -1,0 +1,253 @@
+/*
+ * Sources (docs/design/components/Source.md): a cited source's title, page and quote (shared with the
+ * answer's citation popover), the list of an answer's sources, and the chip that names one in a line of
+ * text. Royal Blue marks evidence: a source's number and the quote's rule, never by color alone
+ * (06-color.md §1, L6).
+ */
+
+/* ---------- A source: title, page, quote ---------- */
+
+.eulen-source-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+.eulen-source-heading:last-child {
+  margin-block-end: 0;
+}
+
+.eulen-source-title {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-source-page {
+  color: var(--color-text-secondary);
+}
+
+.eulen-source-quote {
+  border-inline-start: 3px solid var(--color-brand);
+  font-size: var(--type-reading-quote-size);
+  line-height: var(--type-reading-quote-leading);
+  margin: 0;
+  padding-inline-start: var(--space-3);
+}
+
+/* The title as the row's one button: drawn as its words; its reach covers the row. */
+.eulen-source-open {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+}
+
+.eulen-source-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* ---------- The list ---------- */
+
+.eulen-source-list {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  max-inline-size: var(--reading-measure);
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+}
+
+.eulen-source-list-heading {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-source-rows-frame {
+  position: relative;
+  isolation: isolate;
+}
+
+.eulen-source-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-source-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-source-row:not(:has(.eulen-source-number)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Two lines of the quote at most in a list; the passage itself is one press away. */
+.eulen-source-row .eulen-source-quote {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The sliding highlight (09-motion.md §4.10, D31) under the row the pointer or keyboard is on. */
+.eulen-source-highlight {
+  z-index: -1;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+}
+
+/* Keyboard focus rings the whole row, the reach of its button. */
+.eulen-source-row:has(.eulen-source-open:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.eulen-source-number {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding-inline: var(--space-1);
+  box-sizing: border-box;
+  font-size: var(--type-caption-size);
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-brand);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+/* ---------- The chip ---------- */
+
+.eulen-source-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: 1.75rem;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--space-1) var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-primary);
+  vertical-align: middle;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out);
+}
+
+/* Its reach is 44 px tall however small it is drawn (05-layout.md §7). */
+.eulen-source-chip::after {
+  content: "";
+  position: absolute;
+  inset-block: min(0px, calc((100% - var(--target-min)) / 2));
+  inset-inline: 0;
+}
+
+.eulen-source-chip .eulen-source-number {
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.eulen-source-chip-title {
+  min-inline-size: 0;
+  max-inline-size: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The feedback highlight in the evidence accent (12-design-system.md §8). */
+@media (hover: hover) and (pointer: fine) {
+  .eulen-source-chip:hover {
+    background-color: color-mix(in oklch, var(--color-brand) 10%, var(--color-background));
+    border-color: var(--color-brand);
+  }
+}
+
+.eulen-source-chip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  background-color: color-mix(in oklch, var(--color-brand) 10%, var(--color-background));
+}
+
+.eulen-source-chip:active {
+  background-color: color-mix(in oklch, var(--color-brand) 16%, var(--color-background));
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-source-chip {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-source-chip {
+  transition: none;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-source-number,
+  .eulen-source-chip {
+    color: LinkText;
+    border-color: LinkText;
+  }
+
+  .eulen-source-chip-title,
+  .eulen-source-chip .eulen-source-page {
+    color: CanvasText;
+  }
+
+  .eulen-source-row:has(.eulen-source-open:focus-visible) {
+    outline-color: Highlight;
+  }
+
+  .eulen-source-quote {
+    border-inline-start-color: CanvasText;
+  }
+}

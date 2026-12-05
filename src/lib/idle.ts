@@ -22,7 +22,7 @@ export function firstScreenShown(): void {
 
 /**
  * Runs `task` once the page has loaded, its first screen has rendered, and the main thread is idle: for
- * work the first screen does not need (error monitoring, the captcha, the toast stack), which would
+ * work the first screen does not need (error monitoring, the toast stack), which would
  * otherwise compete with it for the network and the main thread (FRONTEND_TECH_STACK.md §8.1 B: LCP and
  * Total Blocking Time). A first screen that never renders holds the task back 5 s after load at most.
  * Returns a function that cancels the task if it has not run yet.

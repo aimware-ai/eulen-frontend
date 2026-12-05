@@ -1,0 +1,153 @@
+# A real eulen-backend for the end-to-end tests of the conversation engine (CLAUDE.md §9, "Real
+# backend"; FRONTEND_TECH_STACK.md §3.13): the sign-in stack of `../auth-server` (GoTrue and its
+# Postgres, the mail sink), plus eulen-backend built from a sibling checkout — its migrations, its API
+# and the `interactive` worker every chat turn runs on — on Postgres with pgvector and Redis, pinned
+# by digest to the images eulen-backend's own CI runs. The model provider is the one test double: a
+# scripted provider at the external boundary (`provider/server.mjs`), unless real provider settings
+# are given (README.md beside this file).
+#
+#   node e2e/backend-stack/up.mjs        # keys, then `docker compose ... up --build --wait`
+#   pnpm test:backend
+#   docker compose -f e2e/backend-stack/compose.yaml down -v
+#
+# `up.mjs` writes `.env` beside this file (ignored by git), which Compose reads for the `${...}` values
+# below: a fresh key for the scripted provider. A real provider's settings come from the shell's
+# environment alone, so its key is never written to disk.
+name: eulen-backend-e2e
+
+include:
+  - ../auth-server/compose.yaml
+
+x-backend-image: &backend-image
+  image: eulen-backend-e2e:local
+  # The backend has no image of its own (it deploys with Nixpacks, `railway.json`), so this builds
+  # one the way Nixpacks installs it: Python 3.13 (`.python-version`), uv at the release eulen-backend's
+  # CI pins (`UV_VERSION`), and `uv sync --frozen --no-dev`, the base set every turn-running process
+  # installs (`Procfile`: `api` adds the `ingest` group, which a turn never imports and only the
+  # production profile requires). The checkout is `EULEN_BACKEND_DIR`; its own `.dockerignore` applies.
+  build:
+    context: ${EULEN_BACKEND_DIR:-../../../eulen-backend}
+    dockerfile_inline: |
+      FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+      COPY --from=ghcr.io/astral-sh/uv:0.11.21@sha256:ff07b86af50d4d9391d9daf4ff89ce427bc544f9aae87057e69a1cc0aa369946 /uv /bin/uv
+      ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never PATH=/app/.venv/bin:$$PATH
+      WORKDIR /app
+      COPY pyproject.toml uv.lock .python-version ./
+      RUN uv sync --frozen --no-dev --no-install-project
+      COPY . .
+      RUN uv sync --frozen --no-dev
+
+x-backend-env: &backend-env
+  # The local profile (`config/local.py`): every dependency optional, so only what a turn needs is
+  # configured. Production's profile would also demand Stripe, object storage, email and OCR.
+  EULEN_ENV: local
+  LOG_LEVEL: INFO
+  DATABASE_URL: postgresql://postgres:postgres@backend-db:5432/eulen
+  REDIS_URL: redis://redis:6379/0
+  # GoTrue signs with the ES256 key `../auth-server/keys.mjs` makes; the backend verifies against its
+  # JWKS, inside the compose network, and checks the issuer the browser's tokens carry.
+  IDENTITY_ISSUER: http://localhost:9999
+  IDENTITY_JWKS_URL: http://auth:9999/.well-known/jwks.json
+  IDENTITY_AUDIENCE: authenticated
+  # The test page's origin (`playwright.backend.config.ts`), the production image of `../auth-server`
+  # (`EULEN_E2E_API=real`), and `pnpm dev`.
+  CORS_ALLOWED_ORIGINS: '["http://127.0.0.1:4180","http://localhost:8080","http://localhost:5173"]'
+  CLIENT_ORIGIN: http://localhost:8080
+  # The scripted provider, or a real one when the shell sets INFERENCE_API_KEY (`up.mjs`).
+  INFERENCE_BASE_URL: ${INFERENCE_BASE_URL:-http://provider:8090/v1}
+  INFERENCE_API_KEY: ${INFERENCE_API_KEY:-${PROVIDER_API_KEY}}
+  INFERENCE_MODEL: ${INFERENCE_MODEL:-deepseek-flash}
+  INFERENCE_PROVIDER: ${INFERENCE_PROVIDER:-deepseek}
+
+services:
+  backend-db:
+    # eulen-backend's CI service image (`.github/workflows/ci.yml`: pg18 with pgvector).
+    image: pgvector/pgvector:pg18@sha256:2358fcba361ed2233a5ed81b5fe4ca779ccb304120ce531a3bf51c0ed7e2bc11
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: eulen
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "eulen"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  redis:
+    # eulen-backend's CI service image (`.github/workflows/ci.yml`: 8-alpine).
+    image: redis:8-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  provider:
+    image: node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+    command: ["node", "/provider/server.mjs"]
+    volumes:
+      - ./provider:/provider:ro
+    environment:
+      PORT: "8090"
+      PROVIDER_API_KEY: ${PROVIDER_API_KEY}
+      PROVIDER_MODEL: ${INFERENCE_MODEL:-deepseek-flash}
+      TOKEN_DELAY_MS: ${TOKEN_DELAY_MS:-150}
+      TOKEN_COUNT: ${TOKEN_COUNT:-60}
+    ports:
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/health"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # The release step (`railway.json` `preDeployCommand`), once, before any process starts.
+  backend-migrate:
+    <<: *backend-image
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on:
+      backend-db:
+        condition: service_healthy
+
+  backend-api:
+    <<: *backend-image
+    # `Procfile` `api`.
+    command:
+      ["uvicorn", "eulen.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+    environment: *backend-env
+    depends_on:
+      backend-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      provider:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      # `railway.json` `healthcheckPath`. The image has Python and nothing else to ask with.
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+
+  # `Procfile` `worker-interactive`: every chat turn runs here (§7.9).
+  backend-worker:
+    <<: *backend-image
+    command: ["python", "-m", "eulen.worker", "interactive"]
+    environment: *backend-env
+    depends_on:
+      backend-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      provider:
+        condition: service_healthy

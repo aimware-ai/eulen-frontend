@@ -161,7 +161,10 @@ test.describe("announcement dismissal, against the backend's contract", () => {
     await expect.poll(() => backend.dismissals, { timeout: 15_000 }).toBe(4);
     expect(backend.dismissed.has(NOTICE.id)).toBe(true);
     await expect(figure.getByRole("region")).toHaveCount(0);
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    // No error anywhere it could show: in the specimen, or as a failure toast. (The playground's other
+    // sections hold alerts of their own, such as a failed chat turn's notice, so the page is not asked.)
+    await expect(figure.getByRole("alert")).toHaveCount(0);
+    await expect(page.locator('.eulen-toast[data-status="failure"]')).toHaveCount(0);
   });
 
   test("writes a dismissal made offline when the connection returns", async ({ page, context }) => {

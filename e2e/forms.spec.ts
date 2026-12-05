@@ -353,6 +353,9 @@ test.describe("radio", () => {
   test("slides its rows' highlight under the pointer and the arrow keys, and not to rest", async ({
     page,
   }) => {
+    // Two page loads, in two languages, and nine measured moves: more than the default 30 s in WebKit
+    // on CI (run 47528134175 spent 7.7 s switching to Arabic alone, and timed out mid-test).
+    test.slow();
     for (const [language, title, legend, side, focus, forward] of [
       ["en", "List rows", "Reading view", "Side by side", "Focus", "ArrowDown"],
       ["ar", "صفوف قائمة", "طريقة العرض", "جنبًا إلى جنب", "التركيز", "ArrowDown"],

@@ -108,6 +108,11 @@
   --motion-pending-brief-runs: 2;
   --ease-sweep: cubic-bezier(0.45, 0, 0.55, 1);
   --motion-spinner: 800ms;
+  /* The working light (09-motion.md §4.6, D8): one lap of about 3 s, linear, fading in and out; the
+     still working edge fades out over 300 ms when the work settles. Laps are rationed in script
+     (src/components/run-status/working-light.ts): at most one every 15 s, never two at once. */
+  --motion-working: 3000ms;
+  --motion-working-settle: 300ms;
   --motion-text-in: 200ms;
   /* motion.text's words leaving (09-motion.md §3), as a chart's reading takes its summary's place. */
   --motion-text-out: 150ms;

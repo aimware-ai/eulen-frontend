@@ -20,6 +20,7 @@ import { Route as PublicSignUpRouteImport } from './routes/_public.sign-up'
 import { Route as PublicVerifyRouteImport } from './routes/_public.verify'
 import { Route as PreviewIndexRouteImport } from './routes/preview.index'
 import { Route as PreviewAnswerStreamRouteImport } from './routes/preview.answer-stream'
+import { Route as PreviewEngineRouteImport } from './routes/preview.engine'
 import { Route as PreviewToastRouteImport } from './routes/preview.toast'
 import { Route as PublicAuthCallbackRouteImport } from './routes/_public.auth.callback'
 
@@ -76,6 +77,11 @@ const PreviewAnswerStreamRoute = PreviewAnswerStreamRouteImport.update({
   path: '/preview/answer-stream',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PreviewEngineRoute = PreviewEngineRouteImport.update({
+  id: '/preview/engine',
+  path: '/preview/engine',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PreviewToastRoute = PreviewToastRouteImport.update({
   id: '/preview/toast',
   path: '/preview/toast',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof PublicSignUpRoute
   '/verify': typeof PublicVerifyRoute
   '/preview/answer-stream': typeof PreviewAnswerStreamRoute
+  '/preview/engine': typeof PreviewEngineRoute
   '/preview/toast': typeof PreviewToastRoute
   '/preview/': typeof PreviewIndexRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof PublicSignUpRoute
   '/verify': typeof PublicVerifyRoute
   '/preview/answer-stream': typeof PreviewAnswerStreamRoute
+  '/preview/engine': typeof PreviewEngineRoute
   '/preview/toast': typeof PreviewToastRoute
   '/preview': typeof PreviewIndexRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/_public/sign-up': typeof PublicSignUpRoute
   '/_public/verify': typeof PublicVerifyRoute
   '/preview/answer-stream': typeof PreviewAnswerStreamRoute
+  '/preview/engine': typeof PreviewEngineRoute
   '/preview/toast': typeof PreviewToastRoute
   '/_app/': typeof AppIndexRoute
   '/preview/': typeof PreviewIndexRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify'
     | '/preview/answer-stream'
+    | '/preview/engine'
     | '/preview/toast'
     | '/preview/'
     | '/auth/callback'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify'
     | '/preview/answer-stream'
+    | '/preview/engine'
     | '/preview/toast'
     | '/preview'
     | '/auth/callback'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/_public/sign-up'
     | '/_public/verify'
     | '/preview/answer-stream'
+    | '/preview/engine'
     | '/preview/toast'
     | '/_app/'
     | '/preview/'
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   PublicRoute: typeof PublicRouteWithChildren
   PreviewAnswerStreamRoute: typeof PreviewAnswerStreamRoute
+  PreviewEngineRoute: typeof PreviewEngineRoute
   PreviewToastRoute: typeof PreviewToastRoute
   PreviewIndexRoute: typeof PreviewIndexRoute
 }
@@ -260,6 +273,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PreviewAnswerStreamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/preview/engine': {
+      id: '/preview/engine'
+      path: '/preview/engine'
+      fullPath: '/preview/engine'
+      preLoaderRoute: typeof PreviewEngineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/preview/toast': {
       id: '/preview/toast'
       path: '/preview/toast'
@@ -314,6 +334,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
   PreviewAnswerStreamRoute: PreviewAnswerStreamRoute,
+  PreviewEngineRoute: PreviewEngineRoute,
   PreviewToastRoute: PreviewToastRoute,
   PreviewIndexRoute: PreviewIndexRoute,
 }
