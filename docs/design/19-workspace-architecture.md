@@ -90,7 +90,7 @@ One owner for each piece of state (`FRONTEND_TECH_STACK.md` §3.5). Server data 
 
 | State | Owner | Key / store | Written by |
 |---|---|---|---|
-| The thread list | TanStack Query | `["conversation", "threads"]` (infinite, cursor) | create, rename, archive, restore; invalidated when a turn finishes (a thread is titled by its first turn) |
+| The thread list, most recent activity first | TanStack Query | `["conversation", "threads"]` (infinite, on the server's opaque cursor) | create, rename, archive, restore; invalidated when a turn finishes (a thread is titled by its first turn) |
 | A thread: its path and `turns` | TanStack Query | `["conversation", "thread", id]` (+ `branch`, §12) | `GET`, the activity stream's `turns` snapshots, re-read when a turn finishes |
 | Live turns: phase, streamed text, reasoning, status phrases, failure | the engine's Zustand store | `turns[key]` | the turn streams (`turn.ts` reducer) |
 | Drafts: the composer's text, attachments, scope, skills and mode per thread | a drafts Zustand store | `drafts[threadId \| "new"]` | the composer (§7) |
@@ -232,7 +232,11 @@ Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3 and reviewed and a
 | 3 | An archived thread could not be restored | `eulen/chat/router.py:301` | `POST /v1/threads/{id}/restore`: creator only, idempotent; the thread returns to its place in the list |
 | 4 | The per-message attachment maximum was not published | `schemas.py:452`; `AttachmentCapabilities` | `AttachmentCapabilities.max_per_message` |
 
-Added after approval, in the same PR: the last-activity order (W3) and skipping hidden siblings (W8). Still open: the bucket's CORS (W9), an operations task. Learning that an attachment is ready still means polling `GET /v1/attachments/{id}`: nothing pushes it (the stream's `attachments_pending` carries a count only). That is enough for the composer (§9.2), so no change is asked for.
+Added after approval, in the same PR:
+- **W3, the last-activity order.** `GET /v1/threads` lists threads by `(last_activity_at, id)`, newest first. `ThreadResponse.last_activity_at` is when a message was last written into the thread. A rename, an archive or restore, hiding a message or a queued submission does not count; a group member's message moves the shared thread up its creator's list. `ThreadPage.next_cursor` becomes an opaque token (migration 0067 adds and backfills the column). The client takes the cursor as an opaque string in eulen-frontend #59, which merges first and works with the backend before and after.
+- **W8, hidden siblings.** The tree works on the visible messages: a hidden message's visible descendants take its place among the alternatives at its fork, so nothing visible becomes unreachable.
+
+Still open: the bucket's CORS (W9), an operations task. Learning that an attachment is ready still means polling `GET /v1/attachments/{id}`: nothing pushes it (the stream's `attachments_pending` carries a count only). That is enough for the composer (§9.2), so no change is asked for.
 
 **The engine changes these need** (built with the slice, not before): `through_message_id` on `TurnInput` and the thread read; the restore mutation; and `attachments`, `branch_previous_id` and `branch_next_id` in the message schema.
 
