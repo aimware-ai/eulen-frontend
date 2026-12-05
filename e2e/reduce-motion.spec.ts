@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
-import { openPlayground } from "./playground";
+import { openPlayground, playgroundShown } from "./playground";
 
 /**
  * Eulen's own "Reduce motion" setting (docs/design/09-motion.md §5, D10), in Chromium, Firefox and
@@ -212,7 +212,7 @@ test.describe("reduce motion", () => {
     await expect(reduceMotionSwitch(other)).toBeChecked();
 
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await playgroundShown(page);
     await expect(page.locator("html")).toHaveAttribute("data-reduce-motion", "");
 
     await other.getByRole("button", { name: "Follow device", exact: true }).click();

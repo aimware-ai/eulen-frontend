@@ -4,7 +4,7 @@ import { AvatarGroup } from "../components/avatar";
 import { Button } from "../components/button";
 import { ConfirmModal } from "../components/modal";
 import { Radio, RadioGroup } from "../components/radio";
-import { ReferenceId } from "../components/toast/ReferenceId";
+import { ReferenceId } from "../components/reference-id";
 import {
   checkPicture,
   PersonAvatar,

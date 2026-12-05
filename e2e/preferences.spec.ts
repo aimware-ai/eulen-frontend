@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, type Response, type Route, test } from "@playwright/test";
+import { playgroundShown } from "./playground";
 import { signedIn, useToken } from "./session";
 import { guardFirefoxAriaReflection, WCAG_TAGS } from "./axe";
 
@@ -68,7 +69,7 @@ class Backend {
 async function openSpecimen(page: Page, language: "en" | "ar" = "en"): Promise<Locator> {
   await signedIn(page);
   await page.goto("/preview");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await playgroundShown(page);
   if (language === "ar") {
     await page.getByRole("button", { name: "العربية" }).click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");

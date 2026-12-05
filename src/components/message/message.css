@@ -1,0 +1,163 @@
+/*
+ * Messages (docs/design/components/Message.md): the student's message, Eulen's answer, the turn's status
+ * line and notice, and the version navigator. The answer is reading text and carries no frame of its
+ * own; the student's words sit in a quiet bubble at the inline end. Every side is logical.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-message {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+}
+
+.eulen-message[data-author="student"] {
+  justify-items: end;
+}
+
+/* ---------- The student's words ---------- */
+
+.eulen-message-bubble {
+  box-sizing: border-box;
+  max-inline-size: min(32rem, 85%);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* Each line resolves its own direction, from its own first letter (CLAUDE.md §5). */
+  unicode-bidi: plaintext;
+  text-align: start;
+  background-color: var(--color-fill);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-message-attachments {
+  display: flex;
+  justify-content: flex-end;
+  max-inline-size: 100%;
+}
+
+/* ---------- Eulen's answer ---------- */
+
+.eulen-message-answer {
+  min-inline-size: 0;
+}
+
+.eulen-message-footer {
+  min-inline-size: 0;
+}
+
+/* ---------- Actions under a message ---------- */
+
+.eulen-message-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- The status line ---------- */
+
+.eulen-turn-status {
+  display: block;
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- The notice ---------- */
+
+.eulen-turn-notice {
+  --notice-ink: var(--color-text-secondary);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  max-inline-size: var(--reading-measure);
+  padding: var(--space-3);
+  background-color: var(--color-fill);
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-turn-notice[data-tone="failure"] {
+  --notice-ink: var(--color-status-failure);
+
+  background-color: var(--color-status-failure-subtle);
+}
+
+.eulen-turn-notice-icon {
+  display: grid;
+  place-items: center;
+  block-size: var(--type-subhead-leading);
+  color: var(--notice-ink);
+}
+
+.eulen-turn-notice-icon svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.eulen-turn-notice-body {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.eulen-turn-notice-message {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  text-wrap: pretty;
+}
+
+.eulen-turn-notice-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Versions ---------- */
+
+.eulen-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.eulen-branch-place {
+  min-inline-size: 2.5rem;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* Previous and next point the way the reading goes (CLAUDE.md §5). */
+.eulen-branch-step:dir(rtl) svg {
+  scale: -1 1;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-message-bubble,
+  .eulen-turn-notice {
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-turn-notice-icon {
+    color: CanvasText;
+  }
+}
