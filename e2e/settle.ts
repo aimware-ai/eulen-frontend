@@ -16,26 +16,58 @@ import type { Locator } from "@playwright/test";
  * the frame after it opens, and until then no animation exists to wait for, so a measure taken at once
  * can land mid-entrance (a 44 px day read as 43.6 px, a dialog's button read before it has travelled
  * in).
+ *
+ * **Every wait is bounded.** WebKit on a loaded CI runner was seen never to finish one of these waits
+ * (`forms.spec.ts`, the radio's highlight, main's run 47528134175), holding the test until its 30 s
+ * timeout on both attempts. The frames are waited for at most `FRAME_LIMIT_MS`, and each animation at
+ * most for what remains of it plus `ANIMATION_MARGIN_MS`. A wait that runs out ends quietly: settling
+ * prepares what is measured next, and a measure that must see the element at rest retries until it
+ * does (`expect(…).toPass()`, `expect.poll`) rather than trusting this to have waited.
  */
+const FRAME_LIMIT_MS = 250;
+const ANIMATION_MARGIN_MS = 500;
+
 export async function settle(root: Locator | readonly Locator[]): Promise<void> {
   const roots: readonly Locator[] = "evaluate" in root ? [root] : root;
   const [first] = roots;
   if (!first) return;
   await first.evaluate(
-    () =>
+    (_node, limit) =>
       new Promise<void>((resolve) => {
+        setTimeout(resolve, limit);
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       }),
+    FRAME_LIMIT_MS,
   );
   await Promise.all(
     roots.map((element) =>
-      element.evaluate((node) =>
-        Promise.all(
-          node
-            .getAnimations({ subtree: true })
-            .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-            .map((animation) => animation.finished.catch(() => undefined)),
-        ),
+      element.evaluate(
+        (node, margin) =>
+          Promise.all(
+            node
+              .getAnimations({ subtree: true })
+              .map((animation) => ({
+                animation,
+                end: animation.effect?.getComputedTiming().endTime,
+              }))
+              .filter(({ end }) => end !== Infinity)
+              .map(({ animation, end }) => {
+                const remaining = Math.max(
+                  0,
+                  Number(end ?? 0) - Number(animation.currentTime ?? 0),
+                );
+                return Promise.race([
+                  animation.finished.then(
+                    () => undefined,
+                    () => undefined,
+                  ),
+                  new Promise<void>((resolve) => {
+                    setTimeout(resolve, remaining + margin);
+                  }),
+                ]);
+              }),
+          ),
+        ANIMATION_MARGIN_MS,
       ),
     ),
   );
