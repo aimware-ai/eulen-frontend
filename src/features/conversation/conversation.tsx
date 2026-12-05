@@ -37,8 +37,11 @@ import { followTurn, isFinished, type LiveTurn, newTurn, type TurnHandle, turnOf
  * removed), in which case it stays, with why, until it is dismissed. Its answer is the thread's to show.
  *
  * Each submission is followed once: a running turn seen in the thread's activity is not followed again
- * when it is one this tab sent (the activity can name it before its own stream does), nor once it has
- * finished here.
+ * when it is one this tab sent, nor once it has finished here. The activity can name this tab's turn
+ * before its own stream does (the backend publishes the snapshot inside the submission), so while a
+ * submission of this tab is still unnamed in a thread, a running turn the thread names is held rather
+ * than followed: once the submission is named, the held turn is dropped if it is that submission and
+ * followed if it is another; if the submission ends unnamed, the held turn is followed.
  */
 
 const log = logger("conversation");
@@ -81,8 +84,13 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
    * again would replay its whole answer.
    */
   const finished = new Set<string>();
+  /** This tab's submissions that the backend has not named yet, by key, with their thread. */
+  const unnamed = new Map<string, string>();
+  /** Running turns a thread named while one of this tab's submissions in it was still unnamed. */
+  const held = new Map<string, TurnRequest>();
 
   const remove = (key: string) => {
+    if (unnamed.delete(key)) release();
     live.delete(key);
     handles.get(key)?.close();
     handles.delete(key);
@@ -106,22 +114,63 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       (turn) => turn.requestId === requestId && turn.key !== except,
     );
 
+  /** Follows a thread's running turn, or holds it while a submission of this tab there is unnamed. */
+  function follow(request: TurnRequest) {
+    if (request.generation_id === null || finished.has(request.id)) return;
+    if (followed(request.id, null) !== undefined) return;
+    if ([...unnamed.values()].includes(request.thread_id)) {
+      held.set(request.id, request);
+      return;
+    }
+    held.delete(request.id);
+    begin(turnOf(request), null);
+  }
+
+  /**
+   * Follows each held turn whose thread no longer has an unnamed submission of this tab, if the thread
+   * still names it running. One that ended meanwhile is not followed (that would only replay a finished
+   * answer), but its thread is read again, as following it to its end would have done, so its answer
+   * is not missing from the screen.
+   */
+  function release() {
+    const threads = new Set(unnamed.values());
+    for (const request of held.values()) {
+      if (threads.has(request.thread_id)) continue;
+      held.delete(request.id);
+      const running = queryClient.getQueryData<ThreadDetail>(threadKey(request.thread_id))?.turns
+        .running;
+      if (running?.id === request.id) {
+        follow(request);
+        continue;
+      }
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: threadKey(request.thread_id) }),
+        queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+      ]).catch((error: unknown) => {
+        log.warn("A thread whose held turn ended could not be read again: {error}", { error });
+      });
+    }
+  }
+
   function begin(turn: LiveTurn, submission: StreamTarget | null) {
     store.setState(({ turns }) => ({ turns: { ...turns, [turn.key]: turn } }));
     live.add(turn.key);
+    if (submission !== null) unnamed.set(turn.key, turn.threadId);
     const handle = followTurn(client, turn, submission, (next) => {
       // A turn dismissed or removed while its stream was still closing says nothing more.
       if (!live.has(next.key)) return;
       const before = store.getState().turns[next.key];
       store.setState(({ turns }) => ({ turns: { ...turns, [next.key]: next } }));
-      // The backend has just named a turn this tab submitted. If the thread's activity named it first
-      // and it is already followed under that name, the submission's own stream carries it from here.
+      // The backend has just named a turn this tab submitted: a turn the thread named meanwhile is this
+      // one, and its own stream carries it, or another, which is followed now.
       if (submission !== null && next.requestId !== null && before?.requestId !== next.requestId) {
-        const twin = followed(next.requestId, next.key);
-        if (twin !== undefined) remove(twin.key);
+        held.delete(next.requestId);
+        if (unnamed.delete(next.key)) release();
       }
       if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
         if (next.requestId !== null) finished.add(next.requestId);
+        // A submission that ended before the backend named it: what the thread named is another turn.
+        if (unnamed.delete(next.key)) release();
         settle(next).catch((error: unknown) => {
           log.warn("A finished turn's thread could not be read again: {error}", { error });
         });
@@ -133,11 +182,7 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
   return {
     store,
     start: begin,
-    follow(request) {
-      if (request.generation_id === null || finished.has(request.id)) return;
-      if (followed(request.id, null) !== undefined) return;
-      begin(turnOf(request), null);
-    },
+    follow,
     stop(key) {
       return handles.get(key)?.stop() ?? Promise.resolve();
     },
@@ -146,6 +191,8 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       for (const handle of handles.values()) handle.close();
       handles.clear();
       live.clear();
+      unnamed.clear();
+      held.clear();
     },
   };
 }
