@@ -197,13 +197,17 @@ export interface ApiRequest {
   headers: Record<string, string>;
 }
 
-/** Records every request the page sends to the API (preflights aside). */
+/**
+ * Records every request the page sends to the API (preflights aside), without its Authorization:
+ * a token never reaches a test's output or its report, even a throwaway account's.
+ */
 export function recordApi(page: Page): ApiRequest[] {
   const requests: ApiRequest[] = [];
   page.on("request", (request: Request) => {
     const url = new URL(request.url());
     if (url.origin !== LINK || request.method() === "OPTIONS") return;
-    requests.push({ method: request.method(), path: url.pathname, headers: request.headers() });
+    const { authorization: _token, ...headers } = request.headers();
+    requests.push({ method: request.method(), path: url.pathname, headers });
   });
   return requests;
 }

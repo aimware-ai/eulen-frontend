@@ -165,9 +165,7 @@ test("resuming: a dropped connection continues the same answer, with nothing rep
   // The engine saw the drop, and reconnected.
   expect((await turnLog(page, key)).some((turn) => turn.connection === "reconnecting")).toBe(true);
 
-  // Submitted once; followed again at the answer's own stream, after the last event seen. (Before
-  // the drop, the thread's activity may have named the turn first, and the engine briefly followed
-  // it from there too, until the submission's own stream named it: `conversation.tsx` `begin`.)
+  // Submitted once; followed again at the answer's own stream, after the last event seen.
   const submissions = requests.filter(
     (request) => request.method === "POST" && request.path === messagesPath(threadId),
   );
@@ -180,6 +178,15 @@ test("resuming: a dropped connection continues the same answer, with nothing rep
     );
   expect(resumed.length).toBeGreaterThanOrEqual(1);
   for (const request of resumed) expect(request.headers["last-event-id"]).toMatch(/^\d+-\d+$/);
+  // Never followed twice: the thread's activity can name the turn before its own stream does, and no
+  // request for the answer's stream ever replays it from its start (`conversation.tsx`, PR #54).
+  const fromStart = requests.filter(
+    (request) =>
+      request.method === "GET" &&
+      request.path === `/v1/generations/${done.generationId}/stream` &&
+      request.headers["last-event-id"] === undefined,
+  );
+  expect(fromStart).toHaveLength(0);
 
   // The whole answer, each word once, in order, and as stored.
   expect(done.text).toBe(answer);
