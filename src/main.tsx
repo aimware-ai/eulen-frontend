@@ -1,11 +1,11 @@
 import { RouterProvider } from "@tanstack/react-router";
-import { StrictMode } from "react";
+import { StrictMode, startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { createApiClient } from "./lib/api";
 import { AuthProvider, captureAuthRedirect, createAuth } from "./lib/auth";
 import { currentLocale } from "./lib/i18n/preference";
 import { firstScreenShown } from "./lib/idle";
-import { configureLogging, monitorRouter, resetMonitoringScope } from "./lib/log/log";
+import { configureLogging, logger, monitorRouter, resetMonitoringScope } from "./lib/log/log";
 import { applyReducedMotion } from "./lib/motion/reduced-motion";
 import { createAppRouter } from "./router";
 import "./styles/fonts.css";
@@ -33,28 +33,54 @@ if (!container) {
 // Before the first render, so nothing moves that the "Reduce motion" setting would hold still.
 applyReducedMotion();
 
-const auth = createAuth({ url: import.meta.env.VITE_AUTH_URL, origin: window.location.origin });
-// Whatever monitoring gathered while an account was signed in goes with it (§8.2, "Sign-out").
-auth.onSignOut(() => resetMonitoringScope());
+/**
+ * Ends the current task, so the browser can paint and handle input before start-up goes on. The boot
+ * skeleton is already on screen; run as one task, the sign-in client, the router and the first render
+ * were the long tasks that made up most of the first screens' Total Blocking Time (FRONTEND_TECH_STACK.md
+ * §8.1 B).
+ */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
 
-const api = createApiClient({
-  baseUrl: import.meta.env.VITE_API_URL,
-  tokens: auth.tokens,
-  language: currentLocale,
+async function start(root: HTMLElement): Promise<void> {
+  await nextTask();
+  const auth = createAuth({ url: import.meta.env.VITE_AUTH_URL, origin: window.location.origin });
+  // Whatever monitoring gathered while an account was signed in goes with it (§8.2, "Sign-out").
+  auth.onSignOut(() => resetMonitoringScope());
+
+  const api = createApiClient({
+    baseUrl: import.meta.env.VITE_API_URL,
+    tokens: auth.tokens,
+    language: currentLocale,
+  });
+
+  await nextTask();
+  const router = createAppRouter({ context: { auth, api } });
+  monitorRouter(router);
+  // Work deferred until idle (monitoring, the toast stack) waits for the first screen too.
+  const stopWatchingFirstScreen = router.subscribe("onRendered", () => {
+    stopWatchingFirstScreen();
+    firstScreenShown();
+  });
+
+  await nextTask();
+  // A transition: React renders the first screen in slices, yielding between them, instead of in one
+  // task. The skeleton stays on screen until it commits.
+  startTransition(() => {
+    createRoot(root).render(
+      <StrictMode>
+        <AuthProvider auth={auth}>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </StrictMode>,
+    );
+  });
+}
+
+start(container).catch((error: unknown) => {
+  logger("app").error("Eulen could not start: {error}", { error });
+  throw error;
 });
-
-const router = createAppRouter({ context: { auth, api } });
-monitorRouter(router);
-// Work deferred until idle (monitoring, the captcha, the toast stack) waits for the first screen too.
-const stopWatchingFirstScreen = router.subscribe("onRendered", () => {
-  stopWatchingFirstScreen();
-  firstScreenShown();
-});
-
-createRoot(container).render(
-  <StrictMode>
-    <AuthProvider auth={auth}>
-      <RouterProvider router={router} />
-    </AuthProvider>
-  </StrictMode>,
-);

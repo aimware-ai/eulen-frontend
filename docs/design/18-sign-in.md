@@ -13,7 +13,7 @@
 
 1. **No new visual identity.** Every value comes from the tokens; the mark is drawn inline in `--color-brand`, so it follows the page's appearance and forced colors (`src/components/brand`). The providers' own marks appear as each requires on its sign-in button, at 18 px, decorative; the button's words name it.
 2. **Words that stay true.** The sign-in server answers alike whether or not an address has an account, so "Check your email" and "If an account uses …" never claim more than happened, and no address can be probed. A refusal names what the server said, from its error code, never from its message text.
-3. **The captcha is invisible unless needed** (Turnstile, interaction-only), loads once the page is idle, and a submit waits for it. If it cannot load, the form says so and how to recover.
+3. **The captcha is invisible unless needed** (Turnstile, interaction-only). It loads when the student first touches, clicks or types on the page, or when a submit asks for it, and a submit waits for it. If it cannot load, the form says so and how to recover. (Until 2026-12-05 it loaded once the page was idle; run in the page's first seconds, its script, challenge page and widget were most of the sign-in page's lab Total Blocking Time.)
 4. **Fields are checked for presence only.** What makes a password strong enough is the server's rule; its refusal is shown as it gives it (`CLAUDE.md` §1.1).
 5. **Addresses read left to right** in both languages: the email fields are `dir="ltr"`, and an address inside a sentence is isolated.
 6. **One language control before sign-in:** the other language, named in itself, so someone who cannot read the current one still finds it.

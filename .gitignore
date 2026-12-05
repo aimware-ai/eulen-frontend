@@ -21,5 +21,6 @@ blob-report/
 # Written by the build for the server image (build-tools/csp.ts)
 server/generated/
 playwright-report-app/
+playwright-report-backend/
 lighthouse/report/
 .lighthouseci/

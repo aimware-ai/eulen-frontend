@@ -1565,6 +1565,9 @@ const en = {
   "demo.banner.next": "Next connection state",
   "demo.banner.reconnecting":
     "The connection dropped. Eulen is reconnecting, and your answer will continue.",
+
+  "engine.title": "Conversation engine test driver",
+  "engine.signedOut": "Not signed in.",
 } as const;
 
 type PreviewMessageId = keyof typeof en;
@@ -3114,6 +3117,9 @@ const ar: Record<PreviewMessageId, string> = {
     "يبقى الشريط مثبّتًا في سطحه ويظهر حين يكون هناك ما يُقال. تنقّل بين اتصال ينقطع، ثم تُعاد محاولته، ثم يُفقد: كل تغيير يُسمع، أما الشريط الظاهر عند فتح الصفحة فلا.",
   "demo.banner.next": "حالة الاتصال التالية",
   "demo.banner.reconnecting": "انقطع الاتصال. يعيد Eulen الاتصال، وستكتمل إجابتك.",
+
+  "engine.title": "أداة اختبار محرّك المحادثة",
+  "engine.signedOut": "لم يُسجَّل الدخول.",
 };
 
 /** Any message the playground can show: the app's and its own. */
