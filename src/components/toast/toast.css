@@ -254,7 +254,7 @@
   --shimmer-highlight: var(--color-text-primary);
 }
 
-/* ---------- Action, close, reference ---------- */
+/* ---------- Action and close; the reference is src/components/reference-id ---------- */
 
 /* The action is an outline Button (components/Button.md); here it is only placed. */
 .eulen-toast-action {
@@ -284,55 +284,12 @@
   background: var(--color-fill);
 }
 
-.eulen-toast-close svg,
-.eulen-toast-reference-copy svg {
+.eulen-toast-close svg {
   inline-size: 16px;
   block-size: 16px;
 }
 
-/* The label above; the identifier and its copy button share the line below. */
-.eulen-toast-reference {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--space-1);
-  margin-block-start: var(--space-1);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-leading);
-  color: var(--color-text-secondary);
-  user-select: text;
-}
-
-.eulen-toast-reference > span:first-child {
-  grid-column: 1 / -1;
-}
-
-.eulen-toast-reference-value {
-  justify-self: start;
-  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-  overflow-wrap: anywhere;
-}
-
-.eulen-toast-reference-copy {
-  display: grid;
-  place-items: center;
-  inline-size: var(--target-min);
-  block-size: var(--target-min);
-  margin-block: -14px;
-  padding: 0;
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-}
-
-.eulen-toast-reference-copy:hover {
-  color: var(--color-text-primary);
-}
-
 .eulen-toast-close:focus-visible,
-.eulen-toast-reference-copy:focus-visible,
 .eulen-toast:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;

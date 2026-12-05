@@ -1,0 +1,58 @@
+/*
+ * A failure's reference (docs/design/12-design-system.md §2, D9): the failing response's
+ * `X-Correlation-ID`, small and secondary, with a button that copies it. Shared by the Toast and the
+ * chat's turn notice.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+/* The label above; the identifier and its copy button share the line below. */
+.eulen-reference {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-1);
+  margin-block-start: var(--space-1);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--color-text-secondary);
+  user-select: text;
+}
+
+.eulen-reference > span:first-child {
+  grid-column: 1 / -1;
+}
+
+.eulen-reference-value {
+  justify-self: start;
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.eulen-reference-copy {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  margin-block: -14px;
+  padding: 0;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.eulen-reference-copy:hover {
+  color: var(--color-text-primary);
+}
+
+.eulen-reference-copy svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.eulen-reference-copy:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
