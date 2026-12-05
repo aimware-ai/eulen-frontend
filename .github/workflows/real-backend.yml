@@ -1,0 +1,124 @@
+name: Real backend
+
+# The conversation engine against a real eulen-backend (CLAUDE.md §9, "Real backend";
+# FRONTEND_TECH_STACK.md §3.13): eulen-backend's API and turn worker, Postgres, Redis and GoTrue, with a
+# scripted model provider as the one double (e2e/backend-stack). eulen-backend is a private repository,
+# which this repository's own token cannot read, so the workflow needs a read-only token for it in the
+# repository secret EULEN_BACKEND_READ_TOKEN (a fine-grained token with Contents: read on
+# aimware-ai/eulen-backend alone). Without one, the `access` job says so and the tests are skipped,
+# never reported as passed, and nothing else is held up.
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      backend_ref:
+        description: "eulen-backend commit, branch or tag (default: e2e/backend-stack/backend-commit.txt)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-backend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to full commit SHAs; the comment names the release.
+jobs:
+  access:
+    name: Read access to eulen-backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - id: check
+        env:
+          TOKEN: ${{ secrets.EULEN_BACKEND_READ_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            message="The repository secret EULEN_BACKEND_READ_TOKEN is not set (or not available to this run, as for a pull request from a fork), so eulen-backend cannot be checked out and the real-backend tests did not run."
+            echo "::warning title=Real-backend tests not run::$message"
+            echo "### Real-backend tests not run" >> "$GITHUB_STEP_SUMMARY"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  conversation:
+    name: Conversation engine against a real backend (${{ matrix.browser }})
+    needs: access
+    if: needs.access.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    # The backend image builds in about five minutes on a cold runner; the browser install and the
+    # tests each have their own limit below, and this ceiling only catches what they cannot.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    # Where the backend is checked out, for every Compose command (compose.yaml builds from it).
+    env:
+      EULEN_BACKEND_DIR: ${{ github.workspace }}/eulen-backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The eulen-backend commit
+        id: backend
+        env:
+          REQUESTED: ${{ github.event.inputs.backend_ref }}
+        run: |
+          if [ -n "$REQUESTED" ]; then ref="$REQUESTED"; else ref="$(tr -d '[:space:]' < e2e/backend-stack/backend-commit.txt)"; fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "eulen-backend: \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: aimware-ai/eulen-backend
+          ref: ${{ steps.backend.outputs.ref }}
+          token: ${{ secrets.EULEN_BACKEND_READ_TOKEN }}
+          path: eulen-backend
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Start the stack
+        timeout-minutes: 20
+        run: node e2e/backend-stack/up.mjs
+      # The browser's system packages come from the cache the CI workflow keeps (ci.yml), when it has
+      # them; this workflow only reads it.
+      - name: Restore ${{ matrix.browser }} system packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/playwright-apt
+          key: playwright-apt-${{ matrix.browser }}
+          restore-keys: playwright-apt-${{ matrix.browser }}-
+      - name: Install ${{ matrix.browser }}
+        timeout-minutes: 15
+        run: |
+          if compgen -G "$HOME/.cache/playwright-apt/*.deb" > /dev/null; then
+            sudo cp "$HOME"/.cache/playwright-apt/*.deb /var/cache/apt/archives/
+          fi
+          pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - name: Real-backend tests
+        timeout-minutes: 15
+        run: pnpm test:backend --project=${{ matrix.browser }}
+      - name: Stack logs
+        if: failure()
+        run: docker compose -f e2e/backend-stack/compose.yaml logs --no-color --tail 300
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-backend-${{ matrix.browser }}
+          path: playwright-report-backend/
+          retention-days: 7
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f e2e/backend-stack/compose.yaml down -v

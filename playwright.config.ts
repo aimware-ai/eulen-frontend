@@ -5,8 +5,9 @@ const isCI = Boolean(process.env["CI"]);
 
 export default defineConfig({
   testDir: "./e2e",
-  // The whole app against a real sign-in server runs on its own (playwright.app.config.ts).
-  testIgnore: ["app/**"],
+  // The whole app against a real sign-in server runs on its own (playwright.app.config.ts), and the
+  // conversation engine against a real backend on its own too (playwright.backend.config.ts).
+  testIgnore: ["app/**", "backend/**"],
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,

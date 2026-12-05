@@ -1,0 +1,254 @@
+/**
+ * The model provider, scripted: the one test double in the real-backend stack (`../compose.yaml`).
+ * Everything else the tests reach — eulen-backend's API and worker, Postgres, Redis, GoTrue — is
+ * real; this stands at the external boundary, where eulen-backend calls its inference provider.
+ *
+ * It speaks the OpenAI-compatible HTTP shape `eulen-backend` `eulen/inference/client.py` sends through
+ * the `openai` SDK (`InferenceClient`), and nothing more:
+ *
+ * - `GET /v1/models`: the catalogue readiness reads (`InferenceClient.probe`): the configured model,
+ *   with `effort.supported_levels` (`_declared_levels`).
+ * - `POST /v1/chat/completions` with `stream: true` (`InferenceClient.stream`, the student's answer,
+ *   purpose `chat`): one chunk per token of `ANSWER` (`choices[0].delta.content`), `TOKEN_DELAY_MS`
+ *   apart, then a chunk with `finish_reason: "stop"`, then — because `stream_options.include_usage` is
+ *   always on — a chunk with no choices and the `usage` block the backend meters from (`usage_from`:
+ *   `prompt_tokens`, `completion_tokens`, `prompt_tokens_details.cached_tokens`,
+ *   `completion_tokens_details.reasoning_tokens`), then `data: [DONE]`.
+ * - `POST /v1/chat/completions` with `stream: false` and a `json_schema` `response_format`
+ *   (`InferenceClient.complete` under `structured.py`): answered by the call's `X-Eulen-Purpose`
+ *   header. `router` gets a `RoutingDecision` (`eulen/knowledge/routing.py`) that needs no retrieval.
+ *   A purpose with no script is refused with a `400` naming it, and logged: a call the backend starts
+ *   making is a contract change to script here, never something answered by guess.
+ *
+ * Every request needs `Authorization: Bearer <PROVIDER_API_KEY>`, as the real provider's does.
+ * `GET /_double/script` returns the answer and its tokens, and `GET /_double/calls` every call
+ * received (purpose, whether streamed, the last user message, and how a stream ended), so the tests
+ * can assert what the backend asked for and how often. Nothing here persists.
+ *
+ * Usage: node server.mjs   (PORT, PROVIDER_API_KEY, PROVIDER_MODEL, TOKEN_DELAY_MS from the environment)
+ */
+import { createServer } from "node:http";
+
+const PORT = Number(process.env["PORT"] ?? "8090");
+const API_KEY = process.env["PROVIDER_API_KEY"];
+const MODEL = process.env["PROVIDER_MODEL"] ?? "deepseek-flash";
+const TOKEN_DELAY_MS = Number(process.env["TOKEN_DELAY_MS"] ?? "150");
+const TOKEN_COUNT = Number(process.env["TOKEN_COUNT"] ?? "60");
+
+if (API_KEY === undefined || API_KEY === "") {
+  process.stderr.write("PROVIDER_API_KEY is required (e2e/backend-stack/up.mjs generates one).\n");
+  process.exit(1);
+}
+if (!Number.isInteger(TOKEN_COUNT) || TOKEN_COUNT < 1 || !(TOKEN_DELAY_MS >= 0)) {
+  process.stderr.write(
+    "TOKEN_COUNT must be a positive integer and TOKEN_DELAY_MS a non-negative number.\n",
+  );
+  process.exit(1);
+}
+
+/**
+ * The answer, one token per chunk: numbered, so a test can tell a token that arrived twice, out of
+ * order or not at all from one that arrived once, in place.
+ */
+const TOKENS = Array.from(
+  { length: TOKEN_COUNT },
+  (_, index) => `w${String(index + 1).padStart(3, "0")} `,
+);
+const ANSWER = TOKENS.join("");
+
+/** `RoutingDecision`, every field stated: a greeting-like turn that needs nothing retrieved. */
+const ROUTING = {
+  needs_retrieval: false,
+  sources: [],
+  scope_hint: null,
+  is_course_specific: false,
+  deep_research_score: 0,
+  detected_language: "en",
+  retrieval_terms: [],
+  retrieval_phrases: [],
+  skills: [],
+};
+
+const SCRIPTED = { router: ROUTING };
+
+/** @type {{ at: string, purpose: string, stream: boolean, effort: unknown, user: string, outcome: string }[]} */
+const calls = [];
+let sequence = 0;
+
+function log(message, fields = {}) {
+  process.stdout.write(`${JSON.stringify({ at: new Date().toISOString(), message, ...fields })}\n`);
+}
+
+function json(response, status, body) {
+  response.writeHead(status, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+
+/** The provider's error envelope, which the `openai` SDK reads. */
+function refuse(response, status, message) {
+  json(response, status, { error: { message, type: "invalid_request_error", code: null } });
+}
+
+async function readBody(request) {
+  const parts = [];
+  for await (const part of request) parts.push(part);
+  return Buffer.concat(parts).toString("utf8");
+}
+
+/** The text of the last `user` message, which names the test that sent it. */
+function lastUser(messages) {
+  const user = messages.toReversed().find((message) => message?.role === "user");
+  return typeof user?.content === "string" ? user.content : "";
+}
+
+/** A rough, stable count: the backend settles against whatever the provider reports. */
+function promptTokens(messages) {
+  return Math.max(1, Math.ceil(JSON.stringify(messages).length / 4));
+}
+
+function usage(prompt, completion) {
+  return {
+    prompt_tokens: prompt,
+    completion_tokens: completion,
+    total_tokens: prompt + completion,
+    prompt_tokens_details: { cached_tokens: 0 },
+    completion_tokens_details: { reasoning_tokens: 0 },
+  };
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function stream(request, response, body, call) {
+  const id = `chatcmpl-e2e-${++sequence}`;
+  const created = Math.floor(Date.now() / 1000);
+  const chunk = (choices, extra = {}) =>
+    `data: ${JSON.stringify({ id, object: "chat.completion.chunk", created, model: MODEL, choices, ...extra })}\n\n`;
+  let open = true;
+  request.on("close", () => {
+    open = false;
+  });
+  response.on("close", () => {
+    open = false;
+  });
+  response.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+  });
+  response.write(
+    chunk([{ index: 0, delta: { role: "assistant", content: "" }, finish_reason: null }]),
+  );
+  let sent = 0;
+  for (const token of TOKENS) {
+    await sleep(TOKEN_DELAY_MS);
+    if (!open) {
+      call.outcome = `closed by the backend after ${sent} of ${TOKENS.length} tokens`;
+      log("stream closed by the backend", { id, sent });
+      return;
+    }
+    response.write(chunk([{ index: 0, delta: { content: token }, finish_reason: null }]));
+    sent += 1;
+  }
+  response.write(chunk([{ index: 0, delta: {}, finish_reason: "stop" }]));
+  response.write(chunk([], { usage: usage(promptTokens(body.messages ?? []), sent) }));
+  response.write("data: [DONE]\n\n");
+  response.end();
+  call.outcome = "complete";
+  log("stream complete", { id, sent });
+}
+
+function complete(response, body, purpose, call) {
+  const script = SCRIPTED[purpose];
+  if (script === undefined) {
+    call.outcome = "refused: no script for this purpose";
+    log("refused a call with no script", { purpose });
+    refuse(response, 400, `The scripted provider has no answer for purpose "${purpose}".`);
+    return;
+  }
+  const content = JSON.stringify(script);
+  json(response, 200, {
+    id: `chatcmpl-e2e-${++sequence}`,
+    object: "chat.completion",
+    created: Math.floor(Date.now() / 1000),
+    model: MODEL,
+    choices: [
+      {
+        index: 0,
+        message: { role: "assistant", content },
+        finish_reason: "stop",
+      },
+    ],
+    usage: usage(promptTokens(body.messages ?? []), Math.ceil(content.length / 4)),
+  });
+  call.outcome = "complete";
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url ?? "/", "http://provider");
+  try {
+    if (request.method === "GET" && url.pathname === "/health") return json(response, 200, {});
+    if (request.method === "GET" && url.pathname === "/_double/script")
+      return json(response, 200, { answer: ANSWER, tokens: TOKENS, tokenDelayMs: TOKEN_DELAY_MS });
+    if (request.method === "GET" && url.pathname === "/_double/calls")
+      return json(response, 200, { calls });
+
+    if (request.headers.authorization !== `Bearer ${API_KEY}`) {
+      return json(response, 401, {
+        error: {
+          message: "Invalid API key",
+          type: "authentication_error",
+          code: "invalid_api_key",
+        },
+      });
+    }
+    if (request.method === "GET" && url.pathname === "/v1/models") {
+      return json(response, 200, {
+        object: "list",
+        data: [
+          {
+            id: MODEL,
+            object: "model",
+            created: 0,
+            owned_by: "eulen-e2e",
+            effort: { supported_levels: ["low", "high", "max"], default_level: "high" },
+          },
+        ],
+      });
+    }
+    if (request.method === "POST" && url.pathname === "/v1/chat/completions") {
+      const body = JSON.parse(await readBody(request));
+      const purpose = String(request.headers["x-eulen-purpose"] ?? "");
+      if (body.model !== MODEL) return refuse(response, 404, `Model "${body.model}" not found.`);
+      const call = {
+        at: new Date().toISOString(),
+        purpose,
+        stream: body.stream === true,
+        effort: body.reasoning_effort ?? null,
+        user: lastUser(body.messages ?? []),
+        outcome: "open",
+      };
+      calls.push(call);
+      log("call", { purpose, stream: call.stream, effort: call.effort });
+      if (body.stream === true) {
+        if (body.stream_options?.include_usage !== true)
+          return refuse(response, 400, "stream_options.include_usage must be true.");
+        return await stream(request, response, body, call);
+      }
+      return complete(response, body, purpose, call);
+    }
+    return refuse(response, 404, `No route for ${request.method} ${url.pathname}.`);
+  } catch (error) {
+    log("failed", { error: String(error) });
+    if (!response.headersSent) refuse(response, 400, "The request could not be read.");
+    else response.end();
+  }
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  log("scripted provider listening", {
+    port: PORT,
+    model: MODEL,
+    tokens: TOKENS.length,
+    tokenDelayMs: TOKEN_DELAY_MS,
+  });
+});
