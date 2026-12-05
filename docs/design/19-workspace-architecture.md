@@ -1,6 +1,6 @@
 # The signed-in workspace: architecture, from Chat
 
-- **Status:** written 2026-12-05 under the founders' instruction to design Chat's functional architecture; **for founder approval before any screen-level UI work** (`CLAUDE.md` §4.1). It decides structure, addresses, state ownership, contracts and states. It decides no visual design: that waits until the component library is complete and mature (founder instruction, 2026-12-04; `12-design-system.md` §10, step 12). Items marked **Founder decision** in §11 are proposed, not settled.
+- **Status:** written 2026-12-05 under the founders' instruction to design Chat's functional architecture, and **approved by the founders on 2026-12-05**, with their decisions on W1–W6, W3 and W8 recorded in §11. Screen-level work on Chat may now start. W7 and W9 wait on actions outside the code. It decides structure, addresses, state ownership, contracts and states. It decides no visual design: that waits until the component library is complete and mature (founder instruction, 2026-12-04; `12-design-system.md` §10, step 12).
 - **Extends:** `03-ia-map.md` (the spine), which this document does not change for the public screens.
 - **Sources, read for this document:** `eulen-backend` at `62198b4b`: `EULEN_UX_BLUEPRINT.md` §4 (surfaces and navigation, founder decisions), §6.1–§6.7 (composer, citations, deep research, attachments, reasoning, scope), §10.3–§10.4 (usage window, limits); `EULEN_BACKEND_ARCHITECTURE.md` §7.3–§7.9; `eulen/chat/schemas.py`, `router.py`, `attachment_router.py`; `eulen/accounts/capabilities.py`, `router.py` (preferences); `eulen/agent/router.py`. This repository: `src/features/conversation/`, `src/features/answer/`, `src/lib/api/`, `src/routes/`, `build-tools/csp.ts`, `FRONTEND_TECH_STACK.md` §3.5, §4.2–§4.5, §8.1–§8.2.
 
@@ -192,17 +192,17 @@ Both languages and both directions in every row. Each message, paragraph and inp
 
 ## 11. Decisions
 
-**Founder decisions** (proposed here, with the reasoning; nothing is built on them until approved):
+**Founder decisions** (decided 2026-12-05):
 
-| # | Question | Proposal | Why |
+| # | Question | Decision | Why |
 |---|---|---|---|
 | W1 | Where a signed-in student lands | `/` is a new chat; the account details on today's Home move to the account menu and a notice by the composer | The blueprint makes Chat the default landing surface (§4.1); a page that only repeats the account adds a step before every session (`CLAUDE.md` §4.2). |
 | W2 | Thread addresses | `/chat/$threadId` | Readable and conventional; leaves room for the other surfaces' addresses. |
-| W3 | Order of the thread list | **Needs your decision.** The backend lists threads by when they were created (`eulen/chat/router.py`, `list_threads`), so a thread continued today stays where it was started. Most students expect the threads they used last at the top ("continue where you left off", blueprint §4.4). Ordering by last activity is a backend change (a `last_activity_at` cursor). | The order of the list is the main way back into work. |
+| W3 | Order of the thread list | **Most recent activity first.** The backend listed threads by when they were created (`eulen/chat/router.py`, `list_threads`), so a thread continued today stayed where it was started. The change is made in eulen-backend #152: a last-activity order with a stable cursor. | The order of the list is the main way back into work. |
 | W4 | Drafts | kept for the tab's life (`sessionStorage`), cleared on sign-out | Keeps words across a reload without leaving unsent writing on a shared computer. |
 | W5 | Choosing an older branch | the reader's own view, never thread state; sending continues the branch shown (§12 gap 1) | Matches the forked-chat convention students know; in a shared thread, one member's browsing must not move everyone's view. |
 | W6 | Archiving | immediate, with undo (§12 gap 3), not a confirmation | `CLAUDE.md` §4.3 prefers undo; the backend archives rather than destroys. |
-| W8 | A hidden newest reply hides the older branch | When the newest sibling at a fork is deleted, the path still passes through it, so the older sibling loses its arrows and cannot be reached. This predates this work. Proposal: (a) skip hidden siblings when choosing at a fork, so the older branch is shown; the alternatives are (b) moving the arrows to the first visible descendant, or (c) leaving it | It changes what a deletion shows, so it is a product decision (eulen-backend #152). |
+| W8 | A hidden newest reply hides the older branch | When the newest sibling at a fork is deleted, the path still passes through it, so the older sibling loses its arrows and cannot be reached. This predates this work. **Skip hidden siblings at a fork**, so the older visible branch is shown with its arrows (eulen-backend #152). | It changes what a deletion shows, so it is a product decision (eulen-backend #152). |
 | W9 | Storage bucket CORS | Allow `PUT` and `GET` from Eulen's web origins with `Content-Type` and `Content-Length`, on the attachment bucket only | Without it no browser upload can work. It is an operations change on the storage provider, outside both repositories. |
 | W7 | Real-backend tests in CI | a fine-grained token with Contents: read on `aimware-ai/eulen-backend` alone, stored as the repository secret `EULEN_BACKEND_READ_TOKEN` (§13) | `CLAUDE.md` §9 requires real-backend verification; today it runs only by hand. |
 
@@ -232,7 +232,7 @@ Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3 and reviewed and a
 | 3 | An archived thread could not be restored | `eulen/chat/router.py:301` | `POST /v1/threads/{id}/restore`: creator only, idempotent; the thread returns to its place in the list |
 | 4 | The per-message attachment maximum was not published | `schemas.py:452`; `AttachmentCapabilities` | `AttachmentCapabilities.max_per_message` |
 
-Still open: the thread list's order (W3), a hidden newest reply (W8), the bucket's CORS (W9). Learning that an attachment is ready still means polling `GET /v1/attachments/{id}`: nothing pushes it (the stream's `attachments_pending` carries a count only). That is enough for the composer (§9.2), so no change is asked for.
+Added after approval, in the same PR: the last-activity order (W3) and skipping hidden siblings (W8). Still open: the bucket's CORS (W9), an operations task. Learning that an attachment is ready still means polling `GET /v1/attachments/{id}`: nothing pushes it (the stream's `attachments_pending` carries a count only). That is enough for the composer (§9.2), so no change is asked for.
 
 **The engine changes these need** (built with the slice, not before): `through_message_id` on `TurnInput` and the thread read; the restore mutation; and `attachments`, `branch_previous_id` and `branch_next_id` in the message schema.
 
