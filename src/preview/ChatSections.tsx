@@ -12,7 +12,7 @@ import { toast } from "../components/toast/toast";
 import { Answer } from "../features/answer";
 import mediaStill from "./media/reading-still.png";
 import { RECORDED_ARABIC, RECORDED_ENGLISH } from "./recordedAnswers";
-import { Row, Section, Specimen, useT } from "./Specimen";
+import { Section, Specimen, useT } from "./Specimen";
 import { useLater } from "./timers";
 
 /*
@@ -269,22 +269,24 @@ export function AttachmentSection() {
         </ul>
       </Specimen>
       <Specimen title="attachment.previews" caption="attachment.previews.caption" layout="start">
-        <AttachmentPreview
-          name={LECTURE}
-          size={4_200_000}
-          mime="application/pdf"
-          pages={38}
-          onOpen={() => toast(t("demo.chat.opened"))}
-          onRemove={() => toast(t("demo.chat.removed"))}
-        />
-        <AttachmentPreview
-          name="reading.png"
-          size={8_600}
-          mime="image/png"
-          src={mediaStill}
-          onOpen={() => toast(t("demo.chat.opened"))}
-        />
-        <AttachmentPreview name="Seminar.mp3" size={38_000_000} mime="audio/mpeg" />
+        <div className="pg-chat-row">
+          <AttachmentPreview
+            name={LECTURE}
+            size={4_200_000}
+            mime="application/pdf"
+            pages={38}
+            onOpen={() => toast(t("demo.chat.opened"))}
+            onRemove={() => toast(t("demo.chat.removed"))}
+          />
+          <AttachmentPreview
+            name="Cell diagram.png"
+            size={8_600}
+            mime="image/png"
+            src={mediaStill}
+            onOpen={() => toast(t("demo.chat.opened"))}
+          />
+          <AttachmentPreview name="Seminar.mp3" size={38_000_000} mime="audio/mpeg" />
+        </div>
       </Specimen>
     </Section>
   );
@@ -581,7 +583,7 @@ function ResearchDemo() {
   const later = useLater();
   return (
     <div className="pg-chat-stack">
-      <Row>
+      <div className="pg-chat-row">
         <Button
           size="sm"
           variant="outline"
@@ -624,7 +626,7 @@ function ResearchDemo() {
         >
           {t("demo.run.reset")}
         </Button>
-      </Row>
+      </div>
       <RunStatusCard
         kind="research"
         status={status}
@@ -664,7 +666,7 @@ function CouncilDemo() {
   };
   return (
     <div className="pg-chat-stack">
-      <Row>
+      <div className="pg-chat-row">
         <Button
           size="sm"
           variant="outline"
@@ -686,7 +688,7 @@ function CouncilDemo() {
         >
           {t("demo.run.reset")}
         </Button>
-      </Row>
+      </div>
       <RunStatusCard
         kind="council"
         status={status}

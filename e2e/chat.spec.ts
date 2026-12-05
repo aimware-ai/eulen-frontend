@@ -282,36 +282,23 @@ test.describe("message list", () => {
     const list = page.getByTestId("message-list");
     await centerInView(list);
     const scroller = list.getByRole("feed", { name: "Conversation" });
-    // Read after two frames, once the frame's resize observations (which keep the end in view) ran.
-    const fromEnd = () =>
-      scroller.evaluate(
-        (element) =>
-          new Promise<number>((resolve) => {
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() =>
-                resolve(element.scrollHeight - element.clientHeight - element.scrollTop),
-              ),
-            );
-          }),
-      );
     await page.getByRole("button", { name: "Ask a new question" }).click();
-    // While it streams, the end stays in view each time the answer grows. It is read in the same frame,
-    // after the list has answered the growth: an observer made after the list's own is called after it.
+    // While it streams, the end stays in view each time the answer grows. It is read in the frame the
+    // answer grows, after the list has answered it: an observer made after the list's is called after it.
     await expect(scroller.locator("article").last()).toHaveAttribute("aria-label", "Answer");
     await scroller.evaluate((element) => {
       const seen: number[] = [];
-      Object.assign(window, { followDistances: seen });
       const articles = element.querySelectorAll("article");
       const target = articles[articles.length - 1];
       if (!target) return;
       new ResizeObserver(() => {
         seen.push(element.scrollHeight - element.clientHeight - element.scrollTop);
+        element.dataset["followDistances"] = seen.join(" ");
       }).observe(target);
     });
     await page.waitForTimeout(1_500);
-    const distances = await page.evaluate(
-      () => (window as unknown as { followDistances: number[] }).followDistances,
-    );
+    const distances =
+      (await scroller.getAttribute("data-follow-distances"))?.split(" ").map(Number) ?? [];
     expect(distances.length).toBeGreaterThan(3);
     expect(Math.max(...distances)).toBeLessThan(2);
 

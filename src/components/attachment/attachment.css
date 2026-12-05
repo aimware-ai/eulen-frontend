@@ -179,6 +179,18 @@
   min-inline-size: 0;
 }
 
+/* The name keeps to the title's column, cut short in its middle as on the chip; the button that holds
+   it is a block there, so the cut has a width to work within. */
+.eulen-attachment-preview .eulen-card-primary {
+  display: block;
+  max-inline-size: 100%;
+}
+
+.eulen-attachment-preview .eulen-attachment-name {
+  font-size: inherit;
+  line-height: inherit;
+}
+
 .eulen-attachment-preview-media {
   display: grid;
   place-items: center;
