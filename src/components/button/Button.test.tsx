@@ -199,6 +199,99 @@ describe("Button", () => {
     // Every previous label goes on top, then every button is measured once: never in turns.
     expect(steps).toEqual(["draw", "measure"]);
   });
+
+  it("leaves no copy on screen when a change fails, and still morphs the next one", async () => {
+    const { rerender } = render(<Relabeled language="en" />);
+    const [first] = document.querySelectorAll<HTMLElement>(".eulen-button-content");
+    if (!first) throw new Error("No button content.");
+    // Putting the previous label on top fails once, for one button.
+    const append = first.append.bind(first);
+    const failing = vi.spyOn(first, "append").mockImplementationOnce(() => {
+      throw new Error("The copy could not be placed");
+    });
+    // The failure is thrown on its own, after the batch, as the observer's own would have been.
+    const thrown: unknown[] = [];
+    const schedule = globalThis.queueMicrotask.bind(globalThis);
+    const caught = vi.spyOn(globalThis, "queueMicrotask").mockImplementation((callback) => {
+      schedule(() => {
+        try {
+          callback();
+        } catch (error) {
+          thrown.push(error);
+        }
+      });
+    });
+    try {
+      await act(async () => {
+        rerender(<Relabeled language="ar" />);
+        await Promise.resolve();
+      });
+      await act(() => Promise.resolve());
+      expect(thrown).toHaveLength(1);
+      // The failed button shows its new label alone; the others morph.
+      expect(first.querySelector(".eulen-button-morph")).toBeNull();
+      expect(first).toHaveTextContent("حفظ");
+      expect(document.querySelectorAll(".eulen-button-morph")).toHaveLength(2);
+
+      // It still listens: its next change morphs.
+      failing.mockImplementation(append);
+      await act(async () => {
+        rerender(<Relabeled language="en" />);
+        await Promise.resolve();
+      });
+      expect(first.querySelector(".eulen-button-morph")).not.toBeNull();
+    } finally {
+      caught.mockRestore();
+      failing.mockRestore();
+    }
+  });
+
+  it("reads its resting size after the browser's own layout, never while mounting", async () => {
+    // Reading it while mounting forced a layout of the page before its first paint, once per button:
+    // most of the sign-in page's Total Blocking Time (FRONTEND_TECH_STACK.md §8.1 B).
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe() {
+          observers.push(() => this.callback());
+        }
+        disconnect() {
+          // Nothing is observed once the test ends.
+        }
+      },
+    );
+    const getStyle = window.getComputedStyle.bind(window);
+    const measured = vi.spyOn(window, "getComputedStyle").mockImplementation(getStyle);
+    try {
+      const { rerender } = render(<Relabeled language="en" />);
+      expect(measured).not.toHaveBeenCalled();
+
+      // Relabeled before its first layout: nothing was drawn to move from, so nothing animates.
+      await act(async () => {
+        rerender(<Relabeled language="ar" />);
+        await Promise.resolve();
+      });
+      expect(document.querySelectorAll(".eulen-button-morph")).toHaveLength(0);
+
+      // The observer's first report, right after layout, is where the size is read.
+      act(() => {
+        for (const report of observers) report();
+      });
+      expect(measured).toHaveBeenCalled();
+
+      // From then on a change animates from what is on screen.
+      await act(async () => {
+        rerender(<Relabeled language="en" />);
+        await Promise.resolve();
+      });
+      expect(document.querySelectorAll(".eulen-button-morph")).toHaveLength(3);
+    } finally {
+      measured.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("IconButton", () => {

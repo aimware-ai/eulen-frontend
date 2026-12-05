@@ -1445,6 +1445,9 @@ const en = {
   "demo.split.empty": "Your study time will show here, split by course, after your first session.",
   "demo.split.startSession": "Start a session",
   "demo.split.sessionStarted": "Session started",
+
+  "engine.title": "Conversation engine test driver",
+  "engine.signedOut": "Not signed in.",
 } as const;
 
 type PreviewMessageId = keyof typeof en;
@@ -2880,6 +2883,9 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.split.empty": "سيظهر وقت مذاكرتك هنا، مقسّمًا حسب المقرر، بعد أول جلسة.",
   "demo.split.startSession": "ابدأ جلسة",
   "demo.split.sessionStarted": "بدأت الجلسة",
+
+  "engine.title": "أداة اختبار محرّك المحادثة",
+  "engine.signedOut": "لم يُسجَّل الدخول.",
 };
 
 /** Any message the playground can show: the app's and its own. */

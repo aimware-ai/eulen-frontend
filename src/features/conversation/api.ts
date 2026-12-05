@@ -86,10 +86,14 @@ export const threadSchema = z.object({
 });
 export type Thread = z.output<typeof threadSchema>;
 
-/** `ThreadPage`: newest first; `next_cursor` is passed back as it is to read the next page. */
+/**
+ * `ThreadPage`: the threads used most recently first. `next_cursor` is the server's own opaque token,
+ * or null on the last page; it is passed back as it is to read the next page, and never read here
+ * (eulen-backend #152 made it opaque, so it no longer parses as an instant).
+ */
 export const threadPageSchema = z.object({
   threads: z.array(threadSchema),
-  next_cursor: timestamp.nullable(),
+  next_cursor: z.string().min(1).nullable(),
 });
 export type ThreadPage = z.output<typeof threadPageSchema>;
 
