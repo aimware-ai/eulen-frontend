@@ -1,0 +1,263 @@
+/// <reference lib="dom" />
+import { spawnSync } from "node:child_process";
+import { createHmac, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { expect, type Page, type Request } from "@playwright/test";
+import { z } from "../../src/lib/api/zod";
+
+/**
+ * The real-backend stack these tests run against (`e2e/backend-stack/compose.yaml`): eulen-backend's
+ * API on 8000, the GoTrue release it deploys on 9999, and the scripted model provider on 8090, whose
+ * answer and call record the tests read. Everything but the provider is real. The page reaches the
+ * API through `LINK` (`api-link.mjs`), which a test can cut.
+ */
+export const API = "http://127.0.0.1:8000";
+export const LINK = "http://127.0.0.1:8001";
+export const AUTH = "http://localhost:9999";
+export const PROVIDER = "http://localhost:8090";
+
+const secret = /^GOTRUE_JWT_SECRET=(.+)$/m.exec(
+  readFileSync(new URL("../auth-server/.env.generated", import.meta.url), "utf8"),
+)?.[1];
+
+function base64url(value: unknown): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+/** A short-lived token for GoTrue's admin API, signed with the stack's generated secret. */
+function adminToken(): string {
+  if (secret === undefined) throw new Error("Start the stack with `node e2e/backend-stack/up.mjs`");
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${base64url({ alg: "HS256", typ: "JWT" })}.${base64url({ role: "service_role", iat: now, exp: now + 300 })}`;
+  return `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
+}
+
+const sessionSchema = z.object({
+  access_token: z.string(),
+  refresh_token: z.string(),
+  expires_at: z.number(),
+});
+
+export interface Session {
+  /** The session exactly as GoTrue issued it, which the sign-in library stores as it is. */
+  raw: unknown;
+  accessToken: string;
+  /** The account's id in eulen-backend (`GET /v1/me`), which its records name the student by. */
+  accountId: string;
+}
+
+/**
+ * A new student with a confirmed email, signed in with a password at the real sign-in server. The
+ * captcha uses Cloudflare's always-passing test secret, so any token passes.
+ */
+export async function newStudent(): Promise<Session> {
+  const email = `student-${randomUUID()}@eulen.test`;
+  const password = `pw-${randomUUID()}`;
+  const created = await fetch(`${AUTH}/admin/users`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${adminToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, email_confirm: true }),
+  });
+  expect(created.status, await created.clone().text()).toBe(200);
+  const signedIn = await fetch(`${AUTH}/token?grant_type=password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password,
+      gotrue_meta_security: { captcha_token: "e2e-captcha-token" },
+    }),
+  });
+  expect(signedIn.status, await signedIn.clone().text()).toBe(200);
+  const raw: unknown = await signedIn.json();
+  const { access_token: accessToken } = sessionSchema.parse(raw);
+  // The first request provisions the account in eulen-backend.
+  const me = await fetch(`${API}/v1/me`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  expect(me.status, await me.clone().text()).toBe(200);
+  const { id: accountId } = z.object({ id: z.uuid() }).parse(await me.json());
+  return { raw, accessToken, accountId };
+}
+
+/**
+ * Puts the student on a paid plan through eulen-backend's own subscription transition
+ * (`e2e/backend-stack/plan.py`). Idle's free session is one chat turn; a test of a second needs this.
+ */
+export function onPlan(session: Session, tier: "plus" | "pro" | "max"): void {
+  const compose = fileURLToPath(new URL("../backend-stack/compose.yaml", import.meta.url));
+  const script = readFileSync(new URL("../backend-stack/plan.py", import.meta.url));
+  const result = spawnSync(
+    "docker",
+    ["compose", "-f", compose, "exec", "-T", "backend-api", "python", "-", session.accountId, tier],
+    { input: script, encoding: "utf8" },
+  );
+  expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+}
+
+/**
+ * Cuts the page's connection to the API mid-stream, as a lost network does, and keeps it down for
+ * `ms` before it comes back. Resolves with how many open connections were cut.
+ */
+export async function dropConnection(ms: number): Promise<number> {
+  const response = await fetch(`${LINK}/__e2e/drop?ms=${ms}`, { method: "POST" });
+  return z.object({ cut: z.number() }).parse(await response.json()).cut;
+}
+
+/** Reads the API as `session`'s student, outside the page. */
+export async function apiGet(session: Session, path: string): Promise<unknown> {
+  const response = await fetch(`${API}${path}`, {
+    headers: { Authorization: `Bearer ${session.accessToken}` },
+  });
+  expect(response.status, await response.clone().text()).toBe(200);
+  return response.json();
+}
+
+const threadDetailSchema = z.object({
+  messages: z.array(
+    z.object({
+      id: z.uuid(),
+      role: z.string(),
+      content: z.string(),
+      stopped_by_user_id: z.uuid().nullable().optional(),
+    }),
+  ),
+  turns: z.object({ running: z.unknown().nullable(), queue: z.array(z.unknown()) }),
+});
+
+/** The thread as the backend stores it now: its active path of messages and its turns. */
+export async function storedThread(session: Session, threadId: string) {
+  return threadDetailSchema.parse(await apiGet(session, `/v1/threads/${threadId}`));
+}
+
+const scriptSchema = z.object({
+  answer: z.string(),
+  tokens: z.array(z.string()),
+  tokenDelayMs: z.number(),
+});
+
+/** The scripted provider's answer, or `null` when the stack runs a real provider instead. */
+export async function providerScript(): Promise<z.output<typeof scriptSchema> | null> {
+  try {
+    return scriptSchema.parse(await (await fetch(`${PROVIDER}/_double/script`)).json());
+  } catch {
+    return null;
+  }
+}
+
+const callsSchema = z.object({
+  calls: z.array(
+    z.object({ purpose: z.string(), stream: z.boolean(), user: z.string(), outcome: z.string() }),
+  ),
+});
+
+/** The answers the backend asked the provider to stream for a student message containing `nonce`. */
+export async function answerCalls(nonce: string) {
+  const { calls } = callsSchema.parse(await (await fetch(`${PROVIDER}/_double/calls`)).json());
+  return calls.filter(
+    (call) => call.stream && call.purpose === "chat" && call.user.includes(nonce),
+  );
+}
+
+/** A turn as the driver page reports it (`src/preview/EngineDriverPage.tsx` `DrivenTurn`). */
+export interface DrivenTurn {
+  key: string;
+  phase: string;
+  connection: string;
+  requestId: string | null;
+  generationId: string | null;
+  position: number | null;
+  text: string;
+  messageId: string | null;
+  stoppedBy: string | null;
+  failure: { code: string | null; message: string | null } | null;
+}
+
+export interface EngineState {
+  threadId: string | null;
+  messages: { id: string; role: string; content: string; stopped_by_user_id: string | null }[];
+  turns: DrivenTurn[];
+  log: DrivenTurn[];
+}
+
+declare global {
+  interface Window {
+    eulenEngine?: {
+      createThread(): Promise<string>;
+      send(content: string): string;
+      stop(key: string): Promise<void>;
+    };
+    eulenEngineState?: EngineState;
+  }
+}
+
+/** One request the page made to the API, as it left the browser. */
+export interface ApiRequest {
+  method: string;
+  path: string;
+  headers: Record<string, string>;
+}
+
+/** Records every request the page sends to the API (preflights aside). */
+export function recordApi(page: Page): ApiRequest[] {
+  const requests: ApiRequest[] = [];
+  page.on("request", (request: Request) => {
+    const url = new URL(request.url());
+    if (url.origin !== LINK || request.method() === "OPTIONS") return;
+    requests.push({ method: request.method(), path: url.pathname, headers: request.headers() });
+  });
+  return requests;
+}
+
+/** Opens the driver page signed in as `session`, and waits for the engine. */
+export async function openDriver(page: Page, session: Session): Promise<void> {
+  await page.addInitScript((raw) => {
+    window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
+  }, session.raw);
+  await page.goto("/preview/engine");
+  await page.waitForFunction(() => window.eulenEngine !== undefined);
+}
+
+/** The engine's state now. */
+export async function engineState(page: Page): Promise<EngineState> {
+  const state = await page.evaluate(() => window.eulenEngineState ?? null);
+  if (state === null) throw new Error("The driver has no thread open");
+  return state;
+}
+
+/** Every state `key`'s turn has reported, in order. */
+export async function turnLog(page: Page, key: string): Promise<DrivenTurn[]> {
+  return (await engineState(page)).log.filter((turn) => turn.key === key);
+}
+
+/** The latest state `key`'s turn reported. */
+export async function latest(page: Page, key: string): Promise<DrivenTurn | undefined> {
+  return (await turnLog(page, key)).at(-1);
+}
+
+/** Waits until `key`'s turn reports `phase`, and returns that state. */
+export async function waitForPhase(page: Page, key: string, phase: string): Promise<DrivenTurn> {
+  await expect.poll(async () => (await latest(page, key))?.phase, { timeout: 60_000 }).toBe(phase);
+  const turn = await latest(page, key);
+  if (turn === undefined) throw new Error("unreachable");
+  return turn;
+}
+
+/** Waits until `key`'s answer holds at least `count` of the script's tokens. */
+export async function waitForTokens(page: Page, key: string, count: number): Promise<void> {
+  await expect
+    .poll(async () => (await latest(page, key))?.text.split(" ").filter(Boolean).length ?? 0, {
+      timeout: 30_000,
+    })
+    .toBeGreaterThanOrEqual(count);
+}
+
+/** Asserts each state's text extends the one before it: the answer only ever grew, never repeated. */
+export function expectOnlyGrew(log: DrivenTurn[]): void {
+  for (let index = 1; index < log.length; index += 1) {
+    const before = log[index - 1]?.text ?? "";
+    const after = log[index]?.text ?? "";
+    expect(after.startsWith(before), `state ${index} does not extend state ${index - 1}`).toBe(
+      true,
+    );
+  }
+}

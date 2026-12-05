@@ -23,6 +23,7 @@
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.app.config.ts",
+    "playwright.backend.config.ts",
     ".size-limit.ts",
     "e2e",
     "build-tools"
