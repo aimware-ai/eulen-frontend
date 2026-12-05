@@ -206,6 +206,17 @@ Both languages and both directions in every row. Each message, paragraph and inp
 | W9 | Storage bucket CORS | Allow `PUT` and `GET` from Eulen's web origins with `Content-Type` and `Content-Length`, on the attachment bucket only | Without it no browser upload can work. It is an operations change on the storage provider, outside both repositories. |
 | W7 | Real-backend tests in CI | a fine-grained token with Contents: read on `aimware-ai/eulen-backend` alone, stored as the repository secret `EULEN_BACKEND_READ_TOKEN` (§13) | `CLAUDE.md` §9 requires real-backend verification; today it runs only by hand. |
 
+**How the chat components (PR #55) are fed.** They take data and callbacks only; the screen supplies:
+- **The Composer** is fully controlled. Its `value`, `attachments`, `scope` and `mode` come from the drafts store (§7). `mode` returns to `queue` after every send, and the queue-or-steer menu appears only while a turn of the thread is running.
+- **`AttachmentItem.status`** maps from the upload and the server row:
+  - `pending`: the row exists and nothing has been sent;
+  - `uploading`: the `PUT` is in progress, with `progress` as bytes sent over total;
+  - `processing`: `ingest_status` is `pending` or `processing`;
+  - `ready` and `failed`: as the server says, with `error` worded from `error_reason` (§9.2).
+  - Hashing shows as `pending` with its own progress.
+- **The words the engine does not give:** a status phrase for each turn phase ("Searching your sources" while preparing); a stopped turn's notice (`turnNotice` returns none for `stopped`; who stopped it comes from `stopped_by_user_id`); and the completion announcement for `MessageList.announcement`.
+- **`RunStatusCard.away`** is true when the run's own surface is not on screen or the tab is hidden (`document.visibilityState`), so `ready` sounds only when the student is elsewhere (`15-sound.md`).
+
 **Lead decisions** (made under `CLAUDE.md` §1.3 and the founders' delegation of this architecture; open to review):
 - Provider placement (§4), URL state (§5), state ownership (§6), the hand-off (§8), the attachment flow and its client-layer and CSP changes (§9.2).
 - The Composer and the chat components are general components that take data and callbacks (`docs/design/components/`); only the routes and feature modules know the engine. A screen is assembled from them only after this document is approved.
