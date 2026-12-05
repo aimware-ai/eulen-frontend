@@ -245,35 +245,7 @@
   }
 }
 
-/* ---------- Text: changed words and the pending shimmer (09 §4.3, §4.5) ---------- */
-
-.eulen-morph-word[data-changed] {
-  --word-stagger: 0;
-  display: inline-block;
-  animation: eulen-word-in var(--motion-text-in) var(--ease-out-strong) both;
-  animation-delay: calc(
-    var(--motion-text-delay) + var(--word-stagger) * var(--motion-text-stagger)
-  );
-}
-
-.eulen-morph-word[data-stagger="1"] {
-  --word-stagger: 1;
-}
-
-.eulen-morph-word[data-stagger="2"] {
-  --word-stagger: 2;
-}
-
-.eulen-morph-word[data-stagger="3"] {
-  --word-stagger: 3;
-}
-
-@keyframes eulen-word-in {
-  from {
-    opacity: 0;
-    filter: blur(var(--motion-blur));
-  }
-}
+/* ---------- Text: the pending shimmer (09 §4.5); changed words are MorphText's ---------- */
 
 /* While pending, the title rests in the secondary color and the shared shimmer (src/styles/shimmer.css)
    brings it up to the primary as the light passes; it settles to the primary with the outcome. */
@@ -385,8 +357,7 @@
   }
 
   .eulen-toast-badge,
-  .eulen-toast-badge *,
-  .eulen-morph-word[data-changed] {
+  .eulen-toast-badge * {
     animation: none !important;
   }
 
@@ -411,8 +382,7 @@
 }
 
 :root[data-reduce-motion] .eulen-toast-badge,
-:root[data-reduce-motion] .eulen-toast-badge *,
-:root[data-reduce-motion] .eulen-morph-word[data-changed] {
+:root[data-reduce-motion] .eulen-toast-badge * {
   animation: none !important;
 }
 

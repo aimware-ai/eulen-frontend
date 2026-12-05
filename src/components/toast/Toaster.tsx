@@ -5,7 +5,7 @@ import { useIntl } from "react-intl";
 import { LOCALES, type Locale } from "../../lib/i18n/locales";
 import { cue, soundInput } from "../../lib/sound/sound";
 import { Button } from "../button/Button";
-import { MorphText } from "./MorphText";
+import { MorphText } from "../morph-text";
 import { ReferenceId } from "./ReferenceId";
 import { StatusBadge } from "./StatusBadge";
 import { type ToastData, type ToastStatus, toastManager } from "./toast";

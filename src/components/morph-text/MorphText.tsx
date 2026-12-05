@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import "./morph-text.css";
 
 /** At most this many changed words are staggered (09-motion.md §3, `motion.text`). */
 const MAX_STAGGERED = 4;
