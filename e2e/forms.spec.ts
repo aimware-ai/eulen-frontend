@@ -368,17 +368,20 @@ test.describe("radio", () => {
 
       const row = (name: string) =>
         group.getByRole("radio", { name }).locator("xpath=ancestor::label[1]");
+      // Where the highlight comes to rest, measured again until it is there (`settle` is bounded).
       const lies = async (name: string) => {
         await settle(highlight);
         await expect(highlight).toHaveAttribute("data-visible", "");
-        const [surface, box] = await Promise.all([
-          highlight.boundingBox(),
-          row(name).boundingBox(),
-        ]);
-        if (!surface || !box) throw new Error("not drawn");
-        expect(Math.abs(surface.x - box.x)).toBeLessThan(1);
-        expect(Math.abs(surface.y - box.y)).toBeLessThan(1);
-        expect(Math.abs(surface.width - box.width)).toBeLessThan(1);
+        await expect(async () => {
+          const [surface, box] = await Promise.all([
+            highlight.boundingBox(),
+            row(name).boundingBox(),
+          ]);
+          if (!surface || !box) throw new Error("not drawn");
+          expect(Math.abs(surface.x - box.x)).toBeLessThan(1);
+          expect(Math.abs(surface.y - box.y)).toBeLessThan(1);
+          expect(Math.abs(surface.width - box.width)).toBeLessThan(1);
+        }).toPass({ timeout: 5_000 });
       };
 
       await row(side).hover();
