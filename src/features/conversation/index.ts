@@ -1,5 +1,6 @@
 export {
   type Citation,
+  type CitationMarker,
   type InlineDiagram,
   type Message,
   type Thread,

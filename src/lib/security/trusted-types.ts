@@ -2,7 +2,9 @@
  * Eulen's one Trusted Types policy (FRONTEND_TECH_STACK.md §8.2, "Content Security Policy"). The
  * production policy sends `require-trusted-types-for 'script'` and `trusted-types eulen`, so a string
  * reaches an injection sink (a script's address, raw HTML) only through this module, and only for the
- * exact values it names. The sanitizer for model output joins it here when Streamdown arrives (§3.6).
+ * exact values it names. Model output needs no rule here: its renderer (`src/features/answer`) turns
+ * it into elements, never into an HTML string, and its one library that would parse markup through
+ * the DOM is given a parser that does not (vite.config.ts, `withoutHtmlSinks`; §3.6).
  */
 
 /** Script addresses the app may load from outside its own origin. */

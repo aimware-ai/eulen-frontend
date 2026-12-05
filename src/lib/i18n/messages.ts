@@ -332,6 +332,15 @@ const en = {
   "error.updated.title": "Eulen was updated",
   "error.updated.body": "Reload to get the latest version.",
   "error.reload": "Reload",
+
+  "answer.code.copy": "Copy code",
+  "answer.code.copied": "Code copied",
+  "answer.citation.one": "{label}, source: {title}",
+  "answer.citation.many": "{label}, {count, plural, one {# source} other {# sources}}",
+  "answer.citation.page": "Page {page}",
+  "answer.diagram.diagram": "Diagram",
+  "answer.diagram.chart": "Chart",
+  "answer.diagram.text": "Text version",
 } as const;
 
 export type MessageId = keyof typeof en;
@@ -662,6 +671,16 @@ const ar: Record<MessageId, string> = {
   "error.updated.title": "تم تحديث Eulen",
   "error.updated.body": "أعد التحميل للحصول على أحدث إصدار.",
   "error.reload": "إعادة التحميل",
+
+  "answer.code.copy": "نسخ الكود",
+  "answer.code.copied": "تم نسخ الكود",
+  "answer.citation.one": "{label}، المصدر: {title}",
+  "answer.citation.many":
+    "{label}، {count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}",
+  "answer.citation.page": "صفحة {page}",
+  "answer.diagram.diagram": "مخطط",
+  "answer.diagram.chart": "رسم بياني",
+  "answer.diagram.text": "النسخة النصية",
 };
 
 export const MESSAGES: Record<Locale, Record<MessageId, string>> = { en, ar };

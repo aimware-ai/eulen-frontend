@@ -51,6 +51,10 @@ jobs:
         run: git diff --exit-code -- src/routeTree.gen.ts
       - name: Bundle budget
         run: pnpm size
+      # Message rendering has no production consumer until the chat screens use it; the playground's
+      # build renders answers, so it holds that budget and its on-demand chunks (.size-limit.ts).
+      - name: Bundle budget for message rendering
+        run: pnpm build --mode design-preview && pnpm size
 
   e2e:
     name: End-to-end (${{ matrix.browser }}, ${{ matrix.shard }}/2)

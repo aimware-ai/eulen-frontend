@@ -1022,3 +1022,24 @@ body:has(.pg) {
 .pg-split[data-narrow] {
   max-inline-size: 22rem;
 }
+
+/* The answer section's replay: its controls above the answer they drive. */
+.pg-answer-stream {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+}
+
+.pg-answer-controls {
+  align-items: end;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+/* The recorded answer on a page of its own (AnswerStreamPage.tsx): one reading column. */
+.pg-answer-page {
+  margin-inline: auto;
+  max-inline-size: 44rem;
+  padding: var(--space-6) var(--space-4);
+}

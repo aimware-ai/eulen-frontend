@@ -53,6 +53,16 @@
   --color-chart-surface: var(--color-background);
   /* A reference line a value is read against, such as an allowance (§5.2). */
   --color-chart-axis: var(--color-border-control);
+
+  /* Code in answers (06-color.md §5.8): roles, each its source token, so they follow all four
+     appearances. The palette has no hue for code (brand, state and chart colors each keep their one
+     job, §4), so code is drawn in the neutrals: comments recede, keywords carry weight instead. */
+  --color-code-surface: var(--color-fill);
+  --color-code-text: var(--color-text-primary);
+  --color-code-keyword: var(--color-text-primary);
+  --color-code-string: var(--color-text-primary);
+  --color-code-constant: var(--color-text-primary);
+  --color-code-comment: var(--color-text-secondary);
 }
 
 /* ---------- Dark ---------- */

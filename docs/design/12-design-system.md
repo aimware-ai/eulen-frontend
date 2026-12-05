@@ -138,6 +138,7 @@ Transitions: `idle → pending → success | failure`, with `pending → working
 | Bar Chart (`components/BarChart.md`) | values; below zero; no data; series side by side; a bar pointed at or focused; at the limit; pending; empty; failed | bars to new heights (`motion.resize`); the summary and the axis roll, only changed digits, in the interface's digits (`motion.number`); a reading cross-fades with the summary (`motion.text`); other bars step back (`motion.feedback`) | `count`, subtle, when the summary changes, back when it falls; the period tabs' `select` |
 | Switch, segmented control, reasoning dial | idle (selected / unselected) | press, toggle (Gooey indicator candidate for the dial) | `toggle` (switch) or `select` (segments, dial), with direction |
 | Inline citation / source chip | idle | feedback highlight in the evidence accent | `open`, subtle, when it opens its source |
+| Answer (`components/Answer.md`): model output as reading text | streaming (unfinished Markdown completed as it arrives), finished; a citation marker idle or open; a diagram block as code, then its picture; a code block copied | none: words arrive in place; a citation opens on the menu surface's own entrance | a citation `open` / `close`, subtle; a copy `success`, subtle; the answer itself is silent |
 | Limits and connectivity banners | failure | enter in place; no shake | `warning` (a limit, a retrying connection); `error` (a refusal) |
 
 ## 9. Decision log

@@ -1,0 +1,341 @@
+/*
+ * Model output as reading text (04-type.md §2.2, §2.3; FRONTEND_TECH_STACK.md §5.2). Each block resolves
+ * its own direction (`dir="auto"`) and takes its script's family and sizes from it (tokens.css,
+ * `[data-reading-text]`); code and formulas stay left to right in either language.
+ */
+
+.eulen-answer :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, th, td) {
+  font-family: var(--font-ui);
+}
+
+.eulen-answer :is(p, li, blockquote, th, td) {
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+}
+
+.eulen-answer :is(p, ul, ol, blockquote, .eulen-answer-code, .eulen-answer-table, figure) {
+  margin-block: 0 var(--space-4);
+}
+
+.eulen-answer :is(p, li) {
+  text-wrap: pretty;
+}
+
+.eulen-answer :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--weight-semibold);
+  margin-block: var(--space-6) var(--space-2);
+  text-wrap: balance;
+}
+
+.eulen-answer h1 {
+  font-size: var(--type-reading-heading-1-size);
+  line-height: var(--type-reading-heading-1-leading);
+}
+
+.eulen-answer h2 {
+  font-size: var(--type-reading-heading-2-size);
+  line-height: var(--type-reading-heading-2-leading);
+}
+
+.eulen-answer h3 {
+  font-size: var(--type-reading-heading-3-size);
+  line-height: var(--type-reading-heading-3-leading);
+}
+
+.eulen-answer :is(h4, h5, h6) {
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+}
+
+.eulen-answer > :first-child > :first-child,
+.eulen-answer-body > :first-child {
+  margin-block-start: 0;
+}
+
+.eulen-answer :is(ul, ol) {
+  padding-inline-start: var(--space-6);
+}
+
+.eulen-answer li + li {
+  margin-block-start: var(--space-1);
+}
+
+.eulen-answer li > :is(ul, ol) {
+  margin-block: var(--space-1) 0;
+}
+
+/* A quotation the answer itself makes: a neutral rule, never italic (04-type.md §2.2). Royal Blue is
+   kept for evidence, which only a verified citation is (06-color.md §1). */
+.eulen-answer blockquote {
+  border-inline-start: 3px solid var(--color-border-control);
+  color: var(--color-text-secondary);
+  margin-inline: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.eulen-answer hr {
+  border: 0;
+  border-block-start: 1px solid var(--color-border-hairline);
+  margin-block: var(--space-6);
+}
+
+.eulen-answer a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  border-radius: var(--radius-link);
+}
+
+.eulen-answer a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.eulen-answer :is(a, button, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Code ---------- */
+
+.eulen-answer-inline-code,
+.eulen-answer-math-error {
+  background: var(--color-code-surface);
+  border-radius: var(--radius-link);
+  color: var(--color-code-text);
+  font-family: var(--font-code);
+  font-size: var(--type-code-size);
+  padding-inline: 0.3em;
+}
+
+.eulen-answer-code {
+  background: var(--color-code-surface);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  color: var(--color-code-text);
+}
+
+.eulen-answer-code-bar {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding-block: var(--space-1) 0;
+  padding-inline: var(--space-4) var(--space-1);
+}
+
+.eulen-answer-code-language {
+  color: var(--color-text-secondary);
+  font-family: var(--font-code);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+}
+
+.eulen-answer-code-copy {
+  margin-inline-start: auto;
+}
+
+.eulen-answer-code-body {
+  font-family: var(--font-code);
+  font-size: var(--type-code-size);
+  line-height: 1.6;
+  margin: 0;
+  overflow-x: auto;
+  padding-block: var(--space-2) var(--space-4);
+  padding-inline: var(--space-4);
+  tab-size: 2;
+  border-end-end-radius: var(--radius-control);
+  border-end-start-radius: var(--radius-control);
+}
+
+.eulen-answer-code-body [data-strong] {
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- Tables ---------- */
+
+.eulen-answer-table {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-link);
+}
+
+.eulen-answer-table table {
+  border-collapse: collapse;
+  min-inline-size: 100%;
+}
+
+.eulen-answer :is(th, td) {
+  border-block-end: 1px solid var(--color-border-hairline);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  text-align: start;
+  vertical-align: top;
+}
+
+.eulen-answer th {
+  border-block-end-color: var(--color-border-control);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-answer :is(th, td)[data-align="end"] {
+  text-align: end;
+}
+
+.eulen-answer :is(th, td)[data-align="center"] {
+  text-align: center;
+}
+
+/* ---------- Formulas ---------- */
+
+.eulen-answer .katex {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.eulen-answer .katex-display {
+  margin-block: 0 var(--space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: var(--space-1);
+}
+
+/* ---------- Citations ---------- */
+
+/* A marker is evidence: Royal Blue with its bracket and number, never color alone (06-color.md §4). */
+.eulen-answer-citation {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-link);
+  color: var(--color-brand);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8em;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  padding-block: 0.15em;
+  padding-inline: 0.15em;
+  vertical-align: super;
+}
+
+.eulen-answer-citation:hover {
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+}
+
+.eulen-answer-citation-popup {
+  max-inline-size: min(28rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-4);
+}
+
+.eulen-answer-citation-list {
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.eulen-answer-citation-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+.eulen-answer-citation-title {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-answer-citation-page {
+  color: var(--color-text-secondary);
+}
+
+.eulen-answer-citation-quote {
+  border-inline-start: 3px solid var(--color-brand);
+  font-size: var(--type-reading-quote-size);
+  line-height: var(--type-reading-quote-leading);
+  margin: 0;
+  padding-inline-start: var(--space-3);
+}
+
+/* ---------- Diagrams ---------- */
+
+.eulen-answer-diagram {
+  margin-inline: 0;
+}
+
+.eulen-answer-diagram-plate {
+  background: var(--color-background);
+  border-radius: var(--radius-control);
+}
+
+.eulen-answer-diagram-picture {
+  block-size: auto;
+  display: block;
+  max-inline-size: 100%;
+}
+
+/* One picture for each color scheme; the one for the page's scheme shows (`DiagramPictureSet`). */
+.eulen-answer-diagram-picture[data-scheme="dark"] {
+  display: none;
+}
+
+:root[data-appearance="dark"] .eulen-answer-diagram-picture[data-scheme="light"] {
+  display: none;
+}
+
+:root[data-appearance="dark"] .eulen-answer-diagram-picture[data-scheme="dark"] {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) .eulen-answer-diagram-picture[data-scheme="light"] {
+    display: none;
+  }
+
+  :root:not([data-appearance]) .eulen-answer-diagram-picture[data-scheme="dark"] {
+    display: block;
+  }
+}
+
+.eulen-answer-diagram-text > summary {
+  align-items: center;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--type-subhead-size);
+  gap: var(--space-2);
+  line-height: var(--type-subhead-leading);
+  min-block-size: var(--target-min);
+  inline-size: fit-content;
+}
+
+.eulen-answer-diagram-text > summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-link);
+}
+
+.eulen-answer-diagram-text[open] > summary {
+  margin-block-end: var(--space-2);
+}
+
+@media (forced-colors: active) {
+  /* A picture is not repainted, so it keeps a plate of its own scheme's ground (06-color.md §5.4). */
+  .eulen-answer-diagram-plate {
+    forced-color-adjust: none;
+  }
+
+  .eulen-answer-citation {
+    color: LinkText;
+  }
+
+  .eulen-answer-code,
+  .eulen-answer-inline-code {
+    border: 1px solid CanvasText;
+  }
+}

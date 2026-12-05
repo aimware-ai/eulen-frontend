@@ -16,6 +16,7 @@ import {
 } from "../lib/sound/preference";
 import { SoundProvider } from "../lib/sound/sound";
 import { ActionCardSection } from "./ActionCardSection";
+import { AnswerSection } from "./AnswerSection";
 import { AnnouncementSection } from "./AnnouncementSection";
 import { AvatarSection } from "./AvatarSection";
 import { BadgeSection } from "./BadgeSection";
@@ -78,6 +79,7 @@ const SECTIONS = [
   { id: "bar-chart", title: "section.barChart.title" },
   { id: "usage-meter", title: "section.usageMeter.title" },
   { id: "split-bar", title: "section.splitBar.title" },
+  { id: "answer", title: "section.answer.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -323,6 +325,7 @@ export function Playground() {
               <BarChartSection />
               <UsageMeterSection />
               <SplitBarSection />
+              <AnswerSection />
               <SoundSection />
             </main>
           </div>

@@ -1,0 +1,18 @@
+/*
+ * What an answer needs before its renderer has loaded (`Answer.tsx`): its measure, and its words as
+ * plain paragraphs at reading size. The rest is in answer.css, loaded with the renderer.
+ */
+
+.eulen-answer {
+  color: var(--color-text-primary);
+  max-inline-size: var(--reading-measure);
+  overflow-wrap: break-word;
+}
+
+.eulen-answer-plain > p {
+  font-family: var(--font-ui);
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+  margin-block: 0 var(--space-4);
+  white-space: pre-wrap;
+}
