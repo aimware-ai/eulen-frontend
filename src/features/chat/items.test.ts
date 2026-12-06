@@ -205,6 +205,18 @@ describe("the conversation's items", () => {
     expect(kinds(items)).toEqual(["message:u1", "message:a1", "queued:r2"]);
   });
 
+  it("shows a send the queue lists before its own stream names it once, as the waiting message", () => {
+    const waiting = request("r2", "pending", "Next");
+    const unnamed = turn({ key: "k2", content: "Next", phase: "submitting" });
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Hi", null), message("a1", "assistant", "Hello", "u1")],
+      turns: [unnamed],
+      queue: [waiting],
+    });
+    expect(kinds(items)).toEqual(["message:u1", "message:a1", "queued:r2"]);
+  });
+
   it("puts Deep research runs last, each once", () => {
     const run: ResearchRun = {
       id: "run1",

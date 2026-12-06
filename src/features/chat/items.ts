@@ -48,8 +48,16 @@ export function conversationItems({
   const messages = path.filter((message) => SHOWN_ROLES.has(message.role));
   const queued = new Set(queue.map((request) => request.id));
   const stored = new Set(messages.map((message) => message.id));
+  // The queue can list a send of this tab before the send's own stream has named it (the backend
+  // publishes the snapshot inside the submission): an unnamed send whose words a waiting entry holds is
+  // that entry, which shows it.
+  const waitingWords = new Set(queue.map((request) => request.content));
   const unfinished = turns.filter(
-    (turn) => !isFinished(turn.phase) && (turn.requestId === null || !queued.has(turn.requestId)),
+    (turn) =>
+      !isFinished(turn.phase) &&
+      (turn.requestId === null
+        ? !(turn.kind === "send" && waitingWords.has(turn.content))
+        : !queued.has(turn.requestId)),
   );
 
   // Hidden from the stored path: what a live turn is still writing, and what an edit replaces.
