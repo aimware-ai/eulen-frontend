@@ -1,6 +1,6 @@
 # Component spec: Number field
 
-status: built for founder review (founder instruction of 2026-12-02), in `src/components/number-field/`, on the Input's shell and the shared field parts, live in the design playground at `/preview#number-field`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-02), in `src/components/number-field/`, on the Input's shell and the shared field parts, live in the design playground at `/preview#number-field`.
 inputs: founder instruction of 2026-12-02; `components/Input.md` (the shell, label, hint, error, sizes and states); `research/2026-12-01-form-controls-study.md`; FRONTEND_TECH_STACK.md §5.4 (Arabic-Indic digits; numeric fields accept both systems); 15-sound.md; Base UI 1.9 NumberField (its documentation and its v1.9.0 parsing source); CLAUDE.md §4–§6
 unknowns: the product's numeric settings (03-ia-map.md); percentages, units and currency (not built: none is needed yet, and each changes what typed text means)
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2, 4.1.3), WAI-ARIA spin button pattern, HIG-PRINCIPLES
@@ -73,4 +73,4 @@ Keystrokes play `type` (the typing hook skips arrows and other non-character key
 
 ## Owner and version introduced
 
-Introduced on 2026-12-02 for founder review; owned by the frontend design system.
+Introduced on 2026-12-02; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

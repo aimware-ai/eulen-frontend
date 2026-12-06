@@ -1,6 +1,6 @@
 # Component spec: Radio
 
-status: built for founder review (founder instruction of 2026-12-01), in `src/components/radio/`, on the shared choice drawing `src/components/choice/`, live in the design playground at `/preview#radio`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-01), in `src/components/radio/`, on the shared choice drawing `src/components/choice/`, live in the design playground at `/preview#radio`.
 inputs: founder instruction of 2026-12-01; `research/2026-12-01-form-controls-study.md`; `components/Checkbox.md` (the shared drawing); `components/Dropdown.md` (the rows variant); 06-color.md, 09-motion.md, 15-sound.md; Base UI 1.9 RadioGroup and Radio; CLAUDE.md §4–§6
 unknowns: the product's settings pages (03-ia-map.md)
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2), HIG-PRINCIPLES
@@ -54,4 +54,4 @@ Read only: the group carries `aria-readonly`; each radio in a read-only group, o
 
 ## Owner and version introduced
 
-Introduced on 2026-12-01 for founder review; owned by the frontend design system.
+Introduced on 2026-12-01; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

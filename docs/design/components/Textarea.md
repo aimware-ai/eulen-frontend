@@ -1,6 +1,6 @@
 # Component spec: Textarea
 
-status: built for founder review (founder instruction of 2026-12-01), in `src/components/textarea/`, on the Input's shell and the shared field parts, live in the design playground at `/preview#textarea`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-01), in `src/components/textarea/`, on the Input's shell and the shared field parts, live in the design playground at `/preview#textarea`.
 inputs: founder instruction of 2026-12-01; `research/2026-12-01-form-controls-study.md`; `components/Input.md`; 04-type.md, 06-color.md, 09-motion.md, 15-sound.md; CLAUDE.md §4–§6
 unknowns: the chat composer (a separate surface with its own send behavior, not this field)
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.10, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2, 4.1.3), HIG-PRINCIPLES
@@ -59,4 +59,4 @@ Read only: the native `readonly`, which browsers announce; nothing is added to t
 
 ## Owner and version introduced
 
-Introduced on 2026-12-01 for founder review; owned by the frontend design system.
+Introduced on 2026-12-01; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

@@ -1,6 +1,6 @@
 # Component spec: Attachment chip, list, trigger and preview
 
-status: built 2026-12-05 for founder review, in `src/components/attachment/`, live in the design playground at `/preview#attachment` and inside the Composer (`/preview#composer`).
+status: approved by the founders on 2026-12-06 (D33). Built 2026-12-05, in `src/components/attachment/`, live in the design playground at `/preview#attachment` and inside the Composer (`/preview#composer`).
 inputs: `eulen-backend` `AttachmentResponse` and `IngestStatus` (`pending`, `processing`, `ready`, `failed` with `error_reason`), `GET /v1/capabilities/attachments` (`accepted` types and per-file caps), `POST /v1/attachments` (a presigned `PUT`, so the upload is the client's) in `eulen/chat/attachment_router.py` and `attachments.py`; `12-design-system.md` §2 and §8 ("Attachment chip"); `Chip.md`, `Card.md`; `15-sound.md` §4
 unknowns: the upload's own client (the presigned `PUT` and its progress) is the screen's architecture; the copy for each `error_reason` is the caller's
 

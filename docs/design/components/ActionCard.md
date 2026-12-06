@@ -1,6 +1,6 @@
 # Component spec: Action Card
 
-status: built for founder review (founder instruction of 2026-12-02), in `src/components/action-card/`, live in the design playground at `/preview#action-card`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-02), in `src/components/action-card/`, live in the design playground at `/preview#action-card`.
 inputs: founder instruction of 2026-12-02; `research/2026-12-03-card-announcement-action-card-study.md`; `components/Chip.md` (the modes, the selection, the colors, the press), `Dropdown.md`; 09-motion.md §2, §4.8, §5; 15-sound.md §4; CLAUDE.md §4–§6
 unknowns: where action cards appear in the product (a new conversation's starting points, the Library's views; 03-ia-map.md)
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.4.7, 2.5.3, 2.5.8, 4.1.2), WAI-ARIA button (toggle) and menu button patterns, HIG-PRINCIPLES
@@ -94,4 +94,4 @@ As the chip's (15-sound.md §4): a filter turning on, `toggle`, subtle, forward;
 
 ## Owner and version introduced
 
-Introduced on 2026-12-03 for founder review; owned by the frontend design system.
+Introduced on 2026-12-03; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

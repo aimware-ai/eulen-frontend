@@ -1,6 +1,6 @@
 # Component spec: Tabs
 
-status: built for founder review (founder instruction of 2026-12-03), in `src/components/tabs/`, live in the design playground at `/preview#tabs`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-03), in `src/components/tabs/`, live in the design playground at `/preview#tabs`.
 inputs: founder instruction of 2026-12-03; `research/2026-12-03-bar-chart-tabs-study.md`; 09-motion.md (`motion.toggle`); 15-sound.md §4; `components/Button.md`, `Dropdown.md` (the segmented row), `Switch.md`, `Slider.md`; WAI-ARIA Authoring Practices, Tabs pattern; CLAUDE.md §4–§6
 unknowns: where tabs appear in the product (03-ia-map.md, not written); whether a period or view choice should also live in the address (a router decision, made per screen)
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.8, 4.1.2), WAI-ARIA APG Tabs, HIG-RTL (fetched 2026-12-03: flip controls that move through items in order; keep real-world icons as they are)
@@ -92,4 +92,4 @@ By job (15-sound.md §4): the student's choice of a tab plays `select` with the 
 
 ## Owner and version introduced
 
-Introduced on 2026-12-03 for founder review; owned by the frontend design system.
+Introduced on 2026-12-03; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

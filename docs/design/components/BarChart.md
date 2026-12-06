@@ -1,6 +1,6 @@
 # Component spec: Bar Chart
 
-status: built for founder review (founder instruction of 2026-12-03, D30), in `src/components/bar-chart/`, live in the design playground at `/preview#bar-chart`. Refined on 2026-12-04 against Morphin's current Bar Chart (`research/2026-12-04-bar-chart-refinement-study.md`): values below zero, missing values, up to six series side by side, a scale the page can set, a failed state, Morphin's proportions, and its header that changes in place. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-03, D30), in `src/components/bar-chart/`, live in the design playground at `/preview#bar-chart`. Refined on 2026-12-04 against Morphin's current Bar Chart (`research/2026-12-04-bar-chart-refinement-study.md`): values below zero, missing values, up to six series side by side, a scale the page can set, a failed state, Morphin's proportions, and its header that changes in place.
 inputs: founder instruction of 2026-12-03 (D30: interface charts are drawn by the client, from any source of numbers); `research/2026-12-03-bar-chart-tabs-study.md`; `research/2026-12-04-bar-chart-refinement-study.md`; 02-direction.md §5 ("no persuasion by numbers"); 06-color.md §4 rule 4 (limits are warnings), §5.1 to §5.3 (series, structure, telling series apart) and §5.7; 04-type.md (tabular figures); 09-motion.md (`motion.resize`, `motion.number`, `motion.text`); 15-sound.md §4; `components/Tabs.md`, `Slider.md`, `Switch.md`, `Card.md`; CLAUDE.md §4–§6
 unknowns: the screens that will use it (03-ia-map.md; the founders named usage limits on a settings page, and daily, weekly and monthly study activity)
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.4.7, 4.1.2, 4.1.3), HIG-RTL (fetched 2026-12-03: reverse the positions of items in chronological order; reverse numerals that show order or progress, never the digits of a number), the dataviz method (one series needs no legend, two or more always have one; a 2 px surface gap between touching bars; bars grow from a single baseline; hover and focus on every mark; a data equivalent)
@@ -122,4 +122,4 @@ By job (15-sound.md §4): a new summary value plays `count`, subtle, back when i
 
 ## Owner and version introduced
 
-Introduced on 2026-12-03 for founder review; refined on 2026-12-04; owned by the frontend design system.
+Introduced on 2026-12-03; refined on 2026-12-04; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

@@ -1,6 +1,6 @@
 # Component spec: Date Picker
 
-status: built for founder review (founder instruction of 2026-12-02), in `src/components/date-picker/`, on Base UI Popover, the Select's trigger and the shared menu surface, with a calendar written on `Intl`; live in the design playground at `/preview#date-picker`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-02), in `src/components/date-picker/`, on Base UI Popover, the Select's trigger and the shared menu surface, with a calendar written on `Intl`; live in the design playground at `/preview#date-picker`.
 inputs: founder instruction of 2026-12-02; `components/Select.md` (the trigger, sizes and states); `components/Dropdown.md` (the menu surface); `research/2026-12-02-switch-slider-date-picker-study.md`; FRONTEND_TECH_STACK.md §5.4 (Arabic-Indic digits, the Gregorian calendar in both languages); 09-motion.md; 15-sound.md; Base UI 1.9 Popover; the WAI-ARIA date picker dialog pattern; CLAUDE.md §4–§6
 unknowns: the product's dated fields (03-ia-map.md); typed dates (not built: a typed date in either digit system and order needs its own normalizing, like the Number field's); other calendars than the Gregorian (none is configured, FRONTEND_TECH_STACK.md §5.4)
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2, 4.1.3), WAI-ARIA date picker dialog and grid patterns, HIG-PRINCIPLES
@@ -69,4 +69,4 @@ As the Select it looks like (15-sound.md §4): opening plays `select`, closing a
 
 ## Owner and version introduced
 
-Introduced on 2026-12-02 for founder review; owned by the frontend design system.
+Introduced on 2026-12-02; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

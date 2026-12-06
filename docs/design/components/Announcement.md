@@ -1,6 +1,6 @@
 # Component spec: Announcement
 
-status: built for founder review (founder instruction of 2026-12-02), in `src/components/announcement/`, live in the design playground at `/preview#announcement`. Not yet approved. Remembering a dismissal (D28) is built: `src/features/announcements/` on `eulen-backend`'s announcements (founder instruction of 2026-12-03).
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-02), in `src/components/announcement/`, live in the design playground at `/preview#announcement`. Remembering a dismissal (D28) is built: `src/features/announcements/` on `eulen-backend`'s announcements (founder instruction of 2026-12-03).
 inputs: founder instruction of 2026-12-02; `research/2026-12-03-card-announcement-action-card-study.md`; `components/Card.md`, `Button.md`, `Toast.md`; 09-motion.md §3–§5; 15-sound.md §4; CLAUDE.md §4–§6
 unknowns: which notices the product shows (03-ia-map.md). Where the slot sits is the app shell's to decide, when it is built
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.3.3, 2.4.3, 2.5.8, 4.1.2, 4.1.3), WAI-ARIA region and status, HIG-PRINCIPLES
@@ -103,4 +103,4 @@ Closing it: `close`, subtle (not the button's tap). The action plays its button'
 
 ## Owner and version introduced
 
-Introduced on 2026-12-03 for founder review; owned by the frontend design system.
+Introduced on 2026-12-03; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.
