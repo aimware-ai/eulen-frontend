@@ -20,10 +20,7 @@
           "error",
           { "maxNumericValue": 3000, "aggregationMethod": "median-run" }
         ],
-        "total-blocking-time": [
-          "error",
-          { "maxNumericValue": 200, "aggregationMethod": "median-run" }
-        ],
+        "total-blocking-time": ["error", { "maxNumericValue": 200, "aggregationMethod": "median" }],
         "cumulative-layout-shift": [
           "error",
           { "maxNumericValue": 0.05, "aggregationMethod": "median-run" }
