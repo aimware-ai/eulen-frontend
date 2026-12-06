@@ -1,8 +1,8 @@
 # Component spec: Sources (passage, list, chip)
 
-status: built 2026-12-05 for founder review, in `src/components/source/`, live in the design playground at `/preview#source` and under the replayed answer (`/preview#message`). `SourcePassage` also draws each source in the Answer's citation popover (`components/Answer.md`).
+status: approved by the founders on 2026-12-06 (D33). Built 2026-12-05, in `src/components/source/`, live in the design playground at `/preview#source` and under the replayed answer (`/preview#message`). `SourcePassage` also draws each source in the Answer's citation popover (`components/Answer.md`).
 inputs: `eulen-backend` `CitationResponse` (`document_title`, `page`, `quote`) and `MessageResponse.citations`; `components/Answer.md` (the citation popover, whose drawing moved here unchanged); `12-design-system.md` §7 item 9 (D31) and §8 ("Inline citation / source chip"); `06-color.md` §1 (Royal Blue is evidence)
-unknowns: where opening a source leads (a passage viewer at its page, `PageImageResponse`), which is the chat or Library brief's
+unknowns: none. Opening a source leads to the source panel (`SourcePanel.md`, `20-chat.md` §5.7)
 
 ## Purpose and admission
 
@@ -71,4 +71,4 @@ Logical sides: the number at the inline start, the quote's rule at the inline st
 
 ## Open items
 
-- **Where a source opens:** the chat or Library brief.
+None. A source opens in the source panel beside its answer, or as a sheet in narrow space (`SourcePanel.md`, `WorkspaceFrame.md`).

@@ -1495,7 +1495,7 @@ const en = {
   "demo.chat.status.searching": "Searching your sources",
   "demo.chat.status.reading": "Reading the passages",
   "demo.chat.status.writing": "Writing the answer",
-  "demo.chat.edit": "Editing opens in the chat itself",
+  "demo.chat.edit": "Sent as a new version: Eulen answers it again",
   "demo.chat.version": "Showing the earlier version",
   "demo.chat.again": "Answering again",
   "demo.chat.stopped": "You stopped this answer. What it wrote so far is above.",
@@ -1568,6 +1568,114 @@ const en = {
 
   "engine.title": "Conversation engine test driver",
   "engine.signedOut": "Not signed in.",
+  "section.workspace.title": "Workspace",
+  "section.workspace.lead":
+    "The signed-in frame Chat lives in: the rail with New chat, the surfaces and the threads; the conversation with its header and the composer at its foot; a source opened beside it. The space decides: narrow the window to see the bar and the sheets.",
+  "workspace.whole": "The whole workspace",
+  "workspace.full.open": "Show it over the whole window",
+  "workspace.full.close": "Back to the playground",
+  "workspace.whole.caption":
+    "Choose, rename or archive a thread, open a source, try the controls beside the composer, and make a usage window near its limit. Under 64 rem of space the rail opens from the bar; under 88 rem a source opens as a sheet. The playground’s column is narrow: show it over the whole window for the wide layout.",
+  "section.threadList.title": "Thread list",
+  "section.threadList.lead":
+    "The rail's threads, most recent activity first, grouped by when each was last active. One tab stop: the arrow keys move between threads.",
+  "threadList.states": "Loading, empty and failed",
+  "threadList.states.caption":
+    "The list holds its place while it loads, says where conversations will appear, and offers Try again with the reference when it fails.",
+  "section.foundations.title": "Chat foundations",
+  "section.foundations.lead":
+    "The smaller parts the Chat screen is built from: tooltips, disclosures, sheets, placeholders, state messages and the locked capability.",
+  "foundations.tooltip": "Tooltip",
+  "foundations.tooltip.caption":
+    "Names an icon-only control on a fine pointer's hover and on keyboard focus. Never on touch, and never the only name.",
+  "foundations.disclosure": "Disclosure",
+  "foundations.disclosure.caption":
+    "Shows and hides a part in place: Eulen's thinking above its answer. Closed by default.",
+  "foundations.sheet": "Sheet",
+  "foundations.sheet.caption":
+    "A full-height surface from the inline start or end: the rail and a source in narrow space. Swipe toward its edge, press Escape or the scrim, or use its close button.",
+  "foundations.placeholder": "Placeholder",
+  "foundations.placeholder.caption":
+    "Holds the place of what is loading, in its shape, so nothing moves when it arrives. Still: no shimmer.",
+  "foundations.state": "State message",
+  "foundations.state.caption":
+    "An empty, unavailable or failed view, stated in place. Only an empty view carries an illustration.",
+  "foundations.locked": "Locked capabilities",
+  "foundations.locked.caption":
+    "What a plan does not include is shown, locked, with the reason and See plans, never hidden.",
+  "composer.suggestions": "Skills, scope and suggestions",
+  "composer.suggestions.caption":
+    "Type / for a skill or @ for one of this thread's files. Write “APA” to be offered the skill. The field keeps focus while a list is open.",
+  "message.editing": "Editing and waiting messages",
+  "message.editing.caption":
+    "Edit opens the words in place; Send answers them again as a new version. A message waiting in the queue can be reworded or withdrawn by its author.",
+  "message.thinking": "Thinking, skills and a suggestion",
+  "message.thinking.caption":
+    "Eulen's thinking behind a disclosure, the skills an answer followed, and deep research suggested under it.",
+  "message.shared": "A shared thread",
+  "message.shared.caption":
+    "Each member's run of messages starts with their name; an answer says whose message it answered; another member's waiting message is read-only.",
+  "source.panel": "Source panel",
+  "source.panel.caption":
+    "A source opened beside its answer: the page, its picture while loading or after failing, and the quote.",
+
+  "demo.workspace.thread.1": "Thermodynamics problem set 3",
+  "demo.workspace.thread.3": "Cell biology midterm review",
+  "demo.workspace.thread.4": "Organic chemistry mechanisms",
+  "demo.workspace.thread.5": "Linear algebra proofs",
+  "demo.workspace.thread.6": "Essay outline on urban water policy",
+  "demo.workspace.archived": "Conversation archived",
+  "demo.workspace.undo": "Undo",
+  "demo.workspace.skills.category": "Citation style",
+  "demo.workspace.skills.apa": "Author–date citations in APA, 7th edition",
+  "demo.workspace.skills.mla": "Author–page citations in MLA, 9th edition",
+  "demo.workspace.skills.ieee": "Numbered citations in IEEE style",
+  "demo.workspace.surface.chat": "Chat",
+  "demo.workspace.surface.library": "Library",
+  "demo.workspace.surface.writer": "Writer",
+  "demo.workspace.account": "In the app, this goes to Settings or signs out",
+  "demo.workspace.accountName": "Lina Haddad",
+  "demo.workspace.newChat": "A new chat opens",
+  "demo.workspace.source.title": "Campbell Biology, 12th edition",
+  "demo.workspace.source.quote":
+    "Osmosis is the diffusion of free water across a selectively permeable membrane.",
+  "demo.workspace.note":
+    "The conversation goes here. Use these buttons to try the source panel and the usage hint.",
+  "demo.workspace.openSource": "Open a source",
+  "demo.workspace.pictureFails": "The page's picture fails",
+  "demo.workspace.toggleNear": "Near the message limit",
+  "demo.workspace.sent": "Sent",
+  "demo.workspace.researchStarted": "Deep research started",
+  "demo.workspace.retry": "Trying again",
+  "demo.workspace.plans": "The plans open here",
+  "demo.workspace.file.1": "Lecture 7 slides.pdf",
+  "demo.workspace.file.2": "Lab report draft.docx",
+  "demo.workspace.suggestion": "Use APA 7 for this message?",
+  "demo.workspace.suggestion.accept": "Use",
+  "demo.workspace.menu.noSkills": "No skills match",
+  "demo.workspace.menu.scope": "Answer only from",
+  "demo.workspace.menu.noFiles": "No files match",
+  "demo.workspace.waiting": "And how does temperature change the rate?",
+  "demo.workspace.withdrawn": "Message withdrawn",
+  "demo.workspace.reasoning":
+    "The question is about water crossing a membrane.\n\nI'll define osmosis first, then explain what sets its direction.",
+  "demo.workspace.answer":
+    "Osmosis is the movement of water across a membrane toward the side with more dissolved particles.",
+  "demo.workspace.shared.question": "Can someone explain the second law in simple terms?",
+  "demo.workspace.shared.member": "Omar",
+  "demo.workspace.shared.answer":
+    "In a closed system, energy spreads out over time: entropy does not decrease.",
+  "demo.workspace.shared.waiting": "And how does that apply to a refrigerator?",
+  "demo.sheet.start": "From the start",
+  "demo.sheet.end": "From the end",
+  "demo.sheet.body": "A sheet holds the rail or a source when the window is narrow.",
+  "demo.tooltip.copy": "Copy answer",
+  "demo.disclosure.body":
+    "The question is about water crossing a membrane. I'll define osmosis first, then explain what sets its direction.",
+  "demo.state.empty": "What are we working on?",
+  "demo.state.unavailable": "This conversation isn’t available",
+  "demo.state.unavailable.description": "It was archived by the person who started it.",
+  "demo.state.failed": "Couldn’t open this conversation",
 } as const;
 
 type PreviewMessageId = keyof typeof en;
@@ -3053,7 +3161,7 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.chat.status.searching": "البحث في مصادرك",
   "demo.chat.status.reading": "قراءة المقاطع",
   "demo.chat.status.writing": "كتابة الإجابة",
-  "demo.chat.edit": "يُفتح التعديل في المحادثة نفسها",
+  "demo.chat.edit": "أُرسلت نسخة جديدة، وسيجيب عنها Eulen من جديد",
   "demo.chat.version": "عرض النسخة السابقة",
   "demo.chat.again": "الإجابة مرة أخرى",
   "demo.chat.stopped": "أوقفت هذه الإجابة. ما كُتب منها حتى الآن موجود أعلاه.",
@@ -3120,6 +3228,112 @@ const ar: Record<PreviewMessageId, string> = {
 
   "engine.title": "أداة اختبار محرّك المحادثة",
   "engine.signedOut": "لم يُسجَّل الدخول.",
+  "section.workspace.title": "مساحة العمل",
+  "section.workspace.lead":
+    "الإطار الذي تعيش فيه المحادثة بعد تسجيل الدخول: الشريط الجانبي مع «محادثة جديدة» والأقسام والمحادثات؛ والمحادثة مع عنوانها ومربع الكتابة في أسفلها؛ ومصدر يُفتح بجانبها. المساحة هي التي تقرّر: ضيّق النافذة لترى الشريط العلوي والألواح الجانبية.",
+  "workspace.whole": "مساحة العمل كاملة",
+  "workspace.full.open": "اعرضها على النافذة كاملة",
+  "workspace.full.close": "العودة إلى ساحة التجربة",
+  "workspace.whole.caption":
+    "اختر محادثة أو أعد تسميتها أو أرشفها، وافتح مصدرًا، وجرّب عناصر التحكم بجانب مربع الكتابة، واجعل إحدى فترات الاستخدام قريبة من حدّها. حين تقلّ المساحة عن ٦٤ rem يُفتح الشريط الجانبي من الشريط العلوي، وعن ٨٨ rem يُفتح المصدر في لوح جانبي. عمود ساحة التجربة ضيق: اعرضها على النافذة كاملة لترى التخطيط العريض.",
+  "section.threadList.title": "قائمة المحادثات",
+  "section.threadList.lead":
+    "محادثات الشريط الجانبي، الأحدث نشاطًا أولًا، مجمّعة حسب آخر نشاط في كل منها. محطة تبويب واحدة: تنتقل مفاتيح الأسهم بين المحادثات.",
+  "threadList.states": "التحميل والقائمة الفارغة والتعذّر",
+  "threadList.states.caption":
+    "تحفظ القائمة مكانها أثناء التحميل، وتقول أين ستظهر المحادثات، وتعرض «حاول مرة أخرى» مع المرجع عند التعذّر.",
+  "section.foundations.title": "أسس المحادثة",
+  "section.foundations.lead":
+    "الأجزاء الصغيرة التي تُبنى منها شاشة المحادثة: التلميحات، وأجزاء الإظهار والإخفاء، والألواح الجانبية، وحوامل المكان، ورسائل الحالة، والقدرة المقفلة.",
+  "foundations.tooltip": "التلميح",
+  "foundations.tooltip.caption":
+    "يسمّي عنصر تحكم بأيقونة فقط عند مرور مؤشر دقيق وعند التركيز بلوحة المفاتيح. لا يظهر باللمس، ولا يكون الاسم الوحيد أبدًا.",
+  "foundations.disclosure": "الإظهار والإخفاء",
+  "foundations.disclosure.caption":
+    "يُظهر جزءًا ويخفيه في مكانه: تفكير Eulen فوق إجابته. مغلق افتراضيًا.",
+  "foundations.sheet": "اللوح الجانبي",
+  "foundations.sheet.caption":
+    "سطح بطول الشاشة من بداية السطر أو نهايته: الشريط الجانبي والمصدر في المساحة الضيقة. اسحب نحو حافته، أو اضغط Escape أو الخلفية، أو استخدم زر الإغلاق.",
+  "foundations.placeholder": "حامل المكان",
+  "foundations.placeholder.caption":
+    "يحفظ مكان ما يُحمَّل بشكله، فلا يتحرك شيء عند وصوله. ثابت بلا وميض.",
+  "foundations.state": "رسالة الحالة",
+  "foundations.state.caption":
+    "عرض فارغ أو غير متاح أو متعذّر، يُذكر في مكانه. وحده العرض الفارغ يحمل رسمًا.",
+  "foundations.locked": "القدرات المقفلة",
+  "foundations.locked.caption":
+    "ما لا تشمله الخطة يظهر مقفلًا مع السبب و«عرض الخطط»، ولا يُخفى أبدًا.",
+  "composer.suggestions": "المهارات والنطاق والاقتراحات",
+  "composer.suggestions.caption":
+    "اكتب / لاختيار مهارة أو @ لاختيار أحد ملفات هذه المحادثة. اكتب «APA» ليُقترح عليك أسلوبه. يبقى التركيز في الحقل أثناء فتح القائمة.",
+  "message.editing": "التعديل والرسائل المنتظِرة",
+  "message.editing.caption":
+    "يفتح «تعديل» الكلمات في مكانها، ويعيد «إرسال» الإجابة عنها كنسخة جديدة. ويمكن لصاحب الرسالة المنتظِرة في الطابور إعادة صياغتها أو سحبها.",
+  "message.thinking": "التفكير والمهارات والاقتراح",
+  "message.thinking.caption":
+    "تفكير Eulen خلف جزء قابل للإظهار، والمهارات التي اتبعتها الإجابة، واقتراح البحث المعمّق تحتها.",
+  "message.shared": "محادثة مشتركة",
+  "message.shared.caption":
+    "تبدأ رسائل كل عضو المتتالية باسمه، وتذكر الإجابة صاحب الرسالة التي أجابت عنها، وتكون رسالة عضو آخر المنتظِرة للقراءة فقط.",
+  "source.panel": "لوح المصدر",
+  "source.panel.caption":
+    "مصدر يُفتح بجانب إجابته: الصفحة، وصورتها أثناء التحميل أو بعد التعذّر، والاقتباس.",
+
+  "demo.workspace.thread.1": "مسائل الديناميكا الحرارية ٣",
+  "demo.workspace.thread.3": "مراجعة منتصف الفصل في علم الخلية",
+  "demo.workspace.thread.4": "آليات الكيمياء العضوية",
+  "demo.workspace.thread.5": "براهين الجبر الخطي",
+  "demo.workspace.thread.6": "مخطط مقال عن سياسات المياه في المدن",
+  "demo.workspace.archived": "أُرشفت المحادثة",
+  "demo.workspace.undo": "تراجع",
+  "demo.workspace.skills.category": "أسلوب التوثيق",
+  "demo.workspace.skills.apa": "توثيق بالمؤلف والتاريخ وفق APA، الإصدار السابع",
+  "demo.workspace.skills.mla": "توثيق بالمؤلف والصفحة وفق MLA، الإصدار التاسع",
+  "demo.workspace.skills.ieee": "توثيق مرقّم بأسلوب IEEE",
+  "demo.workspace.surface.chat": "المحادثة",
+  "demo.workspace.surface.library": "المكتبة",
+  "demo.workspace.surface.writer": "المحرّر",
+  "demo.workspace.account": "في التطبيق، ينتقل هذا إلى الإعدادات أو يسجّل الخروج",
+  "demo.workspace.accountName": "لينا حداد",
+  "demo.workspace.newChat": "تُفتح محادثة جديدة",
+  "demo.workspace.source.title": "Campbell Biology، الإصدار الثاني عشر",
+  "demo.workspace.source.quote": "الخاصية الأسموزية هي انتشار الماء الحر عبر غشاء شبه منفذ.",
+  "demo.workspace.note":
+    "تظهر المحادثة هنا. استخدم هذه الأزرار لتجربة لوح المصدر وتنبيه الاستخدام.",
+  "demo.workspace.openSource": "افتح مصدرًا",
+  "demo.workspace.pictureFails": "تتعذّر صورة الصفحة",
+  "demo.workspace.toggleNear": "قريب من حد الرسائل",
+  "demo.workspace.sent": "أُرسلت",
+  "demo.workspace.researchStarted": "بدأ البحث المعمّق",
+  "demo.workspace.retry": "جارٍ المحاولة مرة أخرى",
+  "demo.workspace.plans": "تُفتح الخطط هنا",
+  "demo.workspace.file.1": "شرائح المحاضرة ٧.pdf",
+  "demo.workspace.file.2": "مسودة تقرير المختبر.docx",
+  "demo.workspace.suggestion": "هل تستخدم APA 7 لهذه الرسالة؟",
+  "demo.workspace.suggestion.accept": "استخدام",
+  "demo.workspace.menu.noSkills": "لا مهارات مطابقة",
+  "demo.workspace.menu.scope": "الإجابة فقط من",
+  "demo.workspace.menu.noFiles": "لا ملفات مطابقة",
+  "demo.workspace.waiting": "وكيف تغيّر الحرارة السرعة؟",
+  "demo.workspace.withdrawn": "سُحبت الرسالة",
+  "demo.workspace.reasoning":
+    "السؤال عن مرور الماء عبر غشاء.\n\nسأعرّف الخاصية الأسموزية أولًا، ثم أشرح ما يحدد اتجاهها.",
+  "demo.workspace.answer":
+    "الخاصية الأسموزية هي انتقال الماء عبر غشاء نحو الجهة التي تحوي جسيمات مذابة أكثر.",
+  "demo.workspace.shared.question": "هل يمكن لأحد أن يشرح القانون الثاني ببساطة؟",
+  "demo.workspace.shared.member": "عمر",
+  "demo.workspace.shared.answer": "في النظام المغلق تنتشر الطاقة مع الوقت: لا تتناقص الإنتروبيا.",
+  "demo.workspace.shared.waiting": "وكيف ينطبق ذلك على الثلاجة؟",
+  "demo.sheet.start": "من البداية",
+  "demo.sheet.end": "من النهاية",
+  "demo.sheet.body": "يحمل اللوح الجانبي الشريط الجانبي أو مصدرًا عندما تكون النافذة ضيقة.",
+  "demo.tooltip.copy": "نسخ الإجابة",
+  "demo.disclosure.body":
+    "السؤال عن مرور الماء عبر غشاء. سأعرّف الخاصية الأسموزية أولًا، ثم أشرح ما يحدد اتجاهها.",
+  "demo.state.empty": "على ماذا نعمل؟",
+  "demo.state.unavailable": "هذه المحادثة غير متاحة",
+  "demo.state.unavailable.description": "أرشفها الشخص الذي بدأها.",
+  "demo.state.failed": "تعذّر فتح هذه المحادثة",
 };
 
 /** Any message the playground can show: the app's and its own. */

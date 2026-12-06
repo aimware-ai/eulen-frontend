@@ -1,0 +1,199 @@
+/*
+ * The rail (docs/design/components/Rail.md, 20-chat.md §4.2–§4.3): a flat column on the page's ground.
+ * Its rows are 44 px with 10 px corners; the current surface sits on the fill in SemiBold; the sliding
+ * highlight moves beneath the surfaces (D31). The frame draws the hairline at its inline end.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-rail {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+  font-family: var(--font-ui);
+}
+
+.eulen-rail-home {
+  display: flex;
+  align-items: center;
+  min-block-size: 3.5rem;
+  padding-inline: var(--space-2);
+}
+
+.eulen-rail-new {
+  padding-inline: var(--space-2);
+  padding-block: var(--space-1) var(--space-2);
+}
+
+/* New chat reads as a row of the rail, its words at the start like the rows beneath it. */
+.eulen-rail-new-button {
+  justify-content: flex-start;
+}
+
+.eulen-rail-surfaces {
+  position: relative;
+  isolation: isolate;
+  margin-inline: var(--space-2);
+  padding-block-end: var(--space-4);
+}
+
+.eulen-rail-highlight {
+  z-index: -1;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-rail-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-rail-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-min);
+  box-sizing: border-box;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  outline: none;
+}
+
+.eulen-rail-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-rail-item[aria-current="page"] {
+  font-weight: var(--weight-semibold);
+  background: var(--color-fill);
+}
+
+.eulen-rail-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.eulen-rail-item[aria-current="page"] .eulen-rail-icon {
+  color: var(--color-text-primary);
+}
+
+.eulen-rail-icon > svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.eulen-rail-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-rail-threads {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.eulen-rail-account {
+  padding: var(--space-2);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+/*
+ * The account capsule (Rail.md §Account): a pill-shaped row from the inline start, the avatar then
+ * the name, as the rows above it; a quiet fill on hover and while its menu is open.
+ */
+.eulen-rail-account-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  box-sizing: border-box;
+  margin: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1) var(--space-3);
+  font: inherit;
+  font-family: var(--font-ui);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  transition: background-color var(--motion-control-color) var(--ease-standard);
+}
+
+.eulen-rail-account-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-rail-account-button[data-popup-open] {
+  background: var(--color-fill);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-rail-account-button:hover {
+    background: var(--color-fill);
+  }
+}
+
+.eulen-rail-account-avatar {
+  display: inline-flex;
+  flex: none;
+}
+
+.eulen-rail-account-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-rail-account-button {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .eulen-rail-account-button {
+    color: ButtonText;
+  }
+
+  .eulen-rail-account-button:hover,
+  .eulen-rail-account-button[data-popup-open] {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .eulen-rail-item[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .eulen-rail-item:hover {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

@@ -1,0 +1,47 @@
+/*
+ * The controls beside the Composer (docs/design/components/ComposerControls.md): small ghost buttons in
+ * its bar, and the rows of their menus with a name and a description; a locked capability carries a
+ * lock and "Not in your plan".
+ */
+
+.eulen-composer-control-lock {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-start: var(--space-1);
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.eulen-composer-option {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.eulen-composer-option-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-composer-option-description {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* The explanation of a locked capability, on the menu surface. */
+.eulen-composer-locked {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  inline-size: 18rem;
+  padding: var(--space-3);
+}
+
+.eulen-composer-locked-text {
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+}

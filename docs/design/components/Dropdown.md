@@ -1,6 +1,6 @@
 # Component spec: Dropdown
 
-status: built for founder review (founder instruction of 2026-11-30), in `src/components/dropdown/` and the shared menu surface `src/components/menu/`, live in the design playground at `/preview#dropdown`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-11-30), in `src/components/dropdown/` and the shared menu surface `src/components/menu/`, live in the design playground at `/preview#dropdown`.
 inputs: founder instruction of 2026-11-30; `research/2026-11-30-dropdown-select-study.md` (Reference A's Dropdown and Select, from their documentation and MIT source); 02-direction.md, 04-type.md, 06-color.md, 09-motion.md, 12-design-system.md, 15-sound.md; `components/Button.md` (its menu, trigger and chevron); FRONTEND_TECH_STACK.md §2.1; Base UI 1.9 Menu; CLAUDE.md §4–§6
 unknowns: none; the surface's radius and spacing are 05-layout.md's (§4)
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.3, 2.5.8, 4.1.2), WAI-ARIA menu pattern, HIG-PRINCIPLES
@@ -112,4 +112,4 @@ Labels are verbs or settings in sentence case ("Move to trash", "Show the summar
 
 ## Owner and version introduced
 
-Introduced on 2026-11-30 for founder review; owned by the frontend design system.
+Introduced on 2026-11-30; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

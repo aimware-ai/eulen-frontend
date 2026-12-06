@@ -1,12 +1,12 @@
 # Component spec: Messages (student's message, Eulen's answer, status line, notice, versions)
 
-status: built 2026-12-05 for founder review, in `src/components/message/`, live in the design playground at `/preview#message` and inside the Message list (`/preview#message-list`).
-inputs: `eulen-backend` `MessageResponse` (`branch_position`, `branch_total`, `stopped_by_user_id`), `TurnKind` (`send`, `edit`, `regenerate`), the turn's stream (`src/features/conversation/turn.ts`: phases, `truncated`, `withdrawnCode`, failures) and `turnNotice` (`failures.ts`); `components/Answer.md`; `12-design-system.md` §2 and §8 ("Chat status line", "Chat answer completion"); `15-sound.md` §4
-unknowns: choosing an older version is a backend addition in progress, so the navigator's steps are props that may be absent; editing's own surface is the chat screen's
+status: approved by the founders on 2026-12-06 (D33). Built 2026-12-05, in `src/components/message/`, live in the design playground at `/preview#message` and inside the Message list (`/preview#message-list`). Extended on 2026-12-06 for the Chat brief (`20-chat.md` §5.4, D34): editing in place, the waiting message, authors in shared threads, thinking and skills.
+inputs: `eulen-backend` `MessageResponse` (`branch_position`, `branch_total`, `stopped_by_user_id`), `TurnKind` (`send`, `edit`, `regenerate`), the turn's stream (`src/features/conversation/turn.ts`: phases, `truncated`, `withdrawnCode`, failures) and `turnNotice` (`failures.ts`); `components/Answer.md`; `12-design-system.md` §2 and §8 ("Chat status line", "Chat answer completion"); `15-sound.md` §4; `20-chat.md` §5.4, §10, §11 (Q1, A1); eulen-backend `MessageResponse.author_user_id`, `reasoning_content` (the turn's author only), `skills`; `TurnRequestPatch` (`content` only); `PATCH /v1/messages/{id}` `{ content, mode }`
+unknowns: none. The navigator's steps are props: the screen passes them from eulen-backend #152's `branch_previous_id` and `branch_next_id`, and a step without one is off.
 
 ## Purpose and admission
 
-**Members:** `UserMessage`, `AssistantMessage`, `TurnStatus` (the status line), `TurnNotice` (how a turn ended), `BranchNavigator` (versions).
+**Members:** `UserMessage`, `AssistantMessage`, `QueuedMessage` (waiting in the queue), `MessageEditor` (editing in place), `TurnStatus` (the status line), `TurnNotice` (how a turn ended), `BranchNavigator` (versions), and the parts `AuthorLine`, `SkillsLine`, `ReasoningDisclosure`.
 **Not for:** rendering model output itself: that is the Answer (`src/features/answer`), which the caller passes in as `children`; components never import features.
 
 ## Anatomy
@@ -19,13 +19,21 @@ unknowns: choosing an older version is a backend addition in progress, so the na
 | Notice | an inline notice (10 px corners, 12 px padding): the tone's icon, the words, the reference, then Try again and Dismiss |
 | Actions | ghost icon buttons: Copy, Answer again; versions |
 | Versions | previous, "2 / 3" in the interface's digits, next |
+| Editor | the Textarea growing to 10 lines in the bubble's place, then a bar: the send mode while an answer runs, Cancel and the primary action |
+| Waiting message | the bubble quieter: secondary text on Ivory with a hairline instead of the fill; then a clock, "Waiting · 2nd in line", Reword and Withdraw (a back arrow that mirrors) |
+| Author line | in shared threads, at the start of a member's run: the avatar and the name ("You" for the reader), footnote SemiBold, secondary |
+| "Answer for" | in shared threads, above an answer: "Answer for Omar", footnote, secondary |
+| Thinking | above the answer: the Disclosure (`Disclosure.md`) with a brain; open, the thinking at the reading size in the secondary color behind a 2 px hairline rule |
+| Skills | under an answer: "Skills: APA 7" in the secondary footnote with the shapes icon; under the student's message: small outline chips |
 
 ## API
 
 | Member | Props |
 |---|---|
-| `UserMessage` | `content`, `attachments?` (a node: an `AttachmentList` without remove), `onEdit?`, `branch?` |
-| `AssistantMessage` | `children` (the Answer), `running?`, `status?` (the phrase), `notice?`, `copyText?`, `onRegenerate?`, `branch?`, `footer?` |
+| `UserMessage` | `content`, `attachments?` (a node: an `AttachmentList` without remove), `onEdit?(content, mode)`, `running?`, `branch?`, `author?`, `skills?` |
+| `AssistantMessage` | `children` (the Answer), `running?`, `status?` (the phrase), `notice?`, `copyText?`, `onRegenerate?`, `branch?`, `footer?`, `reasoning?: { text, streaming? }`, `skills?`, `answeredFor?`, `after?` (a `ResearchSuggestion`) |
+| `QueuedMessage` | `content`, `position`, `author?`, `onReword?(content)`, `onWithdraw?`, `withdrawing?` |
+| `MessageEditor` | `value`, `label`, `submitLabel`, `onSubmit(content, mode)`, `onCancel`, `running?` |
 | `TurnStatus` | `label` |
 | `TurnNotice` | `tone: "failure" \| "stopped" \| "info"`, `message`, `reference?`, `onRetry?`, `onDismiss?` |
 | `BranchNavigator` | `position`, `total`, `onPrevious?`, `onNext?` |
@@ -42,6 +50,9 @@ unknowns: choosing an older version is a backend addition in progress, so the na
 | Withdrawn, truncated | the notice in the information tone, with the caller's words |
 | One version | no navigator |
 | A step not available | that step off (`disabled`): at an end, or without its callback |
+| Editing | the editor in the bubble's place; Enter or Send sends the new words (forking), Escape or Cancel restores; unchanged words are a cancel |
+| Waiting | its place in line; Reword (in place) and Withdraw for its author; read-only for another member; no "send now" (Q1) |
+| Thinking streaming / done | "Thinking" shimmering / "Show thinking", closed by default |
 
 ## Behavior
 
@@ -49,6 +60,21 @@ unknowns: choosing an older version is a backend addition in progress, so the na
 - **Actions wait for the finish:** Copy and Answer again appear only when the turn is not running.
 - **Copy** writes the answer as written (`copyText`) and says "Answer copied"; where the clipboard is refused, it selects the answer to copy by hand.
 - **Each line of the student's words** takes its own direction (`unicode-bidi: plaintext`).
+- **Editing** returns focus to Edit when it ends, sent or not; a send hands the new words to the screen, which shows them as the new branch.
+- **Skills** under an answer wait for its finish; the student's show with the message.
+- **Authors** show only in shared threads, once per run of one member's messages (A1); names are isolated so a name in the other direction cannot reorder the words.
+
+### Words the screen passes (decided 2026-12-06 with `ux-writing`)
+
+| Moment | English | Arabic |
+|---|---|---|
+| Preparing | Searching your sources | يبحث في مصادرك |
+| Preparing, files still being read (`attachments_pending`) | Reading your files | يقرأ ملفاتك |
+| Answering | no phrase: the words arriving are the progress | — |
+| Stopped by the reader | You stopped this answer. | توقفت هذه الإجابة بطلب منك. |
+| Stopped by another member (`stopped_by_user_id`) | {name} stopped this answer. | توقفت هذه الإجابة بطلب من {name}. |
+
+The Arabic for another member is phrased so no verb takes the member's gender (`CLAUDE.md` §6 item 2). The screen adds these keys to the catalog when it shows them.
 
 ## Motion
 
@@ -61,7 +87,7 @@ unknowns: choosing an older version is a backend addition in progress, so the na
 
 ## Sound
 
-The status line is silent: a run sounds once, when it ends. Finishing here plays `ready`, subtle; an answer read again is silent. A notice appearing: a failure `error`; an information notice `warning`, subtle; a stop has already sounded (`close`, the Stop button). Copy: `success`, subtle. Dismiss: `close`, subtle. Versions: `navigate`, subtle, back or forward. Edit and Answer again: the button's `tap`, subtle.
+The status line is silent: a run sounds once, when it ends. Finishing here plays `ready`, subtle; an answer read again is silent. A notice appearing: a failure `error`; an information notice `warning`, subtle; a stop has already sounded (`close`, the Stop button). Copy: `success`, subtle. Dismiss: `close`, subtle. Versions: `navigate`, subtle, back or forward. Edit and Answer again: the button's `tap`, subtle. Showing or hiding the thinking: `toggle`, subtle, forward or back. Withdraw: `close`, subtle. The editor's send mode: the Dropdown's.
 
 ## Accessibility contract
 
@@ -69,6 +95,10 @@ The status line is silent: a run sounds once, when it ends. Finishing here plays
 - **Notice:** `alert` for a failure, `status` otherwise; its reference copyable (`ReferenceId`).
 - **Versions:** a group named "Version 2 of 3"; buttons "Previous version", "Next version"; the visible "2 / 3" is hidden from assistive technology, which hears the group's name.
 - **Copy:** "Copy answer", then "Answer copied", also said through a polite `output`.
+- **Editor:** a text field named "Edit your message" or "Reword your waiting message", focused at its end.
+- **Waiting:** its status in words, not only the clock; Reword and Withdraw named, with tooltips.
+- **Thinking:** a button with `aria-expanded` that names what pressing does.
+- **Skills:** a group named "Skills" (chips) or a line of text.
 - **Forced colors:** the bubble and the notice keep a `CanvasText` edge.
 
 ## RTL
@@ -77,13 +107,12 @@ The student's bubble sits at the inline end (left in Arabic). The version arrows
 
 ## Copy keys
 
-`message.mine`, `message.answer`, `message.edit`, `message.copy`, `message.copied`, `message.regenerate`, `message.branch`, `message.branch.short`, `message.branch.previous`, `message.branch.next`, `message.notice.retry`, `message.notice.dismiss`.
+`message.mine`, `message.answer`, `message.edit`, `message.copy`, `message.copied`, `message.regenerate`, `message.branch`, `message.branch.short`, `message.branch.previous`, `message.branch.next`, `message.notice.retry`, `message.notice.dismiss`, `message.editor.label`, `.editor.send`, `.editor.cancel`, `message.author.you`, `message.answeredFor`, `message.answeredForYou`, `message.skills.label`, `message.skills.followed`, `message.reasoning.streaming`, `.reasoning.show`, `.reasoning.hide`, `message.queued.status`, `.queued.editLabel`, `.queued.save`, `.queued.reword`, `.queued.withdraw`.
 
 ## Tests
 
-`Message.test.tsx` (Edit and versions, digits in Arabic, actions after the finish, `ready` only for a finish seen here, a failure's alert, reference and retry, Copy, Dismiss). `e2e/chat.spec.ts` (the status line morphing through three phrases, the stream, the actions and sources after it; mirrored arrows in Arabic).
+`Message.test.tsx` (Edit and versions, digits in Arabic, actions after the finish, `ready` only for a finish seen here, a failure's alert, reference and retry, Copy, Dismiss; editing in place with Enter, Escape, unchanged words and the send mode; author and skills; the waiting message in both languages, reworded and withdrawn; thinking closed by default and streaming; "Answer for" isolated). `e2e/chat.spec.ts` (the status line morphing through three phrases, the stream, the actions and sources after it; mirrored arrows in Arabic).
 
 ## Open items
 
-- **Choosing an older version** (`onPrevious`, `onNext`): waits on the backend addition in progress.
-- **Words for a stopped turn**, and for the status phrases of each phase: the chat screen's, with `ux-writing`.
+None.

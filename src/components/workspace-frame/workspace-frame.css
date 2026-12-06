@@ -1,0 +1,175 @@
+/*
+ * The workspace frame (docs/design/components/WorkspaceFrame.md, 20-chat.md §4): three columns the space
+ * decides — the rail (17.5 rem) behind a hairline, the content, and a source (26 rem) behind a hairline
+ * at the inline end. In narrow space a 3.5 rem bar heads the content, the height of the spine's bar.
+ */
+
+.eulen-workspace {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  block-size: 100dvh;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  background: var(--color-background);
+}
+
+/* ---------- The rail, beside the content ---------- */
+
+.eulen-workspace-rail {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 17.5rem;
+  min-block-size: 0;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  padding-inline-start: max(0px, env(safe-area-inset-left), env(safe-area-inset-right));
+  border-inline-end: 1px solid var(--color-border-hairline);
+}
+
+/* ---------- The content ---------- */
+
+.eulen-workspace-content {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.eulen-workspace-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-block-size: 3.5rem;
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-workspace[data-rail="sheet"] .eulen-workspace-bar {
+  padding-inline: max(var(--space-2), env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+/* The panel icon points at the rail's edge, so it mirrors with the layout. */
+.eulen-workspace-rail-button svg:dir(rtl) {
+  scale: -1 1;
+}
+
+.eulen-workspace-new {
+  display: flex;
+  flex: none;
+}
+
+.eulen-workspace-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  outline: none;
+}
+
+/* ---------- The dock: the composer at the conversation's foot ---------- */
+
+.eulen-workspace-dock {
+  flex: none;
+  box-sizing: border-box;
+  padding-block: var(--space-2) max(var(--space-4), env(safe-area-inset-bottom));
+  padding-inline: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+.eulen-workspace-dock-column {
+  display: grid;
+  gap: var(--space-2);
+  /* The Message list's column (MessageList.md), so the composer and the messages share one edge. */
+  max-inline-size: 46rem;
+  margin-inline: auto;
+}
+
+/* ---------- A source beside the conversation ---------- */
+
+.eulen-workspace-panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 26rem;
+  min-block-size: 0;
+  overflow: hidden;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  border-inline-start: 1px solid var(--color-border-hairline);
+  transition: inline-size var(--motion-resize) var(--ease-standard);
+}
+
+/* It takes its width as it opens; its content keeps its own, so nothing inside reflows. */
+@starting-style {
+  .eulen-workspace-panel {
+    inline-size: 0;
+  }
+}
+
+.eulen-workspace-panel-header,
+.eulen-workspace-panel-body {
+  min-inline-size: 26rem;
+  box-sizing: border-box;
+}
+
+.eulen-workspace-panel-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 3.5rem;
+  padding-inline: var(--space-4) var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-workspace-panel-title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.eulen-workspace-panel-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.eulen-workspace[data-reduced-motion] .eulen-workspace-panel {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-workspace-panel {
+    transition: none;
+  }
+}
+
+/* ---------- The corner ---------- */
+
+.eulen-workspace-corner {
+  position: fixed;
+  inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+  inset-inline-end: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+  inline-size: min(22rem, calc(100% - 2 * var(--space-4)));
+  z-index: 1;
+}
+
+.eulen-workspace-corner:empty {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .eulen-workspace-rail,
+  .eulen-workspace-bar,
+  .eulen-workspace-panel {
+    border-color: CanvasText;
+  }
+}

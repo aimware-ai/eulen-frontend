@@ -5,5 +5,7 @@ export {
   type AssistantMessageProps,
   type UserMessageProps,
 } from "./Message";
+export { type MessageAuthor, type MessageReasoning } from "./MessageParts";
+export { QueuedMessage, type QueuedMessageProps } from "./QueuedMessage";
 export { TurnNotice, type TurnNoticeProps, type TurnNoticeTone } from "./TurnNotice";
 export { TurnStatus, type TurnStatusProps } from "./TurnStatus";

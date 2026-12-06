@@ -63,6 +63,82 @@
   padding-block-start: var(--space-1);
 }
 
+/* The scope and the skills share one row of chips, wrapping as the space requires. */
+.eulen-composer-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Floating at the conversation's foot (20-chat.md §4.2): the one elevation, opaque. */
+.eulen-composer-frame[data-floating] .eulen-composer {
+  box-shadow: var(--elevation-float);
+}
+
+/* ---------- A suggestion for what is being typed ---------- */
+
+.eulen-composer-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding-inline: var(--space-3) var(--space-1);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  animation: eulen-composer-suggestion-in var(--motion-feedback) var(--ease-out) both;
+}
+
+.eulen-composer-suggestion[data-reduced-motion] {
+  animation: none;
+}
+
+@keyframes eulen-composer-suggestion-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.eulen-composer-suggestion-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+
+.eulen-composer-suggestion-text {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+/* ---------- The list a word opens (`/`, `@`) ---------- */
+
+.eulen-composer-menu {
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-2));
+  inset-inline-start: 0;
+  z-index: 20;
+  inline-size: min(22rem, 100%);
+  max-block-size: min(18rem, 50dvh);
+}
+
+.eulen-composer-menu-row {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.eulen-composer-menu-description {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-composer-menu-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-secondary);
+}
+
 /* ---------- The field ---------- */
 
 .eulen-composer-field {

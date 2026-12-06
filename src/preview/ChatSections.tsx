@@ -14,6 +14,11 @@ import mediaStill from "./media/reading-still.png";
 import { RECORDED_ARABIC, RECORDED_ENGLISH } from "./recordedAnswers";
 import { Section, Specimen, useT } from "./Specimen";
 import { useLater } from "./timers";
+import {
+  ComposerSuggestionsSpecimen,
+  MessageMoreSpecimens,
+  SourcePanelSpecimen,
+} from "./WorkspaceSections";
 
 /*
  * The chat's components in the design playground: demo values for the playground only, compiled out of
@@ -210,6 +215,7 @@ export function ComposerSection() {
       <Specimen title="composer.states" caption="composer.states.caption" layout="stack">
         <ComposerStates />
       </Specimen>
+      <ComposerSuggestionsSpecimen />
     </Section>
   );
 }
@@ -426,6 +432,7 @@ export function MessageSection() {
       <Specimen title="message.notices" caption="message.notices.caption" layout="stack">
         <Notices />
       </Specimen>
+      <MessageMoreSpecimens />
     </Section>
   );
 }
@@ -579,6 +586,7 @@ export function SourceSection() {
           )}
         </p>
       </Specimen>
+      <SourcePanelSpecimen />
     </Section>
   );
 }

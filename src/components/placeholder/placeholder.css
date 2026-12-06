@@ -1,0 +1,74 @@
+/*
+ * The Placeholder (docs/design/components/Placeholder.md): still shapes in the fill color, the height of
+ * the text they stand for, so the content arrives without moving anything.
+ */
+
+.eulen-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: 100%;
+}
+
+.eulen-placeholder-line {
+  display: block;
+  /* The height of a line of body text, less its leading: the shape of the words, not of their box. */
+  block-size: 0.75em;
+  margin-block: calc((var(--type-body-leading) - 0.75em) / 2);
+  background: var(--color-fill);
+  border-radius: var(--radius-pill);
+}
+
+.eulen-placeholder[data-variant="rows"] {
+  gap: 0;
+}
+
+.eulen-placeholder-row {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding-inline: var(--space-2);
+}
+
+.eulen-placeholder-row > .eulen-placeholder-line {
+  margin-block: 0;
+}
+
+.eulen-placeholder[data-variant="conversation"] {
+  gap: var(--space-6);
+}
+
+.eulen-placeholder-exchange {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.eulen-placeholder-bubble {
+  align-self: flex-end;
+  inline-size: min(60%, 18rem);
+  block-size: 2.75rem;
+  background: var(--color-fill);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-placeholder-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.eulen-placeholder[data-variant="block"] {
+  background: var(--color-fill);
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+}
+
+@media (forced-colors: active) {
+  .eulen-placeholder-line,
+  .eulen-placeholder-bubble,
+  .eulen-placeholder[data-variant="block"] {
+    background: GrayText;
+  }
+}

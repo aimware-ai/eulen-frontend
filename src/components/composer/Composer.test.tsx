@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
-import type { ComposerProps, SendMode } from "./Composer";
+import type { ComposerProps } from "./Composer";
+import type { SendMode } from "./SendModeMenu";
 
 const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({

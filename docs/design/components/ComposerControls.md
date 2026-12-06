@@ -1,0 +1,56 @@
+# Component spec: Composer controls (Thinking, Deep research, Skills)
+
+status: approved by the founders on 2026-12-06 with the Chat brief (`20-chat.md`, D34). Built 2026-12-06, in `src/components/composer-controls/`, live in the design playground at `/preview#workspace` and `/preview#chat-foundations` (locked).
+inputs: `20-chat.md` §5.5 and §11 (C9, R1, R2); blueprint §6.3, §6.5, §7.5; eulen-backend `ReasoningResponse` (`levels`, `default`), `CapabilitiesResponse.capabilities.reasoning_levels` and `deep_research`, `DeepResearchRequest.confirmed`, `SkillLibraryResponse`, `config.base.inference_reasoning_levels` (`none`, `low`, `high`, `max`); `Dropdown.md`, `Modal.md`
+unknowns: none
+
+## Purpose and admission
+
+**Used for:** the capabilities beside the Composer, passed as its `controls`.
+**Not for:** account settings (the reasoning default is the same preference, set here where it matters), plans (where "See plans" leads is the plans brief's).
+
+## Anatomy
+
+Small ghost buttons in the Composer's bar, each an icon and its words: Thinking (a brain; the level's name), Deep research (a telescope), Skills (shapes). A locked control carries a lock after its words. Under 30 rem of Composer width they show their icons only, named and with tooltips.
+
+## API
+
+- `ThinkingControl`: `levels: { id, label, description?, locked? }[]` (the backend's order), `value`, `onValueChange`, `onSeePlans?`.
+- `SkillsControl`: `categories: { id, name, skills: { id, name, description? }[] }[]`, `value: Record<category, skill | null>`, `onValueChange(category, skill | null)`.
+- `DeepResearchControl`: `state: "available" | "locked"`, `onStart()` (a promise keeps Start pending), `onSeePlans?`, `open?`, `onOpenChange?` (opened by the in-thread suggestion).
+
+## States
+
+| Control | States |
+|---|---|
+| Thinking | a level checked; a level the plan does not include locked (a lock and "Not in your plan", not choosable, its reason in its name); "See plans" last when any is locked |
+| Skills | "None" first in each category; one skill per category checked; the trigger's name lists what is chosen |
+| Deep research | available: a confirmation naming the cost, with Never mind and Start (pending while the run starts); locked: a popover "Deep research isn’t part of your plan. See which plans include it." with See plans |
+
+## Behavior
+
+The levels and their order are the backend's; the words for the configured levels are the app's (`composerControls.thinking.level.*`), and a level with no words shows its identifier (R2). The confirmation is the backend's precondition (`confirmed: true`), never skipped. No words here list which plans include a capability (the backend's, `CLAUDE.md` §1.1). Nothing here decides what the student may do: the backend refuses regardless; these controls only show it.
+
+## Motion
+
+The Dropdown's and the Modal's.
+
+## Sound
+
+The Dropdown's (`select`, `close`); the dialog's `open` and `close`; the locked popover's `open` and `close`, subtle; the run's own `loading` when it starts.
+
+## Accessibility contract
+
+Each trigger's name contains its visible words (WCAG 2.5.3): "Thinking: Light", "Skills: APA 7", "Deep research, not in your plan". Locked rows are `aria-disabled` and keep their focus stop. The confirmation is a dialog named by its question and described by its cost.
+
+## RTL
+
+Mirrors with the bar; icons do not mirror.
+
+## Copy keys
+
+`composerControls.locked`, `.seePlans`, `.thinking.trigger`, `.thinking.title`, `.thinking.level.{none,low,high,max}` and their `.description`, `.skills.trigger`, `.skills.chosen`, `.skills.none`, `.research.trigger`, `.research.lockedName`, `.research.locked`, `.research.title`, `.research.cost`, `.research.cancel`, `.research.start`, `.research.starting`.
+
+## Tests
+
+`ComposerControls.test.tsx` (levels, locked and See plans; skills one per category; the confirmation, pending and Never mind; locked deep research; icons only under 30 rem). `e2e/workspace.spec.ts` (the confirmation; the locked explanation).

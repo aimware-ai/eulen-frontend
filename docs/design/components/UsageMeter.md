@@ -1,6 +1,6 @@
 # Component spec: Usage Meter
 
-status: built for founder review (founder instruction of 2026-12-03, under D30), in `src/components/usage-meter/`, live in the design playground at `/preview#usage-meter`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-03, under D30), in `src/components/usage-meter/`, live in the design playground at `/preview#usage-meter`.
 inputs: founder instruction of 2026-12-03 (a Usage Meter after Morphin's, native to Eulen); `research/2026-12-03-usage-meter-study.md`; D30 (interface charts drawn by the client from props); 06-color.md §4 rule 4 (limits are warnings, never red), §5.1 to §5.3 and §5.7; 04-type.md §2.1 (`title-1`); 09-motion.md (`motion.resize`, `motion.number`, `motion.feedback`, `motion.outcome`); 15-sound.md §4 and §5; 12-design-system.md §2 and §8; `components/BarChart.md` (the rolling number, the keyboard model of a row of marks), `Card.md`, `Badge.md`, `Button.md`; `eulen-backend` `eulen/accounts/capabilities.py` (`GET /v1/usage`) and `eulen/services/copy.py` (the usage-window messages); CLAUDE.md §4 to §6
 unknowns: the screen that will first use it (03-ia-map.md is not written; the settings page's usage section is the named place). How Eulen's own usage maps onto it is a page's decision, recorded under §Using it with Eulen's usage, not the component's
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.4.7, 4.1.2, 4.1.3), WAI-ARIA 1.2 `meter`, HIG-RTL (fetched 2026-12-03 for the Bar Chart: progress and chronological order reverse in right-to-left; digits never do), the dataviz method (one series per color slot, a 2 px surface gap between neighbours, every value in words, a data equivalent)
@@ -138,4 +138,4 @@ By job (15-sound.md §4): the figure rolling plays `count`, subtle, back when it
 
 ## Owner and version introduced
 
-Introduced on 2026-12-03 for founder review; owned by the frontend design system.
+Introduced on 2026-12-03; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

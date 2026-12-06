@@ -1,6 +1,6 @@
 # Component spec: Chip
 
-status: built for founder review (founder instruction of 2026-12-02), in `src/components/chip/`, live in the design playground at `/preview#chip`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-02), in `src/components/chip/`, live in the design playground at `/preview#chip`.
 inputs: founder instruction of 2026-12-02; `research/2026-12-02-badge-chip-avatar-study.md`; `components/Button.md` (the drawing style, the press, the disabled colors); 09-motion.md §4.3 and §4.8; 15-sound.md §4; 06-color.md; CLAUDE.md §4–§6
 unknowns: the Library's filters and tags (03-ia-map.md); the attachment chip and the source chip (12-design-system.md §8) reuse this drawing when they are built, with their own states
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.3, 2.5.8, 4.1.2), WAI-ARIA button (toggle) pattern, HIG-PRINCIPLES
@@ -87,4 +87,4 @@ By job (15-sound.md §4): a filter turning on, `toggle`, subtle, forward; off, b
 
 ## Owner and version introduced
 
-Introduced on 2026-12-02 for founder review; owned by the frontend design system.
+Introduced on 2026-12-02; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

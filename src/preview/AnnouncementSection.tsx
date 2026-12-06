@@ -5,7 +5,7 @@ import { Button } from "../components/button";
 import { Switch } from "../components/switch";
 import { AnnouncementSlot } from "../features/announcements";
 import { Connection } from "./Connection";
-import { ReadingScene } from "./Scenes";
+import { StartConversationIllustration } from "../components/illustration";
 import { Row, Section, Specimen, useT } from "./Specimen";
 
 /** The playground's own settings bar is where its motion setting lives. */
@@ -166,7 +166,7 @@ export function AnnouncementSection() {
         <div className="pg-announcement-width">
           <Closable
             variant="outline"
-            media={<ReadingScene />}
+            media={<StartConversationIllustration />}
             mediaRatio="2 / 1"
             title={t("demo.announcement.sources.title")}
             description={t("demo.announcement.sources.description")}

@@ -1,6 +1,6 @@
 # Component spec: Message list
 
-status: built 2026-12-05 for founder review, in `src/components/message-list/`, live in the design playground at `/preview#message-list`.
+status: approved by the founders on 2026-12-06 (D33). Built 2026-12-05, in `src/components/message-list/`, live in the design playground at `/preview#message-list`.
 inputs: `FRONTEND_TECH_STACK.md` §3.7 (TanStack Virtual for every unbounded list) and §2.3; `eulen-backend` cursor paging of a thread's messages; `Message.md`; WAI-ARIA Authoring Practices, feed pattern; `08-interaction.md` §3
 unknowns: the thread's paging client (the screen's architecture); the chat screen's frame around the list
 

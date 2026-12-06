@@ -1,6 +1,6 @@
 # Component spec: Split Bar
 
-status: built for founder review (founder instruction of 2026-12-03, under D30), in `src/components/split-bar/`, live in the design playground at `/preview#split-bar`. Not yet approved.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-03, under D30), in `src/components/split-bar/`, live in the design playground at `/preview#split-bar`.
 inputs: founder instruction of 2026-12-03 (a Split Bar after Morphin's, native to Eulen); `research/2026-12-03-split-bar-study.md`; D30 (interface charts drawn by the client from props); 06-color.md §5.1 to §5.3 and §5.7; 04-type.md §2.1; 09-motion.md (`motion.resize`, `motion.number`, `motion.feedback`; §6 transform and opacity only); 15-sound.md §4 and §5; 12-design-system.md §2 and §8; `components/BarChart.md` (the keyboard model of a row of marks, the empty state), `components/UsageMeter.md` (parts in one capsule, slid on `translate`), `Button.md`; CLAUDE.md §4 to §6
 unknowns: the screen that will first use it (03-ia-map.md is not written). Which of Eulen's numbers it shows is a page's decision, not the component's
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 4.1.2, 4.1.3), WAI-ARIA 1.2 (`list`, `listitem`, `button` with `aria-pressed`, `aria-expanded`), HIG-RTL (fetched 2026-12-03 for the Bar Chart: progress and order reverse in right-to-left; digits never do), the dataviz method (one series per color slot, a 2 px surface gap between neighbours, every value in words, a data equivalent)
@@ -130,4 +130,4 @@ A legend press plays `toggle`, subtle, back when turning a part off (15-sound.md
 
 ## Owner and version introduced
 
-Introduced on 2026-12-03 for founder review; owned by the frontend design system.
+Introduced on 2026-12-03; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

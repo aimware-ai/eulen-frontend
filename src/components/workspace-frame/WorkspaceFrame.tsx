@@ -1,0 +1,232 @@
+import { PanelLeft, X } from "lucide-react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useIntl } from "react-intl";
+import { useInlineSizeRem, useMediaQuery } from "../../lib/layout/media";
+import { useReducedMotion } from "../../lib/motion/reduced-motion";
+import { cue } from "../../lib/sound/sound";
+import { IconButton } from "../button";
+import { Sheet } from "../sheet";
+import { Tooltip } from "../tooltip";
+import "./workspace-frame.css";
+
+/** The rail sits beside the content from this width, in rem (20-chat.md §4.1, C1). */
+const RAIL_BESIDE_REM = 64;
+/** A source opens beside the conversation from this width; below, as a sheet from the inline end. */
+const PANEL_BESIDE_REM = 88;
+
+/** What opens beside the conversation: one source at a time (`SourcePanel`). */
+export interface WorkspacePanel {
+  /** Changes when a different thing is opened, so focus moves to it again. */
+  key: string;
+  /** Names the panel and heads it: the source's title. */
+  title: string;
+  content: ReactNode;
+  /** Closes it (Back does too, through the address, `?source=`). */
+  onClose: () => void;
+}
+
+export interface WorkspaceFrameProps {
+  /** "Skip to content", first in the tab order. */
+  skipLink?: ReactNode;
+  /** The `Rail`. Beside the content from 64 rem; in a sheet from the inline start below. */
+  rail: ReactNode;
+  /** Whether the rail's sheet is open, in narrow space. The rail's choices close it. */
+  railOpen: boolean;
+  onRailOpenChange: (open: boolean) => void;
+  /** The `ThreadHeader`. In narrow space it sits in the bar, between the rail's button and New chat. */
+  header: ReactNode;
+  /** New chat for the narrow bar's end (the rail holds it beside the content). */
+  newChat?: ReactNode;
+  /** A source opened beside the conversation, or null. */
+  panel?: WorkspacePanel | null | undefined;
+  /** What floats in the bottom inline-end corner: announcements. */
+  corner?: ReactNode;
+  /** The conversation and its dock (`WorkspaceDock`). */
+  children: ReactNode;
+}
+
+/**
+ * The signed-in workspace's columns (components/WorkspaceFrame.md, 20-chat.md §4): the rail at the
+ * inline start, the content, and a source beside it at the inline end; the space decides, not the
+ * device. Beside the content from 64 rem the rail lies flat behind a hairline; below, a bar holds the
+ * rail's button, the header and New chat, and the rail opens as a sheet. A source opens beside the
+ * conversation from 88 rem (taking its width on `motion.resize`), and as a sheet below. In Arabic the
+ * whole composition mirrors. Focus moves to an opened source's heading and returns to what opened it.
+ */
+export function WorkspaceFrame({
+  skipLink,
+  rail,
+  railOpen,
+  onRailOpenChange,
+  header,
+  newChat,
+  panel,
+  corner,
+  children,
+}: WorkspaceFrameProps) {
+  const intl = useIntl();
+  const reduced = useReducedMotion();
+  // The space the frame is given decides: its own width, which in the app is the viewport's. Until
+  // it is measured (or where nothing can measure it), the viewport's width stands in.
+  const frame = useRef<HTMLDivElement>(null);
+  const width = useInlineSizeRem(frame);
+  const railBesideViewport = useMediaQuery(`(min-width: ${RAIL_BESIDE_REM}rem)`, true);
+  const panelBesideViewport = useMediaQuery(`(min-width: ${PANEL_BESIDE_REM}rem)`, true);
+  const railBeside = width === null ? railBesideViewport : width >= RAIL_BESIDE_REM;
+  const panelBeside = width === null ? panelBesideViewport : width >= PANEL_BESIDE_REM;
+  const panelHeadingId = useId();
+  const railButton = useRef<HTMLButtonElement>(null);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+
+  // The rail's sheet has no place beside the content: it closes when the space grows. Its button
+  // leaves with it, so focus that was in the sheet goes to the rail's current item beside the
+  // content rather than to the page.
+  useEffect(() => {
+    if (!railBeside || !railOpen) return;
+    const hadFocus = document.activeElement?.closest(".eulen-sheet") != null;
+    onRailOpenChange(false);
+    if (!hadFocus) return;
+    requestAnimationFrame(() => {
+      const column = frame.current?.querySelector<HTMLElement>(".eulen-workspace-rail");
+      const target =
+        column?.querySelector<HTMLElement>('[aria-current="page"]') ??
+        column?.querySelector<HTMLElement>("a, button");
+      target?.focus();
+    });
+  }, [railBeside, railOpen, onRailOpenChange]);
+
+  // An opened source takes focus at its heading; closing it gives focus back to what opened it.
+  const opener = useRef<HTMLElement | null>(null);
+  const panelKey = panel?.key ?? null;
+  const shownKey = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const before = shownKey.current;
+    shownKey.current = panelKey;
+    if (panelKey !== null && panelKey !== before) {
+      if (before === null && document.activeElement instanceof HTMLElement) {
+        opener.current = document.activeElement;
+      }
+      if (panelBeside) panelHeading.current?.focus();
+    } else if (panelKey === null && before !== null) {
+      const back = opener.current;
+      opener.current = null;
+      if (back?.isConnected) back.focus();
+    }
+  }, [panelKey, panelBeside]);
+
+  const panelInline = panel && panelBeside;
+  const railLabel = intl.formatMessage({ id: "rail.open" });
+
+  return (
+    <div
+      ref={frame}
+      className="eulen-workspace"
+      data-rail={railBeside ? "beside" : "sheet"}
+      data-panel={panelInline ? "open" : undefined}
+      data-reduced-motion={reduced ? "" : undefined}
+    >
+      {skipLink}
+      {railBeside ? (
+        <div className="eulen-workspace-rail">{rail}</div>
+      ) : (
+        <Sheet
+          open={railOpen}
+          onOpenChange={onRailOpenChange}
+          side="start"
+          title={railLabel}
+          hideTitle
+          width="20rem"
+          finalFocus={railButton}
+        >
+          {rail}
+        </Sheet>
+      )}
+      <div className="eulen-workspace-content">
+        <header className="eulen-workspace-bar">
+          {railBeside ? null : (
+            <Tooltip label={railLabel} side="bottom">
+              <IconButton
+                ref={railButton}
+                variant="ghost"
+                label={railLabel}
+                aria-haspopup="dialog"
+                aria-expanded={railOpen}
+                className="eulen-workspace-rail-button"
+                onClick={(event) => {
+                  // The sheet's own `open` cue stands for this press.
+                  event.preventDefault();
+                  onRailOpenChange(true);
+                }}
+              >
+                <PanelLeft strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
+          )}
+          {header}
+          {railBeside || !newChat ? null : <div className="eulen-workspace-new">{newChat}</div>}
+        </header>
+        <main className="eulen-workspace-main" id="main" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+      {panelInline ? (
+        <aside className="eulen-workspace-panel" aria-labelledby={panelHeadingId}>
+          <div className="eulen-workspace-panel-header">
+            <h2
+              ref={panelHeading}
+              id={panelHeadingId}
+              className="eulen-workspace-panel-title"
+              dir="auto"
+              tabIndex={-1}
+            >
+              {panel.title}
+            </h2>
+            <Tooltip label={intl.formatMessage({ id: "panel.close" })} side="bottom">
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label={intl.formatMessage({ id: "panel.close" })}
+                onClick={(event) => {
+                  event.preventDefault();
+                  cue("close", { emphasis: "subtle" });
+                  panel.onClose();
+                }}
+              >
+                <X strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
+          </div>
+          <div className="eulen-workspace-panel-body">{panel.content}</div>
+        </aside>
+      ) : null}
+      {panel && !panelBeside ? (
+        <Sheet
+          open
+          onOpenChange={(open) => {
+            if (!open) panel.onClose();
+          }}
+          side="end"
+          title={panel.title}
+          closeLabel={intl.formatMessage({ id: "panel.close" })}
+          width="26rem"
+        >
+          {panel.content}
+        </Sheet>
+      ) : null}
+      {corner ? <div className="eulen-workspace-corner">{corner}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * The conversation's foot: holds the Composer in the conversation's column, floating on the one
+ * elevation, with the conversation scrolling in the space above it, so nothing is ever hidden behind
+ * it (20-chat.md §4.2). A note under it (the usage hint) sits in the same column.
+ */
+export function WorkspaceDock({ children }: { children: ReactNode }) {
+  return (
+    <div className="eulen-workspace-dock">
+      <div className="eulen-workspace-dock-column">{children}</div>
+    </div>
+  );
+}

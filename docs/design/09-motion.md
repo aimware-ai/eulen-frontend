@@ -1,4 +1,4 @@
-status: approved 2026-11-21 (founder approval of the final specifications; values confirmed in the playground review, D11; D6–D8 and D10 decided). `motion.number` added 2026-12-03 for the Bar Chart, for founder review. Production implementation has not started.
+status: approved 2026-11-21 (founder approval of the final specifications; values confirmed in the playground review, D11; D6–D8 and D10 decided). `motion.number` added 2026-12-03 for the Bar Chart and the shimmer revised the same day (§4.5); both approved by the founders on 2026-12-06 with the components that use them (D33). Implemented in `src/styles/tokens.css` and `src/styles/shimmer.css`.
 inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md, CLAUDE.md §4.4
 unknowns: the performance cost of subtle blur on low-end Android; how calming or distracting students find the motion (needs testing)
 grounding: HIG-MOTION, HIG-PRINCIPLES, WWDC18-803*, WCAG 2.2.2, WCAG 2.3.1
@@ -104,7 +104,7 @@ Selected by design judgment: Reference A's restraint, plus two details from Refe
 ### 4.5 Pending (short waits)
 The ring spinner, Eulen's one loading indicator (a faint full ring with a rounded arc a quarter of the ring long, turning on `motion.spinner`), in the badge or in place of a button's icon, and a `motion.pending` shimmer across the status label. Reduced form: the ring held still, and the label "…".
 
-**The shimmer (the standard; revised 2026-12-03 for founder review, replacing the linear 2 s glint approved on 2026-11-21).** One implementation, `src/styles/shimmer.css`, used by every component that shimmers (the Chip's label, the pending Toast's title). A component marks the element that holds the words with `data-shimmer` and, if its label is not already its resting color, names the two colors.
+**The shimmer (the standard; revised 2026-12-03, replacing the linear 2 s glint approved on 2026-11-21, and approved by the founders on 2026-12-06, D33).** One implementation, `src/styles/shimmer.css`, used by every component that shimmers (the Chip's label, the pending Toast's title). A component marks the element that holds the words with `data-shimmer` and, if its label is not already its resting color, names the two colors.
 
 | Part | Specification |
 |---|---|

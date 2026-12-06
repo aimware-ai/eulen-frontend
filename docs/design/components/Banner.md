@@ -1,6 +1,6 @@
 # Component spec: Banner (limits and connectivity)
 
-status: built 2026-12-05 for founder review, in `src/components/banner/`, live in the design playground at `/preview#banner`.
+status: approved by the founders on 2026-12-06 (D33). Built 2026-12-05, in `src/components/banner/`, live in the design playground at `/preview#banner`.
 inputs: `12-design-system.md` §8 ("Limits and connectivity banners"); `06-color.md` (limits in warning, never red); `15-sound.md` §4; the stream's connection states (`src/features/conversation/turn.ts`) and the backend's refusals (`window_exhausted`, `cost_ceiling_reached`)
 unknowns: which surfaces show one, and their words: the screens'
 

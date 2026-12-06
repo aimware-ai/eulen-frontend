@@ -2,8 +2,10 @@
  * Sources (docs/design/components/Source.md): a cited source's title, page and quote (shared with the
  * answer's citation popover), the list of an answer's sources, and the chip that names one in a line of
  * text. Royal Blue marks evidence: a source's number and the quote's rule, never by color alone
- * (06-color.md §1, L6).
+ * (06-color.md §1, L6). The source panel (SourcePanel.md) opens one beside its answer.
  */
+
+@import "../../styles/visually-hidden.css";
 
 /* ---------- A source: title, page, quote ---------- */
 
@@ -231,7 +233,57 @@
 
 /* ---------- Forced colors ---------- */
 
+/* ---------- The source panel: page, picture, quote ---------- */
+
+.eulen-source-panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.eulen-source-panel-page {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* The page as the backend drew it, at the panel's width, on a hairline so a white page has an edge. */
+.eulen-source-panel-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+}
+
+div.eulen-source-panel-picture {
+  border: 0;
+}
+
+.eulen-source-panel-failed {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-source-panel-failed > p {
+  margin: 0;
+}
+
+.eulen-source-panel-quote {
+  color: var(--color-text-primary);
+}
+
 @media (forced-colors: active) {
+  .eulen-source-panel-picture {
+    border-color: CanvasText;
+  }
+
   .eulen-source-number,
   .eulen-source-chip {
     color: LinkText;

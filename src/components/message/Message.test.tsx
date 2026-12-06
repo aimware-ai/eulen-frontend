@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ vi.mock("../../lib/sound/sound", () => ({
   TYPING_FIELD_PROPS: {},
 }));
 
-const { AssistantMessage, BranchNavigator, UserMessage } = await import("./index");
+const { AssistantMessage, BranchNavigator, QueuedMessage, UserMessage } = await import("./index");
 
 beforeEach(() => {
   cue.mockClear();
@@ -32,22 +32,144 @@ function Answer(props: Omit<AssistantMessageProps, "children">) {
 
 describe("UserMessage", () => {
   it("shows the student's words with Edit and the versions an edit made", async () => {
-    const onEdit = vi.fn<() => void>();
     const onPrevious = vi.fn<() => void>();
     renderIn(
       <UserMessage
         content={"What is osmosis?\nما هو التناضح؟"}
-        onEdit={onEdit}
+        onEdit={() => undefined}
         branch={{ position: 2, total: 3, onPrevious, onNext: () => undefined }}
       />,
     );
     expect(screen.getByText(/What is osmosis\?/)).toHaveAttribute("dir", "auto");
-    await userEvent.click(screen.getByRole("button", { name: "Edit message" }));
-    expect(onEdit).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("group", { name: "Version 2 of 3" })).toHaveTextContent("2 / 3");
     await userEvent.click(screen.getByRole("button", { name: "Previous version" }));
     expect(onPrevious).toHaveBeenCalledTimes(1);
     expect(cue).toHaveBeenCalledWith("navigate", { emphasis: "subtle", direction: "back" });
+  });
+
+  it("edits in place: Enter sends the new words, which fork as an edit", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn<(content: string, mode: string) => void>();
+    renderIn(<UserMessage content="What is osmosis?" onEdit={onEdit} />);
+    await user.click(screen.getByRole("button", { name: "Edit message" }));
+    const field = screen.getByRole("textbox", { name: "Edit your message" });
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("What is osmosis?");
+    await user.clear(field);
+    await user.type(field, "What is diffusion?{Enter}");
+    expect(onEdit).toHaveBeenCalledWith("What is diffusion?", "queue");
+    expect(screen.queryByRole("textbox", { name: "Edit your message" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit message" })).toHaveFocus());
+  });
+
+  it("puts the words back on Escape, and returns focus to Edit", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn<(content: string, mode: string) => void>();
+    renderIn(<UserMessage content="What is osmosis?" onEdit={onEdit} />);
+    await user.click(screen.getByRole("button", { name: "Edit message" }));
+    await user.type(screen.getByRole("textbox", { name: "Edit your message" }), " Explain");
+    await user.keyboard("{Escape}");
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(screen.getByText("What is osmosis?")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit message" })).toHaveFocus());
+  });
+
+  it("treats Send with nothing changed as Cancel", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn<(content: string, mode: string) => void>();
+    renderIn(<UserMessage content="What is osmosis?" onEdit={onEdit} />);
+    await user.click(screen.getByRole("button", { name: "Edit message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it("offers After this answer or Now while an answer runs, and sends the choice", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn<(content: string, mode: string) => void>();
+    renderIn(<UserMessage content="What is osmosis?" onEdit={onEdit} running />);
+    await user.click(screen.getByRole("button", { name: "Edit message" }));
+    await user.click(screen.getByRole("button", { name: /When to send/ }));
+    await user.click(await screen.findByRole("menuitemradio", { name: /Now/ }));
+    const field = screen.getByRole("textbox", { name: "Edit your message" });
+    await user.type(field, " Briefly.{Enter}");
+    expect(onEdit).toHaveBeenCalledWith("What is osmosis? Briefly.", "steer");
+  });
+
+  it("names its author in a shared thread and shows the skills it carried", () => {
+    renderIn(
+      <UserMessage content="Cite these." author={{ name: "Lina", you: true }} skills={["APA 7"]} />,
+    );
+    expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Skills" })).toHaveTextContent("APA 7");
+  });
+});
+
+describe("QueuedMessage", () => {
+  it("says it is waiting and its place in line, in words and in Arabic digits", () => {
+    const { unmount } = renderIn(<QueuedMessage content="And osmosis?" position={2} />);
+    expect(screen.getByText("Waiting · 2nd in line")).toBeInTheDocument();
+    // Read-only without its author's actions.
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    unmount();
+    renderIn(<QueuedMessage content="والتناضح؟" position={2} />, "ar");
+    expect(screen.getByText("في الانتظار · الترتيب ٢")).toBeInTheDocument();
+  });
+
+  it("rewords in place and withdraws, for its author", async () => {
+    const user = userEvent.setup();
+    const onReword = vi.fn<(content: string) => void>();
+    const onWithdraw = vi.fn<() => void>();
+    renderIn(
+      <QueuedMessage
+        content="And osmosis?"
+        position={1}
+        onReword={onReword}
+        onWithdraw={onWithdraw}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Reword" }));
+    const field = screen.getByRole("textbox", { name: "Reword your waiting message" });
+    await user.clear(field);
+    await user.type(field, "And diffusion?");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onReword).toHaveBeenCalledWith("And diffusion?");
+    await user.click(screen.getByRole("button", { name: "Withdraw" }));
+    expect(onWithdraw).toHaveBeenCalledTimes(1);
+    expect(cue).toHaveBeenCalledWith("close", { emphasis: "subtle" });
+  });
+});
+
+describe("AssistantMessage, thinking and skills", () => {
+  it("keeps its thinking closed by default, opens it in place, and names the skills it followed", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <Answer
+        reasoning={{ text: "First, recall the membrane.\n\nThen, the gradient." }}
+        skills={["APA 7", "Harvard"]}
+      />,
+    );
+    const toggle = screen.getByRole("button", { name: "Show thinking" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("First, recall the membrane.")).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.getByRole("button", { name: "Hide thinking" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByText("First, recall the membrane.")).toHaveAttribute("dir", "auto");
+    expect(cue).toHaveBeenCalledWith("toggle", expect.objectContaining({ direction: "forward" }));
+    expect(screen.getByText("Skills: APA 7 and Harvard")).toBeInTheDocument();
+  });
+
+  it("says it is thinking while the thinking streams, and holds the skills until it finishes", () => {
+    renderIn(<Answer running reasoning={{ text: "Recall", streaming: true }} skills={["APA 7"]} />);
+    expect(screen.getByRole("button", { name: "Thinking" })).toBeInTheDocument();
+    expect(screen.queryByText(/Skills:/)).not.toBeInTheDocument();
+  });
+
+  it("names whose turn it answered in a shared thread, isolated in its own direction", () => {
+    renderIn(<Answer answeredFor={{ name: "لينا" }} />);
+    expect(screen.getByText("Answer for ⁨لينا⁩")).toBeInTheDocument();
   });
 });
 
@@ -61,7 +183,7 @@ describe("BranchNavigator", () => {
       </I18nProvider>,
     );
     expect(screen.getByRole("button", { name: "Previous version" })).toBeDisabled();
-    // No `onNext` yet (the backend's choice of an older version is still being added): off.
+    // Without `onNext` (at the newest version, or before the screen supplies it): off.
     expect(screen.getByRole("button", { name: "Next version" })).toBeDisabled();
   });
 

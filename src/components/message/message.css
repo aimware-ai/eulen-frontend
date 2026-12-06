@@ -63,6 +63,125 @@
   color: var(--color-text-secondary);
 }
 
+/* ---------- Who wrote it, and whose turn an answer answered (shared threads) ---------- */
+
+.eulen-message-author {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-message-author-avatar {
+  display: inline-flex;
+}
+
+.eulen-message-for {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Editing in place ---------- */
+
+.eulen-message[data-editing] {
+  justify-items: stretch;
+}
+
+.eulen-message-editor {
+  display: grid;
+  gap: var(--space-2);
+  inline-size: 100%;
+}
+
+.eulen-message-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-message-editor-spacer {
+  flex: 1 1 0;
+}
+
+/* ---------- Waiting in the queue ---------- */
+
+.eulen-message[data-queued] .eulen-message-bubble {
+  color: var(--color-text-secondary);
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-border-hairline);
+}
+
+.eulen-message[data-queued]:has(.eulen-message-editor) {
+  justify-items: stretch;
+}
+
+.eulen-message-queued {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  margin-inline-end: var(--space-1);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+}
+
+.eulen-message-queued-icon {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+/* Taking a message back points back, so it mirrors with the reading direction. */
+.eulen-message-withdraw svg:dir(rtl) {
+  scale: -1 1;
+}
+
+/* ---------- Skills ---------- */
+
+.eulen-message-skills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-message-skills[data-chips] {
+  justify-content: flex-end;
+}
+
+.eulen-message-skills-icon {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  flex: none;
+}
+
+/* ---------- Thinking ---------- */
+
+.eulen-message-reasoning-text {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-3);
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+  color: var(--color-text-secondary);
+  border-inline-start: 2px solid var(--color-border-hairline);
+}
+
+.eulen-message-reasoning-text > p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- The status line ---------- */
 
 .eulen-turn-status {

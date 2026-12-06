@@ -1,6 +1,6 @@
 # Component spec: Avatar
 
-status: built for founder review (founder instructions of 2026-12-02 and 2026-12-03; picture and presence decisions by the lead on 2026-12-03, revisitable by the founders), in `src/components/avatar/`, live in the design playground at `/preview#avatar`. Pictures and presence added on 2026-12-03 (D29), with `eulen-backend` §16.6 serving both; the people module that feeds them is `src/features/people/`.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instructions of 2026-12-02 and 2026-12-03; picture and presence decisions by the lead on 2026-12-03, revisitable by the founders), in `src/components/avatar/`, live in the design playground at `/preview#avatar`. Pictures and presence added on 2026-12-03 (D29), with `eulen-backend` §16.6 serving both; the people module that feeds them is `src/features/people/`.
 inputs: founder instructions of 2026-12-02 and 2026-12-03; `research/2026-12-02-badge-chip-avatar-study.md`; `components/Button.md` (the drawing style); 06-color.md §2, §4; 09-motion.md (M5); CLAUDE.md §1.1, §4–§6; `eulen-backend` `EULEN_BACKEND_ARCHITECTURE.md` §16.6
 unknowns: where people and groups appear in the product (03-ia-map.md)
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.3, 1.4.11, 2.3.3), HIG-PRINCIPLES
@@ -95,4 +95,4 @@ None: an avatar is not pressed.
 
 ## Owner and version introduced
 
-Introduced on 2026-12-02 for founder review; pictures and presence added on 2026-12-03; owned by the frontend design system.
+Introduced on 2026-12-02; pictures and presence added on 2026-12-03; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

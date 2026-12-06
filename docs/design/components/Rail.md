@@ -1,0 +1,60 @@
+# Component spec: Rail
+
+status: approved by the founders on 2026-12-06 with the Chat brief (`20-chat.md`, D34). Built 2026-12-06, in `src/components/rail/`, live in the design playground at `/preview#workspace`.
+inputs: `20-chat.md` §4.3 and §5.1; blueprint §4 and §4.6 (the surfaces; a surface the plan's entitlements leave out is absent); `19-workspace-architecture.md` §3; `09-motion.md` §4.10 (D31)
+unknowns: none
+
+## Purpose and admission
+
+**Used for:** the workspace's navigation: New chat, the surfaces, the threads, the account.
+**Not for:** navigation inside a surface (Tabs), a page's own menu.
+
+## Anatomy
+
+Top to bottom: the mark leading home (beside the content only), New chat (a ghost button with a plus, full width, its words at the start), the surfaces (rows of 44 px with an 18 px icon and a label), a visually hidden heading "Conversations", the thread list (`ThreadList.md`), and the account at the foot behind a hairline (§Account).
+
+## API
+
+`home?`, `newChatHref`, `onNewChat?`, `surfaces: { id, label, icon, href, current? }[]`, `renderLink?` (the router's link), `onNavigate?(id)`, `threads`, `account?` (the account menu, with `RailAccount` as its trigger). `RailAccount`: `avatar`, `name`, and the props and ref a Base UI trigger passes it.
+
+## Account
+
+One pill-shaped capsule, at least 44 px tall and the rail's full width: the account's avatar (`sm`, 32 px) and then its name (body, SemiBold, cut at one line), aligned from the inline start, so it reads from the left in English and from the right in Arabic, as the rows above it do. The fill on hover and while its menu is open; the focus ring inside it. The avatar is decorative (the name beside it names the button); the name resolves its own direction. Added 2026-12-06 at the founders' review of the design, replacing a centered name with no picture.
+
+## States
+
+| Surface row | Drawn |
+|---|---|
+| Rest | text primary, icon secondary |
+| Current | the fill, SemiBold, icon primary, `aria-current="page"` |
+| Hover or focus | the sliding highlight beneath it (D31) |
+
+Only the surfaces the plan has are passed: a capability the plan does not have is absent, never greyed (blueprint §4.6).
+
+## Behavior
+
+New chat leads to `/`; when a new chat is already open the screen moves focus to its composer (`onNewChat`). A surface or a thread chosen reports `onNavigate`, so the rail's sheet closes.
+
+## Motion
+
+The sliding highlight (`09-motion.md` §4.10). Nothing else moves.
+
+## Sound
+
+New chat `navigate` (the ButtonLink's own); a surface `navigate`, subtle.
+
+## Accessibility contract
+
+One `navigation` landmark named "Workspace". The surfaces are a list of links; the threads follow under a visually hidden `h2`. Every row is 44 px; focus shows the ring inside the row. Forced colors: the current row gets a `Highlight` outline.
+
+## RTL
+
+At the inline end of the page in Arabic. Icons do not mirror (none is directional).
+
+## Copy keys
+
+`rail.label`, `rail.newChat`, `rail.threads`. Surface names are the caller's.
+
+## Tests
+
+`WorkspaceFrame.test.tsx` (the landmark, the current surface, New chat); `e2e/workspace.spec.ts` (axe in both languages).

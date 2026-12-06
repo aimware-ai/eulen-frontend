@@ -1,6 +1,6 @@
 # Answer: model output as reading text
 
-- **Status:** built 2026-12-05, for founder review; implemented in `src/features/answer/`, live in the design playground (`/preview#answer`).
+- **Status:** approved by the founders on 2026-12-06 (D33). Built 2026-12-05; implemented in `src/features/answer/`, live in the design playground (`/preview#answer`).
 - **Sources:** `eulen-backend` (`MessageResponse` in `eulen/chat/schemas.py`: `content`, `citations`, `citation_markers`, `diagrams`; a turn's `delta` and `diagrams` events; `GET /v1/capabilities/diagrams` and `POST /v1/diagrams/preview` in `eulen/workspace/diagrams_router.py`; the citation grammar in `eulen/knowledge/citations.py`), `FRONTEND_TECH_STACK.md` §3.6, §5.2, §8.1, §8.2, `04-type.md` §2.2–§3, `06-color.md` §5.4, §5.8.
 
 The renderer every surface that shows model output uses: a chat answer, finished or arriving, and later its reasoning, research reports and Council takes. It is not a screen: the chat screens that hold it are designed under their own brief.

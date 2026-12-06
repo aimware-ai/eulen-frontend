@@ -230,7 +230,9 @@ test.describe("buttons", () => {
 
   test("the whole playground passes WCAG 2.2 AA in English and Arabic", async ({ page }) => {
     // Scans the whole playground several times, in two languages: more than the default 30 s in WebKit.
-    test.slow();
+    // The playground grew with the Chat's components (2026-12-06): one language's scan took 18 s alone
+    // in Chromium, and over 45 s in a full parallel run, past `test.slow()`'s 90 s for two.
+    test.setTimeout(180_000);
     for (const language of ["en", "ar"] as const) {
       await openPlayground(page, language);
       expect(await wcagViolations(page)).toEqual([]);

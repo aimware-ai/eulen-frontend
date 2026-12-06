@@ -1,6 +1,6 @@
 # Sign-in: design brief
 
-- **Status:** written 2026-12-04 with the application spine, under the founders' instruction to deliver it complete; built for the founders' review in its pull request (`CLAUDE.md` §4.1: a new surface's direction is approved by the founders).
+- **Status:** written 2026-12-04 with the application spine, under the founders' instruction to deliver it complete; **approved by the founders on 2026-12-06** (`CLAUDE.md` §4.1: a new surface's direction is approved by the founders).
 - **Within:** the accepted direction "Quiet Editorial" (`02-direction.md`), the approved identity (`04-type.md`, `06-color.md`, `16-brand.md`), the components as approved, and the information architecture of `03-ia-map.md`.
 
 ## Why, how, what

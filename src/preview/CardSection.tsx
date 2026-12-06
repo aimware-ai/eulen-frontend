@@ -24,7 +24,10 @@ import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "../com
 import { toast } from "../components/toast/toast";
 import type { MessageId } from "./messages";
 import { SIZE_LABEL } from "./ButtonSections";
-import { ReadingScene, ShelfScene } from "./Scenes";
+import {
+  EmptyLibraryIllustration,
+  StartConversationIllustration,
+} from "../components/illustration";
 import { Row, Section, Specimen, useT } from "./Specimen";
 
 const CARD_SIZE_LABEL: Record<CardSize, MessageId> = {
@@ -166,7 +169,7 @@ function Anatomy() {
   return (
     <Card size="lg" className="pg-card-sample" render={<article />}>
       <CardMedia bleed ratio="2 / 1">
-        <ReadingScene />
+        <StartConversationIllustration />
       </CardMedia>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
@@ -202,7 +205,7 @@ function MediaCards() {
     <div className="pg-card-row">
       <Card className="pg-card-sample">
         <CardMedia>
-          <ReadingScene />
+          <StartConversationIllustration />
         </CardMedia>
         <CardHeader>
           <CardTitle>{t("demo.card.ask.title")}</CardTitle>
@@ -211,7 +214,7 @@ function MediaCards() {
       </Card>
       <Card className="pg-card-sample">
         <CardMedia bleed>
-          <ShelfScene />
+          <EmptyLibraryIllustration />
         </CardMedia>
         <CardHeader>
           <CardTitle>{t("demo.card.library.title")}</CardTitle>
@@ -230,7 +233,7 @@ function InteractiveCards() {
     <div className="pg-card-row">
       <Card className="pg-card-sample">
         <CardMedia bleed ratio="2 / 1">
-          <ReadingScene />
+          <StartConversationIllustration />
         </CardMedia>
         <CardHeader>
           <CardTitle>

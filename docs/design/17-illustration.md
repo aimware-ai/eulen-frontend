@@ -24,7 +24,7 @@ Illustrations speak the mark's own language: the mascot is flat color with soft,
 - One SVG per illustration in `illustrations/`, with a 600 × 400 view box.
 - Each file carries its own styles: light values by default, dark values under `prefers-color-scheme: dark`, and system colors under `forced-colors: active` (objects get a `CanvasText` outline so nothing vanishes). Class names start with `ill-` so inline use cannot collide with page styles.
 - Every file is decorative: `aria-hidden="true"` and `focusable="false"`. The words beside it carry the meaning (WCAG 1.1.1).
-- In the product, illustrations render inline and take their colors from the tokens; the built-in styles keep the files correct when viewed on their own.
+- In the product, illustrations render inline and take their colors from the tokens (`src/components/illustration/`: `StartConversationIllustration`, `EmptyLibraryIllustration`, the files' own drawings; built 2026-12-06 for the new chat's empty state, `20-chat.md` §9); the built-in styles keep the files correct when viewed on their own.
 - The mascot in a scene is drawn from the source paths with a transform. A pose only moves the eyes; nothing redraws the silhouette.
 
 ## 4. Studies
