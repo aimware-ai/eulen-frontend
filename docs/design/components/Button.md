@@ -128,4 +128,4 @@ The cue carries how the press was made (mouse, touch, pen or keyboard), so touch
 
 ## Owner and version introduced
 
-Introduced on 2026-11-30; owned by the frontend design system.
+Introduced on 2026-11-30; approved by the founders on 2026-12-06 (D33); owned by the frontend design system.

@@ -1,0 +1,169 @@
+/*
+ * The Sheet (docs/design/components/Sheet.md): a full-height floating surface against the inline start
+ * or end, over the scrim, with its corners rounded on the side that faces the page. It follows a swipe
+ * (`--drawer-swipe-movement-x`) and settles back or leaves.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background-color: var(--color-scrim);
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity var(--motion-enter) var(--ease-out-strong);
+}
+
+.eulen-sheet-backdrop[data-starting-style],
+.eulen-sheet-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.eulen-sheet-backdrop[data-ending-style] {
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-in);
+}
+
+.eulen-sheet-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+
+.eulen-sheet-viewport[data-side="end"] {
+  justify-content: flex-end;
+}
+
+.eulen-sheet {
+  --sheet-shift: -100%;
+
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* Its width is set by the component (`width`, at most 85% of the screen). */
+  inline-size: min(20rem, 85vw);
+  block-size: 100dvh;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  padding-inline-start: max(0px, env(safe-area-inset-left), env(safe-area-inset-right));
+  overflow: hidden;
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  border-inline-end: 1px solid var(--color-border-hairline);
+  border-start-end-radius: var(--radius-dialog);
+  border-end-end-radius: var(--radius-dialog);
+  corner-shape: var(--corner-shape);
+  box-shadow: var(--elevation-float);
+  outline: none;
+  pointer-events: auto;
+  translate: var(--drawer-swipe-movement-x, 0) 0;
+  transition: translate var(--motion-enter) var(--ease-out-strong);
+}
+
+.eulen-sheet[data-side="end"] {
+  --sheet-shift: 100%;
+
+  padding-inline: 0 max(0px, env(safe-area-inset-left), env(safe-area-inset-right));
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--color-border-hairline);
+  border-radius: 0;
+  border-start-start-radius: var(--radius-dialog);
+  border-end-start-radius: var(--radius-dialog);
+}
+
+/* The shift is toward the sheet's own edge, which is physical: mirrored in Arabic. */
+.eulen-sheet:dir(rtl) {
+  --sheet-shift: 100%;
+}
+
+.eulen-sheet[data-side="end"]:dir(rtl) {
+  --sheet-shift: -100%;
+}
+
+.eulen-sheet[data-starting-style],
+.eulen-sheet[data-ending-style] {
+  translate: var(--sheet-shift) 0;
+}
+
+.eulen-sheet[data-ending-style] {
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-in);
+}
+
+/* While a finger drags it, it follows the finger exactly. */
+.eulen-sheet[data-swiping] {
+  transition: none;
+}
+
+.eulen-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 3.5rem;
+  box-sizing: border-box;
+  padding-inline: var(--space-4) var(--space-2);
+}
+
+.eulen-sheet-header[data-hidden-title] {
+  justify-content: flex-end;
+}
+
+.eulen-sheet-title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-sheet-close {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.eulen-sheet-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Reduced motion: it fades instead of travelling (09-motion.md §5). */
+.eulen-sheet[data-reduced-motion] {
+  transition: opacity var(--motion-reduced-fade) linear;
+}
+
+.eulen-sheet[data-reduced-motion][data-starting-style],
+.eulen-sheet[data-reduced-motion][data-ending-style] {
+  translate: none;
+  opacity: 0;
+}
+
+.eulen-sheet-backdrop[data-reduced-motion] {
+  transition-duration: var(--motion-reduced-fade);
+  transition-timing-function: linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-sheet {
+    transition: opacity var(--motion-reduced-fade) linear;
+  }
+
+  .eulen-sheet[data-starting-style],
+  .eulen-sheet[data-ending-style] {
+    translate: none;
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .eulen-sheet {
+    border-color: CanvasText;
+  }
+}

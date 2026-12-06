@@ -91,7 +91,7 @@ test.describe("appearance", () => {
   test("opens in light (Ivory) even when the device prefers dark", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", contrast: "more" });
     await page.goto("/preview");
-    await expect(page.getByRole("button", { name: "Light" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Light", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

@@ -1,0 +1,195 @@
+/// <reference lib="dom" />
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { guardFirefoxAriaReflection, wcagViolations } from "./axe";
+import { openPlayground, switchToArabic } from "./playground";
+
+/**
+ * The Chat's workspace and its foundations in the design playground (docs/design/20-chat.md;
+ * components/WorkspaceFrame.md, Rail.md, ThreadList.md, ThreadHeader.md, InlineRename.md, Sheet.md,
+ * SourcePanel.md, Tooltip.md, Disclosure.md, Placeholder.md, StateMessage.md, ComposerControls.md,
+ * UsageHint.md, and the additions to Composer.md, Message.md and RunStatus.md), in Chromium, Firefox
+ * and WebKit. The whole playground's WCAG 2.2 AA scans in every appearance cover them too
+ * (appearance.spec.ts).
+ */
+
+const SECTIONS = ["#workspace", "#thread-list", "#chat-foundations"];
+
+test.beforeEach(async ({ page, browserName }) => {
+  await guardFirefoxAriaReflection(page, browserName);
+});
+
+function workspace(page: Page): Locator {
+  return page.locator("#workspace .eulen-workspace").first();
+}
+
+async function openFullWindow(page: Page) {
+  await page
+    .locator("#workspace")
+    .getByRole("button", { name: "Show it over the whole window" })
+    .click();
+  await expect(page.locator(".pg-workspace-full")).toBeVisible();
+}
+
+test("pass WCAG 2.2 AA in English and in Arabic", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openPlayground(page, "en", { section: "workspace" });
+  expect(await wcagViolations(page, [], SECTIONS)).toEqual([]);
+  await switchToArabic(page);
+  expect(await wcagViolations(page, [], SECTIONS)).toEqual([]);
+});
+
+test.describe("workspace frame", () => {
+  test("over a wide window: the rail beside the content, a source beside the conversation", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1480, height: 900 });
+    await openPlayground(page, "en", { section: "workspace" });
+    await openFullWindow(page);
+    const full = page.locator(".pg-workspace-full");
+    await expect(full.getByRole("navigation", { name: "Workspace" })).toBeVisible();
+    await expect(full.getByRole("button", { name: "Conversations" })).toHaveCount(0);
+    const opener = full.getByRole("button", { name: "Open a source" });
+    await opener.click();
+    const panel = full.getByRole("complementary", { name: "Campbell Biology, 12th edition" });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+    await panel.getByRole("button", { name: "Close source" }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
+  test("in narrow space: the rail opens as a sheet from the bar, and Escape returns focus to it", async ({
+    page,
+  }) => {
+    await openPlayground(page, "en", { section: "workspace" });
+    const frame = workspace(page);
+    // The playground's column is narrower than 64 rem: the frame takes the narrow layout.
+    await expect(frame).toHaveAttribute("data-rail", "sheet");
+    const button = frame.getByRole("button", { name: "Conversations" });
+    await button.click();
+    const sheet = page.getByRole("dialog", { name: "Conversations" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("navigation", { name: "Workspace" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
+
+  test("mirrors in Arabic: the rail's sheet comes from the right", async ({ page }) => {
+    await openPlayground(page, "ar", { section: "workspace" });
+    await workspace(page).getByRole("button", { name: "المحادثات" }).click();
+    const sheet = page.getByRole("dialog", { name: "المحادثات" });
+    await expect(sheet).toBeVisible();
+    await expect
+      .poll(async () => {
+        const box = await sheet.boundingBox();
+        const width = page.viewportSize()?.width ?? 0;
+        return box ? Math.round(width - (box.x + box.width)) : -1;
+      })
+      .toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe("thread list", () => {
+  test("is one tab stop moved by the arrows, renames in place and archives with Undo", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1480, height: 900 });
+    await openPlayground(page, "en", { section: "workspace" });
+    await openFullWindow(page);
+    const full = page.locator(".pg-workspace-full");
+    const current = full.getByRole("link", { name: /Thermodynamics problem set 3/ });
+    await current.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(full.getByRole("link", { name: "Untitled" })).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(
+      full.getByRole("link", { name: "Essay outline on urban water policy" }),
+    ).toBeFocused();
+
+    await full.getByRole("button", { name: "More options for Linear algebra proofs" }).click();
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    const field = full.getByRole("textbox", { name: "Conversation title" });
+    await expect(field).toBeFocused();
+    await field.fill("Linear algebra final");
+    await page.keyboard.press("Enter");
+    await expect(full.getByRole("link", { name: "Linear algebra final" })).toBeFocused();
+
+    await full.getByRole("button", { name: "More options for Linear algebra final" }).click();
+    await page.getByRole("menuitem", { name: "Archive" }).click();
+    await expect(full.getByRole("link", { name: "Linear algebra final" })).toHaveCount(0);
+    await expect(
+      full.getByRole("link", { name: "Essay outline on urban water policy" }),
+    ).toBeFocused();
+    await page.locator(".eulen-toast").getByRole("button", { name: "Undo" }).click();
+    await expect(full.getByRole("link", { name: "Linear algebra final" })).toBeVisible();
+  });
+});
+
+test.describe("composer", () => {
+  test("opens the skills list on /, keeps typing in the field, and chooses with the keys", async ({
+    page,
+  }) => {
+    await openPlayground(page, "en", { section: "composer" });
+    const specimen = page
+      .locator("#composer figure.pg-specimen")
+      .filter({ has: page.getByRole("heading", { name: "Skills, scope and suggestions" }) });
+    const field = specimen.getByRole("textbox", { name: "Message" });
+    await field.click();
+    await page.keyboard.type("Cite these /ie");
+    const list = specimen.getByRole("listbox", { name: "Skills" });
+    await expect(list).toBeVisible();
+    await expect(field).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(list).toHaveCount(0);
+    await expect(field).toHaveValue("Cite these ");
+    await expect(specimen.getByRole("button", { name: "Remove IEEE" })).toBeVisible();
+  });
+
+  test("asks before deep research, naming the cost", async ({ page }) => {
+    await page.setViewportSize({ width: 1480, height: 900 });
+    await openPlayground(page, "en", { section: "workspace" });
+    await openFullWindow(page);
+    await page.locator(".pg-workspace-full").getByRole("button", { name: "Deep research" }).click();
+    const dialog = page.getByRole("dialog", { name: "Start deep research?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("It uses your deep research allowance for this window.");
+    await dialog.getByRole("button", { name: "Never mind" }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+});
+
+test.describe("foundations", () => {
+  test("a tooltip names an icon button on keyboard focus, and Escape closes it", async ({
+    page,
+  }) => {
+    await openPlayground(page, "en", { section: "chat-foundations" });
+    const button = page.locator("#chat-foundations").getByRole("button", { name: "Copy answer" });
+    await button.focus();
+    const tip = page.locator(".eulen-tooltip").filter({ hasText: "Copy answer" });
+    await expect(tip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tip).toHaveCount(0);
+  });
+
+  test("a disclosure opens in place and says what pressing it does next", async ({ page }) => {
+    await openPlayground(page, "en", { section: "chat-foundations" });
+    const toggle = page.locator("#chat-foundations").getByRole("button", { name: "Show thinking" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    const hide = page.locator("#chat-foundations").getByRole("button", { name: "Hide thinking" });
+    await expect(hide).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#chat-foundations .pg-disclosure-text")).toBeVisible();
+  });
+
+  test("a locked capability explains itself and offers See plans", async ({ page }) => {
+    await openPlayground(page, "en", { section: "chat-foundations" });
+    await page
+      .locator("#chat-foundations")
+      .getByRole("button", { name: "Deep research, part of Plus and Pro" })
+      .click();
+    const explanation = page.locator(".eulen-composer-locked");
+    await expect(explanation).toContainText("Deep research is part of Plus and Pro.");
+    await expect(explanation.getByRole("button", { name: "See plans" })).toBeVisible();
+  });
+});

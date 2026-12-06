@@ -1,8 +1,8 @@
 # Component spec: Composer
 
-status: built 2026-12-05 for founder review, in `src/components/composer/`, live in the design playground at `/preview#composer`. No screen uses it yet: the chat screen is designed under its own brief.
-inputs: `eulen-backend` `TurnRequest` (`content` 1 to 2,000,000 characters after trimming, `scope`, `attachment_ids` at most 10, `mode`) and `TurnRequestMode` (`queue`, `steer`) in `eulen/chat/schemas.py` and `models.py`; `GET /v1/capabilities/attachments`; `components/Textarea.md` (the growth), `Input.md` (the field's shell), `Chip.md`, `Dropdown.md`, `Attachment.md`; `08-interaction.md`; `09-motion.md`; `15-sound.md` §4; CLAUDE.md §4–§6
-unknowns: where drafts are kept (the screen's architecture decides; the Composer's draft is controlled); the chat screen's layout around it
+status: approved by the founders on 2026-12-06 (D33). Built 2026-12-05, in `src/components/composer/`, live in the design playground at `/preview#composer` and `/preview#workspace`. Extended on 2026-12-06 for the Chat brief (`20-chat.md` §5.5, D34): the controls beside it, skills, the `/` and `@` lists, a suggestion line, floating at the conversation's foot, and its compact width.
+inputs: `eulen-backend` `TurnRequest` (`content` 1 to 2,000,000 characters after trimming, `scope`, `attachment_ids` at most 10, `mode`) and `TurnRequestMode` (`queue`, `steer`) in `eulen/chat/schemas.py` and `models.py`; `GET /v1/capabilities/attachments`; `components/Textarea.md` (the growth), `Input.md` (the field's shell), `Chip.md`, `Dropdown.md`, `Attachment.md`; `08-interaction.md`; `09-motion.md`; `15-sound.md` §4; CLAUDE.md §4–§6; `20-chat.md` §5.5, §11 (C8); `ComposerControls.md`; blueprint §6.7, §7.5; eulen-backend `POST /v1/skills/match`
+unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §7)
 
 ## Purpose and admission
 
@@ -15,10 +15,12 @@ unknowns: where drafts are kept (the screen's architecture decides; the Composer
 | Part | What it is |
 |---|---|
 | Frame | the shell: the field's edge (`color.border.control`, 3:1), its focus ring (2 px `color.focus`, 3 px out), 24 px corners (the large field's, half its 48 px height), 8 px padding |
-| Scope | an outline removable Chip, under the name "Answer only from", with a book (a Library item) or a paperclip (an attachment) |
+| Suggestion | above the frame, when the caller offers one: a footnote line with the shapes icon, the words, Use (an `xs` outline button) and a close button |
+| Chips | the scope (an outline removable Chip under the name "Answer only from", with a book or a paperclip) and the chosen skills (outline removable Chips with the shapes icon, under "Skills for this message"), sharing one wrapping row |
 | Attachments | the `AttachmentList` (`Attachment.md`) |
 | Field | the textarea: body text (17 px English, Arabic's own size), one line at rest, growing to 10 lines, then scrolling; `dir="auto"` and `unicode-bidi: plaintext` through the text field control, so each line takes its own direction |
-| Bar | attach (ghost icon button), the send mode (ghost small Dropdown trigger, only while an answer runs), then at the inline end Stop and Send (icon buttons, 36 px drawn, 44 px reach) |
+| Bar | attach (ghost icon button), the caller's controls (Thinking, Deep research, Skills: `ComposerControls.md`), the send mode (ghost small Dropdown trigger, only while an answer runs), then at the inline end Stop and Send (icon buttons, 36 px drawn, 44 px reach, each with a tooltip) |
+| List | while a word starting with `/` or `@` is under the caret: the menu surface above the frame (at most 22 rem by 18 rem), its rows with a name and a description, on the sliding highlight; or the list's empty words |
 | Drop hint | over the whole frame while files are held over it: "Drop files to attach them" |
 | Reason | under the frame, when sending must wait: an icon, the words, and the caller's action |
 
@@ -34,6 +36,11 @@ unknowns: where drafts are kept (the screen's architecture decides; the Composer
 | `onAttach`, `accept`, `attachDisabled` | `(files) => void`, string, boolean | the picker and dropping; `accept` from the capabilities endpoint |
 | `attachments`, `onRemoveAttachment`, `onRetryAttachment` | `AttachmentItem[]`, `(id) => void` | the files so far |
 | `scope` | `{ label, kind, onRemove }` | the turn's narrowing |
+| `skills` | `{ id, label, onRemove }[]` | the skills chosen for this message, one per category |
+| `controls` | node | the capabilities in the bar, after attach |
+| `suggestion` | `{ key, message, acceptLabel, onAccept, onDismiss } | null` | a suggestion for what is typed (a skill `POST /v1/skills/match` found) |
+| `menus` | `{ trigger: "/" | "@", label, items(query), onChoose(item), empty }[]` | the lists a word opens |
+| `floating` | boolean | on the one elevation, at the conversation's foot |
 | `blocked` | `{ reason, action? }` | sending is not possible now, for the caller's reason |
 | `offline` | boolean | no connection |
 | `maxRows` | number | default 10 |
@@ -52,6 +59,9 @@ unknowns: where drafts are kept (the screen's architecture decides; the Composer
 | Offline | as blocked, with "You're offline. Your message stays here, ready to send when you're back." |
 | Files held over it | the brand edge, a fill, the drop hint |
 | Focus | the field's focus ring on the frame |
+| A list open | the rows above the frame, the first highlighted; the field keeps focus |
+| A suggestion | the line above the frame until accepted or closed; a closed one stays closed until a different one is offered |
+| Narrower than 30 rem | the controls show their icons only, named and with tooltips (`useComposerCompact`) |
 
 ## Behavior
 
@@ -60,6 +70,8 @@ unknowns: where drafts are kept (the screen's architecture decides; the Composer
 - **The send mode** is disclosed only while an answer runs (it means nothing otherwise): "After this answer" (`queue`, the backend's default) or "Now, stopping this answer" (`steer`: the running answer stops, keeps what it wrote, and this runs next). The menu is the Dropdown's, with its sliding highlight (D31). Whether a thread allows steering is the backend's (`steer_not_permitted`, worded by `turnNotice`); the Composer does not guess it.
 - **Attach** by the picker (the browser's own file dialog) or by dropping files on the frame; dropping is an accelerator, never the only way. The backend's ten-files limit and its accepted types are the caller's to apply (`attachDisabled`, `accept`).
 - **The draft is never lost:** blocked, offline or refused, the words stay. Where the draft is kept between visits is the screen's decision.
+- **The lists (`/`, `@`)** open when the word under the caret starts with the list's character at the start of a word (never inside one, as in "and/or"); what follows is the query, filtered by the caller. ArrowUp and ArrowDown move, Enter or Tab chooses, Escape closes the list for that word. Choosing takes the typed word out of the draft and calls `onChoose`, which shows the choice as a chip; nothing is ever chosen on its own (C8).
+- **A suggestion** is offered, never applied: Use applies it, the close button removes it.
 - **Growth** is the Textarea's (`textarea/grow.ts`): measured before paint, refitted when the width or fonts change; no animation.
 
 ## Motion
@@ -74,14 +86,16 @@ The field grows without animating (`Textarea.md`).
 
 ## Sound
 
-Typing sounds `type` (`TYPING_FIELD_PROPS`; never during composition). Send by button: the button's `tap`; by Enter: `tap` with the keyboard input. Stop: `close` (15-sound.md §4, "Generation stopped"). Removing the scope: the chip's `close`, subtle. The menu: the Dropdown's. The turn's own `loading` and `ready` are the conversation's.
+Typing sounds `type` (`TYPING_FIELD_PROPS`; never during composition). Send by button: the button's `tap`; by Enter: `tap` with the keyboard input. Stop: `close` (15-sound.md §4, "Generation stopped"). Removing the scope or a skill: the chip's `close`, subtle. Choosing from a list: `select`, subtle. Closing a suggestion: `close`, subtle. The menu: the Dropdown's. The turn's own `loading` and `ready` are the conversation's.
 
 ## Accessibility contract
 
 - **Field:** a `textarea` named "Message" (or `label`), described by the reason while one shows.
 - **Buttons:** named "Send", "Stop answering", "Attach files"; the mode trigger "When to send: After this answer", a name that contains its visible words and says what they choose (WCAG 2.5.3).
 - **Blocked Send** stays a focus stop (`aria-disabled`) so its description is reachable; an empty draft's Send is natively disabled, as the platform's convention.
-- **Scope:** a group named "Answer only from"; removing it returns focus to the field.
+- **Scope and skills:** groups named "Answer only from" and "Skills for this message"; removing one returns focus to the field.
+- **Lists:** the field keeps focus with `aria-autocomplete="list"`, `aria-controls` and `aria-activedescendant`; the list is a `listbox` named by its label, its rows `option`s with `aria-selected`; how many rows match is read politely.
+- **Suggestion:** an `output`, read when it appears.
 - **Keyboard:** Tab reaches every control in reading order; the menu by Enter, Space or the arrow keys; Escape closes it and returns focus.
 - **Forced colors:** the frame keeps a `ButtonText` edge and a `Highlight` ring.
 - **Large text:** nothing has a fixed height; the bar wraps.
@@ -92,13 +106,12 @@ Logical sides throughout: attach at the inline start, Send at the inline end, th
 
 ## Copy keys
 
-`composer.label`, `composer.placeholder`, `composer.send`, `composer.stop`, `composer.attach`, `composer.attachments`, `composer.drop`, `composer.scope`, `composer.offline`, `composer.mode.label`, `composer.mode.queue`, `composer.mode.steer`, `composer.mode.trigger` (`src/lib/i18n/messages.ts`, English and Arabic).
+`composer.label`, `composer.placeholder`, `composer.send`, `composer.stop`, `composer.attach`, `composer.attachments`, `composer.drop`, `composer.scope`, `composer.offline`, `composer.mode.label`, `composer.mode.queue`, `composer.mode.steer`, `composer.mode.trigger`, `composer.skills`, `composer.suggestion.close`, `composer.menu.count` (`src/lib/i18n/messages.ts`, English and Arabic).
 
 ## Tests
 
-`Composer.test.tsx` (Enter, Shift+Enter, composition and 229, blank drafts, Stop and Send as the one primary, the mode menu, blocked, offline, scope, picker and drop, Arabic). `e2e/chat.spec.ts` (growth to ten lines then scrolling, sending, the IME's Enter, the mode by keyboard, blocked and offline, the mirrored bar in Arabic, axe in both languages).
+`Composer.test.tsx` (Enter, Shift+Enter, composition and 229, blank drafts, Stop and Send as the one primary, the mode menu, blocked, offline, scope, picker and drop, Arabic); `ComposerControls.test.tsx` (skills chips, the suggestion, the `/` list by keys, filtering, the empty words, Escape, no list inside a word, icons only under 30 rem). `e2e/workspace.spec.ts` (the `/` list in a real browser). `e2e/chat.spec.ts` (growth to ten lines then scrolling, sending, the IME's Enter, the mode by keyboard, blocked and offline, the mirrored bar in Arabic, axe in both languages).
 
 ## Open items
 
-- **Where drafts are kept** (per thread, across reloads): the chat screen's architecture.
-- **Pasting files** into the field is not offered; it would be a second accelerator beside dropping.
+None. Pasting files into the field is not offered, by decision: it would be a second accelerator beside dropping, and the picker is the way every input reaches files.

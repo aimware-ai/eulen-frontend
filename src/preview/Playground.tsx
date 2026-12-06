@@ -49,6 +49,7 @@ import { useT } from "./Specimen";
 import { SwitchSection } from "./SwitchSection";
 import { TabsSection } from "./TabsSection";
 import { UsageMeterSection } from "./UsageMeterSection";
+import { FoundationsSection, ThreadListSection, WorkspaceSection } from "./WorkspaceSections";
 import { ToastSection } from "./ToastSection";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -96,6 +97,9 @@ const SECTIONS = [
   { id: "source", title: "section.source.title" },
   { id: "run-status", title: "section.runStatus.title" },
   { id: "banner", title: "section.banner.title" },
+  { id: "workspace", title: "section.workspace.title" },
+  { id: "thread-list", title: "section.threadList.title" },
+  { id: "chat-foundations", title: "section.foundations.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -349,6 +353,9 @@ export function Playground() {
               <SourceSection />
               <RunStatusSection />
               <BannerSection />
+              <WorkspaceSection />
+              <ThreadListSection />
+              <FoundationsSection />
               <SoundSection />
             </main>
           </div>

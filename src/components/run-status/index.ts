@@ -1,3 +1,4 @@
+export { ResearchSuggestion, type ResearchSuggestionProps } from "./ResearchSuggestion";
 export {
   RunStatusCard,
   type CouncilRunProps,

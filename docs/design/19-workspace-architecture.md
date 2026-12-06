@@ -1,6 +1,6 @@
 # The signed-in workspace: architecture, from Chat
 
-- **Status:** written 2026-12-05 under the founders' instruction to design Chat's functional architecture, and **approved by the founders on 2026-12-05**, with their decisions on W1–W6, W3 and W8 recorded in §11. Screen-level work on Chat may now start. W7 and W9 wait on actions outside the code. It decides structure, addresses, state ownership, contracts and states. It decides no visual design: that waits until the component library is complete and mature (founder instruction, 2026-12-04; `12-design-system.md` §10, step 12).
+- **Status:** written 2026-12-05 under the founders' instruction to design Chat's functional architecture, and **approved by the founders on 2026-12-05**, with their decisions on W1–W6, W3 and W8 recorded in §11. Screen-level work on Chat may now start. W7 and W9 wait on actions outside the code. The screen's design brief, `20-chat.md`, was approved on 2026-12-06 (D34) and its components built; where it settles something this document left to the screen, it is noted here. It decides structure, addresses, state ownership, contracts and states. It decides no visual design: that waits until the component library is complete and mature (founder instruction, 2026-12-04; `12-design-system.md` §10, step 12).
 - **Extends:** `03-ia-map.md` (the spine), which this document does not change for the public screens.
 - **Sources, read for this document:** `eulen-backend` at `62198b4b`: `EULEN_UX_BLUEPRINT.md` §4 (surfaces and navigation, founder decisions), §6.1–§6.7 (composer, citations, deep research, attachments, reasoning, scope), §10.3–§10.4 (usage window, limits); `EULEN_BACKEND_ARCHITECTURE.md` §7.3–§7.9; `eulen/chat/schemas.py`, `router.py`, `attachment_router.py`; `eulen/accounts/capabilities.py`, `router.py` (preferences); `eulen/agent/router.py`. This repository: `src/features/conversation/`, `src/features/answer/`, `src/lib/api/`, `src/routes/`, `build-tools/csp.ts`, `FRONTEND_TECH_STACK.md` §3.5, §4.2–§4.5, §8.1–§8.2.
 
@@ -14,10 +14,10 @@
 
 | Object | Tasks, most frequent first |
 |---|---|
-| Thread | continue one; start one; find one; rename; archive (with undo) |
+| Thread | continue one; start one; find one (by the most-recent-activity order and its day groups; search waits for the Library brief, `20-chat.md` D5); rename; archive (with undo) |
 | Message (the student's) | send; attach files; narrow to a source; edit (forks); see its other branches |
 | Answer | read while it streams; open a source; stop; ask again (regenerate); copy |
-| Turn waiting in a queue | see it; reword it; withdraw it; send now instead (steer) |
+| Turn waiting in a queue | see it; reword it; withdraw it (no "send now": `PATCH /v1/turn-requests/{id}` takes `content` only, `20-chat.md` Q1) |
 | Attachment | add; watch it become ready; retry if it failed; remove before sending |
 | Source (a citation) | open the passage beside the answer; save to Library (Library brief) |
 | Allowance | see it when it matters; learn when it resets; upgrade (plans brief) |

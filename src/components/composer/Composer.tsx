@@ -1,10 +1,12 @@
-import { ArrowUp, BookOpen, Info, Paperclip, Square, WifiOff } from "lucide-react";
+import { ArrowUp, BookOpen, Info, Paperclip, Shapes, Square, WifiOff, X } from "lucide-react";
 import {
   type DragEvent,
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  type SyntheticEvent,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -12,25 +14,17 @@ import { useIntl } from "react-intl";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue, TYPING_FIELD_PROPS } from "../../lib/sound/sound";
 import { AttachmentList, AttachmentTrigger, type AttachmentItem } from "../attachment";
-import { IconButton } from "../button";
+import { Button, IconButton } from "../button";
 import { Chip, ChipGroup } from "../chip";
-import {
-  Dropdown,
-  DropdownContent,
-  DropdownRadioGroup,
-  DropdownRadioItem,
-  DropdownTrigger,
-} from "../dropdown";
 import { joinIds } from "../field/Field";
+import { SlidingHighlight } from "../menu/SlidingHighlight";
 import { useGrowingTextarea } from "../textarea/grow";
+import { Tooltip } from "../tooltip";
+import { ComposerCompactContext } from "./compact";
+import { type SendMode, SendModeMenu } from "./SendModeMenu";
 import "../field/text-field.css";
+import "../menu/menu.css";
 import "./composer.css";
-
-/**
- * How a message sent while an answer is running meets it (eulen-backend `TurnRequestMode`): `queue`
- * runs after it, the default; `steer` stops it (keeping what it wrote) and runs next.
- */
-export type SendMode = "queue" | "steer";
 
 /** The one thing a turn is narrowed to (eulen-backend `ScopeRequest`), shown as a removable chip. */
 export interface ComposerScope {
@@ -40,6 +34,75 @@ export interface ComposerScope {
   kind: "library_item" | "attachment";
   /** Goes back to automatic scope. */
   onRemove: () => void;
+}
+
+/** A skill chosen for the next message, shown as a removable chip beside the scope (blueprint §7.5). */
+export interface ComposerSkill {
+  id: string;
+  /** Its name, from `GET /v1/skills` ("APA 7"). */
+  label: string;
+  onRemove: () => void;
+}
+
+/**
+ * A suggestion offered above the field for what is being typed: a skill `POST /v1/skills/match` found
+ * ("Use APA 7 for this message?"). The student accepts or closes it; nothing is applied on its own.
+ */
+export interface ComposerSuggestion {
+  /** Changes for a new suggestion, so a closed one stays closed until another is offered. */
+  key: string;
+  message: string;
+  acceptLabel: string;
+  onAccept: () => void;
+  onDismiss: () => void;
+}
+
+/** One row of a list the field opens while typing (`/` for skills, `@` for a source). */
+export interface ComposerMenuItem {
+  id: string;
+  label: string;
+  description?: string | undefined;
+  /** A decorative icon before the label. */
+  icon?: ReactNode;
+}
+
+/**
+ * A list opened by typing its character at the start of a word: `/` to choose a skill, `@` to narrow
+ * the message to a source (blueprint §6.7, §7.5; 20-chat.md §5.5, C8). The typed word is the query.
+ */
+export interface ComposerMenu {
+  trigger: "/" | "@";
+  /** Names the list ("Skills", "Narrow to a source"). */
+  label: string;
+  /** The rows matching what follows the character, as the caller filters them. */
+  items: (query: string) => readonly ComposerMenuItem[];
+  /** A row was chosen: the typed word is taken out of the draft before this is called. */
+  onChoose: (item: ComposerMenuItem) => void;
+  /** Shown when nothing matches. */
+  empty: string;
+}
+
+/** The word under the caret that opened a list: where it starts, and what follows its character. */
+interface MenuToken {
+  menu: ComposerMenu;
+  start: number;
+  end: number;
+  query: string;
+}
+
+/** The list a caret is in: a word that starts with a list's character, at the start of a word. */
+function tokenAt(
+  text: string,
+  caret: number | null,
+  menus: readonly ComposerMenu[],
+): MenuToken | null {
+  if (caret === null || menus.length === 0) return null;
+  let start = caret;
+  while (start > 0 && !/\s/u.test(text.charAt(start - 1))) start -= 1;
+  const word = text.slice(start, caret);
+  const menu = menus.find((candidate) => word.startsWith(candidate.trigger));
+  if (!menu) return null;
+  return { menu, start, end: caret, query: word.slice(1) };
 }
 
 /** Why the message cannot be sent now, and what the student can do about it, from the caller. */
@@ -84,6 +147,16 @@ export interface ComposerProps {
   onRetryAttachment?: ((id: string) => void) | undefined;
   /** The turn's narrowing, if the student chose one. */
   scope?: ComposerScope | undefined;
+  /** Skills chosen for this message, one per category. */
+  skills?: readonly ComposerSkill[] | undefined;
+  /** The capabilities beside the field, after Attach: Thinking, Deep research, Skills. */
+  controls?: ReactNode;
+  /** A suggestion for what is being typed, above the field. */
+  suggestion?: ComposerSuggestion | null | undefined;
+  /** Lists the field opens while typing: `/` and `@`. */
+  menus?: readonly ComposerMenu[] | undefined;
+  /** It floats over the conversation's foot, on the one elevation (20-chat.md §4.2). */
+  floating?: boolean | undefined;
   /** Sending is not possible now, for a reason the caller states. The draft stays editable. */
   blocked?: ComposerBlock | undefined;
   /** The device has no connection: sending waits, and the draft stays. */
@@ -93,6 +166,8 @@ export interface ComposerProps {
   /** The textarea, for focusing it from outside. */
   ref?: Ref<HTMLTextAreaElement>;
 }
+
+const NO_MENUS: readonly ComposerMenu[] = [];
 
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
   if (typeof ref === "function") ref(value);
@@ -134,6 +209,11 @@ export function Composer({
   onRemoveAttachment,
   onRetryAttachment,
   scope,
+  skills,
+  controls,
+  suggestion,
+  menus = NO_MENUS,
+  floating = false,
   blocked,
   offline = false,
   maxRows = 10,
@@ -141,10 +221,60 @@ export function Composer({
 }: ComposerProps) {
   const intl = useIntl();
   const reduced = useReducedMotion();
+  const frame = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement | null>(null);
   const reasonId = useId();
+  const listId = useId();
   const [dragDepth, setDragDepth] = useState(0);
   const { shell } = useGrowingTextarea({ enabled: true, rows: 1, maxRows });
+
+  // Under 30 rem the bar's controls show their icons only (20-chat.md §5.5).
+  const [compact, setCompact] = useState(false);
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setCompact(entry.contentRect.width < 30 * rem);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  // The list the caret is in (`/`, `@`), unless the student closed it for this word.
+  const [caret, setCaret] = useState<number | null>(null);
+  const [closedAt, setClosedAt] = useState<number | null>(null);
+  const [activeRow, setActiveRow] = useState(0);
+  const token = tokenAt(value, caret, menus);
+  const openToken = token !== null && token.start !== closedAt ? token : null;
+  const rows = openToken ? openToken.menu.items(openToken.query) : [];
+  const active = rows.length === 0 ? -1 : Math.min(activeRow, rows.length - 1);
+  const rowId = (index: number) => `${listId}-row-${index}`;
+  const readCaret = (event: SyntheticEvent<HTMLTextAreaElement>) => {
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    setCaret(selectionStart === selectionEnd ? selectionStart : null);
+  };
+
+  const choose = (item: ComposerMenuItem) => {
+    if (!openToken) return;
+    // The typed word leaves the draft; what it chose shows as a chip.
+    const next = value.slice(0, openToken.start) + value.slice(openToken.end);
+    onValueChange(next);
+    setCaret(openToken.start);
+    setActiveRow(0);
+    cue("select", { emphasis: "subtle" });
+    openToken.menu.onChoose(item);
+    const at = openToken.start;
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.setSelectionRange(at, at);
+    });
+  };
+
+  // A suggestion closed by the student stays closed until a different one is offered.
+  const [closedSuggestion, setClosedSuggestion] = useState<string | null>(null);
+  const shownSuggestion = suggestion && suggestion.key !== closedSuggestion ? suggestion : null;
 
   const hasWords = value.trim() !== "";
   const held = offline || blocked !== undefined;
@@ -168,6 +298,30 @@ export function Composer({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    // While a list is open, its keys come first: the arrows move, Enter or Tab chooses, Escape closes.
+    if (openToken && !isComposing(event)) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (rows.length === 0) return;
+        event.preventDefault();
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        setActiveRow((active + step + rows.length) % rows.length);
+        return;
+      }
+      if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey) {
+        const row = rows[active];
+        if (row) {
+          event.preventDefault();
+          choose(row);
+          return;
+        }
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setClosedAt(openToken.start);
+        return;
+      }
+    }
     if (event.key !== "Enter" || event.shiftKey || isComposing(event)) return;
     event.preventDefault();
     if (!canSend) return;
@@ -211,161 +365,260 @@ export function Composer({
     </>
   ) : null;
 
-  const modeLabel = intl.formatMessage({
-    id: mode === "steer" ? "composer.mode.steer" : "composer.mode.queue",
-  });
+  const chipsShown = scope !== undefined || (skills !== undefined && skills.length > 0);
 
   return (
-    <div className="eulen-composer-frame">
-      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- dropping files is an accelerator; the attach button is the way every input reaches the picker. */}
-      <div
-        className="eulen-composer"
-        data-dragging={dragging ? "" : undefined}
-        data-held={held ? "" : undefined}
-        data-reduced-motion={reduced ? "" : undefined}
-        onDragEnter={onDragEnter}
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-      >
-        {scope ? (
-          <ChipGroup
-            className="eulen-composer-scope"
-            aria-label={intl.formatMessage({ id: "composer.scope" })}
-          >
-            <Chip
+    <ComposerCompactContext value={compact}>
+      <div ref={frame} className="eulen-composer-frame" data-floating={floating ? "" : undefined}>
+        {shownSuggestion ? (
+          <div className="eulen-composer-suggestion" data-reduced-motion={reduced ? "" : undefined}>
+            <Shapes className="eulen-composer-suggestion-icon" strokeWidth={2} aria-hidden="true" />
+            <output className="eulen-composer-suggestion-text" dir="auto">
+              {shownSuggestion.message}
+            </output>
+            <Button
               variant="outline"
-              leadingIcon={
-                scope.kind === "attachment" ? (
-                  <Paperclip strokeWidth={2} />
-                ) : (
-                  <BookOpen strokeWidth={2} />
-                )
-              }
-              onRemove={() => {
-                scope.onRemove();
+              size="xs"
+              onClick={() => {
+                shownSuggestion.onAccept();
                 focusField();
               }}
             >
-              {scope.label}
-            </Chip>
-          </ChipGroup>
-        ) : null}
-        {attachments && attachments.length > 0 ? (
-          <AttachmentList
-            className="eulen-composer-attachments"
-            items={attachments}
-            onRemove={onRemoveAttachment}
-            onRetry={onRetryAttachment}
-            onEmptied={focusField}
-          />
-        ) : null}
-        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a pointer convenience; the textarea it focuses is the keyboard path. */}
-        <div
-          ref={shell}
-          className="eulen-composer-field"
-          onMouseDown={(event) => {
-            if (event.target === field.current) return;
-            event.preventDefault();
-            field.current?.focus();
-          }}
-        >
-          <textarea
-            {...TYPING_FIELD_PROPS}
-            ref={(element) => {
-              field.current = element;
-              assignRef(ref, element);
-            }}
-            className="eulen-text-field-control eulen-composer-input"
-            value={value}
-            onChange={(event) => onValueChange(event.currentTarget.value)}
-            onKeyDown={onKeyDown}
-            rows={1}
-            dir="auto"
-            enterKeyHint="send"
-            aria-label={label ?? intl.formatMessage({ id: "composer.label" })}
-            aria-describedby={joinIds(reason === null ? undefined : reasonId)}
-            placeholder={placeholder ?? intl.formatMessage({ id: "composer.placeholder" })}
-          />
-        </div>
-        <div className="eulen-composer-bar">
-          {onAttach ? (
-            <AttachmentTrigger onFiles={onAttach} accept={accept} disabled={!canAttach} />
-          ) : null}
-          {offerMode ? (
-            <Dropdown>
-              <DropdownTrigger
+              {shownSuggestion.acceptLabel}
+            </Button>
+            <Tooltip label={intl.formatMessage({ id: "composer.suggestion.close" })}>
+              <IconButton
                 variant="ghost"
-                size="sm"
-                className="eulen-composer-mode"
-                aria-label={intl.formatMessage(
-                  { id: "composer.mode.trigger" },
-                  { mode: modeLabel },
-                )}
+                size="xs"
+                label={intl.formatMessage({ id: "composer.suggestion.close" })}
+                onClick={(event) => {
+                  event.preventDefault();
+                  cue("close", { emphasis: "subtle" });
+                  setClosedSuggestion(shownSuggestion.key);
+                  shownSuggestion.onDismiss();
+                  focusField();
+                }}
               >
-                {modeLabel}
-              </DropdownTrigger>
-              <DropdownContent align="start" side="top" width="16rem">
-                <DropdownRadioGroup
-                  label={intl.formatMessage({ id: "composer.mode.label" })}
-                  value={mode}
-                  onValueChange={(next: SendMode) => onModeChange?.(next)}
-                >
-                  <DropdownRadioItem value="queue">
-                    {intl.formatMessage({ id: "composer.mode.queue" })}
-                  </DropdownRadioItem>
-                  <DropdownRadioItem value="steer">
-                    {intl.formatMessage({ id: "composer.mode.steer" })}
-                  </DropdownRadioItem>
-                </DropdownRadioGroup>
-              </DropdownContent>
-            </Dropdown>
-          ) : null}
-          <span className="eulen-composer-spacer" />
-          {showStop ? (
-            <IconButton
-              variant={stopIsPrimary ? "primary" : "outline"}
-              label={intl.formatMessage({ id: "composer.stop" })}
-              loading={stopping}
-              className="eulen-composer-stop"
-              onClick={(event) => {
-                event.preventDefault();
-                stop();
-              }}
-            >
-              <Square strokeWidth={2.5} fill="currentColor" />
-            </IconButton>
-          ) : null}
-          {stopIsPrimary ? null : (
-            <IconButton
-              variant="primary"
-              label={intl.formatMessage({ id: "composer.send" })}
-              className="eulen-composer-send"
-              disabled={!canSend}
-              focusableWhenDisabled={hasWords && held}
-              aria-describedby={joinIds(reason === null ? undefined : reasonId)}
-              onClick={send}
-            >
-              <ArrowUp strokeWidth={2.25} />
-            </IconButton>
-          )}
-        </div>
-        {dragging ? (
-          <p className="eulen-composer-drop" aria-hidden="true">
-            {intl.formatMessage({ id: "composer.drop" })}
-          </p>
+                <X strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
+          </div>
         ) : null}
-      </div>
-      {reason === null ? null : (
-        <div className="eulen-composer-reason">
-          <p id={reasonId} className="eulen-composer-reason-text">
-            {reason}
-          </p>
-          {!offline && blocked?.action ? (
-            <div className="eulen-composer-reason-action">{blocked.action}</div>
+        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- dropping files is an accelerator; the attach button is the way every input reaches the picker. */}
+        <div
+          className="eulen-composer"
+          data-dragging={dragging ? "" : undefined}
+          data-held={held ? "" : undefined}
+          data-reduced-motion={reduced ? "" : undefined}
+          onDragEnter={onDragEnter}
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
+        >
+          {chipsShown ? (
+            <div className="eulen-composer-scope">
+              {scope ? (
+                <ChipGroup aria-label={intl.formatMessage({ id: "composer.scope" })}>
+                  <Chip
+                    variant="outline"
+                    leadingIcon={
+                      scope.kind === "attachment" ? (
+                        <Paperclip strokeWidth={2} />
+                      ) : (
+                        <BookOpen strokeWidth={2} />
+                      )
+                    }
+                    onRemove={() => {
+                      scope.onRemove();
+                      focusField();
+                    }}
+                  >
+                    {scope.label}
+                  </Chip>
+                </ChipGroup>
+              ) : null}
+              {skills && skills.length > 0 ? (
+                <ChipGroup aria-label={intl.formatMessage({ id: "composer.skills" })}>
+                  {skills.map((skill) => (
+                    <Chip
+                      key={skill.id}
+                      variant="outline"
+                      leadingIcon={<Shapes strokeWidth={2} />}
+                      onRemove={() => {
+                        skill.onRemove();
+                        focusField();
+                      }}
+                    >
+                      {skill.label}
+                    </Chip>
+                  ))}
+                </ChipGroup>
+              ) : null}
+            </div>
+          ) : null}
+          {attachments && attachments.length > 0 ? (
+            <AttachmentList
+              className="eulen-composer-attachments"
+              items={attachments}
+              onRemove={onRemoveAttachment}
+              onRetry={onRetryAttachment}
+              onEmptied={focusField}
+            />
+          ) : null}
+          {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a pointer convenience; the textarea it focuses is the keyboard path. */}
+          <div
+            ref={shell}
+            className="eulen-composer-field"
+            onMouseDown={(event) => {
+              if (event.target === field.current) return;
+              event.preventDefault();
+              field.current?.focus();
+            }}
+          >
+            <textarea
+              {...TYPING_FIELD_PROPS}
+              ref={(element) => {
+                field.current = element;
+                assignRef(ref, element);
+              }}
+              className="eulen-text-field-control eulen-composer-input"
+              value={value}
+              onChange={(event) => {
+                onValueChange(event.currentTarget.value);
+                readCaret(event);
+                setActiveRow(0);
+              }}
+              onSelect={readCaret}
+              onKeyDown={onKeyDown}
+              onBlur={() => setCaret(null)}
+              rows={1}
+              dir="auto"
+              enterKeyHint="send"
+              aria-label={label ?? intl.formatMessage({ id: "composer.label" })}
+              aria-describedby={joinIds(reason === null ? undefined : reasonId)}
+              aria-autocomplete={menus.length > 0 ? "list" : undefined}
+              aria-controls={openToken ? listId : undefined}
+              aria-activedescendant={openToken && active >= 0 ? rowId(active) : undefined}
+              placeholder={placeholder ?? intl.formatMessage({ id: "composer.placeholder" })}
+            />
+          </div>
+          {openToken ? (
+            <div
+              className="eulen-menu eulen-composer-menu"
+              data-reduced-motion={reduced ? "" : undefined}
+            >
+              {reduced ? null : <SlidingHighlight restOnChecked={false} />}
+              {rows.length === 0 ? (
+                <p className="eulen-composer-menu-empty" dir="auto">
+                  {openToken.menu.empty}
+                </p>
+              ) : (
+                // A listbox the field keeps focus over (aria-activedescendant), so typing goes on: a
+                // native `select` or `datalist` would take focus, or not show rows with descriptions.
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+                <div id={listId} role="listbox" aria-label={openToken.menu.label}>
+                  {rows.map((row, index) => (
+                    // Its options: the keyboard reaches them from the field, the pointer chooses
+                    // them without taking focus from it.
+                    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
+                    <div
+                      key={row.id}
+                      id={rowId(index)}
+                      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={index === active}
+                      className="eulen-menu-item"
+                      data-highlighted={index === active ? "" : undefined}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onPointerMove={() => setActiveRow(index)}
+                      onClick={() => choose(row)}
+                    >
+                      {row.icon ? (
+                        <span className="eulen-menu-item-icon" aria-hidden="true">
+                          {row.icon}
+                        </span>
+                      ) : null}
+                      <span className="eulen-composer-menu-row">
+                        <span dir="auto">{row.label}</span>
+                        {row.description ? (
+                          <span className="eulen-composer-menu-description" dir="auto">
+                            {row.description}
+                          </span>
+                        ) : null}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+          {menus.length > 0 ? (
+            // How many rows the open list holds, read as it changes: only where lists can open.
+            <output className="eulen-visually-hidden">
+              {openToken
+                ? intl.formatMessage({ id: "composer.menu.count" }, { count: rows.length })
+                : null}
+            </output>
+          ) : null}
+          <div className="eulen-composer-bar">
+            {onAttach ? (
+              <AttachmentTrigger onFiles={onAttach} accept={accept} disabled={!canAttach} />
+            ) : null}
+            {controls}
+            {offerMode && onModeChange ? (
+              <SendModeMenu mode={mode} onModeChange={onModeChange} />
+            ) : null}
+            <span className="eulen-composer-spacer" />
+            {showStop ? (
+              <Tooltip label={intl.formatMessage({ id: "composer.stop" })}>
+                <IconButton
+                  variant={stopIsPrimary ? "primary" : "outline"}
+                  label={intl.formatMessage({ id: "composer.stop" })}
+                  loading={stopping}
+                  className="eulen-composer-stop"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    stop();
+                  }}
+                >
+                  <Square strokeWidth={2.5} fill="currentColor" />
+                </IconButton>
+              </Tooltip>
+            ) : null}
+            {stopIsPrimary ? null : (
+              <Tooltip label={intl.formatMessage({ id: "composer.send" })}>
+                <IconButton
+                  variant="primary"
+                  label={intl.formatMessage({ id: "composer.send" })}
+                  className="eulen-composer-send"
+                  disabled={!canSend}
+                  focusableWhenDisabled={hasWords && held}
+                  aria-describedby={joinIds(reason === null ? undefined : reasonId)}
+                  onClick={send}
+                >
+                  <ArrowUp strokeWidth={2.25} />
+                </IconButton>
+              </Tooltip>
+            )}
+          </div>
+          {dragging ? (
+            <p className="eulen-composer-drop" aria-hidden="true">
+              {intl.formatMessage({ id: "composer.drop" })}
+            </p>
           ) : null}
         </div>
-      )}
-    </div>
+        {reason === null ? null : (
+          <div className="eulen-composer-reason">
+            <p id={reasonId} className="eulen-composer-reason-text">
+              {reason}
+            </p>
+            {!offline && blocked?.action ? (
+              <div className="eulen-composer-reason-action">{blocked.action}</div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </ComposerCompactContext>
   );
 }

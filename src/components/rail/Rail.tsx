@@ -1,0 +1,129 @@
+import { useRender } from "@base-ui/react/use-render";
+import { Plus } from "lucide-react";
+import type { MouseEvent, ReactNode } from "react";
+import { useIntl } from "react-intl";
+import { cue, soundInput } from "../../lib/sound/sound";
+import { ButtonLink } from "../button";
+import { ItemHighlight } from "../highlight/ItemHighlight";
+import "./rail.css";
+
+/** One of the workspace's surfaces, as the rail lists it. Only surfaces the plan has are passed. */
+export interface RailSurface {
+  id: string;
+  /** "Chat", "Library": whole-message words from the caller. */
+  label: string;
+  /** A decorative icon before the label. */
+  icon: ReactNode;
+  href: string;
+  /** The surface on screen, marked `aria-current="page"`. */
+  current?: boolean | undefined;
+}
+
+export interface RailProps {
+  /** The mark leading home, drawn at the rail's top beside the content; the sheet has its own close. */
+  home?: ReactNode;
+  /** New chat's address (`/`). */
+  newChatHref: string;
+  /** New chat was pressed. When a new chat is already open, the screen moves focus to its composer. */
+  onNewChat?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
+  /** The surfaces the student's plan has, in the blueprint's order (20-chat.md §5.1). */
+  surfaces: readonly RailSurface[];
+  /** Renders your router's link instead of a plain anchor, for client-side navigation. */
+  renderLink?: useRender.RenderProp | undefined;
+  /** A surface was chosen (after the link's own navigation): the rail's sheet closes on it. */
+  onNavigate?: ((id: string) => void) | undefined;
+  /** The thread list (`ThreadList`). */
+  threads: ReactNode;
+  /** The account control at the foot (the account menu). */
+  account?: ReactNode;
+}
+
+function SurfaceLink({
+  surface,
+  renderLink,
+  onNavigate,
+}: {
+  surface: RailSurface;
+  renderLink: useRender.RenderProp | undefined;
+  onNavigate: ((id: string) => void) | undefined;
+}) {
+  return useRender({
+    defaultTagName: "a",
+    render: renderLink,
+    props: {
+      href: surface.href,
+      className: "eulen-rail-item",
+      "aria-current": surface.current ? ("page" as const) : undefined,
+      onClick: (event: MouseEvent<HTMLElement>) => {
+        cue("navigate", { emphasis: "subtle", input: soundInput(event) });
+        onNavigate?.(surface.id);
+      },
+      children: (
+        <>
+          <span className="eulen-rail-icon" aria-hidden="true">
+            {surface.icon}
+          </span>
+          <span className="eulen-rail-label" dir="auto">
+            {surface.label}
+          </span>
+        </>
+      ),
+    },
+  });
+}
+
+/**
+ * The workspace's navigation (components/Rail.md, 20-chat.md §5.1): New chat first, then the surfaces
+ * the student's plan has (Council only on Pro: absent otherwise, never greyed), then the threads, and
+ * the account at the foot. One navigation landmark; the sliding highlight (D31) moves beneath the
+ * surfaces. It lies flat with a hairline at its inline end beside the content, and fills the sheet in
+ * narrow space; the frame decides which (`WorkspaceFrame`).
+ */
+export function Rail({
+  home,
+  newChatHref,
+  onNewChat,
+  surfaces,
+  renderLink,
+  onNavigate,
+  threads,
+  account,
+}: RailProps) {
+  const intl = useIntl();
+  return (
+    <nav className="eulen-rail" aria-label={intl.formatMessage({ id: "rail.label" })}>
+      {home ? <div className="eulen-rail-home">{home}</div> : null}
+      <div className="eulen-rail-new">
+        <ButtonLink
+          href={newChatHref}
+          {...(renderLink === undefined ? {} : { render: renderLink })}
+          variant="ghost"
+          fullWidth
+          leadingIcon={<Plus strokeWidth={2} />}
+          className="eulen-rail-new-button"
+          onClick={(event) => {
+            onNewChat?.(event);
+            onNavigate?.("new");
+          }}
+        >
+          {intl.formatMessage({ id: "rail.newChat" })}
+        </ButtonLink>
+      </div>
+      {surfaces.length > 0 ? (
+        <div className="eulen-rail-surfaces">
+          <ItemHighlight items=".eulen-rail-item" className="eulen-rail-highlight" />
+          <ul className="eulen-rail-list">
+            {surfaces.map((surface) => (
+              <li key={surface.id}>
+                <SurfaceLink surface={surface} renderLink={renderLink} onNavigate={onNavigate} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <h2 className="eulen-visually-hidden">{intl.formatMessage({ id: "rail.threads" })}</h2>
+      <div className="eulen-rail-threads">{threads}</div>
+      {account ? <div className="eulen-rail-account">{account}</div> : null}
+    </nav>
+  );
+}

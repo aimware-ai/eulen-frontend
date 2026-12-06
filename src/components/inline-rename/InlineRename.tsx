@@ -1,0 +1,101 @@
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { useIntl } from "react-intl";
+import { Input } from "../input";
+import "./inline-rename.css";
+
+export interface InlineRenameProps {
+  /** The current name; empty when it has none yet ("Untitled"). */
+  value: string;
+  /** The field's accessible name: "Conversation title". */
+  label: string;
+  /**
+   * Saves a changed, non-empty name, trimmed. The caller saves it optimistically and, if the server
+   * refuses, puts the old name back and says why (08-interaction.md §6).
+   */
+  onSave: (name: string) => void;
+  /** Ends editing without a change: Escape, or leaving the field unchanged or empty. */
+  onCancel: () => void;
+  /** The most characters a name may have: eulen-backend's `ThreadTitle` allows 80. */
+  maxLength?: number | undefined;
+  /** `sm` in a list row, `md` in a header. Default `sm`. */
+  size?: "sm" | "md" | undefined;
+  className?: string | undefined;
+}
+
+/**
+ * Renames something where its name is shown (components/InlineRename.md): the name becomes a field
+ * holding it, selected, with focus in it. Enter saves; leaving the field saves a change; Escape puts the
+ * old name back. An empty name is refused in place on Enter and quietly dropped on leaving. Nothing
+ * else on the page changes, and the caller returns focus to what started the rename.
+ */
+export function InlineRename({
+  value,
+  label,
+  onSave,
+  onCancel,
+  maxLength = 80,
+  size = "sm",
+  className,
+}: InlineRenameProps) {
+  const intl = useIntl();
+  const field = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState(value);
+  const [error, setError] = useState<string | undefined>(undefined);
+  // Enter or Escape ends editing; the blur that follows must not end it a second time.
+  const ended = useRef(false);
+
+  useLayoutEffect(() => {
+    field.current?.focus();
+    field.current?.select();
+  }, []);
+
+  const finish = (save: boolean) => {
+    if (ended.current) return;
+    const name = draft.trim();
+    if (save && name !== "" && name !== value.trim()) {
+      ended.current = true;
+      onSave(name);
+      return;
+    }
+    ended.current = true;
+    onCancel();
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      finish(false);
+      return;
+    }
+    if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (draft.trim() === "") {
+      setError(intl.formatMessage({ id: "inlineRename.empty" }));
+      return;
+    }
+    finish(true);
+  };
+
+  return (
+    <div className={["eulen-inline-rename", className].filter(Boolean).join(" ")}>
+      <Input
+        ref={field}
+        aria-label={label}
+        size={size}
+        value={draft}
+        maxLength={maxLength}
+        showCount={false}
+        {...(error === undefined ? {} : { error })}
+        autoComplete="off"
+        dir="auto"
+        onValueChange={(next) => {
+          setDraft(next);
+          if (error !== undefined && next.trim() !== "") setError(undefined);
+        }}
+        onKeyDown={onKeyDown}
+        onBlur={() => finish(true)}
+      />
+    </div>
+  );
+}

@@ -3,7 +3,17 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
 import { IconButton } from "../button";
+import type { SendMode } from "../composer/SendModeMenu";
+import { Tooltip } from "../tooltip";
 import { BranchNavigator, type BranchNavigatorProps } from "./BranchNavigator";
+import { MessageEditor } from "./MessageEditor";
+import {
+  AuthorLine,
+  type MessageAuthor,
+  type MessageReasoning,
+  ReasoningDisclosure,
+  SkillsLine,
+} from "./MessageParts";
 import { TurnNotice, type TurnNoticeProps } from "./TurnNotice";
 import { TurnStatus } from "./TurnStatus";
 import "./message.css";
@@ -15,37 +25,85 @@ export interface UserMessageProps {
   content: string;
   /** The files it carries, drawn by the caller (an `AttachmentList` without remove buttons). */
   attachments?: ReactNode;
-  /** Edits it, which answers it again (eulen-backend `TurnKind` `edit`). Without it, no Edit. */
-  onEdit?: (() => void) | undefined;
+  /**
+   * Edits it in place, which answers it again on a new branch (`PATCH /v1/messages/{id}`
+   * `{ content, mode }`, `TurnKind` `edit`). Called with the new words, trimmed, and the send mode.
+   * Without it, no Edit.
+   */
+  onEdit?: ((content: string, mode: SendMode) => void) | undefined;
+  /** An answer of the thread is running: the editor offers After this answer or Now. */
+  running?: boolean | undefined;
   /** Its other versions, when an edit made some. */
   branch?: BranchNavigatorProps | undefined;
+  /** In a shared thread, at the start of a run of one member's messages: who wrote it. */
+  author?: MessageAuthor | undefined;
+  /** The skills it carried, by name (`MessageResponse.skills`). */
+  skills?: readonly string[] | undefined;
 }
 
 /**
- * The student's own message: their words in a quiet bubble at the inline end, the files it carried,
- * and, under it, Edit and the versions an edit made.
+ * The student's own message: their words in a quiet bubble at the inline end, the files and skills it
+ * carried, and, under it, Edit and the versions an edit made. Edit turns the bubble into a field in
+ * place (components/Message.md, 20-chat.md §5.4); Escape or Cancel puts it back and returns focus to
+ * Edit.
  */
-export function UserMessage({ content, attachments, onEdit, branch }: UserMessageProps) {
+export function UserMessage({
+  content,
+  attachments,
+  onEdit,
+  running = false,
+  branch,
+  author,
+  skills,
+}: UserMessageProps) {
   const intl = useIntl();
-  const showBar = onEdit !== undefined || (branch !== undefined && branch.total > 1);
+  const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const showBar = !editing && (onEdit !== undefined || (branch !== undefined && branch.total > 1));
+  const editLabel = intl.formatMessage({ id: "message.edit" });
+
+  const endEdit = () => {
+    setEditing(false);
+    requestAnimationFrame(() => editButton.current?.focus());
+  };
+
   return (
-    <div className="eulen-message" data-author="student">
+    <div className="eulen-message" data-author="student" data-editing={editing ? "" : undefined}>
+      {author ? <AuthorLine author={author} /> : null}
       {attachments ? <div className="eulen-message-attachments">{attachments}</div> : null}
-      <div className="eulen-message-bubble" dir="auto">
-        {content}
-      </div>
+      {editing && onEdit ? (
+        <MessageEditor
+          value={content}
+          label={intl.formatMessage({ id: "message.editor.label" })}
+          submitLabel={intl.formatMessage({ id: "message.editor.send" })}
+          running={running}
+          onSubmit={(next, mode) => {
+            setEditing(false);
+            onEdit(next, mode);
+          }}
+          onCancel={endEdit}
+        />
+      ) : (
+        <div className="eulen-message-bubble" dir="auto">
+          {content}
+        </div>
+      )}
+      {skills && skills.length > 0 && !editing ? <SkillsLine skills={skills} chips /> : null}
       {showBar ? (
         <div className="eulen-message-bar">
           {branch ? <BranchNavigator {...branch} /> : null}
           {onEdit ? (
-            <IconButton
-              variant="ghost"
-              size="xs"
-              label={intl.formatMessage({ id: "message.edit" })}
-              onClick={onEdit}
-            >
-              <Pencil strokeWidth={2} />
-            </IconButton>
+            <Tooltip label={editLabel}>
+              <IconButton
+                ref={editButton}
+                variant="ghost"
+                size="xs"
+                label={editLabel}
+                onClick={() => setEditing(true)}
+              >
+                <Pencil strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
           ) : null}
         </div>
       ) : null}
@@ -72,6 +130,14 @@ export interface AssistantMessageProps {
   branch?: BranchNavigatorProps | undefined;
   /** What sits under the answer once it is there: its sources (`SourceList`). */
   footer?: ReactNode;
+  /** Eulen's thinking, for the turn's author only; absent when there is none. */
+  reasoning?: MessageReasoning | null | undefined;
+  /** The skills it followed, by name (`MessageResponse.skills`, the stream's `skills` event). */
+  skills?: readonly string[] | undefined;
+  /** In a shared thread: whose turn it answered, named above it. */
+  answeredFor?: MessageAuthor | undefined;
+  /** What follows the answer once it is there: a deep research suggestion (`ResearchSuggestion`). */
+  after?: ReactNode;
 }
 
 /** The sound a notice makes when it appears (15-sound.md §4): a failure, or a finish that needs a look. */
@@ -82,10 +148,11 @@ function noticeCue(tone: TurnNoticeProps["tone"]) {
 }
 
 /**
- * Eulen's answer, as a column of reading text: the status line while it prepares and answers, the
- * answer as it arrives, a notice when it ended otherwise than asked, then its sources and actions.
- * It settles with nothing more than the words; finishing plays `ready`, subtle (12-design-system.md
- * §8, "Chat answer completion"), only when it finishes here, never for an answer read again.
+ * Eulen's answer, as a column of reading text: whose turn it answered (in a shared thread), its
+ * thinking behind a disclosure, the status line while it prepares and answers, the answer as it
+ * arrives, a notice when it ended otherwise than asked, then its skills, sources and actions. It
+ * settles with nothing more than the words; finishing plays `ready`, subtle (12-design-system.md §8,
+ * "Chat answer completion"), only when it finishes here, never for an answer read again.
  */
 export function AssistantMessage({
   children,
@@ -96,6 +163,10 @@ export function AssistantMessage({
   onRegenerate,
   branch,
   footer,
+  reasoning,
+  skills,
+  answeredFor,
+  after,
 }: AssistantMessageProps) {
   const intl = useIntl();
   const body = useRef<HTMLDivElement>(null);
@@ -131,48 +202,62 @@ export function AssistantMessage({
   }
 
   const copyLabel = intl.formatMessage({ id: copied ? "message.copied" : "message.copy" });
+  const regenerateLabel = intl.formatMessage({ id: "message.regenerate" });
   const showBar =
     !running && (copyText !== undefined || onRegenerate !== undefined || (branch?.total ?? 0) > 1);
 
   return (
     <div className="eulen-message" data-author="eulen" data-running={running ? "" : undefined}>
+      {answeredFor ? (
+        <p className="eulen-message-for" dir="auto">
+          {answeredFor.you
+            ? intl.formatMessage({ id: "message.answeredForYou" })
+            : intl.formatMessage(
+                { id: "message.answeredFor" },
+                // Isolated, so a name in the other direction cannot reorder the words around it.
+                { name: `⁨${answeredFor.name}⁩` },
+              )}
+        </p>
+      ) : null}
+      {reasoning && reasoning.text !== "" ? <ReasoningDisclosure reasoning={reasoning} /> : null}
       {running && status ? <TurnStatus label={status} /> : null}
       <div ref={body} className="eulen-message-answer">
         {children}
       </div>
       {notice ? <TurnNotice {...notice} /> : null}
+      {!running && skills && skills.length > 0 ? <SkillsLine skills={skills} /> : null}
       {!running && footer ? <div className="eulen-message-footer">{footer}</div> : null}
       {showBar ? (
         <div className="eulen-message-bar">
           {copyText === undefined ? null : (
             <>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                label={copyLabel}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void copy();
-                }}
-              >
-                {copied ? <Check strokeWidth={2} /> : <Copy strokeWidth={2} />}
-              </IconButton>
+              <Tooltip label={copyLabel}>
+                <IconButton
+                  variant="ghost"
+                  size="xs"
+                  label={copyLabel}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    void copy();
+                  }}
+                >
+                  {copied ? <Check strokeWidth={2} /> : <Copy strokeWidth={2} />}
+                </IconButton>
+              </Tooltip>
               <output className="eulen-visually-hidden">{copied ? copyLabel : null}</output>
             </>
           )}
           {onRegenerate ? (
-            <IconButton
-              variant="ghost"
-              size="xs"
-              label={intl.formatMessage({ id: "message.regenerate" })}
-              onClick={onRegenerate}
-            >
-              <RefreshCw strokeWidth={2} />
-            </IconButton>
+            <Tooltip label={regenerateLabel}>
+              <IconButton variant="ghost" size="xs" label={regenerateLabel} onClick={onRegenerate}>
+                <RefreshCw strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
           ) : null}
           {branch ? <BranchNavigator {...branch} /> : null}
         </div>
       ) : null}
+      {after}
     </div>
   );
 }

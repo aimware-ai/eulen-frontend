@@ -1,8 +1,8 @@
 # Component spec: Run status card (Deep research, Council)
 
-status: built 2026-12-05 for founder review, in `src/components/run-status/`, live in the design playground at `/preview#run-status`. No screen uses it yet.
+status: approved by the founders on 2026-12-06 (D33). Built 2026-12-05, in `src/components/run-status/`, live in the design playground at `/preview#run-status`; its in-thread suggestion (`ResearchSuggestion`, added 2026-12-06 for the Chat brief, D34) at `/preview#message`.
 inputs: `eulen-backend` `DeepResearchStatus` and `DeepResearchResponse` (`batches_completed`, `cancel_requested`), the `research_progress` event (`batches_completed`, `status`), `CouncilStatus`, `CouncilStage` (`take`, `review`, `synthesis`) and the `council_stage` event (a stage whose calls all finished) in `eulen/agent/models.py`, `schemas.py` and `eulen/chat/streaming.py`; `09-motion.md` §4.6 and D8; `12-design-system.md` §2 and §8 ("Deep research run, Council session"); `15-sound.md` §4
-unknowns: the research and Council screens around it
+unknowns: none for Chat. Council's own screen is its brief's.
 
 ## Purpose and admission
 
@@ -85,6 +85,10 @@ Logical sides; the lap runs counter-clockwise in Arabic (it mirrors). Numbers ar
 
 `RunStatusCard.test.tsx` (rounds with no total; Council's steps in Arabic; laps at the start and per progress, at most every 15 s, never on arrival; one lap per page; sounds; cancel and outcome; failure words; the lap's length in both units a stylesheet writes). `e2e/chat.spec.ts` (a lap drawn and gone within about 3 s, words only inside 15 s; no light when motion is reduced; Council's step in Arabic).
 
+## Suggestion (`ResearchSuggestion`)
+
+When a turn's stream reports `deep_research_suggested` (eulen-backend `streaming.deep_research_suggested`, sent only on a plan that has deep research, while the answer goes on regardless), the screen passes a `ResearchSuggestion` as the answer's `after`: a line behind a hairline in the callout size and the secondary color, with a telescope, "This looks like it needs more than a quick answer: a few minutes of deeper research across more sources.", and "Go deeper" (outline) and "Not now" (ghost). Go deeper opens the confirmation that names the cost (`DeepResearchControl`, `open`); Not now removes it. It is read politely (`output`) and silent: the answer's own finish is the moment's cue. It fades in on `motion.feedback`; reduced, instant. Keys: `researchSuggestion.text`, `.accept`, `.dismiss`. Tests: `ComposerControls.test.tsx`.
+
 ## Open items
 
-- **The research and Council screens,** and how `away` is known: their briefs.
+None for Chat: a run shows in its thread (`20-chat.md` §5.4), and `away` is true while the tab is hidden or the run's thread is not on screen (`19-workspace-architecture.md` §11). Council's screen is designed under its own brief.
