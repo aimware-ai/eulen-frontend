@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList, type AttachmentItem } from "../../components/attachment";
 import {
@@ -190,6 +190,23 @@ export function Conversation({
     });
   };
 
+  /**
+   * Edits and new answers made while an older version is shown, by key. Each makes a new version that
+   * becomes the thread's present (doc 19 §12, gap 1), which the version shown does not hold: once it
+   * has finished, the thread's present is shown, where it is.
+   */
+  const toPresentRef = useRef(new Set<string>());
+  useEffect(() => {
+    for (const turn of turns) {
+      if (!toPresentRef.current.has(turn.key) || !isFinished(turn.phase)) continue;
+      toPresentRef.current.delete(turn.key);
+      void navigate({ to: "/chat/$threadId", params: { threadId }, replace: true });
+    }
+  }, [turns, navigate, threadId]);
+  const fromVersionShown = (key: string) => {
+    if (branch !== null) toPresentRef.current.add(key);
+  };
+
   const running = detail.turns.running !== null || turns.some((turn) => !isFinished(turn.phase));
 
   const noticeOf = (turn: LiveTurn, retry: (() => void) | undefined): TurnNoticeProps | null => {
@@ -225,7 +242,7 @@ export function Conversation({
 
   const regenerate = (userMessageId: string, live: LiveTurn | null) => {
     if (live !== null) conversation.dismiss(live.key);
-    conversation.regenerate(threadId, userMessageId);
+    fromVersionShown(conversation.regenerate(threadId, userMessageId));
   };
 
   const suggestionFor = (answerId: string, question: string | undefined) => {
@@ -281,6 +298,7 @@ export function Conversation({
                   ? (content, mode) => {
                       const key = conversation.edit(threadId, message.id, content, mode);
                       setEdits((all) => new Map(all).set(key, message.id));
+                      fromVersionShown(key);
                     }
                   : undefined
               }
@@ -374,7 +392,18 @@ export function Conversation({
               : turn.content.trim() !== ""
                 ? () => {
                     conversation.dismiss(turn.key);
-                    conversation.send(threadId, { content: turn.content });
+                    // The same message again, with the files it carried.
+                    conversation.send(
+                      threadId,
+                      {
+                        content: turn.content,
+                        ...(turn.attachments.length > 0
+                          ? { attachment_ids: turn.attachments.map((file) => file.id) }
+                          : {}),
+                        ...(branch === null ? {} : { through_message_id: branch }),
+                      },
+                      turn.attachments,
+                    );
                   }
                 : undefined;
         return (

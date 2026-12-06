@@ -271,3 +271,42 @@ test("a refused message comes back to the composer, with why", async ({ page }) 
   const threadId = threadIdOf(page);
   expect((await storedThread(student, threadId)).messages).toHaveLength(2);
 });
+
+test("answering again while an older version is shown goes to the new version once it is written", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  onPlan(student, "plus");
+  await openApp(page, student);
+  await send(page, `Answer me twice (${randomUUID()})`);
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole("button", { name: "Answer again" }).click();
+  await expect(page.getByRole("group", { name: "Version 2 of 2" })).toBeVisible({
+    timeout: 45_000,
+  });
+  await page.getByRole("button", { name: "Previous version" }).click();
+  await expect(page).toHaveURL(/\?branch=/);
+  await expect(page.getByRole("group", { name: "Version 1 of 2" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Answer again" }).click();
+  // The third version is the thread's present, which the version shown does not hold: the screen
+  // goes there once it is written.
+  await expect(page).not.toHaveURL(/\?branch=/, { timeout: 45_000 });
+  await expect(page.getByRole("group", { name: "Version 3 of 3" })).toBeVisible({
+    timeout: 30_000,
+  });
+});
+
+test("pressing Send twice on a new chat makes one thread and sends once", async ({ page }) => {
+  const student = await newStudent();
+  await openApp(page, student);
+  await composer(page).fill(`Only once (${randomUUID()})`);
+  await composer(page).press("Enter");
+  await composer(page).press("Enter");
+  await expect(page).toHaveURL(/\/chat\//);
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  const threads = threadsSchema.parse(await apiGet(student, "/v1/threads")).threads;
+  expect(threads).toHaveLength(1);
+  expect((await storedThread(student, threadIdOf(page))).messages).toHaveLength(2);
+});

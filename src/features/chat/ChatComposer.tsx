@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import type { AttachmentItem } from "../../components/attachment";
 import { Banner } from "../../components/banner";
@@ -80,6 +80,8 @@ interface Refusal {
   pool: UsagePool | null;
   /** When it was refused: an allowance read after this says whether the limit has lifted. */
   at: number;
+  /** The draft it was refused from: said there only, unless it is a limit, which is the account's. */
+  draftKey: string;
 }
 
 /** Where a draft's file stands, as its chip shows it. */
@@ -205,6 +207,7 @@ export function ChatComposer({
       resetAt: reset !== null && !Number.isNaN(reset.getTime()) ? reset : null,
       pool: pool === "web_search" || pool === "general" ? pool : null,
       at: Date.now(),
+      draftKey: key,
     });
     if (turn.failure?.code === "email_unverified") {
       void queryClient.invalidateQueries({ queryKey: ME_KEY });
@@ -229,7 +232,12 @@ export function ChatComposer({
     usage !== undefined &&
     usageQuery.dataUpdatedAt > refusal.at &&
     Number(usage[refusal.pool].fraction_remaining) > 0;
-  const shownRefusal = lifted ? null : refusal;
+  const shownRefusal =
+    lifted ||
+    refusal === null ||
+    (refusal.draftKey !== draftKey && (refusal.code === null || !LIMITS.has(refusal.code)))
+      ? null
+      : refusal;
 
   // ---------- Running turns ----------
 
@@ -245,7 +253,20 @@ export function ChatComposer({
 
   // ---------- Sending ----------
 
+  /** A send under way: a second Enter or press before it has taken the draft does nothing. */
+  const sendingRef = useRef(false);
+
   const send = async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    try {
+      await sendOnce();
+    } finally {
+      sendingRef.current = false;
+    }
+  };
+
+  const sendOnce = async () => {
     const taken = store.getState().drafts[draftKey] ?? EMPTY_DRAFT;
     const content = taken.text.trim();
     if (content === "") return;
@@ -267,7 +288,8 @@ export function ChatComposer({
     const skills = Object.values(taken.skills).filter(
       (skill): skill is string => typeof skill === "string",
     );
-    const through = branch === null ? undefined : detail?.messages.at(-1)?.id;
+    // The branch shown is continued: the backend attaches the message at that branch's newest message.
+    const through = branch ?? undefined;
     const input: TurnInput = {
       content,
       ...(ready.length > 0
@@ -500,13 +522,14 @@ export function ChatComposer({
             }),
     };
   } else if (attachments.some((attachment) => attachment.status === "failed")) {
-    blocked = { reason: t("chat.block.failedFile") };
+    // Sending waits on the files; adding another does not (doc 19 §14).
+    blocked = { reason: t("chat.block.failedFile"), allowAttach: true };
   } else if (
     attachments.some(
       (attachment) => attachment.status === "pending" || attachment.status === "uploading",
     )
   ) {
-    blocked = { reason: t("chat.block.uploading") };
+    blocked = { reason: t("chat.block.uploading"), allowAttach: true };
   }
 
   const near: UsagePool[] =

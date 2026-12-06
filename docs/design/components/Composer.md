@@ -115,3 +115,7 @@ Logical sides throughout: attach at the inline start, Send at the inline end, th
 ## Open items
 
 None. Pasting files into the field is not offered, by decision: it would be a second accelerator beside dropping, and the picker is the way every input reaches files.
+
+## Attaching while sending waits (added 2026-12-06 with the Chat screen)
+
+`blocked.allowAttach`: a block about the files on their way (one uploading, one that failed) holds sending but not attaching, so a second file can be added while the first uploads. Every other block holds both.

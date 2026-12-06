@@ -103,7 +103,7 @@ export function endedRunsKey(threadId: string) {
  * is updated in every reading of its thread; one that ended leaves the thread's runs for its ended
  * ones, and a finished one's report is read into the thread.
  */
-export function applyResearchProgress(
+function applyResearchProgress(
   queryClient: QueryClient,
   threadId: string,
   progress: ResearchProgress,

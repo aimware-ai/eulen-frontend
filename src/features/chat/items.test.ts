@@ -125,6 +125,21 @@ describe("the conversation's items", () => {
     expect(items[1]).toMatchObject({ kind: "message", notice: { key: "k1" } });
   });
 
+  it("keeps a finished answer on screen while the thread, read mid-answer, holds it empty", () => {
+    const done = turn({
+      key: "k1",
+      content: "Why?",
+      phase: "done",
+      messageId: "a2",
+      text: "Because",
+    });
+    const stale = [message("u2", "user", "Why?", null), message("a2", "assistant", "", "u2")];
+    for (const running of [request("r1", "running", "Why?"), null]) {
+      const items = conversationItems({ ...NONE, messages: stale, turns: [done], running });
+      expect(kinds(items)).toEqual(["message:u2", "live-answer:k1:answer"]);
+    }
+  });
+
   it("keeps a failed turn the thread does not hold, with its words once", () => {
     const failed = turn({ key: "k1", content: "Why?", phase: "failed", requestId: "r1" });
     const stored = conversationItems({

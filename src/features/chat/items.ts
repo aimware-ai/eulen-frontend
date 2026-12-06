@@ -47,7 +47,14 @@ export function conversationItems({
 }: ConversationSources): ChatItem[] {
   const messages = path.filter((message) => SHOWN_ROLES.has(message.role));
   const queued = new Set(queue.map((request) => request.id));
-  const stored = new Set(messages.map((message) => message.id));
+  const byId = new Map(messages.map((message) => [message.id, message]));
+  /**
+   * Whether the thread, as read, holds a turn's answer: its message, with its words. A thread read
+   * while the answer was written holds the same message empty, and the answer is the live turn's
+   * until the thread is read again.
+   */
+  const holds = (turn: LiveTurn) =>
+    turn.messageId !== null && (byId.get(turn.messageId)?.content ?? "") !== "";
   // The queue can list a send of this tab before the send's own stream has named it (the backend
   // publishes the snapshot inside the submission): an unnamed send whose words a waiting entry holds is
   // that entry, which shows it.
@@ -72,7 +79,7 @@ export function conversationItems({
   // An edit replaces its message and what followed it until the thread holds the edit's answer: while
   // it is written, and in the moment between its end and the thread being read again.
   for (const turn of turns) {
-    if (turn.messageId !== null && stored.has(turn.messageId)) continue;
+    if (holds(turn)) continue;
     const edited = edits.get(turn.key);
     const from = edited === undefined ? -1 : messages.findIndex((message) => message.id === edited);
     if (from >= 0) for (const message of messages.slice(from)) hidden.add(message.id);
@@ -83,8 +90,13 @@ export function conversationItems({
   const finishedApart: LiveTurn[] = [];
   for (const turn of turns) {
     if (!isFinished(turn.phase)) continue;
-    if (turn.messageId !== null && stored.has(turn.messageId)) notices.set(turn.messageId, turn);
-    else finishedApart.push(turn);
+    if (turn.messageId !== null && holds(turn)) {
+      notices.set(turn.messageId, turn);
+      continue;
+    }
+    finishedApart.push(turn);
+    // Its empty copy in the thread as read gives way to the live answer.
+    if (turn.messageId !== null) hidden.add(turn.messageId);
   }
 
   const items: ChatItem[] = [];

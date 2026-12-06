@@ -111,6 +111,11 @@ export interface ComposerBlock {
   reason: ReactNode;
   /** A control that resolves it, if there is one ("Resend the link", "See plans"). */
   action?: ReactNode;
+  /**
+   * Files may still be attached: the block is about the files on their way (one uploading, one that
+   * failed), not about writing. Default false: a block holds attaching as it holds sending.
+   */
+  allowAttach?: boolean | undefined;
 }
 
 export interface ComposerProps {
@@ -288,7 +293,11 @@ export function Composer({
   const hasWords = value.trim() !== "";
   const held = offline || blocked !== undefined;
   const canSend = hasWords && !held;
-  const canAttach = onAttach !== undefined && !attachDisabled && !held;
+  const canAttach =
+    onAttach !== undefined &&
+    !attachDisabled &&
+    !offline &&
+    (blocked === undefined || blocked.allowAttach === true);
   const showStop = running && onStop !== undefined;
   // One primary action (CLAUDE.md §4.2): Send whenever there are words to send, Stop otherwise.
   const stopIsPrimary = showStop && !hasWords;
