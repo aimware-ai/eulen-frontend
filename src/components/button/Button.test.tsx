@@ -264,6 +264,8 @@ describe("Button", () => {
     );
     const getStyle = window.getComputedStyle.bind(window);
     const measured = vi.spyOn(window, "getComputedStyle").mockImplementation(getStyle);
+    // Laid out, as a shown button is (jsdom lays nothing out, so every width would read as zero).
+    const laidOut = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(80);
     try {
       const { rerender } = render(<Relabeled language="en" />);
       expect(measured).not.toHaveBeenCalled();
@@ -288,7 +290,61 @@ describe("Button", () => {
       });
       expect(document.querySelectorAll(".eulen-button-morph")).toHaveLength(3);
     } finally {
+      laidOut.mockRestore();
       measured.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not grow from nothing when a hidden button is shown and relabeled at once", async () => {
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe() {
+          observers.push(() => this.callback());
+        }
+        disconnect() {
+          // Nothing is observed once the test ends.
+        }
+      },
+    );
+    const report = () =>
+      act(() => {
+        for (const each of observers) each();
+      });
+    // Hidden (`display: none` above the button) until it is shown: no width, then 80 px.
+    let shown = false;
+    const width = vi
+      .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+      .mockImplementation(() => (shown ? 80 : 0));
+    try {
+      const { rerender } = render(<Relabeled language="en" />);
+      report();
+      const contents = [...document.querySelectorAll<HTMLElement>(".eulen-button-content")];
+      expect(contents).toHaveLength(3);
+
+      // Shown and relabeled in the same task, before the observer reports its size: nothing was on
+      // screen to move from, so the new label stands at once, with no width eased up from zero.
+      shown = true;
+      await act(async () => {
+        rerender(<Relabeled language="ar" />);
+        await Promise.resolve();
+      });
+      expect(document.querySelectorAll(".eulen-button-morph")).toHaveLength(0);
+      for (const content of contents) expect(content.style.width).toBe("");
+      expect(contents.map((content) => content.textContent)).toEqual(["حفظ", "مشاركة", "حذف"]);
+
+      // Once it is laid out and reported, its next change morphs from what is on screen.
+      report();
+      await act(async () => {
+        rerender(<Relabeled language="en" />);
+        await Promise.resolve();
+      });
+      expect(document.querySelectorAll(".eulen-button-morph")).toHaveLength(3);
+    } finally {
+      width.mockRestore();
       vi.unstubAllGlobals();
     }
   });
