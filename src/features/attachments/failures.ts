@@ -23,6 +23,21 @@ const REASONS: Readonly<Record<string, MessageId>> = {
   interrupted: "attachment.error.interrupted",
 };
 
+/**
+ * The reasons a second try can change: the bytes did not arrive, the reading never started or stopped
+ * part-way, or the allowance was short (it refills). The others are about the file itself.
+ */
+const RETRYABLE_REASONS: ReadonlySet<string> = new Set([
+  "upload_not_received",
+  "not_dispatched",
+  "interrupted",
+  "insufficient_credits",
+]);
+
+export function isRetryableReason(reason: string | null): boolean {
+  return reason !== null && RETRYABLE_REASONS.has(reason);
+}
+
 export function reasonWords(reason: string | null, intl: IntlShape): string {
   const id = reason === null ? undefined : REASONS[reason];
   return intl.formatMessage({ id: id ?? "attachment.error.generic" });

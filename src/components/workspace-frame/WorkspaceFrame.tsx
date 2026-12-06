@@ -1,13 +1,20 @@
 import { PanelLeft, X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { useInlineSizeRem, useMediaQuery } from "../../lib/layout/media";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
 import { IconButton } from "../button";
-import { Sheet } from "../sheet";
 import { Tooltip } from "../tooltip";
 import "./workspace-frame.css";
+
+/**
+ * The sheets load with the first narrow layout or the first source opened beside a narrow one, not
+ * with the frame: a wide screen with no source open never needs their drawer, scroll lock or portal
+ * (FRONTEND_TECH_STACK.md §8.1 D, the first signed-in page's JavaScript).
+ */
+const loadSheet = () => import("../sheet");
+const Sheet = lazy(async () => ({ default: (await loadSheet()).Sheet }));
 
 /** The rail sits beside the content from this width, in rem (20-chat.md §4.1, C1). */
 const RAIL_BESIDE_REM = 64;
@@ -114,6 +121,11 @@ export function WorkspaceFrame({
     }
   }, [panelKey, panelBeside]);
 
+  // In narrow space the rail's sheet is a press away: its code is fetched now, so it opens at once.
+  useEffect(() => {
+    if (!railBeside) void loadSheet();
+  }, [railBeside]);
+
   const panelInline = panel && panelBeside;
   const railLabel = intl.formatMessage({ id: "rail.open" });
 
@@ -129,17 +141,19 @@ export function WorkspaceFrame({
       {railBeside ? (
         <div className="eulen-workspace-rail">{rail}</div>
       ) : (
-        <Sheet
-          open={railOpen}
-          onOpenChange={onRailOpenChange}
-          side="start"
-          title={railLabel}
-          hideTitle
-          width="20rem"
-          finalFocus={railButton}
-        >
-          {rail}
-        </Sheet>
+        <Suspense fallback={null}>
+          <Sheet
+            open={railOpen}
+            onOpenChange={onRailOpenChange}
+            side="start"
+            title={railLabel}
+            hideTitle
+            width="20rem"
+            finalFocus={railButton}
+          >
+            {rail}
+          </Sheet>
+        </Suspense>
       )}
       <div className="eulen-workspace-content">
         <header className="eulen-workspace-bar">
@@ -200,18 +214,20 @@ export function WorkspaceFrame({
         </aside>
       ) : null}
       {panel && !panelBeside ? (
-        <Sheet
-          open
-          onOpenChange={(open) => {
-            if (!open) panel.onClose();
-          }}
-          side="end"
-          title={panel.title}
-          closeLabel={intl.formatMessage({ id: "panel.close" })}
-          width="26rem"
-        >
-          {panel.content}
-        </Sheet>
+        <Suspense fallback={null}>
+          <Sheet
+            open
+            onOpenChange={(open) => {
+              if (!open) panel.onClose();
+            }}
+            side="end"
+            title={panel.title}
+            closeLabel={intl.formatMessage({ id: "panel.close" })}
+            width="26rem"
+          >
+            {panel.content}
+          </Sheet>
+        </Suspense>
       ) : null}
       {corner ? <div className="eulen-workspace-corner">{corner}</div> : null}
     </div>

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { confirmedAccount, useApi } from "./stack";
+import { confirmedAccount, NEW_CHAT, useApi, accountButton, readyAccountButton } from "./stack";
 
 /**
  * Every new screen against WCAG 2.2 AA with axe (CLAUDE.md §4.4), in English and Arabic, in light, dark
@@ -57,7 +57,7 @@ for (const locale of ["en", "ar"] as const) {
       browserName,
     }) => {
       await guardFirefoxAriaReflection(page, browserName);
-      // Unconfirmed, so the "Confirm your email" notice is part of the scan.
+      // Unconfirmed, so the "Confirm your email" banner above the composer is part of the scan.
       await useApi(context, { preferred_language: locale, email_verified: false });
       await prepare(page, locale, appearance, contrast);
       const account = await confirmedAccount();
@@ -66,7 +66,8 @@ for (const locale of ["en", "ar"] as const) {
       await page.locator('input[type="password"]').fill(account.password);
       await page.locator('button[type="submit"]').click();
       await expect(page).toHaveURL(/\/$/, { timeout: 30_000 });
-      await expect(page.locator(".eulen-notice")).toBeVisible();
+      await expect(page.locator(".eulen-banner")).toBeVisible();
+      await expect(page.getByRole("textbox").first()).toBeVisible();
       expect(await wcagViolations(page), "/").toEqual([]);
       await page.goto("/settings");
       await expect(page.getByRole("radiogroup").first()).toBeVisible();
@@ -106,13 +107,15 @@ test("signs in from the keyboard alone, with the focus always visible", async ({
   await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   await page.keyboard.type(account.password);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT, { timeout: 30_000 });
 
-  await page.getByRole("button", { name: "Account" }).focus();
+  // The account is at the rail's foot, named by who is signed in.
+  const railAccount = await readyAccountButton(page);
+  await railAccount.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Account" })).toBeFocused();
+  await expect(railAccount).toBeFocused();
 });
 
 test("names every sign-in control in Arabic, and keeps addresses left to right", async ({
@@ -129,9 +132,10 @@ test("names every sign-in control in Arabic, and keeps addresses left to right",
   await page.getByLabel("البريد الإلكتروني").fill(account.email);
   await page.getByLabel("كلمة المرور", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "تسجيل الدخول", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("مرحبًا بك في Eulen");
-  // "You're signed in as …": the address reads left to right inside the Arabic sentence.
-  await expect(page.locator("bdi[dir=ltr]").filter({ hasText: account.email })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("محادثة جديدة");
+  // The account's address, at the rail's foot, reads left to right inside the Arabic interface.
+  await accountButton(page).click();
+  await expect(page.locator("[dir=ltr]").filter({ hasText: account.email }).last()).toBeVisible();
 });
 
 /** Whether the page scrolls sideways: wider than the screen. */

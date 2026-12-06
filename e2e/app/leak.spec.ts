@@ -1,6 +1,15 @@
 import { expect, test, type Request } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
-import { AUTH, expireStoredToken, mailedLink, newAddress, storedSession, useApi } from "./stack";
+import {
+  AUTH,
+  expireStoredToken,
+  mailedLink,
+  newAddress,
+  storedSession,
+  useApi,
+  NEW_CHAT,
+  accountButton,
+} from "./stack";
 
 /**
  * The leak test of FRONTEND_TECH_STACK.md §8.2 ("Verification", item 1): sign-up, email-link
@@ -70,7 +79,7 @@ test("no token or one-time value reaches a log, monitoring, an address or a Refe
   const emailToken = new URL(link).searchParams.get("token") ?? "";
   secrets.add(emailToken);
   await page.goto(link);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT, { timeout: 30_000 });
   const landing = requests.find((request) =>
     request.url().startsWith("http://localhost:8080/verify?"),
   );
@@ -81,7 +90,7 @@ test("no token or one-time value reaches a log, monitoring, an address or a Refe
   // Refresh: the stored token is made to look expired, so the next load refreshes it.
   await expireStoredToken(page);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT);
 
   // An error that names the token and a one-time address: monitoring must still not carry either.
   const token = (await storedSession(page))?.access_token ?? "";
@@ -95,7 +104,7 @@ test("no token or one-time value reaches a log, monitoring, an address or a Refe
     .toBe(true);
 
   // Sign out, then an OAuth round trip the provider does not finish.
-  await page.getByRole("button", { name: "Account" }).click();
+  await accountButton(page).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   let provider: URL | null = null;

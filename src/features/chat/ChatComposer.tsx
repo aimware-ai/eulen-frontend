@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import type { AttachmentItem } from "../../components/attachment";
 import { Banner } from "../../components/banner";
+import { Button } from "../../components/button";
 import {
   Composer,
   type ComposerBlock,
@@ -11,13 +12,7 @@ import {
   type ComposerSkill,
   type ComposerSuggestion,
 } from "../../components/composer";
-import {
-  DeepResearchControl,
-  type SkillCategory,
-  SkillsControl,
-  ThinkingControl,
-  type ThinkingLevel,
-} from "../../components/composer-controls";
+import type { SkillCategory, ThinkingLevel } from "../../components/composer-controls";
 import { toast } from "../../components/toast/toast";
 import { UsageHint, type UsagePool } from "../../components/usage-hint";
 import { WorkspaceDock } from "../../components/workspace-frame";
@@ -27,6 +22,7 @@ import { useOnline } from "../../lib/network/online";
 import {
   type Attachment,
   failureWords,
+  isRetryableReason,
   pickerAccept,
   reasonWords,
   useAttachmentCapabilities,
@@ -62,6 +58,10 @@ import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
 import { useComposerField } from "./focus";
 import { UnverifiedBanner } from "./UnverifiedBanner";
+
+const ComposerCapabilities = lazy(async () => ({
+  default: (await import("./ComposerCapabilities")).ComposerCapabilities,
+}));
 
 /** The refusals that stop sending until a limit resets: the Composer's block (20-chat.md §5.6). */
 const LIMITS: ReadonlySet<string> = new Set([
@@ -116,7 +116,7 @@ function attachmentItem(
           ...base,
           status: "failed",
           error: words.reason(server.error_reason, intl),
-          retryable: canRetry,
+          retryable: canRetry && isRetryableReason(server.error_reason),
         };
       }
       return { ...base, status: "processing" };
@@ -163,7 +163,8 @@ export function ChatComposer({
   const store = useDraftsStore();
   const actions = useDraftActions();
   const uploads = useUploads();
-  const me = useMe().data;
+  const meQuery = useMe();
+  const me = meQuery.data;
   const capabilities = useCapabilities().data;
   const usageQuery = useUsage();
   const usage = usageQuery.data;
@@ -513,14 +514,28 @@ export function ChatComposer({
       ? []
       : (["general", "web_search"] as const).filter((pool) => usage[pool].near);
 
-  const banner: ReactNode =
-    unverified && me !== undefined ? (
-      <UnverifiedBanner email={me.email} />
-    ) : (
-      <Banner tone={shownRefusal !== null && !limited ? "failure" : null}>
-        {shownRefusal?.message}
-      </Banner>
-    );
+  // The account did not load: what depends on it (the email check, the thinking level, whose messages
+  // are whose) waits, and the page says so, with a way to try again (03-ia-map.md §4).
+  const accountFailed = me === undefined && meQuery.isError;
+
+  const banner: ReactNode = accountFailed ? (
+    <Banner
+      tone="failure"
+      action={
+        <Button variant="outline" size="sm" onClick={() => void meQuery.refetch()}>
+          {t("chat.tryAgain")}
+        </Button>
+      }
+    >
+      {t("chat.account.failed")}
+    </Banner>
+  ) : unverified && me !== undefined ? (
+    <UnverifiedBanner email={me.email} />
+  ) : (
+    <Banner tone={shownRefusal !== null && !limited ? "failure" : null}>
+      {shownRefusal?.message}
+    </Banner>
+  );
 
   return (
     <WorkspaceDock>
@@ -585,33 +600,29 @@ export function ChatComposer({
         menus={menus}
         controls={
           capabilities === undefined || me === undefined ? null : (
-            <>
-              <ThinkingControl
+            <Suspense fallback={null}>
+              <ComposerCapabilities
                 levels={levels}
-                value={me.reasoning_default}
-                onValueChange={setReasoning}
-              />
-              <DeepResearchControl
-                state={capabilities.capabilities.deep_research === "none" ? "locked" : "available"}
-                onStart={startRun}
-                open={research.open}
-                onOpenChange={(open) =>
+                level={me.reasoning_default}
+                onLevelChange={setReasoning}
+                research={
+                  capabilities.capabilities.deep_research === "none" ? "locked" : "available"
+                }
+                onStartResearch={startRun}
+                researchOpen={research.open}
+                onResearchOpenChange={(open) =>
                   onResearchChange({ open, question: open ? research.question : null })
                 }
+                categories={categories}
+                skills={draft.skills}
+                onSkillChange={(category, skill) =>
+                  update((current) => ({
+                    ...current,
+                    skills: { ...current.skills, [category]: skill },
+                  }))
+                }
               />
-              {categories.length > 0 ? (
-                <SkillsControl
-                  categories={categories}
-                  value={draft.skills}
-                  onValueChange={(category, skill) =>
-                    update((current) => ({
-                      ...current,
-                      skills: { ...current.skills, [category]: skill },
-                    }))
-                  }
-                />
-              ) : null}
-            </>
+            </Suspense>
           )
         }
         blocked={blocked}

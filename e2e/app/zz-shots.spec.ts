@@ -46,10 +46,11 @@ for (const v of variants)
       await page.locator('input[type="password"]').fill(account.password);
       await page.locator('button[type="submit"]').click();
       await page.waitForURL(/\/$/);
-      await page.locator(".eulen-notice").waitFor();
+      await page.locator(".eulen-banner").waitFor();
       await page.waitForTimeout(800);
-      await page.screenshot({ path: `${OUT}/${v.name}-${width}-home.png`, fullPage: true });
-      await page.locator(".eulen-frame-bar button").last().click();
+      await page.screenshot({ path: `${OUT}/${v.name}-${width}-new-chat.png`, fullPage: true });
+      if (width >= 1024) await page.locator(".eulen-rail-account button").click();
+      else await page.locator(".eulen-workspace-rail-button").click();
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${OUT}/${v.name}-${width}-menu.png` });
       await page.keyboard.press("Escape");

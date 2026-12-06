@@ -11,6 +11,7 @@ import { type PublicConfig, resolvePublicConfig } from "./public-config.ts";
 const CONFIG: PublicConfig = {
   VITE_API_URL: "https://api.eulen.ai",
   VITE_AUTH_URL: "https://auth.eulen.ai",
+  VITE_STORAGE_URL: "https://storage.eulen.ai",
   VITE_TURNSTILE_SITE_KEY: "0x4AAAAAAAreal",
   VITE_ENVIRONMENT: "production",
   VITE_SENTRY_DSN: "https://key123@o1.ingest.sentry.io/456",
@@ -35,7 +36,7 @@ describe("the build's configuration", () => {
 
   it("stops a build with every missing value named", () => {
     expect(() => resolvePublicConfig({}, false)).toThrow(
-      /VITE_API_URL is not set[\s\S]*VITE_AUTH_URL is not set[\s\S]*VITE_TURNSTILE_SITE_KEY is not set[\s\S]*VITE_ENVIRONMENT is not set/,
+      /VITE_API_URL is not set[\s\S]*VITE_AUTH_URL is not set[\s\S]*VITE_STORAGE_URL is not set[\s\S]*VITE_TURNSTILE_SITE_KEY is not set[\s\S]*VITE_ENVIRONMENT is not set/,
     );
   });
 
@@ -82,7 +83,7 @@ describe("the content security policy", () => {
   it("names every origin the app talks to, and nothing else", () => {
     const policy = contentSecurityPolicy(HTML, CONFIG);
     expect(policy).toContain(
-      "connect-src 'self' https://api.eulen.ai https://auth.eulen.ai https://o1.ingest.sentry.io",
+      "connect-src 'self' https://api.eulen.ai https://auth.eulen.ai https://storage.eulen.ai https://o1.ingest.sentry.io",
     );
     for (const directive of [
       "default-src 'self'",

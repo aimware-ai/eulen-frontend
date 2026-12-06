@@ -105,6 +105,7 @@ services:
       args:
         VITE_API_URL: http://localhost:8000
         VITE_AUTH_URL: http://localhost:9999
+        VITE_STORAGE_URL: http://127.0.0.1:7070
         # Cloudflare's documented test site key: the widget always passes.
         VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
         VITE_ENVIRONMENT: test

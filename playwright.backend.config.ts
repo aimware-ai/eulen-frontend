@@ -52,6 +52,8 @@ export default defineConfig({
         // The API, through the link the tests cut.
         VITE_API_URL: "http://127.0.0.1:8001",
         VITE_AUTH_URL: "http://localhost:9999",
+        // The stack's object storage (`e2e/backend-stack/compose.yaml`, `storage`).
+        VITE_STORAGE_URL: "http://127.0.0.1:7070",
         // Cloudflare's documented Turnstile test key; nothing on the driver's page asks for one.
         VITE_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
         VITE_ENVIRONMENT: "test",

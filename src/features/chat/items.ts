@@ -61,7 +61,10 @@ export function conversationItems({
     const live = unfinished.find((turn) => turn.requestId === running.id);
     if (parent !== undefined && live !== undefined && hasOwnWords(live)) hidden.add(parent.id);
   }
-  for (const turn of unfinished) {
+  // An edit replaces its message and what followed it until the thread holds the edit's answer: while
+  // it is written, and in the moment between its end and the thread being read again.
+  for (const turn of turns) {
+    if (turn.messageId !== null && stored.has(turn.messageId)) continue;
     const edited = edits.get(turn.key);
     const from = edited === undefined ? -1 : messages.findIndex((message) => message.id === edited);
     if (from >= 0) for (const message of messages.slice(from)) hidden.add(message.id);

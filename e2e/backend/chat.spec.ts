@@ -1,0 +1,273 @@
+/// <reference lib="dom" />
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import { z } from "../../src/lib/api/zod";
+import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
+import { apiGet, newStudent, onPlan, providerScript, type Session, storedThread } from "./backend";
+
+/**
+ * The Chat screen against a real eulen-backend (19-workspace-architecture.md §13, 20-chat.md): what a
+ * student does, through the screen itself, checked against what the backend stores. The answers come
+ * from the scripted provider (numbered words, 150 ms apart); files go to the stack's object storage,
+ * which enforces the attachment bucket's CORS rule, and are read by the backend's own ingestion worker.
+ */
+
+const script = await providerScript();
+
+test.skip(
+  script === null,
+  "needs the scripted provider of e2e/backend-stack (a real provider's answers are not known in advance)",
+);
+
+const tokens = script?.tokens ?? [];
+const lastWord = (tokens.at(-1) ?? "").trim();
+
+/** Opens the app signed in as `session`, at `path`. */
+async function openApp(page: Page, session: Session, path = "/"): Promise<void> {
+  await page.addInitScript((raw) => {
+    window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
+  }, session.raw);
+  await page.goto(path);
+}
+
+const composer = (page: Page) => page.getByRole("textbox", { name: "Message" });
+
+const threadIdOf = (page: Page) => /\/chat\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? "";
+
+async function send(page: Page, text: string): Promise<void> {
+  await composer(page).fill(text);
+  await composer(page).press("Enter");
+}
+
+const threadsSchema = z.object({
+  threads: z.array(
+    z.object({ id: z.uuid(), title: z.string().nullable(), archived_at: z.unknown() }),
+  ),
+});
+
+test("the first message makes its thread, takes its address, and streams its answer", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  await openApp(page, student);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("New chat");
+  await expect(page.getByRole("heading", { name: "What are we working on?" })).toBeVisible();
+
+  const question = `Explain this (${randomUUID()})`;
+  await send(page, question);
+
+  // The new chat becomes its thread in place: no step Back would return to (doc 19 §3).
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  const historyLength = await page.evaluate(() => window.history.length);
+  const threadId = threadIdOf(page);
+  // The words show at once, then the answer as it streams, then whole.
+  await expect(page.getByText(question)).toBeVisible();
+  await expect(page.getByText("w001", { exact: false })).toBeVisible();
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(composer(page)).toHaveValue("");
+
+  // The rail lists it; the backend stores the message and its whole answer.
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: /Untitled/ }),
+  ).toHaveAttribute("aria-current", "page");
+  const stored = await storedThread(student, threadId);
+  expect(stored.messages.map((message) => message.role)).toEqual(["user", "assistant"]);
+  expect(stored.messages[0]?.content).toBe(question);
+  expect(stored.messages[1]?.content.trim().split(/\s+/)).toEqual(tokens.map((t) => t.trim()));
+  expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+});
+
+test("a file is uploaded to storage, read, and sent with the message; a disguised one is refused in words", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newStudent();
+  await openApp(page, student);
+  await expect(composer(page)).toBeVisible();
+
+  const notes = Buffer.from("Photosynthesis turns light into chemical energy.\n");
+  // A picture's bytes under a text file's name: the backend reads the bytes, not the name.
+  const disguised = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.alloc(32),
+  ]);
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: "notes.txt", mimeType: "text/plain", buffer: notes },
+    { name: "picture.txt", mimeType: "text/plain", buffer: disguised },
+  ]);
+
+  const chips = page.getByRole("list", { name: "Attachments" });
+  await expect(chips).toContainText(
+    "Eulen can’t read this file, or it isn’t the type its name says.",
+    { timeout: 30_000 },
+  );
+  // Retrying cannot change what the file is: only Remove is offered.
+  await expect(page.getByRole("button", { name: "Try picture.txt again" })).toHaveCount(0);
+  // Sending waits until the failed file is gone, and says so.
+  await expect(
+    page.getByText("To send, remove the file that couldn’t be added, or try it again."),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove picture.txt" }).click();
+  await expect(page.getByText("To send, remove the file", { exact: false })).toHaveCount(0);
+
+  await send(page, `Summarise my notes (${randomUUID()})`);
+  await expect(page).toHaveURL(/\/chat\//);
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+
+  const threadId = threadIdOf(page);
+  const detail = z
+    .object({
+      messages: z.array(
+        z.object({
+          role: z.string(),
+          attachments: z.array(z.object({ filename: z.string(), ingest_status: z.string() })),
+        }),
+      ),
+    })
+    .parse(await apiGet(student, `/v1/threads/${threadId}`));
+  expect(detail.messages[0]?.attachments).toEqual([
+    { filename: "notes.txt", ingest_status: "ready" },
+  ]);
+  await expect(
+    page.getByRole("list", { name: "Attachments" }).getByText("notes.txt"),
+  ).toBeVisible();
+  // A thread with a file and an answer, against WCAG 2.2 AA (CLAUDE.md §4.4).
+  expect(await wcagViolations(page)).toEqual([]);
+});
+
+test("renames a thread in place, archives it with Undo, and Undo brings it back", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  await openApp(page, student);
+  await send(page, `Rename me (${randomUUID()})`);
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  const threadId = threadIdOf(page);
+
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /More options/ })
+    .click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  const title = page.getByRole("textbox", { name: "Conversation title" });
+  await title.fill("Photosynthesis notes");
+  await title.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Photosynthesis notes");
+  await expect
+    .poll(async () => threadsSchema.parse(await apiGet(student, "/v1/threads")).threads[0]?.title)
+    .toBe("Photosynthesis notes");
+
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /More options/ })
+    .click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  // Archiving the open thread goes to the new chat, with Undo.
+  await expect(page).toHaveURL(/\/$/);
+  await expect
+    .poll(async () => threadsSchema.parse(await apiGet(student, "/v1/threads")).threads.length)
+    .toBe(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect
+    .poll(async () =>
+      threadsSchema.parse(await apiGet(student, "/v1/threads")).threads.map((t) => t.id),
+    )
+    .toEqual([threadId]);
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: /Photosynthesis notes/ }),
+  ).toBeVisible();
+});
+
+test("a message sent while an answer runs waits its turn, and can be reworded and withdrawn", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  // Idle's free session is one turn: a second needs a paid plan.
+  onPlan(student, "plus");
+  await openApp(page, student);
+  await send(page, `First (${randomUUID()})`);
+  await expect(page.getByText("w002", { exact: false })).toBeVisible({ timeout: 30_000 });
+
+  // While it runs, Send offers when to send; After this answer is the default.
+  await expect(page.getByRole("button", { name: "When to send: After this answer" })).toBeVisible();
+  await send(page, "Second, waiting");
+  const waiting = page.getByText("Second, waiting");
+  await expect(waiting).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Reword" }).click();
+  const reword = page.getByRole("textbox", { name: "Reword your waiting message" });
+  await reword.fill("Second, reworded");
+  await reword.press("Enter");
+  const threadId = threadIdOf(page);
+  await expect
+    .poll(async () =>
+      z
+        .object({ turns: z.object({ queue: z.array(z.object({ content: z.string() })) }) })
+        .parse(await apiGet(student, `/v1/threads/${threadId}`))
+        .turns.queue.map((request) => request.content),
+    )
+    .toEqual(["Second, reworded"]);
+
+  await page.getByRole("button", { name: "Withdraw" }).click();
+  await expect.poll(async () => (await storedThread(student, threadId)).turns.queue.length).toBe(0);
+  await expect(page.getByText("Second, reworded")).toHaveCount(0);
+});
+
+test("an edit makes a new version, and the older one can be read and continued", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  onPlan(student, "plus");
+  await openApp(page, student);
+  await send(page, "Original question");
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  const threadId = threadIdOf(page);
+
+  await page.getByRole("button", { name: "Edit message" }).click();
+  const editor = page.getByRole("textbox", { name: "Edit your message" });
+  await editor.fill("Edited question");
+  await editor.press("Enter");
+  await expect(page.getByText("Edited question")).toBeVisible();
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("group", { name: "Version 2 of 2" })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  // The older version, for this reader only, at its own address (W5).
+  await page.getByRole("button", { name: "Previous version" }).click();
+  await expect(page).toHaveURL(/\?branch=[0-9a-f-]{36}/);
+  await expect(page.getByText("Original question")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Version 1 of 2" })).toBeVisible();
+  // What everyone else reads is unchanged: the backend's present is still the edit.
+  expect((await storedThread(student, threadId)).messages[0]?.content).toBe("Edited question");
+
+  // Sending here continues the branch shown, which becomes the thread's present for everyone.
+  await send(page, "Continuing the original");
+  await expect(page.getByText("Continuing the original")).toBeVisible();
+  await expect
+    .poll(async () =>
+      (await storedThread(student, threadId)).messages.map((m) => m.content).slice(0, 1),
+    )
+    .toEqual(["Original question"]);
+  await expect
+    .poll(async () => (await storedThread(student, threadId)).messages.at(2)?.content)
+    .toBe("Continuing the original");
+});
+
+test("a refused message comes back to the composer, with why", async ({ page }) => {
+  // Idle: the free session is one turn, so the second is refused before it is accepted.
+  const student = await newStudent();
+  await openApp(page, student);
+  await send(page, "The free one");
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+
+  await send(page, "One more, please");
+  // The words are back where the student typed them, and the refusal is said beside them.
+  await expect(composer(page)).toHaveValue("One more, please", { timeout: 30_000 });
+  await expect(page.locator(".eulen-banner, .eulen-composer-reason").first()).toBeVisible();
+  const threadId = threadIdOf(page);
+  expect((await storedThread(student, threadId)).messages).toHaveLength(2);
+});

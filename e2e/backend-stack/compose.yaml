@@ -37,9 +37,20 @@ x-backend-image: &backend-image
       COPY . .
       RUN uv sync --frozen --no-dev
 
+# Object storage: the S3-compatible store below, which the backend signs upload and read addresses for.
+# The browser on the host and the processes in the stack must reach the same signed host, so the store
+# shares the API's network namespace and the API publishes its port: `127.0.0.1:7070` is the same server
+# from the host and from inside every container that shares that namespace.
+x-storage-env: &storage-env
+  OBJECT_STORAGE_ENDPOINT: http://127.0.0.1:7070
+  OBJECT_STORAGE_REGION: us-east-1
+  OBJECT_STORAGE_ACCESS_KEY_ID: eulen-e2e
+  OBJECT_STORAGE_SECRET_ACCESS_KEY: eulen-e2e-not-a-secret
+  OBJECT_STORAGE_BUCKET: eulen-e2e
+
 x-backend-env: &backend-env
-  # The local profile (`config/local.py`): every dependency optional, so only what a turn needs is
-  # configured. Production's profile would also demand Stripe, object storage, email and OCR.
+  # The local profile (`config/local.py`): every dependency optional, so only what a turn and an upload
+  # need is configured. Production's profile would also demand Stripe, email and OCR.
   EULEN_ENV: local
   LOG_LEVEL: INFO
   DATABASE_URL: postgresql://postgres:postgres@backend-db:5432/eulen
@@ -114,7 +125,8 @@ services:
     # `Procfile` `api`.
     command:
       ["uvicorn", "eulen.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
-    environment: *backend-env
+    environment:
+      <<: [*backend-env, *storage-env]
     depends_on:
       backend-migrate:
         condition: service_completed_successfully
@@ -126,6 +138,8 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
+      # The object storage's port, in this namespace (`storage`).
+      - "127.0.0.1:7070:7070"
     healthcheck:
       # `railway.json` `healthcheckPath`. The image has Python and nothing else to ask with.
       test:
@@ -150,4 +164,76 @@ services:
       redis:
         condition: service_healthy
       provider:
+        condition: service_healthy
+
+  # The object storage: VersityGW, an S3-compatible gateway that enforces a bucket's CORS rule as S3 and
+  # Cloudflare R2 do (a preflight from an origin the rule does not list is refused), so the browser's
+  # upload is tested truthfully. Chosen over MinIO (no per-bucket CORS), moto (answers any origin) and
+  # LocalStack (an account token since 2026.03). In the API's network namespace (see `x-storage-env`).
+  storage:
+    image: versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
+    network_mode: "service:backend-api"
+    command: ["posix", "/tmp"]
+    environment:
+      ROOT_ACCESS_KEY: eulen-e2e
+      ROOT_SECRET_KEY: eulen-e2e-not-a-secret
+    depends_on:
+      backend-api:
+        condition: service_started
+
+  # Makes the bucket and puts the attachment bucket's CORS rule on it: the local environment's rule of
+  # eulen-backend's `tools/bucket_cors.py` (PUT and GET, `content-type`, five minutes, from the origins
+  # the frontend is served on here), through the backend's own storage client.
+  storage-init:
+    <<: *backend-image
+    network_mode: "service:backend-api"
+    environment:
+      <<: *storage-env
+      EULEN_ENV: local
+    command:
+      - python
+      - -c
+      - |
+        import socket, time
+        from config import Environment, load_settings
+        from eulen.data.objects import ObjectStorage
+        for _ in range(240):
+            try:
+                socket.create_connection(("127.0.0.1", 7070), 2).close()
+                break
+            except OSError:
+                time.sleep(0.5)
+        storage = ObjectStorage(load_settings(Environment.LOCAL))
+        client = storage.client
+        if storage.bucket not in [b["Name"] for b in client.list_buckets().get("Buckets", [])]:
+            client.create_bucket(Bucket=storage.bucket)
+        client.put_bucket_cors(
+            Bucket=storage.bucket,
+            CORSConfiguration={"CORSRules": [{
+                "AllowedOrigins": ["http://localhost:5173", "http://localhost:8080", "http://127.0.0.1:4180"],
+                "AllowedMethods": ["PUT", "GET"],
+                "AllowedHeaders": ["content-type"],
+                "MaxAgeSeconds": 300,
+            }]},
+        )
+        print("storage ready:", client.get_bucket_cors(Bucket=storage.bucket)["CORSRules"])
+    depends_on:
+      storage:
+        condition: service_started
+
+  # `Procfile` `worker-long-running`: reads every attachment (`ingest_attachment`, §24.1). Without the
+  # `ingest` dependency group, it reads the text, table, notebook and citation types; PDF, Word and
+  # PowerPoint need that group, and pictures and audio their own engines, none of which is configured.
+  backend-worker-ingest:
+    <<: *backend-image
+    network_mode: "service:backend-api"
+    command: ["python", "-m", "eulen.worker", "long_running"]
+    environment:
+      <<: [*backend-env, *storage-env]
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+      backend-migrate:
+        condition: service_completed_successfully
+      redis:
         condition: service_healthy

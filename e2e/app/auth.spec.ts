@@ -13,6 +13,8 @@ import {
   signIn,
   storedSession,
   useApi,
+  NEW_CHAT,
+  accountButton,
 } from "./stack";
 
 /**
@@ -40,7 +42,7 @@ test.describe("signing up", () => {
       "http://localhost:8080/verify?flow=signup",
     );
     await page.goto(link);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/, {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT, {
       timeout: 30_000,
     });
     expect(new URL(page.url()).pathname).toBe("/");
@@ -118,7 +120,7 @@ test.describe("signing in", () => {
       ),
     );
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.getByText(`You’re signed in as ${account.email}.`)).toBeVisible();
+    await expect(accountButton(page)).toContainText(account.email);
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
@@ -129,16 +131,17 @@ test.describe("signing in", () => {
     const api = await useApi(context);
     const account = await confirmedAccount();
     await signIn(page, account);
-    await expect(page.getByText(`You’re signed in as ${account.email}.`)).toBeVisible();
+    // Who is signed in, at the rail's foot.
+    await expect(accountButton(page)).toContainText(account.email);
     const session = await storedSession(page);
     expect(api.requests.find((request) => request.path === "/v1/me")?.authorization).toBe(
       `Bearer ${session?.access_token}`,
     );
 
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT);
 
-    await page.getByRole("button", { name: "Account" }).click();
+    await accountButton(page).click();
     // The session leaves this device at once; the server is asked to revoke it right after.
     const revoked = page.waitForResponse((response) => response.url().startsWith(`${AUTH}/logout`));
     await page.getByRole("menuitem", { name: "Sign out" }).click();
@@ -215,12 +218,12 @@ test.describe("resetting a password", () => {
     expect(new URL(page.url()).search).toBe("");
     await page.getByLabel("New password", { exact: true }).fill("a different long passphrase");
     await page.getByRole("button", { name: "Save password" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT);
     await expect(page.getByRole("region", { name: "Notifications" })).toContainText(
       "Password saved",
     );
 
-    await page.getByRole("button", { name: "Account" }).click();
+    await accountButton(page).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     await signIn(page, { ...account, password: "a different long passphrase" });
@@ -321,7 +324,7 @@ test.describe("the session across tabs", () => {
     await second.goto("/settings");
     await expect(second.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 
-    await first.getByRole("button", { name: "Account" }).click();
+    await accountButton(first).click();
     await first.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(first).toHaveURL(/\/sign-in$/);
     await expect(second).toHaveURL(/\/sign-in\?next=%2Fsettings$/);
@@ -334,7 +337,7 @@ test.describe("the session across tabs", () => {
     await waiting.goto("/sign-in");
     const active = await context.newPage();
     await signIn(active, account);
-    await expect(waiting.getByRole("heading", { level: 1 })).toHaveText(/Welcome/, {
+    await expect(waiting.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT, {
       timeout: 30_000,
     });
   });
@@ -348,13 +351,13 @@ test.describe("the session across tabs", () => {
     await signIn(first, account);
     const second = await context.newPage();
     await second.goto("/");
-    await expect(second.getByRole("heading", { level: 1 })).toHaveText(/Welcome/);
+    await expect(second.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT);
     const before = (await storedSession(first))?.access_token;
 
     await expireStoredToken(first);
     await Promise.all([first.reload(), second.reload()]);
-    await expect(first.getByRole("heading", { level: 1 })).toHaveText(/Welcome/);
-    await expect(second.getByRole("heading", { level: 1 })).toHaveText(/Welcome/);
+    await expect(first.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT);
+    await expect(second.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT);
     const after = (await storedSession(first))?.access_token;
     expect(after).toBeTruthy();
     expect(after).not.toBe(before);
@@ -399,7 +402,7 @@ test.describe("settings", () => {
     await useApi(context);
     const account = await confirmedAccount();
     await signIn(page, account);
-    await page.getByRole("button", { name: "Account" }).click();
+    await accountButton(page).click();
     await page.getByRole("menuitem", { name: "Settings" }).click();
     const saved = page.waitForResponse(
       (response) =>
@@ -420,7 +423,7 @@ test.describe("settings", () => {
     await other.getByLabel("Password", { exact: true }).fill(account.password);
     await other.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(other.locator("html")).toHaveAttribute("lang", "ar", { timeout: 30_000 });
-    await expect(other.getByRole("heading", { level: 1 })).toHaveText("مرحبًا بك في Eulen");
+    await expect(other.getByRole("heading", { level: 1 })).toHaveText("محادثة جديدة");
     await elsewhere.close();
   });
 });

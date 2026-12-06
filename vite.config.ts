@@ -77,8 +77,11 @@ const INITIAL_ASSETS = fileURLToPath(
   new URL("./server/generated/initial-assets.json", import.meta.url),
 );
 
-/** The route modules whose screens make the first signed-in page: the signed-in frame and home. */
-const FIRST_SIGNED_IN_ROUTE = /[\\/]src[\\/]routes[\\/]_app(?:\.index)?\.tsx/;
+/**
+ * The route modules whose screens make the first signed-in page: the signed-in workspace and the new
+ * chat every sign-in lands on (`_app.tsx`, Chat's layout and its index; 19-workspace-architecture.md W1).
+ */
+const FIRST_SIGNED_IN_ROUTE = /[\\/]src[\\/]routes[\\/]_app(?:\._chat)?(?:\.index)?\.tsx/;
 
 /** The module a chunk was made for, or nothing for a chunk of shared code. */
 function facade(chunk: Rollup.OutputChunk): string {
@@ -102,7 +105,7 @@ const ANSWER_ON_DEMAND =
 
 /**
  * Sorts the build's JavaScript and CSS by budget: what the first signed-in route needs (the entry,
- * everything it imports statically, and the frame and home route chunks with theirs); message
+ * everything it imports statically, and the workspace and new chat's route chunks with theirs); message
  * rendering, loaded on demand (the renderer's chunk and the chunks it imports statically that
  * nothing else in the app reaches, so code it shares with a screen counts there); the chunks the
  * renderer loads only when an answer needs them (highlighting, formulas, a language's grammar); and
@@ -176,7 +179,9 @@ function serverArtifacts(config: PublicConfig): Plugin {
       outDir = resolved.build.outDir;
       mode = resolved.mode;
     },
-    generateBundle(_, bundle) {
+    // The lists are read from the bundle as written: before then, Vite still drops the chunks that
+    // turned out to hold only CSS, which a list made earlier would name though no such file exists.
+    writeBundle(_, bundle) {
       mkdirSync(fileURLToPath(new URL("./server/generated/", import.meta.url)), {
         recursive: true,
       });
@@ -187,12 +192,7 @@ function serverArtifacts(config: PublicConfig): Plugin {
         `${JSON.stringify({ mode, ...initialAssets(bundle) }, null, 2)}
 `,
       );
-    },
-    writeBundle() {
       const html = readFileSync(`${outDir}/index.html`, "utf8");
-      mkdirSync(fileURLToPath(new URL("./server/generated/", import.meta.url)), {
-        recursive: true,
-      });
       writeFileSync(CSP_SNIPPET, caddySnippet(html, config));
       precompress(outDir);
     },
@@ -245,6 +245,10 @@ export default defineConfig(({ command, mode }) => {
       // refuses (FRONTEND_TECH_STACK.md §8.2): KaTeX's smallest faces fall under Vite's inline limit.
       assetsInlineLimit: (file) => (/\.(?:woff2?|ttf|otf|eot)$/i.test(file) ? false : undefined),
     },
+    // Workers are module workers, built and served the same way (a module worker is in every browser of
+    // the baseline above): the development server serves a `?worker&url` import as one, and a build
+    // left at its classic default would load the same file differently in production.
+    worker: { format: "es" },
     define: {
       // Design previews (src/preview) render in the development server and in `--mode design-preview`
       // builds only; a production build compiles them out.

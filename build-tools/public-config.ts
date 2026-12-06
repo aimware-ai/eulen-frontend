@@ -11,6 +11,7 @@
 export interface PublicConfig {
   VITE_API_URL: string;
   VITE_AUTH_URL: string;
+  VITE_STORAGE_URL: string;
   VITE_TURNSTILE_SITE_KEY: string;
   VITE_ENVIRONMENT: string;
   VITE_SENTRY_DSN: string;
@@ -20,10 +21,16 @@ export interface PublicConfig {
 
 const LOCAL: Pick<
   PublicConfig,
-  "VITE_API_URL" | "VITE_AUTH_URL" | "VITE_TURNSTILE_SITE_KEY" | "VITE_ENVIRONMENT"
+  | "VITE_API_URL"
+  | "VITE_AUTH_URL"
+  | "VITE_STORAGE_URL"
+  | "VITE_TURNSTILE_SITE_KEY"
+  | "VITE_ENVIRONMENT"
 > = {
   VITE_API_URL: "http://localhost:8000",
   VITE_AUTH_URL: "http://localhost:9999",
+  // The object storage of `e2e/backend-stack` (its CORS-enforcing S3-compatible store).
+  VITE_STORAGE_URL: "http://127.0.0.1:7070",
   // Cloudflare's documented test site key: the check always passes. Never valid outside development.
   VITE_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
   VITE_ENVIRONMENT: "development",
@@ -32,6 +39,7 @@ const LOCAL: Pick<
 const REQUIRED = [
   "VITE_API_URL",
   "VITE_AUTH_URL",
+  "VITE_STORAGE_URL",
   "VITE_TURNSTILE_SITE_KEY",
   "VITE_ENVIRONMENT",
 ] as const;
@@ -78,6 +86,7 @@ export function resolvePublicConfig(
   const config: PublicConfig = {
     VITE_API_URL: pick("VITE_API_URL"),
     VITE_AUTH_URL: pick("VITE_AUTH_URL"),
+    VITE_STORAGE_URL: pick("VITE_STORAGE_URL"),
     VITE_TURNSTILE_SITE_KEY: pick("VITE_TURNSTILE_SITE_KEY"),
     VITE_ENVIRONMENT: pick("VITE_ENVIRONMENT"),
     VITE_SENTRY_DSN: pick("VITE_SENTRY_DSN"),
@@ -90,7 +99,7 @@ export function resolvePublicConfig(
   const problems: string[] = [];
   for (const name of REQUIRED) if (config[name] === "") problems.push(`${name} is not set`);
   const secure = config.VITE_ENVIRONMENT === "production";
-  for (const name of ["VITE_API_URL", "VITE_AUTH_URL"] as const) {
+  for (const name of ["VITE_API_URL", "VITE_AUTH_URL", "VITE_STORAGE_URL"] as const) {
     if (config[name] === "") continue;
     const problem = checkOrigin(name, config[name], secure);
     if (problem !== null) problems.push(problem);

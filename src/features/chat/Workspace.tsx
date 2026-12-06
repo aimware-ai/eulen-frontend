@@ -2,6 +2,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { MessageSquarePlus } from "lucide-react";
 import {
   createContext,
+  lazy,
   type ReactNode,
   type RefObject,
   use,
@@ -9,147 +10,53 @@ import {
   useEffect,
   useRef,
   useState,
+  Suspense,
 } from "react";
 import { useIntl } from "react-intl";
-import { AvatarGroup } from "../../components/avatar";
 import { ButtonLink } from "../../components/button";
-import { SourcePanel } from "../../components/source";
-import { ThreadHeader } from "../../components/thread-header";
-import { toast } from "../../components/toast/toast";
+import "../../components/thread-header/thread-header.css";
 import { Tooltip } from "../../components/tooltip";
 import { WorkspaceFrame } from "../../components/workspace-frame";
 import { AnnouncementSlot } from "../announcements";
-import {
-  useArchiveThread,
-  useRenameThread,
-  useRestoreThread,
-  useThreadDetail,
-} from "../conversation";
-import { PersonAvatar } from "../people/PersonAvatar";
-import { useMe } from "../preferences/usePreferences";
+import { useThreadDetail } from "../conversation";
 import { SkipLink } from "../shell/FrameParts";
-import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
-import { failureToast } from "./failures";
 import { ComposerFieldProvider, useComposerField } from "./focus";
 import { type WorkspacePlace, useWorkspacePlace } from "./routing";
 import { findCitation, usePagePicture } from "./source";
 import { useRouterAnchor, WorkspaceRail } from "./WorkspaceRail";
 
-/** A shared thread's group, as an avatar group named by the group (20-chat.md §5.3). */
-function Members({ groupId }: { groupId: string }) {
-  const intl = useIntl();
-  const groups = useStudyGroups();
-  const members = useGroupMembers(groupId);
-  const group = groups.data?.find((each) => each.id === groupId);
-  if (members.data === undefined) return null;
+const ThreadTitle = lazy(async () => ({ default: (await import("./ThreadTitle")).ThreadTitle }));
+const SourcePanel = lazy(async () => ({
+  default: (await import("../../components/source/SourcePanel")).SourcePanel,
+}));
+
+/**
+ * A heading in the thread header's place and look, with nothing to open: the new chat's and Settings',
+ * and a thread's while its menu loads. Keeps the header's menus out of the first signed-in page's
+ * JavaScript (FRONTEND_TECH_STACK.md §8.1 D).
+ */
+function PlainHeading({ text }: { text: string }) {
   return (
-    <AvatarGroup
-      size="sm"
-      max={4}
-      aria-label={
-        group === undefined
-          ? intl.formatMessage({ id: "chat.members" })
-          : intl.formatMessage({ id: "chat.members.named" }, { group: group.name })
-      }
-    >
-      {members.data.map((member) => (
-        <PersonAvatar key={member.user_id} person={member} showPresence={false} size="sm" />
-      ))}
-    </AvatarGroup>
-  );
-}
-
-/** The open thread's header: its title, a shared thread's members, and its menu for its creator. */
-function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: string } }) {
-  const intl = useIntl();
-  const navigate = useNavigate();
-  const detail = useThreadDetail(place.threadId, place.branch);
-  const me = useMe().data;
-  const rename = useRenameThread();
-  const archive = useArchiveThread();
-  const restore = useRestoreThread();
-  const thread = detail.data?.thread;
-  if (thread === undefined) {
-    // The conversation says why in place; the header names what is happening meanwhile.
-    return (
-      <ThreadHeader
-        title={intl.formatMessage({
-          id: detail.isPending ? "chat.thread.opening" : "chat.thread.unavailable",
-        })}
-      />
-    );
-  }
-
-  const renameTo = (title: string) =>
-    rename.mutate(
-      { threadId: thread.id, title },
-      {
-        onError: (error) =>
-          toast(
-            failureToast(
-              error,
-              intl,
-              intl.formatMessage({ id: "chat.rename.failed" }),
-              () => renameTo(title),
-              `rename-${thread.id}`,
-            ),
-          ),
-      },
-    );
-  const restoreIt = () =>
-    restore.mutate(thread.id, {
-      onError: (error) =>
-        toast(
-          failureToast(
-            error,
-            intl,
-            intl.formatMessage({ id: "chat.restore.failed" }),
-            restoreIt,
-            `archive-${thread.id}`,
-          ),
-        ),
-    });
-  const archiveIt = () => {
-    archive.mutate(thread.id, {
-      onSuccess: () =>
-        toast({
-          id: `archive-${thread.id}`,
-          title: intl.formatMessage({ id: "chat.archived" }),
-          action: { label: intl.formatMessage({ id: "chat.undo" }), onAction: restoreIt },
-        }),
-      onError: (error) =>
-        toast(
-          failureToast(
-            error,
-            intl,
-            intl.formatMessage({ id: "chat.archive.failed" }),
-            archiveIt,
-            `archive-${thread.id}`,
-          ),
-        ),
-    });
-    void navigate({ to: "/" });
-  };
-
-  return (
-    <ThreadHeader
-      title={thread.title}
-      members={
-        thread.study_group_id === null ? undefined : <Members groupId={thread.study_group_id} />
-      }
-      canManage={me !== undefined && thread.creator_user_id === me.id}
-      onRename={renameTo}
-      onArchive={archiveIt}
-    />
+    <div className="eulen-thread-header">
+      <h1 className="eulen-thread-header-title" dir="auto" tabIndex={-1}>
+        {text}
+      </h1>
+    </div>
   );
 }
 
 /** The bar's header, by where the workspace is: a thread, Settings, or the new chat. */
 function Header({ place }: { place: WorkspacePlace }) {
   const intl = useIntl();
-  if (place.settings) return <ThreadHeader title={intl.formatMessage({ id: "settings.title" })} />;
-  if (place.threadId === null) return <ThreadHeader newChat />;
-  return <ThreadTitle place={{ ...place, threadId: place.threadId }} />;
+  if (place.settings) return <PlainHeading text={intl.formatMessage({ id: "settings.title" })} />;
+  if (place.threadId === null) {
+    return <PlainHeading text={intl.formatMessage({ id: "threadHeader.newChat" })} />;
+  }
+  return (
+    <Suspense fallback={<PlainHeading text={intl.formatMessage({ id: "chat.thread.opening" })} />}>
+      <ThreadTitle place={{ ...place, threadId: place.threadId }} />
+    </Suspense>
+  );
 }
 
 /**
@@ -216,25 +123,27 @@ function useSourcePanel(place: WorkspacePlace) {
     title: citation.document_title,
     onClose: close,
     content: (
-      <SourcePanel
-        title={citation.document_title}
-        page={citation.page}
-        quote={citation.quote}
-        picture={
-          picture.isPending
-            ? { status: "loading" }
-            : picture.isError
-              ? { status: "failed", onRetry: () => void picture.refetch() }
-              : picture.data.kind === "none"
-                ? { status: "none" }
-                : {
-                    status: "ready",
-                    src: picture.data.src,
-                    width: picture.data.width,
-                    height: picture.data.height,
-                  }
-        }
-      />
+      <Suspense fallback={null}>
+        <SourcePanel
+          title={citation.document_title}
+          page={citation.page}
+          quote={citation.quote}
+          picture={
+            picture.isPending
+              ? { status: "loading" }
+              : picture.isError
+                ? { status: "failed", onRetry: () => void picture.refetch() }
+                : picture.data.kind === "none"
+                  ? { status: "none" }
+                  : {
+                      status: "ready",
+                      src: picture.data.src,
+                      width: picture.data.width,
+                      height: picture.data.height,
+                    }
+          }
+        />
+      </Suspense>
     ),
   };
 }

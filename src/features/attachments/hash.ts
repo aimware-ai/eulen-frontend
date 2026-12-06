@@ -1,5 +1,6 @@
 import { trustedWorkerUrl } from "../../lib/security/trusted-types";
-import type { HashAnswer } from "./hash.worker";
+/** What the worker (`hash.worker.ts`) answers. */
+type HashAnswer = { digest: string } | { error: "unreadable" };
 
 /** The file could not be read to hash it: it was moved, deleted or made unreadable after it was chosen. */
 export class UnreadableFileError extends Error {
@@ -20,7 +21,7 @@ export function hashFile(file: Blob, signal?: AbortSignal): Promise<string> {
       reject(signal.reason);
       return;
     }
-    const worker = new Worker(trustedWorkerUrl("hash"));
+    const worker = new Worker(trustedWorkerUrl("hash"), { type: "module" });
     const end = () => {
       worker.terminate();
       signal?.removeEventListener("abort", onAbort);

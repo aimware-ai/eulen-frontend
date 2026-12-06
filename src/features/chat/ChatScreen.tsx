@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
@@ -10,10 +10,13 @@ import { ApiError } from "../../lib/api";
 import { type ThreadDetail, useThread } from "../conversation";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
-import { Conversation } from "./Conversation";
+
 import { useWorkspacePlace } from "./routing";
 import { useRouterAnchor } from "./WorkspaceRail";
 import "./chat.css";
+
+/** The conversation loads with the first thread opened, not with the new chat (§8.1 D). */
+const Conversation = lazy(async () => ({ default: (await import("./Conversation")).Conversation }));
 
 /** Whether a thread could not be read because it is not there for this student (doc 19 §10). */
 function isUnavailable(error: unknown): boolean {
@@ -57,6 +60,19 @@ function SnapshotBanner({ detail }: { detail: ThreadDetail }) {
   );
 }
 
+/** A thread's place while it opens: three still message shapes, and the words for a screen reader. */
+function Loading() {
+  const intl = useIntl();
+  return (
+    <div className="eulen-chat-loading" aria-busy="true">
+      <Placeholder variant="conversation" count={3} />
+      <output className="eulen-visually-hidden">
+        {intl.formatMessage({ id: "chat.thread.opening" })}
+      </output>
+    </div>
+  );
+}
+
 /** One thread, in every state it can be in (doc 19 §10, 20-chat.md §9). */
 function Thread({
   threadId,
@@ -88,16 +104,7 @@ function Thread({
   }, [lostBranch, navigate, threadId]);
 
   if (thread.data === undefined) {
-    if (thread.isPending || lostBranch) {
-      return (
-        <div className="eulen-chat-loading" aria-busy="true">
-          <Placeholder variant="conversation" count={3} />
-          <output className="eulen-visually-hidden">
-            {intl.formatMessage({ id: "chat.thread.opening" })}
-          </output>
-        </div>
-      );
-    }
+    if (thread.isPending || lostBranch) return <Loading />;
     if (isUnavailable(thread.error)) {
       return (
         <div className="eulen-chat-state">
@@ -131,7 +138,7 @@ function Thread({
   }
 
   return (
-    <>
+    <Suspense fallback={<Loading />}>
       <SnapshotBanner detail={thread.data} />
       <Conversation
         threadId={threadId}
@@ -141,7 +148,7 @@ function Thread({
         members={members.data ?? []}
         onGoDeeper={onGoDeeper}
       />
-    </>
+    </Suspense>
   );
 }
 

@@ -41,15 +41,16 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 
 The Library, Writer, Dashboard, Council and group addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`.
 
-**Route files** (TanStack Router, file-based, each route its own chunk, `FRONTEND_TECH_STACK.md` §3.2):
+**Route files** (TanStack Router, file-based, each route its own chunk, `FRONTEND_TECH_STACK.md` §3.2), as built (§14):
 
 ```
 __root.tsx                     (unchanged)
 _public.*                      (unchanged)
-_app.tsx                       guard, SignedInScope, the workspace frame (rail + outlet), ConversationProvider (§4)
-_app.index.tsx                 "/"  — new chat
-_app.chat.$threadId.tsx        "/chat/$threadId" — one thread; validates its search params (§5)
-_app.settings.tsx              (unchanged)
+_app.tsx                       guard, SignedInScope, DraftsProvider, ConversationProvider (§4), the workspace frame (rail + outlet)
+_app._chat.tsx                 Chat's layout: the conversation and the composer, for "/" and "/chat/$threadId" alike
+_app._chat.index.tsx           "/"  — new chat
+_app._chat.chat.$threadId.tsx  "/chat/$threadId" — one thread; validates its search params (§5)
+_app.settings.tsx              Settings, inside the workspace frame
 ```
 
 **Moving between them.**
@@ -236,7 +237,7 @@ Added after approval, in the same PR:
 - **W3, the last-activity order.** `GET /v1/threads` lists threads by `(last_activity_at, id)`, newest first. `ThreadResponse.last_activity_at` is when a message was last written into the thread. A rename, an archive or restore, hiding a message or a queued submission does not count; a group member's message moves the shared thread up its creator's list. `ThreadPage.next_cursor` becomes an opaque token (migration 0067 adds and backfills the column). The client takes the cursor as an opaque string in eulen-frontend #59, which merges first and works with the backend before and after.
 - **W8, hidden siblings.** The tree works on the visible messages: a hidden message's visible descendants take its place among the alternatives at its fork, so nothing visible becomes unreachable.
 
-Still open: the bucket's CORS (W9), an operations task. Learning that an attachment is ready still means polling `GET /v1/attachments/{id}`: nothing pushes it (the stream's `attachments_pending` carries a count only). That is enough for the composer (§9.2), so no change is asked for.
+The bucket's CORS (W9): the rule is written, applied idempotently and checked by eulen-backend `tools/bucket_cors.py` and documented in its `OPERATIONS.md` (PR #155), and proven against a CORS-enforcing S3-compatible store in this repository's real-backend stack (§13); it is on no real bucket yet (§14). Learning that an attachment is ready still means polling `GET /v1/attachments/{id}`: nothing pushes it (the stream's `attachments_pending` carries a count only). That is enough for the composer (§9.2), so no change is asked for.
 
 **The engine changes these need** (built with the slice, not before): `through_message_id` on `TurnInput` and the thread read; the restore mutation; and `attachments`, `branch_previous_id` and `branch_next_id` in the message schema.
 
@@ -255,3 +256,22 @@ Built in PR #53 (`e2e/backend-stack/`, `e2e/backend/`; `README.md`, "Testing aga
 - **Seeds:** a new Idle account has one free chat turn, so the tests that need more move the account onto a paid plan through the backend's own plan transition (the function its billing webhook calls). Nothing is faked in the API.
 - **What it found:** the thread's activity stream can name a turn this tab sent before that turn's own stream does. The engine then followed it twice, replaying the answer from its start. Fixed in PR #54, with unit tests and the stricter resume assertion. The fix was verified against this stack: without it the assertion fails 2 of 2, and with it all five tests pass.
 - **CI:** `.github/workflows/real-backend.yml` runs the five tests in Chromium, Firefox and WebKit. It needs the repository secret `EULEN_BACKEND_READ_TOKEN` (W7). Until the secret exists, the run says so and the tests show as skipped, never as passed.
+
+## 14. As built (2026-12-06)
+
+Built at the founders' instruction of 2026-12-06 to implement the complete Chat experience (`src/features/chat`, with `attachments`, `drafts`, `capabilities`, `skills`, `research` and the engine's contract changes in `conversation`). What the build settled that this document left open, as lead decisions open to review:
+
+- **One Chat layout for two addresses.** `/` and `/chat/$threadId` are children of a pathless layout (`_app._chat.tsx`) that holds the conversation and the composer, so replacing the new chat's address with its thread's (§3) redraws nothing the student is typing into or watching stream. The frame, rail and engine are in `_app.tsx` as §4 places them; the bar's header and the source panel are chosen by the frame from the address and the query cache (no portals between routes).
+- **A send's end is a callback, not an effect.** `useConversation().send` takes an `onEnded(turn)` the engine calls once, from the stream, when the submission finishes: a submission refused before it was accepted puts the draft (words, files, narrowing) back into the composer if it is still empty, and says why beside it (§7). A limit (`window_exhausted`, the free allowance) becomes the Composer's block, naming the reset in the student's time and digits, and lifts at the reset; without a reset it lifts when the allowance, read after the refusal, has some again.
+- **Edits replace in place.** While an edit is answered, and until the thread is read again, the edited message and what followed it give way to the live edit (`items.ts`), so the old branch never flashes back.
+- **Thread actions speak through promises.** Rename, archive and restore are one hook (`threadActions.ts`) for the rail and the header; their toasts arrive even when the control that started them is gone (archiving the open thread leaves its header).
+- **Attachments, client side.** The hasher is a module worker (`hash.worker.ts`; `vite.config.ts` `worker.format: "es"`), named in the one Trusted Types policy. Files go to storage with `ApiClient.putToStorage` (no token, exactly the signed headers, retried only as a repeatable `PUT` is) and are read back with `readFromStorage`. A file over its cap, of a type not read, or empty is refused in place before any upload; a refusal from the backend uses its own words; after a reload, a file that was on its way can only be removed. Retry is offered only where it can help (`retryable: false` on the chip otherwise, an addition to `components/Attachment.md`). Sending waits while a file is uploading or has failed, and says so.
+- **The storage origin is build configuration.** `VITE_STORAGE_URL`, required like the API's, is the one origin `connect-src` gains (`FRONTEND_TECH_STACK.md` §8.2).
+- **A shared copy** says so in a Banner of a new information tone (`components/Banner.md`).
+- **Deep research in the thread.** The thread read lists its runs still waiting or working, with whose they are (eulen-backend PR #156), and the activity stream's `research_progress` updates them; a run that ends here keeps its card with how it ended, and its report is read into the thread. Cancel is offered to the run's owner only. Started from the composer, its question is the draft; from an answer's suggestion, the question that answer answered.
+- **What is not shown.** `system_note` and `tool` messages are not drawn: no brief designs them; how a context-change note should read is a question for the founders (reported with this build).
+- **Where "See plans" and "Add credits" lead** belongs to the plans brief (`20-chat.md` §11), which is not built: until it is, locked controls explain themselves without those actions, rather than offering a button that leads nowhere.
+
+**W9, status.** No Eulen bucket is hosted yet (no Eulen project on Railway), and the development bucket's only credential is object-scoped, which cannot set CORS. Applying the rule needs an R2 token with Admin Read & Write on the bucket, used for that one command (eulen-backend `OPERATIONS.md`, "The attachment bucket's CORS rule"). Until then a browser upload to a hosted environment is refused by its storage.
+
+**Verified against the real backend** (`e2e/backend/chat.spec.ts`, §13's stack with object storage and the ingestion worker): the first message making its thread and taking its address with no extra history step; a text file uploaded to storage and read to `ready`, a picture's bytes under a text name refused `type_rejected` in words, and the message sent with the file; rename, archive with Undo and restore; a waiting message reworded and withdrawn; an edit's versions, reading the older one at `?branch=` and continuing it; an Idle student's second message refused and put back in the composer.
