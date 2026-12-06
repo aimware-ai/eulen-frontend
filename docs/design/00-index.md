@@ -4,7 +4,7 @@
 |---|---|---|
 | `01-brief.md` | purpose, people, emotion, constraints | accepted 2026-11-21 |
 | `02-direction.md` | visual direction "Quiet Editorial" | accepted 2026-11-21 |
-| `03-ia-map.md` | information architecture of the application spine: addresses, guards, frames, moving between them, every screen's states | written 2026-12-04 with the spine, for founder review |
+| `03-ia-map.md` | information architecture of the application spine: addresses, guards, frames, moving between them, every screen's states | written 2026-12-04 with the spine; approved 2026-12-06 |
 | `04-type.md` | type roles, scale, Latin and Arabic faces, loading and licences | approved 2026-11-22; metric-matched fallbacks built 2026-12-04 (§4) |
 | `05-layout.md` | layout: space, radii, elevation, targets, adapting to the space, safe areas, reflow, direction, the frames | written 2026-12-04, settling the values that were provisional |
 | `06-color.md` | brand color and background, semantic colors, tokens in four appearances, contrast checks, rules, chart and diagram colors | approved 2026-11-22; chart and diagram colors (§5, D17) added 2026-11-22; dark brand values (D18) and server-drawn pictures (§5.4, D19) added 2026-11-23; interface charts drawn by the client (§5.7, D30) added 2026-12-03 |
@@ -14,7 +14,7 @@
 | `15-sound.md` | sound language: the library, material, where sound is used, timing and frequency, contexts, delivery | approved (D2–D5) |
 | `16-brand.md` | the name, the mark (the founders' mascot), treatment, usage | approved 2026-11-22; the favicon is deferred (§6, 2026-12-02) |
 | `17-illustration.md` | where illustration appears, its style, files and theming | approved 2026-11-22 |
-| `18-sign-in.md` | sign-in's design brief: why, how, what; decisions; accessibility | written 2026-12-04 with the spine, for founder review |
+| `18-sign-in.md` | sign-in's design brief: why, how, what; decisions; accessibility | written 2026-12-04 with the spine; approved 2026-12-06 |
 | `19-workspace-architecture.md` | the signed-in workspace's architecture, from Chat: navigation, addresses and route tree, provider placement, URL state, state ownership, drafts, the live-turn hand-off, the Composer's backend contract (sending, queue and steer, attachments, gating), every Chat state, decisions and backend gaps | approved 2026-12-05 (W1–W6, W3, W8); W7 and W9 wait on actions outside the code |
 | `20-chat.md` | the Chat screen's design brief: why, how, what; composition and thresholds; behavior by area; the components it needs; motion, sound, states, words; decisions C1–K1; the backend change it relies on | approved 2026-12-06 (D34) |
 | `brand/` | the founders' mascot source, the mark, its small version, the app icon | approved 2026-11-22 |

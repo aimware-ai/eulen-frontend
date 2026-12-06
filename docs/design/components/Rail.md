@@ -11,11 +11,15 @@ unknowns: none
 
 ## Anatomy
 
-Top to bottom: the mark leading home (beside the content only), New chat (a ghost button with a plus, full width, its words at the start), the surfaces (rows of 44 px with an 18 px icon and a label), a visually hidden heading "Conversations", the thread list (`ThreadList.md`), and the account at the foot behind a hairline.
+Top to bottom: the mark leading home (beside the content only), New chat (a ghost button with a plus, full width, its words at the start), the surfaces (rows of 44 px with an 18 px icon and a label), a visually hidden heading "Conversations", the thread list (`ThreadList.md`), and the account at the foot behind a hairline (§Account).
 
 ## API
 
-`home?`, `newChatHref`, `onNewChat?`, `surfaces: { id, label, icon, href, current? }[]`, `renderLink?` (the router's link), `onNavigate?(id)`, `threads`, `account?`.
+`home?`, `newChatHref`, `onNewChat?`, `surfaces: { id, label, icon, href, current? }[]`, `renderLink?` (the router's link), `onNavigate?(id)`, `threads`, `account?` (the account menu, with `RailAccount` as its trigger). `RailAccount`: `avatar`, `name`, and the props and ref a Base UI trigger passes it.
+
+## Account
+
+One pill-shaped capsule, at least 44 px tall and the rail's full width: the account's avatar (`sm`, 32 px) and then its name (body, SemiBold, cut at one line), aligned from the inline start, so it reads from the left in English and from the right in Arabic, as the rows above it do. The fill on hover and while its menu is open; the focus ring inside it. The avatar is decorative (the name beside it names the button); the name resolves its own direction. Added 2026-12-06 at the founders' review of the design, replacing a centered name with no picture.
 
 ## States
 

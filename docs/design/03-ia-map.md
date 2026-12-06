@@ -1,6 +1,6 @@
 # Information architecture: the application spine
 
-- **Status:** written 2026-12-04 with the application spine, under the founders' instruction to deliver it; for the founders' review in its pull request. It covers what the spine builds: the addresses, who may open each, how a student moves between them, and every state each screen has. The product's own screens (chat, Library, the Writer, research) join this map as each is designed, under its own brief.
+- **Status:** written 2026-12-04 with the application spine, under the founders' instruction to deliver it; **approved by the founders on 2026-12-06**. It covers what the spine builds: the addresses, who may open each, how a student moves between them, and every state each screen has. The product's own screens (chat, Library, the Writer, research) join this map as each is designed, under its own brief.
 - **Sources:** `eulen-backend` (sign-in by its self-hosted Supabase Auth, `GET /v1/me`, `PATCH /v1/me/preferences`, the email-verification gate of §6.2), `FRONTEND_TECH_STACK.md` §3.15, §7.2, §8.2, and `CLAUDE.md` §4.
 
 ## 1. Addresses

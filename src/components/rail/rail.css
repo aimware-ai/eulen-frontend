@@ -112,7 +112,81 @@
   border-block-start: 1px solid var(--color-border-hairline);
 }
 
+/*
+ * The account capsule (Rail.md §Account): a pill-shaped row from the inline start, the avatar then
+ * the name, as the rows above it; a quiet fill on hover and while its menu is open.
+ */
+.eulen-rail-account-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  box-sizing: border-box;
+  margin: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1) var(--space-3);
+  font: inherit;
+  font-family: var(--font-ui);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  transition: background-color var(--motion-control-color) var(--ease-standard);
+}
+
+.eulen-rail-account-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-rail-account-button[data-popup-open] {
+  background: var(--color-fill);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-rail-account-button:hover {
+    background: var(--color-fill);
+  }
+}
+
+.eulen-rail-account-avatar {
+  display: inline-flex;
+  flex: none;
+}
+
+.eulen-rail-account-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-rail-account-button {
+    transition: none;
+  }
+}
+
 @media (forced-colors: active) {
+  .eulen-rail-account-button {
+    color: ButtonText;
+  }
+
+  .eulen-rail-account-button:hover,
+  .eulen-rail-account-button[data-popup-open] {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
   .eulen-rail-item[aria-current="page"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;

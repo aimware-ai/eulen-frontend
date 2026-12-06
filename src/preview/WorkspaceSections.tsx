@@ -1,4 +1,4 @@
-import { BookOpen, Info, MessageSquare, PenLine } from "lucide-react";
+import { BookOpen, Info, LogOut, MessageSquare, PenLine, Settings } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, IconButton } from "../components/button";
 import { Composer } from "../components/composer";
@@ -13,7 +13,15 @@ import { Disclosure } from "../components/disclosure";
 import { AssistantMessage, QueuedMessage, UserMessage } from "../components/message";
 import { StartConversationIllustration } from "../components/illustration";
 import { Placeholder } from "../components/placeholder";
-import { Rail } from "../components/rail";
+import { Avatar } from "../components/avatar";
+import {
+  Dropdown,
+  DropdownContent,
+  DropdownItem,
+  DropdownSeparator,
+  DropdownTrigger,
+} from "../components/dropdown";
+import { Rail, RailAccount } from "../components/rail";
 import { ResearchSuggestion } from "../components/run-status";
 import { Sheet } from "../components/sheet";
 import { SourcePanel, type SourcePagePicture } from "../components/source";
@@ -204,9 +212,33 @@ function Workspace() {
               />
             }
             account={
-              <Button variant="ghost" fullWidth onClick={() => toast(t("demo.workspace.account"))}>
-                {t("demo.workspace.accountName")}
-              </Button>
+              <Dropdown>
+                <DropdownTrigger
+                  render={
+                    <RailAccount
+                      avatar={<Avatar name={t("demo.workspace.accountName")} size="sm" />}
+                      name={t("demo.workspace.accountName")}
+                    />
+                  }
+                >
+                  {null}
+                </DropdownTrigger>
+                <DropdownContent side="top" align="start">
+                  <DropdownItem
+                    icon={<Settings strokeWidth={2} />}
+                    onClick={() => toast(t("demo.workspace.account"))}
+                  >
+                    {t("app.settings")}
+                  </DropdownItem>
+                  <DropdownSeparator />
+                  <DropdownItem
+                    icon={<LogOut strokeWidth={2} />}
+                    onClick={() => toast(t("demo.workspace.account"))}
+                  >
+                    {t("app.signOut")}
+                  </DropdownItem>
+                </DropdownContent>
+              </Dropdown>
             }
           />
         }
