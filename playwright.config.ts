@@ -36,6 +36,7 @@ export default defineConfig({
       // where the tests' stand-in routes answer it, or a real eulen-backend when tests run against one.
       VITE_API_URL: process.env["E2E_API_ORIGIN"] ?? `http://127.0.0.1:${port}`,
       VITE_AUTH_URL: "http://localhost:9999",
+      VITE_STORAGE_URL: "http://127.0.0.1:7070",
       VITE_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
       VITE_ENVIRONMENT: "test",
     },

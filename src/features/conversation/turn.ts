@@ -70,6 +70,10 @@ export interface LiveTurn {
   kind: TurnKind | (string & {});
   /** The words submitted. */
   content: string;
+  /** Who sent it (`author_user_id`), once the backend has said; this tab's own sends start unknown. */
+  authorId: string | null;
+  /** The files sent with it, as this tab sent them, shown on the message until the thread holds it. */
+  attachments: readonly SentAttachment[];
   phase: TurnPhase;
   /** Where the stream's connection stands. */
   connection: StreamStatus;
@@ -102,8 +106,21 @@ export interface LiveTurn {
   stopRequested: boolean;
 }
 
-export function newTurn(fields: Pick<LiveTurn, "key" | "threadId" | "kind" | "content">): LiveTurn {
+/** A file a submission carries, as the student chose it. */
+export interface SentAttachment {
+  id: string;
+  filename: string;
+  mime: string;
+  bytes: number;
+}
+
+export function newTurn(
+  fields: Pick<LiveTurn, "key" | "threadId" | "kind" | "content"> &
+    Partial<Pick<LiveTurn, "attachments">>,
+): LiveTurn {
   return {
+    attachments: [],
+    authorId: null,
     ...fields,
     phase: "submitting",
     connection: "connecting",
@@ -146,6 +163,7 @@ export function applyRequest(turn: LiveTurn, request: TurnRequest): LiveTurn {
   const next: LiveTurn = {
     ...turn,
     requestId: request.id,
+    authorId: request.author_user_id,
     content: request.content,
     generationId: request.generation_id ?? turn.generationId,
     position: request.status === "pending" ? request.position : null,

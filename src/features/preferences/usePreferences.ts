@@ -14,7 +14,14 @@ import type { MessageId } from "../../lib/i18n/messages";
 import { setAccountReduceMotion } from "../../lib/motion/preference";
 import { setAccountSoundsEnabled } from "../../lib/sound/preference";
 import { setAccountLocale } from "../../lib/i18n/preference";
-import { fetchMe, type Me, type PreferenceName, updateLanguage, updatePreference } from "./api";
+import {
+  fetchMe,
+  type Me,
+  type PreferenceName,
+  updateLanguage,
+  updatePreference,
+  updateReasoningDefault,
+} from "./api";
 
 /** The signed-in account's place in the query cache, which every module showing it reads and updates. */
 export const ME_KEY = ["me"] as const;
@@ -373,6 +380,73 @@ export function useSetLanguage(): (language: Locale) => void {
       ledger.pending += 1;
       setAccountLocale(language);
       mutate({ language, id: ledger.latest, idempotencyKey: crypto.randomUUID() });
+    },
+    [mutate, queryClient],
+  );
+  return set;
+}
+
+const REASONING_TOAST = "preferences-reasoning";
+
+/**
+ * Changes how much Eulen thinks first, by default (`reasoning_default`). The choice shows at once and is
+ * saved in the background, as the other preferences are: writes run in order so the last choice is
+ * the one kept, and a write that fails puts back the level the backend last confirmed and says so,
+ * with "Try again" when repeating can help and the reference ID (D9).
+ */
+export function useSetReasoningDefault(): (level: string) => void {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const intl = useIntl();
+  const t = (id: MessageId) => intl.formatMessage({ id });
+
+  const { mutate } = useMutation({
+    mutationKey: ["preferences", "reasoning"],
+    scope: { id: "preferences" },
+    networkMode: "always",
+    mutationFn: (write: { level: string; previous: string | null; idempotencyKey: string }) =>
+      updateReasoningDefault(client, write.level, write.idempotencyKey),
+    onSuccess: (me) => {
+      queryClient.setQueryData(ME_KEY, me);
+      toast.update(REASONING_TOAST, { status: "success", title: t("preferences.saved.reasoning") });
+    },
+    onError: (error, write) => {
+      const current = queryClient.getQueryData<Me>(ME_KEY);
+      // Only the latest choice is put back: a later one that is still being saved stays.
+      if (
+        current !== undefined &&
+        current.reasoning_default === write.level &&
+        write.previous !== null
+      ) {
+        queryClient.setQueryData<Me>(ME_KEY, { ...current, reasoning_default: write.previous });
+      }
+      const repeatable =
+        error instanceof ApiError && error.kind !== "signed_out" && error.retryable;
+      const correlationId = error instanceof ApiError ? error.correlationId : null;
+      toast({
+        id: REASONING_TOAST,
+        status: "failure",
+        title: t("preferences.failed.reasoning"),
+        ...failureDescription(error, t),
+        ...(repeatable
+          ? {
+              action: {
+                label: t("preferences.failed.retry"),
+                onAction: () => set(write.level),
+              },
+            }
+          : {}),
+        ...(correlationId === null ? {} : { referenceId: correlationId }),
+      });
+    },
+  });
+
+  const set = useCallback(
+    (level: string) => {
+      const current = queryClient.getQueryData<Me>(ME_KEY);
+      if (current === undefined) return;
+      queryClient.setQueryData<Me>(ME_KEY, { ...current, reasoning_default: level });
+      mutate({ level, previous: current.reasoning_default, idempotencyKey: crypto.randomUUID() });
     },
     [mutate, queryClient],
   );

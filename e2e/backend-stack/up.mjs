@@ -9,8 +9,8 @@
  *    eulen-backend `eval/economics/calibration.env`); that key is never written anywhere.
  * 3. Names the eulen-backend commit being built (`EULEN_BACKEND_DIR`, default the sibling checkout
  *    `../eulen-backend`), against the one these tests are pinned to (`backend-commit.txt`).
- * 4. `docker compose up --build --wait` for the backend's API, its worker and the provider, with what
- *    they depend on (the sign-in stack's web image is not started).
+ * 4. `docker compose up --build --wait` for the backend's API, its turn and ingestion workers, the
+ *    object storage (with its bucket and CORS rule) and the provider, with what they depend on (the sign-in stack's web image is not started).
  *
  * Usage: node e2e/backend-stack/up.mjs
  */
@@ -102,6 +102,8 @@ const up = spawnSync(
     "900",
     "backend-api",
     "backend-worker",
+    "backend-worker-ingest",
+    "storage",
     "provider",
   ],
   { stdio: "inherit", env: process.env },
@@ -109,4 +111,6 @@ const up = spawnSync(
 if (up.status !== 0) {
   fail(`docker compose up failed. Logs: docker compose -f ${compose} logs`);
 }
-say("Ready: API http://localhost:8000, sign-in http://localhost:9999, mail http://localhost:8025.");
+say(
+  "Ready: API http://localhost:8000, sign-in http://localhost:9999, mail http://localhost:8025, storage http://127.0.0.1:7070.",
+);

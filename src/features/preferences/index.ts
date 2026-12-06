@@ -6,5 +6,6 @@ export {
   useMe,
   useSetLanguage,
   useSetPreference,
+  useSetReasoningDefault,
 } from "./usePreferences";
 export type { Me, PreferenceName } from "./api";

@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { expect, test, type Page } from "@playwright/test";
-import { confirmedAccount, signIn, useApi } from "./stack";
+import { confirmedAccount, signIn, useApi, NEW_CHAT, accountButton } from "./stack";
 
 /**
  * The interaction budgets of FRONTEND_TECH_STACK.md §8.1 C, in Chromium with a 4× CPU slowdown against
@@ -127,12 +127,12 @@ test("moving between signed-in routes paints the new one within 300 ms", async (
   const account = await confirmedAccount();
   await signIn(page, account);
   // Both routes visited once inside the app, so their code and data are cached, as the budget states.
-  await page.getByRole("button", { name: "Account" }).click();
+  await accountButton(page).click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
-  await page.getByRole("link", { name: "Eulen home" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/);
-  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("link", { name: "New chat" }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT);
+  await accountButton(page).click();
   const item = page.getByRole("menuitem", { name: "Settings" });
   await expect(item).toBeVisible();
   // The menu's entrance (motion.menu-in) finishes, so the item is where it will be pressed.

@@ -11,4 +11,9 @@ export interface AnswerProps {
   citationMarkers?: readonly CitationMarker[];
   /** The backend's judgment of each diagram block (`MessageResponse.diagrams`, or a turn's `diagrams`). */
   diagrams?: readonly InlineDiagram[];
+  /**
+   * Opens a cited source beside the answer (`?source=`, 20-chat.md §5.7): each passage in a marker's
+   * popover gets an Open control. Without it, the popover only shows the passages.
+   */
+  onOpenSource?: ((citationId: string) => void) | undefined;
 }

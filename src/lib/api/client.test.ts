@@ -641,3 +641,96 @@ describe("upload", () => {
     expect(FakeXhr.instances).toHaveLength(1);
   });
 });
+
+describe("object storage", () => {
+  beforeEach(() => {
+    FakeXhr.instances = [];
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+  });
+
+  const file = new Blob([new Uint8Array(1000)], { type: "application/pdf" });
+  const signed = "https://bucket.storage.test/att/ab/abcd?X-Amz-Signature=secret";
+
+  it("puts a file at its presigned address with only the signed headers: no token, no cookies", async () => {
+    FakeXhr.script = (xhr) => {
+      xhr.progress(1000, 1000);
+      xhr.status = 200;
+      xhr.emit("load");
+    };
+    const getAccessToken = vi.fn<() => Promise<string | null>>();
+    const progress: number[] = [];
+
+    await client(tokens({ getAccessToken })).putToStorage({
+      url: signed,
+      headers: { "Content-Type": "application/pdf" },
+      body: file,
+      onProgress: (sent) => progress.push(sent),
+    });
+
+    const [xhr] = FakeXhr.instances;
+    expect(xhr?.method).toBe("PUT");
+    expect(xhr?.url).toBe(signed);
+    expect(xhr?.body).toBe(file);
+    expect(xhr?.withCredentials).toBe(false);
+    expect(xhr?.headers).toEqual({ "Content-Type": "application/pdf" });
+    expect(getAccessToken).not.toHaveBeenCalled();
+    expect(progress).toEqual([0, 1000]);
+  });
+
+  it("retries a storage PUT after a network failure, but not a refused signature", async () => {
+    vi.useFakeTimers();
+    let call = 0;
+    FakeXhr.script = (xhr) => {
+      call += 1;
+      if (call === 1) xhr.emit("error");
+      else {
+        xhr.status = 200;
+        xhr.emit("load");
+      }
+    };
+    await expect(
+      settle(client().putToStorage({ url: signed, headers: {}, body: file })),
+    ).resolves.toMatchObject({ status: "fulfilled" });
+    expect(FakeXhr.instances).toHaveLength(2);
+
+    FakeXhr.instances = [];
+    FakeXhr.script = (xhr) => {
+      xhr.status = 403;
+      xhr.response = "<Error><Code>SignatureDoesNotMatch</Code></Error>";
+      xhr.emit("load");
+    };
+    const refused = rejection(
+      await settle(client().putToStorage({ url: signed, headers: {}, body: file })),
+    );
+    expect(FakeXhr.instances).toHaveLength(1);
+    expect(refused).toMatchObject({ kind: "http", status: 403, retryable: false });
+  });
+
+  it("never logs a presigned address's signature", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    FakeXhr.script = (xhr) => {
+      xhr.status = 403;
+      xhr.emit("load");
+    };
+    await client()
+      .putToStorage({ url: signed, headers: {}, body: file })
+      .catch(() => undefined);
+    for (const call of warn.mock.calls) expect(JSON.stringify(call)).not.toContain("secret");
+  });
+
+  it("reads bytes from a presigned address without the token or cookies", async () => {
+    const getAccessToken = vi.fn<() => Promise<string | null>>();
+    fetchMock.mockResolvedValue(
+      new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "image/png" } }),
+    );
+
+    const blob = await client(tokens({ getAccessToken })).readFromStorage(signed);
+
+    expect(blob.type).toBe("image/png");
+    expect(blob.size).toBe(3);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(signed);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: "GET", credentials: "omit" });
+    expect(sentHeaders(0).has("Authorization")).toBe(false);
+    expect(getAccessToken).not.toHaveBeenCalled();
+  });
+});

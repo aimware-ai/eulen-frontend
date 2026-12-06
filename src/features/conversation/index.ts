@@ -3,23 +3,30 @@ export {
   type CitationMarker,
   type InlineDiagram,
   type Message,
+  type MessageAttachment,
   type Thread,
   type ThreadDetail,
   type TurnInput,
   type TurnMode,
   type TurnRequest,
-  type TurnsSnapshot,
 } from "./api";
 export {
   type Conversation,
   ConversationProvider,
+  endedRunsKey,
+  threadKey,
+  useAnsweringThreads,
   useConversation,
   useCreateThread,
-  useDeleteThread,
+  useArchiveThread,
   useLiveTurns,
   useRenameThread,
+  useRestoreThread,
+  useRewordTurn,
   useThread,
+  useThreadDetail,
+  useWithdrawTurn,
   useThreads,
 } from "./conversation";
 export { type TurnNotice, turnNotice } from "./failures";
-export { isFinished, type LiveTurn, type TurnFailure, type TurnPhase } from "./turn";
+export { isFinished, type LiveTurn, type SentAttachment } from "./turn";

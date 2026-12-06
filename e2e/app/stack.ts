@@ -133,8 +133,8 @@ function me(token: string, preferences: Record<string, unknown>) {
     web_search_enabled: true,
     sounds_enabled: true,
     reduce_motion: false,
-    reasoning_default: "standard",
-    council_reasoning_default: "standard",
+    reasoning_default: "low",
+    council_reasoning_default: "low",
     timezone: null,
     created_at: "2026-12-04T10:00:00+00:00",
     ...preferences,
@@ -154,9 +154,52 @@ export interface ApiDouble {
   requests: { method: string; path: string; authorization: string | null }[];
 }
 
+/** One pool of a new Idle student's allowance (`BudgetResponse`), untouched. */
+function pool(name: string) {
+  return {
+    pool: name,
+    remaining_5h: "18",
+    remaining_5d: "80",
+    capacity_5h: "18",
+    capacity_5d: "80",
+    fraction_remaining: "1",
+    near: false,
+  };
+}
+
+/** What eulen-backend answers a new Idle student for the workspace's reads (`GET` only). */
+const WORKSPACE: Record<string, unknown> = {
+  "/v1/threads": { threads: [], next_cursor: null },
+  "/v1/capabilities": {
+    tier: "idle",
+    capabilities: {
+      reasoning_levels: ["none", "low"],
+      deep_research: "none",
+      council: false,
+      study_groups: false,
+      dashboard: "none",
+      writer: "document",
+    },
+    reasoning: { levels: ["none", "low", "high", "max"], default: "low" },
+  },
+  "/v1/usage": {
+    general: pool("general"),
+    web_search: pool("web_search"),
+    overage_credits: "0",
+    free_allowance: { session_used: false },
+  },
+  "/v1/capabilities/attachments": {
+    accepted: [{ mime: "application/pdf", extensions: [".pdf"], max_bytes: 25_000_000 }],
+    max_per_message: 10,
+  },
+  "/v1/skills": { categories: [] },
+  "/v1/study-groups": [],
+};
+
 /**
  * Answers the API for `context` as eulen-backend does for a new student: who they are (from their real
- * access token), no announcements, an empty presence snapshot. Refuses a request without a bearer
+ * access token), no announcements, an empty presence snapshot, and the new chat's reads (no threads,
+ * Idle's capabilities and an untouched allowance). Refuses a request without a bearer
  * token with a `401`, as the backend's auth dependency does. Does nothing with `EULEN_E2E_API=real`.
  */
 export async function useApi(
@@ -208,6 +251,9 @@ export async function useApi(
       return json(me(token, saved));
     }
     if (url.pathname === "/v1/announcements") return json([]);
+    if (request.method() === "GET" && url.pathname in WORKSPACE)
+      return json(WORKSPACE[url.pathname]);
+    if (url.pathname === "/v1/skills/match") return json({ skills: [] });
     if (url.pathname === "/v1/presence/stream") {
       return route.fulfill({
         status: 200,
@@ -227,13 +273,34 @@ export async function useApi(
   return double;
 }
 
-/** Signs in through the sign-in form, as a student does, and waits for home. */
+/** The page's heading once signed in, on the new chat every sign-in lands on (W1). */
+export const NEW_CHAT = /^New chat$/;
+
+/**
+ * The account control at the rail's foot (20-chat.md §5.1), named by who is signed in. The rail is
+ * beside the content at the tests' desktop size.
+ */
+export function accountButton(page: Page) {
+  return page.locator(".eulen-rail-account").getByRole("button");
+}
+
+/**
+ * The account control once its menu has loaded (it loads just after the workspace paints, and holds
+ * its place, not yet pressable, until then).
+ */
+export async function readyAccountButton(page: Page) {
+  const button = accountButton(page);
+  await expect(button).toHaveAttribute("aria-haspopup", "menu");
+  return button;
+}
+
+/** Signs in through the sign-in form, as a student does, and waits for the new chat. */
 export async function signIn(page: Page, account: Account, path = "/sign-in"): Promise<void> {
   await page.goto(path);
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Welcome/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(NEW_CHAT, { timeout: 30_000 });
 }
 
 /** The session this browser stores, as the sign-in library keeps it. */

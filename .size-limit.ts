@@ -4,14 +4,12 @@ import { readFileSync } from "node:fs";
  * The byte budgets of FRONTEND_TECH_STACK.md §8.1 D, brotli-compressed. The build lists which files
  * each budget covers (`server/generated/initial-assets.json`, written by `vite.config.ts`), following
  * the real import graph: the entry, every chunk it imports statically, and the chunks of the first
- * signed-in route (the signed-in frame and home); message rendering, loaded on demand; every other
+ * signed-in route (the workspace and the new chat); message rendering, loaded on demand; every other
  * chunk on its own. Run `pnpm build` first.
  *
- * A production build is held to every budget. Message rendering has no production consumer until the
- * chat screens use it, so it is measured in the design-preview build (`pnpm build --mode
- * design-preview`), whose playground renders answers; that build is held to that budget alone, since
- * the playground is not shipped. Once a production route renders answers, the production build holds
- * it to the same budget.
+ * A production build is held to every budget, message rendering's included now that Chat renders
+ * answers. The design-preview build (`pnpm build --mode design-preview`), whose playground renders
+ * answers too, is held to message rendering's budgets alone, since the playground is not shipped.
  */
 function listOf(value: unknown, key: string): string[] {
   const list: unknown =
@@ -62,9 +60,10 @@ function budgets() {
   }
   return [
     {
+      // 340 kB since the first signed-in route became the new chat (founder decision, 2026-12-06).
       name: "Initial JavaScript: the entry and the first signed-in route (§8.1 D)",
       path: dist(assets.initialJs),
-      limit: "250 kB",
+      limit: "340 kB",
       brotli: true,
     },
     {

@@ -1,0 +1,567 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useIntl } from "react-intl";
+import { AttachmentList, type AttachmentItem } from "../../components/attachment";
+import {
+  AssistantMessage,
+  type MessageAuthor,
+  QueuedMessage,
+  type TurnNoticeProps,
+  UserMessage,
+} from "../../components/message";
+import { MessageList } from "../../components/message-list";
+import { ResearchSuggestion, RunStatusCard } from "../../components/run-status";
+import { SourceList } from "../../components/source";
+import { toast } from "../../components/toast/toast";
+import { useApiClient } from "../../lib/api";
+import type { MessageId } from "../../lib/i18n/messages";
+import { Answer } from "../answer";
+import { reasonWords } from "../attachments";
+import {
+  endedRunsKey,
+  isFinished,
+  type LiveTurn,
+  type Message,
+  type MessageAttachment,
+  type SentAttachment,
+  type ThreadDetail,
+  turnNotice,
+  useConversation,
+  useLiveTurns,
+  useRewordTurn,
+  useWithdrawTurn,
+} from "../conversation";
+import { PersonAvatar } from "../people/PersonAvatar";
+import { useMe } from "../preferences/usePreferences";
+import { cancelResearch, type ResearchRun } from "../research/api";
+import { skillNames, useSkillLibrary } from "../skills";
+import type { Member, StudyGroup } from "../study-groups/api";
+import { failureToast } from "./failures";
+import { type ChatItem, conversationItems, shownRuns } from "./items";
+import { useOpenSource } from "./Workspace";
+
+/** A stored file's chip: its name, size and how its reading ended. */
+function storedAttachment(attachment: MessageAttachment, words: (reason: string | null) => string) {
+  const status: AttachmentItem["status"] =
+    attachment.ingest_status === "ready"
+      ? "ready"
+      : attachment.ingest_status === "failed"
+        ? "failed"
+        : "processing";
+  return {
+    id: attachment.id,
+    name: attachment.filename,
+    size: attachment.bytes,
+    mime: attachment.mime,
+    status,
+    ...(status === "failed" ? { error: words(attachment.error_reason) } : {}),
+  } satisfies AttachmentItem;
+}
+
+/** A file sent with a live turn: being read while the turn says so, then ready. */
+function sentAttachment(attachment: SentAttachment, pending: boolean): AttachmentItem {
+  return {
+    id: attachment.id,
+    name: attachment.filename,
+    size: attachment.bytes,
+    mime: attachment.mime,
+    status: pending ? "processing" : "ready",
+  };
+}
+
+/** What a live answer is doing, in the student's terms (doc 19 §11, "the words the engine does not give"). */
+function statusOf(turn: LiveTurn): MessageId | null {
+  switch (turn.phase) {
+    case "submitting":
+      return "chat.status.sending";
+    case "preparing":
+      if (turn.attachmentsPending !== null && turn.attachmentsPending > 0)
+        return "chat.status.files";
+      if (turn.passageCount !== null) return "chat.status.sources";
+      return "chat.status.preparing";
+    default:
+      return null;
+  }
+}
+
+export interface ConversationProps {
+  threadId: string;
+  detail: ThreadDetail;
+  /** The branch shown, or null for the thread's present. */
+  branch: string | null;
+  /** The thread's study group, for a shared thread: its members name who wrote what. */
+  group: StudyGroup | null;
+  members: readonly Member[];
+  /** Opens Deep research's confirmation for a question (the in-thread suggestion's "Go deeper"). */
+  onGoDeeper: (question: string) => void;
+}
+
+/**
+ * One thread's conversation (20-chat.md §5.4): the messages along the path shown, the answer being
+ * written, the messages waiting their turn, and Deep research runs, in a feed that follows a growing
+ * answer and keeps the reader's place.
+ */
+export function Conversation({
+  threadId,
+  detail,
+  branch,
+  group,
+  members,
+  onGoDeeper,
+}: ConversationProps) {
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const client = useApiClient();
+  const conversation = useConversation();
+  const turns = useLiveTurns(threadId);
+  const reword = useRewordTurn();
+  const withdraw = useWithdrawTurn();
+  const me = useMe().data;
+  const library = useSkillLibrary();
+  const names = useMemo(() => skillNames(library.data), [library.data]);
+  const openSource = useOpenSource();
+  const ended = useQuery<ResearchRun[]>({
+    queryKey: endedRunsKey(threadId),
+    queryFn: () => [],
+    staleTime: Number.POSITIVE_INFINITY,
+    initialData: [],
+  });
+  /** For each live edit, the message it changed (the items hide that version and what followed it). */
+  const [edits, setEdits] = useState<ReadonlyMap<string, string>>(new Map());
+  /** Suggestions of deeper research the student closed, by the answer they came with. */
+  const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
+  const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
+
+  const shared = detail.thread.study_group_id !== null;
+  const mayManageQueue =
+    me !== undefined &&
+    (detail.thread.creator_user_id === me.id || (group !== null && group.owner_user_id === me.id));
+
+  const items = useMemo(
+    () =>
+      conversationItems({
+        messages: detail.messages,
+        turns,
+        running: detail.turns.running,
+        queue: detail.turns.queue,
+        runs: shownRuns(detail.research_runs, ended.data),
+        edits,
+      }),
+    [detail, turns, ended.data, edits],
+  );
+
+  const nameOf = useCallback(
+    (ids: readonly string[]) => ids.map((id) => names.get(id) ?? id),
+    [names],
+  );
+
+  /** Who wrote it, in a shared thread, at the start of a run of one member's messages (A1). */
+  const authorOf = (userId: string | null): MessageAuthor | undefined => {
+    if (!shared || userId === null) return undefined;
+    if (me !== undefined && userId === me.id) return { name: "", you: true };
+    const member = members.find((each) => each.user_id === userId);
+    return {
+      name: member?.display_name ?? intl.formatMessage({ id: "person.unnamed" }),
+      ...(member === undefined
+        ? {}
+        : { avatar: <PersonAvatar person={member} showPresence={false} size="xs" /> }),
+    };
+  };
+  const userOf = (item: ChatItem): string | null => {
+    switch (item.kind) {
+      case "message":
+        return item.message.role === "user" ? item.message.author_user_id : null;
+      case "live-user":
+        return item.turn.authorId ?? me?.id ?? null;
+      case "queued":
+        return item.request.author_user_id;
+      default:
+        return null;
+    }
+  };
+
+  const showBranch = (messageId: string | null) => {
+    if (messageId === null) return;
+    void navigate({
+      to: "/chat/$threadId",
+      params: { threadId },
+      search: { branch: messageId },
+    });
+  };
+
+  /**
+   * Edits and new answers made while an older version is shown, by key. Each makes a new version that
+   * becomes the thread's present (doc 19 §12, gap 1), which the version shown does not hold: once it
+   * has finished, the thread's present is shown, where it is.
+   */
+  const toPresentRef = useRef(new Set<string>());
+  useEffect(() => {
+    for (const turn of turns) {
+      if (!toPresentRef.current.has(turn.key) || !isFinished(turn.phase)) continue;
+      toPresentRef.current.delete(turn.key);
+      void navigate({ to: "/chat/$threadId", params: { threadId }, replace: true });
+    }
+  }, [turns, navigate, threadId]);
+  const fromVersionShown = (key: string) => {
+    if (branch !== null) toPresentRef.current.add(key);
+  };
+
+  const running = detail.turns.running !== null || turns.some((turn) => !isFinished(turn.phase));
+
+  const noticeOf = (turn: LiveTurn, retry: (() => void) | undefined): TurnNoticeProps | null => {
+    const notice = turnNotice(turn, intl);
+    if (notice === null) {
+      if (turn.phase !== "stopped" || turn.stoppedBy === null) return null;
+      // Stopped by someone: named, so a member's stop is not a mystery (doc 19 §10).
+      const by =
+        me !== undefined && turn.stoppedBy === me.id
+          ? intl.formatMessage({ id: "chat.stopped.you" })
+          : intl.formatMessage(
+              { id: "chat.stopped.by" },
+              {
+                name:
+                  members.find((member) => member.user_id === turn.stoppedBy)?.display_name ??
+                  intl.formatMessage({ id: "person.unnamed" }),
+              },
+            );
+      return { tone: "stopped", message: by, onDismiss: () => conversation.dismiss(turn.key) };
+    }
+    return {
+      tone: turn.phase === "failed" ? "failure" : "info",
+      message: notice.message,
+      reference: notice.reference,
+      ...(retry === undefined ? {} : { onRetry: retry }),
+      onDismiss: () => conversation.dismiss(turn.key),
+    };
+  };
+
+  /** The student's own message the answer answers, for Answer again. */
+  const parentOf = (message: Message) =>
+    detail.messages.find((each) => each.id === message.parent_message_id);
+
+  const regenerate = (userMessageId: string, live: LiveTurn | null) => {
+    if (live !== null) conversation.dismiss(live.key);
+    fromVersionShown(conversation.regenerate(threadId, userMessageId));
+  };
+
+  const suggestionFor = (answerId: string, question: string | undefined) => {
+    const turn = turns.find((each) => each.messageId === answerId);
+    if (turn === undefined || !turn.deepResearchSuggested || declined.has(answerId)) return null;
+    if (question === undefined) return null;
+    return (
+      <ResearchSuggestion
+        onAccept={() => onGoDeeper(question)}
+        onDismiss={() => setDeclined((all) => new Set(all).add(answerId))}
+      />
+    );
+  };
+
+  const renderItem = (item: ChatItem, index: number) => {
+    const previous = index > 0 ? items[index - 1] : undefined;
+    const author = userOf(item);
+    const startsRun = previous === undefined || userOf(previous) !== author;
+    const authorLine = startsRun ? authorOf(author) : undefined;
+
+    switch (item.kind) {
+      case "message": {
+        const { message } = item;
+        const branchNav =
+          message.branch_total > 1
+            ? {
+                position: message.branch_position,
+                total: message.branch_total,
+                ...(message.branch_previous_id === null
+                  ? {}
+                  : { onPrevious: () => showBranch(message.branch_previous_id) }),
+                ...(message.branch_next_id === null
+                  ? {}
+                  : { onNext: () => showBranch(message.branch_next_id) }),
+              }
+            : undefined;
+        if (message.role === "user") {
+          const mine = me !== undefined && message.author_user_id === me.id;
+          return (
+            <UserMessage
+              content={message.content}
+              attachments={
+                message.attachments.length === 0 ? undefined : (
+                  <AttachmentList
+                    items={message.attachments.map((attachment) =>
+                      storedAttachment(attachment, (reason) => reasonWords(reason, intl)),
+                    )}
+                  />
+                )
+              }
+              onEdit={
+                mine
+                  ? (content, mode) => {
+                      const key = conversation.edit(threadId, message.id, content, mode);
+                      setEdits((all) => new Map(all).set(key, message.id));
+                      fromVersionShown(key);
+                    }
+                  : undefined
+              }
+              running={running}
+              branch={branchNav}
+              author={authorLine}
+              skills={message.skills.length === 0 ? undefined : nameOf(message.skills)}
+            />
+          );
+        }
+        const parent = parentOf(message);
+        const live = item.notice;
+        const mayRegenerate =
+          parent !== undefined && me !== undefined && parent.author_user_id === me.id;
+        const citations = message.citations;
+        return (
+          <AssistantMessage
+            copyText={message.content}
+            onRegenerate={mayRegenerate ? () => regenerate(parent.id, live) : undefined}
+            branch={branchNav}
+            notice={
+              live === null
+                ? null
+                : noticeOf(live, mayRegenerate ? () => regenerate(parent.id, live) : undefined)
+            }
+            reasoning={
+              message.reasoning_content === null ? null : { text: message.reasoning_content }
+            }
+            skills={message.skills.length === 0 ? undefined : nameOf(message.skills)}
+            answeredFor={
+              shared && parent !== undefined ? authorOf(parent.author_user_id) : undefined
+            }
+            footer={
+              citations.length === 0 ? undefined : (
+                <SourceList
+                  sources={citations.map((citation, position) => ({
+                    id: citation.id,
+                    label: intl.formatNumber(position + 1),
+                    title: citation.document_title,
+                    page: citation.page,
+                    quote: citation.quote,
+                  }))}
+                  onOpen={openSource}
+                />
+              )
+            }
+            after={suggestionFor(message.id, parent?.content)}
+          >
+            <Answer
+              content={message.content}
+              citations={citations}
+              citationMarkers={message.citation_markers}
+              diagrams={message.diagrams}
+              onOpenSource={openSource}
+            />
+          </AssistantMessage>
+        );
+      }
+      case "live-user": {
+        const { turn } = item;
+        return (
+          <UserMessage
+            content={turn.content}
+            attachments={
+              turn.attachments.length === 0 ? undefined : (
+                <AttachmentList
+                  items={turn.attachments.map((attachment) =>
+                    sentAttachment(attachment, (turn.attachmentsPending ?? 0) > 0),
+                  )}
+                />
+              )
+            }
+            author={authorLine}
+            skills={turn.skills.length === 0 ? undefined : nameOf(turn.skills)}
+          />
+        );
+      }
+      case "live-answer": {
+        const { turn } = item;
+        const finished = isFinished(turn.phase);
+        const status = statusOf(turn);
+        const lastUser = detail.messages.findLast((message) => message.role === "user");
+        const retry =
+          turn.phase !== "failed"
+            ? undefined
+            : lastUser !== undefined &&
+                lastUser.content === turn.content &&
+                me !== undefined &&
+                lastUser.author_user_id === me.id
+              ? () => regenerate(lastUser.id, turn)
+              : turn.content.trim() !== ""
+                ? () => {
+                    conversation.dismiss(turn.key);
+                    // The same message again, with the files it carried.
+                    conversation.send(
+                      threadId,
+                      {
+                        content: turn.content,
+                        ...(turn.attachments.length > 0
+                          ? { attachment_ids: turn.attachments.map((file) => file.id) }
+                          : {}),
+                        ...(branch === null ? {} : { through_message_id: branch }),
+                      },
+                      turn.attachments,
+                    );
+                  }
+                : undefined;
+        return (
+          <AssistantMessage
+            running={!finished}
+            status={status === null ? null : intl.formatMessage({ id: status })}
+            notice={finished ? noticeOf(turn, retry) : null}
+            reasoning={
+              turn.reasoning === ""
+                ? null
+                : { text: turn.reasoning, streaming: !finished && turn.phase !== "answering" }
+            }
+            skills={turn.skills.length === 0 ? undefined : nameOf(turn.skills)}
+            answeredFor={shared ? authorOf(turn.authorId ?? me?.id ?? null) : undefined}
+            copyText={finished && turn.text !== "" ? turn.text : undefined}
+          >
+            <Answer content={turn.text} streaming={!finished} diagrams={turn.diagrams} />
+          </AssistantMessage>
+        );
+      }
+      case "queued": {
+        const { request } = item;
+        const mine = me !== undefined && request.author_user_id === me.id;
+        const followed = turns.find((turn) => turn.requestId === request.id);
+        return (
+          <QueuedMessage
+            content={request.content}
+            position={request.position ?? 1}
+            author={authorLine}
+            onReword={
+              mine
+                ? (content) =>
+                    reword.mutate(
+                      { requestId: request.id, content },
+                      {
+                        onError: (error) =>
+                          toast(
+                            failureToast(
+                              error,
+                              intl,
+                              intl.formatMessage({ id: "chat.reword.failed" }),
+                              null,
+                              `reword-${request.id}`,
+                            ),
+                          ),
+                      },
+                    )
+                : undefined
+            }
+            onWithdraw={
+              mine || mayManageQueue
+                ? () => {
+                    const done =
+                      followed === undefined
+                        ? withdraw.mutateAsync(request)
+                        : conversation.stop(followed.key);
+                    done.catch((error: unknown) =>
+                      toast(
+                        failureToast(
+                          error,
+                          intl,
+                          intl.formatMessage({ id: "chat.withdraw.failed" }),
+                          null,
+                          `withdraw-${request.id}`,
+                        ),
+                      ),
+                    );
+                  }
+                : undefined
+            }
+            withdrawing={
+              followed?.stopRequested === true ||
+              (withdraw.isPending && withdraw.variables.id === request.id)
+            }
+          />
+        );
+      }
+      case "run": {
+        const { run } = item;
+        const status =
+          run.status === "queued" ||
+          run.status === "running" ||
+          run.status === "completed" ||
+          run.status === "cancelled"
+            ? run.status
+            : "failed";
+        const own = me !== undefined && (run.user_id === null || run.user_id === me.id);
+        return (
+          <RunStatusCard
+            kind="research"
+            status={status}
+            question={run.query}
+            rounds={run.batches_completed}
+            cancelling={run.cancel_requested || cancelling.has(run.id)}
+            away={typeof document !== "undefined" && document.visibilityState === "hidden"}
+            onCancel={
+              own && (status === "queued" || status === "running")
+                ? () => {
+                    setCancelling((all) => new Set(all).add(run.id));
+                    cancelResearch(client, run.id).catch((error: unknown) => {
+                      setCancelling((all) => {
+                        const next = new Set(all);
+                        next.delete(run.id);
+                        return next;
+                      });
+                      toast(
+                        failureToast(
+                          error,
+                          intl,
+                          intl.formatMessage({ id: "chat.research.cancelFailed" }),
+                          null,
+                          `research-${run.id}`,
+                        ),
+                      );
+                    });
+                  }
+                : undefined
+            }
+          />
+        );
+      }
+      default: {
+        const unhandled: never = item;
+        return unhandled;
+      }
+    }
+  };
+
+  // Said once, when an answer this tab followed has finished (MessageList.md, "Announcement").
+  const lastDone = turns.findLast((turn) => turn.phase === "done" && turn.messageId !== null);
+  const announcement =
+    lastDone === undefined ? undefined : intl.formatMessage({ id: "chat.announce.ready" });
+
+  return (
+    <MessageList
+      // A new branch or thread is a new conversation: it opens at its latest message.
+      key={`${threadId}:${branch ?? ""}`}
+      items={items}
+      getKey={(item) => item.key}
+      renderItem={renderItem}
+      getItemLabel={(item) => {
+        if (item.kind === "run") return intl.formatMessage({ id: "run.research" });
+        if (
+          item.kind === "live-answer" ||
+          (item.kind === "message" && item.message.role === "assistant")
+        ) {
+          return intl.formatMessage({ id: "message.answer" });
+        }
+        const author = userOf(item);
+        if (!shared || author === null || (me !== undefined && author === me.id)) {
+          return intl.formatMessage({ id: "message.mine" });
+        }
+        return intl.formatMessage(
+          { id: "chat.item.member" },
+          { name: authorOf(author)?.name ?? intl.formatMessage({ id: "person.unnamed" }) },
+        );
+      }}
+      announcement={announcement}
+    />
+  );
+}

@@ -35,6 +35,12 @@ export interface AttachmentItem {
   progress?: number | null | undefined;
   /** Why it failed, in words for the student (from `error_reason`, written by the caller). */
   error?: string | undefined;
+  /**
+   * Whether trying it again can help, once it has failed. Default true; false for a file refused for
+   * what it is (too large, a type not read) or whose bytes are gone (the page reloaded): it can only
+   * be removed.
+   */
+  retryable?: boolean | undefined;
 }
 
 export interface AttachmentChipProps {
@@ -187,7 +193,7 @@ export function AttachmentChip({ attachment, onRemove, onRetry, ref }: Attachmen
           value={Math.round(progress * 100)}
         />
       )}
-      {status === "failed" && onRetry ? (
+      {status === "failed" && onRetry && attachment.retryable !== false ? (
         <IconButton
           variant="ghost"
           size="xs"

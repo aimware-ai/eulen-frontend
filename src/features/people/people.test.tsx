@@ -54,6 +54,8 @@ function fakeClient(answers: Record<string, unknown> = {}): Fake {
       bytes.push(options);
       return Promise.resolve(new Blob([new Uint8Array([1, 2, 3])], { type: "image/webp" }));
     },
+    putToStorage: () => Promise.reject(new Error("unused")),
+    readFromStorage: () => Promise.reject(new Error("unused")),
     upload: async <Schema extends z.ZodType>(options: UploadOptions<Schema>) => {
       options.onProgress?.(0, 100);
       options.onProgress?.(50, 100);

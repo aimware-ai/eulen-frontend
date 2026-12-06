@@ -11,6 +11,11 @@ interface ImportMetaEnv {
   readonly VITE_API_URL: string;
   /** The sign-in server's origin (self-hosted Supabase Auth), for example `https://auth.eulen.ai`. */
   readonly VITE_AUTH_URL: string;
+  /**
+   * The origin of the object storage the backend's presigned addresses point at (attachments go there
+   * directly), for the content security policy's `connect-src`.
+   */
+  readonly VITE_STORAGE_URL: string;
   /** Cloudflare Turnstile's site key, which the sign-in server's captcha secret pairs with. */
   readonly VITE_TURNSTILE_SITE_KEY: string;
   /** Sentry's DSN; empty turns error reporting off, as on the backend (FRONTEND_TECH_STACK.md §3.16). */

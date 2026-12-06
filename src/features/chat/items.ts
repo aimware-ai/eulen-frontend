@@ -1,0 +1,151 @@
+import { isFinished, type LiveTurn, type Message, type TurnRequest } from "../conversation";
+import { isActive, type ResearchRun } from "../research/api";
+
+/**
+ * What the conversation shows, in order (19-workspace-architecture.md §8): the thread's stored messages
+ * up to where a live turn starts, the live turns after them, the messages waiting in the queue, and the
+ * Deep research runs. Nothing is shown twice: a live turn steps aside once the stored messages hold its
+ * answer, and a stored message that a live turn is still writing is shown from the live turn.
+ */
+export type ChatItem =
+  | { kind: "message"; key: string; message: Message; notice: LiveTurn | null }
+  | { kind: "live-user"; key: string; turn: LiveTurn }
+  | { kind: "live-answer"; key: string; turn: LiveTurn }
+  | { kind: "queued"; key: string; request: TurnRequest }
+  | { kind: "run"; key: string; run: ResearchRun };
+
+export interface ConversationSources {
+  /** The thread's stored path, oldest first. */
+  messages: readonly Message[];
+  /** The thread's turns this tab follows or kept for their notice, oldest first. */
+  turns: readonly LiveTurn[];
+  /** The thread's running submission, as its snapshot says. */
+  running: TurnRequest | null;
+  /** The submissions waiting, in the order they will run. */
+  queue: readonly TurnRequest[];
+  /** Runs waiting or working, and those that ended while the thread was shown. */
+  runs: readonly ResearchRun[];
+  /** For a live edit, by its key: the message it changed, whose version and what followed are replaced. */
+  edits: ReadonlyMap<string, string>;
+}
+
+/** Whether the live turn shows the student's words of its own (a regeneration answers stored words). */
+function hasOwnWords(turn: LiveTurn): boolean {
+  return turn.kind !== "regenerate";
+}
+
+/** The roles a student reads: their messages and Eulen's answers. */
+const SHOWN_ROLES: ReadonlySet<string> = new Set(["user", "assistant"]);
+
+export function conversationItems({
+  messages: path,
+  turns,
+  running,
+  queue,
+  runs,
+  edits,
+}: ConversationSources): ChatItem[] {
+  const messages = path.filter((message) => SHOWN_ROLES.has(message.role));
+  const queued = new Set(queue.map((request) => request.id));
+  const byId = new Map(messages.map((message) => [message.id, message]));
+  /**
+   * Whether the thread, as read, holds a turn's answer: its message, with its words. A thread read
+   * while the answer was written holds the same message empty, and the answer is the live turn's
+   * until the thread is read again.
+   */
+  const holds = (turn: LiveTurn) =>
+    turn.messageId !== null && (byId.get(turn.messageId)?.content ?? "") !== "";
+  // The queue can list a send of this tab before the send's own stream has named it (the backend
+  // publishes the snapshot inside the submission): an unnamed send whose words a waiting entry holds is
+  // that entry, which shows it.
+  const waitingWords = new Set(queue.map((request) => request.content));
+  const unfinished = turns.filter(
+    (turn) =>
+      !isFinished(turn.phase) &&
+      (turn.requestId === null
+        ? !(turn.kind === "send" && waitingWords.has(turn.content))
+        : !queued.has(turn.requestId)),
+  );
+
+  // Hidden from the stored path: what a live turn is still writing, and what an edit replaces.
+  const hidden = new Set<string>();
+  const last = messages.at(-1);
+  if (running !== null && last !== undefined && last.role === "assistant" && last.content === "") {
+    hidden.add(last.id);
+    const parent = messages.find((message) => message.id === last.parent_message_id);
+    const live = unfinished.find((turn) => turn.requestId === running.id);
+    if (parent !== undefined && live !== undefined && hasOwnWords(live)) hidden.add(parent.id);
+  }
+  // An edit replaces its message and what followed it until the thread holds the edit's answer: while
+  // it is written, and in the moment between its end and the thread being read again.
+  for (const turn of turns) {
+    if (holds(turn)) continue;
+    const edited = edits.get(turn.key);
+    const from = edited === undefined ? -1 : messages.findIndex((message) => message.id === edited);
+    if (from >= 0) for (const message of messages.slice(from)) hidden.add(message.id);
+  }
+
+  // A finished turn's notice belongs to its stored answer, once the thread holds it.
+  const notices = new Map<string, LiveTurn>();
+  const finishedApart: LiveTurn[] = [];
+  for (const turn of turns) {
+    if (!isFinished(turn.phase)) continue;
+    if (turn.messageId !== null && holds(turn)) {
+      notices.set(turn.messageId, turn);
+      continue;
+    }
+    finishedApart.push(turn);
+    // Its empty copy in the thread as read gives way to the live answer.
+    if (turn.messageId !== null) hidden.add(turn.messageId);
+  }
+
+  const items: ChatItem[] = [];
+  for (const message of messages) {
+    if (hidden.has(message.id)) continue;
+    items.push({
+      kind: "message",
+      key: message.id,
+      message,
+      notice: notices.get(message.id) ?? null,
+    });
+  }
+
+  // Finished turns the thread does not hold (yet): their words while it is read again, or a turn that
+  // ended without an answer stored (it failed, or was withdrawn by someone else) with its notice.
+  for (const turn of [...finishedApart, ...unfinished].toSorted(
+    (a, b) => turns.indexOf(a) - turns.indexOf(b),
+  )) {
+    const lastUser = messages.findLast(
+      (message) => message.role === "user" && !hidden.has(message.id),
+    );
+    const wordsStored = isFinished(turn.phase) && lastUser?.content === turn.content;
+    if (hasOwnWords(turn) && !wordsStored) {
+      items.push({ kind: "live-user", key: `${turn.key}:user`, turn });
+    }
+    if (turn.phase !== "waiting") {
+      items.push({ kind: "live-answer", key: `${turn.key}:answer`, turn });
+    }
+  }
+
+  for (const request of queue) items.push({ kind: "queued", key: request.id, request });
+
+  const seen = new Set<string>();
+  for (const run of runs) {
+    if (seen.has(run.id)) continue;
+    seen.add(run.id);
+    items.push({ kind: "run", key: `run:${run.id}`, run });
+  }
+  return items;
+}
+
+/** The runs to show: those the thread lists, then those that ended here and it no longer lists. */
+export function shownRuns(
+  active: readonly ResearchRun[],
+  ended: readonly ResearchRun[],
+): ResearchRun[] {
+  const listed = new Set(active.map((run) => run.id));
+  return [
+    ...active.filter((run) => isActive(run.status)),
+    ...ended.filter((run) => !listed.has(run.id)),
+  ];
+}

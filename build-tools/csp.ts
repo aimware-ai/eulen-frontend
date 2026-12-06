@@ -44,6 +44,9 @@ export function contentSecurityPolicy(html: string, config: PublicConfig): strin
     "'self'",
     config.VITE_API_URL,
     config.VITE_AUTH_URL,
+    // Attachments go straight to object storage at addresses the backend signs, and a ready one is
+    // read back from there (19-workspace-architecture.md §9.2): the one origin besides the API's.
+    config.VITE_STORAGE_URL,
     ...(dsn === null ? [] : [dsn.origin]),
   ];
   const directives = [

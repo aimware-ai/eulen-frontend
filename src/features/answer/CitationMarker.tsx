@@ -1,5 +1,6 @@
 import { useDirection } from "@base-ui/react/direction-provider";
 import { Popover as BasePopover } from "@base-ui/react/popover";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
 import { SourcePassage } from "../../components/source";
@@ -15,7 +16,14 @@ const PDI = String.fromCodePoint(0x2069);
  * digits it was written with, because a citation's locator is content, not interface (§5.4). Royal
  * Blue marks it as evidence (06-color.md §1), with its bracket and number, never color alone.
  */
-export function CitationMarker({ marker }: { marker: ResolvedMarker }) {
+export function CitationMarker({
+  marker,
+  onOpenSource,
+}: {
+  marker: ResolvedMarker;
+  /** Opens a passage's source beside the answer; the popover closes as it does. */
+  onOpenSource?: ((citationId: string) => void) | undefined;
+}) {
   const intl = useIntl();
   const direction = useDirection();
   const [first] = marker.citations;
@@ -33,10 +41,13 @@ export function CitationMarker({ marker }: { marker: ResolvedMarker }) {
           { label, count: marker.citations.length },
         );
 
+  const [open, setOpen] = useState(false);
   return (
     <BasePopover.Root
-      onOpenChange={(open) => {
-        if (open) cue("open", { emphasis: "subtle" });
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) cue("open", { emphasis: "subtle" });
         else cue("close", { emphasis: "subtle" });
       }}
     >
@@ -66,6 +77,14 @@ export function CitationMarker({ marker }: { marker: ResolvedMarker }) {
                     title={citation.document_title}
                     page={citation.page}
                     quote={citation.quote}
+                    onOpen={
+                      onOpenSource === undefined
+                        ? undefined
+                        : () => {
+                            setOpen(false);
+                            onOpenSource(citation.id);
+                          }
+                    }
                   />
                 </li>
               ))}

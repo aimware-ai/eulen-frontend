@@ -1,0 +1,193 @@
+import { useNavigate } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useIntl } from "react-intl";
+import { Banner } from "../../components/banner";
+import { Button, ButtonLink } from "../../components/button";
+import { StartConversationIllustration } from "../../components/illustration";
+import { Placeholder } from "../../components/placeholder";
+import { StateMessage } from "../../components/state-message";
+import { ApiError } from "../../lib/api";
+import { type ThreadDetail, useThread } from "../conversation";
+import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
+import { ChatComposer } from "./ChatComposer";
+
+import { useWorkspacePlace } from "./routing";
+import { useRouterAnchor } from "./WorkspaceRail";
+import "./chat.css";
+
+/** The conversation loads with the first thread opened, not with the new chat (§8.1 D). */
+const Conversation = lazy(async () => ({ default: (await import("./Conversation")).Conversation }));
+
+/** Whether a thread could not be read because it is not there for this student (doc 19 §10). */
+function isUnavailable(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === "not_found" || error.status === 404 || error.status === 403)
+  );
+}
+
+/** The new chat (`/`): the illustration and the line above the composer, until the first message. */
+function NewChat() {
+  const intl = useIntl();
+  return (
+    <div className="eulen-chat-empty">
+      <StateMessage
+        tone="empty"
+        headingLevel={2}
+        title={intl.formatMessage({ id: "chat.newChat.title" })}
+        illustration={<StartConversationIllustration fit="contain" />}
+      />
+    </div>
+  );
+}
+
+/** A copy of a shared thread the student no longer has access to: exact as of its day (§9). */
+function SnapshotBanner({ detail }: { detail: ThreadDetail }) {
+  const intl = useIntl();
+  const at = detail.thread.snapshot_at;
+  if (detail.thread.snapshot_of_thread_id == null || at == null) return null;
+  return (
+    <div className="eulen-chat-banner">
+      <Banner tone="info">
+        {intl.formatMessage(
+          { id: "chat.snapshot" },
+          {
+            date: intl.formatDate(new Date(at), { day: "numeric", month: "long", year: "numeric" }),
+          },
+        )}
+      </Banner>
+    </div>
+  );
+}
+
+/** A thread's place while it opens: three still message shapes, and the words for a screen reader. */
+function Loading() {
+  const intl = useIntl();
+  return (
+    <div className="eulen-chat-loading" aria-busy="true">
+      <Placeholder variant="conversation" count={3} />
+      <output className="eulen-visually-hidden">
+        {intl.formatMessage({ id: "chat.thread.opening" })}
+      </output>
+    </div>
+  );
+}
+
+/** One thread, in every state it can be in (doc 19 §10, 20-chat.md §9). */
+function Thread({
+  threadId,
+  branch,
+  onGoDeeper,
+  onDetail,
+}: {
+  threadId: string;
+  branch: string | null;
+  onGoDeeper: (question: string) => void;
+  onDetail: (detail: ThreadDetail | undefined) => void;
+}) {
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const renderLink = useRouterAnchor();
+  const thread = useThread(threadId, branch);
+  const groupId = thread.data?.thread.study_group_id ?? null;
+  const groups = useStudyGroups();
+  const members = useGroupMembers(groupId);
+  const group =
+    groupId === null ? null : (groups.data?.find((each) => each.id === groupId) ?? null);
+
+  useEffect(() => onDetail(thread.data), [thread.data, onDetail]);
+
+  // A branch that no longer resolves (its message was hidden) falls back to the present, in place.
+  const lostBranch = branch !== null && thread.isError && isUnavailable(thread.error);
+  useEffect(() => {
+    if (lostBranch) void navigate({ to: "/chat/$threadId", params: { threadId }, replace: true });
+  }, [lostBranch, navigate, threadId]);
+
+  if (thread.data === undefined) {
+    if (thread.isPending || lostBranch) return <Loading />;
+    if (isUnavailable(thread.error)) {
+      return (
+        <div className="eulen-chat-state">
+          <StateMessage
+            tone="unavailable"
+            title={intl.formatMessage({ id: "chat.thread.unavailable" })}
+            description={intl.formatMessage({ id: "chat.thread.unavailable.description" })}
+            action={
+              <ButtonLink href="/" render={renderLink} variant="outline">
+                {intl.formatMessage({ id: "rail.newChat" })}
+              </ButtonLink>
+            }
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="eulen-chat-state">
+        <StateMessage
+          tone="failure"
+          title={intl.formatMessage({ id: "chat.thread.failed" })}
+          action={
+            <Button variant="outline" onClick={() => void thread.refetch()}>
+              {intl.formatMessage({ id: "chat.tryAgain" })}
+            </Button>
+          }
+          reference={thread.error instanceof ApiError ? thread.error.correlationId : null}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <Suspense fallback={<Loading />}>
+      <SnapshotBanner detail={thread.data} />
+      <Conversation
+        threadId={threadId}
+        detail={thread.data}
+        branch={branch}
+        group={group}
+        members={members.data ?? []}
+        onGoDeeper={onGoDeeper}
+      />
+    </Suspense>
+  );
+}
+
+/**
+ * Chat (20-chat.md): the conversation in one reading column, with the composer floating at its foot.
+ * The composer stays mounted from the new chat to the thread its first message makes, so the student's
+ * focus and the answer starting to stream are not redrawn.
+ */
+export function ChatScreen() {
+  const place = useWorkspacePlace();
+  const [detail, setDetail] = useState<ThreadDetail | undefined>(undefined);
+  const [research, setResearch] = useState<{ open: boolean; question: string | null }>({
+    open: false,
+    question: null,
+  });
+  const shownDetail =
+    place.threadId !== null && detail?.thread.id === place.threadId ? detail : undefined;
+
+  return (
+    <div className="eulen-chat">
+      <div className="eulen-chat-conversation">
+        {place.threadId === null ? (
+          <NewChat />
+        ) : (
+          <Thread
+            threadId={place.threadId}
+            branch={place.branch}
+            onGoDeeper={(question) => setResearch({ open: true, question })}
+            onDetail={setDetail}
+          />
+        )}
+      </div>
+      <ChatComposer
+        threadId={place.threadId}
+        detail={shownDetail}
+        branch={place.branch}
+        research={research}
+        onResearchChange={setResearch}
+      />
+    </div>
+  );
+}

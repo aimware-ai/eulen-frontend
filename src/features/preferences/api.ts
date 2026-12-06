@@ -85,3 +85,22 @@ export function updateLanguage(
     idempotencyKey,
   });
 }
+
+/**
+ * Sets how much Eulen thinks before it answers, by default, for this account (`reasoning_default`,
+ * blueprint §6.5): one of the levels `GET /v1/capabilities` lists, which the backend checks against the
+ * plan. Repeatable, like `updatePreference`.
+ */
+export function updateReasoningDefault(
+  client: ApiClient,
+  level: string,
+  idempotencyKey: string,
+): Promise<Me> {
+  return client.request({
+    method: "PATCH",
+    path: "/v1/me/preferences",
+    body: { reasoning_default: level },
+    schema: meSchema,
+    idempotencyKey,
+  });
+}

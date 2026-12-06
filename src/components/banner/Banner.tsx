@@ -1,4 +1,4 @@
-import { CircleAlert, TriangleAlert } from "lucide-react";
+import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
@@ -7,9 +7,10 @@ import "./banner.css";
 /**
  * `warning`: something limits the student but nothing has failed (a usage limit near or reached, a
  * connection being retried). `failure`: something was refused and needs them (a limit that stops the
- * work, a connection that could not be restored).
+ * work, a connection that could not be restored). `info`: a fact about the surface that holds for as
+ * long as it is shown, needing nothing (a copy of a shared conversation, as it was on a day).
  */
-export type BannerTone = "warning" | "failure";
+export type BannerTone = "info" | "warning" | "failure";
 
 export interface BannerProps {
   /** The banner's tone, or `null` while there is nothing to say: then nothing is drawn. */
@@ -34,7 +35,7 @@ export function Banner({ tone, children, action }: BannerProps) {
   useEffect(() => {
     const before = toneHeard.current;
     toneHeard.current = tone;
-    if (before === tone || tone === null) return;
+    if (before === tone || tone === null || tone === "info") return;
     if (tone === "failure") cue("error");
     else cue("warning");
   }, [tone]);
@@ -50,7 +51,13 @@ export function Banner({ tone, children, action }: BannerProps) {
       role={tone === "failure" ? "alert" : "status"}
     >
       <span className="eulen-banner-icon" aria-hidden="true">
-        {tone === "failure" ? <CircleAlert strokeWidth={2} /> : <TriangleAlert strokeWidth={2} />}
+        {tone === "failure" ? (
+          <CircleAlert strokeWidth={2} />
+        ) : tone === "info" ? (
+          <Info strokeWidth={2} />
+        ) : (
+          <TriangleAlert strokeWidth={2} />
+        )}
       </span>
       <div className="eulen-banner-message" dir="auto">
         {children}
