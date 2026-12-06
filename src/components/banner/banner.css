@@ -32,6 +32,13 @@
   background-color: var(--color-status-failure-subtle);
 }
 
+/* A fact, not a limit: the neutral fill and the secondary ink, never a status color. */
+.eulen-banner[data-tone="info"] {
+  --banner-ink: var(--color-text-secondary);
+
+  background-color: var(--color-fill);
+}
+
 .eulen-banner-icon {
   display: grid;
   flex-shrink: 0;

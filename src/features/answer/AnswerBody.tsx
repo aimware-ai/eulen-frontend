@@ -26,11 +26,16 @@ const log = logger("answer");
 
 interface Shared {
   markers: readonly ResolvedMarker[];
+  onOpenSource: ((citationId: string) => void) | undefined;
   /** `null` where the answer has no judged diagram block, so nothing in it can be drawn. */
   diagrams: AnswerDiagrams | null;
 }
 
-const SharedContext = createContext<Shared>({ markers: [], diagrams: null });
+const SharedContext = createContext<Shared>({
+  markers: [],
+  onOpenSource: undefined,
+  diagrams: null,
+});
 
 type Props<Tag extends keyof React.JSX.IntrinsicElements> = ComponentProps<Tag> & {
   /** The element in the answer's tree that Streamdown renders through this component. */
@@ -111,10 +116,10 @@ function Code({ node: _node, className, children, ...rest }: Props<"code">) {
 }
 
 function Sup({ node: _node, children, ...rest }: Props<"sup">) {
-  const { markers } = use(SharedContext);
+  const { markers, onOpenSource } = use(SharedContext);
   const index = Reflect.get(rest, "data-citation");
   const marker = typeof index === "string" ? markers[Number(index)] : undefined;
-  if (marker !== undefined) return <CitationMarker marker={marker} />;
+  if (marker !== undefined) return <CitationMarker marker={marker} onOpenSource={onOpenSource} />;
   return <sup>{children}</sup>;
 }
 
@@ -253,6 +258,7 @@ export default function AnswerBody({
   citations = NO_CITATIONS,
   citationMarkers = NO_MARKERS,
   diagrams = NO_DIAGRAMS,
+  onOpenSource,
 }: AnswerProps) {
   const marked = useMemo(
     () => markCitations(content, citationMarkers, citations),
@@ -265,9 +271,10 @@ export default function AnswerBody({
   const shared = useMemo<Shared>(
     () => ({
       markers: marked.markers,
+      onOpenSource,
       diagrams: diagramContent === null ? null : { content: diagramContent, entries: diagrams },
     }),
-    [marked.markers, diagramContent, diagrams],
+    [marked.markers, onOpenSource, diagramContent, diagrams],
   );
   const math = useMath(mayHoldMath(content));
   const mathPlugins = useMemo(() => (math === null ? undefined : { math }), [math]);

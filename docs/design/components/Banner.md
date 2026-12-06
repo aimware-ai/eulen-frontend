@@ -11,11 +11,11 @@ unknowns: which surfaces show one, and their words: the screens'
 
 ## Anatomy
 
-The tone's icon (a triangle for a warning, a circled mark for a failure), the words, and at most one action; 14 px corners, 12 × 16 px padding, the tone's subtle fill; it wraps.
+The tone's icon (a triangle for a warning, a circled mark for a failure, an "i" for information), the words, and at most one action; 14 px corners, 12 × 16 px padding, the tone's subtle fill; it wraps.
 
 ## API
 
-`tone: "warning" | "failure" | null`, `children` (the words), `action?` (one control). Keep it mounted on its surface and pass `null` while there is nothing to say: then nothing is drawn.
+`tone: "info" | "warning" | "failure" | null`, `children` (the words), `action?` (one control). Keep it mounted on its surface and pass `null` while there is nothing to say: then nothing is drawn.
 
 ## States
 
@@ -36,11 +36,11 @@ It appears when its tone stops being `null`, and enters in place; it does not sh
 
 ## Sound
 
-`warning` or `error` when it appears on its surface and when its tone changes; never for a banner already showing when the surface opens (nothing sounds on load, `15-sound.md` §4). Found by `e2e/sound.spec.ts`: the playground's banners sounded on load.
+`warning` or `error` when it appears on its surface (`info` is silent: it states a fact, nothing went wrong) and when its tone changes; never for a banner already showing when the surface opens (nothing sounds on load, `15-sound.md` §4). Found by `e2e/sound.spec.ts`: the playground's banners sounded on load.
 
 ## Accessibility contract
 
-`status` or `alert` by tone; the icon is decorative (the words carry it); the action is the caller's control. Forced colors: a `CanvasText` edge and icon.
+`status` (information, a warning) or `alert` (a failure) by tone; the icon is decorative (the words carry it); the action is the caller's control. Forced colors: a `CanvasText` edge and icon.
 
 ## RTL
 
@@ -53,3 +53,7 @@ None of its own: the words and the action are the caller's.
 ## Tests
 
 `Banner.test.tsx` (nothing drawn for `null`; silent on arrival; roles, action and cues on appearing; a warning becoming a failure). `e2e/chat.spec.ts` (roles in the playground, axe).
+
+## Information (added 2026-12-06 with the Chat screen)
+
+`info` states a fact about the surface that holds while it is shown and needs nothing: a copy of a shared conversation the student no longer has access to, as it was on a day (`20-chat.md` §9). The neutral fill (`--color-fill`) and the secondary ink, an "i" icon, `role="status"`, no sound. Never for a limit or a failure.

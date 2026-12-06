@@ -1,0 +1,76 @@
+/*
+ * Chat's own layout inside the workspace's main column (20-chat.md §4): the conversation fills the space
+ * above the dock and scrolls there; the new chat's line, a thread's loading place and its state messages
+ * sit in the reading column, centered.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.eulen-chat-conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.eulen-chat-conversation > .eulen-message-list {
+  flex: 1;
+}
+
+.eulen-chat-empty,
+.eulen-chat-state,
+.eulen-chat-loading {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: calc(var(--reading-measure) + 2 * var(--space-6));
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+/* The new chat's line and illustration sit above the composer, in the middle of the space it leaves. */
+.eulen-chat-empty {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  padding-block: var(--space-6);
+  overflow-y: auto;
+}
+
+.eulen-chat-state {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  padding-block: var(--space-6);
+  overflow-y: auto;
+}
+
+.eulen-chat-loading {
+  flex: 1;
+  padding-block: var(--space-6);
+  overflow: hidden;
+}
+
+.eulen-chat-banner {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: calc(var(--reading-measure) + 2 * var(--space-6));
+  margin-inline: auto;
+  padding-block-start: var(--space-4);
+  padding-inline: var(--space-4);
+}
+
+@media (min-width: 40rem) {
+  .eulen-chat-empty,
+  .eulen-chat-state,
+  .eulen-chat-loading,
+  .eulen-chat-banner {
+    padding-inline: var(--space-6);
+  }
+}

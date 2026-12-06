@@ -7,6 +7,7 @@ export {
   type BytesOptions,
   type HttpMethod,
   type RequestOptions,
+  type StorageUploadOptions,
   type UploadOptions,
 } from "./client";
 export { ApiError, isAbortError, isRetryable, type ApiErrorKind } from "./errors";

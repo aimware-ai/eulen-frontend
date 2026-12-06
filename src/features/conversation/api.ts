@@ -1,5 +1,7 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient } from "../../lib/api";
+import { type Usage, usageSchema } from "../capabilities/api";
+import { researchRunSchema } from "../research/api";
 
 /**
  * Threads, messages and turns, as `eulen-backend` serves them (`eulen/chat/schemas.py`, `router.py`;
@@ -52,6 +54,21 @@ export const inlineDiagramSchema = z.object({
 export type InlineDiagram = z.output<typeof inlineDiagramSchema>;
 
 /**
+ * `MessageAttachmentResponse`: a file a message carries. `error_reason` reaches the file's owner alone;
+ * `ingest_status` is a string, since the backend may add states.
+ */
+export const messageAttachmentSchema = z.object({
+  id: z.uuid(),
+  filename: z.string(),
+  mime: z.string(),
+  bytes: z.number().int().nonnegative(),
+  ingest_status: z.string(),
+  page_count: z.number().int().nullable(),
+  error_reason: z.string().nullable(),
+});
+export type MessageAttachment = z.output<typeof messageAttachmentSchema>;
+
+/**
  * `MessageResponse`. While a turn runs, the last message is its answer with `content` still empty;
  * the words arrive on the turn's stream and are written here when it finishes.
  */
@@ -65,6 +82,10 @@ export const messageSchema = z.object({
   stopped_by_user_id: z.uuid().nullable().optional(),
   branch_position: z.number().int().positive(),
   branch_total: z.number().int().positive(),
+  /** The visible sibling before and after this one at its fork, to read that branch instead. */
+  branch_previous_id: z.uuid().nullable().default(null),
+  branch_next_id: z.uuid().nullable().default(null),
+  attachments: z.array(messageAttachmentSchema).default([]),
   citations: z.array(citationSchema).default([]),
   citation_markers: z.array(citationMarkerSchema).default([]),
   diagrams: z.array(inlineDiagramSchema).default([]),
@@ -83,6 +104,8 @@ export const threadSchema = z.object({
   snapshot_at: timestamp.nullable().optional(),
   archived_at: timestamp.nullable(),
   created_at: timestamp,
+  /** When a message was last written into it: the thread list's order and its day groups. */
+  last_activity_at: timestamp,
 });
 export type Thread = z.output<typeof threadSchema>;
 
@@ -135,6 +158,8 @@ export const threadDetailSchema = z.object({
   thread: threadSchema,
   messages: z.array(messageSchema),
   turns: turnsSnapshotSchema,
+  /** The thread's Deep research runs still waiting or working, oldest first. */
+  research_runs: z.array(researchRunSchema).default([]),
 });
 export type ThreadDetail = z.output<typeof threadDetailSchema>;
 
@@ -156,23 +181,8 @@ export const TERMINAL_KINDS: ReadonlySet<string> = new Set([
   "withdrawn",
 ]);
 
-const remainingSchema = z.object({
-  pool: z.string(),
-  remaining_5h: z.string(),
-  remaining_5d: z.string(),
-  capacity_5h: z.string(),
-  capacity_5d: z.string(),
-  fraction_remaining: z.string(),
-});
-
 /** The account's allowance after a turn (`UsageResponse`), sent to the turn's author alone. */
-const budgetSchema = z.object({
-  general: remainingSchema,
-  web_search: remainingSchema,
-  overage_credits: z.string(),
-  free_allowance: z.object({ session_used: z.boolean() }).nullable(),
-});
-export type Budget = z.output<typeof budgetSchema>;
+export type Budget = Usage;
 
 function event<Kind extends string, Data extends z.ZodType>(kind: Kind, data: Data) {
   return z.object({ kind: z.literal(kind), data });
@@ -199,7 +209,7 @@ const turnEventSchema = z.discriminatedUnion("kind", [
     }),
   ),
   event("diagrams", z.object({ diagrams: z.array(inlineDiagramSchema) })),
-  event("budget", budgetSchema),
+  event("budget", usageSchema),
   event("done", z.object({ message_id: z.uuid() })),
   event("stopped", z.object({ message_id: z.string(), by: z.string() })),
   event(
@@ -236,10 +246,18 @@ export function readTurnEvent(kind: string, data: string): TurnEvent | "unknown"
 /** What a new turn may carry beside its words (`TurnRequest`). */
 export interface TurnInput {
   content: string;
-  scope?: { kind: string; ids: string[] };
+  scope?: TurnScope;
   attachment_ids?: string[];
   skills?: string[];
   mode?: TurnMode;
+  /** The branch the message continues: the last message of the branch shown. Absent for the present. */
+  through_message_id?: string;
+}
+
+/** `ScopeRequest`: what a turn is narrowed to (§10.6). */
+export interface TurnScope {
+  kind: "library_item" | "attachment" | "course_context";
+  ids: string[];
 }
 
 function withSignal(signal: AbortSignal | undefined) {
@@ -260,14 +278,21 @@ export function listThreads(
   });
 }
 
+/**
+ * One thread along its active path, or along the branch through `throughMessageId` — a reading for this
+ * reader alone, which changes nothing anyone else sees (W5).
+ */
 export function fetchThread(
   client: ApiClient,
   threadId: string,
+  throughMessageId: string | null,
   signal?: AbortSignal,
 ): Promise<ThreadDetail> {
+  const query =
+    throughMessageId === null ? "" : `?through_message_id=${encodeURIComponent(throughMessageId)}`;
   return client.request({
     method: "GET",
-    path: `/v1/threads/${encodeURIComponent(threadId)}`,
+    path: `/v1/threads/${encodeURIComponent(threadId)}${query}`,
     schema: threadDetailSchema,
     ...withSignal(signal),
   });
@@ -287,12 +312,21 @@ export function renameThread(client: ApiClient, threadId: string, title: string)
   });
 }
 
-/** Removes a thread from the student's list. It stays readable at its own address. */
-export async function deleteThread(client: ApiClient, threadId: string): Promise<void> {
+/** Archives a thread: it leaves the student's list and is kept; `restoreThread` undoes it. */
+export async function archiveThread(client: ApiClient, threadId: string): Promise<void> {
   await client.request({
     method: "DELETE",
     path: `/v1/threads/${encodeURIComponent(threadId)}`,
     schema: z.undefined(),
+  });
+}
+
+/** Undoes an archive: the thread returns to the list in its own place. Idempotent. */
+export function restoreThread(client: ApiClient, threadId: string): Promise<Thread> {
+  return client.request({
+    method: "POST",
+    path: `/v1/threads/${encodeURIComponent(threadId)}/restore`,
+    schema: threadSchema,
   });
 }
 
@@ -306,6 +340,20 @@ export function fetchTurnRequest(
     path: `/v1/turn-requests/${encodeURIComponent(requestId)}`,
     schema: turnRequestSchema,
     ...withSignal(signal),
+  });
+}
+
+/** Rewords a submission that has not started, keeping its place. `turn_already_started` once it has. */
+export function rewordTurnRequest(
+  client: ApiClient,
+  requestId: string,
+  content: string,
+): Promise<TurnRequest> {
+  return client.request({
+    method: "PATCH",
+    path: `/v1/turn-requests/${encodeURIComponent(requestId)}`,
+    body: { content },
+    schema: turnRequestSchema,
   });
 }
 

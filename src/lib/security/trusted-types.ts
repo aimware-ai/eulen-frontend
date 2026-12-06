@@ -7,10 +7,28 @@
  * the DOM is given a parser that does not (vite.config.ts, `withoutHtmlSinks`; §3.6).
  */
 
+// Vite's `?worker&url`: the built worker's address (`vite/client` types it); the import plugin cannot
+// resolve Vite's query suffix.
+// oxlint-disable-next-line import/default
+import hashWorkerUrl from "../../features/attachments/hash.worker?worker&url";
+
 /** Script addresses the app may load from outside its own origin. */
 const SCRIPT_URLS = new Set([
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
 ]);
+
+/**
+ * The app's own workers, by name, at the address the build gave each (a file of this origin): a
+ * worker's script is an injection sink too, so it is named here like any other script address.
+ */
+const WORKER_URLS = {
+  /** Hashes an attachment before it is uploaded (`features/attachments/hash.ts`). */
+  hash: hashWorkerUrl,
+} as const;
+
+export type WorkerName = keyof typeof WORKER_URLS;
+
+const ALLOWED = new Set<string>([...SCRIPT_URLS, ...Object.values(WORKER_URLS)]);
 
 interface ScriptUrlPolicy {
   createScriptURL(url: string): string;
@@ -37,11 +55,25 @@ export function trustedScriptUrl(url: string): string {
   if (!SCRIPT_URLS.has(url)) throw new TypeError("This script address is not allowed");
   const types = window.trustedTypes;
   if (types === undefined) return url;
+  return policyFor(types).createScriptURL(url);
+}
+
+function policyFor(types: TrustedTypesFactory): ScriptUrlPolicy {
   policy ??= types.createPolicy("eulen", {
     createScriptURL: (value) => {
-      if (!SCRIPT_URLS.has(value)) throw new TypeError("This script address is not allowed");
+      if (!ALLOWED.has(value)) throw new TypeError("This script address is not allowed");
       return value;
     },
   });
-  return policy.createScriptURL(url);
+  return policy;
+}
+
+/**
+ * One of the app's own workers' addresses, as the `Worker` constructor accepts it under Trusted
+ * Types, or the plain string in a browser without them.
+ */
+export function trustedWorkerUrl(name: WorkerName): string {
+  const url = WORKER_URLS[name];
+  const types = window.trustedTypes;
+  return types === undefined ? url : policyFor(types).createScriptURL(url);
 }

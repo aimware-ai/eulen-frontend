@@ -1,6 +1,6 @@
 /*
- * The app frame (docs/design/03-ia-map.md §2): a bar with the mark and one control at its ends, over one
- * main column. The bar's height matches the boot skeleton's (index.html), so the swap from the skeleton
+ * The public frame (docs/design/03-ia-map.md §2): a bar with the mark and one control at its ends, over one
+ * main column; the signed-in screens are the workspace's (`features/chat`). The bar's height matches the boot skeleton's (index.html), so the swap from the skeleton
  * to the live app moves nothing. Logical properties only; values from the tokens.
  */
 
@@ -29,13 +29,6 @@ body {
   /* Insets are physical and the bar's sides are logical: each side takes the larger, in either direction. */
   padding-inline: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
   border-block-end: 1px solid var(--color-border-hairline);
-}
-
-/* A control's place in the bar while it loads: the size of the button it becomes. */
-.eulen-frame-control {
-  display: block;
-  inline-size: var(--target-min);
-  block-size: var(--target-min);
 }
 
 .eulen-frame-home {
@@ -67,18 +60,6 @@ body {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   padding-block-start: clamp(var(--space-6), 8vh, 5rem);
-}
-
-.eulen-frame-corner {
-  position: fixed;
-  inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
-  inset-inline-end: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
-  inline-size: min(22rem, calc(100% - 2 * var(--space-4)));
-  z-index: 1;
-}
-
-.eulen-frame-corner:empty {
-  display: none;
 }
 
 .eulen-skip-link {
@@ -127,6 +108,15 @@ body {
   margin-inline: auto;
 }
 
+/* Settings inside the workspace: its own scrolling column under the workspace bar. */
+.eulen-settings-page {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding-block: var(--space-6);
+  padding-inline: var(--space-4);
+}
+
 .eulen-frame-main[data-kind="public"] .eulen-page {
   max-inline-size: 26rem;
 }
@@ -143,42 +133,6 @@ body {
 .eulen-page-lead {
   margin: 0;
   color: var(--color-text-secondary);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-
-.eulen-page-waiting {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
-.eulen-notice {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  border: 1px solid transparent;
-  background: var(--color-status-warning-subtle);
-}
-
-@media (forced-colors: active) {
-  .eulen-notice {
-    border-color: CanvasText;
-  }
-}
-
-.eulen-notice-title {
-  margin: 0;
-  font-size: var(--type-headline-size);
-  line-height: var(--type-headline-leading);
-  font-weight: var(--weight-semibold);
-}
-
-.eulen-notice-body {
-  margin: 0;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }

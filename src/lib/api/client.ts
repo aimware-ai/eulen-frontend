@@ -82,6 +82,24 @@ export interface UploadOptions<Schema extends z.ZodType> {
   signal?: AbortSignal;
 }
 
+/**
+ * A `PUT` of a file straight to object storage, at an address `eulen-backend` signed for it
+ * (`AttachmentResponse.upload`, 19-workspace-architecture.md §9.2). Not the API: another origin.
+ */
+export interface StorageUploadOptions {
+  /** The presigned address, used exactly as given. */
+  url: string;
+  /**
+   * The headers the signature was computed over (`upload.headers`), sent exactly and alone. The body's
+   * length is the browser's to send, and must be the size the backend was told.
+   */
+  headers: Readonly<Record<string, string>>;
+  body: Blob;
+  /** As `UploadOptions.onProgress`. */
+  onProgress?: (sent: number, total: number) => void;
+  signal?: AbortSignal;
+}
+
 export interface ApiClient {
   /**
    * Sends one request and resolves with its parsed body, after retrying transient failures by the
@@ -99,6 +117,18 @@ export interface ApiClient {
    * `ATTEMPT_TIMEOUT_MS` without any progress.
    */
   upload<Schema extends z.ZodType>(options: UploadOptions<Schema>): Promise<z.output<Schema>>;
+  /**
+   * `PUT`s a file to object storage at a presigned address: no bearer token, no other header than the
+   * signed ones, never cookies. Repeating it stores the same bytes under the same key, so a transient
+   * failure is retried by the same rules as a request; a refusal (an expired or mismatched signature)
+   * is not.
+   */
+  putToStorage(options: StorageUploadOptions): Promise<void>;
+  /**
+   * `GET`s bytes from object storage at a presigned read address (a page picture, a ready attachment):
+   * no bearer token, never cookies, retried as a `GET` is.
+   */
+  readFromStorage(url: string, signal?: AbortSignal): Promise<Blob>;
   /**
    * Opens a long-lived server-sent event stream and keeps it open, reconnecting with `Last-Event-ID`
    * until it is closed (`sse.ts`, FRONTEND_TECH_STACK.md §4.2).
@@ -329,6 +359,80 @@ function sendFile(
   });
 }
 
+/**
+ * The retry rules of `attempt`, for storage: no token to ask for or refresh, and the storage's own
+ * error body (XML) read only for its status.
+ */
+async function storageAttempt<T>(
+  describe: { method: HttpMethod; url: URL },
+  signal: AbortSignal | undefined,
+  send: () => Promise<Answer>,
+  read: (answer: Answer) => T,
+): Promise<T> {
+  let attempts = 0;
+  for (;;) {
+    if (signal?.aborted) throw signal.reason;
+    let error: ApiError;
+    try {
+      const answer = await send();
+      if (answer.status >= 200 && answer.status < 300) return read(answer);
+      error = new ApiError(`The storage answered ${answer.status}`, {
+        kind: "http",
+        status: answer.status,
+        retryable: isTransientStatus(answer.status, null),
+      });
+    } catch (caught) {
+      if (!(caught instanceof ApiError)) throw caught;
+      error = caught;
+    }
+    attempts += 1;
+    if (!error.retryable || attempts >= ATTEMPTS) {
+      // The address is signed: only its origin and path are logged, never the signature.
+      log.warn(
+        "Storage {method} {origin}{path} failed after {attempts} attempt(s): {kind} {status}",
+        {
+          method: describe.method,
+          origin: describe.url.origin,
+          path: describe.url.pathname,
+          kind: error.kind,
+          status: error.status,
+          attempts,
+        },
+      );
+      throw error;
+    }
+    await wait(retryDelay(attempts - 1), signal);
+  }
+}
+
+function putToStorage(options: StorageUploadOptions): Promise<void> {
+  const url = new URL(options.url);
+  return storageAttempt(
+    { method: "PUT", url },
+    options.signal,
+    () =>
+      sendFile(
+        options.url,
+        "PUT",
+        { ...options.headers },
+        options.body,
+        options.onProgress,
+        options.signal,
+      ),
+    () => undefined,
+  );
+}
+
+function readFromStorage(address: string, signal?: AbortSignal): Promise<Blob> {
+  const url = new URL(address);
+  return storageAttempt(
+    { method: "GET", url },
+    signal,
+    () => fetchOnce(address, { method: "GET" }, signal),
+    (answer) => answer.blob(),
+  );
+}
+
 interface Attempted {
   method: HttpMethod;
   path: string;
@@ -514,5 +618,5 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
     return followEventStream(options, streamTransport);
   }
 
-  return { request, requestBytes, upload, stream, turnStream };
+  return { request, requestBytes, upload, putToStorage, readFromStorage, stream, turnStream };
 }

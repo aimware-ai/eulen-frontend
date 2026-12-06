@@ -19,12 +19,14 @@ function useT() {
   return (id: MessageId) => intl.formatMessage({ id });
 }
 
-/** One page's heading and content, at the frame's reading width. */
-function Page({ title, children }: { title: ReactNode; children?: ReactNode }) {
+/**
+ * The page's content, at the reading width, scrolling inside the workspace: its title is the
+ * workspace bar's heading (`features/chat/Workspace.tsx`).
+ */
+function Page({ children }: { children?: ReactNode }) {
   return (
-    <div className="eulen-page">
-      <h1 className="eulen-page-title">{title}</h1>
-      {children}
+    <div className="eulen-settings-page">
+      <div className="eulen-page">{children}</div>
     </div>
   );
 }
@@ -101,7 +103,7 @@ function DisplaySettings() {
 export function SettingsScreen() {
   const t = useT();
   return (
-    <Page title={t("settings.title")}>
+    <Page>
       <section className="eulen-settings-section" aria-labelledby="eulen-settings-language">
         <h2 className="eulen-settings-heading" id="eulen-settings-language">
           {t("settings.language.legend")}

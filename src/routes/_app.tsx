@@ -1,5 +1,7 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { AppFrame } from "../features/shell/AppFrame";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { Workspace } from "../features/chat/Workspace";
+import { ConversationProvider } from "../features/conversation";
+import { DraftsProvider } from "../features/drafts";
 import { BootSkeleton } from "../features/shell/BootSkeleton";
 import { SignedInScope } from "../features/shell/SignedInScope";
 import { useSession } from "../lib/auth";
@@ -9,6 +11,11 @@ import { useSession } from "../lib/auth";
  * sign-in, keeping the address they asked for so signing in brings them back (`next`). It runs again
  * whenever the session changes (`__root.tsx`), so a session that ends in another tab, or is refused by
  * the server, leaves these screens at once.
+ *
+ * Inside: the account's scope, its drafts, the conversation engine and the workspace frame, mounted
+ * once for every signed-in screen (19-workspace-architecture.md §4), so a running answer stays followed
+ * while the student opens Settings, and the rail keeps its place. This route is its own chunk, loaded
+ * only for a signed-in address, so none of it reaches the public screens' first paint.
  */
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context, location }) => {
@@ -34,7 +41,13 @@ function SignedIn() {
   if (session.status !== "signed_in") return null;
   return (
     <SignedInScope key={session.userId} client={api}>
-      <AppFrame />
+      <DraftsProvider userId={session.userId}>
+        <ConversationProvider>
+          <Workspace>
+            <Outlet />
+          </Workspace>
+        </ConversationProvider>
+      </DraftsProvider>
     </SignedInScope>
   );
 }

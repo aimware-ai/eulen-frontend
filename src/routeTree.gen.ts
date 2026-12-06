@@ -11,7 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as PublicRouteImport } from './routes/_public'
-import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppChatRouteImport } from './routes/_app._chat'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as PublicForgotPasswordRouteImport } from './routes/_public.forgot-password'
 import { Route as PublicResetPasswordRouteImport } from './routes/_public.reset-password'
@@ -22,7 +22,9 @@ import { Route as PreviewIndexRouteImport } from './routes/preview.index'
 import { Route as PreviewAnswerStreamRouteImport } from './routes/preview.answer-stream'
 import { Route as PreviewEngineRouteImport } from './routes/preview.engine'
 import { Route as PreviewToastRouteImport } from './routes/preview.toast'
+import { Route as AppChatIndexRouteImport } from './routes/_app._chat.index'
 import { Route as PublicAuthCallbackRouteImport } from './routes/_public.auth.callback'
+import { Route as AppChatChatThreadIdRouteImport } from './routes/_app._chat.chat.$threadId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -32,9 +34,8 @@ const PublicRoute = PublicRouteImport.update({
   id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AppChatRoute = AppChatRouteImport.update({
+  id: '/_chat',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -87,14 +88,24 @@ const PreviewToastRoute = PreviewToastRouteImport.update({
   path: '/preview/toast',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppChatIndexRoute = AppChatIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppChatRoute,
+} as any)
 const PublicAuthCallbackRoute = PublicAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
   getParentRoute: () => PublicRoute,
 } as any)
+const AppChatChatThreadIdRoute = AppChatChatThreadIdRouteImport.update({
+  id: '/chat/$threadId',
+  path: '/chat/$threadId',
+  getParentRoute: () => AppChatRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
+  '/': typeof AppChatIndexRoute
   '/settings': typeof AppSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -106,9 +117,10 @@ export interface FileRoutesByFullPath {
   '/preview/toast': typeof PreviewToastRoute
   '/preview/': typeof PreviewIndexRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
+  '/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof AppIndexRoute
+  '/': typeof AppChatIndexRoute
   '/settings': typeof AppSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -120,11 +132,13 @@ export interface FileRoutesByTo {
   '/preview/toast': typeof PreviewToastRoute
   '/preview': typeof PreviewIndexRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
+  '/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
+  '/_app/_chat': typeof AppChatRouteWithChildren
   '/_app/settings': typeof AppSettingsRoute
   '/_public/forgot-password': typeof PublicForgotPasswordRoute
   '/_public/reset-password': typeof PublicResetPasswordRoute
@@ -134,9 +148,10 @@ export interface FileRoutesById {
   '/preview/answer-stream': typeof PreviewAnswerStreamRoute
   '/preview/engine': typeof PreviewEngineRoute
   '/preview/toast': typeof PreviewToastRoute
-  '/_app/': typeof AppIndexRoute
   '/preview/': typeof PreviewIndexRoute
   '/_public/auth/callback': typeof PublicAuthCallbackRoute
+  '/_app/_chat/': typeof AppChatIndexRoute
+  '/_app/_chat/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -153,6 +168,7 @@ export interface FileRouteTypes {
     | '/preview/toast'
     | '/preview/'
     | '/auth/callback'
+    | '/chat/$threadId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -167,10 +183,12 @@ export interface FileRouteTypes {
     | '/preview/toast'
     | '/preview'
     | '/auth/callback'
+    | '/chat/$threadId'
   id:
     | '__root__'
     | '/_app'
     | '/_public'
+    | '/_app/_chat'
     | '/_app/settings'
     | '/_public/forgot-password'
     | '/_public/reset-password'
@@ -180,9 +198,10 @@ export interface FileRouteTypes {
     | '/preview/answer-stream'
     | '/preview/engine'
     | '/preview/toast'
-    | '/_app/'
     | '/preview/'
     | '/_public/auth/callback'
+    | '/_app/_chat/'
+    | '/_app/_chat/chat/$threadId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -210,11 +229,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
-      path: '/'
+    '/_app/_chat': {
+      id: '/_app/_chat'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
+      preLoaderRoute: typeof AppChatRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -287,6 +306,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PreviewToastRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/_chat/': {
+      id: '/_app/_chat/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppChatIndexRouteImport
+      parentRoute: typeof AppChatRoute
+    }
     '/_public/auth/callback': {
       id: '/_public/auth/callback'
       path: '/auth/callback'
@@ -294,17 +320,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicAuthCallbackRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/_app/_chat/chat/$threadId': {
+      id: '/_app/_chat/chat/$threadId'
+      path: '/chat/$threadId'
+      fullPath: '/chat/$threadId'
+      preLoaderRoute: typeof AppChatChatThreadIdRouteImport
+      parentRoute: typeof AppChatRoute
+    }
   }
 }
 
+interface AppChatRouteChildren {
+  AppChatIndexRoute: typeof AppChatIndexRoute
+  AppChatChatThreadIdRoute: typeof AppChatChatThreadIdRoute
+}
+
+const AppChatRouteChildren: AppChatRouteChildren = {
+  AppChatIndexRoute: AppChatIndexRoute,
+  AppChatChatThreadIdRoute: AppChatChatThreadIdRoute,
+}
+
+const AppChatRouteWithChildren =
+  AppChatRoute._addFileChildren(AppChatRouteChildren)
+
 interface AppRouteChildren {
+  AppChatRoute: typeof AppChatRouteWithChildren
   AppSettingsRoute: typeof AppSettingsRoute
-  AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppChatRoute: AppChatRouteWithChildren,
   AppSettingsRoute: AppSettingsRoute,
-  AppIndexRoute: AppIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

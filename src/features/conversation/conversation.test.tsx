@@ -10,7 +10,19 @@ import {
 } from "../../lib/api";
 import type { z } from "../../lib/api/zod";
 import type { ThreadDetail, TurnRequest } from "./api";
-import { ConversationProvider, useConversation, useLiveTurns, useThread } from "./conversation";
+import { USAGE_KEY } from "../capabilities/queries";
+import {
+  ConversationProvider,
+  endedRunsKey,
+  threadViewKey,
+  useArchiveThread,
+  useConversation,
+  useLiveTurns,
+  useRestoreThread,
+  useRewordTurn,
+  useThread,
+  useThreads,
+} from "./conversation";
 
 const THREAD = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
 const MESSAGE = "3ebca041-7e4d-4f6c-8d84-904c9c9c3d34";
@@ -53,25 +65,44 @@ function detail(running: TurnRequest | null): ThreadDetail {
       study_group_id: null,
       archived_at: null,
       created_at: AT,
+      last_activity_at: AT,
     },
     messages: [],
     turns: { running, queue: [] },
+    research_runs: [],
   };
 }
 
-function fakeClient() {
+/** Answers for requests other than reading the thread, by `"METHOD /path"`. */
+type Handlers = Record<string, (body: unknown) => unknown>;
+
+function fakeClient(handlers: Handlers = {}) {
   const streams: { options: TurnStreamOptions; closed: boolean }[] = [];
   const activity: { onEvent?: (event: { event: string; data: string }) => void } = {};
   /** What `GET /v1/threads/{id}` answers now, and how many times it was read. */
   const thread = { current: detail(null), reads: 0 };
+  /** Every request made, as `"METHOD /path"`. */
+  const calls: string[] = [];
   const client: ApiClient = {
     request: <Schema extends z.ZodType>(call: RequestOptions<Schema>) => {
-      if (call.path !== `/v1/threads/${THREAD}`) return Promise.reject(new Error(call.path));
+      const name = `${call.method} ${call.path}`;
+      calls.push(name);
+      const handler = handlers[name];
+      if (handler !== undefined) {
+        try {
+          return Promise.resolve(call.schema.parse(handler(call.body)));
+        } catch (error) {
+          return Promise.reject(error instanceof Error ? error : new Error(name));
+        }
+      }
+      if (!call.path.startsWith(`/v1/threads/${THREAD}`)) return Promise.reject(new Error(name));
       thread.reads += 1;
       return Promise.resolve(call.schema.parse(thread.current));
     },
     requestBytes: () => Promise.reject(new Error("unused")),
     upload: () => Promise.reject(new Error("unused")),
+    putToStorage: () => Promise.reject(new Error("unused")),
+    readFromStorage: () => Promise.reject(new Error("unused")),
     stream: (options) => {
       activity.onEvent = (event) => options.onEvent({ ...event, lastEventId: null });
       return { close: () => undefined, lastEventId: null };
@@ -87,11 +118,15 @@ function fakeClient() {
       };
     },
   };
-  return { client, streams, activity, thread };
+  return { client, streams, activity, thread, calls };
 }
 
-function setup({ open = false }: { open?: boolean } = {}) {
-  const fake = fakeClient();
+function setup({
+  open = false,
+  branch = null,
+  handlers = {},
+}: { open?: boolean; branch?: string | null; handlers?: Handlers } = {}) {
+  const fake = fakeClient(handlers);
   const queryClient = createQueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ApiProvider client={fake.client} queryClient={queryClient}>
@@ -101,12 +136,20 @@ function setup({ open = false }: { open?: boolean } = {}) {
   const view = renderHook(
     () => {
       // The thread is open on screen, as a chat screen would hold it.
-      const shown = open ? useThread(THREAD) : null;
-      return { conversation: useConversation(), turns: useLiveTurns(THREAD), shown };
+      const shown = open ? useThread(THREAD, branch) : null;
+      return {
+        conversation: useConversation(),
+        turns: useLiveTurns(THREAD),
+        shown,
+        archive: useArchiveThread(),
+        restore: useRestoreThread(),
+        reword: useRewordTurn(),
+        threads: useThreads(),
+      };
     },
     { wrapper },
   );
-  return { fake, view };
+  return { fake, view, queryClient };
 }
 
 function emit(options: TurnStreamOptions, kind: string, data: unknown) {
@@ -295,5 +338,180 @@ describe("following a thread's running turns", () => {
     await expect.poll(() => view.result.current.turns).toEqual([]);
     await expect.poll(() => view.result.current.shown?.data?.turns.running?.id).toBe(REQUEST);
     expect(fake.streams).toHaveLength(1);
+  });
+});
+
+const POOL = {
+  remaining_5h: "4.5",
+  remaining_5d: "20",
+  capacity_5h: "18",
+  capacity_5d: "80",
+  fraction_remaining: "0.25",
+  near: true,
+};
+const BUDGET = {
+  general: { pool: "general", ...POOL },
+  web_search: { pool: "web_search", ...POOL, near: false },
+  overage_credits: "0",
+  free_allowance: null,
+};
+
+function threadRecord(id: string, title: string | null) {
+  return { ...detail(null).thread, id, title };
+}
+
+const OTHER = "6bdfd374-ab70-4c9f-a0b7-c37fcfcf6067";
+
+describe("the contract of eulen-backend #152 and #154", () => {
+  it("reads a chosen branch through its message, for this reader alone", async () => {
+    const { fake, view } = setup({ open: true, branch: MESSAGE });
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    expect(fake.calls).toContain(
+      `GET /v1/threads/${THREAD}?through_message_id=${encodeURIComponent(MESSAGE)}`,
+    );
+  });
+
+  it("writes a thread's turns into every reading of it, whichever branch is shown", async () => {
+    const { fake, view, queryClient } = setup({ open: true, branch: MESSAGE });
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    queryClient.setQueryData(threadViewKey(THREAD, null), detail(null));
+
+    act(() => announce(fake, QUEUED));
+    await settle();
+    for (const branch of [MESSAGE, null]) {
+      expect(
+        queryClient.getQueryData<ThreadDetail>(threadViewKey(THREAD, branch))?.turns.running?.id,
+      ).toBe(QUEUED.id);
+    }
+  });
+
+  it("puts a turn's budget in the usage cache, and reads usage again when the turn ends", async () => {
+    let usageReads = 0;
+    const { fake, view, queryClient } = setup({
+      handlers: {
+        "GET /v1/usage": () => {
+          usageReads += 1;
+          return BUDGET;
+        },
+      },
+    });
+    act(() => {
+      view.result.current.conversation.send(THREAD, { content: "Hi" });
+    });
+    const [stream] = fake.streams;
+    if (stream === undefined) throw new Error("No stream was opened.");
+
+    emit(stream.options, "budget", BUDGET);
+    expect(queryClient.getQueryData(USAGE_KEY)).toMatchObject({ general: { near: true } });
+
+    // Ending the turn marks it to be read again (nothing on this test's screen shows it, so the read
+    // waits for a screen that does).
+    emit(stream.options, "done", { message_id: MESSAGE });
+    await settle();
+    expect(queryClient.getQueryState(USAGE_KEY)?.isInvalidated).toBe(true);
+    expect(usageReads).toBe(0);
+  });
+
+  it("rewords a waiting message in place, keeping its place in the queue", async () => {
+    const reworded = { ...QUEUED, content: "Next, reworded" };
+    const { fake, view, queryClient } = setup({
+      open: true,
+      handlers: { [`PATCH /v1/turn-requests/${QUEUED.id}`]: () => reworded },
+    });
+    fake.thread.current = { ...detail(RUNNING), turns: { running: RUNNING, queue: [QUEUED] } };
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    await act(() => view.result.current.shown?.refetch());
+
+    await act(() =>
+      view.result.current.reword.mutateAsync({ requestId: QUEUED.id, content: reworded.content }),
+    );
+    expect(
+      queryClient.getQueryData<ThreadDetail>(threadViewKey(THREAD, null))?.turns.queue,
+    ).toMatchObject([{ id: QUEUED.id, content: "Next, reworded", position: 1 }]);
+  });
+
+  it("takes an archived thread out of the list at once, and puts it back on undo", async () => {
+    const listed = [threadRecord(THREAD, "Kept"), threadRecord(OTHER, "Archived")];
+    let archived = false;
+    const { view } = setup({
+      handlers: {
+        "GET /v1/threads": () => ({
+          threads: archived ? listed.slice(0, 1) : listed,
+          next_cursor: null,
+        }),
+        [`DELETE /v1/threads/${OTHER}`]: () => {
+          archived = true;
+          return undefined;
+        },
+        [`POST /v1/threads/${OTHER}/restore`]: () => {
+          archived = false;
+          return listed[1];
+        },
+      },
+    });
+    const titles = () =>
+      view.result.current.threads.data?.pages.flatMap((page) => page.threads.map((t) => t.title));
+    await expect.poll(titles).toEqual(["Kept", "Archived"]);
+
+    act(() => view.result.current.archive.mutate(OTHER));
+    await expect.poll(titles).toEqual(["Kept"]);
+
+    await act(() => view.result.current.restore.mutateAsync(OTHER));
+    await expect.poll(titles).toEqual(["Kept", "Archived"]);
+  });
+});
+
+describe("Deep research in a thread", () => {
+  const RUN = {
+    id: "7ce0e485-bc81-4daf-b1c8-d48fdfdf7178",
+    thread_id: THREAD,
+    user_id: STUDENT,
+    status: "running",
+    query: "Compare the two methods",
+    batches_completed: 1,
+    message_id: null,
+    cancel_requested: false,
+  };
+
+  it("counts a run's rounds as they finish, and keeps how it ended once it leaves the thread", async () => {
+    const { fake, view, queryClient } = setup({ open: true });
+    fake.thread.current = { ...detail(null), research_runs: [RUN] };
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    await act(() => view.result.current.shown?.refetch());
+
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "research_progress",
+        data: JSON.stringify({
+          run_id: RUN.id,
+          batches_completed: 3,
+          confidence: 0.4,
+          status: "running",
+        }),
+      }),
+    );
+    expect(
+      queryClient.getQueryData<ThreadDetail>(threadViewKey(THREAD, null))?.research_runs,
+    ).toMatchObject([{ id: RUN.id, batches_completed: 3 }]);
+
+    fake.thread.current = detail(null);
+    const reads = fake.thread.reads;
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "research_progress",
+        data: JSON.stringify({
+          run_id: RUN.id,
+          batches_completed: 4,
+          confidence: 0.9,
+          status: "completed",
+          message_id: MESSAGE,
+        }),
+      }),
+    );
+    expect(queryClient.getQueryData(endedRunsKey(THREAD))).toMatchObject([
+      { id: RUN.id, status: "completed", batches_completed: 4, message_id: MESSAGE },
+    ]);
+    // The report is an answer in the thread now: it is read again.
+    await expect.poll(() => fake.thread.reads).toBeGreaterThan(reads);
   });
 });

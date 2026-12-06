@@ -41,7 +41,7 @@ unknowns: the upload's own client (the presigned `PUT` and its progress) is the 
 | `uploading`, share unknown | `working` | the spinner | "Uploading" |
 | `processing` | `working` | the spinner | "Reading the file", under the pending shimmer |
 | `ready` | `success` | the kind's icon, returning | its size, in the interface's digits ("2.4 MB", "٢٫٤ م.ب") |
-| `failed` | `failure` | a circled mark on the failure fill | the caller's words (default "Couldn't be added"), in the failure color; Retry beside Remove |
+| `failed` | `failure` | a circled mark on the failure fill | the caller's words (default "Couldn't be added"), in the failure color; Retry beside Remove, unless the item says trying again cannot help (`retryable: false`: too large, a type not read, or its bytes gone after a reload), when only Remove is offered |
 
 The size is decimal (the backend's caps are), one decimal at most, through `Intl`'s units. A sent message's chips have no Remove.
 

@@ -291,6 +291,8 @@ function diagramClient(preview: unknown) {
     },
     requestBytes: () => Promise.reject(new Error("No bytes here.")),
     upload: () => Promise.reject(new Error("No upload here.")),
+    putToStorage: () => Promise.reject(new Error("unused")),
+    readFromStorage: () => Promise.reject(new Error("unused")),
     stream: () => ({ close: () => undefined, lastEventId: null }),
     turnStream: () => {
       throw new Error("No turn here.");

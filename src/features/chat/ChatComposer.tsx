@@ -1,0 +1,623 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useIntl } from "react-intl";
+import type { AttachmentItem } from "../../components/attachment";
+import { Banner } from "../../components/banner";
+import {
+  Composer,
+  type ComposerBlock,
+  type ComposerMenu,
+  type ComposerSkill,
+  type ComposerSuggestion,
+} from "../../components/composer";
+import {
+  DeepResearchControl,
+  type SkillCategory,
+  SkillsControl,
+  ThinkingControl,
+  type ThinkingLevel,
+} from "../../components/composer-controls";
+import { toast } from "../../components/toast/toast";
+import { UsageHint, type UsagePool } from "../../components/usage-hint";
+import { WorkspaceDock } from "../../components/workspace-frame";
+import { useApiClient } from "../../lib/api";
+import type { MessageId } from "../../lib/i18n/messages";
+import { useOnline } from "../../lib/network/online";
+import {
+  type Attachment,
+  failureWords,
+  pickerAccept,
+  reasonWords,
+  useAttachmentCapabilities,
+  useAttachmentStatuses,
+} from "../attachments";
+import { useCapabilities, useUsage } from "../capabilities";
+import {
+  isFinished,
+  type LiveTurn,
+  type SentAttachment,
+  type ThreadDetail,
+  threadKey,
+  type TurnInput,
+  turnNotice,
+  useConversation,
+  useCreateThread,
+  useLiveTurns,
+} from "../conversation";
+import {
+  type Draft,
+  type DraftAttachment,
+  EMPTY_DRAFT,
+  NEW_DRAFT,
+  useDraft,
+  useDraftActions,
+  useDraftsStore,
+  useUploads,
+} from "../drafts";
+import { ME_KEY, useMe } from "../preferences/usePreferences";
+import { useSetReasoningDefault } from "../preferences";
+import { startResearch } from "../research/api";
+import { useSkillLibrary, useSkillMatch } from "../skills";
+import { failureToast } from "./failures";
+import { useComposerField } from "./focus";
+import { UnverifiedBanner } from "./UnverifiedBanner";
+
+/** The refusals that stop sending until a limit resets: the Composer's block (20-chat.md §5.6). */
+const LIMITS: ReadonlySet<string> = new Set([
+  "window_exhausted",
+  "free_allowance_exhausted",
+  "cost_ceiling_reached",
+]);
+
+/** A submission refused before the backend accepted it, kept so its words can be put back. */
+interface Refusal {
+  code: string | null;
+  message: string;
+  /** When the limit resets, for a limit; null when the backend did not say. */
+  resetAt: Date | null;
+  /** The pool that ran out, for a limit. */
+  pool: UsagePool | null;
+  /** When it was refused: an allowance read after this says whether the limit has lifted. */
+  at: number;
+}
+
+/** Where a draft's file stands, as its chip shows it. */
+function attachmentItem(
+  attachment: DraftAttachment,
+  server: Attachment | undefined,
+  canRetry: boolean,
+  words: { failure: typeof failureWords; reason: typeof reasonWords },
+  intl: ReturnType<typeof useIntl>,
+): AttachmentItem {
+  const base = {
+    id: attachment.localId,
+    name: attachment.name,
+    size: attachment.size,
+    mime: attachment.mime,
+  };
+  switch (attachment.stage) {
+    case "hashing":
+    case "opening":
+      return { ...base, status: "pending" };
+    case "uploading":
+      return { ...base, status: "uploading", progress: attachment.progress };
+    case "failed":
+      return {
+        ...base,
+        status: "failed",
+        error: attachment.failure === null ? undefined : words.failure(attachment.failure, intl),
+        retryable: canRetry,
+      };
+    case "uploaded":
+      if (server?.ingest_status === "ready") return { ...base, status: "ready" };
+      if (server?.ingest_status === "failed") {
+        return {
+          ...base,
+          status: "failed",
+          error: words.reason(server.error_reason, intl),
+          retryable: canRetry,
+        };
+      }
+      return { ...base, status: "processing" };
+    default: {
+      const unhandled: never = attachment.stage;
+      return unhandled;
+    }
+  }
+}
+
+export interface ChatComposerProps {
+  /** The open thread, or null on the new chat (its first message creates the thread). */
+  threadId: string | null;
+  detail: ThreadDetail | undefined;
+  /** The branch shown: a message sent continues it (W5). */
+  branch: string | null;
+  /** Deep research's confirmation, opened here or by an answer's suggestion (with its question). */
+  research: { open: boolean; question: string | null };
+  onResearchChange: (research: { open: boolean; question: string | null }) => void;
+}
+
+/**
+ * The composer at the conversation's foot (20-chat.md §5.5, 19-workspace-architecture.md §7, §9): the
+ * draft of the thread on screen, its files on their way, the capabilities beside it, and every refusal
+ * in place, with the student's words kept.
+ */
+export function ChatComposer({
+  threadId,
+  detail,
+  branch,
+  research,
+  onResearchChange,
+}: ChatComposerProps) {
+  const intl = useIntl();
+  const t = (id: MessageId, values?: Record<string, string | number>) =>
+    intl.formatMessage({ id }, values);
+  const navigate = useNavigate();
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const field = useComposerField();
+  const online = useOnline();
+  const conversation = useConversation();
+  const createThread = useCreateThread();
+  const store = useDraftsStore();
+  const actions = useDraftActions();
+  const uploads = useUploads();
+  const me = useMe().data;
+  const capabilities = useCapabilities().data;
+  const usageQuery = useUsage();
+  const usage = usageQuery.data;
+  const registry = useAttachmentCapabilities().data;
+  const library = useSkillLibrary().data;
+  const setReasoning = useSetReasoningDefault();
+
+  const draftKey = threadId ?? NEW_DRAFT;
+  const draft = useDraft(draftKey);
+  const update = (change: (draft: Draft) => Draft) => actions.update(draftKey, change);
+  const turns = useLiveTurns(threadId ?? "");
+  const statuses = useAttachmentStatuses(
+    draft.attachments.flatMap((attachment) =>
+      attachment.stage === "uploaded" && attachment.serverId !== null ? [attachment.serverId] : [],
+    ),
+  );
+
+  // ---------- Refusals: the words come back, and why is said beside them (doc 19 §7) ----------
+
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+
+  /**
+   * A send the backend refused before accepting it (or could not be reached for): its words, files and
+   * narrowing go back into the composer if it is still empty, and why is said beside it.
+   */
+  const onEnded = (key: string, taken: Draft) => (turn: LiveTurn) => {
+    if (turn.phase !== "failed" || turn.requestId !== null) return;
+    const current = store.getState().drafts[key] ?? EMPTY_DRAFT;
+    if (current.text.trim() === "" && current.attachments.length === 0) {
+      actions.update(key, () => ({ ...taken, mode: "queue" }));
+    }
+    const details = turn.failure?.details ?? null;
+    const reset = typeof details?.["reset_at"] === "string" ? new Date(details["reset_at"]) : null;
+    const pool = details?.["pool"];
+    setRefusal({
+      code: turn.failure?.code ?? null,
+      message: turnNotice(turn, intl)?.message ?? t("conversation.error.generic"),
+      resetAt: reset !== null && !Number.isNaN(reset.getTime()) ? reset : null,
+      pool: pool === "web_search" || pool === "general" ? pool : null,
+      at: Date.now(),
+    });
+    if (turn.failure?.code === "email_unverified") {
+      void queryClient.invalidateQueries({ queryKey: ME_KEY });
+    }
+    conversation.dismiss(turn.key);
+  };
+
+  // A limit lifts at its reset; one whose reset the backend did not give lifts once the allowance,
+  // read after the refusal, says there is some again.
+  useEffect(() => {
+    if (refusal?.resetAt == null) return undefined;
+    const timer = setTimeout(
+      () => setRefusal(null),
+      Math.max(0, refusal.resetAt.getTime() - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [refusal]);
+  const lifted =
+    refusal !== null &&
+    refusal.resetAt === null &&
+    refusal.pool !== null &&
+    usage !== undefined &&
+    usageQuery.dataUpdatedAt > refusal.at &&
+    Number(usage[refusal.pool].fraction_remaining) > 0;
+  const shownRefusal = lifted ? null : refusal;
+
+  // ---------- Running turns ----------
+
+  const running =
+    (detail?.turns.running ?? null) !== null ||
+    turns.some((turn) => !isFinished(turn.phase) && turn.phase !== "waiting");
+  const ownRunning: LiveTurn | undefined = turns.find(
+    (turn) =>
+      !isFinished(turn.phase) &&
+      turn.phase !== "waiting" &&
+      (turn.authorId === null || (me !== undefined && turn.authorId === me.id)),
+  );
+
+  // ---------- Sending ----------
+
+  const send = async () => {
+    const taken = store.getState().drafts[draftKey] ?? EMPTY_DRAFT;
+    const content = taken.text.trim();
+    if (content === "") return;
+    setRefusal(null);
+    let id = threadId;
+    if (id === null) {
+      try {
+        id = (await createThread.mutateAsync()).id;
+      } catch (error) {
+        toast(failureToast(error, intl, t("chat.send.failed"), () => void send(), "send-new"));
+        return;
+      }
+      // The draft moves with its thread before the address changes: refused, it is still there.
+      actions.move(NEW_DRAFT, id);
+    }
+    const ready = taken.attachments.filter(
+      (attachment) => attachment.stage === "uploaded" && attachment.serverId !== null,
+    );
+    const skills = Object.values(taken.skills).filter(
+      (skill): skill is string => typeof skill === "string",
+    );
+    const through = branch === null ? undefined : detail?.messages.at(-1)?.id;
+    const input: TurnInput = {
+      content,
+      ...(ready.length > 0
+        ? { attachment_ids: ready.map((attachment) => attachment.serverId ?? "") }
+        : {}),
+      ...(taken.scope === null ? {} : { scope: { kind: taken.scope.kind, ids: [taken.scope.id] } }),
+      ...(skills.length > 0 ? { skills } : {}),
+      ...(running ? { mode: taken.mode } : {}),
+      ...(through === undefined ? {} : { through_message_id: through }),
+    };
+    const sent: SentAttachment[] = ready.map((attachment) => ({
+      id: attachment.serverId ?? attachment.localId,
+      filename: attachment.name,
+      mime: attachment.mime,
+      bytes: attachment.size,
+    }));
+    for (const attachment of taken.attachments) uploads.forget(attachment.localId);
+    actions.update(id, () => EMPTY_DRAFT);
+    conversation.send(id, input, sent, onEnded(id, taken));
+    if (threadId === null) {
+      // The new chat becomes its thread, without a step Back would return to (doc 19 §3).
+      void navigate({ to: "/chat/$threadId", params: { threadId: id }, replace: true });
+    }
+  };
+
+  // ---------- Deep research ----------
+
+  const startRun = async () => {
+    const question = research.question ?? store.getState().drafts[draftKey]?.text.trim() ?? "";
+    if (question === "") {
+      toast({ status: "failure", title: t("chat.research.needsQuestion") });
+      throw new Error("Deep research needs a question");
+    }
+    let id = threadId;
+    try {
+      if (id === null) {
+        id = (await createThread.mutateAsync()).id;
+        actions.move(NEW_DRAFT, id);
+      }
+      const chosen = Object.values(draft.skills).filter(
+        (skill): skill is string => typeof skill === "string",
+      );
+      const run = await startResearch(
+        client,
+        id,
+        { query: question, skills: chosen },
+        crypto.randomUUID(),
+      );
+      queryClient.setQueriesData<ThreadDetail>({ queryKey: threadKey(id) }, (current) =>
+        current === undefined || current.research_runs.some((each) => each.id === run.id)
+          ? current
+          : { ...current, research_runs: [...current.research_runs, run] },
+      );
+      void queryClient.invalidateQueries({ queryKey: threadKey(id) });
+      if (research.question === null) actions.update(id, (current) => ({ ...current, text: "" }));
+      onResearchChange({ open: false, question: null });
+      if (threadId === null) {
+        void navigate({ to: "/chat/$threadId", params: { threadId: id }, replace: true });
+      }
+    } catch (error) {
+      toast(failureToast(error, intl, t("chat.research.failed"), null, "research-start"));
+      throw error;
+    }
+  };
+
+  // ---------- Capabilities beside the field ----------
+
+  const levels = useMemo<ThinkingLevel[]>(() => {
+    if (capabilities === undefined) return [];
+    return capabilities.reasoning.levels.map((id) => {
+      const label = `composerControls.thinking.level.${id}`;
+      const known = intl.messages[label] !== undefined;
+      return {
+        id,
+        // A level with no words yet shows the backend's identifier rather than a guessed name (R2).
+        label: known ? intl.formatMessage({ id: label }) : id,
+        ...(known ? { description: intl.formatMessage({ id: `${label}.description` }) } : {}),
+        locked: !capabilities.capabilities.reasoning_levels.includes(id),
+      };
+    });
+  }, [capabilities, intl]);
+
+  const categories = useMemo<SkillCategory[]>(
+    () =>
+      (library?.categories ?? []).map((category) => ({
+        id: category.id,
+        name: category.name,
+        skills: category.skills.map((skill) => ({
+          id: skill.id,
+          name: skill.name,
+          description: skill.description,
+        })),
+      })),
+    [library],
+  );
+  const categoryOf = (skillId: string) =>
+    categories.find((category) => category.skills.some((skill) => skill.id === skillId));
+  const chooseSkill = (skillId: string) => {
+    const category = categoryOf(skillId);
+    if (category !== undefined)
+      update((current) => ({ ...current, skills: { ...current.skills, [category.id]: skillId } }));
+  };
+  const chosenSkills: ComposerSkill[] = categories.flatMap((category) => {
+    const skill = category.skills.find((option) => option.id === draft.skills[category.id]);
+    return skill === undefined
+      ? []
+      : [
+          {
+            id: skill.id,
+            label: skill.name,
+            onRemove: () =>
+              update((current) => ({
+                ...current,
+                skills: { ...current.skills, [category.id]: null },
+              })),
+          },
+        ];
+  });
+
+  // A skill the draft names, offered above the field once typing pauses; closed ones stay closed.
+  const matched = useSkillMatch(draft.text);
+  const [declinedSkills, setDeclinedSkills] = useState<ReadonlySet<string>>(new Set());
+  const offered = matched.find(
+    (id) =>
+      !declinedSkills.has(id) &&
+      !Object.values(draft.skills).includes(id) &&
+      categoryOf(id) !== undefined,
+  );
+  const offeredName = categories
+    .flatMap((category) => category.skills)
+    .find((skill) => skill.id === offered)?.name;
+  const suggestion: ComposerSuggestion | null =
+    offered === undefined || offeredName === undefined
+      ? null
+      : {
+          key: offered,
+          message: t("chat.skill.suggest", { skill: offeredName }),
+          acceptLabel: t("chat.skill.use"),
+          onAccept: () => chooseSkill(offered),
+          onDismiss: () => setDeclinedSkills((all) => new Set(all).add(offered)),
+        };
+
+  // What the message can be narrowed to: the student's ready files in this thread and in this draft.
+  const files = useMemo(() => {
+    const ready = new Map<string, string>();
+    for (const message of detail?.messages ?? []) {
+      if (me === undefined || message.author_user_id !== me.id) continue;
+      for (const attachment of message.attachments) {
+        if (attachment.ingest_status === "ready") ready.set(attachment.id, attachment.filename);
+      }
+    }
+    for (const attachment of draft.attachments) {
+      const server = attachment.serverId === null ? undefined : statuses.get(attachment.serverId);
+      if (server?.ingest_status === "ready") ready.set(server.id, attachment.name);
+    }
+    return [...ready].map(([id, label]) => ({ id, label }));
+  }, [detail, draft.attachments, statuses, me]);
+
+  const menus: ComposerMenu[] = [
+    {
+      trigger: "/",
+      label: t("composerControls.skills.trigger"),
+      empty: t("chat.menu.noSkills"),
+      items: (query) =>
+        categories
+          .flatMap((category) => category.skills)
+          .filter((skill) =>
+            `${skill.id} ${skill.name}`
+              .toLocaleLowerCase(intl.locale)
+              .includes(query.toLocaleLowerCase(intl.locale)),
+          )
+          .map((skill) => ({ id: skill.id, label: skill.name, description: skill.description })),
+      onChoose: (item) => chooseSkill(item.id),
+    },
+    {
+      trigger: "@",
+      label: t("chat.menu.scope"),
+      empty: t("chat.menu.noFiles"),
+      items: (query) =>
+        files.filter((file) =>
+          file.label.toLocaleLowerCase(intl.locale).includes(query.toLocaleLowerCase(intl.locale)),
+        ),
+      onChoose: (item) =>
+        update((current) => ({
+          ...current,
+          scope: { kind: "attachment", id: item.id, label: item.label },
+        })),
+    },
+  ];
+
+  // ---------- Files ----------
+
+  const attachments = draft.attachments.map((attachment) =>
+    attachmentItem(
+      attachment,
+      attachment.serverId === null ? undefined : statuses.get(attachment.serverId),
+      uploads.canRetry(attachment.localId),
+      { failure: failureWords, reason: reasonWords },
+      intl,
+    ),
+  );
+  const removeAttachment = (localId: string) => {
+    uploads.forget(localId);
+    update((current) => {
+      const removed = current.attachments.find((attachment) => attachment.localId === localId);
+      return {
+        ...current,
+        attachments: current.attachments.filter((attachment) => attachment.localId !== localId),
+        scope:
+          removed !== undefined && current.scope?.id === removed.serverId ? null : current.scope,
+      };
+    });
+  };
+
+  // ---------- What stops a send, said in place ----------
+
+  const unverified = me !== undefined && !me.email_verified;
+  const limited =
+    shownRefusal !== null && shownRefusal.code !== null && LIMITS.has(shownRefusal.code);
+  let blocked: ComposerBlock | undefined;
+  if (unverified) {
+    blocked = { reason: t("conversation.error.emailUnverified") };
+  } else if (limited) {
+    blocked = {
+      reason:
+        shownRefusal.resetAt === null
+          ? shownRefusal.message
+          : t(shownRefusal.pool === "web_search" ? "chat.limit.searchUntil" : "chat.limit.until", {
+              time: intl.formatTime(shownRefusal.resetAt, { hour: "numeric", minute: "2-digit" }),
+            }),
+    };
+  } else if (attachments.some((attachment) => attachment.status === "failed")) {
+    blocked = { reason: t("chat.block.failedFile") };
+  } else if (
+    attachments.some(
+      (attachment) => attachment.status === "pending" || attachment.status === "uploading",
+    )
+  ) {
+    blocked = { reason: t("chat.block.uploading") };
+  }
+
+  const near: UsagePool[] =
+    usage === undefined || limited
+      ? []
+      : (["general", "web_search"] as const).filter((pool) => usage[pool].near);
+
+  const banner: ReactNode =
+    unverified && me !== undefined ? (
+      <UnverifiedBanner email={me.email} />
+    ) : (
+      <Banner tone={shownRefusal !== null && !limited ? "failure" : null}>
+        {shownRefusal?.message}
+      </Banner>
+    );
+
+  return (
+    <WorkspaceDock>
+      {banner}
+      <Composer
+        ref={field}
+        floating
+        value={draft.text}
+        onValueChange={(text) => update((current) => ({ ...current, text }))}
+        onSend={() => void send()}
+        running={running}
+        onStop={
+          ownRunning === undefined
+            ? undefined
+            : () => {
+                conversation
+                  .stop(ownRunning.key)
+                  .catch((error: unknown) =>
+                    toast(
+                      failureToast(
+                        error,
+                        intl,
+                        t("chat.stop.failed"),
+                        null,
+                        `stop-${ownRunning.key}`,
+                      ),
+                    ),
+                  );
+              }
+        }
+        stopping={ownRunning?.stopRequested === true}
+        mode={draft.mode}
+        onModeChange={running ? (mode) => update((current) => ({ ...current, mode })) : undefined}
+        onAttach={
+          registry === undefined
+            ? undefined
+            : (chosen) => {
+                const maximum = uploads.attach(draftKey, chosen);
+                if (maximum !== null) {
+                  toast({ status: "failure", title: t("attachment.tooMany", { count: maximum }) });
+                }
+              }
+        }
+        accept={registry === undefined ? undefined : pickerAccept(registry.accepted)}
+        attachDisabled={
+          registry !== undefined && draft.attachments.length >= registry.max_per_message
+        }
+        attachments={attachments}
+        onRemoveAttachment={removeAttachment}
+        onRetryAttachment={(localId) => uploads.retry(localId)}
+        scope={
+          draft.scope === null
+            ? undefined
+            : {
+                label: draft.scope.label,
+                kind: draft.scope.kind,
+                onRemove: () => update((current) => ({ ...current, scope: null })),
+              }
+        }
+        skills={chosenSkills}
+        suggestion={suggestion}
+        menus={menus}
+        controls={
+          capabilities === undefined || me === undefined ? null : (
+            <>
+              <ThinkingControl
+                levels={levels}
+                value={me.reasoning_default}
+                onValueChange={setReasoning}
+              />
+              <DeepResearchControl
+                state={capabilities.capabilities.deep_research === "none" ? "locked" : "available"}
+                onStart={startRun}
+                open={research.open}
+                onOpenChange={(open) =>
+                  onResearchChange({ open, question: open ? research.question : null })
+                }
+              />
+              {categories.length > 0 ? (
+                <SkillsControl
+                  categories={categories}
+                  value={draft.skills}
+                  onValueChange={(category, skill) =>
+                    update((current) => ({
+                      ...current,
+                      skills: { ...current.skills, [category]: skill },
+                    }))
+                  }
+                />
+              ) : null}
+            </>
+          )
+        }
+        blocked={blocked}
+        offline={!online}
+      />
+      <UsageHint near={near} />
+    </WorkspaceDock>
+  );
+}

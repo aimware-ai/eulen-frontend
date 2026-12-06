@@ -12,13 +12,23 @@ import { useShallow } from "zustand/react/shallow";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { type ApiClient, type StreamTarget, useApiClient } from "../../lib/api";
 import { logger } from "../../lib/log/log";
+import { USAGE_KEY } from "../capabilities/queries";
 import {
+  isActive,
+  type ResearchProgress,
+  researchProgressSchema,
+  type ResearchRun,
+} from "../research/api";
+import {
+  archiveThread,
   createThread,
-  deleteThread,
   fetchThread,
   listThreads,
   renameThread,
+  restoreThread,
+  rewordTurnRequest,
   type Thread,
+  withdrawTurnRequest,
   type ThreadDetail,
   type ThreadPage,
   type TurnInput,
@@ -26,7 +36,15 @@ import {
   type TurnRequest,
   turnsSnapshotSchema,
 } from "./api";
-import { followTurn, isFinished, type LiveTurn, newTurn, type TurnHandle, turnOf } from "./turn";
+import {
+  followTurn,
+  isFinished,
+  type LiveTurn,
+  newTurn,
+  type SentAttachment,
+  type TurnHandle,
+  turnOf,
+} from "./turn";
 
 /**
  * The conversation engine's React surface: threads from the query cache, and live turns in a store
@@ -48,18 +66,109 @@ const log = logger("conversation");
 
 export const THREADS_KEY = ["conversation", "threads"] as const;
 
+/** Every reading of one thread: its present, and each branch a reader chose (`threadViewKey`). */
 export function threadKey(threadId: string) {
   return ["conversation", "thread", threadId] as const;
+}
+
+/**
+ * One reading of a thread: its present (`branch` null), or the branch through a chosen message (W5). A
+ * thread's turns are the thread's, whichever branch is read, so they are written to every reading.
+ */
+export function threadViewKey(threadId: string, branch: string | null) {
+  return [...threadKey(threadId), branch] as const;
+}
+
+/** Writes a thread's turns, or its record, into every reading of it in the cache. */
+function updateReadings(
+  queryClient: QueryClient,
+  threadId: string,
+  update: (detail: ThreadDetail) => ThreadDetail,
+) {
+  queryClient.setQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) }, (detail) =>
+    detail === undefined ? detail : update(detail),
+  );
+}
+
+/**
+ * Runs of a thread that ended while it was shown, with how each ended, so the card can say so: the
+ * thread's own read lists only runs still waiting or working. Kept on this client only.
+ */
+export function endedRunsKey(threadId: string) {
+  return ["research", "ended", threadId] as const;
+}
+
+/**
+ * A round of a thread's Deep research run finished, or the run ended (`research_progress`): the run
+ * is updated in every reading of its thread; one that ended leaves the thread's runs for its ended
+ * ones, and a finished one's report is read into the thread.
+ */
+export function applyResearchProgress(
+  queryClient: QueryClient,
+  threadId: string,
+  progress: ResearchProgress,
+) {
+  const known = queryClient
+    .getQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) })
+    .flatMap(([, detail]) => detail?.research_runs ?? [])
+    .find((run) => run.id === progress.run_id);
+  const ended = !isActive(progress.status);
+  updateReadings(queryClient, threadId, (detail) => {
+    const present = detail.research_runs.some((run) => run.id === progress.run_id);
+    if (ended) {
+      return {
+        ...detail,
+        research_runs: detail.research_runs.filter((run) => run.id !== progress.run_id),
+      };
+    }
+    if (!present) {
+      // A run that started elsewhere: its question is not in the event, so the thread is read again.
+      return detail;
+    }
+    return {
+      ...detail,
+      research_runs: detail.research_runs.map((run) =>
+        run.id === progress.run_id
+          ? { ...run, status: progress.status, batches_completed: progress.batches_completed }
+          : run,
+      ),
+    };
+  });
+  if (ended && known !== undefined) {
+    queryClient.setQueryData<ResearchRun[]>(endedRunsKey(threadId), (runs = []) => [
+      ...runs.filter((run) => run.id !== known.id),
+      {
+        ...known,
+        status: progress.status,
+        batches_completed: progress.batches_completed,
+        message_id: progress.message_id ?? known.message_id,
+      },
+    ]);
+  }
+  if (ended || known === undefined) {
+    // The report is now an answer in the thread; or a run this reading did not know of has begun.
+    void queryClient.invalidateQueries({ queryKey: threadKey(threadId) });
+  }
+}
+
+/** Whether any reading of the thread in the cache names `requestId` as its running turn. */
+function namesRunning(queryClient: QueryClient, threadId: string, requestId: string): boolean {
+  return queryClient
+    .getQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) })
+    .some(([, detail]) => detail?.turns.running?.id === requestId);
 }
 
 interface TurnStore {
   turns: Readonly<Record<string, LiveTurn>>;
 }
 
+/** Told once, with the turn as it ended, when a submission of this tab finishes. */
+export type TurnEnded = (turn: LiveTurn) => void;
+
 interface Engine {
   store: StoreApi<TurnStore>;
   /** Follows a turn this tab submits, with the request that submits it. */
-  start(turn: LiveTurn, submission: StreamTarget): void;
+  start(turn: LiveTurn, submission: StreamTarget, onEnded?: TurnEnded): void;
   /** Follows a thread's running turn, unless it is already followed or has finished here. */
   follow(request: TurnRequest): void;
   stop(key: string): Promise<void>;
@@ -102,9 +211,12 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
 
   const settle = async (turn: LiveTurn) => {
     // The finished answer, its sources and the thread's new title are the thread's to show now.
+    // What is left is read again too: the turn's own `budget` event reaches its author alone, and a
+    // turn that ended early may have spent nothing (doc 19 §8 item 5).
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: threadKey(turn.threadId) }),
       queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+      queryClient.invalidateQueries({ queryKey: USAGE_KEY }),
     ]);
     if (!hasNotice(turn)) remove(turn.key);
   };
@@ -137,9 +249,7 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
     for (const request of held.values()) {
       if (threads.has(request.thread_id)) continue;
       held.delete(request.id);
-      const running = queryClient.getQueryData<ThreadDetail>(threadKey(request.thread_id))?.turns
-        .running;
-      if (running?.id === request.id) {
+      if (namesRunning(queryClient, request.thread_id, request.id)) {
         follow(request);
         continue;
       }
@@ -152,7 +262,7 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
     }
   }
 
-  function begin(turn: LiveTurn, submission: StreamTarget | null) {
+  function begin(turn: LiveTurn, submission: StreamTarget | null, onEnded?: TurnEnded) {
     store.setState(({ turns }) => ({ turns: { ...turns, [turn.key]: turn } }));
     live.add(turn.key);
     if (submission !== null) unnamed.set(turn.key, turn.threadId);
@@ -161,6 +271,10 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       if (!live.has(next.key)) return;
       const before = store.getState().turns[next.key];
       store.setState(({ turns }) => ({ turns: { ...turns, [next.key]: next } }));
+      // The allowance after this turn, as the backend counts it, replaces what was read (doc 19 §6).
+      if (next.budget !== null && next.budget !== before?.budget) {
+        queryClient.setQueryData(USAGE_KEY, next.budget);
+      }
       // The backend has just named a turn this tab submitted: a turn the thread named meanwhile is this
       // one, and its own stream carries it, or another, which is followed now.
       if (submission !== null && next.requestId !== null && before?.requestId !== next.requestId) {
@@ -169,6 +283,7 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       }
       if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
         if (next.requestId !== null) finished.add(next.requestId);
+        onEnded?.(next);
         // A submission that ended before the backend named it: what the thread named is another turn.
         if (unnamed.delete(next.key)) release();
         settle(next).catch((error: unknown) => {
@@ -233,18 +348,33 @@ export function useThreads() {
 }
 
 /**
+ * One reading of a thread from the cache, read once if it is not there: for what shows the thread
+ * beside the conversation (its header, a source), which `useThread` keeps current.
+ */
+export function useThreadDetail(threadId: string | null, branch: string | null = null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: threadViewKey(threadId ?? "", branch),
+    queryFn: ({ signal }) => {
+      if (threadId === null) throw new Error("No thread is open");
+      return fetchThread(client, threadId, branch, signal);
+    },
+    enabled: threadId !== null,
+  });
+}
+
+/**
  * One thread: its messages and its turns, kept current while it is shown. Its activity stream replaces
  * the turns as they change, and every turn that starts in it — this student's from another tab, or a
  * study group member's — is followed live.
+ *
+ * `branch` names a message on the branch to read instead of the present (`?branch=`, W5), or is null.
  */
-export function useThread(threadId: string) {
+export function useThread(threadId: string, branch: string | null = null) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const engine = useEngine();
-  const query = useQuery({
-    queryKey: threadKey(threadId),
-    queryFn: ({ signal }) => fetchThread(client, threadId, signal),
-  });
+  const query = useThreadDetail(threadId, branch);
 
   const running = query.data?.turns.running ?? null;
   useEffect(() => {
@@ -255,8 +385,7 @@ export function useThread(threadId: string) {
     const stream = client.stream({
       path: `/v1/threads/${encodeURIComponent(threadId)}/activity`,
       onEvent: ({ event, data }) => {
-        if (event !== "turns") {
-          // Deep research's progress also arrives here; its own surface reads it.
+        if (event !== "turns" && event !== "research_progress") {
           log.debug("Ignored a thread activity event: {event}", { event });
           return;
         }
@@ -267,14 +396,21 @@ export function useThread(threadId: string) {
           log.warn("A thread activity event was not JSON");
           return;
         }
+        if (event === "research_progress") {
+          const progress = researchProgressSchema.safeParse(payload);
+          if (!progress.success) {
+            log.warn("A thread's research progress was not in the expected shape");
+            return;
+          }
+          applyResearchProgress(queryClient, threadId, progress.data);
+          return;
+        }
         const parsed = turnsSnapshotSchema.safeParse(payload);
         if (!parsed.success) {
           log.warn("A thread's turns were not in the expected shape");
           return;
         }
-        queryClient.setQueryData<ThreadDetail>(threadKey(threadId), (detail) =>
-          detail === undefined ? detail : { ...detail, turns: parsed.data },
-        );
+        updateReadings(queryClient, threadId, (detail) => ({ ...detail, turns: parsed.data }));
       },
     });
     return () => stream.close();
@@ -298,10 +434,37 @@ export function useRenameThread() {
   return useMutation({
     mutationFn: ({ threadId, title }: { threadId: string; title: string }) =>
       renameThread(client, threadId, title),
-    onSuccess: (thread: Thread) => {
-      queryClient.setQueryData<ThreadDetail>(threadKey(thread.id), (detail) =>
-        detail === undefined ? detail : { ...detail, thread },
-      );
+    onSuccess: (thread: Thread) => writeThread(queryClient, thread),
+  });
+}
+
+/** Puts a thread's new record into every reading of it and into the list. */
+function writeThread(queryClient: QueryClient, thread: Thread) {
+  updateReadings(queryClient, thread.id, (detail) => ({ ...detail, thread }));
+  queryClient.setQueryData<InfiniteData<ThreadPage>>(THREADS_KEY, (data) =>
+    data === undefined
+      ? data
+      : {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            threads: page.threads.map((each) => (each.id === thread.id ? thread : each)),
+          })),
+        },
+  );
+}
+
+/**
+ * Archives a thread: it leaves the list at once, and the list is read again once the backend has it.
+ * If the backend refuses, the list is read again, so the thread comes back. Undo is `useRestoreThread`.
+ */
+export function useArchiveThread() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (threadId: string) => archiveThread(client, threadId),
+    onMutate: async (threadId: string) => {
+      await queryClient.cancelQueries({ queryKey: THREADS_KEY });
       queryClient.setQueryData<InfiniteData<ThreadPage>>(THREADS_KEY, (data) =>
         data === undefined
           ? data
@@ -309,20 +472,65 @@ export function useRenameThread() {
               ...data,
               pages: data.pages.map((page) => ({
                 ...page,
-                threads: page.threads.map((each) => (each.id === thread.id ? thread : each)),
+                threads: page.threads.filter((each) => each.id !== threadId),
               })),
             },
       );
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
   });
 }
 
-export function useDeleteThread() {
+/** Undoes an archive: the thread returns to the list in its own place (eulen-backend #152, gap 3). */
+export function useRestoreThread() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (threadId: string) => deleteThread(client, threadId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+    mutationFn: (threadId: string) => restoreThread(client, threadId),
+    onSuccess: (thread: Thread) => writeThread(queryClient, thread),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+  });
+}
+
+/**
+ * Rewords a message waiting in a thread's queue, keeping its place (`PATCH /v1/turn-requests/{id}`).
+ * The answer replaces the submission in the thread's turns; the activity stream says the same.
+ */
+export function useRewordTurn() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId, content }: { requestId: string; content: string }) =>
+      rewordTurnRequest(client, requestId, content),
+    onSuccess: (request: TurnRequest) =>
+      updateReadings(queryClient, request.thread_id, (detail) => ({
+        ...detail,
+        turns: {
+          ...detail.turns,
+          queue: detail.turns.queue.map((each) => (each.id === request.id ? request : each)),
+        },
+      })),
+  });
+}
+
+/**
+ * Withdraws a message waiting in a thread's queue that this tab is not following (another member's,
+ * by the thread's creator or the group's owner): `DELETE /v1/turn-requests/{id}`. The activity stream
+ * then drops it from the queue; until it does, it leaves the cached queue here.
+ */
+export function useWithdrawTurn() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: TurnRequest) => withdrawTurnRequest(client, request.id),
+    onSuccess: (_answer, request) =>
+      updateReadings(queryClient, request.thread_id, (detail) => ({
+        ...detail,
+        turns: {
+          ...detail.turns,
+          queue: detail.turns.queue.filter((each) => each.id !== request.id),
+        },
+      })),
   });
 }
 
@@ -338,9 +546,35 @@ export function useLiveTurns(threadId: string): LiveTurn[] {
   return turns;
 }
 
+/** The threads with a turn this tab is following that has not finished: the rail marks them. */
+export function useAnsweringThreads(): ReadonlySet<string> {
+  const { store } = useEngine();
+  const ids = useStore(
+    store,
+    useShallow(({ turns }) =>
+      [
+        ...new Set(
+          Object.values(turns)
+            .filter((turn) => !isFinished(turn.phase) && turn.phase !== "waiting")
+            .map((turn) => turn.threadId),
+        ),
+      ].toSorted(),
+    ),
+  );
+  return useMemo(() => new Set(ids), [ids]);
+}
+
 export interface Conversation {
-  /** Sends a new turn into a thread. Resolves with the turn's key, at once: its progress is live. */
-  send(threadId: string, input: TurnInput): string;
+  /**
+   * Sends a new turn into a thread. Returns the turn's key at once: its progress is live. `sent` is the
+   * files it carries, to show on the message while it is live.
+   */
+  send(
+    threadId: string,
+    input: TurnInput,
+    sent?: readonly SentAttachment[],
+    onEnded?: TurnEnded,
+  ): string;
   /** Edits one of the student's own messages: the thread forks, and a new answer follows. */
   edit(threadId: string, messageId: string, content: string, mode?: TurnMode): string;
   /** Another answer to one of the student's own messages, named by that message's id. */
@@ -360,19 +594,32 @@ export function useConversation(): Conversation {
       kind: LiveTurn["kind"],
       content: string,
       target: Omit<StreamTarget, "idempotencyKey">,
+      attachments: readonly SentAttachment[] = [],
+      onEnded?: TurnEnded,
     ): string {
       // One key per submission, kept for every reconnection of it and never used again (§4.2).
       const key = crypto.randomUUID();
-      engine.start(newTurn({ key, threadId, kind, content }), { ...target, idempotencyKey: key });
+      engine.start(
+        newTurn({ key, threadId, kind, content, attachments }),
+        { ...target, idempotencyKey: key },
+        onEnded,
+      );
       return key;
     }
     return {
-      send: (threadId, input) =>
-        submit(threadId, "send", input.content, {
-          method: "POST",
-          path: `/v1/threads/${encodeURIComponent(threadId)}/messages`,
-          body: input,
-        }),
+      send: (threadId, input, sent, onEnded) =>
+        submit(
+          threadId,
+          "send",
+          input.content,
+          {
+            method: "POST",
+            path: `/v1/threads/${encodeURIComponent(threadId)}/messages`,
+            body: input,
+          },
+          sent,
+          onEnded,
+        ),
       edit: (threadId, messageId, content, mode) =>
         submit(threadId, "edit", content, {
           method: "PATCH",
