@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { playgroundShown } from "./playground";
 
 /**
  * Sound, end to end, in each browser: Cuelume synthesizing Eulen's cues through the browser's own Web
@@ -40,7 +41,7 @@ async function openPlayground(page: Page) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript({ content: COUNT_STARTS });
   await page.goto("/preview");
-  await expect(page.getByRole("heading", { name: "Design Playground" })).toHaveCount(1);
+  await playgroundShown(page);
   const supported = await page.evaluate<boolean>('typeof AudioContext !== "undefined"');
   return { errors, supported };
 }
@@ -81,6 +82,8 @@ test.describe("sound", () => {
     expect(await starts(page)).toBe(before);
 
     await page.reload();
+    // The playground takes its time to appear again (playground.ts), as on its first load.
+    await playgroundShown(page);
     await expect(page.getByRole("button", { name: "Off", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",

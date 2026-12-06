@@ -64,6 +64,25 @@ function Harness(props: Partial<ThreadListProps> & { locale?: "en" | "ar" }) {
   );
 }
 
+/** A list that has more pages, showing `pages` of them: a page arriving is more threads. */
+function Paged({ onLoadMore, pages }: { onLoadMore: () => void; pages: number }) {
+  return (
+    <I18nProvider locale="en">
+      <ThreadList
+        status="ready"
+        items={THREADS.slice(0, 3 * pages)}
+        getHref={(id) => `/chat/${id}`}
+        now={NOW}
+        timeZone="UTC"
+        hasMore
+        onLoadMore={onLoadMore}
+        onRename={() => undefined}
+        onArchive={() => undefined}
+      />
+    </I18nProvider>
+  );
+}
+
 function renderIn(ui: ReactNode) {
   return render(ui);
 }
@@ -130,7 +149,12 @@ describe("ThreadList", () => {
 
   it("is one tab stop: the current thread; the arrows, Home and End move between threads", async () => {
     const user = userEvent.setup();
-    renderIn(<Harness />);
+    renderIn(
+      <>
+        <Harness />
+        <button type="button">After the list</button>
+      </>,
+    );
     await user.tab();
     expect(screen.getByRole("link", { name: /Cell Bio midterm/ })).toHaveFocus();
     await user.keyboard("{ArrowDown}");
@@ -144,6 +168,8 @@ describe("ThreadList", () => {
     // Tab goes from the thread to its More button, then out of the list.
     await user.tab();
     expect(screen.getByRole("button", { name: "More options for Essay outline" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "After the list" })).toHaveFocus();
   });
 
   it("renames in place from the menu, saving on Enter, and returns focus to the thread", async () => {
@@ -192,12 +218,76 @@ describe("ThreadList", () => {
 
   it("asks for the next page as its end comes near, once until more threads arrive", async () => {
     const onLoadMore = vi.fn<() => void>();
-    renderIn(<Harness hasMore onLoadMore={onLoadMore} />);
+    // The same list, given more threads: no remount, so only the arrival can ask again.
+    const { rerender } = renderIn(<Paged onLoadMore={onLoadMore} pages={1} />);
     await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(1));
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(onLoadMore).toHaveBeenCalledTimes(1);
+    rerender(<Paged onLoadMore={onLoadMore} pages={2} />);
+    await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2));
+  });
+
+  it("says when a later page failed, asks for nothing more on its own, and tries again on request", async () => {
+    const user = userEvent.setup();
+    const onLoadMore = vi.fn<() => void>();
+    const onRetry = vi.fn<() => void>();
+    renderIn(<Harness hasMore onLoadMore={onLoadMore} moreFailure={{ onRetry }} />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Couldn’t load older conversations.");
+    expect(onLoadMore).not.toHaveBeenCalled();
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives focus to the empty list's words when the last thread is archived", async () => {
+    const user = userEvent.setup();
+    renderIn(
+      <Harness
+        items={[{ id: "only", title: "Only one", lastActivityAt: at(0), canManage: true }]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "More options for Only one" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Archive" }));
+    await waitFor(() =>
+      expect(screen.getByText("Your conversations will appear here.")).toHaveFocus(),
+    );
+  });
+
+  it("keeps focus where the student clicked when a rename ends by leaving the field", async () => {
+    const user = userEvent.setup();
+    const onRename = vi.fn<(id: string, title: string) => void>();
+    renderIn(
+      <>
+        <Harness onRename={onRename} />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "More options for Organic chemistry" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const field = await screen.findByRole("textbox", { name: "Conversation title" });
+    await waitFor(() => expect(field).toHaveFocus());
+    await user.type(field, " II");
+    await user.click(screen.getByRole("button", { name: "Elsewhere" }));
+    expect(onRename).toHaveBeenCalledWith("t4", "Organic chemistry II");
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
+  });
+
+  it("does not report a choice for a link opened in another tab", async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn<(id: string) => void>();
+    renderIn(<Harness onNavigate={onNavigate} />);
+    const link = screen.getByRole("link", { name: "Organic chemistry" });
+    link.addEventListener("click", (event) => event.preventDefault());
+    await user.keyboard("{Control>}");
+    await user.click(link);
+    await user.keyboard("{/Control}");
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(cue).not.toHaveBeenCalledWith("navigate", expect.anything());
   });
 
   it("does not ask for more while offline, and says why", () => {

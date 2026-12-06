@@ -1,4 +1,3 @@
-export { useComposerCompact } from "./compact";
 export {
   Composer,
   type ComposerBlock,
@@ -9,4 +8,4 @@ export {
   type ComposerSkill,
   type ComposerSuggestion,
 } from "./Composer";
-export { type SendMode, SendModeMenu, type SendModeMenuProps } from "./SendModeMenu";
+export { type SendMode, SendModeMenu } from "./SendModeMenu";

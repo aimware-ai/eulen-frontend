@@ -59,6 +59,7 @@ describe("UserMessage", () => {
     await user.type(field, "What is diffusion?{Enter}");
     expect(onEdit).toHaveBeenCalledWith("What is diffusion?", "queue");
     expect(screen.queryByRole("textbox", { name: "Edit your message" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit message" })).toHaveFocus());
   });
 
   it("puts the words back on Escape, and returns focus to Edit", async () => {

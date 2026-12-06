@@ -21,7 +21,7 @@ unknowns: none
 
 ## API
 
-`ThreadList`: `items: { id, title, lastActivityAt, shared?, answering?, canManage? }[]`, `status: "loading" | "ready" | "failed"`, `currentId?`, `getHref(id)`, `renderLink?`, `onNavigate?`, `onRename(id, title)`, `onArchive(id)`, `hasMore?`, `loadingMore?`, `onLoadMore?`, `failure?: { reference?, onRetry }`, `offline?`, `now?`, `timeZone?`. `ThreadMenu`: `title`, `onRename`, `onArchive`, `tabIndex?`, `size?`. `groupOf(moment, now, timeZone?)`.
+`ThreadList`: `items: { id, title, lastActivityAt, shared?, answering?, canManage? }[]`, `status: "loading" | "ready" | "failed"`, `currentId?`, `getHref(id)`, `renderLink?`, `onNavigate?`, `onRename(id, title)`, `onArchive(id)`, `hasMore?`, `loadingMore?`, `onLoadMore?`, `failure?: { reference?, onRetry }`, `moreFailure?: { onRetry }`, `offline?`, `now?`, `timeZone?`. `ThreadMenu`: `title`, `onRename`, `onArchive`, `tabIndex?`, `size?`. `groupOf(moment, now, timeZone?)`.
 
 ## States
 
@@ -32,6 +32,7 @@ unknowns: none
 | Failed | a state message: "Couldn't load your conversations.", Try again, the reference |
 | Ready | the groups and rows |
 | Loading more | the spinner row; the list is `aria-busy` |
+| A later page failed | "Couldn't load older conversations." with Try again at the list's end (an alert); nothing more is asked for on its own |
 | Offline with more | "You're offline. Older conversations will load when you're back online."; nothing is asked for |
 | Renaming | the row's title becomes `InlineRename` |
 
@@ -40,10 +41,11 @@ unknowns: none
 - **Groups** come from `last_activity_at` in the student's time zone and calendar (`groupOf`); a moment ahead of the clock counts as today.
 - **One tab stop:** the current thread, or the one last focused, or the first. ArrowUp, ArrowDown, Home and End move between threads (scrolling the virtualized list so the target is drawn); Tab moves from a thread to its More button and on out.
 - **More** is always visible under a coarse pointer; under a fine one, on hover, focus within, the current row, and while its menu is open. The open thread's header holds the same menu.
-- **Rename** in place: Enter saves, leaving saves a change, Escape restores; focus returns to the thread.
-- **Archive** acts at once (the screen offers Undo in a toast, W6); focus moves to the thread that takes its place, or the one before it at the end.
+- **Rename** in place: Enter saves, leaving saves a change, Escape restores; after Enter or Escape focus returns to the thread, after a click elsewhere it stays there.
+- **Archive** acts at once (the screen offers Undo in a toast, W6); focus moves to the thread that takes its place, or the one before it at the end, or to the empty list's words when it was the last.
+- **A link opened in another tab** (Ctrl, Cmd, Shift or the middle button) reports no choice and plays no sound: this page did not change.
 - **The next page** is asked for once as the end comes within six entries, and again only after more threads arrive; not while offline.
-- **The full title** shows in a tooltip only when the row cuts it.
+- **The full title** shows in a tooltip only when the row cuts it, measured before paint so the first focus or hover has it.
 
 ## Motion
 
@@ -63,7 +65,7 @@ Mirrors with the rail. Arabic group labels take Arabic's plurals and digits ("آ
 
 ## Copy keys
 
-`threadList.untitled`, `.shared`, `.answering`, `.group.today`, `.group.yesterday`, `.group.recent`, `.loading`, `.failed`, `.retry`, `.empty`, `.loadingMore`, `.offlineMore`; `threadMenu.more`, `.moreShort`, `.rename`, `.archive`, `.titleLabel`.
+`threadList.untitled`, `.shared`, `.answering`, `.group.today`, `.group.yesterday`, `.group.recent`, `.loading`, `.failed`, `.retry`, `.empty`, `.loadingMore`, `.offlineMore`, `.moreFailed`; `threadMenu.more`, `.moreShort`, `.rename`, `.archive`, `.titleLabel`.
 
 ## Tests
 

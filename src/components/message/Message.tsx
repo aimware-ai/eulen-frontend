@@ -78,8 +78,9 @@ export function UserMessage({
           submitLabel={intl.formatMessage({ id: "message.editor.send" })}
           running={running}
           onSubmit={(next, mode) => {
-            setEditing(false);
             onEdit(next, mode);
+            // The editor leaves; focus goes back to Edit rather than to the page (WCAG 2.4.3).
+            endEdit();
           }}
           onCancel={endEdit}
         />

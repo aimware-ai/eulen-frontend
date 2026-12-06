@@ -66,7 +66,7 @@ describe("ThinkingControl", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Thinking: Light" }));
-    const locked = await screen.findByRole("menuitemradio", { name: /Deepest.*Plus and Pro/ });
+    const locked = await screen.findByRole("menuitemradio", { name: /Deepest.*Not in your plan/ });
     expect(locked).toHaveAttribute("aria-disabled", "true");
     await user.click(locked);
     expect(onValueChange).not.toHaveBeenCalled();
@@ -146,8 +146,10 @@ describe("DeepResearchControl", () => {
     const onStart = vi.fn<() => void>();
     const onSeePlans = vi.fn<() => void>();
     renderIn(<DeepResearchControl state="locked" onStart={onStart} onSeePlans={onSeePlans} />);
-    await user.click(screen.getByRole("button", { name: "Deep research, part of Plus and Pro" }));
-    expect(await screen.findByText("Deep research is part of Plus and Pro.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Deep research, not in your plan" }));
+    expect(
+      await screen.findByText("Deep research isn’t part of your plan. See which plans include it."),
+    ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "See plans" }));
     expect(onSeePlans).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
@@ -280,6 +282,26 @@ describe("Composer's lists (/ and @)", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByText("No skills match")).not.toBeInTheDocument();
     expect(field).toHaveValue("/apx");
+  });
+
+  it("opens again at a place closed with Escape once that word is gone", async () => {
+    const user = userEvent.setup();
+    renderIn(<ListHarness onChoose={() => undefined} />);
+    const field = screen.getByRole("textbox", { name: "Message" });
+    await user.type(field, "/");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.type(field, "{Backspace}/");
+    expect(screen.getByRole("listbox", { name: "Skills" })).toBeInTheDocument();
+  });
+
+  it("points the field at no list while nothing matches", async () => {
+    const user = userEvent.setup();
+    renderIn(<ListHarness onChoose={() => undefined} />);
+    const field = screen.getByRole("textbox", { name: "Message" });
+    await user.type(field, "/zz");
+    expect(screen.getByText("No skills match")).toBeInTheDocument();
+    expect(field).not.toHaveAttribute("aria-controls");
   });
 
   it("does not open for a / inside a word", async () => {

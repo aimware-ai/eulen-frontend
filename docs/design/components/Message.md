@@ -60,7 +60,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 - **Actions wait for the finish:** Copy and Answer again appear only when the turn is not running.
 - **Copy** writes the answer as written (`copyText`) and says "Answer copied"; where the clipboard is refused, it selects the answer to copy by hand.
 - **Each line of the student's words** takes its own direction (`unicode-bidi: plaintext`).
-- **Editing** returns focus to Edit when it ends without sending; a send hands the new words to the screen, which shows them as the new branch.
+- **Editing** returns focus to Edit when it ends, sent or not; a send hands the new words to the screen, which shows them as the new branch.
 - **Skills** under an answer wait for its finish; the student's show with the message.
 - **Authors** show only in shared threads, once per run of one member's messages (A1); names are isolated so a name in the other direction cannot reorder the words.
 

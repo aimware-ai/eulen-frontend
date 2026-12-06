@@ -203,6 +203,9 @@ test.describe("reduce motion", () => {
   });
 
   test("persists on this device and follows other tabs", async ({ context, page }) => {
+    // The whole playground loads three times (two tabs and a reload): past the default 30 s in
+    // WebKit on CI's runners once the Chat's components joined it (2026-12-06).
+    test.slow();
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await openPlayground(page);
     const other = await openSecondTab(context);

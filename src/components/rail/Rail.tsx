@@ -2,6 +2,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { Plus } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { useIntl } from "react-intl";
+import { isPlainClick } from "../../lib/layout/click";
 import { cue, soundInput } from "../../lib/sound/sound";
 import { ButtonLink } from "../button";
 import { ItemHighlight } from "../highlight/ItemHighlight";
@@ -55,6 +56,8 @@ function SurfaceLink({
       className: "eulen-rail-item",
       "aria-current": surface.current ? ("page" as const) : undefined,
       onClick: (event: MouseEvent<HTMLElement>) => {
+        // A link opened in another tab or window leaves this page as it is.
+        if (!isPlainClick(event)) return;
         cue("navigate", { emphasis: "subtle", input: soundInput(event) });
         onNavigate?.(surface.id);
       },
@@ -74,7 +77,7 @@ function SurfaceLink({
 
 /**
  * The workspace's navigation (components/Rail.md, 20-chat.md §5.1): New chat first, then the surfaces
- * the student's plan has (Council only on Pro: absent otherwise, never greyed), then the threads, and
+ * the student's plan has, by the backend's entitlements (one it leaves out is absent, never greyed), then the threads, and
  * the account at the foot. One navigation landmark; the sliding highlight (D31) moves beneath the
  * surfaces. It lies flat with a hairline at its inline end beside the content, and fills the sheet in
  * narrow space; the frame decides which (`WorkspaceFrame`).
@@ -102,6 +105,7 @@ export function Rail({
           leadingIcon={<Plus strokeWidth={2} />}
           className="eulen-rail-new-button"
           onClick={(event) => {
+            if (!isPlainClick(event)) return;
             onNewChat?.(event);
             onNavigate?.("new");
           }}

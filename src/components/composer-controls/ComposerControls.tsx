@@ -71,7 +71,10 @@ function MenuControlTrigger({ icon, text, name, locked = false }: ControlTrigger
   );
 }
 
-/** "Plus and Pro", beside a locked level or capability (C9). Plan names are never translated. */
+/**
+ * "Not in your plan", beside a locked level or capability (C9). Which plans include it is the
+ * backend's to say (`CLAUDE.md` §1.1): the words never list plans.
+ */
 function LockedNote() {
   const intl = useIntl();
   return (
@@ -107,7 +110,7 @@ export interface ThinkingControlProps {
 /**
  * How much Eulen thinks before it answers (components/ComposerControls.md, blueprint §6.5, R1): a menu
  * of the levels the backend publishes, the chosen one checked. A level the plan does not include is
- * shown with a lock and "Plus and Pro", and cannot be chosen; the menu then ends with "See plans".
+ * shown with a lock and "Not in your plan", and cannot be chosen; the menu then ends with "See plans".
  */
 export function ThinkingControl({
   levels,
@@ -247,7 +250,7 @@ export function SkillsControl({ categories, value, onValueChange }: SkillsContro
 
 // ---------- Deep research ----------
 
-export interface DeepResearchControlProps {
+interface DeepResearchControlOwnProps {
   /** `available` on a plan that has it; `locked` on Idle (blueprint §6.3). */
   state: "available" | "locked";
   /**
@@ -258,10 +261,17 @@ export interface DeepResearchControlProps {
   onStart: () => void | Promise<unknown>;
   /** Where "See plans" leads, from the locked explanation. */
   onSeePlans?: (() => void) | undefined;
-  /** Opened from outside: the in-thread suggestion's "Go deeper" (`ResearchSuggestion`). */
-  open?: boolean | undefined;
-  onOpenChange?: ((open: boolean) => void) | undefined;
 }
+
+/**
+ * Opened from outside too (the in-thread suggestion's "Go deeper", `ResearchSuggestion`): `open`
+ * and `onOpenChange` come together, so a dialog the caller opens can always be closed.
+ */
+export type DeepResearchControlProps = DeepResearchControlOwnProps &
+  (
+    | { open?: undefined; onOpenChange?: ((open: boolean) => void) | undefined }
+    | { open: boolean; onOpenChange: (open: boolean) => void }
+  );
 
 /**
  * Deep research's door beside the Composer (components/ComposerControls.md, blueprint §6.3): always

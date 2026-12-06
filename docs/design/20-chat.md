@@ -76,7 +76,7 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 
 ### 5.1 The rail
 
-- **Order** (serial position, `CLAUDE.md` §4.2): New chat first; then the surfaces the plan has (Chat, Library, Writer, Dashboard; Council only on Pro, absent otherwise, never greyed, blueprint §4.6); then the threads; the account last, at the foot.
+- **Order** (serial position, `CLAUDE.md` §4.2): New chat first; then the surfaces the plan has (Chat, Library, Writer, Dashboard and Council only where the backend's entitlements include them, absent otherwise, never greyed, blueprint §4.6); then the threads; the account last, at the foot.
 - **Moving among its rows** uses the sliding highlight (D31): the surfaces and the threads are each a set of sibling options, so one surface slides beneath the pointer or the keyboard's focus. The current row keeps its fill under the highlight.
 - **New chat** is a ghost button with a plus; when a new chat is already open it moves focus to its composer instead of navigating.
 - **As a sheet** (under 64 rem): opened by the bar's button, which names it ("Conversations"); it closes on a choice, Escape, its close button, or a swipe toward its edge (a shortcut beside the visible close, WCAG 2.5.7); focus returns to the button.
@@ -113,8 +113,8 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 
 The Composer as built (`components/Composer.md`), with the controls the blueprint puts beside it in its bar, in this order after Attach:
 
-- **Thinking** (reasoning): a ghost button naming the current level, opening a menu "How much should Eulen think first?" with the levels the backend publishes (`ReasoningResponse.levels`, in its order). A level outside `capabilities.reasoning_levels` is shown locked: a lock icon and "Plus and Pro" on the row, not choosable, its reason in its description, and the menu ends with "See plans". The words for the configured levels (`none`, `low`, `high`, `max`) are in §10; a level with no words yet shows the backend's identifier rather than a guessed name.
-- **Deep research:** a ghost button with the telescope icon and its name. On a plan that has it, it opens the confirmation that names the cost: "Deep research pulls from more sources and takes a few minutes. It uses your deep research allowance for this window." with "Start" and "Never mind" (blueprint §6.3). On Idle it is shown locked; pressing it opens a small popover: "Deep research is part of Plus and Pro." with "See plans".
+- **Thinking** (reasoning): a ghost button naming the current level, opening a menu "How much should Eulen think first?" with the levels the backend publishes (`ReasoningResponse.levels`, in its order). A level outside `capabilities.reasoning_levels` is shown locked: a lock icon and "Not in your plan" on the row, not choosable, its reason in its description, and the menu ends with "See plans". The words for the configured levels (`none`, `low`, `high`, `max`) are in §10; a level with no words yet shows the backend's identifier rather than a guessed name.
+- **Deep research:** a ghost button with the telescope icon and its name. On a plan that has it, it opens the confirmation that names the cost: "Deep research pulls from more sources and takes a few minutes. It uses your deep research allowance for this window." with "Start" and "Never mind" (blueprint §6.3). On a plan without it (the backend's `deep_research` entitlement, never a client list of plans) it is shown locked; pressing it opens a small popover: "Deep research isn’t part of your plan. See which plans include it." with "See plans".
 - **Skills:** a ghost button "Skills" opening a menu with one group per category (`SkillLibraryResponse`), each skill with its description, and "None" first in each group: one per category, as the backend requires. Chosen skills show as removable chips above the field, beside the scope chip. The slash command (`/apa`) opens the same choice as a list under the field while typing; and when `POST /v1/skills/match` suggests one for what is typed, a quiet suggestion line above the field offers it ("Use APA 7 for this message?" with "Use" and a close button).
 - **Narrowing to a source:** typing `@` opens a list of what the turn can be narrowed to (this thread's ready files now; Library items once the Library exists), and choosing one sets the scope chip (blueprint §6.7). The paperclip's menu is not overloaded with it.
 - **The two lists** (`/` and `@`) are one component: a list box under the field, the field keeping focus (`aria-activedescendant`), the sliding highlight on its rows, Enter or Tab to choose, Escape to close, nothing chosen on its own.
@@ -219,8 +219,8 @@ Every string exists in English and Arabic, whole messages with named placeholder
 | List failed | Couldn't load your conversations. | تعذّر تحميل محادثاتك. |
 | Thinking menu title | How much should Eulen think first? | كم يفكّر Eulen قبل أن يجيب؟ |
 | `none` / `low` / `high` / `max` | Quick / Light / Deep / Deepest | سريع / خفيف / عميق / الأعمق |
-| Locked level | Plus and Pro | في Plus وPro |
-| Deep research locked | Deep research is part of Plus and Pro. | البحث المعمّق متاح في Plus وPro. |
+| Locked level | Not in your plan | ليس ضمن خطتك |
+| Deep research locked | Deep research isn’t part of your plan. See which plans include it. | البحث المعمّق ليس ضمن خطتك. اطّلع على الخطط التي تشمله. |
 | Deep research confirmation | Deep research pulls from more sources and takes a few minutes. It uses your deep research allowance for this window. | يعتمد البحث المعمّق على مصادر أكثر ويستغرق بضع دقائق، ويُحتسب من رصيد البحث المعمّق لهذه الفترة. |
 | Suggestion | This looks like it needs more than a quick answer: a few minutes of deeper research across more sources. | يبدو أن هذا يحتاج أكثر من إجابة سريعة: بضع دقائق من البحث المعمّق في مصادر أكثر. |
 | Waiting | Waiting · 2nd in line | في الانتظار · الترتيب ٢ |
@@ -228,7 +228,7 @@ Every string exists in English and Arabic, whole messages with named placeholder
 | Skills on a message | Skills: {skills} | المهارات: {skills} |
 | Near a limit | You've used most of your messages for now. | استخدمتَ معظم رسائلك المتاحة حاليًا. |
 
-Plan names (Idle, Plus, Pro) are never translated (`CLAUDE.md` §1). Each component's spec lists its full set of keys.
+Plan names (Idle, Plus, Pro, Max) are never translated (`CLAUDE.md` §1), and no copy lists which plans include a capability: that is the backend's to say (`CLAUDE.md` §1.1), on the plans surface. Each component's spec lists its full set of keys.
 
 ## 11. Decisions
 
@@ -239,7 +239,7 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 | C1 | The frame's thresholds | rail beside the content from 64 rem; the source panel beside it from 88 rem; sheets below | 64 rem holds a 17.5 rem rail, a 40 rem reading column and its margins; 88 rem adds a 26 rem panel without cutting the column below its measure. Space, not device (`05-layout.md` §5). |
 | C3 | Side sheets | a new Sheet on Base UI Drawer, from the inline start or end; the Modal keeps its centered, top and bottom placements | A navigation sheet is not a dialog's size variant: it is full height, swipe-dismissable as a shortcut and edge-anchored. Base UI Drawer is in the installed primitive layer (`FRONTEND_TECH_STACK.md` §2.1), so nothing is added. |
 | C8 | `/` and `@` | one suggestion list under the field, keeping focus in the field (`aria-activedescendant`), on the sliding highlight | One pattern for both lists; a combobox that takes focus away from the text would break typing (`08-interaction.md` §3). |
-| C9 | Locked capabilities | shown with a lock and "Plus and Pro"; explained in place (a menu row's description, or a popover for a button) with "See plans" | The blueprint's rule (§6.3, §6.5): disclose limits, don't hide them; the explanation sits where the student reached for it. |
+| C9 | Locked capabilities | shown with a lock and "Not in your plan" (amended 2026-12-06 in review, §12); explained in place (a menu row's description, or a popover for a button) with "See plans" | The blueprint's rule (§6.3, §6.5): disclose limits, don't hide them; the explanation sits where the student reached for it. |
 | C11 | Tooltips | a Tooltip for every icon-only button and every cut title, on a fine pointer's hover and on keyboard focus, never on touch; the accessible name is always the button's own label | Icon-only actions need a discoverable name for sighted pointer users; the name never depends on the tooltip (WCAG 4.1.2, 1.4.13 dismissable and hoverable). |
 | C14 | The thread's title and actions | a thread header with the `h1` title and the thread's menu; the rail's rows carry the same menu | The open thread's actions are where the student's attention is, and the rail row's menu is reachable without opening the thread. |
 | C15 | Renaming | in place, in the rail row or the header, wherever it started | Inline beats modal for a one-field edit (`interface-architecture`); Enter saves, Escape restores. |
@@ -257,7 +257,8 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 
 ## 12. Approval
 
-- **Approved by the founders on 2026-12-06, as written**, including every decision in §11. The components of §6 may be built; the screen itself waits for the founders' instruction to build it.
+- **Approved by the founders on 2026-12-06, as written**, including every decision in §11.
+- **Amended the same day, in review (honesty, `CLAUDE.md` §2 item 1):** the locked capability's words said "Plus and Pro", from the blueprint. Against the backend that was untrue (Max includes full deep research and every reasoning level, `eulen/accounts/entitlements.py`) and it wrote an entitlement rule into the client. They now say "Not in your plan", and "See plans" leads to where the backend lists which plans include what. The components of §6 may be built; the screen itself waits for the founders' instruction to build it.
 
 ## 13. Backend change this relies on
 

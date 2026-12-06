@@ -1,6 +1,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { InlineRename } from "../inline-rename";
+import { useTextCut } from "../../lib/layout/cut";
+import { InlineRename, type InlineRenameEnd } from "../inline-rename";
 import { ThreadMenu } from "../thread-list";
 import { Tooltip } from "../tooltip";
 import "./thread-header.css";
@@ -45,21 +46,22 @@ export function ThreadHeader({
   const intl = useIntl();
   const heading = useRef<HTMLHeadingElement>(null);
   const [renaming, setRenaming] = useState(false);
-  const [cut, setCut] = useState(false);
   const shown = newChat
     ? intl.formatMessage({ id: "threadHeader.newChat" })
     : (title ?? intl.formatMessage({ id: "threadList.untitled" }));
 
-  const measure = () => {
-    const element = heading.current;
-    setCut(element !== null && element.scrollWidth > element.clientWidth + 1);
-  };
+  const cut = useTextCut(
+    heading,
+    `${shown}
+${renaming}`,
+  );
 
-  const endRename = (next: string | null) => {
+  const endRename = (next: string | null, end: InlineRenameEnd) => {
     setRenaming(false);
     if (next !== null) onRename?.(next);
-    // Back to the heading, which takes focus for this moment only (WCAG 2.4.3).
-    requestAnimationFrame(() => heading.current?.focus());
+    // After Enter or Escape, back to the heading, which takes focus for this moment only (WCAG
+    // 2.4.3); after a click elsewhere, focus stays where the student put it.
+    if (end === "key") requestAnimationFrame(() => heading.current?.focus());
   };
 
   return (
@@ -69,8 +71,8 @@ export function ThreadHeader({
           size="md"
           value={title ?? ""}
           label={intl.formatMessage({ id: "threadMenu.titleLabel" })}
-          onSave={(next) => endRename(next)}
-          onCancel={() => endRename(null)}
+          onSave={(next, end) => endRename(next, end)}
+          onCancel={(end) => endRename(null, end)}
         />
       ) : (
         <Tooltip label={shown} side="bottom" disabled={!cut}>
@@ -80,7 +82,6 @@ export function ThreadHeader({
             dir="auto"
             tabIndex={-1}
             data-untitled={!newChat && title === null ? "" : undefined}
-            onPointerEnter={measure}
           >
             {shown}
           </Heading>

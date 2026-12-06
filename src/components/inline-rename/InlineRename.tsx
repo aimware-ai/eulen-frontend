@@ -3,6 +3,12 @@ import { useIntl } from "react-intl";
 import { Input } from "../input";
 import "./inline-rename.css";
 
+/**
+ * How a rename ended: by a key (Enter or Escape), when the caller returns focus to what started it, or
+ * by focus leaving the field, when it went where the student sent it and stays there.
+ */
+export type InlineRenameEnd = "key" | "blur";
+
 export interface InlineRenameProps {
   /** The current name; empty when it has none yet ("Untitled"). */
   value: string;
@@ -12,9 +18,9 @@ export interface InlineRenameProps {
    * Saves a changed, non-empty name, trimmed. The caller saves it optimistically and, if the server
    * refuses, puts the old name back and says why (08-interaction.md §6).
    */
-  onSave: (name: string) => void;
+  onSave: (name: string, end: InlineRenameEnd) => void;
   /** Ends editing without a change: Escape, or leaving the field unchanged or empty. */
-  onCancel: () => void;
+  onCancel: (end: InlineRenameEnd) => void;
   /** The most characters a name may have: eulen-backend's `ThreadTitle` allows 80. */
   maxLength?: number | undefined;
   /** `sm` in a list row, `md` in a header. Default `sm`. */
@@ -26,7 +32,8 @@ export interface InlineRenameProps {
  * Renames something where its name is shown (components/InlineRename.md): the name becomes a field
  * holding it, selected, with focus in it. Enter saves; leaving the field saves a change; Escape puts the
  * old name back. An empty name is refused in place on Enter and quietly dropped on leaving. Nothing
- * else on the page changes, and the caller returns focus to what started the rename.
+ * else on the page changes. After a key the caller returns focus to what started the rename; after
+ * focus left, it stays where the student moved it.
  */
 export function InlineRename({
   value,
@@ -49,23 +56,23 @@ export function InlineRename({
     field.current?.select();
   }, []);
 
-  const finish = (save: boolean) => {
+  const finish = (save: boolean, end: InlineRenameEnd) => {
     if (ended.current) return;
     const name = draft.trim();
     if (save && name !== "" && name !== value.trim()) {
       ended.current = true;
-      onSave(name);
+      onSave(name, end);
       return;
     }
     ended.current = true;
-    onCancel();
+    onCancel(end);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      finish(false);
+      finish(false, "key");
       return;
     }
     if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -74,7 +81,7 @@ export function InlineRename({
       setError(intl.formatMessage({ id: "inlineRename.empty" }));
       return;
     }
-    finish(true);
+    finish(true, "key");
   };
 
   return (
@@ -94,7 +101,7 @@ export function InlineRename({
           if (error !== undefined && next.trim() !== "") setError(undefined);
         }}
         onKeyDown={onKeyDown}
-        onBlur={() => finish(true)}
+        onBlur={() => finish(true, "blur")}
       />
     </div>
   );

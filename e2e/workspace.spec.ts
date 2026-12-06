@@ -106,6 +106,13 @@ test.describe("thread list", () => {
     await expect(
       full.getByRole("link", { name: "Essay outline on urban water policy" }),
     ).toBeFocused();
+    // One tab stop: Tab goes from the thread to its More button, then out of the list.
+    await page.keyboard.press("Tab");
+    await expect(
+      full.getByRole("button", { name: "More options for Essay outline on urban water policy" }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".eulen-thread-list :focus")).toHaveCount(0);
 
     await full.getByRole("button", { name: "More options for Linear algebra proofs" }).click();
     await page.getByRole("menuitem", { name: "Rename" }).click();
@@ -186,10 +193,12 @@ test.describe("foundations", () => {
     await openPlayground(page, "en", { section: "chat-foundations" });
     await page
       .locator("#chat-foundations")
-      .getByRole("button", { name: "Deep research, part of Plus and Pro" })
+      .getByRole("button", { name: "Deep research, not in your plan" })
       .click();
     const explanation = page.locator(".eulen-composer-locked");
-    await expect(explanation).toContainText("Deep research is part of Plus and Pro.");
+    await expect(explanation).toContainText(
+      "Deep research isn’t part of your plan. See which plans include it.",
+    );
     await expect(explanation.getByRole("button", { name: "See plans" })).toBeVisible();
   });
 });

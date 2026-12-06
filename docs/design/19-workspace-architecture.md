@@ -26,7 +26,7 @@ Continuing a thread and reading an answer dominate. They are kept where the atte
 
 ## 3. Addresses and the route tree
 
-The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the Writer are coequal top-level surfaces, with the Dashboard (Plus and Pro), Council (Pro only, absent from the rail on other plans, not greyed out) and Settings from the account area. Chat is the default landing surface.
+The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the Writer are coequal top-level surfaces, with the Dashboard and Council where the student's plan includes them (the backend's `dashboard` and `council` entitlements; absent from the rail otherwise, not greyed out) and Settings from the account area. (Corrected 2026-12-06: this line named plans from the blueprint, which the backend's entitlements no longer match: Council is Max's today, `eulen/accounts/entitlements.py`. The client reads the entitlement and never a list of plans, `CLAUDE.md` §1.1.) Chat is the default landing surface.
 
 | Address | Purpose | Built by | Guard |
 |---|---|---|---|
@@ -35,8 +35,8 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/settings` | unchanged (`03-ia-map.md`) | spine | signed in |
 | `/library`, `/library/$itemId` | Library | its own brief | signed in |
 | `/writer`, `/writer/$documentId` | the Writer | its own brief | signed in |
-| `/dashboard` | the Dashboard | its own brief | signed in; absent from the rail on Idle (blueprint §4.4) |
-| `/council`, `/council/$sessionId` | Council | its own brief | signed in; absent from the rail below Pro (blueprint §4.6) |
+| `/dashboard` | the Dashboard | its own brief | signed in; absent from the rail where the plan's `dashboard` entitlement is none |
+| `/council`, `/council/$sessionId` | Council | its own brief | signed in; absent from the rail where the plan's `council` entitlement is false |
 | `/groups/$groupId` | a study group and its shared threads | its own brief | signed in |
 
 The Library, Writer, Dashboard, Council and group addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`.
@@ -159,13 +159,13 @@ Every rule here is the backend's; the client renders it and never recalculates i
 | Control | Contract | Shown |
 |---|---|---|
 | How much Eulen should think (reasoning) | the account's `reasoning_default`, `PATCH /v1/me/preferences`; the levels and which are permitted come from `GET /v1/capabilities` (`reasoning`, `capabilities.reasoning_levels`) | every plan; a level the plan does not include is shown locked, not hidden (blueprint §6.5) |
-| Deep research | `POST /v1/threads/{id}/deep-research` after a confirmation that names its cost; suggested by the stream's `deep_research_suggested` event | every plan; locked on Idle with the reason and "See plans" (blueprint §6.3) |
+| Deep research | `POST /v1/threads/{id}/deep-research` after a confirmation that names its cost; suggested by the stream's `deep_research_suggested` event | every plan; locked, with "Not in your plan" and "See plans", where the plan's `deep_research` entitlement is none (blueprint §6.3; `20-chat.md` C9) |
 | Skills | `GET /v1/skills` for the menu; `POST /v1/skills/match` while typing (debounced) for a suggestion; at most one per category | as the backend lists them |
 | Scope ("only this file") | `scope` on the turn: `library_item` or `attachment` with ids, or `course_context` | an @-mention or a picker (blueprint §6.7); the default stays automatic |
 
 ### 9.4 Capability and usage gating
 
-- **What a student may do** is read from `GET /v1/capabilities` (plan, entitlements matrix, reasoning levels, limits) and **refused by the backend** regardless. The client uses it only to choose between shown, shown locked and absent, following the blueprint's rule: a capability the plan does not have at all is absent (Council below Pro, the Dashboard on Idle); a control that exists on every plan with a locked level or allowance is shown locked (reasoning, deep research).
+- **What a student may do** is read from `GET /v1/capabilities` (plan, entitlements matrix, reasoning levels, limits) and **refused by the backend** regardless. The client uses it only to choose between shown, shown locked and absent, following the blueprint's rule: a capability the plan does not have at all is absent (Council or the Dashboard, by their entitlements); a control that exists on every plan with a locked level or allowance is shown locked (reasoning, deep research).
 - **How much is left** is `GET /v1/usage` (`general` and `web_search` windows, each `fraction_remaining`, overage credits, the free allowance), refreshed by a turn's `usage` and `budget` events. The composer shows it only when it matters (near or out, blueprint §10.3), with the reset instant in the student's time zone and digits. It uses the Usage Meter (D30) where a full view is needed.
 - **When it runs out,** `window_exhausted` carries the binding window and its exact reset (`EULEN_BACKEND_ARCHITECTURE.md` §18.8): the composer keeps the words, says when the student can go on, and offers what the backend offers (overage, upgrade), never a countdown or a pressure line (`CLAUDE.md` §6, item 3).
 

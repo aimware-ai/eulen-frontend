@@ -15,7 +15,7 @@ The Input, `sm` in a row or `md` in a header, filling the name's place, named by
 
 ## API
 
-`value`, `label`, `onSave(name)`, `onCancel()`, `maxLength?` (80), `size?`.
+`value`, `label`, `onSave(name, end)`, `onCancel(end)`, `maxLength?` (80), `size?`. `end` is `"key"` (Enter or Escape) or `"blur"` (focus left the field).
 
 ## States
 
@@ -23,7 +23,7 @@ Editing; refused (an empty name on Enter: the Input's error under it, "A title n
 
 ## Behavior
 
-Focus and selection start on the whole name. Enter saves a changed, non-empty name, trimmed; leaving the field saves a change and drops an empty one quietly; Escape restores. An unchanged name is a cancel. Composition Enter (an input method) is never a save. The caller returns focus to what started the rename.
+Focus and selection start on the whole name. Enter saves a changed, non-empty name, trimmed; leaving the field saves a change and drops an empty one quietly; Escape restores. An unchanged name is a cancel. Composition Enter (an input method) is never a save. After a key the caller returns focus to what started the rename; after focus left, focus stays where the student moved it.
 
 ## Motion
 

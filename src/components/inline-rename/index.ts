@@ -1,1 +1,1 @@
-export { InlineRename, type InlineRenameProps } from "./InlineRename";
+export { InlineRename, type InlineRenameEnd, type InlineRenameProps } from "./InlineRename";

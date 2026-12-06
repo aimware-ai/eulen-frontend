@@ -1,7 +1,7 @@
 /*
  * The controls beside the Composer (docs/design/components/ComposerControls.md): small ghost buttons in
  * its bar, and the rows of their menus with a name and a description; a locked capability carries a
- * lock and "Plus and Pro".
+ * lock and "Not in your plan".
  */
 
 .eulen-composer-control-lock {

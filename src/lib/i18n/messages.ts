@@ -427,6 +427,7 @@ const en = {
   "threadList.loadingMore": "Loading more conversations",
   "threadList.offlineMore":
     "You’re offline. Older conversations will load when you’re back online.",
+  "threadList.moreFailed": "Couldn’t load older conversations.",
   "rail.label": "Workspace",
   "rail.newChat": "New chat",
   "rail.threads": "Conversations",
@@ -442,7 +443,7 @@ const en = {
   "composer.suggestion.close": "Close suggestion",
   "composer.skills": "Skills for this message",
   "composer.menu.count": "{count, plural, =0 {No matches} one {# match} other {# matches}}",
-  "composerControls.locked": "Plus and Pro",
+  "composerControls.locked": "Not in your plan",
   "composerControls.seePlans": "See plans",
   "composerControls.thinking.trigger": "Thinking: {level}",
   "composerControls.thinking.title": "How much should Eulen think first?",
@@ -458,8 +459,9 @@ const en = {
   "composerControls.skills.chosen": "Skills: {skills}",
   "composerControls.skills.none": "None",
   "composerControls.research.trigger": "Deep research",
-  "composerControls.research.lockedName": "Deep research, part of Plus and Pro",
-  "composerControls.research.locked": "Deep research is part of Plus and Pro.",
+  "composerControls.research.lockedName": "Deep research, not in your plan",
+  "composerControls.research.locked":
+    "Deep research isn’t part of your plan. See which plans include it.",
   "composerControls.research.title": "Start deep research?",
   "composerControls.research.cost":
     "Deep research pulls from more sources and takes a few minutes. It uses your deep research allowance for this window.",
@@ -917,6 +919,7 @@ const ar: Record<MessageId, string> = {
   "threadList.empty": "ستظهر محادثاتك هنا.",
   "threadList.loadingMore": "جارٍ تحميل مزيد من المحادثات",
   "threadList.offlineMore": "لا يوجد اتصال. ستظهر المحادثات الأقدم عند عودة الاتصال.",
+  "threadList.moreFailed": "تعذّر تحميل المحادثات الأقدم.",
   "rail.label": "مساحة العمل",
   "rail.newChat": "محادثة جديدة",
   "rail.threads": "المحادثات",
@@ -933,7 +936,7 @@ const ar: Record<MessageId, string> = {
   "composer.skills": "مهارات هذه الرسالة",
   "composer.menu.count":
     "{count, plural, zero {لا نتائج} one {نتيجة واحدة} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}",
-  "composerControls.locked": "في Plus وPro",
+  "composerControls.locked": "ليس ضمن خطتك",
   "composerControls.seePlans": "عرض الخطط",
   "composerControls.thinking.trigger": "التفكير: {level}",
   "composerControls.thinking.title": "كم يفكّر Eulen قبل أن يجيب؟",
@@ -949,8 +952,8 @@ const ar: Record<MessageId, string> = {
   "composerControls.skills.chosen": "المهارات: {skills}",
   "composerControls.skills.none": "بلا",
   "composerControls.research.trigger": "بحث معمّق",
-  "composerControls.research.lockedName": "بحث معمّق، متاح في Plus وPro",
-  "composerControls.research.locked": "البحث المعمّق متاح في Plus وPro.",
+  "composerControls.research.lockedName": "بحث معمّق، ليس ضمن خطتك",
+  "composerControls.research.locked": "البحث المعمّق ليس ضمن خطتك. اطّلع على الخطط التي تشمله.",
   "composerControls.research.title": "هل تبدأ بحثًا معمّقًا؟",
   "composerControls.research.cost":
     "يعتمد البحث المعمّق على مصادر أكثر ويستغرق بضع دقائق، ويُحتسب من رصيد البحث المعمّق لهذه الفترة.",

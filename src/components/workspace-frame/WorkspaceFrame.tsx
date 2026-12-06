@@ -10,9 +10,9 @@ import { Tooltip } from "../tooltip";
 import "./workspace-frame.css";
 
 /** The rail sits beside the content from this width, in rem (20-chat.md §4.1, C1). */
-export const RAIL_BESIDE_REM = 64;
+const RAIL_BESIDE_REM = 64;
 /** A source opens beside the conversation from this width; below, as a sheet from the inline end. */
-export const PANEL_BESIDE_REM = 88;
+const PANEL_BESIDE_REM = 88;
 
 /** What opens beside the conversation: one source at a time (`SourcePanel`). */
 export interface WorkspacePanel {
@@ -78,9 +78,21 @@ export function WorkspaceFrame({
   const railButton = useRef<HTMLButtonElement>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
 
-  // The rail's sheet has no place beside the content: it closes when the space grows.
+  // The rail's sheet has no place beside the content: it closes when the space grows. Its button
+  // leaves with it, so focus that was in the sheet goes to the rail's current item beside the
+  // content rather than to the page.
   useEffect(() => {
-    if (railBeside && railOpen) onRailOpenChange(false);
+    if (!railBeside || !railOpen) return;
+    const hadFocus = document.activeElement?.closest(".eulen-sheet") != null;
+    onRailOpenChange(false);
+    if (!hadFocus) return;
+    requestAnimationFrame(() => {
+      const column = frame.current?.querySelector<HTMLElement>(".eulen-workspace-rail");
+      const target =
+        column?.querySelector<HTMLElement>('[aria-current="page"]') ??
+        column?.querySelector<HTMLElement>("a, button");
+      target?.focus();
+    });
   }, [railBeside, railOpen, onRailOpenChange]);
 
   // An opened source takes focus at its heading; closing it gives focus back to what opened it.

@@ -1,7 +1,7 @@
 # Component spec: Rail
 
 status: approved by the founders on 2026-12-06 with the Chat brief (`20-chat.md`, D34). Built 2026-12-06, in `src/components/rail/`, live in the design playground at `/preview#workspace`.
-inputs: `20-chat.md` §4.3 and §5.1; blueprint §4 and §4.6 (the surfaces, Council only on Pro); `19-workspace-architecture.md` §3; `09-motion.md` §4.10 (D31)
+inputs: `20-chat.md` §4.3 and §5.1; blueprint §4 and §4.6 (the surfaces; a surface the plan's entitlements leave out is absent); `19-workspace-architecture.md` §3; `09-motion.md` §4.10 (D31)
 unknowns: none
 
 ## Purpose and admission

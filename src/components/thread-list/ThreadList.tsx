@@ -11,10 +11,12 @@ import {
   useState,
 } from "react";
 import { useIntl } from "react-intl";
+import { useTextCut } from "../../lib/layout/cut";
+import { isPlainClick } from "../../lib/layout/click";
 import { cue, soundInput } from "../../lib/sound/sound";
 import { Button } from "../button";
 import { ItemHighlight } from "../highlight/ItemHighlight";
-import { InlineRename } from "../inline-rename";
+import { InlineRename, type InlineRenameEnd } from "../inline-rename";
 import { Placeholder } from "../placeholder";
 import { Spinner } from "../spinner/Spinner";
 import { StateMessage } from "../state-message";
@@ -63,6 +65,11 @@ export interface ThreadListProps {
   onLoadMore?: (() => void) | undefined;
   /** For `failed`: the reference of the failing response and a way to try again. */
   failure?: { reference?: string | null | undefined; onRetry: () => void } | undefined;
+  /**
+   * A later page could not load: the list says so at its end with Try again, and asks for nothing
+   * more on its own until the student does.
+   */
+  moreFailure?: { onRetry: () => void } | undefined;
   /** The device has no connection: what is loaded stays, and loading more says it can't connect. */
   offline?: boolean | undefined;
   /** Now, for grouping. Default: the time of the render. */
@@ -94,7 +101,9 @@ function entriesOf(
   items.forEach((item, thread) => {
     const group = groupOf(item.lastActivityAt, now, timeZone);
     if (group.key !== previous) {
-      entries.push({ kind: "group", key: `group:${group.key}`, group });
+      // Keyed by where the group starts as well, so a group that appears twice (threads not yet in
+      // order after a live turn moved one) never shares a key.
+      entries.push({ kind: "group", key: `group:${group.key}:${thread}`, group });
       previous = group.key;
     }
     entries.push({ kind: "thread", key: item.id, item, thread });
@@ -145,7 +154,7 @@ interface RowProps {
   onLinkClick: (event: MouseEvent<HTMLElement>) => void;
   onFocusRow: () => void;
   onStartRename: () => void;
-  onEndRename: (title: string | null) => void;
+  onEndRename: (title: string | null, end: InlineRenameEnd) => void;
   onArchive: () => void;
 }
 
@@ -165,12 +174,12 @@ function ThreadRow({
   const intl = useIntl();
   const titleRef = useRef<HTMLSpanElement>(null);
   // The tooltip shows the whole title only when the row cuts it (20-chat.md §5.2).
-  const [cut, setCut] = useState(false);
-  const measure = () => {
-    const title = titleRef.current;
-    setCut(title !== null && title.scrollWidth > title.clientWidth + 1);
-  };
   const shown = item.title ?? intl.formatMessage({ id: "threadList.untitled" });
+  const cut = useTextCut(
+    titleRef,
+    `${shown}
+${renaming}`,
+  );
   const tabIndex = active ? 0 : -1;
 
   const link = useRender({
@@ -183,11 +192,7 @@ function ThreadRow({
       tabIndex,
       "data-thread-link": "",
       onClick: onLinkClick,
-      onFocus: () => {
-        onFocusRow();
-        measure();
-      },
-      onPointerEnter: measure,
+      onFocus: onFocusRow,
       children: (
         <>
           <span
@@ -238,8 +243,8 @@ function ThreadRow({
         <InlineRename
           value={item.title ?? ""}
           label={intl.formatMessage({ id: "threadMenu.titleLabel" })}
-          onSave={(title) => onEndRename(title)}
-          onCancel={() => onEndRename(null)}
+          onSave={(title, end) => onEndRename(title, end)}
+          onCancel={(end) => onEndRename(null, end)}
         />
       ) : (
         <>
@@ -282,6 +287,7 @@ export function ThreadList({
   loadingMore = false,
   onLoadMore,
   failure,
+  moreFailure,
   offline = false,
   now,
   timeZone,
@@ -330,11 +336,13 @@ export function ThreadList({
     asked.current = false;
   }, [items.length]);
   useEffect(() => {
-    if (status !== "ready" || !hasMore || loadingMore || offline || !onLoadMore) return;
+    if (status !== "ready" || !hasMore || loadingMore || offline || moreFailure || !onLoadMore) {
+      return;
+    }
     if (asked.current || lastDrawn < entries.length - 1 - MEASURES.ahead) return;
     asked.current = true;
     onLoadMore();
-  }, [status, hasMore, loadingMore, offline, onLoadMore, lastDrawn, entries.length]);
+  }, [status, hasMore, loadingMore, offline, moreFailure, onLoadMore, lastDrawn, entries.length]);
 
   /** Brings a thread into view and gives its link focus once it is drawn. */
   const focusThread = (id: string) => {
@@ -350,7 +358,9 @@ export function ThreadList({
   };
 
   // Archiving removes the row under focus: focus goes to the thread that takes its place, or the one
-  // before it at the end of the list, so it is never dropped on the page.
+  // before it at the end of the list, or to the empty list's words when it was the last, so it is
+  // never dropped on the page.
+  const emptyNote = useRef<HTMLParagraphElement>(null);
   const refocusAt = useRef<number | null>(null);
   useLayoutEffect(() => {
     const index = refocusAt.current;
@@ -358,6 +368,7 @@ export function ThreadList({
     refocusAt.current = null;
     const next = items[Math.min(index, items.length - 1)];
     if (next) focusThread(next.id);
+    else emptyNote.current?.focus();
   });
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -391,7 +402,7 @@ export function ThreadList({
   let body: ReactNode;
   if (status === "loading") {
     body = (
-      <div className="eulen-thread-list-state" aria-busy="true">
+      <div className="eulen-thread-list-state">
         <Placeholder variant="rows" count={6} />
         <output className="eulen-visually-hidden">
           {intl.formatMessage({ id: "threadList.loading" })}
@@ -417,7 +428,8 @@ export function ThreadList({
     );
   } else if (items.length === 0) {
     body = (
-      <p className="eulen-thread-list-empty" dir="auto">
+      // It takes focus only when the last thread was archived (WCAG 2.4.3).
+      <p ref={emptyNote} className="eulen-thread-list-empty" dir="auto" tabIndex={-1}>
         {intl.formatMessage({ id: "threadList.empty" })}
       </p>
     );
@@ -425,12 +437,7 @@ export function ThreadList({
     body = (
       // The list's arrow keys, Home and End (one tab stop for the whole list); each link is the stop.
       // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
-      <div
-        ref={scroller}
-        className="eulen-thread-list-scroller"
-        onKeyDown={onKeyDown}
-        aria-busy={loadingMore || undefined}
-      >
+      <div ref={scroller} className="eulen-thread-list-scroller" onKeyDown={onKeyDown}>
         <div
           className="eulen-thread-list-body"
           style={{ blockSize: `${virtualizer.getTotalSize()}px` }}
@@ -464,14 +471,18 @@ export function ThreadList({
                     renderLink={renderLink}
                     onFocusRow={() => setActiveId(entry.item.id)}
                     onLinkClick={(event) => {
+                      // A link opened in another tab or window leaves this page as it is.
+                      if (!isPlainClick(event)) return;
                       cue("navigate", { emphasis: "subtle", input: soundInput(event) });
                       onNavigate?.(entry.item.id);
                     }}
                     onStartRename={() => setRenamingId(entry.item.id)}
-                    onEndRename={(title) => {
+                    onEndRename={(title, end) => {
                       setRenamingId(null);
                       if (title !== null) onRename(entry.item.id, title);
-                      focusThread(entry.item.id);
+                      // After Enter or Escape focus returns to the thread; after a click elsewhere
+                      // it stays where the student put it.
+                      if (end === "key") focusThread(entry.item.id);
                     }}
                     onArchive={() => {
                       refocusAt.current = entry.thread;
@@ -489,6 +500,14 @@ export function ThreadList({
             <Spinner />
             <span>{intl.formatMessage({ id: "threadList.loadingMore" })}</span>
           </output>
+        ) : null}
+        {moreFailure && !offline ? (
+          <div className="eulen-thread-list-more" role="alert">
+            <span dir="auto">{intl.formatMessage({ id: "threadList.moreFailed" })}</span>
+            <Button variant="outline" size="sm" onClick={moreFailure.onRetry}>
+              {intl.formatMessage({ id: "threadList.retry" })}
+            </Button>
+          </div>
         ) : null}
         {offline && hasMore ? (
           <p className="eulen-thread-list-more" dir="auto">

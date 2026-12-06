@@ -244,10 +244,19 @@ export function Composer({
 
   // The list the caret is in (`/`, `@`), unless the student closed it for this word.
   const [caret, setCaret] = useState<number | null>(null);
-  const [closedAt, setClosedAt] = useState<number | null>(null);
+  // The word the student closed a list on with Escape: its place and its character.
+  const [closed, setClosed] = useState<{ start: number; trigger: string } | null>(null);
   const [activeRow, setActiveRow] = useState(0);
   const token = tokenAt(value, caret, menus);
-  const openToken = token !== null && token.start !== closedAt ? token : null;
+  const closedHere = (found: MenuToken | null) =>
+    found !== null &&
+    closed !== null &&
+    found.start === closed.start &&
+    found.menu.trigger === closed.trigger;
+  const openToken = token !== null && !closedHere(token) ? token : null;
+  // Once the draft no longer reaches the closed word (sent, cleared, deleted), that place can open
+  // a list again.
+  if (closed !== null && value.length <= closed.start) setClosed(null);
   const rows = openToken ? openToken.menu.items(openToken.query) : [];
   const active = rows.length === 0 ? -1 : Math.min(activeRow, rows.length - 1);
   const rowId = (index: number) => `${listId}-row-${index}`;
@@ -318,7 +327,7 @@ export function Composer({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        setClosedAt(openToken.start);
+        setClosed({ start: openToken.start, trigger: openToken.menu.trigger });
         return;
       }
     }
@@ -484,9 +493,14 @@ export function Composer({
               className="eulen-text-field-control eulen-composer-input"
               value={value}
               onChange={(event) => {
-                onValueChange(event.currentTarget.value);
+                const { value: next, selectionStart, selectionEnd } = event.currentTarget;
+                onValueChange(next);
                 readCaret(event);
                 setActiveRow(0);
+                // A list closed with Escape stays closed for that word only: once another word is
+                // typed in its place, the place can open a list again.
+                const at = selectionStart === selectionEnd ? selectionStart : null;
+                if (closed !== null && !closedHere(tokenAt(next, at, menus))) setClosed(null);
               }}
               onSelect={readCaret}
               onKeyDown={onKeyDown}
@@ -497,7 +511,7 @@ export function Composer({
               aria-label={label ?? intl.formatMessage({ id: "composer.label" })}
               aria-describedby={joinIds(reason === null ? undefined : reasonId)}
               aria-autocomplete={menus.length > 0 ? "list" : undefined}
-              aria-controls={openToken ? listId : undefined}
+              aria-controls={openToken && rows.length > 0 ? listId : undefined}
               aria-activedescendant={openToken && active >= 0 ? rowId(active) : undefined}
               placeholder={placeholder ?? intl.formatMessage({ id: "composer.placeholder" })}
             />

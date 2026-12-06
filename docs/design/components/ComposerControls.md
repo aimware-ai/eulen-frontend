@@ -23,13 +23,13 @@ Small ghost buttons in the Composer's bar, each an icon and its words: Thinking 
 
 | Control | States |
 |---|---|
-| Thinking | a level checked; a level the plan does not include locked (a lock and "Plus and Pro", not choosable, its reason in its name); "See plans" last when any is locked |
+| Thinking | a level checked; a level the plan does not include locked (a lock and "Not in your plan", not choosable, its reason in its name); "See plans" last when any is locked |
 | Skills | "None" first in each category; one skill per category checked; the trigger's name lists what is chosen |
-| Deep research | available: a confirmation naming the cost, with Never mind and Start (pending while the run starts); locked: a popover "Deep research is part of Plus and Pro." with See plans |
+| Deep research | available: a confirmation naming the cost, with Never mind and Start (pending while the run starts); locked: a popover "Deep research isn’t part of your plan. See which plans include it." with See plans |
 
 ## Behavior
 
-The levels and their order are the backend's; the words for the configured levels are the app's (`composerControls.thinking.level.*`), and a level with no words shows its identifier (R2). The confirmation is the backend's precondition (`confirmed: true`), never skipped. Nothing here decides what the student may do: the backend refuses regardless; these controls only show it.
+The levels and their order are the backend's; the words for the configured levels are the app's (`composerControls.thinking.level.*`), and a level with no words shows its identifier (R2). The confirmation is the backend's precondition (`confirmed: true`), never skipped. No words here list which plans include a capability (the backend's, `CLAUDE.md` §1.1). Nothing here decides what the student may do: the backend refuses regardless; these controls only show it.
 
 ## Motion
 
@@ -41,7 +41,7 @@ The Dropdown's (`select`, `close`); the dialog's `open` and `close`; the locked 
 
 ## Accessibility contract
 
-Each trigger's name contains its visible words (WCAG 2.5.3): "Thinking: Light", "Skills: APA 7", "Deep research, part of Plus and Pro". Locked rows are `aria-disabled` and keep their focus stop. The confirmation is a dialog named by its question and described by its cost.
+Each trigger's name contains its visible words (WCAG 2.5.3): "Thinking: Light", "Skills: APA 7", "Deep research, not in your plan". Locked rows are `aria-disabled` and keep their focus stop. The confirmation is a dialog named by its question and described by its cost.
 
 ## RTL
 

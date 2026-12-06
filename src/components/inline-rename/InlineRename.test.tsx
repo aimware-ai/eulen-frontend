@@ -17,8 +17,8 @@ function renderIn(ui: ReactNode, locale: "en" | "ar" = "en") {
 }
 
 function setup(value = "Thermo HW 3") {
-  const onSave = vi.fn<(name: string) => void>();
-  const onCancel = vi.fn<() => void>();
+  const onSave = vi.fn<(name: string, end: string) => void>();
+  const onCancel = vi.fn<(end: string) => void>();
   renderIn(
     <InlineRename value={value} label="Conversation title" onSave={onSave} onCancel={onCancel} />,
   );
@@ -39,7 +39,7 @@ describe("InlineRename", () => {
     const { field, onSave, onCancel } = setup();
     await user.clear(field);
     await user.type(field, "  Thermodynamics  {Enter}");
-    expect(onSave).toHaveBeenCalledWith("Thermodynamics");
+    expect(onSave).toHaveBeenCalledWith("Thermodynamics", "key");
     expect(onCancel).not.toHaveBeenCalled();
   });
 
@@ -68,7 +68,7 @@ describe("InlineRename", () => {
     const first = setup("Cell Bio");
     await user.type(first.field, " midterm");
     await user.tab();
-    expect(first.onSave).toHaveBeenCalledWith("Cell Bio midterm");
+    expect(first.onSave).toHaveBeenCalledWith("Cell Bio midterm", "blur");
   });
 
   it("holds at the backend's 80 characters", () => {

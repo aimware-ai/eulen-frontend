@@ -38,7 +38,7 @@ export function SourcePanel({ title, page, quote, picture }: SourcePanelProps) {
     <div className="eulen-source-panel">
       {pageText ? <p className="eulen-source-panel-page">{pageText}</p> : null}
       {picture.status === "loading" ? (
-        <div className="eulen-source-panel-picture" aria-busy="true">
+        <div className="eulen-source-panel-picture">
           <Placeholder variant="block" ratio={0.77} />
           <output className="eulen-visually-hidden">
             {intl.formatMessage({ id: "sourcePanel.pictureLoading" })}
