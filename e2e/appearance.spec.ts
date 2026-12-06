@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { playgroundShown } from "./playground";
 import { wcagViolations } from "./axe";
 
 /**
@@ -91,6 +92,7 @@ test.describe("appearance", () => {
   test("opens in light (Ivory) even when the device prefers dark", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", contrast: "more" });
     await page.goto("/preview");
+    await playgroundShown(page);
     await expect(page.getByRole("button", { name: "Light", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -113,6 +115,7 @@ test.describe("appearance", () => {
       await page.emulateMedia({ colorScheme: device });
       for (const language of ["en", "ar"] as const) {
         await page.goto("/preview");
+        await playgroundShown(page);
         if (language === "ar") {
           await page.getByRole("button", { name: "العربية" }).click();
           await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -148,6 +151,7 @@ test.describe("appearance", () => {
 
   test("switches by keyboard and keeps the choice while toasts are open", async ({ page }) => {
     await page.goto("/preview");
+    await playgroundShown(page);
     await page.getByRole("button", { name: "Export that fails" }).click();
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toHaveCount(1, {
       timeout: 5000,
