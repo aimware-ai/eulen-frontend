@@ -307,8 +307,8 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
       );
       if (changed.size === 0) return false;
       if (width === undefined || padding === undefined) {
-        // Changed before the button was first laid out: nothing was drawn to move from, so the new
-        // content simply becomes what the next change starts from.
+        // Changed before the button was first laid out, or while it is hidden: nothing was drawn to
+        // move from, so the new content simply becomes what the next change starts from.
         previous = { copy: copyOf(content), slots };
         markup = nextMarkup;
         return false;
@@ -481,7 +481,11 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
       ? undefined
       : new ResizeObserver(() => {
           if (resizing) return;
-          width = widthOf(scope);
+          // No width: the button is hidden (`display: none`, here or above). Nothing is drawn to move
+          // from, so a change until it is shown again takes effect at once, rather than easing the
+          // width up from zero when it is revealed and relabelled in the same task.
+          const measured = widthOf(scope);
+          width = measured > 0 ? measured : undefined;
           padding = paddingOf(button);
         });
     sizes?.observe(scope);
