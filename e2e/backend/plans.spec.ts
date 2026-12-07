@@ -394,10 +394,6 @@ test("8a. a plan bought elsewhere meanwhile: choosing another is refused, nothin
 test("8e. that refusal's words stay on the page once it has read the plan again", async ({
   page,
 }) => {
-  test.fail(
-    true,
-    "App defect, reported to the lead: on `already_subscribed`, PlansScreen.tsx shows the refusal under the plan's button and invalidates the plan; the re-read draws the paying layout, which has no per-plan buttons, so the backend's words (doc 21 §10: “the backend's words beside the plan's button”, with “nothing was charged”) vanish within moments. Seen in Firefox before they could be read; in Chromium they show for a moment.",
-  );
   const { refusal } = await chooseAfterBuyingElsewhere(page);
   await expect(
     page.getByText("You’re on Plus. To change your plan, open billing settings."),
@@ -566,10 +562,6 @@ test("10b. an activation key refused: not a key, and a seat already held, each i
 test("10e. a key refused because a seat was taken in another tab is said as refused, not as this key working", async ({
   page,
 }) => {
-  test.fail(
-    true,
-    "App defect, reported to the lead: PlanScreen.tsx `ActivationKey` treats every `seat_already_held` as a possible success of an earlier attempt (§11.4 limits that to a retry right after an unknown outcome), so a page that did not know of the seat says the key just typed worked, and clears it.",
-  );
   const institution = await provisionInstitution("plus", 2);
   const student = await newStudent();
   await openApp(page, student, "/plan");

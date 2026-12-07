@@ -151,6 +151,14 @@ function Plans() {
   const rows = comparisonRows(intl, capabilities, tiers, base);
   const current = standing === "paying" || standing === "institutional" ? capabilities.tier : null;
   const lead = leadOf(intl, capabilities, standing, freeUsed);
+  // A refusal whose plan no longer has a button here (the plan was read again after it, and the page
+  // now draws another layout) keeps its words on the page rather than vanishing with the card's footer.
+  const strandedRefusal =
+    refusal !== null &&
+    refusal.tier !== "portal" &&
+    !(open.has(refusal.tier) && offerFor(capabilities.plans, refusal.tier, interval) !== undefined)
+      ? refusal.refusal
+      : null;
 
   const choose = (tier: string) => {
     setRefusal(null);
@@ -185,6 +193,17 @@ function Plans() {
           </Banner>
         ) : null}
         {lead === null ? null : <p className="eulen-page-lead">{lead}</p>}
+        {strandedRefusal === null ? null : (
+          <Banner tone="failure">
+            <span
+              role="alert"
+              lang={strandedRefusal.language ?? undefined}
+              dir={strandedRefusal.language === null ? undefined : "auto"}
+            >
+              {strandedRefusal.message}
+            </span>
+          </Banner>
+        )}
 
         {tiers.length === 0 ? (
           <StateMessage tone="unavailable" title={t("plans.unavailable")} />

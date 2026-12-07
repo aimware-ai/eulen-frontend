@@ -163,8 +163,12 @@ function ActivationKey({ t, capabilities }: { t: Translate; capabilities: Capabi
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(() => window.location.hash === "#activation-key");
+  // Whether an earlier attempt from this page went unanswered: only then can a seat already held be
+  // that attempt's own success (doc 21 §11.4).
+  const [unanswered, setUnanswered] = useState(false);
 
   const succeeded = (plan: string, institution: string, date: string | null) => {
+    setUnanswered(false);
     setKey("");
     setError(null);
     setOpen(false);
@@ -218,7 +222,8 @@ function ActivationKey({ t, capabilities }: { t: Translate; capabilities: Capabi
       const unknownOutcome =
         failure instanceof ApiError && (failure.kind === "network" || failure.kind === "timeout");
       const maybeOurs =
-        unknownOutcome || (failure instanceof ApiError && failure.code === "seat_already_held");
+        unknownOutcome ||
+        (unanswered && failure instanceof ApiError && failure.code === "seat_already_held");
       if (maybeOurs) {
         try {
           const now = await redeemedMeanwhile(before);
@@ -245,6 +250,7 @@ function ActivationKey({ t, capabilities }: { t: Translate; capabilities: Capabi
         const minutes = Math.max(1, Math.ceil((failure.retryAfterMs ?? 60_000) / 60_000));
         setError(t("plan.key.rateLimited", { minutes }));
       } else if (unknownOutcome) {
+        setUnanswered(true);
         setError(t("plan.key.cantConnect"));
       } else {
         setError(refusalOf(failure, intl).message);
