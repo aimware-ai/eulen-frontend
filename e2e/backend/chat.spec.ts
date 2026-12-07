@@ -178,6 +178,9 @@ test("renames a thread in place, archives it with Undo, and Undo brings it back"
   await expect(
     page.getByRole("navigation").getByRole("link", { name: /Photosynthesis notes/ }),
   ).toBeVisible();
+  // The toast says it is back, rather than still offering Undo.
+  await expect(page.getByText("Conversation brought back")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
 });
 
 test("deleting a message takes its answer with it, for the backend too, and Undo brings both back", async ({
@@ -207,15 +210,30 @@ test("deleting a message takes its answer with it, for the backend too, and Undo
   // An ordinary answer is not a report (`MessageResponse.report` null): it offers no Export.
   await expect(page.getByRole("button", { name: "Export report" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Delete message and its answer" }).nth(1).click();
+  // From the keyboard: the row holding focus goes, and focus moves to what took its place, never to
+  // the page (WCAG 2.4.3).
+  await page.getByRole("button", { name: "Delete message and its answer" }).nth(1).focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByText(second)).toHaveCount(0);
   await expect(page.getByText(first)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.activeElement?.closest('[role="feed"]') !== null ||
+          document.activeElement?.getAttribute("aria-label") === "Message",
+      ),
+    )
+    .toBe(true);
   // The backend hid the exchange, the student's message and its answer, and kept the rest.
   await expect.poll(stored).toEqual(before.slice(0, 2));
 
+  // Undo brings both back, and the toast says so rather than offering Undo again.
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(stored).toEqual(before);
   await expect(page.getByText(second)).toBeVisible();
+  await expect(page.getByText("Message brought back")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
 });
 
 test("a message sent while an answer runs waits its turn, and can be reworded and withdrawn", async ({

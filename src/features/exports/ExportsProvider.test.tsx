@@ -7,7 +7,8 @@ import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
 const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
-const toast = vi.fn<(input: ToastInput) => void>();
+const update = vi.fn<(id: string, input: ToastInput) => void>();
+const toast = Object.assign(vi.fn<(input: ToastInput) => void>(), { update });
 vi.mock("../../components/toast/toast", () => ({ toast }));
 
 const { ExportsProvider, useExportsInWorkspace } = await import("./ExportsProvider");
@@ -64,6 +65,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   fetchMock.mockReset();
   toast.mockReset();
+  update.mockReset();
   cue.mockReset();
 });
 
@@ -109,6 +111,12 @@ function posted() {
   );
 }
 
+function regenerated() {
+  return fetchMock.mock.calls.filter(
+    ([input, init]) => init?.method === "POST" && urlOf(input).endsWith("/regenerate"),
+  );
+}
+
 function bodyOf(init: RequestInit | undefined): unknown {
   return typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
 }
@@ -142,27 +150,54 @@ describe("ExportsProvider", () => {
     expect(shown?.title).toBe("Couldn’t export this report");
     expect(shown?.description).toBe("The file couldn’t be made. Try again in a moment.");
     expect(clicked).toEqual([]);
+    // Try again, pressed twice: one file is made again, and the toast follows it in place.
     act(() => shown?.action?.onAction());
+    act(() => shown?.action?.onAction());
+    expect(update).toHaveBeenCalledWith(`export-${MESSAGE}`, {
+      status: "pending",
+      title: "Exporting report…",
+    });
     await waitFor(() => expect(clicked).toEqual(["https://files.test/report"]), {
       timeout: 5_000,
     });
+    expect(regenerated()).toHaveLength(1);
+    expect(posted()).toHaveLength(1);
+    expect(update).toHaveBeenLastCalledWith(`export-${MESSAGE}`, {
+      status: "success",
+      title: "Report exported",
+      sound: "silent",
+    });
+  });
+
+  it("asks once for a report already on its way, from the menu or a toast", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(clicked).toHaveLength(1), { timeout: 5_000 });
     expect(posted()).toHaveLength(1);
   });
 
-  it("says why a request the backend refused at once was refused, without a download", async () => {
+  it("words a refusal the backend sends without copy in Eulen's words, with its reference", async () => {
+    // `invalid_scope` carries its reason in English in `details.reason` and no message
+    // (eulen-backend `errors.invalid_scope`): it is not shown.
     created = () =>
       json(422, {
-        error: { code: "invalid_scope", message: "A chat answer stays in the conversation." },
+        error: {
+          code: "invalid_scope",
+          message: null,
+          details: { reason: "a chat answer stays in the conversation and is not exported" },
+        },
       });
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Export" }));
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
-    expect(toast.mock.calls[0]?.[0]).toMatchObject({
+    const shown = toast.mock.calls[0]?.[0];
+    expect(shown).toMatchObject({
       status: "failure",
       title: "Couldn’t export this report",
-      description: "A chat answer stays in the conversation.",
       referenceId: "corr-1",
     });
+    expect(shown?.description).not.toMatch(/chat answer stays/);
     expect(screen.getByText("idle")).toBeInTheDocument();
     expect(clicked).toEqual([]);
   });

@@ -41,8 +41,9 @@ import { useMe } from "../preferences/usePreferences";
 import { cancelResearch, type ResearchRun } from "../research/api";
 import { skillNames, useSkillLibrary } from "../skills";
 import type { Member, StudyGroup } from "../study-groups/api";
-import { failureToast } from "./failures";
-import { type ChatItem, conversationItems, shownRuns } from "./items";
+import { failureToast, inToast } from "./failures";
+import { useComposerField } from "./focus";
+import { type ChatItem, conversationItems, shownRuns, turnsOfExchange } from "./items";
 import { useOpenSource } from "./Workspace";
 
 /** A stored file's chip: its name, size and how its reading ended. */
@@ -124,6 +125,7 @@ export function Conversation({
   const deleteMessage = useDeleteMessage();
   const restoreMessage = useRestoreMessage();
   const exports = useExportsInWorkspace();
+  const field = useComposerField();
   const me = useMe().data;
   const library = useSkillLibrary();
   const names = useMemo(() => skillNames(library.data), [library.data]);
@@ -253,20 +255,42 @@ export function Conversation({
    */
   const deleteExchange = (messageId: string) => {
     const id = `delete-${messageId}`;
+    // A turn kept beside the exchange for its notice goes with it, or it would draw the deleted words
+    // again on its own once the thread no longer lists them (items.ts, `turnsOfExchange`).
+    for (const turn of turnsOfExchange(detail.messages, turns, messageId)) {
+      conversation.dismiss(turn.key);
+    }
+    // Deleting removes the row that holds focus: focus moves to what takes its place, or the composer,
+    // never to the page (WCAG 2.4.3; as archiving does in the thread list).
+    const row =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement.closest<HTMLElement>("[data-message-index]")
+        : null;
+    if (row !== null) {
+      const index = Number(row.dataset["messageIndex"]);
+      const feed = row.closest<HTMLElement>('[role="feed"]');
+      requestAnimationFrame(() => {
+        const rows = feed?.querySelectorAll<HTMLElement>("[data-message-index]") ?? [];
+        const next =
+          feed?.querySelector<HTMLElement>(`[data-message-index="${index}"]`) ??
+          (rows.length > 0 ? rows[rows.length - 1] : undefined);
+        if (next !== undefined && next.isConnected) next.focus();
+        else field.current?.focus();
+      });
+    }
     const undo = (): void => {
-      restoreMessage
-        .mutateAsync({ threadId, messageId })
-        .catch((error: unknown) =>
-          toast(
-            failureToast(
-              error,
-              intl,
-              intl.formatMessage({ id: "chat.delete.restoreFailed" }),
-              undo,
-              id,
-            ),
+      inToast(id, restoreMessage.mutateAsync({ threadId, messageId }), {
+        pending: intl.formatMessage({ id: "chat.delete.restoring" }),
+        success: intl.formatMessage({ id: "chat.delete.restored" }),
+        failure: (error) =>
+          failureToast(
+            error,
+            intl,
+            intl.formatMessage({ id: "chat.delete.restoreFailed" }),
+            undo,
+            id,
           ),
-        );
+      });
     };
     deleteMessage.mutateAsync({ threadId, messageId }).then(
       () => {
