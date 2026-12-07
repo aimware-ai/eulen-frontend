@@ -12,7 +12,7 @@ import { toast } from "../../components/toast/toast";
 import { UsageMeter } from "../../components/usage-meter";
 import { ApiError, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
-import type { MessageId } from "../../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { useOnline } from "../../lib/network/online";
 import { CAPABILITIES_KEY, USAGE_KEY, useCapabilities, useUsage } from "../capabilities";
 import { type Capabilities, fetchCapabilities, type Usage } from "../capabilities/api";
@@ -20,11 +20,16 @@ import { useRouterAnchor } from "../chat/anchor";
 import "../shell/shell.css";
 import { consentToSeatFallback, redeemKey, withdrawSeatFallback } from "./api";
 import "./billing.css";
-import { requestCheckAgain, useConfirmation } from "./confirmation";
+import { BillingI18n } from "./BillingI18n";
+import {
+  requestCheckAgain,
+  setReturnNotice,
+  useConfirmation,
+  usePendingPurchase,
+  useReturnNotice,
+} from "./state";
 import { refusalOf, STALE_PLAN_CODES } from "./failures";
 import { leaveForCardSetup, useLeaveForPayment } from "./leave";
-import { setReturnNotice, useReturnNotice } from "./notice";
-import { usePendingPurchase } from "./pending";
 import { SEAT_FALLBACK_KEY, useSeatFallback } from "./queries";
 import { standingOf } from "./standing";
 import { longDate, planName } from "./words";
@@ -310,7 +315,7 @@ function Institution({
     try {
       const answer = await consentToSeatFallback(client, offer.wording_version);
       if (answer.setup_url !== null) {
-        leaveForCardSetup(answer.setup_url, session.userId, "/plan", capabilities, usage);
+        leaveForCardSetup(answer.setup_url, session.userId, capabilities, usage);
         return;
       }
       await queryClient.invalidateQueries({ queryKey: SEAT_FALLBACK_KEY });
@@ -378,6 +383,14 @@ function Institution({
  * action, the allowance, extra credits, billing settings, an institution's plan, and an activation key.
  */
 export function PlanScreen() {
+  return (
+    <BillingI18n>
+      <Plan />
+    </BillingI18n>
+  );
+}
+
+function Plan() {
   const intl = useIntl();
   const t: Translate = (id, values) => intl.formatMessage({ id }, values);
   const session = useSession();

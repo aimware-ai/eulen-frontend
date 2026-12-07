@@ -1,5 +1,5 @@
 import type { IntlShape } from "react-intl";
-import type { MessageId } from "../../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { logger } from "../../lib/log/log";
 import type { Capabilities, Plan, PoolLimits } from "../capabilities/api";
 import { isNamedPlan, planName } from "./words";

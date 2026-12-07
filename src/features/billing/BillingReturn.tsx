@@ -5,8 +5,13 @@ import { useIntl } from "react-intl";
 import { useSession } from "../../lib/auth";
 import { CAPABILITIES_KEY, USAGE_KEY } from "../capabilities";
 import "../shell/shell.css";
-import { setReturnNotice, setRestoredBlock } from "./notice";
-import { clearPending, markReturned, readPending } from "./pending";
+import {
+  clearPending,
+  markReturned,
+  readPending,
+  setRestoredBlock,
+  setReturnNotice,
+} from "./state";
 import { SEAT_FALLBACK_KEY } from "./queries";
 import { planReturn, type ReturnSearch } from "./routing";
 

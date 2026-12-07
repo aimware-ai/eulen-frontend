@@ -81,7 +81,7 @@ As in `20-chat.md` §5.6, with its action now leading somewhere, and two additio
 - "See plans" goes to `/plans`.
 - "Add credits" leaves for the payment page and returns to this thread. The return is a full page load, so the block is rebuilt from the pending purchase, exactly as it was (A §8.1, §8.3), with the words still in the field.
 - While credits are confirmed, the block says so in place, and lifts when they arrive.
-- **Addition:** an action that needs more than any window holds (`exceeds_window`) becomes a block offering "Add credits" when extra credits are offered (A §12). Today it is a failure Banner.
+- **Addition:** an action that needs more than any window holds (`exceeds_window`) keeps its failure Banner, which gains one action: "Add credits" when extra credits are offered, "See plans" otherwise (A §12). It refuses one action, so it never blocks the whole composer.
 - **Amendment:** the free turn is called "free answer", not "free chat" (§10), and its words lose "for now" (A §19, D1).
 
 ## 5. Behavior, by area
@@ -303,7 +303,7 @@ Arabic follows `FRONTEND_TECH_STACK.md` §5.4: simple, clear Modern Standard Ara
 | Out, with extra credits offered | (existing words, with the reset as `{time}` above) / Add credits | (النص الحالي مع وقت العودة كما في `{time}`) / إضافة أرصدة |
 | Out, none offered | (existing words) / See plans | (النص الحالي) / عرض الخطط |
 | Restored after the return (A §8.3) | the same block as before leaving, rebuilt from the pending purchase | الحظر نفسه كما كان قبل المغادرة |
-| An action that needs more than any window holds (`exceeds_window`, now a block, A §12), extra credits offered | This needs more than your plan’s allowance holds. Extra credits can cover it. / Add credits | يحتاج هذا إلى أكثر مما يتسع له رصيد خطتك. يمكن أن تغطيه الأرصدة الإضافية. / إضافة أرصدة |
+| An action that needs more than any window holds (`exceeds_window`, its Banner, A §12), extra credits offered | This needs more than your plan’s allowance holds. Extra credits can cover it. / Add credits | يحتاج هذا إلى أكثر مما يتسع له رصيد خطتك. يمكن أن تغطيه الأرصدة الإضافية. / إضافة أرصدة |
 | Extra credits refused (fallback for `overage_unavailable`) | Extra credits can’t be bought on this account. Contact support if this looks wrong. | لا يمكن شراء أرصدة إضافية على هذا الحساب. تواصل مع الدعم إذا بدا لك هذا خطأً. |
 | Cancelled, back in the thread | Payment cancelled. Nothing was charged. | أُلغي الدفع. لم يُخصم أي مبلغ. |
 

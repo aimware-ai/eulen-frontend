@@ -17,7 +17,8 @@ import {
  * address that sends the browser back the way Stripe does; the API answers from `useApi`.
  */
 
-const PAY = "https://pay.e2e.test";
+// A real https host (the local TLS edge), so every engine resolves it; the route answers before it is reached.
+const PAY = "https://localhost:8443/__pay";
 
 /** The stand-in payment page: it sends the browser straight back to the app's return address. */
 async function usePaymentPages(context: BrowserContext, visited: string[] = []) {
@@ -85,7 +86,11 @@ test("an Idle student compares the plans, pays for Plus yearly, and sees it conf
 
   // Yearly is the backend's default; Plus comes first and is the one primary action (P1).
   await expect(page.getByRole("tab", { name: "Yearly" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Plus", "Pro", "Max"]);
+  await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
+    "Plus",
+    "Pro",
+    "Max",
+  ]);
   const plus = page.getByRole("listitem").filter({ hasText: "Choose Plus" });
   await expect(plus.getByText("$89.00 a year")).toBeVisible();
   await expect(plus.getByText("About $0.24 a day")).toBeVisible();
@@ -105,14 +110,16 @@ test("an Idle student compares the plans, pays for Plus yearly, and sees it conf
 
   await page.getByRole("button", { name: "Choose Plus" }).click();
   await expect(page).toHaveURL(`${WEB}/plan`, { timeout: 15_000 });
-  expect(visited).toEqual(["/checkout"]);
+  expect(visited).toEqual(["/__pay/checkout"]);
   const checkout = api.requests.find((request) => request.path === "/v1/billing/checkout");
   expect(checkout?.body).toEqual({ tier: "plus", interval: "year" });
   expect(checkout?.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
 
   // Confirming, then confirmed once the backend reports the plan: announced once.
   await expect(page.getByText("Confirming your payment.", { exact: false })).toBeVisible();
-  await expect(page.getByText("You’re on Plus now.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("dialog", { name: "You’re on Plus now." })).toBeVisible({
+    timeout: 20_000,
+  });
   await expect(page.locator(".eulen-plan-name")).toHaveText("Plus");
   await expect(page.getByText("Billed yearly. Renews on March 5, 2027.")).toBeVisible();
 
@@ -248,7 +255,9 @@ for (const locale of ["en", "ar"] as const) {
               : "Plan and usage",
         );
         if (path === "/plans") {
-          await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("Plus");
+          await expect(
+            page.getByRole("main").getByRole("heading", { level: 2 }).first(),
+          ).toHaveText("Plus");
           // Prices in the interface's digits: Arabic-Indic in Arabic.
           await expect(page.locator(".eulen-plan-amount").first()).toContainText(
             locale === "ar" ? "٨٩" : "89",

@@ -1,6 +1,5 @@
 import { lazy, Suspense } from "react";
-import { useBillingChangedElsewhere } from "./changed";
-import { usePendingPurchase } from "./pending";
+import { useBillingChangedElsewhere, usePendingPurchase } from "./state";
 
 const PurchaseFollower = lazy(async () => ({
   default: (await import("./PurchaseFollower")).PurchaseFollower,

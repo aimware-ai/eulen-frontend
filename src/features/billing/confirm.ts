@@ -1,5 +1,5 @@
 import type { Capabilities, Usage } from "../capabilities";
-import type { Baseline, PendingPurchase } from "./pending";
+import { type Baseline, decimalGreater, type PendingPurchase } from "./state";
 
 /**
  * How a purchase is confirmed after the student comes back (21-plans-usage-billing-architecture.md §9):
@@ -58,24 +58,6 @@ export function baselineOf(capabilities: Capabilities, usage: Usage | undefined)
     institution: capabilities.account?.institution_name ?? null,
     overageCredits: usage?.overage_credits ?? null,
   };
-}
-
-/**
- * Whether one decimal string is greater than another, compared as written and never computed with (the
- * backend's amounts are decimals, `CLAUDE.md` §1.1). Both are non-negative amounts the backend formats.
- */
-function decimalParts(value: string): { whole: string; fraction: string } {
-  const [whole = "0", fraction = ""] = value.trim().split(".");
-  return { whole: whole.replace(/^0+(?=\d)/u, ""), fraction: fraction.replace(/0+$/u, "") };
-}
-
-export function decimalGreater(a: string, b: string): boolean {
-  const left = decimalParts(a);
-  const right = decimalParts(b);
-  if (left.whole.length !== right.whole.length) return left.whole.length > right.whole.length;
-  if (left.whole !== right.whole) return left.whole > right.whole;
-  const width = Math.max(left.fraction.length, right.fraction.length);
-  return left.fraction.padEnd(width, "0") > right.fraction.padEnd(width, "0");
 }
 
 /**

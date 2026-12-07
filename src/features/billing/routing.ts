@@ -1,5 +1,5 @@
 import { z } from "../../lib/api/zod";
-import type { PendingPurchase, ReturnOutcome } from "./pending";
+import type { PendingPurchase, ReturnOutcome } from "./state";
 
 /**
  * What the plans addresses hold (21-plans-usage-billing-architecture.md §5), checked key by key: a

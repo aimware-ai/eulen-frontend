@@ -1,7 +1,7 @@
 import type { IntlShape } from "react-intl";
 import { ApiError } from "../../lib/api";
 import type { Locale } from "../../lib/i18n/locales";
-import type { MessageId } from "../../lib/i18n/messages";
+import type { MessageId } from "./messages";
 
 /**
  * A billing refusal in words (21-plans-usage-billing-architecture.md §7.2): the backend's own message

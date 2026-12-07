@@ -10,17 +10,18 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { Tabs, TabsList, TabsTab } from "../../components/tabs";
 import { ApiError } from "../../lib/api";
-import type { MessageId } from "../../lib/i18n/messages";
+import type { MessageId } from "./messages";
 import { useOnline } from "../../lib/network/online";
 import { CAPABILITIES_KEY, useCapabilities, useUsage } from "../capabilities";
 import type { Capabilities } from "../capabilities/api";
 import { useRouterAnchor } from "../chat/anchor";
 import "../shell/shell.css";
 import "./billing.css";
+import { BillingI18n } from "./BillingI18n";
 import { comparisonRows, EMPHASIZED_TIER, offerFor, paidTiers } from "./compare";
 import { type Refusal, refusalOf, STALE_PLAN_CODES } from "./failures";
 import { useLeaveForPayment } from "./leave";
-import { setReturnNotice, useReturnNotice } from "./notice";
+import { setReturnNotice, useReturnNotice } from "./state";
 import type { PlansSearch } from "./routing";
 import { type Standing, standingOf } from "./standing";
 import { money, planName } from "./words";
@@ -71,6 +72,14 @@ function choosable(tiers: readonly string[], capabilities: Capabilities, standin
  * with one emphasized and each priced by the backend, and choosing one sends the student to pay.
  */
 export function PlansScreen() {
+  return (
+    <BillingI18n>
+      <Plans />
+    </BillingI18n>
+  );
+}
+
+function Plans() {
   const intl = useIntl();
   const t = (id: MessageId, values?: Record<string, string>) => intl.formatMessage({ id }, values);
   const navigate = useNavigate();

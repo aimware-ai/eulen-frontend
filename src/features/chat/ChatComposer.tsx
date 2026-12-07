@@ -30,13 +30,16 @@ import {
   useAttachmentStatuses,
 } from "../attachments";
 import { useCapabilities, useUsage } from "../capabilities";
-import { decimalGreater } from "../billing/confirm";
-import { requestCheckAgain, useConfirmation } from "../billing/confirmation";
-import { refusalOf } from "../billing/failures";
-import { useLeaveForPayment } from "../billing/leave";
-import { setReturnNotice, takeRestoredBlock, useReturnNotice } from "../billing/notice";
-import { usePendingPurchase } from "../billing/pending";
-import { resetTime } from "../billing/words";
+import {
+  decimalGreater,
+  requestCheckAgain,
+  setReturnNotice,
+  takeRestoredBlock,
+  useBusyUntilShown,
+  useConfirmation,
+  usePendingPurchase,
+  useReturnNotice,
+} from "../billing/state";
 import {
   isFinished,
   type LiveTurn,
@@ -65,6 +68,7 @@ import { startResearch } from "../research/api";
 import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
 import { useComposerField } from "./focus";
+import { resetTime } from "./limits";
 import { UnverifiedBanner } from "./UnverifiedBanner";
 
 const ComposerCapabilities = lazy(async () => ({
@@ -217,7 +221,7 @@ export function ChatComposer({
   const pending = usePendingPurchase(session.status === "signed_in" ? session.userId : "");
   const confirmation = useConfirmation();
   const returnNotice = useReturnNotice();
-  const { leave, leaving } = useLeaveForPayment();
+  const [leaving, setLeaving] = useBusyUntilShown();
   const library = useSkillLibrary().data;
   const setReasoning = useSetReasoningDefault();
 
@@ -574,31 +578,37 @@ export function ChatComposer({
     </Button>
   );
 
-  /** Leaves to buy extra credits, keeping this block to restore on return (doc 21 §8.1). */
+  /**
+   * Leaves to buy extra credits, keeping this block to restore on return (doc 21 §8.1). The code that
+   * leaves loads on press, so none of it is in the first page's JavaScript (FRONTEND_TECH_STACK.md §8.1 D).
+   */
   const buyCredits = (refused: Refusal) => {
-    leave(
-      {
-        kind: "overage",
-        block:
-          refused.code === null
-            ? null
-            : {
-                code: refused.code,
-                pool: refused.pool,
-                resetAt: refused.resetAt?.toISOString() ?? null,
-                message: refused.message,
-                draftKey: refused.draftKey,
-              },
-      },
-      "credits",
-    ).catch((error: unknown) => {
-      const refusalWords = refusalOf(error, intl);
-      toast({
-        status: "failure",
-        title: refusalWords.message,
-        ...(refusalWords.reference === null ? {} : { referenceId: refusalWords.reference }),
+    if (session.status !== "signed_in") return;
+    const userId = session.userId;
+    setLeaving("credits");
+    import("../billing/leave")
+      .then(({ leaveForPayment }) =>
+        leaveForPayment(
+          { client, queryClient, userId },
+          {
+            kind: "overage",
+            block:
+              refused.code === null
+                ? null
+                : {
+                    code: refused.code,
+                    pool: refused.pool,
+                    resetAt: refused.resetAt?.toISOString() ?? null,
+                    message: refused.message,
+                    draftKey: refused.draftKey,
+                  },
+          },
+        ),
+      )
+      .catch((error: unknown) => {
+        setLeaving(null);
+        toast(failureToast(error, intl, t("chat.limit.addCredits"), null, "buy-credits"));
       });
-    });
   };
 
   /**

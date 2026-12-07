@@ -2,30 +2,25 @@ import { createIntl } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
 import { LOCALES } from "../../lib/i18n/locales";
-import { MESSAGES } from "../../lib/i18n/messages";
+import { MESSAGES } from "./messages";
 import { type Capabilities, capabilitiesSchema, type Usage } from "../capabilities/api";
 import { allowanceMultiple, comparisonRows, offerFor, paidTiers } from "./compare";
-import {
-  baselineOf,
-  decimalGreater,
-  isConfirmed,
-  nextReadDelay,
-  phaseAt,
-  STOP_AFTER_MS,
-} from "./confirm";
+import { baselineOf, isConfirmed, nextReadDelay, phaseAt, STOP_AFTER_MS } from "./confirm";
 import { refusalOf } from "./failures";
-import { setRestoredBlock, takeRestoredBlock } from "./notice";
 import {
   clearPending,
+  decimalGreater,
   markReturned,
-  type PendingPurchase,
   PENDING_LIFETIME_MS,
+  type PendingPurchase,
   readPending,
+  setRestoredBlock,
+  takeRestoredBlock,
   writePending,
-} from "./pending";
+} from "./state";
 import { planReturn, validatePlansSearch, validateReturnSearch } from "./routing";
 import { standingOf } from "./standing";
-import { resetTime } from "./words";
+import { resetTime } from "../chat/limits";
 
 const matrix = (overrides: Record<string, unknown> = {}) => ({
   reasoning_levels: ["none", "low", "high", "max"],

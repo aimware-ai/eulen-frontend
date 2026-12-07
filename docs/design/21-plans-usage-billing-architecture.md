@@ -292,8 +292,8 @@ The follower lives in `_app.tsx` (§4), so leaving `/plan` or returning to the t
 |---|---|---|---|
 | The composer's block (`20-chat.md` §5.6) | `free_allowance_exhausted` | "See plans" | `/plans` |
 | | `window_exhausted`, `cost_ceiling_reached` **with** `overage_available` | "Add credits" (its one action, `20-chat.md` §5.6) | the overage checkout (§8.2), returning to this thread |
-| | `exceeds_window` **with** `overage_available`: **a new block.** Today it is a failure Banner, not a block: `LIMITS` leaves it out (`ChatComposer.tsx:67-71`), and `20-chat.md` §5.6 does not list it. It becomes one because only bought credits can pay for it (`errors.py:651-679`) | "Add credits" | as above |
-| | the same codes **without** `overage_available` | "See plans" (for `exceeds_window`: the Banner as today, with "See plans") | `/plans` |
+| | `exceeds_window`: **a failure Banner with an action, not a block** (corrected while building, 2026-12-07). It refuses one action that no window can hold (`errors.py:651-679`), so blocking the whole composer would wrongly stop smaller messages. The Banner keeps today's place (`ChatComposer.tsx`, outside `LIMITS`), and gains one action: "Add credits" with `overage_available`, "See plans" without | "Add credits" or "See plans" | as above, or `/plans` |
+| | `window_exhausted`, `cost_ceiling_reached` **without** `overage_available` | "See plans" | `/plans` |
 | A locked control (Thinking level, Deep research; C9) | always | "See plans". **Supported by the component but not shown in the app today:** `onSeePlans` is a prop of `src/components/composer-controls/ComposerControls.tsx` (declared at lines 106 and 262, rendered at 154-160 and 344-349) that only tests pass. This step connects it | `/plans` |
 | The account menu (`RailParts.tsx:145-153`) | always | "Plan and usage", above Settings | `/plan` |
 | Settings | always | a line linking "Plan and usage" | `/plan` |
@@ -334,7 +334,7 @@ Every state, in English and Arabic, both directions, with its words, is in `22-p
 | Allowance | within; near; out (with its reset); web search out while messages are not; extra credits shown or not |
 | Activation key | closed; open and empty; submitting; refused (each code); rate limited; succeeded; unknown outcome resolved |
 | Fallback card | not offered (nothing shown); offered; agreeing; leaving to save a card; agreed; turning off; turned off; refused |
-| Composer block (existing) | plus: restored after the return (§8.3); adding credits (confirming); taking longer; credits not confirmed yet; nothing was charged; `exceeds_window` as a block (§12) |
+| Composer block (existing) | plus: restored after the return (§8.3); adding credits (confirming); taking longer; credits not confirmed yet; nothing was charged; `exceeds_window`'s Banner with its action (§12) |
 | `/billing/return` | one transient state ("Coming back to Eulen", for the moment before it replaces itself) |
 
 ## 15. Backend gaps
@@ -458,3 +458,26 @@ These are escalated, not fixed: the founders' instruction for this work is that 
 - A usage history (a backend enhancement; `components/UsageMeter.md` line 133).
 - Comparison rows for surfaces not yet built (P6).
 - Institutional purchasing, which is sales-led by the backend's decision (`billing/router.py:21-24`).
+
+## 21. As built (2026-12-07)
+
+Built at the founders' instruction of 2026-12-07, in `src/features/billing/`, with the composer, the account menu and Settings wired to it. What the build settled that this document left open, and what it corrected, as lead decisions open to review:
+
+- **The plans pages carry their own words.** The 88 strings only Plans and Plan and usage show are in `src/features/billing/messages.ts`, merged over the app's catalog by `BillingI18n`, as the design playground adds its own (`src/preview/messages.ts`). The words the rest of the app shows about billing stay in the app's catalog: the composer's block, the follower's toasts, the bar's headings, the plan names. Measured reason: with every string in the app's catalog, the first signed-in page's JavaScript was 343 kB against its 340 kB budget (`FRONTEND_TECH_STACK.md` §8.1 D; `main` was 330.9 kB). It is now 339.6 kB. The margin is small, and the next feature that adds to the first page should expect to work for room.
+- **One module for the state the first page reads.** The pending purchase, the follower's state, the return's notice and restored block, the busy button and the other-tab signal are one module (`state.ts`), for the same budget: one small chunk rather than five. The code that leaves for a payment page (`leave.ts`) loads when "Add credits" is pressed, not with the composer.
+- **The schedule's count.** 30 scheduled reads at most (13 fast, the last at 60 s; 17 patient, the last at 9:30), not 31 as §9.1 first said; corrected there.
+- **`exceeds_window` keeps its Banner** and gains its action (§12), rather than becoming a composer-wide block: it refuses one action.
+- **The capabilities read tolerates the new fields' absence.** `tier_limits`, `deep_research_runs_per_5d` and `account` (G1, G2) read as absent from a backend that does not publish them yet, so the rail and the composer never fail on the order two deployments land in. The plans pages then leave out what they cannot say, never guessing (P9: no "Limited" without its number). The fields the backend already publishes (`held_tier`, `status`, `dormant`, `tiers`, `plans`, `default_interval`) are required, and the app tests' stand-in answers them as the backend does (`e2e/app/stack.ts`).
+- **Return notices are in place.** "Payment cancelled. Nothing was charged." is a Banner on the destination, closed by the student, or beside the composer's restored block in a thread.
+
+**Verified** (commands and results in PR #63):
+- Unit: `src/features/billing/billing.test.ts` covers the schedule, decimal comparison, confirmation per kind, the pending record, the return's table (every row), the comparison's rows in both languages, standing, refusal words, reset times (D4) and the block hand-off. The plans catalog's own test is `messages.test.ts`.
+- The app against the real sign-in stack, in Chromium, Firefox and WebKit (`e2e/app/plans.spec.ts`, 27 tests):
+  - Idle to Plus yearly, through a stand-in payment page and back, confirmed after a delayed change; the idempotency key sent; Back not landing on the return;
+  - a cancelled payment;
+  - a refusal in the backend's words;
+  - a paying student sent to billing settings;
+  - a locked control leading to Plans;
+  - axe on both pages in English and Arabic, light and dark, with Arabic-Indic prices.
+
+  The pending purchase survived the same-tab trip in all three engines (A4).

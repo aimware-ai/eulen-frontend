@@ -7,10 +7,16 @@ import { logger } from "../../lib/log/log";
 import { CAPABILITIES_KEY, USAGE_KEY } from "../capabilities";
 import { type Capabilities, fetchCapabilities, fetchUsage, type Usage } from "../capabilities/api";
 import { fetchSeatFallback } from "./api";
-import { signalBillingChanged } from "./changed";
+import {
+  clearPending,
+  type PendingPurchase,
+  readPending,
+  setCheckAgain,
+  setConfirmation,
+  signalBillingChanged,
+  usePendingPurchase,
+} from "./state";
 import { FAILURES_BEFORE_NOTICE, isConfirmed, nextReadDelay, phaseAt } from "./confirm";
-import { setCheckAgain, setConfirmation } from "./confirmation";
-import { clearPending, type PendingPurchase, readPending, usePendingPurchase } from "./pending";
 import { SEAT_FALLBACK_KEY } from "./queries";
 import { planName } from "./words";
 

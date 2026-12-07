@@ -32,21 +32,6 @@ export function longDate(intl: IntlShape, value: string | null): string | null {
   return Number.isNaN(instant.getTime()) ? null : intl.formatDate(instant, { dateStyle: "long" });
 }
 
-/**
- * When a limit lifts (22-plans-brief.md §9, `{time}`; doc 21 D4): the time alone when it is today, the
- * day and the time otherwise. A 5-day window can reset days away, and a time alone would name the wrong
- * day.
- */
-export function resetTime(intl: IntlShape, instant: Date, now: Date = new Date()): string {
-  const sameDay =
-    instant.getFullYear() === now.getFullYear() &&
-    instant.getMonth() === now.getMonth() &&
-    instant.getDate() === now.getDate();
-  return sameDay
-    ? intl.formatTime(instant, { hour: "numeric", minute: "2-digit" })
-    : intl.formatDate(instant, { dateStyle: "medium", timeStyle: "short" });
-}
-
 /** A price from the backend, in its currency and the interface's digits. */
 export function money(intl: IntlShape, amount: string, currency: string): string {
   return intl.formatNumber(Number(amount), { style: "currency", currency: currency.toUpperCase() });
