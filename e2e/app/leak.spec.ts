@@ -30,7 +30,9 @@ test("no token or one-time value reaches a log, monitoring, an address or a Refe
   await useApi(context);
   const requests: Request[] = [];
   // Each request's headers, read as it is sent. Some never finish (a stream still open, a page that
-  // went), and their complete headers would never arrive, so the provisional ones stand in after 5 s.
+  // went), and their complete headers would never arrive, so the provisional ones stand in after 5 s,
+  // or at once when the page closes first: reading them then rejects, and an unhandled rejection
+  // failed this test without any leak (CI run 47911983159).
   const headers = new Map<Request, Promise<Record<string, string>>>();
   const console: string[] = [];
   const sentry: string[] = [];
@@ -40,7 +42,7 @@ test("no token or one-time value reaches a log, monitoring, an address or a Refe
     headers.set(
       request,
       Promise.race([
-        request.allHeaders(),
+        request.allHeaders().catch(() => request.headers()),
         new Promise<Record<string, string>>((resolve) =>
           setTimeout(() => resolve(request.headers()), 5000),
         ),
