@@ -481,3 +481,18 @@ Built at the founders' instruction of 2026-12-07, in `src/features/billing/`, wi
   - axe on both pages in English and Arabic, light and dark, with Arabic-Indic prices.
 
   The pending purchase survived the same-tab trip in all three engines (A4).
+
+**Against the real backend, with Stripe stood in (§16.3), as built.**
+- **The stand-in:** `e2e/backend-stack/stripe/` serves exactly the calls `StripeGateway` makes, in Stripe's error format for anything else. It replays idempotency keys as Stripe does, and its response shapes are checked in CI against Stripe's OpenAPI description at the API version the backend's SDK sends.
+- **Its payment page:** served over `https://localhost:12443` by a TLS edge, so every engine resolves it. It signs and delivers the events in order, with delay, holding, a first payment that needs authenticating or never completes, and planned portal changes. Its control endpoints and limits are in `e2e/backend-stack/README.md`.
+- **The pin** moved to eulen-backend `083368e8` (PR #159), which also settles D2.
+
+**All 13 scenarios run in Chromium, Firefox and WebKit** (`e2e/backend/plans.spec.ts`). Deviations from §16.3:
+- **Scenario 2** moves the page's clock past the fast phase, since a 20 s delay falls inside it.
+- **Scenario 9** pauses through `customer.subscription.deleted`, which is how Stripe reports a subscription ending. §16.4's test-mode pass confirms that.
+- **Scenario 12** sends the expiry seconds after the creation, not Stripe's day.
+
+**What these tests found, and fixed:**
+- **8e (app):** the `already_subscribed` refusal disappeared once the page drew the paying layout. It now stays above the plans.
+- **10e (app):** a `seat_already_held` was read as success even with no lost answer. §11.4's rule is now applied exactly.
+- **A backend race:** two events for an account with no `subscriptions` row could be processed together, since `resolve(..., for_update=True)` locks nothing then. That let G6 happen again under concurrency. It is fixed in eulen-backend PR #159 (`083368e8`): each account's events are applied one at a time, under a lock on the account's own row. A test that forces the interleaving fails before the fix and passes after, and the stack is pinned to that commit.
