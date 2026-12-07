@@ -106,6 +106,14 @@ export async function mailedLink(address: string, subject: string): Promise<stri
   return link;
 }
 
+/** The one-time code in the newest email to `address` with `subject` (the sign-in server's digits). */
+export async function mailedCode(address: string, subject: string): Promise<string> {
+  const { text } = await newestMail(address, subject);
+  const code = /\b(\d{6,10})\b/.exec(text)?.[1];
+  if (code === undefined) throw new Error(`No code in: ${text}`);
+  return code;
+}
+
 /** The claims of an access token, read without checking it (the test only needs who it names). */
 export function claims(token: string) {
   const payload = token.split(".")[1] ?? "";
@@ -194,6 +202,21 @@ const WORKSPACE: Record<string, unknown> = {
   },
   "/v1/skills": { categories: [] },
   "/v1/study-groups": [],
+  // Settings (21-settings-account.md): every category with its defaults, and what a picture may be.
+  "/v1/notifications/preferences": [
+    "streak_milestone",
+    "agent_task_result",
+    "council_ready",
+    "weekly_recap",
+    "usage_window",
+    "billing",
+  ].map((category) => ({ category, in_app: true, email: true })),
+  "/v1/capabilities/pictures": {
+    accepted_types: ["image/jpeg", "image/png", "image/webp"],
+    max_bytes: 10_000_000,
+    min_side: 64,
+    sizes: [96, 192, 384],
+  },
 };
 
 /**
@@ -205,6 +228,15 @@ const WORKSPACE: Record<string, unknown> = {
 export async function useApi(
   context: BrowserContext,
   preferences: Record<string, unknown> = {},
+  {
+    challenge = false,
+  }: {
+    /**
+     * As the backend does for a new account from a connection it is wary of: `GET /v1/me` is refused
+     * `captcha_required` until it carries the security check's token (`X-Turnstile-Token`).
+     */
+    challenge?: boolean;
+  } = {},
 ): Promise<ApiDouble> {
   const double: ApiDouble = { requests: [] };
   if (REAL_API) {
@@ -221,6 +253,7 @@ export async function useApi(
     return double;
   }
   const saved: Record<string, unknown> = { ...preferences };
+  let passed = false;
   await context.route(`${API}/**`, async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -245,6 +278,17 @@ export async function useApi(
         headers: { ...CORS, "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+    if (challenge && !passed) {
+      if (url.pathname === "/v1/me" && (request.headers()["x-turnstile-token"] ?? "") !== "") {
+        passed = true;
+      } else {
+        return route.fulfill({
+          status: 403,
+          headers: { ...CORS, "Content-Type": "application/json", "X-Correlation-ID": "e2e" },
+          body: JSON.stringify({ error: { code: "captcha_required", message: null } }),
+        });
+      }
+    }
     if (url.pathname === "/v1/me") return json(me(token, saved));
     if (url.pathname === "/v1/me/preferences") {
       Object.assign(saved, z.record(z.string(), z.unknown()).parse(request.postDataJSON()));

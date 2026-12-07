@@ -89,14 +89,14 @@ The page keeps its single column at the reading width, with an `h2` per section.
   - The token is refreshed, so `GET /v1/me` reads the new address (the backend takes it from each token).
   - Refusals come in the server's words, via the auth catalog (`features/auth/copy.ts`): an address in use, an invalid address, too many requests.
 - **Password, for an account that has one** (an email-and-password identity). An account that signs in only with Google or Facebook sees "You sign in with Google." and no password control.
-  - Change password opens a dialog (Modal, three fields need one focused surface) that first sends a code to the account's email (`reauthenticate()`): "We sent a code to {email}."
-  - The dialog then asks for the code and the new password. Saving calls `updateUser({ password, nonce })`.
-  - The code is required whatever the server's own setting, so a session left open on a shared computer cannot change the password (S5).
+  - Change password opens a dialog (Modal) that asks for the new password. Saving calls `updateUser({ password })`.
+  - **The sign-in server decides whether a code is needed** (S5). Where its policy asks for reauthentication, it refuses with `reauthentication_needed`. The dialog then has a code emailed to the account (`reauthenticate()`), says why ("To keep your account safe, we sent a code to {email}."), keeps the password typed, and sends it again with the code (`updateUser({ password, nonce })`).
+  - Verified against the real server (2026-12-07): a code the server does not ask for is not checked by it, so the dialog never asks for one.
   - Refusals:
     - a wrong or expired code, with "Send a new code";
     - a password too weak, the server's rule, as at sign-up;
     - the same as before.
-  - Success closes the dialog with "Password changed".
+  - Success closes the dialog with "Password changed", and focus returns to Change password.
 
 ### 4.3 Answers
 
@@ -184,7 +184,7 @@ Both languages and both directions in every row. Emails, codes and zone names st
 | S2 | When things save | choices at once; typed text with Save; sign-in changes through a short flow | Instant for reversible choices; a form for words, which are often typed in several attempts. |
 | S3 | University and major | free text, as the backend resolves it; no list | The backend owns resolution (`ProfilePatch`); a client list would be a second source that drifts. |
 | S4 | Email change | the sign-in server's secure change, confirmed from both addresses; `/verify` finishes `email_change` links | No new backend; both inboxes protect the account from a session left open. |
-| S5 | Password change | always with a code sent to the account's email | A password change from an open session is the takeover path; the code costs one step for a rare action. |
+| S5 | Password change | the new password, with an emailed code **when the sign-in server asks for one** (`reauthentication_needed`) | The first design asked for a code every time. Against the real server (GoTrue, as eulen-backend configures it) a code it does not ask for is never checked, so asking would only look like protection. Whether the server should ask (`GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION`, GoTrue's reauthentication of sessions that are not fresh) is a security decision for the founders, raised with this work. The client works either way. |
 | S6 | Deleting | a destructive confirmation, no undo, signed out after | The backend deletes with no restore; an undo would promise what does not exist. |
 | S7 | Account states | a screen in place of the workspace for `captcha_required`, `account_restricted`, `account_deleted` | Each left the workspace broken with nothing to do. |
 | S8 | Presence | always shown, three choices | An invitation can come before the first group. |

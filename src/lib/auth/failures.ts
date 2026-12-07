@@ -40,6 +40,11 @@ export type AuthFailure =
   | "email_taken"
   /** The code sent to the account's email does not match, or has expired (changing the password). */
   | "code_invalid"
+  /**
+   * The server asks for a code sent to the account's email before it changes the password: its policy
+   * (`GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION`), never assumed by the client.
+   */
+  | "code_required"
   /** Anything else: shown with a generic next step. */
   | "unexpected";
 
@@ -52,7 +57,7 @@ const BY_CODE: Readonly<Record<string, AuthFailure>> = {
   validation_failed: "email_invalid",
   email_exists: "email_taken",
   reauthentication_not_valid: "code_invalid",
-  reauthentication_needed: "code_invalid",
+  reauthentication_needed: "code_required",
   captcha_failed: "captcha_failed",
   over_request_rate_limit: "rate_limited",
   over_email_send_rate_limit: "rate_limited",

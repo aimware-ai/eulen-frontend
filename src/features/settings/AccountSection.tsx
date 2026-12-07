@@ -135,13 +135,14 @@ function Email({ me, pending }: { me: Me; pending: string | null }) {
 }
 
 /**
- * Changing the password: a code is sent to the account's email first, then the code and the new password
- * are asked for together, in one dialog (S5).
+ * Changing the password (S5): the new password, then, only when the sign-in server asks for it
+ * (`code_required`, its reauthentication policy), the code it has us email to the account. The server
+ * decides when a code is needed; the dialog never asks for one the server would not check.
  */
 function PasswordDialog({ me, onClose }: { me: Me; onClose: () => void }) {
   const t = useT();
   const auth = useAuth();
-  const [stage, setStage] = useState<"start" | "sent">("start");
+  const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"sending" | "saving" | null>(null);
@@ -150,28 +151,34 @@ function PasswordDialog({ me, onClose }: { me: Me; onClose: () => void }) {
 
   // Once the code is on its way, focus goes to where it is typed.
   useEffect(() => {
-    if (stage === "sent") codeField.current?.focus();
-  }, [stage]);
+    if (codeSent) codeField.current?.focus();
+  }, [codeSent]);
 
   async function sendCode() {
     setBusy("sending");
     setFailure(null);
     const outcome = await auth.sendReauthenticationCode();
     setBusy(null);
-    if (outcome.ok) setStage("sent");
+    if (outcome.ok) setCodeSent(true);
     else setFailure(outcome.failure);
   }
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (code.trim() === "" || password === "") {
+    if (password === "" || (codeSent && code.trim() === "")) {
       setFailure("missing");
       return;
     }
     setBusy("saving");
     setFailure(null);
-    const outcome = await auth.changePassword(password, code.trim());
+    const outcome = await auth.changePassword(password, codeSent ? code.trim() : null);
     setBusy(null);
+    if (!outcome.ok && outcome.failure === "code_required" && !codeSent) {
+      // The server's policy asks for reauthentication: the code goes to the account's email, and the
+      // password typed stays.
+      await sendCode();
+      return;
+    }
     if (!outcome.ok) {
       setFailure(outcome.failure);
       return;
@@ -194,13 +201,19 @@ function PasswordDialog({ me, onClose }: { me: Me; onClose: () => void }) {
       </ModalHeader>
       <form onSubmit={(event) => void save(event)} noValidate>
         <ModalBody className="eulen-settings-form">
-          {stage === "start" ? null : (
-            <output className="eulen-settings-said">
-              {t("settings.password.codeSent", { email: me.email })}
-            </output>
-          )}
-          {stage === "sent" ? (
+          <Input
+            label={t("settings.password.new")}
+            type="password"
+            autoComplete="new-password"
+            dir="ltr"
+            value={password}
+            onValueChange={setPassword}
+          />
+          {codeSent ? (
             <>
+              <output className="eulen-settings-said">
+                {t("settings.password.codeSent", { email: me.email })}
+              </output>
               <Input
                 label={t("settings.password.code")}
                 inputMode="numeric"
@@ -209,14 +222,6 @@ function PasswordDialog({ me, onClose }: { me: Me; onClose: () => void }) {
                 value={code}
                 onValueChange={setCode}
                 ref={codeField}
-              />
-              <Input
-                label={t("settings.password.new")}
-                type="password"
-                autoComplete="new-password"
-                dir="ltr"
-                value={password}
-                onValueChange={setPassword}
               />
             </>
           ) : null}
@@ -227,35 +232,21 @@ function PasswordDialog({ me, onClose }: { me: Me; onClose: () => void }) {
           )}
         </ModalBody>
         <ModalFooter className="eulen-settings-actions">
-          {stage === "start" ? (
-            <Button
-              variant="primary"
-              loading={busy === "sending"}
-              loadingLabel={t("settings.password.sendingCode")}
-              onClick={() => void sendCode()}
-            >
-              {t("settings.password.sendCode")}
+          <Button
+            type="submit"
+            variant="primary"
+            loading={busy !== null}
+            loadingLabel={t(
+              busy === "sending" ? "settings.password.sendingCode" : "settings.password.saving",
+            )}
+          >
+            {t("settings.password.save")}
+          </Button>
+          {codeSent ? (
+            <Button variant="ghost" disabled={busy !== null} onClick={() => void sendCode()}>
+              {t("settings.password.resend")}
             </Button>
-          ) : (
-            <>
-              <Button
-                type="submit"
-                variant="primary"
-                loading={busy === "saving"}
-                loadingLabel={t("settings.password.saving")}
-              >
-                {t("settings.password.save")}
-              </Button>
-              <Button
-                variant="ghost"
-                loading={busy === "sending"}
-                loadingLabel={t("settings.password.sendingCode")}
-                onClick={() => void sendCode()}
-              >
-                {t("settings.password.resend")}
-              </Button>
-            </>
-          )}
+          ) : null}
         </ModalFooter>
       </form>
     </ModalContent>

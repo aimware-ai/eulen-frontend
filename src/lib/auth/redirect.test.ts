@@ -78,7 +78,7 @@ describe("the sign-in server's refusals", () => {
   it("are read from the server's error code, not its words", () => {
     expect(failureOf(error("email_exists"))).toBe("email_taken");
     expect(failureOf(error("reauthentication_not_valid"))).toBe("code_invalid");
-    expect(failureOf(error("reauthentication_needed"))).toBe("code_invalid");
+    expect(failureOf(error("reauthentication_needed"))).toBe("code_required");
     expect(failureOf(error("invalid_credentials"))).toBe("invalid_credentials");
     expect(failureOf(error("email_not_confirmed"))).toBe("email_not_confirmed");
     expect(failureOf(error("captcha_failed"))).toBe("captcha_failed");

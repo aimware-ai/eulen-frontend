@@ -107,10 +107,17 @@ export interface Auth {
    * the email changes once both are opened (`completeRedirect`).
    */
   changeEmail(email: string): Promise<Outcome>;
-  /** Sends a code to the account's email, which `changePassword` asks for (21-settings-account.md S5). */
+  /**
+   * Sends a code to the account's email, for `changePassword` when the server asks for one
+   * (21-settings-account.md S5).
+   */
   sendReauthenticationCode(): Promise<Outcome>;
-  /** Sets a new password while signed in, with the code `sendReauthenticationCode` sent. */
-  changePassword(password: string, code: string): Promise<Outcome>;
+  /**
+   * Sets a new password while signed in. Without a code first; the server refuses it `code_required`
+   * when its policy asks for reauthentication, and the same password is then sent with the code
+   * `sendReauthenticationCode` emailed. The server, not the client, decides when a code is needed.
+   */
+  changePassword(password: string, code: string | null): Promise<Outcome>;
   /** Finishes an email link or an OAuth redirect with the values `captureAuthRedirect` took. */
   completeRedirect(redirect: AuthRedirect | null): Promise<RedirectOutcome>;
   /** Signs out on this device only (`scope: 'local'`), whatever the network does. */
@@ -412,7 +419,9 @@ export function createAuth(options: AuthOptions): Auth {
     sendReauthenticationCode: () => run("Sending a code", () => client.reauthenticate()),
 
     changePassword: (password, code) =>
-      run("Changing the password", () => client.updateUser({ password, nonce: code })),
+      run("Changing the password", () =>
+        client.updateUser(code === null ? { password } : { password, nonce: code }),
+      ),
 
     async completeRedirect(redirect) {
       await initialized;
@@ -437,7 +446,16 @@ export function createAuth(options: AuthOptions): Auth {
           }
           await revokeReplaced(before.session);
           // The library announces a recovery exchange (`PASSWORD_RECOVERY`) before it returns.
+          if (flow === "email_change") {
+            return { ok: true, recovery: false, returnTo: "/settings", emailChange: "done" };
+          }
           return { ok: true, recovery, returnTo, emailChange: null };
+        }
+        // The sign-in server's own link for an email change (its templates, where eulen-backend's
+        // email hook is not in front of it) confirms the first address with a redirect that carries
+        // nothing to finish: the other address must still confirm.
+        if (flow === "email_change" && redirect.tokenHash === null) {
+          return { ok: true, recovery: false, returnTo: null, emailChange: "partial" };
         }
         const type = linkType(redirect.type);
         if (redirect.tokenHash !== null && type !== null) {

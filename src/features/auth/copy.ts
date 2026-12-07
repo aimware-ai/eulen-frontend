@@ -15,6 +15,7 @@ const FAILURE_MESSAGE: Record<AuthFailure, MessageId> = {
   signup_disabled: "auth.error.signupDisabled",
   email_taken: "auth.error.emailTaken",
   code_invalid: "auth.error.codeInvalid",
+  code_required: "auth.error.codeRequired",
   link_expired: "auth.error.unexpected",
   link_other_browser: "auth.error.unexpected",
   provider_denied: "auth.error.unexpected",

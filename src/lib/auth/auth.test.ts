@@ -66,7 +66,7 @@ interface Server {
   /** The account's identities and pending address, as `GET /user` answers them. */
   user: Record<string, unknown>;
   /** How `PUT /user` answers: a wrong code or a taken address, or the account. */
-  update: "ok" | "code" | "taken";
+  update: "ok" | "needed" | "code" | "taken";
 }
 
 /** A memory `Storage`, standing in for the browser's local storage. */
@@ -148,6 +148,8 @@ function server(): Server {
       if (route === "/reauthenticate") return Promise.resolve(json(200, {}));
       if (path.startsWith("/logout")) return Promise.resolve(new Response(null, { status: 204 }));
       if (route === "/user" && init?.method === "PUT") {
+        if (state.update === "needed")
+          return Promise.resolve(refusal(400, "reauthentication_needed"));
         if (state.update === "code")
           return Promise.resolve(refusal(400, "reauthentication_not_valid"));
         if (state.update === "taken") return Promise.resolve(refusal(422, "email_exists"));
@@ -412,6 +414,36 @@ describe("the sign-in layer", () => {
     expect(auth.session.getState()).toMatchObject({ status: "signed_in", userId: USER.id });
   });
 
+  it("finishes an email change through the sign-in server's own links too: a bare return, then a code", async () => {
+    const { auth } = await signedIn();
+    const returned = {
+      path: VERIFY_PATH,
+      code: null,
+      tokenHash: null,
+      type: null,
+      flow: "email_change",
+      error: null,
+      errorCode: null,
+    } as const;
+    await expect(auth.completeRedirect(returned)).resolves.toEqual({
+      ok: true,
+      recovery: false,
+      returnTo: null,
+      emailChange: "partial",
+    });
+    // A failed one still fails: an expired link comes back with its error.
+    await expect(
+      auth.completeRedirect({ ...returned, error: "access_denied", errorCode: "otp_expired" }),
+    ).resolves.toEqual({ ok: false, failure: "link_expired", flow: "email_change" });
+    await auth.changeEmail("new@eulen.test");
+    await expect(auth.completeRedirect({ ...returned, code: "good-code" })).resolves.toEqual({
+      ok: true,
+      recovery: false,
+      returnTo: "/settings",
+      emailChange: "done",
+    });
+  });
+
   it("verifies a sign-in link (magiclink, D21) as the library's email type", async () => {
     const { auth, gotrue } = setup();
     const outcome = await auth.completeRedirect({
@@ -452,15 +484,27 @@ describe("the sign-in layer", () => {
     });
   });
 
-  it("changes the email through /verify, and the password with a code sent first", async () => {
+  it("changes the email through /verify, and the password with a code only when the server asks", async () => {
     const { auth, gotrue } = await signedIn();
     await expect(auth.changeEmail("new@eulen.test")).resolves.toEqual({ ok: true });
     const change = gotrue.calls.find((call) => call.path.startsWith("/user?"));
     expect(change?.body["email"]).toBe("new@eulen.test");
     expect(change?.path).toContain(encodeURIComponent(`${ORIGIN}/verify?flow=email_change`));
 
+    // Where the server's policy asks for no reauthentication, the password alone is sent.
+    await expect(auth.changePassword("a new one", null)).resolves.toEqual({ ok: true });
+    expect(gotrue.calls.at(-1)?.body).toMatchObject({ password: "a new one" });
+    expect(gotrue.calls.at(-1)?.body["nonce"]).toBeUndefined();
+
+    // Where it does, it says so, and the same password goes again with the code it emailed.
+    gotrue.update = "needed";
+    await expect(auth.changePassword("a new one", null)).resolves.toEqual({
+      ok: false,
+      failure: "code_required",
+    });
     await expect(auth.sendReauthenticationCode()).resolves.toEqual({ ok: true });
     expect(gotrue.calls.some((call) => call.path === "/reauthenticate")).toBe(true);
+    gotrue.update = "ok";
     await expect(auth.changePassword("a new one", "1234567890")).resolves.toEqual({ ok: true });
     expect(gotrue.calls.at(-1)?.body).toMatchObject({ password: "a new one", nonce: "1234567890" });
 
