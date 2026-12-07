@@ -269,14 +269,22 @@ export function Conversation({
     if (row !== null) {
       const index = Number(row.dataset["messageIndex"]);
       const feed = row.closest<HTMLElement>('[role="feed"]');
-      requestAnimationFrame(() => {
-        const rows = feed?.querySelectorAll<HTMLElement>("[data-message-index]") ?? [];
-        const next =
-          feed?.querySelector<HTMLElement>(`[data-message-index="${index}"]`) ??
-          (rows.length > 0 ? rows[rows.length - 1] : undefined);
-        if (next !== undefined && next.isConnected) next.focus();
-        else field.current?.focus();
-      });
+      // Moved once the deleted row has left the page: a frame can come before the list redraws, and
+      // focus given then would go to the row being removed and be lost with it.
+      const moveFocus = (frames: number) =>
+        requestAnimationFrame(() => {
+          if (row.isConnected && frames < 30) {
+            moveFocus(frames + 1);
+            return;
+          }
+          const rows = feed?.querySelectorAll<HTMLElement>("[data-message-index]") ?? [];
+          const next =
+            feed?.querySelector<HTMLElement>(`[data-message-index="${index}"]`) ??
+            (rows.length > 0 ? rows[rows.length - 1] : undefined);
+          if (next !== undefined && next !== row && next.isConnected) next.focus();
+          else field.current?.focus();
+        });
+      moveFocus(0);
     }
     const undo = (): void => {
       inToast(id, restoreMessage.mutateAsync({ threadId, messageId }), {

@@ -179,7 +179,9 @@ test("renames a thread in place, archives it with Undo, and Undo brings it back"
     page.getByRole("navigation").getByRole("link", { name: /Photosynthesis notes/ }),
   ).toBeVisible();
   // The toast says it is back, rather than still offering Undo.
-  await expect(page.getByText("Conversation brought back")).toBeVisible();
+  await expect(
+    page.locator(".eulen-toast", { hasText: "Conversation brought back" }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
 });
 
@@ -218,13 +220,14 @@ test("deleting a message takes its answer with it, for the backend too, and Undo
   await expect(page.getByText(first)).toBeVisible();
   await expect
     .poll(() =>
-      page.evaluate(
-        () =>
-          document.activeElement?.closest('[role="feed"]') !== null ||
-          document.activeElement?.getAttribute("aria-label") === "Message",
-      ),
+      page.evaluate(() => {
+        const focused = document.activeElement;
+        if (focused === null || focused === document.body) return "the page";
+        if (focused.closest('[role="feed"]') !== null) return "a message";
+        return focused.tagName === "TEXTAREA" ? "the composer" : focused.tagName;
+      }),
     )
-    .toBe(true);
+    .toMatch(/^(a message|the composer)$/);
   // The backend hid the exchange, the student's message and its answer, and kept the rest.
   await expect.poll(stored).toEqual(before.slice(0, 2));
 
@@ -232,7 +235,7 @@ test("deleting a message takes its answer with it, for the backend too, and Undo
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(stored).toEqual(before);
   await expect(page.getByText(second)).toBeVisible();
-  await expect(page.getByText("Message brought back")).toBeVisible();
+  await expect(page.locator(".eulen-toast", { hasText: "Message brought back" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
 });
 
