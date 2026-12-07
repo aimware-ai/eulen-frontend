@@ -19,6 +19,8 @@ export {
   useConversation,
   useCreateThread,
   useArchiveThread,
+  useDeleteMessage,
+  useRestoreMessage,
   useLiveTurns,
   useRenameThread,
   useRestoreThread,

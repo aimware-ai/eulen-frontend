@@ -19,6 +19,7 @@ import { Tooltip } from "../../components/tooltip";
 import { WorkspaceFrame } from "../../components/workspace-frame";
 import { AnnouncementSlot } from "../announcements";
 import { useThreadDetail } from "../conversation";
+import { ExportsProvider } from "../exports";
 import { SkipLink } from "../shell/FrameParts";
 import { ComposerFieldProvider, useComposerField } from "./focus";
 import { type WorkspacePlace, useWorkspacePlace } from "./routing";
@@ -205,7 +206,9 @@ export function Workspace({ children }: { children: ReactNode }) {
   return (
     <OpenedHereContext value={openedHereRef}>
       <ComposerFieldProvider>
-        <Frame>{children}</Frame>
+        <ExportsProvider>
+          <Frame>{children}</Frame>
+        </ExportsProvider>
       </ComposerFieldProvider>
     </OpenedHereContext>
   );

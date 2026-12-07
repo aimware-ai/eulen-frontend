@@ -102,6 +102,21 @@ describe("UserMessage", () => {
     expect(screen.getByText("You")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Skills" })).toHaveTextContent("APA 7");
   });
+
+  it("offers Delete only when given, named for what it removes, in both languages", async () => {
+    const onDelete = vi.fn<() => void>();
+    const { unmount } = renderIn(<UserMessage content="What is osmosis?" />);
+    expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
+    unmount();
+    renderIn(<UserMessage content="What is osmosis?" onDelete={onDelete} />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete message and its answer" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("names Delete in Arabic", () => {
+    renderIn(<UserMessage content="ما هو التناضح؟" onDelete={() => undefined} />, "ar");
+    expect(screen.getByRole("button", { name: "احذف الرسالة وإجابتها" })).toBeInTheDocument();
+  });
 });
 
 describe("QueuedMessage", () => {
@@ -274,5 +289,35 @@ describe("AssistantMessage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(cue).toHaveBeenCalledWith("close", { emphasis: "subtle" });
+  });
+
+  it("offers Export only for a report, and asks for the chosen file", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderIn(<Answer copyText="An answer." />);
+    expect(screen.queryByRole("button", { name: "Export report" })).not.toBeInTheDocument();
+    unmount();
+    const onExport = vi.fn<(format: "docx" | "pdf") => void>();
+    renderIn(<Answer copyText="A report." onExport={onExport} />);
+    await user.click(screen.getByRole("button", { name: "Export report" }));
+    await user.click(await screen.findByRole("menuitem", { name: "PDF (.pdf)" }));
+    expect(onExport).toHaveBeenCalledWith("pdf");
+  });
+
+  it("turns while the file is made, says so, and does not offer a second", async () => {
+    const user = userEvent.setup();
+    const onExport = vi.fn<(format: "docx" | "pdf") => void>();
+    renderIn(<Answer copyText="A report." onExport={onExport} exporting />);
+    const button = screen.getByRole("button", { name: "Exporting report…" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Exporting report…", { selector: "output" })).toBeInTheDocument();
+    await user.click(button);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(onExport).not.toHaveBeenCalled();
+  });
+
+  it("names Export and its files in Arabic", async () => {
+    renderIn(<Answer copyText="تقرير." onExport={() => undefined} />, "ar");
+    await userEvent.click(screen.getByRole("button", { name: "صدّر التقرير" }));
+    expect(await screen.findByRole("menuitem", { name: /PDF/ })).toBeInTheDocument();
   });
 });

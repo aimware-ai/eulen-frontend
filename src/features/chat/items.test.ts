@@ -30,6 +30,7 @@ function message(
     citation_markers: [],
     diagrams: [],
     skills: [],
+    report: null,
     created_at: AT,
   };
 }

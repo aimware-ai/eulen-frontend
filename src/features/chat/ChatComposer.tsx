@@ -57,6 +57,7 @@ import { startResearch } from "../research/api";
 import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
 import { useComposerField } from "./focus";
+import { limitMessage } from "./limit";
 import { UnverifiedBanner } from "./UnverifiedBanner";
 
 const ComposerCapabilities = lazy(async () => ({
@@ -517,9 +518,7 @@ export function ChatComposer({
       reason:
         shownRefusal.resetAt === null
           ? shownRefusal.message
-          : t(shownRefusal.pool === "web_search" ? "chat.limit.searchUntil" : "chat.limit.until", {
-              time: intl.formatTime(shownRefusal.resetAt, { hour: "numeric", minute: "2-digit" }),
-            }),
+          : limitMessage(intl, shownRefusal.pool, shownRefusal.resetAt),
     };
   } else if (attachments.some((attachment) => attachment.status === "failed")) {
     // Sending waits on the files; adding another does not (doc 19 §14).

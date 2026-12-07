@@ -1498,6 +1498,8 @@ const en = {
   "demo.chat.edit": "Sent as a new version: Eulen answers it again",
   "demo.chat.version": "Showing the earlier version",
   "demo.chat.again": "Answering again",
+  "demo.chat.deleted": "Deleted with its answer; the screen offers Undo",
+  "demo.chat.exported": "The file went to the browser’s downloads",
   "demo.chat.stopped": "You stopped this answer. What it wrote so far is above.",
 
   "section.messageList.title": "Message list",
@@ -3164,6 +3166,8 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.chat.edit": "أُرسلت نسخة جديدة، وسيجيب عنها Eulen من جديد",
   "demo.chat.version": "عرض النسخة السابقة",
   "demo.chat.again": "الإجابة مرة أخرى",
+  "demo.chat.deleted": "حُذفت مع إجابتها، وتعرض الشاشة خيار التراجع",
+  "demo.chat.exported": "انتقل الملف إلى تنزيلات المتصفح",
   "demo.chat.stopped": "أوقفت هذه الإجابة. ما كُتب منها حتى الآن موجود أعلاه.",
 
   "section.messageList.title": "قائمة الرسائل",

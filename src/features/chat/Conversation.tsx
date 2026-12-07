@@ -28,10 +28,14 @@ import {
   type ThreadDetail,
   turnNotice,
   useConversation,
+  useDeleteMessage,
   useLiveTurns,
+  useRestoreMessage,
   useRewordTurn,
   useWithdrawTurn,
 } from "../conversation";
+import { useExportsInWorkspace } from "../exports";
+import { cue } from "../../lib/sound/sound";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
 import { cancelResearch, type ResearchRun } from "../research/api";
@@ -117,6 +121,9 @@ export function Conversation({
   const turns = useLiveTurns(threadId);
   const reword = useRewordTurn();
   const withdraw = useWithdrawTurn();
+  const deleteMessage = useDeleteMessage();
+  const restoreMessage = useRestoreMessage();
+  const exports = useExportsInWorkspace();
   const me = useMe().data;
   const library = useSkillLibrary();
   const names = useMemo(() => skillNames(library.data), [library.data]);
@@ -240,6 +247,49 @@ export function Conversation({
   const parentOf = (message: Message) =>
     detail.messages.find((each) => each.id === message.parent_message_id);
 
+  /**
+   * Deletes a student's message with Eulen's answer to it, at once, with Undo in the toast (founder
+   * decision 2026-12-07; `CLAUDE.md` §4.3 prefers undo to confirmation).
+   */
+  const deleteExchange = (messageId: string) => {
+    const id = `delete-${messageId}`;
+    const undo = (): void => {
+      restoreMessage
+        .mutateAsync({ threadId, messageId })
+        .catch((error: unknown) =>
+          toast(
+            failureToast(
+              error,
+              intl,
+              intl.formatMessage({ id: "chat.delete.restoreFailed" }),
+              undo,
+              id,
+            ),
+          ),
+        );
+    };
+    deleteMessage.mutateAsync({ threadId, messageId }).then(
+      () => {
+        cue("close", { emphasis: "subtle" });
+        toast({
+          id,
+          title: intl.formatMessage({ id: "chat.deleted" }),
+          action: { label: intl.formatMessage({ id: "chat.undo" }), onAction: undo },
+        });
+      },
+      (error: unknown) =>
+        toast(
+          failureToast(
+            error,
+            intl,
+            intl.formatMessage({ id: "chat.delete.failed" }),
+            () => deleteExchange(messageId),
+            id,
+          ),
+        ),
+    );
+  };
+
   const regenerate = (userMessageId: string, live: LiveTurn | null) => {
     if (live !== null) conversation.dismiss(live.key);
     fromVersionShown(conversation.regenerate(threadId, userMessageId));
@@ -306,6 +356,11 @@ export function Conversation({
               branch={branchNav}
               author={authorLine}
               skills={message.skills.length === 0 ? undefined : nameOf(message.skills)}
+              // Its author, or whoever moderates the thread; not while an answer runs, which the
+              // backend would refuse to hide mid-turn.
+              onDelete={
+                (mine || mayManageQueue) && !running ? () => deleteExchange(message.id) : undefined
+              }
             />
           );
         }
@@ -346,6 +401,12 @@ export function Conversation({
               )
             }
             after={suggestionFor(message.id, parent?.content)}
+            {...(message.report === null
+              ? {}
+              : {
+                  onExport: (format: "docx" | "pdf") => exports.start(message.id, format),
+                  exporting: exports.pending.has(message.id),
+                })}
           >
             <Answer
               content={message.content}
