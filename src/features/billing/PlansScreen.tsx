@@ -32,18 +32,20 @@ function leadOf(
   capabilities: Capabilities,
   standing: Standing,
   freeUsed: boolean,
-): string {
+): string | null {
   const plan = planName(intl, standing === "paused" ? capabilities.held_tier : capabilities.tier);
   switch (standing) {
     case "paused":
       return intl.formatMessage({ id: "plans.lead.paused" }, { plan });
     case "paying":
       return intl.formatMessage({ id: "plans.lead.paying" }, { plan });
-    case "institutional":
-      return intl.formatMessage(
-        { id: "plans.lead.institution" },
-        { plan, institution: capabilities.account?.institution_name ?? "" },
-      );
+    case "institutional": {
+      const institution = capabilities.account?.institution_name ?? null;
+      // Without the institution's name (a backend before G2) there is nothing true to lead with.
+      return institution === null
+        ? null
+        : intl.formatMessage({ id: "plans.lead.institution" }, { plan, institution });
+    }
     case "idle":
       return intl.formatMessage({ id: freeUsed ? "plans.lead.freeUsed" : "plans.lead.freeUnused" });
     default: {
@@ -148,6 +150,7 @@ function Plans() {
   const base = tiers[0] ?? EMPHASIZED_TIER;
   const rows = comparisonRows(intl, capabilities, tiers, base);
   const current = standing === "paying" || standing === "institutional" ? capabilities.tier : null;
+  const lead = leadOf(intl, capabilities, standing, freeUsed);
 
   const choose = (tier: string) => {
     setRefusal(null);
@@ -181,7 +184,7 @@ function Plans() {
             {t("billing.cancelled")}
           </Banner>
         ) : null}
-        <p className="eulen-page-lead">{leadOf(intl, capabilities, standing, freeUsed)}</p>
+        {lead === null ? null : <p className="eulen-page-lead">{lead}</p>}
 
         {tiers.length === 0 ? (
           <StateMessage tone="unavailable" title={t("plans.unavailable")} />
