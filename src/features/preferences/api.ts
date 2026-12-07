@@ -38,12 +38,21 @@ export type Me = z.output<typeof meSchema>;
 /** The presentation preferences the client applies itself: interface sounds (D4) and reduce motion (D10). */
 export type PreferenceName = "sounds_enabled" | "reduce_motion";
 
-export function fetchMe(client: ApiClient, signal?: AbortSignal): Promise<Me> {
+/**
+ * The account. The first read for a new sign-in creates it; where the backend asks for proof of a
+ * person first (`captcha_required`), the read is made again with the security check's token.
+ */
+export function fetchMe(
+  client: ApiClient,
+  signal?: AbortSignal,
+  turnstileToken?: string,
+): Promise<Me> {
   return client.request({
     method: "GET",
     path: "/v1/me",
     schema: meSchema,
     ...(signal === undefined ? {} : { signal }),
+    ...(turnstileToken === undefined ? {} : { turnstileToken }),
   });
 }
 

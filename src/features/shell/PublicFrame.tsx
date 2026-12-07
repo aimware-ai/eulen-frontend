@@ -1,4 +1,5 @@
 import { Outlet } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { Button } from "../../components/button";
 import type { Locale } from "../../lib/i18n/locales";
 import { setDeviceLocale, useLocale } from "../../lib/i18n/preference";
@@ -21,8 +22,11 @@ function LanguageSwitch() {
   );
 }
 
-/** The frame around the sign-in steps: the mark and the language switch above one centered column. */
-export function PublicFrame() {
+/**
+ * The frame's parts around one centered column: the mark and the language switch above it. Also used,
+ * signed in, for an account that cannot open the workspace yet (`AccountGate.tsx`).
+ */
+export function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <div className="eulen-frame">
       <SkipLink />
@@ -31,8 +35,17 @@ export function PublicFrame() {
         <LanguageSwitch />
       </header>
       <main className="eulen-frame-main" id="main" tabIndex={-1} data-kind="public">
-        <Outlet />
+        {children}
       </main>
     </div>
+  );
+}
+
+/** The frame around the sign-in steps: the mark and the language switch above one centered column. */
+export function PublicFrame() {
+  return (
+    <PublicLayout>
+      <Outlet />
+    </PublicLayout>
   );
 }

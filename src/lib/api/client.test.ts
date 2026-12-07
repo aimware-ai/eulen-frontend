@@ -112,6 +112,28 @@ describe("createApiClient", () => {
     expect(fetchMock.mock.calls[0]?.[1]?.body).toBe('{"name":"x"}');
   });
 
+  it("sends a security check's token as X-Turnstile-Token only when given one, on every retry", async () => {
+    vi.useFakeTimers();
+    fetchMock
+      .mockResolvedValueOnce(json(503, envelope("unavailable")))
+      .mockResolvedValueOnce(json(200, { id: "a" }));
+    const answer = settle(
+      client().request({
+        method: "GET",
+        path: "/v1/me",
+        schema: itemSchema,
+        turnstileToken: "check-1",
+      }),
+    );
+    expect((await answer).status).toBe("fulfilled");
+    expect(sentHeaders(0).get("X-Turnstile-Token")).toBe("check-1");
+    expect(sentHeaders(1).get("X-Turnstile-Token")).toBe("check-1");
+    // An allowed header (eulen-backend `ALLOWED_HEADERS`), never sent unasked.
+    fetchMock.mockResolvedValueOnce(json(200, { id: "a" }));
+    await client().request({ method: "GET", path: "/v1/me", schema: itemSchema });
+    expect(sentHeaders(2).get("X-Turnstile-Token")).toBeNull();
+  });
+
   it("accepts an empty answer where the schema expects none", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     await expect(
