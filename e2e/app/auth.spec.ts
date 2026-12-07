@@ -226,6 +226,9 @@ test.describe("resetting a password", () => {
     await accountButton(page).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
+    // Signing out moves the page to sign-in itself: let that land before signing in goes there too, or
+    // Firefox can abort one navigation with the other (NS_BINDING_ABORTED).
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in to Eulen");
     await signIn(page, { ...account, password: "a different long passphrase" });
   });
 
