@@ -106,6 +106,51 @@ export function updateLanguage(
 export type AccountPreference =
   "reasoning_default" | "council_reasoning_default" | "web_search_enabled" | "timezone";
 
+/**
+ * `PATCH /v1/me/profile`'s fields (`ProfilePatch`): each optional, and `null` clears one. University and
+ * major are the words the student typed; the backend resolves them, and the client never sends an id.
+ */
+export interface ProfileChange {
+  display_name?: string | null;
+  role?: "student" | "teacher" | null;
+  university?: string | null;
+  major?: string | null;
+  residence?: string | null;
+}
+
+/** Something the backend has to say about an edit, in its own fixed words (`SignalResponse`). */
+const signalSchema = z.object({ name: z.string(), message: z.string() });
+
+const profileResponseSchema = z.object({
+  me: meSchema,
+  signals: z.array(signalSchema).default([]),
+});
+export type ProfileResponse = z.output<typeof profileResponseSchema>;
+
+/**
+ * Changes the profile. The answer is the account as it now is, and anything Eulen says about the change
+ * (`profile.context_changed` when the university or major moved, blueprint §5.10). Repeatable: the body
+ * holds the values themselves.
+ */
+export function updateProfile(
+  client: ApiClient,
+  change: ProfileChange,
+  idempotencyKey: string,
+): Promise<ProfileResponse> {
+  return client.request({
+    method: "PATCH",
+    path: "/v1/me/profile",
+    body: change,
+    schema: profileResponseSchema,
+    idempotencyKey,
+  });
+}
+
+/** Deletes the account (`DELETE /v1/me`): from view at once, with no restore (blueprint §9.9). */
+export async function deleteAccount(client: ApiClient): Promise<void> {
+  await client.request({ method: "DELETE", path: "/v1/me", schema: z.undefined() });
+}
+
 /** Sets one of the account's preferences. Repeatable, like `updatePreference`. */
 export function updateAccountPreference<Name extends AccountPreference>(
   client: ApiClient,

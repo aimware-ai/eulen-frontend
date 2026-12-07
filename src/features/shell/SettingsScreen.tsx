@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
+import { Button } from "../../components/button";
+import { Placeholder } from "../../components/placeholder";
 import { Radio, RadioGroup } from "../../components/radio";
+import { StateMessage } from "../../components/state-message";
+import { ApiError } from "../../lib/api";
 import {
   type Appearance,
   type Contrast,
@@ -10,8 +14,15 @@ import {
 } from "../../lib/appearance/appearance";
 import type { MessageId } from "../../lib/i18n/messages";
 import { useLocale } from "../../lib/i18n/preference";
+import type { Me } from "../preferences/api";
 import { PreferenceSwitches } from "../preferences/PreferenceSwitches";
-import { useSetLanguage } from "../preferences/usePreferences";
+import { useMe, useSetLanguage } from "../preferences/usePreferences";
+import { AccountSection } from "../settings/AccountSection";
+import { AnswersSection } from "../settings/AnswersSection";
+import { DeleteAccountSection } from "../settings/DeleteAccountSection";
+import { NotificationsSection } from "../settings/NotificationsSection";
+import { PresenceSection } from "../settings/PresenceSection";
+import { ProfileSection } from "../settings/ProfileSection";
 import "./shell.css";
 
 function useT() {
@@ -99,17 +110,55 @@ function DisplaySettings() {
   );
 }
 
-/** Settings: the account's language, this browser's display, and the account's sounds and motion. */
+/**
+ * The account's own sections, which need the account: held in place while it loads, and said in place
+ * with Try again and the reference if it did not (21-settings-account.md §8).
+ */
+function AccountSections({ children }: { children: (me: Me) => ReactNode }) {
+  const t = useT();
+  const me = useMe();
+  if (me.data !== undefined) return children(me.data);
+  if (me.isPending) return <Placeholder variant="lines" count={6} />;
+  return (
+    <StateMessage
+      tone="failure"
+      title={t("settings.account.loadFailed")}
+      action={
+        <Button variant="outline" size="sm" onClick={() => void me.refetch()}>
+          {t("settings.tryAgain")}
+        </Button>
+      }
+      {...(me.error instanceof ApiError && me.error.correlationId !== null
+        ? { reference: me.error.correlationId }
+        : {})}
+    />
+  );
+}
+
+/**
+ * Settings (21-settings-account.md §3): the profile, the account's sign-in, the language, how Eulen
+ * answers, this browser's display, sounds and motion, study groups, the emails Eulen sends, and deleting
+ * the account, last.
+ */
 export function SettingsScreen() {
   const t = useT();
   return (
     <Page>
+      <AccountSections>
+        {(me) => (
+          <>
+            <ProfileSection me={me} />
+            <AccountSection me={me} />
+          </>
+        )}
+      </AccountSections>
       <section className="eulen-settings-section" aria-labelledby="eulen-settings-language">
         <h2 className="eulen-settings-heading" id="eulen-settings-language">
           {t("settings.language.legend")}
         </h2>
         <LanguageSetting />
       </section>
+      <AccountSections>{(me) => <AnswersSection me={me} />}</AccountSections>
       <DisplaySettings />
       <section className="eulen-settings-section" aria-labelledby="eulen-settings-preferences">
         <h2 className="eulen-settings-heading" id="eulen-settings-preferences">
@@ -117,6 +166,15 @@ export function SettingsScreen() {
         </h2>
         <PreferenceSwitches />
       </section>
+      <AccountSections>
+        {(me) => (
+          <>
+            <PresenceSection me={me} />
+            <NotificationsSection />
+            <DeleteAccountSection me={me} />
+          </>
+        )}
+      </AccountSections>
     </Page>
   );
 }

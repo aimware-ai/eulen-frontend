@@ -1,0 +1,113 @@
+import { useIntl } from "react-intl";
+import { Button } from "../../components/button";
+import { Select, type SelectOption } from "../../components/select";
+import { Switch } from "../../components/switch";
+import { useCapabilities } from "../capabilities";
+import { deviceTimeZone, type Me, useSetAccountPreference } from "../preferences";
+import { SettingsRow, SettingsSection, useT } from "./parts";
+
+/**
+ * The levels the deployment offers, in its order, with the composer's words for each (20-chat.md §10,
+ * R2): a level without words shows its identifier; one outside the plan is shown locked (C9).
+ */
+function useLevelOptions(permitted: readonly string[], levels: readonly string[]): SelectOption[] {
+  const intl = useIntl();
+  const t = useT();
+  return levels.map((id) => {
+    const key = `composerControls.thinking.level.${id}`;
+    const known = intl.messages[key] !== undefined;
+    const locked = !permitted.includes(id);
+    return {
+      value: id,
+      label: known ? intl.formatMessage({ id: key }) : id,
+      ...(locked
+        ? { disabled: true, description: t("settings.thinking.locked") }
+        : known
+          ? { description: intl.formatMessage({ id: `${key}.description` }) }
+          : {}),
+    };
+  });
+}
+
+/** A time zone in the reader's words ("Eastern European Time"), with its IANA name beside it. */
+function zoneName(zone: string, locale: string): string {
+  try {
+    const part = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "longGeneric" })
+      .formatToParts(new Date())
+      .find((each) => each.type === "timeZoneName");
+    return part === undefined ? zone : `${part.value} (${zone})`;
+  } catch {
+    return zone;
+  }
+}
+
+/**
+ * How Eulen answers (21-settings-account.md §4.3): how much it thinks first, Council's own level where
+ * the plan has Council, whether it may search the web, and the account's time zone. Each saves at once.
+ */
+export function AnswersSection({ me }: { me: Me }) {
+  const t = useT();
+  const intl = useIntl();
+  const capabilities = useCapabilities().data;
+  const setThinking = useSetAccountPreference("reasoning_default");
+  const setCouncilThinking = useSetAccountPreference("council_reasoning_default");
+  const setWebSearch = useSetAccountPreference("web_search_enabled");
+  const setTimeZone = useSetAccountPreference("timezone");
+  const options = useLevelOptions(
+    capabilities?.capabilities.reasoning_levels ?? [],
+    capabilities?.reasoning.levels ?? [],
+  );
+  const device = deviceTimeZone();
+
+  return (
+    <SettingsSection title={t("settings.answers.title")}>
+      {capabilities === undefined ? null : (
+        <Select
+          label={t("settings.thinking.label")}
+          description={t("settings.thinking.description")}
+          options={options}
+          value={me.reasoning_default}
+          onValueChange={(value) => {
+            if (value !== null && value !== me.reasoning_default) setThinking(value);
+          }}
+        />
+      )}
+      {capabilities?.capabilities.council === true ? (
+        <Select
+          label={t("settings.councilThinking.label")}
+          options={options}
+          value={me.council_reasoning_default}
+          onValueChange={(value) => {
+            if (value !== null && value !== me.council_reasoning_default) {
+              setCouncilThinking(value);
+            }
+          }}
+        />
+      ) : null}
+      <Switch
+        label={t("settings.webSearch.label")}
+        description={t("settings.webSearch.description")}
+        checked={me.web_search_enabled}
+        onCheckedChange={(checked) => setWebSearch(checked)}
+      />
+      <SettingsRow
+        label={t("settings.timezone.label")}
+        value={
+          me.timezone === null ? (
+            t("settings.timezone.none")
+          ) : (
+            <bdi>{zoneName(me.timezone, intl.locale)}</bdi>
+          )
+        }
+        action={
+          device === null || device === me.timezone ? undefined : (
+            <Button variant="outline" size="sm" onClick={() => setTimeZone(device)}>
+              {t("settings.timezone.useDevice", { zone: zoneName(device, intl.locale) })}
+            </Button>
+          )
+        }
+      />
+      <p className="eulen-settings-said">{t("settings.timezone.description")}</p>
+    </SettingsSection>
+  );
+}
