@@ -26,24 +26,35 @@ export function validateThreadSearch(search: Record<string, unknown>): ThreadSea
   };
 }
 
-/** Where the workspace is: the open thread and its search, Settings, or the new chat. */
+/** A page of the workspace that is not Chat, by its address. */
+export type WorkspacePage = "settings" | "plans" | "plan" | "billing";
+
+const PAGES: Readonly<Record<string, WorkspacePage>> = {
+  "/settings": "settings",
+  "/plans": "plans",
+  "/plan": "plan",
+  "/billing/return": "billing",
+};
+
+/** Where the workspace is: the open thread and its search, a page such as Settings, or the new chat. */
 export interface WorkspacePlace {
-  /** The thread on screen, or null on the new chat and Settings. */
+  /** The thread on screen, or null on the new chat and the other pages. */
   threadId: string | null;
   branch: string | null;
   source: string | null;
-  settings: boolean;
+  /** The page on screen when it is not Chat, or null in Chat. */
+  page: WorkspacePage | null;
 }
 
 export function useWorkspacePlace(): WorkspacePlace {
   const params: { threadId?: string } = useParams({ strict: false });
   const search: ThreadSearch = useSearch({ strict: false });
-  const settings = useRouterState({ select: (state) => state.location.pathname === "/settings" });
+  const page = useRouterState({ select: (state) => PAGES[state.location.pathname] ?? null });
   const threadId = params.threadId ?? null;
   return {
     threadId,
     branch: threadId === null ? null : (search.branch ?? null),
     source: threadId === null ? null : (search.source ?? null),
-    settings,
+    page,
   };
 }

@@ -1,0 +1,128 @@
+/*
+ * The plans pages (22-plans-brief.md §4): the comparison's cards side by side when they fit at their
+ * minimum width, stacked otherwise, by the space the page has and never by the device (05-layout.md §5).
+ * Every value is a token or the comparison's own measured geometry.
+ */
+
+.eulen-page.eulen-plans {
+  max-inline-size: 64rem;
+}
+
+.eulen-plans-list {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-plans-item {
+  display: grid;
+}
+
+.eulen-plan-card {
+  block-size: 100%;
+}
+
+.eulen-plan-price {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.eulen-plan-amount {
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.eulen-plan-daily,
+.eulen-plan-price-missing {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-plan-includes {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  margin-block-start: var(--space-4);
+}
+
+.eulen-plan-include {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.eulen-plan-include dt {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-plan-include dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-plan-refusal {
+  margin: 0;
+  margin-block-start: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-status-failure);
+  overflow-wrap: anywhere;
+}
+
+.eulen-plans-billing {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+/* Plan and usage: the sections reuse Settings' (shell.css); these are its own parts. */
+.eulen-plan-status {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.eulen-plan-name {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-plan-line {
+  margin: 0;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.eulen-plan-meters {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-plan-wording {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.eulen-plan-key {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.eulen-plan-key .eulen-field {
+  inline-size: 100%;
+  max-inline-size: 24rem;
+}
