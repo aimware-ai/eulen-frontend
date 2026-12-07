@@ -177,6 +177,7 @@ const WORKSPACE: Record<string, unknown> = {
       deep_research: "none",
       council: false,
       study_groups: false,
+      study_group_membership: false,
       dashboard: "none",
       writer: "document",
     },

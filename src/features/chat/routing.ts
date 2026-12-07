@@ -26,24 +26,33 @@ export function validateThreadSearch(search: Record<string, unknown>): ThreadSea
   };
 }
 
-/** Where the workspace is: the open thread and its search, Settings, or the new chat. */
+/** Where the workspace is: the open thread and its search, Settings, study groups, or the new chat. */
 export interface WorkspacePlace {
-  /** The thread on screen, or null on the new chat and Settings. */
+  /** The thread on screen, or null on the new chat and the other pages. */
   threadId: string | null;
   branch: string | null;
   source: string | null;
   settings: boolean;
+  /** On the study groups' pages: the list, an invite, or a group (24-study-groups.md §3). */
+  groups: boolean;
+  /** The group on screen, or null. */
+  groupId: string | null;
 }
 
 export function useWorkspacePlace(): WorkspacePlace {
-  const params: { threadId?: string } = useParams({ strict: false });
+  const params: { threadId?: string; groupId?: string } = useParams({ strict: false });
   const search: ThreadSearch = useSearch({ strict: false });
   const settings = useRouterState({ select: (state) => state.location.pathname === "/settings" });
+  const groups = useRouterState({
+    select: (state) => /^\/groups(\/|$)/.test(state.location.pathname),
+  });
   const threadId = params.threadId ?? null;
   return {
     threadId,
     branch: threadId === null ? null : (search.branch ?? null),
     source: threadId === null ? null : (search.source ?? null),
     settings,
+    groups,
+    groupId: params.groupId ?? null,
   };
 }

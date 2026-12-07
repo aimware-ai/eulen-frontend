@@ -15,7 +15,10 @@ const capabilityMatrixSchema = z.object({
   /** `none`, `limited` or `full`. */
   deep_research: z.string(),
   council: z.boolean(),
+  /** Creating a group (Max). */
   study_groups: z.boolean(),
+  /** Joining one by invite (Plus and above), and taking part in the ones the student is in. */
+  study_group_membership: z.boolean(),
   /** `none`, `basic` or `full`. */
   dashboard: z.string(),
   /** `document`, `structured` or `high_throughput`: every plan has the Writer. */

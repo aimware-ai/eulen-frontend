@@ -1,4 +1,4 @@
-import { Check, Copy, Download, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Copy, Download, Flag, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
@@ -45,6 +45,11 @@ export interface UserMessageProps {
    * follows. Without it, no Delete: the student's own message, or any in a thread they moderate.
    */
   onDelete?: (() => void) | undefined;
+  /**
+   * Reports another student's message in a shared thread to the group's owner (24-study-groups.md
+   * §4.6). Without it, no Report: the student's own messages, and private threads.
+   */
+  onReport?: (() => void) | undefined;
 }
 
 /**
@@ -62,15 +67,20 @@ export function UserMessage({
   author,
   skills,
   onDelete,
+  onReport,
 }: UserMessageProps) {
   const intl = useIntl();
   const [editing, setEditing] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const showBar =
     !editing &&
-    (onEdit !== undefined || onDelete !== undefined || (branch !== undefined && branch.total > 1));
+    (onEdit !== undefined ||
+      onDelete !== undefined ||
+      onReport !== undefined ||
+      (branch !== undefined && branch.total > 1));
   const editLabel = intl.formatMessage({ id: "message.edit" });
   const deleteLabel = intl.formatMessage({ id: "message.delete" });
+  const reportLabel = intl.formatMessage({ id: "groups.report" });
 
   const endEdit = () => {
     setEditing(false);
@@ -120,6 +130,13 @@ export function UserMessage({
             <Tooltip label={deleteLabel}>
               <IconButton variant="ghost" size="xs" label={deleteLabel} onClick={onDelete}>
                 <Trash2 strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+          {onReport ? (
+            <Tooltip label={reportLabel}>
+              <IconButton variant="ghost" size="xs" label={reportLabel} onClick={onReport}>
+                <Flag strokeWidth={2} />
               </IconButton>
             </Tooltip>
           ) : null}

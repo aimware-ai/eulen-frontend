@@ -41,6 +41,7 @@ import { useMe } from "../preferences/usePreferences";
 import { cancelResearch, type ResearchRun } from "../research/api";
 import { skillNames, useSkillLibrary } from "../skills";
 import type { Member, StudyGroup } from "../study-groups/api";
+import { ReportModal } from "../study-groups/ReportModal";
 import { failureToast, inToast } from "./failures";
 import { useComposerField } from "./focus";
 import { type ChatItem, conversationItems, shownRuns, turnsOfExchange } from "./items";
@@ -138,6 +139,8 @@ export function Conversation({
   });
   /** For each live edit, the message it changed (the items hide that version and what followed it). */
   const [edits, setEdits] = useState<ReadonlyMap<string, string>>(new Map());
+  /** The message being reported to the group's owner (24-study-groups.md §4.6), or null. */
+  const [reporting, setReporting] = useState<string | null>(null);
   /** Suggestions of deeper research the student closed, by the answer they came with. */
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
   const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
@@ -393,6 +396,10 @@ export function Conversation({
               onDelete={
                 (mine || mayManageQueue) && !running ? () => deleteExchange(message.id) : undefined
               }
+              // Another student's words in a shared thread, for the group's owner to judge.
+              onReport={
+                shared && group !== null && !mine ? () => setReporting(message.id) : undefined
+              }
             />
           );
         }
@@ -631,30 +638,35 @@ export function Conversation({
     lastDone === undefined ? undefined : intl.formatMessage({ id: "chat.announce.ready" });
 
   return (
-    <MessageList
-      // A new branch or thread is a new conversation: it opens at its latest message.
-      key={`${threadId}:${branch ?? ""}`}
-      items={items}
-      getKey={(item) => item.key}
-      renderItem={renderItem}
-      getItemLabel={(item) => {
-        if (item.kind === "run") return intl.formatMessage({ id: "run.research" });
-        if (
-          item.kind === "live-answer" ||
-          (item.kind === "message" && item.message.role === "assistant")
-        ) {
-          return intl.formatMessage({ id: "message.answer" });
-        }
-        const author = userOf(item);
-        if (!shared || author === null || (me !== undefined && author === me.id)) {
-          return intl.formatMessage({ id: "message.mine" });
-        }
-        return intl.formatMessage(
-          { id: "chat.item.member" },
-          { name: authorOf(author)?.name ?? intl.formatMessage({ id: "person.unnamed" }) },
-        );
-      }}
-      announcement={announcement}
-    />
+    <>
+      <MessageList
+        // A new branch or thread is a new conversation: it opens at its latest message.
+        key={`${threadId}:${branch ?? ""}`}
+        items={items}
+        getKey={(item) => item.key}
+        renderItem={renderItem}
+        getItemLabel={(item) => {
+          if (item.kind === "run") return intl.formatMessage({ id: "run.research" });
+          if (
+            item.kind === "live-answer" ||
+            (item.kind === "message" && item.message.role === "assistant")
+          ) {
+            return intl.formatMessage({ id: "message.answer" });
+          }
+          const author = userOf(item);
+          if (!shared || author === null || (me !== undefined && author === me.id)) {
+            return intl.formatMessage({ id: "message.mine" });
+          }
+          return intl.formatMessage(
+            { id: "chat.item.member" },
+            { name: authorOf(author)?.name ?? intl.formatMessage({ id: "person.unnamed" }) },
+          );
+        }}
+        announcement={announcement}
+      />
+      {group === null ? null : (
+        <ReportModal groupId={group.id} messageId={reporting} onClose={() => setReporting(null)} />
+      )}
+    </>
   );
 }
