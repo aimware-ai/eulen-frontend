@@ -152,13 +152,13 @@ The subject is the heading, except where the table gives both. The button is **O
 | Weekly recap (a recap was made for a week that had something in it) | Subject and heading | Your week, summed up | ملخّص أسبوعك |
 | | Body | Your recap for the week of {date} is ready. | ملخّص أسبوعك الذي بدأ في {date} جاهز. |
 | Messages running low (once per descent) | Subject and heading | You're close to the end of your messages | أوشكت رسائلك على النفاد |
-| | Body | You've used most of the messages in your current window. I'll let you know when it's full again. | استخدمت معظم الرسائل المتاحة في حصتك الحالية. سأخبرك حين تمتلئ من جديد. |
+| | Body | You've used most of the messages in your current window. I'll let you know when it's full again. | استخدمت معظم الرسائل المتاحة في رصيدك الحالي. سأخبرك حين يمتلئ من جديد. |
 | Web searches running low | Subject and heading | You're close to the end of your web searches | أوشكت عمليات البحث في الويب على النفاد |
-| | Body | You've used most of the web searches in your current window. Everything else still works, and I'll let you know when they're back. | استخدمت معظم عمليات البحث في الويب المتاحة في حصتك الحالية. كل شيء آخر ما زال يعمل، وسأخبرك حين تتجدد. |
+| | Body | You've used most of the web searches in your current window. Everything else still works, and I'll let you know when they're back. | استخدمت معظم عمليات البحث في الويب المتاحة في رصيدك الحالي. كل شيء آخر ما زال يعمل، وسأخبرك حين تتجدد. |
 | Messages refilled (the window a warning named is full again) | Subject and heading | Your messages have refilled | تجددت رسائلك |
-| | Body | Your window for messages is full again, so you can pick up where you left off. | امتلأت حصة رسائلك من جديد، ويمكنك المتابعة من حيث توقفت. |
+| | Body | Your window for messages is full again, so you can pick up where you left off. | امتلأ رصيد رسائلك من جديد، ويمكنك المتابعة من حيث توقفت. |
 | Web searches refilled | Subject and heading | Your web searches have refilled | تجددت عمليات البحث في الويب |
-| | Body | Your window for web searches is full again, so I can search the web for you. | امتلأت حصة البحث في الويب من جديد، ويمكنني البحث في الويب من أجلك. |
+| | Body | Your window for web searches is full again, so I can search the web for you. | امتلأ رصيد البحث في الويب من جديد، ويمكنني البحث في الويب من أجلك. |
 | Seat ending, saved card will continue the plan (seven days before) | Subject | Your seat through {institution} ends on {date} | ينتهي اشتراكك عبر {institution} في {date} |
 | | Heading | Your seat ends on {date} | ينتهي اشتراكك في {date} |
 | | Body (founder-approved, 2026-10-22) | Your seat through {institution} ends on {date}. If it isn't renewed, I'll charge your saved card {price} a month from then, so you keep your plan. | ينتهي اشتراكك عبر {institution} في {date}. إن لم يُجدَّد، سأخصم {price} شهريًا من بطاقتك المحفوظة ابتداءً من ذلك اليوم، لتبقى خطتك كما هي. |
@@ -177,7 +177,7 @@ Each category has one name wherever a student meets it: the footer, the unsubscr
 | `agent_task_result` | Task results | نتائج المهام |
 | `council_ready` | Council sessions | جلسات المجلس |
 | `weekly_recap` | Weekly recap | الملخّص الأسبوعي |
-| `usage_window` | Usage window | حصة الاستخدام |
+| `usage_window` | Usage window | رصيد الاستخدام |
 | `billing` | Billing | الفوترة |
 
 The footer sentence, one per category:
@@ -188,7 +188,7 @@ The footer sentence, one per category:
 | `agent_task_result` | You're getting this email because email for Task results is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل نتائج المهام مفعّلة في إعدادات الإشعارات في Eulen. |
 | `council_ready` | You're getting this email because email for Council sessions is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل جلسات المجلس مفعّلة في إعدادات الإشعارات في Eulen. |
 | `weekly_recap` | You're getting this email because email for Weekly recap is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الملخّص الأسبوعي مفعّلة في إعدادات الإشعارات في Eulen. |
-| `usage_window` | You're getting this email because email for Usage window is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل حصة الاستخدام مفعّلة في إعدادات الإشعارات في Eulen. |
+| `usage_window` | You're getting this email because email for Usage window is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل رصيد الاستخدام مفعّلة في إعدادات الإشعارات في Eulen. |
 | `billing` | You're getting this email because email for Billing is on in Eulen's notification settings. | وصلتك هذه الرسالة لأن رسائل الفوترة مفعّلة في إعدادات الإشعارات في Eulen. |
 
 Beneath it, in the footer's quieter style, every notification email links **Turn off these emails** / **إيقاف هذه الرسائل** to its unsubscribe page (§7.4).
@@ -197,7 +197,7 @@ Beneath it, in the footer's quieter style, every notification email links **Turn
 
 Notification emails share the account emails' go-live gate (D24, §8): rendering in Gmail, Outlook and Apple Mail, real delivery through Resend, and link tracking off are checked for them too before real delivery is enabled (lead decision under the founders' delegation, 2026-12-03).
 
-**Deep links are app-shell scope.** The button leads to the client's home page (`<client origin>/`). A deep link to the recap, the task, the Council session or the billing settings is added when the client serves those routes; it is part of building the app shell, not an open question (lead decision, 2026-12-03).
+**Deep links are app-shell scope.** The button leads to the client's home page (`<client origin>/`). A deep link to the recap, the task or the Council session is added when the client serves those routes; it is part of building the app shell, not an open question (lead decision, 2026-12-03). The `billing` category's button leads to Plan and usage (`<client origin>/plan`) since the client serves it (eulen-backend #159; `21-plans-usage-billing-architecture.md` D3).
 
 ### 7.4 One-click unsubscribe
 

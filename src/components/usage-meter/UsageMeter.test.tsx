@@ -409,7 +409,7 @@ describe("UsageMeter", () => {
       "aria-valuetext",
       "٦٬٢٠٠ من أصل ١٠٬٠٠٠ (٦٢٪؜)، ويتبقى ٣٬٨٠٠",
     );
-    expect(screen.getByText(/^بهذا المعدل تنفد حصتك نحو/)).toBeInTheDocument();
+    expect(screen.getByText(/^بهذا المعدل ينفد رصيدك نحو/)).toBeInTheDocument();
     expect(screen.getByText("تتجدد بعد ١٣ يومًا")).toBeInTheDocument();
   });
 
