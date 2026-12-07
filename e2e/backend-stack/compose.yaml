@@ -2,17 +2,19 @@
 # backend"; FRONTEND_TECH_STACK.md §3.13): the sign-in stack of `../auth-server` (GoTrue and its
 # Postgres, the mail sink), plus eulen-backend built from a sibling checkout — its migrations, its API
 # and the `interactive` worker every chat turn runs on — on Postgres with pgvector and Redis, pinned
-# by digest to the images eulen-backend's own CI runs. The model provider is the one test double: a
-# scripted provider at the external boundary (`provider/server.mjs`), unless real provider settings
-# are given (README.md beside this file).
+# by digest to the images eulen-backend's own CI runs. Two services stand in for the outside world at
+# the backend's external boundaries, and nothing else does: a scripted model provider
+# (`provider/server.mjs`), unless real provider settings are given (README.md beside this file), and
+# Stripe (`stripe/server.mjs`), with its payment page behind a local TLS edge (`stripe-edge`).
 #
 #   node e2e/backend-stack/up.mjs        # keys, then `docker compose ... up --build --wait`
 #   pnpm test:backend
 #   docker compose -f e2e/backend-stack/compose.yaml down -v
 #
 # `up.mjs` writes `.env` beside this file (ignored by git), which Compose reads for the `${...}` values
-# below: a fresh key for the scripted provider. A real provider's settings come from the shell's
-# environment alone, so its key is never written to disk.
+# below: fresh keys for the scripted provider, the Stripe stand-in (its secret key and webhook signing
+# secret) and the operator surface. A real provider's settings come from the shell's environment
+# alone, so its key is never written to disk.
 name: eulen-backend-e2e
 
 include:
@@ -69,6 +71,32 @@ x-backend-env: &backend-env
   INFERENCE_API_KEY: ${INFERENCE_API_KEY:-${PROVIDER_API_KEY}}
   INFERENCE_MODEL: ${INFERENCE_MODEL:-deepseek-flash}
   INFERENCE_PROVIDER: ${INFERENCE_PROVIDER:-deepseek}
+  # Stripe, stood in at its boundary (`stripe`, below): its API in place of Stripe's (`STRIPE_API_BASE`,
+  # which the `local` and `test` profiles alone accept), a fresh secret key and webhook signing secret
+  # (`up.mjs`), and the stand-in's price ids for every plan and interval and for extra credits. The
+  # payment pages send the browser back to the test page's origin (`playwright.backend.config.ts`).
+  STRIPE_API_BASE: http://stripe:12111
+  STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+  STRIPE_PRICE_PLUS_MONTH: price_e2e_plus_month
+  STRIPE_PRICE_PLUS_YEAR: price_e2e_plus_year
+  STRIPE_PRICE_PRO_MONTH: price_e2e_pro_month
+  STRIPE_PRICE_PRO_YEAR: price_e2e_pro_year
+  STRIPE_PRICE_MAX_MONTH: price_e2e_max_month
+  STRIPE_PRICE_MAX_YEAR: price_e2e_max_year
+  STRIPE_PRICE_OVERAGE_CREDITS: price_e2e_overage
+  BILLING_CHECKOUT_SUCCESS_URL: http://127.0.0.1:4180/billing/return?outcome=completed
+  BILLING_CHECKOUT_CANCEL_URL: http://127.0.0.1:4180/billing/return?outcome=cancelled
+  BILLING_PORTAL_RETURN_URL: http://127.0.0.1:4180/billing/return?outcome=portal
+  # A price read from Stripe is reused for a second rather than an hour, so a test that has the
+  # stand-in archive or withhold its prices sees the plans go off sale at once.
+  BILLING_PRICE_CACHE_SECONDS: "1"
+  # The personal-card fallback behind an institution's seat (§19.6), off by default until a Stripe
+  # test-mode run proves it; on here, where Stripe is the stand-in, so its consent and card are tested.
+  INSTITUTIONAL_CARD_FALLBACK_ENABLED: "true"
+  # The operator surface outside `/v1` (`/internal/v1/admin`), which provisions institutions and their
+  # activation keys; the tests sign their requests with this fresh secret (`up.mjs`).
+  ADMIN_API_SECRET: ${ADMIN_API_SECRET}
 
 services:
   backend-db:
@@ -110,6 +138,65 @@ services:
       interval: 1s
       timeout: 3s
       retries: 30
+
+  # Stripe, stood in at the backend's boundary (`stripe/server.mjs`): its API on 12111 (the backend's
+  # `STRIPE_API_BASE`, and the tests' control), and its payment page on 12112, which the browser reaches
+  # only through `stripe-edge`'s `https:` address.
+  stripe:
+    image: node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+    command: ["node", "/stripe/server.mjs"]
+    volumes:
+      - ./stripe:/stripe:ro
+    environment:
+      API_PORT: "12111"
+      PAGE_PORT: "12112"
+      PAGE_ORIGIN: https://localhost:12443
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      WEBHOOK_URL: http://backend-api:8000/webhooks/stripe
+    ports:
+      - "127.0.0.1:12111:12111"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:12111/health"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # The payment page's `https:` address, the only kind the app opens (`src/features/billing/api.ts`):
+  # a real TLS host on localhost, so every engine resolves and loads it, under Caddy's own local
+  # certificate authority, which the plans tests' browsers accept (`ignoreHTTPSErrors`,
+  # `e2e/backend/plans.spec.ts`). The image and command of `../auth-server`'s `edge`.
+  stripe-edge:
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    command:
+      [
+        "caddy",
+        "reverse-proxy",
+        "--from",
+        "https://localhost:12443",
+        "--to",
+        "stripe:12112",
+        "--internal-certs",
+      ]
+    depends_on:
+      stripe:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:12443:12443"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "--no-check-certificate",
+          "-O",
+          "/dev/null",
+          "https://localhost:12443/health",
+        ]
+      interval: 1s
+      timeout: 3s
+      retries: 60
 
   # The release step (`railway.json` `preDeployCommand`), once, before any process starts.
   backend-migrate:
@@ -164,6 +251,23 @@ services:
       redis:
         condition: service_healthy
       provider:
+        condition: service_healthy
+
+  # `Procfile` `worker-post-turn`: processes every verified Stripe event the webhook stored (eulen-backend
+  # `eulen/billing/jobs.py` `process_stripe_event`). It also runs the post-turn work (a thread's title,
+  # its memory), whose calls the scripted provider refuses, so a thread stays "Untitled" here.
+  backend-worker-post-turn:
+    <<: *backend-image
+    command: ["python", "-m", "eulen.worker", "post_turn"]
+    environment: *backend-env
+    depends_on:
+      backend-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      provider:
+        condition: service_healthy
+      stripe:
         condition: service_healthy
 
   # The object storage: VersityGW, an S3-compatible gateway that enforces a bucket's CORS rule as S3 and
