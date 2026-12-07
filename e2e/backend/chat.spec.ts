@@ -111,6 +111,11 @@ test("a file is uploaded to storage, read, and sent with the message; a disguise
 
   await page.getByRole("button", { name: "Remove picture.txt" }).click();
   await expect(page.getByText("To send, remove the file", { exact: false })).toHaveCount(0);
+  // Sending waits while a file is still uploading, and says so (doc 19 §14): on a slow run notes.txt
+  // can still be on its way here, so the send waits for it as a student would (CI run 47916952753).
+  await expect(page.getByText("Your files are still uploading.")).toHaveCount(0, {
+    timeout: 30_000,
+  });
 
   await send(page, `Summarise my notes (${randomUUID()})`);
   await expect(page).toHaveURL(/\/chat\//);
