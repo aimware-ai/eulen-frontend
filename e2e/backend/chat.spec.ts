@@ -180,6 +180,44 @@ test("renames a thread in place, archives it with Undo, and Undo brings it back"
   ).toBeVisible();
 });
 
+test("deleting a message takes its answer with it, for the backend too, and Undo brings both back", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  onPlan(student, "plus");
+  await openApp(page, student);
+  const first = `Keep this (${randomUUID()})`;
+  const second = `Delete this (${randomUUID()})`;
+  await send(page, first);
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  await send(page, second);
+  await expect(page.getByText(second)).toBeVisible();
+  // Delete waits until the answer is written: the backend does not hide an exchange mid-turn.
+  await expect(page.getByRole("button", { name: "Delete message and its answer" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete message and its answer" })).toHaveCount(2, {
+    timeout: 30_000,
+  });
+  const threadId = threadIdOf(page);
+  const stored = () =>
+    storedThread(student, threadId).then((thread) =>
+      thread.messages.map((message) => `${message.role}:${message.content.slice(0, 12)}`),
+    );
+  const before = await stored();
+  expect(before).toHaveLength(4);
+  // An ordinary answer is not a report (`MessageResponse.report` null): it offers no Export.
+  await expect(page.getByRole("button", { name: "Export report" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Delete message and its answer" }).nth(1).click();
+  await expect(page.getByText(second)).toHaveCount(0);
+  await expect(page.getByText(first)).toBeVisible();
+  // The backend hid the exchange, the student's message and its answer, and kept the rest.
+  await expect.poll(stored).toEqual(before.slice(0, 2));
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(stored).toEqual(before);
+  await expect(page.getByText(second)).toBeVisible();
+});
+
 test("a message sent while an answer runs waits its turn, and can be reworded and withdrawn", async ({
   page,
 }) => {

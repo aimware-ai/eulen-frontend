@@ -108,6 +108,8 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 - **Skills:** a line under a message when skills applied (`MessageResponse.skills`, named by `GET /v1/skills`): on the student's message, the chips they chose; on an answer, "Skills: APA 7" (the names joined in the interface's list format). The line is plain text with the skill's icon; it is information, not a control.
 - **Deep research suggested:** when a turn's stream reports `deep_research_suggested`, a quiet suggestion under the answer: "This looks like it needs more than a quick answer: a few minutes of deeper research across more sources." with "Go deeper" and "Not now". The answer continues regardless (the backend keeps answering); "Go deeper" opens the confirmation (§5.5); "Not now" removes the suggestion. It never fires on Idle (the backend's rule).
 - **Deep research runs** show as the Run status card in the thread, and the report arrives as an answer (`DeepResearchResponse.message_id`), drawn by the Answer.
+- **Deleting** (D35): Delete under a student's message hides it with Eulen's answers to it, at once, for everyone in the thread, and a toast offers Undo ("Message deleted", `POST /v1/messages/{id}/restore`). It is offered to the message's author and to whoever moderates the thread (its creator, a study group's owner), and not while an answer of the thread runs. What follows the exchange takes its place (W8).
+- **Exporting a report** (C16, amended 2026-12-07): a report (`MessageResponse.report`: a deep research write-up, or a task's result posted to the thread) carries Export in its actions, a menu of "Word document (.docx)" and "PDF (.pdf)". While the file is made the button shows its spinner and keeps focus; the workspace follows the file even if the student scrolls or opens another thread, then hands it to the browser's downloads (`success`, subtle). A file that could not be made, or has expired, says so in a failure toast with Try again. An ordinary answer has no Export.
 
 ### 5.5 The composer and its controls
 
@@ -123,7 +125,7 @@ The Composer as built (`components/Composer.md`), with the controls the blueprin
 
 ### 5.6 Limits and blocks
 
-- `window_exhausted`: the Composer's block, "You're out of messages for now. You can go on at 4:20 PM." in the student's time zone and digits; its one action is "Add credits" when the backend offers overage, otherwise "See plans". The words stay in the field (`19-workspace-architecture.md` §7).
+- `window_exhausted`: the Composer's block, "You're out of messages for now. You can go on at 4:20 PM." in the student's time zone and digits, naming the day too when the reset is not today ("…at 9:05 AM on Thursday, December 10."): the five-day window refills over days, so a time alone would promise this afternoon (fixed 2026-12-07); its one action is "Add credits" when the backend offers overage, otherwise "See plans". The words stay in the field (`19-workspace-architecture.md` §7).
 - Idle's free turn used (`free_allowance_exhausted`): the block says the free chat is used and offers "See plans".
 - Unconfirmed email: the Banner above the composer, with "Send a new link"; Send refused with that reason.
 - Offline: the Composer's offline state; the Banner only for a lost connection that affects the whole screen.
@@ -187,6 +189,8 @@ The working light stays on the Run status card only (D8).
 | A disclosure opens / closes | `toggle`, subtle / back |
 | A suggestion (`/`, `@`, skill) chosen | `select`, subtle |
 | A waiting message withdrawn | `close`, subtle |
+| A message deleted / Undo | `close`, subtle / the toast action's own |
+| A report's file handed to the downloads | `success`, subtle; a failure's toast its own `error` |
 | Deep research started | `loading` (the Run status card's own) |
 | The usage hint appears | `warning`, subtle, once per window reaching near |
 | Tooltips, placeholders, state messages | silent |
@@ -243,7 +247,8 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 | C11 | Tooltips | a Tooltip for every icon-only button and every cut title, on a fine pointer's hover and on keyboard focus, never on touch; the accessible name is always the button's own label | Icon-only actions need a discoverable name for sighted pointer users; the name never depends on the tooltip (WCAG 4.1.2, 1.4.13 dismissable and hoverable). |
 | C14 | The thread's title and actions | a thread header with the `h1` title and the thread's menu; the rail's rows carry the same menu | The open thread's actions are where the student's attention is, and the rail row's menu is reachable without opening the thread. |
 | C15 | Renaming | in place, in the rail row or the header, wherever it started | Inline beats modal for a one-field edit (`interface-architecture`); Enter saves, Escape restores. |
-| C16 | Deep research's report | arrives as an answer in the thread (`message_id`), drawn by the Answer; no separate report view; export waits for the backend's export endpoints, which do not exist yet | Nothing to build that the backend does not support (`CLAUDE.md` §1.1). |
+| C16 | Deep research's report | arrives as an answer in the thread (`message_id`), drawn by the Answer; no separate report view. **Amended 2026-12-07:** the export endpoints exist (`POST /v1/exports`, subject `message`, Word or PDF), so a report carries Export (§5.4); which messages are reports is the backend's (`MessageResponse.report`, added for this), never guessed by the client | Nothing to build that the backend does not support (`CLAUDE.md` §1.1); once it does, a report the student cannot take with them fails "you own your work" (blueprint §13.3). |
+| D35 | Deleting a message | Delete hides a student's message **with Eulen's answers to it** (the exchange), at once, with Undo; for its author and the thread's moderators; never mid-answer (**founder decision, 2026-12-07**). The backend gained the exchange and the restore for it | Deleting one message left its answer standing alone (W8), and deleting with no way back breaks "prefer undo" (`CLAUDE.md` §4.3). |
 | B8 | A limit's second action ("I'll wait", blueprint §10.4) | not offered: the block names the reset and offers one action | "I'll wait" would be a button that does nothing; the student waits by doing nothing, and the words stay in the field. One action keeps the Banner and the Composer's block as built. |
 | D5 | Searching threads | not in the Chat launch: the most-recent-activity order (W3) and the date groups are the way back; search is designed once, across threads and the Library, in the Library's brief | `GET /v1/threads` has no search; a search over only the loaded pages would claim to search what it has not. Doc 19 §2's "find one" is served by the order until then. |
 | Q1 | "Send now instead" on a waiting message (doc 19 §2) | not offered: Reword and Withdraw only | `PATCH /v1/turn-requests/{id}` takes `content` only. Withdrawing and resending in steer mode would lose the message's place if either call failed: a client-side patch over a missing operation (`CLAUDE.md` §1.1). |
@@ -252,6 +257,8 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 | U1 | When the usage hint appears | when the backend reports `near` on a window; `eulen-backend` gains that field (§13) | The three-quarters line is a backend rule (blueprint §10.3); a client threshold would reimplement it (`CLAUDE.md` §1.1). |
 | A1 | Author lines | only in shared threads; a run of consecutive messages by one member shows the name once | In a private thread every message is the reader's, so a name would be noise (Occam). |
 | K1 | Keyboard accelerators | none at launch beyond the platform's (Tab, arrows, Enter, Escape) and the composer's Enter | Accelerators are additive (`CLAUDE.md` §4.3); none is needed to use the screen, and each would need a discoverable home. |
+
+**`system_note` messages** (raised with the founders at the build, 2026-12-06): `eulen-backend` defines the role but writes none (checked 2026-12-07: no code creates one; the context-change acknowledgement reaches the client as the `profile.context_changed` signal of `PATCH /v1/me/profile`, not as a message). The thread draws none, and needs no design until the backend writes one.
 
 **Not in this brief, by design:** the onboarding nudge the stream sends when a student has no course context (`course_context_missing`) belongs to the onboarding brief, which designs where it leads; memory references inline belong to the memory panel's brief; where "See plans" and "Add credits" lead belongs to the plans brief (the controls take the action from the screen).
 
