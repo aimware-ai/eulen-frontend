@@ -1,4 +1,4 @@
-import { LogOut, Settings } from "lucide-react";
+import { CreditCard, LogOut, Settings } from "lucide-react";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "@tanstack/react-router";
@@ -142,6 +142,15 @@ export function Account({ onNavigate }: { onNavigate: () => void }) {
             </span>
           </p>
         )}
+        <DropdownItem
+          icon={<CreditCard strokeWidth={2} />}
+          onClick={() => {
+            onNavigate();
+            void navigate({ to: "/plan" });
+          }}
+        >
+          {intl.formatMessage({ id: "app.plan" })}
+        </DropdownItem>
         <DropdownItem
           icon={<Settings strokeWidth={2} />}
           onClick={() => {

@@ -192,7 +192,7 @@ The payment page sends the student back before Eulen knows the outcome. The back
 | Latency after the backend has applied the change | at most the current interval: 1–10 s in the first minute, 30 s after | about one network round trip |
 | When the webhook is late, dropped or failing | identical: both wait on the same processing | identical |
 | After a full page load from the payment page | the first read is the answer if processing already finished | the stream replays "everything published since", or everything when no `Last-Event-ID` is sent (`chat/router.py:783-787`), so the client must still compare against the current plan |
-| Cost | typically 1–3 reads per purchase; at most 31 scheduled reads (§9.2) | one long-lived connection per tab, all the time |
+| Cost | typically 1–3 reads per purchase; at most 30 scheduled reads (§9.2) | one long-lived connection per tab, all the time |
 
 The event would save a few seconds in the common case and nothing in the failures that matter. Polling needs no backend change and no new connection, and it fails the same way the event would. The deciding factor is that **the confirmation is a short, student-started wait on one page load**, not a standing need. When the notification stream is built for its first real consumer (Council progress, task results, the recap), a `plan_changed` event becomes an additive speed-up for this follower, and polling stays as its fallback. That is listed as optional (§20).
 
@@ -203,7 +203,7 @@ Reads start when the destination mounts (§8.3), and count from that moment:
 | Phase | Reads | When | Cumulative reads |
 |---|---|---|---|
 | **Fast** | at 0, 1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50 and 60 s | the normal path: a webhook processed in seconds | 13 |
-| **Patient** | every 30 s from 60 s to 10 min | **only while the page is visible**; hidden pauses it, visible again reads at once | up to 31 scheduled reads; each may make up to three attempts under the client's retry rules, and Check again and later loads add one each |
+| **Patient** | every 30 s from 60 s to 10 min | **only while the page is visible**; hidden pauses it, visible again reads at once | up to 30 scheduled reads (the last at 9:30); each may make up to three attempts under the client's retry rules, and Check again and later loads add one each |
 | **Stopped** | none automatically | after 10 min | — |
 
 **Why 10 minutes.** The backend's recovery path for a lost hand-off is the sweeper, every five minutes (`jobs.py:98`). Ten minutes covers one missed hand-off, one sweep and its processing, with margin. Beyond that, the event is failing and retrying on a schedule of minutes to hours (`jobs.py:115-139`), or Stripe itself is retrying delivery. Polling for hours would be a loop dressed up as a schedule, so the follower stops and says what it knows (§9.3).

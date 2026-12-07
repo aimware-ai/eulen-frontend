@@ -203,6 +203,7 @@ function failure(answer: Answer): ApiError {
       : null,
     details: envelope?.details ?? null,
     correlationId,
+    retryAfterMs: retryAfterMs(answer.header("Retry-After")),
     retryable: isTransientStatus(answer.status, code),
   });
 }

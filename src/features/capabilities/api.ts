@@ -12,6 +12,8 @@ import type { ApiClient } from "../../lib/api";
 const capabilityMatrixSchema = z.object({
   /** The reasoning levels this plan may choose (`ReasoningResponse.levels` lists them all). */
   reasoning_levels: z.array(z.string()),
+  /** `standard`, `priority` or `highest`: where this plan's messages wait when Eulen is busy. */
+  queue_priority: z.string().optional(),
   /** `none`, `limited` or `full`. */
   deep_research: z.string(),
   council: z.boolean(),
@@ -21,13 +23,74 @@ const capabilityMatrixSchema = z.object({
   /** `document`, `structured` or `high_throughput`: every plan has the Writer. */
   writer: z.string(),
 });
+export type CapabilityMatrix = z.output<typeof capabilityMatrixSchema>;
 
-export const capabilitiesSchema = z.object({
-  /** The plan's identifier (`idle`, `plus`, `pro`, `max`). */
+/** `PlanResponse`: one plan for sale, priced by the backend (decimals as strings, never recalculated). */
+const planSchema = z.object({
   tier: z.string(),
+  /** `year` or `month`. */
+  interval: z.string(),
+  amount: z.string(),
+  currency: z.string(),
+  /** The price per day, rounded half-up to the cent by the backend: a conversion, never a discount. */
+  daily_equivalent: z.string(),
+});
+export type Plan = z.output<typeof planSchema>;
+
+/** `PoolLimits`: one pool's capacities in both windows. */
+const poolLimitsSchema = z.object({
+  pool: z.string(),
+  capacity_5h: z.string(),
+  capacity_5d: z.string(),
+});
+export type PoolLimits = z.output<typeof poolLimitsSchema>;
+
+/**
+ * `AccountBillingResponse` (21-plans-usage-billing-architecture.md §15, G2): the account's own billing
+ * facts. `payer` is `card`, `institution` or `none`, read as a string because the set may grow.
+ */
+const accountSchema = z.object({
+  interval: z.string().nullable(),
+  current_period_end: z.string().nullable(),
+  ends_at_period_end: z.boolean(),
+  payer: z.string(),
+  institution_name: z.string().nullable(),
+  has_billing_account: z.boolean(),
+});
+export type AccountBilling = z.output<typeof accountSchema>;
+
+/**
+ * `CapabilitiesResponse`. The three fields added for the plans surfaces (G1, G2) are read as absent when
+ * a backend has not published them yet, rather than failing the read: the rail and the composer read this
+ * same response, and must never be taken down by the order two deployments land in. What is absent is
+ * left out of the page, never guessed (`CLAUDE.md` §1.1).
+ */
+export const capabilitiesSchema = z.object({
+  /** The plan whose entitlements apply now (`idle`, `plus`, `pro`, `max`); Idle while paused. */
+  tier: z.string(),
+  /** The plan the account holds: what a resume restores. Differs from `tier` exactly while dormant. */
+  held_tier: z.string(),
+  /** `active`, `past_due`, `paused` or `institutional`. */
+  status: z.string(),
+  dormant: z.boolean(),
   capabilities: capabilityMatrixSchema,
   /** Every level the deployment offers, in its order, and the deployment's default. */
   reasoning: z.object({ levels: z.array(z.string()), default: z.string() }),
+  /** Every tier's matrix, for the comparison. */
+  tiers: z.record(z.string(), capabilityMatrixSchema),
+  /** The plans for sale, in the tier ladder's order; empty when nothing can be sold now. */
+  plans: z.array(planSchema),
+  /** The billing period the comparison opens on. */
+  default_interval: z.string(),
+  /** Every tier's capacities (G1). */
+  tier_limits: z.record(z.string(), z.array(poolLimitsSchema)).nullable().default(null),
+  /** Deep research runs per rolling 5 days, by tier: a number where it is limited, null otherwise (G1). */
+  deep_research_runs_per_5d: z
+    .record(z.string(), z.number().int().nullable())
+    .nullable()
+    .default(null),
+  /** The account's billing facts (G2). */
+  account: accountSchema.nullable().default(null),
 });
 export type Capabilities = z.output<typeof capabilitiesSchema>;
 

@@ -1,0 +1,191 @@
+import type { IntlShape } from "react-intl";
+import type { MessageId } from "../../lib/i18n/messages";
+import { logger } from "../../lib/log/log";
+import type { Capabilities, Plan, PoolLimits } from "../capabilities/api";
+import { isNamedPlan, planName } from "./words";
+
+/**
+ * What the plans comparison shows (22-plans-brief.md §5.1), from the backend's matrix and its published
+ * allowances, never from a list of the client's own. A value the catalog has no words for leaves its row
+ * out for every plan, so no row is ever shown with a gap.
+ */
+
+const log = logger("billing", "compare");
+
+/** The plan the comparison emphasizes when nothing else is (P1): first in reading order, filled, primary. */
+export const EMPHASIZED_TIER = "plus";
+
+/** The paid plans for sale, in the order the backend lists them (the tier ladder), each named. */
+export function paidTiers(plans: readonly Plan[]): string[] {
+  const tiers: string[] = [];
+  for (const plan of plans) {
+    if (!tiers.includes(plan.tier) && isNamedPlan(plan.tier)) tiers.push(plan.tier);
+  }
+  return tiers;
+}
+
+/** The plan offered for this tier in this billing period, if any. */
+export function offerFor(plans: readonly Plan[], tier: string, interval: string): Plan | undefined {
+  return plans.find((plan) => plan.tier === tier && plan.interval === interval);
+}
+
+function poolOf(limits: readonly PoolLimits[] | undefined, pool: string): PoolLimits | undefined {
+  return limits?.find((limit) => limit.pool === pool);
+}
+
+/**
+ * How many times the base plan's allowance this plan's is, in whole numbers rounded down, the smaller of
+ * the two windows (P3): it never overstates. Null where it cannot be said.
+ */
+export function allowanceMultiple(
+  capabilities: Capabilities,
+  tier: string,
+  base: string,
+  pool: string,
+): number | null {
+  const limits = capabilities.tier_limits;
+  const mine = poolOf(limits?.[tier], pool);
+  const theirs = poolOf(limits?.[base], pool);
+  if (mine === undefined || theirs === undefined) return null;
+  const ratios = [
+    Number(mine.capacity_5h) / Number(theirs.capacity_5h),
+    Number(mine.capacity_5d) / Number(theirs.capacity_5d),
+  ];
+  if (ratios.some((ratio) => !Number.isFinite(ratio) || ratio <= 0)) return null;
+  return Math.floor(Math.min(...ratios));
+}
+
+const LEVEL_NAMES: Readonly<Record<string, MessageId>> = {
+  none: "composerControls.thinking.level.none",
+  low: "composerControls.thinking.level.low",
+  high: "composerControls.thinking.level.high",
+  max: "composerControls.thinking.level.max",
+};
+
+const BUSY: Readonly<Record<string, MessageId>> = {
+  standard: "plans.value.busy.standard",
+  priority: "plans.value.busy.priority",
+  highest: "plans.value.busy.highest",
+};
+
+export interface ComparisonRow {
+  id: "messages" | "webSearches" | "thinking" | "deepResearch" | "busy";
+  label: string;
+  /** The value for each tier, in the tiers' order. */
+  values: Record<string, string>;
+}
+
+const unworded = new Set<string>();
+
+function noteUnworded(what: string): void {
+  if (unworded.has(what)) return;
+  unworded.add(what);
+  log.warn("A plan value has no words in the catalog; its row is left out: {what}", { what });
+}
+
+/** The comparison's rows for these tiers, with `base` the plan the allowances are measured against. */
+export function comparisonRows(
+  intl: IntlShape,
+  capabilities: Capabilities,
+  tiers: readonly string[],
+  base: string,
+): ComparisonRow[] {
+  const t = (id: MessageId, values?: Record<string, string | number>) =>
+    intl.formatMessage({ id }, values);
+  const baseName = planName(intl, base);
+  const rows: ComparisonRow[] = [];
+
+  const allowanceRow = (
+    id: "messages" | "webSearches",
+    pool: string,
+    label: MessageId,
+    baseId: MessageId,
+    multipleId: MessageId,
+  ) => {
+    const values: Record<string, string> = {};
+    for (const tier of tiers) {
+      if (tier === base) {
+        values[tier] = t(baseId, { base: baseName });
+        continue;
+      }
+      const multiple = allowanceMultiple(capabilities, tier, base, pool);
+      if (multiple === null) return;
+      values[tier] = t(multipleId, { multiple, base: baseName });
+    }
+    rows.push({ id, label: t(label), values });
+  };
+  allowanceRow(
+    "messages",
+    "general",
+    "plans.row.messages",
+    "plans.value.allowance.base",
+    "plans.value.allowance.multiple",
+  );
+  allowanceRow(
+    "webSearches",
+    "web_search",
+    "plans.row.webSearches",
+    "plans.value.searches.base",
+    "plans.value.searches.multiple",
+  );
+
+  // Thinking: the composer's names for the levels this plan may choose.
+  {
+    const values: Record<string, string> = {};
+    let complete = true;
+    for (const tier of tiers) {
+      const levels = capabilities.tiers[tier]?.reasoning_levels ?? [];
+      const names = levels.flatMap((level) => {
+        const name = LEVEL_NAMES[level];
+        return name === undefined ? [] : [t(name)];
+      });
+      if (levels.length === 0 || names.length !== levels.length) {
+        noteUnworded(`reasoning levels of ${tier}`);
+        complete = false;
+        break;
+      }
+      values[tier] = intl.formatList(names, { type: "conjunction" });
+    }
+    if (complete) rows.push({ id: "thinking", label: t("plans.row.thinking"), values });
+  }
+
+  // Deep research: none, a number of runs every 5 days (G1), or within the allowance.
+  {
+    const values: Record<string, string> = {};
+    let complete = true;
+    for (const tier of tiers) {
+      const access = capabilities.tiers[tier]?.deep_research;
+      const runs = capabilities.deep_research_runs_per_5d?.[tier] ?? null;
+      if (access === "none") values[tier] = t("plans.value.research.none");
+      else if (access === "full") values[tier] = t("plans.value.research.full");
+      else if (access === "limited" && runs !== null && runs > 0) {
+        values[tier] = t("plans.value.research.runs", { runs, days: 5 });
+      } else {
+        // Limited with no published number has nothing a student can picture (P9).
+        if (access !== "limited") noteUnworded(`deep research ${String(access)}`);
+        complete = false;
+        break;
+      }
+    }
+    if (complete) rows.push({ id: "deepResearch", label: t("plans.row.deepResearch"), values });
+  }
+
+  // When it's busy: where this plan's messages wait.
+  {
+    const values: Record<string, string> = {};
+    let complete = true;
+    for (const tier of tiers) {
+      const priority = capabilities.tiers[tier]?.queue_priority;
+      const id = priority === undefined ? undefined : BUSY[priority];
+      if (id === undefined) {
+        if (priority !== undefined) noteUnworded(`queue priority ${priority}`);
+        complete = false;
+        break;
+      }
+      values[tier] = t(id, { base: planName(intl, "idle") });
+    }
+    if (complete) rows.push({ id: "busy", label: t("plans.row.busy"), values });
+  }
+
+  return rows;
+}
