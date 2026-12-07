@@ -22,7 +22,7 @@ import { comparisonRows, EMPHASIZED_TIER, offerFor, paidTiers } from "./compare"
 import { type Refusal, refusalOf, STALE_PLAN_CODES } from "./failures";
 import { useLeaveForPayment } from "./leave";
 import { setReturnNotice, useReturnNotice } from "./state";
-import type { PlansSearch } from "./routing";
+import type { PlansSearch } from "./search";
 import { type Standing, standingOf } from "./standing";
 import { money, planName } from "./words";
 

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PlansScreen } from "../features/billing/PlansScreen";
-import { validatePlansSearch } from "../features/billing/routing";
+import { validatePlansSearch } from "../features/billing/search";
 
 /**
  * Plans: the paid plans compared, yearly or monthly, and choosing one (22-plans-brief.md §4.1). The

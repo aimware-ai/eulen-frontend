@@ -13,7 +13,8 @@ import {
   setReturnNotice,
 } from "./state";
 import { SEAT_FALLBACK_KEY } from "./queries";
-import { planReturn, type ReturnSearch } from "./routing";
+import { planReturn } from "./routing";
+import type { ReturnSearch } from "./search";
 
 /** Focuses the destination's heading once it is drawn: the page changed without the student pressing on it. */
 function focusHeading() {

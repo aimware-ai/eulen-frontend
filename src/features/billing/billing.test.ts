@@ -18,7 +18,8 @@ import {
   takeRestoredBlock,
   writePending,
 } from "./state";
-import { planReturn, validatePlansSearch, validateReturnSearch } from "./routing";
+import { planReturn } from "./routing";
+import { validatePlansSearch, validateReturnSearch } from "./search";
 import { standingOf } from "./standing";
 import { resetTime } from "../chat/limits";
 
