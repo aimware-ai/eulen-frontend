@@ -16,6 +16,7 @@
 | `17-illustration.md` | where illustration appears, its style, files and theming | approved 2026-11-22 |
 | `18-sign-in.md` | sign-in's design brief: why, how, what; decisions; accessibility | written 2026-12-04 with the spine; approved 2026-12-06 |
 | `19-workspace-architecture.md` | the signed-in workspace's architecture, from Chat: navigation, addresses and route tree, provider placement, URL state, state ownership, drafts, the live-turn hand-off, the Composer's backend contract (sending, queue and steer, attachments, gating), every Chat state, decisions and backend gaps | approved 2026-12-05 (W1–W6, W3, W8); W7 done; built 2026-12-06 (§14); W9's rule written and tested (eulen-backend #155), on no hosted bucket yet |
+| `24-study-groups.md` | Study groups' brief: the list, a group's page, invites and joining, sharing and reporting in a conversation, the reader's place; decisions G1–G14; the backend contract it added | written and built 2026-12-08 under the founders' instruction to complete the area; open to their review |
 | `20-chat.md` | the Chat screen's design brief: why, how, what; composition and thresholds; behavior by area; the components it needs; motion, sound, states, words; decisions C1–K1; the backend change it relies on | approved 2026-12-06 (D34); built 2026-12-06 |
 | `brand/` | the founders' mascot source, the mark, its small version, the app icon | approved 2026-11-22 |
 | `illustrations/` | illustration studies (SVG) | approved 2026-11-22 |

@@ -37,9 +37,10 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/writer`, `/writer/$documentId` | the Writer | its own brief | signed in |
 | `/dashboard` | the Dashboard | its own brief | signed in; absent from the rail where the plan's `dashboard` entitlement is none |
 | `/council`, `/council/$sessionId` | Council | its own brief | signed in; absent from the rail where the plan's `council` entitlement is false |
-| `/groups/$groupId` | a study group and its shared threads | its own brief | signed in |
+| `/groups`, `/groups/$groupId`, `/groups/join` | the student's study groups, a group, an invite before it is used | `24-study-groups.md` | signed in; Study groups in the rail for a plan that joins groups, or anyone in one |
+| `/join#<token>` | an invite link: the token is kept in this browser and the student taken to `/groups/join` | `24-study-groups.md` G1 | anyone (sign-in follows when needed) |
 
-The Library, Writer, Dashboard, Council and group addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`.
+The Library, Writer, Dashboard and Council addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`.
 
 **Route files** (TanStack Router, file-based, each route its own chunk, `FRONTEND_TECH_STACK.md` §3.2), as built (§14):
 

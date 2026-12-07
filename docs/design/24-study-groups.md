@@ -119,7 +119,7 @@ Every view: loading (placeholders where content will be), failure (`StateMessage
 
 ## 7. Accessibility and language
 
-- Every list is a list; every section has a heading (`h2`) under the page's one `h1`. Role and presence are words, never colour alone. The copied link is announced ("Link copied"). Every modal returns focus to its trigger; after leaving or deleting, focus goes to the Study groups page's heading; after removing a member, to the next member's row, else the section heading.
+- Every list is a list; every section has a heading (`h2`) under the page's one `h1`. Role and presence are words, never colour alone. The copied link is announced ("Link copied"). Every modal returns focus to its trigger; after leaving or deleting, focus goes to the Study groups page's heading; after removing a member, to the Members heading.
 - Names, group names, notes and message words are user content: isolated (`dir="auto"`), never concatenated with copy. Counts use plural rules in both languages; dates use the account's time zone and locale.
 
 ## 8. Backend contract added for this brief
