@@ -1,7 +1,14 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "../../lib/i18n/locales";
-import { MESSAGES } from "./messages";
+import { MESSAGES as APP_MESSAGES } from "../../lib/i18n/messages";
+import { BILLING_MESSAGES } from "./messages";
+
+/** The plans pages' words as they see them: the app's, with their own merged over them. */
+const MESSAGES = {
+  en: { ...APP_MESSAGES.en, ...BILLING_MESSAGES.en },
+  ar: { ...APP_MESSAGES.ar, ...BILLING_MESSAGES.ar },
+};
 
 /**
  * A message's arguments: plain `{name}` and typed `{count, number}` or `{max, plural, …}`, wherever they

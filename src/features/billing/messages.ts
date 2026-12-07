@@ -1,12 +1,14 @@
 import type { Locale } from "../../lib/i18n/locales";
-import { MESSAGES as APP_MESSAGES, type MessageId as AppMessageId } from "../../lib/i18n/messages";
+import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
 
 /**
  * The plans pages' own words (22-plans-brief.md §9), in English and Arabic: Plans, Plan and usage and
  * their states. Kept apart from the app's catalog (`src/lib/i18n/messages.ts`) as the design playground's
  * are, so they load with these pages and not with the first page (FRONTEND_TECH_STACK.md §8.1 D). The
  * words the rest of the app shows about billing (the composer's block, the follower's toasts, the bar's
- * headings) stay in the app's catalog; these pages see both.
+ * headings) stay in the app's catalog; these pages see both, merged at run time by `BillingI18n`. Nothing
+ * here imports the app's catalog: a static import would draw it, and the message parser with it, into the
+ * first page's script, where one long script costs the sign-in page its blocking-time budget (§8.1 B).
  */
 const en = {
   "plans.lead.freeUsed": "You’ve used your free answer. Choose a plan to keep going.",
@@ -216,10 +218,5 @@ const ar: Record<BillingMessageId, string> = {
 /** Any message the plans pages can show: the app's and their own. */
 export type MessageId = AppMessageId | BillingMessageId;
 
-/** The plans pages' own words alone, for the catalog's tests. */
-export const BILLING_ONLY: Record<Locale, Record<BillingMessageId, string>> = { en, ar };
-
-export const MESSAGES: Record<Locale, Record<MessageId, string>> = {
-  en: { ...APP_MESSAGES.en, ...en },
-  ar: { ...APP_MESSAGES.ar, ...ar },
-};
+/** The plans pages' own words, merged over the app's by `BillingI18n`. */
+export const BILLING_MESSAGES: Record<Locale, Record<BillingMessageId, string>> = { en, ar };

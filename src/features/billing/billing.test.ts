@@ -2,7 +2,14 @@ import { createIntl } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
 import { LOCALES } from "../../lib/i18n/locales";
-import { MESSAGES } from "./messages";
+import { MESSAGES as APP_MESSAGES } from "../../lib/i18n/messages";
+import { BILLING_MESSAGES } from "./messages";
+
+/** The plans pages' words as they see them: the app's, with their own merged over them. */
+const MESSAGES = {
+  en: { ...APP_MESSAGES.en, ...BILLING_MESSAGES.en },
+  ar: { ...APP_MESSAGES.ar, ...BILLING_MESSAGES.ar },
+};
 import { type Capabilities, capabilitiesSchema, type Usage } from "../capabilities/api";
 import { allowanceMultiple, comparisonRows, offerFor, paidTiers } from "./compare";
 import { baselineOf, isConfirmed, nextReadDelay, phaseAt, STOP_AFTER_MS } from "./confirm";

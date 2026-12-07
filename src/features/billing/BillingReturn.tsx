@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { useIntl } from "react-intl";
 import { useSession } from "../../lib/auth";
 import { CAPABILITIES_KEY, USAGE_KEY } from "../capabilities";
 import "../shell/shell.css";
@@ -30,7 +29,6 @@ function focusHeading() {
  * student goes next, so Back never returns here.
  */
 export function BillingReturn() {
-  const intl = useIntl();
   const session = useSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -55,9 +53,8 @@ export function BillingReturn() {
     void navigate({ href: plan.to, replace: true }).then(focusHeading);
   }, [navigate, queryClient, search.outcome, session]);
 
-  return (
-    <div className="eulen-settings-page" aria-busy="true">
-      <output className="eulen-page-lead">{intl.formatMessage({ id: "billing.returning" })}</output>
-    </div>
-  );
+  // The workspace bar names this moment ("Coming back to Eulen"); the page itself holds nothing, and is
+  // replaced at once. It imports no words of its own, so it does not change how the first page's script
+  // is split (FRONTEND_TECH_STACK.md §8.1).
+  return <div className="eulen-settings-page" aria-busy="true" />;
 }

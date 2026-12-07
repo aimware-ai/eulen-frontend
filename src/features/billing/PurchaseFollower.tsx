@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { useIntl } from "react-intl";
+import type { IntlShape } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
 import { logger } from "../../lib/log/log";
@@ -39,14 +39,14 @@ function isFinalFailure(error: unknown): error is ApiError {
  * Follows the pending purchase after the student comes back from a payment page
  * (21-plans-usage-billing-architecture.md §9): reads the plan, the credits or the fallback card on the
  * bounded schedule until the backend shows the purchase, says what it knows meanwhile through
- * `confirmation.ts`, and announces the outcome once. Mounted for the signed-in account while a purchase is
- * pending, so it keeps going while the student moves on (§9.4).
+ * `state.ts`, and announces the outcome once. Mounted for the signed-in account while a purchase is
+ * pending, so it keeps going while the student moves on (§9.4). Its words come from `BillingSlot`'s
+ * `intl`: importing react-intl here would change how the first page's script is split.
  */
-export function PurchaseFollower({ userId }: { userId: string }) {
+export function PurchaseFollower({ userId, intl }: { userId: string; intl: IntlShape }) {
   const pending = usePendingPurchase(userId);
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const intl = useIntl();
   // The latest words and clients, without restarting the schedule when they change identity.
   const latest = useRef({ client, queryClient, intl });
   useEffect(() => {

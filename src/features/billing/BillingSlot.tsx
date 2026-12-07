@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { useIntl } from "react-intl";
 import { useBillingChangedElsewhere, usePendingPurchase } from "./state";
 
 const PurchaseFollower = lazy(async () => ({
@@ -12,11 +13,12 @@ const PurchaseFollower = lazy(async () => ({
  */
 export function BillingSlot({ userId }: { userId: string }) {
   useBillingChangedElsewhere();
+  const intl = useIntl();
   const pending = usePendingPurchase(userId);
   if (pending === null) return null;
   return (
     <Suspense fallback={null}>
-      <PurchaseFollower userId={userId} />
+      <PurchaseFollower userId={userId} intl={intl} />
     </Suspense>
   );
 }
