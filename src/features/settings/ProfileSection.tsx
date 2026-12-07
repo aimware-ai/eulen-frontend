@@ -192,7 +192,20 @@ function Details({ me }: { me: Me }) {
     setRefused(null);
     try {
       const answer = await updateProfile(client, change, crypto.randomUUID());
-      queryClient.setQueryData(ME_KEY, answer.me);
+      // Only the profile's own fields: a preference saved meanwhile, in its own ordered writes, may be
+      // newer than this answer's copy of it.
+      queryClient.setQueryData<Me>(ME_KEY, (current) =>
+        current === undefined
+          ? answer.me
+          : {
+              ...current,
+              display_name: answer.me.display_name,
+              role: answer.me.role,
+              university: answer.me.university,
+              major: answer.me.major,
+              residence: answer.me.residence,
+            },
+      );
       const now = fieldsOf(answer.me);
       setSaved(now);
       setFields(now);

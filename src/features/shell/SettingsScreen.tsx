@@ -152,13 +152,21 @@ export function SettingsScreen() {
           </>
         )}
       </AccountSections>
-      <section className="eulen-settings-section" aria-labelledby="eulen-settings-language">
-        <h2 className="eulen-settings-heading" id="eulen-settings-language">
-          {t("settings.language.legend")}
-        </h2>
-        <LanguageSetting />
-      </section>
-      <AccountSections>{(me) => <AnswersSection me={me} />}</AccountSections>
+      <AccountSections>
+        {(me) => (
+          <>
+            {/* Shown once the account is known: before, the device's language would look chosen,
+                and choosing it would change nothing while the account's took over. */}
+            <section className="eulen-settings-section" aria-labelledby="eulen-settings-language">
+              <h2 className="eulen-settings-heading" id="eulen-settings-language">
+                {t("settings.language.legend")}
+              </h2>
+              <LanguageSetting />
+            </section>
+            <AnswersSection me={me} />
+          </>
+        )}
+      </AccountSections>
       <DisplaySettings />
       <section className="eulen-settings-section" aria-labelledby="eulen-settings-preferences">
         <h2 className="eulen-settings-heading" id="eulen-settings-preferences">

@@ -59,7 +59,7 @@ The page keeps its single column at the reading width, with an `h2` per section.
 | 6 | Display (this browser) | unchanged | at once |
 | 7 | Sounds and motion | unchanged | at once |
 | 8 | Study groups | how you appear: automatic, busy, appear offline | at once |
-| 9 | Emails | one switch per kind Eulen sends you | at once |
+| 9 | Notifications | one switch per kind of email Eulen sends, by the names the emails' own footers give that section ("Eulen's notification settings") | at once |
 | 10 | Delete account | the consequences, then Delete account | after a confirmation |
 
 ## 4. Behavior, by section
@@ -111,7 +111,7 @@ The page keeps its single column at the reading width, with an `h2` per section.
 
 "How you appear in your study groups": Automatic (from activity), Busy, Appear offline (`PUT /v1/me/presence`, `presence_mode`). It is a Radio group, saved at once and undone with a failure toast if refused. It is shown to every account, because a student is invited before they first open a group.
 
-### 4.5 Emails
+### 4.5 Notifications
 
 - **One Switch per kind** (`GET /v1/notifications/preferences`, `channel: email`), named as the emails' own footers name them (`components/AuthEmail.md` §7.2). Each saves at once, optimistically, and is undone with a failure toast.
 - **Kinds the plan cannot produce are absent** (S9, read from `GET /v1/capabilities`):

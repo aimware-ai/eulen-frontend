@@ -239,6 +239,9 @@ export function useSetPreference(): (name: PreferenceName, value: boolean) => vo
     networkMode: "always",
     mutationFn: (write: Write) =>
       updatePreference(client, write.name, write.value, write.idempotencyKey),
+    // A read of the account already on its way may answer from before this write and land after it:
+    // cancelled, so its copy never replaces the one this write returns.
+    onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
     onSuccess: (me, write) => {
       const ledger = ledgerOf(queryClient);
       ledger.pending[write.name] -= 1;
@@ -337,6 +340,9 @@ export function useSetLanguage(): (language: Locale) => void {
     networkMode: "always",
     mutationFn: (write: { language: Locale; id: number; idempotencyKey: string }) =>
       updateLanguage(client, write.language, write.idempotencyKey),
+    // A read of the account already on its way may answer from before this write and land after it:
+    // cancelled, so its copy never replaces the one this write returns.
+    onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
     onSuccess: (me, write) => {
       const ledger = languageLedgerOf(queryClient);
       ledger.pending -= 1;
@@ -427,6 +433,9 @@ export function useSetAccountPreference<Name extends AccountPreference>(
     networkMode: "always",
     mutationFn: (write: { value: Value; previous: Me[Name]; idempotencyKey: string }) =>
       updateAccountPreference(client, name, write.value, write.idempotencyKey),
+    // A read of the account already on its way may answer from before this write and land after it:
+    // cancelled, so its copy never replaces the one this write returns.
+    onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
     onSuccess: (me) => {
       queryClient.setQueryData(ME_KEY, me);
       toast.update(toastKey, { status: "success", title: t(ACCOUNT_COPY[name].saved) });
@@ -491,9 +500,13 @@ export function useAccountTimeZone(): void {
     if (zone === null) return;
     asked.current = true;
     // Nobody asked for this, so a failure says nothing: the API client logs it, and the next session
-    // tries again.
+    // tries again. It runs outside the preferences' ordered writes, so its answer may describe the
+    // account as it was before a change made meanwhile: only the time zone is taken from it.
     updateAccountPreference(client, "timezone", zone, crypto.randomUUID()).then(
-      (me) => queryClient.setQueryData(ME_KEY, me),
+      (me) =>
+        queryClient.setQueryData<Me>(ME_KEY, (current) =>
+          current === undefined ? me : { ...current, timezone: me.timezone },
+        ),
       () => undefined,
     );
   }, [data, client, queryClient]);

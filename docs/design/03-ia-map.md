@@ -9,12 +9,12 @@
 |---|---|---|---|
 | `/` | signed in | A new chat: the composer, ready (`20-chat.md`; W1) | signed out → `/sign-in?next=/` |
 | `/chat/$threadId` | signed in | One thread; `?branch=` the version shown, `?source=` a source open beside it (`19-workspace-architecture.md` §5) | signed out → `/sign-in?next=…` |
-| `/settings` | signed in | The account's language; this browser's appearance and contrast; the account's sounds and motion | signed out → `/sign-in?next=/settings` |
+| `/settings` | signed in | The profile and picture; the account's email and password; the language; how Eulen answers (thinking, web search, time zone); this browser's appearance and contrast; sounds and motion; study groups; notifications; deleting the account (`21-settings-account.md`) | signed out → `/sign-in?next=/settings` |
 | `/sign-in` | signed out | Sign in: Google, Facebook, or email and password | signed in → `next`, or `/` |
 | `/sign-up` | signed out | Create an account, the same three ways | signed in → `next`, or `/` |
 | `/forgot-password` | signed out | Ask for a link to choose a new password | signed in → `/` |
 | `/reset-password` | a recovery session | Choose a new password, after a reset link | none: without the recovery session it says the link no longer works |
-| `/verify` | anyone | Where email links land (confirmation, reset): finishes the link once | none |
+| `/verify` | anyone | Where email links land (confirmation, reset, sign-in, an email change): finishes the link once; the link's own `type` names its flow | none |
 | `/auth/callback` | anyone | Where Google and Facebook return: finishes the sign-in once | none |
 | any other | anyone | "This page doesn't exist", with the way home | none |
 
@@ -43,9 +43,10 @@
 | Sign up | as sign in, plus a password too weak (the server's rule); success: "Check your email", worded so it stays true for an address that already has an account, with "Send a new link" and "Back to sign in" |
 | Forgot password | idle; missing address; sending; sent ("If an account uses …"); refused (rate, connection, security check) |
 | Reset password | no recovery session: "This link doesn't work anymore" with "Get a new link"; idle; missing; saving; refused (too weak, the same as before, connection) |
-| `/verify`, `/auth/callback` | working ("Opening your link", "Signing you in"); finished (moves on); link expired or used; opened in another browser (sign-up: "Your email is confirmed", sign in; reset: open it where it was asked for, or get a new link); the provider didn't finish; can't connect; anything else |
+| `/verify`, `/auth/callback` | working ("Opening your link", "Signing you in"); finished (moves on); link expired or used; opened in another browser (sign-up: "Your email is confirmed", sign in; reset: open it where it was asked for, or get a new link); an email change half confirmed ("One more step", Open Eulen), or done (Settings, "Your email is changed"); the provider didn't finish; can't connect; anything else |
+| The account, before the workspace (`21-settings-account.md` §6) | a new account challenged (`captcha_required`: "One more step", the security check, Continue); one the backend will not make from this connection (`account_restricted`: Try again, Sign out); a deleted account (`account_deleted`: Sign out). Each in the public frame, in the workspace's place |
 | New chat, thread | `19-workspace-architecture.md` §10 and `20-chat.md` §9; an unconfirmed email is a banner above the composer with "Send a new link" |
-| Settings | the language (saving in the background; if it fails, the language goes back and a toast says why, with "Try again" and the reference); appearance and contrast (this browser, at once); sounds and motion (the existing switches, with their loading and failed states) |
+| Settings | `21-settings-account.md` §8: the account loading (each section's place held) or failed (in place, Try again, the reference); the profile and picture; the email change and the password change; the language (saving in the background; if it fails, the language goes back and a toast says why, with "Try again" and the reference); how Eulen answers; appearance and contrast (this browser, at once); sounds and motion; study groups; notifications; deleting the account |
 | Not found | one state |
 | A screen fails | "Something went wrong" with Reload; after an update made a file disappear, "Eulen was updated" with Reload; never reloads on its own |
 | Offline | each action says it can't connect, in place, and keeps what was typed; nothing is lost on the way |
