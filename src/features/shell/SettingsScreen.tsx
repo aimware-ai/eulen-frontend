@@ -112,7 +112,7 @@ function DisplaySettings() {
 
 /**
  * The account's own sections, which need the account: held in place while it loads, and said in place
- * with Try again and the reference if it did not (21-settings-account.md §8).
+ * with Try again and the reference if it did not (23-settings-account.md §8).
  */
 function AccountSections({ children }: { children: (me: Me) => ReactNode }) {
   const t = useT();
@@ -136,7 +136,7 @@ function AccountSections({ children }: { children: (me: Me) => ReactNode }) {
 }
 
 /**
- * Settings (21-settings-account.md §3): the profile, the account's sign-in, the language, how Eulen
+ * Settings (23-settings-account.md §3): the profile, the account's sign-in, the language, how Eulen
  * answers, this browser's display, sounds and motion, study groups, the emails Eulen sends, and deleting
  * the account, last.
  */

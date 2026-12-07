@@ -109,7 +109,7 @@ export interface Auth {
   changeEmail(email: string): Promise<Outcome>;
   /**
    * Sends a code to the account's email, for `changePassword` when the server asks for one
-   * (21-settings-account.md S5).
+   * (23-settings-account.md S5).
    */
   sendReauthenticationCode(): Promise<Outcome>;
   /**

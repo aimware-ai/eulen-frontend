@@ -20,7 +20,7 @@ const MODES: { value: PresenceMode; label: MessageId; description: MessageId }[]
 ];
 
 /**
- * How the student appears to the people they study with (21-settings-account.md §4.4, S8;
+ * How the student appears to the people they study with (23-settings-account.md §4.4, S8;
  * components/Avatar.md §Presence): saved at once; a refusal puts the choice back and says so under it.
  */
 export function PresenceSection({ me }: { me: Me }) {

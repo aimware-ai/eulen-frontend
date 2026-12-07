@@ -12,7 +12,7 @@ import { fetchMe } from "../preferences/api";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
 import { PublicLayout } from "./PublicFrame";
 
-/** The account states that keep the workspace closed (21-settings-account.md §6, S7). */
+/** The account states that keep the workspace closed (23-settings-account.md §6, S7). */
 type GateState = "captcha_required" | "account_restricted" | "account_deleted";
 
 const GATED: ReadonlySet<string> = new Set<GateState>([
@@ -136,7 +136,7 @@ function Deleted() {
 }
 
 /**
- * Keeps the workspace closed while the account cannot open it (21-settings-account.md §6): its own read
+ * Keeps the workspace closed while the account cannot open it (23-settings-account.md §6): its own read
  * (`GET /v1/me`, made on every signed-in page) says why, and the state takes the workspace's place, in
  * the public frame, with one way forward. Every other account sees the workspace as soon as it would
  * have: nothing waits on this read.

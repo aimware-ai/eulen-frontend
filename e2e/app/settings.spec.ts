@@ -12,7 +12,7 @@ import {
 } from "./stack";
 
 /**
- * Settings and the account against the real sign-in server (21-settings-account.md): changing the
+ * Settings and the account against the real sign-in server (23-settings-account.md): changing the
  * email, confirmed from both addresses through the server's own links; changing the password with the
  * code the server emails; and a new account the backend challenges, through the security check. The
  * API answers as eulen-backend does (`useApi`), and with `EULEN_E2E_API=real` it is the backend itself.

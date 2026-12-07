@@ -11,7 +11,7 @@ export function useT(): (id: MessageId, values?: Record<string, string | number>
 }
 
 /**
- * One section of Settings (21-settings-account.md §3): its heading, a level-2 heading a screen reader
+ * One section of Settings (23-settings-account.md §3): its heading, a level-2 heading a screen reader
  * can jump to, an optional note under it, then its controls.
  */
 export function SettingsSection({

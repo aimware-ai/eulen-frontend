@@ -297,7 +297,7 @@ function Details({ me }: { me: Me }) {
   );
 }
 
-/** The student's profile (21-settings-account.md §4.1): the picture, then their details. */
+/** The student's profile (23-settings-account.md §4.1): the picture, then their details. */
 export function ProfileSection({ me }: { me: Me }) {
   const t = useT();
   return (

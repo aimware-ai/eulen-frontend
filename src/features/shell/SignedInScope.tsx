@@ -11,7 +11,7 @@ import {
 
 /**
  * Applies the account's language, sounds and motion while it is signed in, and saves this device's time
- * zone once if the account has none (21-settings-account.md §5).
+ * zone once if the account has none (23-settings-account.md §5).
  */
 function AccountPreferences() {
   useAccountLanguage();

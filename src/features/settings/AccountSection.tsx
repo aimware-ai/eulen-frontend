@@ -30,7 +30,7 @@ const PROVIDER_NAMES: Record<string, string> = { google: "Google", facebook: "Fa
 
 /**
  * The email: shown, then changed through the sign-in server's secure change, confirmed from both
- * addresses (21-settings-account.md §4.2, S4).
+ * addresses (23-settings-account.md §4.2, S4).
  */
 function Email({ me, pending }: { me: Me; pending: string | null }) {
   const t = useT();
@@ -283,7 +283,7 @@ function Password({ me, password, providers }: { me: Me; password: boolean; prov
   );
 }
 
-/** The account's sign-in details (21-settings-account.md §4.2). */
+/** The account's sign-in details (23-settings-account.md §4.2). */
 export function AccountSection({ me }: { me: Me }) {
   const t = useT();
   const methods = useSignInMethods();

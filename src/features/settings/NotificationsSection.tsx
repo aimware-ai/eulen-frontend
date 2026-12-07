@@ -21,7 +21,7 @@ const CATEGORIES: readonly { id: string; name: MessageId }[] = [
 ];
 
 /**
- * Which emails Eulen sends (21-settings-account.md §4.5): one switch per kind the plan can produce
+ * Which emails Eulen sends (23-settings-account.md §4.5): one switch per kind the plan can produce
  * (S9), saved at once; in-app switches wait for the notification centre (S10).
  */
 export function NotificationsSection() {

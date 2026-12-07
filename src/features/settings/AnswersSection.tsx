@@ -42,7 +42,7 @@ function zoneName(zone: string, locale: string): string {
 }
 
 /**
- * How Eulen answers (21-settings-account.md §4.3): how much it thinks first, Council's own level where
+ * How Eulen answers (23-settings-account.md §4.3): how much it thinks first, Council's own level where
  * the plan has Council, whether it may search the web, and the account's time zone. Each saves at once.
  */
 export function AnswersSection({ me }: { me: Me }) {

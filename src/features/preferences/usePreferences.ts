@@ -485,7 +485,7 @@ export function useSetReasoningDefault(): (level: string) => void {
 }
 
 /**
- * Keeps the account's time zone known (21-settings-account.md §5, S11): when the backend has none, this
+ * Keeps the account's time zone known (23-settings-account.md §5, S11): when the backend has none, this
  * device's is saved once, in the background, so tasks and streak days are counted in the student's
  * day. After that only the student changes it (Settings), so a week away does not move deadlines.
  */

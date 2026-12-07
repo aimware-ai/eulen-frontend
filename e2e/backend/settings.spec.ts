@@ -5,7 +5,7 @@ import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
 import { API, apiGet, newStudent, type Session } from "./backend";
 
 /**
- * Settings against a real eulen-backend (21-settings-account.md): what a student changes there, checked
+ * Settings against a real eulen-backend (23-settings-account.md): what a student changes there, checked
  * against what the backend stores. Each test makes its own student.
  */
 

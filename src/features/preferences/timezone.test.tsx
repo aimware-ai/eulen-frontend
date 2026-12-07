@@ -11,7 +11,7 @@ vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: 
 const { useAccountLanguage, useAccountTimeZone, useSetLanguage } = await import("./usePreferences");
 
 /**
- * The time zone the device gives an account that has none (21-settings-account.md §5) is saved in the
+ * The time zone the device gives an account that has none (23-settings-account.md §5) is saved in the
  * background, outside the preferences' ordered writes: its answer, arriving late, must not put back
  * what the student changed meanwhile.
  */

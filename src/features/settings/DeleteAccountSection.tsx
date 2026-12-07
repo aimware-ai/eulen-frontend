@@ -12,7 +12,7 @@ import { deleteAccount } from "../preferences/api";
 import { SettingsSection, useT } from "./parts";
 
 /**
- * Deleting the account (21-settings-account.md §4.6, S6): what happens, said plainly and true to
+ * Deleting the account (23-settings-account.md §4.6, S6): what happens, said plainly and true to
  * `DELETE /v1/me`, then one destructive confirmation naming the account. On success Eulen signs out here
  * and says so; there is no undo, because the backend offers none.
  */
