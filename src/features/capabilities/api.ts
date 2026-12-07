@@ -15,7 +15,11 @@ const capabilityMatrixSchema = z.object({
   /** `none`, `limited` or `full`. */
   deep_research: z.string(),
   council: z.boolean(),
+  /** Scheduled agent tasks: their results are an email kind of their own (21-settings-account.md S9). */
+  agent_tasks: z.boolean().default(false),
   study_groups: z.boolean(),
+  /** The weekly study recap: an email kind of its own. */
+  weekly_recap: z.boolean().default(false),
   /** `none`, `basic` or `full`. */
   dashboard: z.string(),
   /** `document`, `structured` or `high_throughput`: every plan has the Writer. */

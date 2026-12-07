@@ -96,19 +96,27 @@ export function updateLanguage(
 }
 
 /**
- * Sets how much Eulen thinks before it answers, by default, for this account (`reasoning_default`,
- * blueprint §6.5): one of the levels `GET /v1/capabilities` lists, which the backend checks against the
- * plan. Repeatable, like `updatePreference`.
+ * The account's preferences the backend acts on and the client only shows (`PreferencesPatch`):
+ * - `reasoning_default`: how much Eulen thinks first, one of the levels `GET /v1/capabilities` lists,
+ *   checked against the plan (blueprint §6.5);
+ * - `council_reasoning_default`: Council's own level, settable only on a plan with Council;
+ * - `web_search_enabled`: whether Eulen may search the web when it helps (§10.9);
+ * - `timezone`: the IANA zone tasks and streak days are counted in, refused unless it is a real one.
  */
-export function updateReasoningDefault(
+export type AccountPreference =
+  "reasoning_default" | "council_reasoning_default" | "web_search_enabled" | "timezone";
+
+/** Sets one of the account's preferences. Repeatable, like `updatePreference`. */
+export function updateAccountPreference<Name extends AccountPreference>(
   client: ApiClient,
-  level: string,
+  name: Name,
+  value: NonNullable<Me[Name]>,
   idempotencyKey: string,
 ): Promise<Me> {
   return client.request({
     method: "PATCH",
     path: "/v1/me/preferences",
-    body: { reasoning_default: level },
+    body: { [name]: value },
     schema: meSchema,
     idempotencyKey,
   });

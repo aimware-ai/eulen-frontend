@@ -5,7 +5,7 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
@@ -15,12 +15,13 @@ import { setAccountReduceMotion } from "../../lib/motion/preference";
 import { setAccountSoundsEnabled } from "../../lib/sound/preference";
 import { setAccountLocale } from "../../lib/i18n/preference";
 import {
+  type AccountPreference,
   fetchMe,
   type Me,
   type PreferenceName,
+  updateAccountPreference,
   updateLanguage,
   updatePreference,
-  updateReasoningDefault,
 } from "./api";
 
 /** The signed-in account's place in the query cache, which every module showing it reads and updates. */
@@ -386,53 +387,69 @@ export function useSetLanguage(): (language: Locale) => void {
   return set;
 }
 
-const REASONING_TOAST = "preferences-reasoning";
+/** Each preference's words when it is saved or refused. */
+const ACCOUNT_COPY: Record<AccountPreference, { saved: MessageId; failed: MessageId }> = {
+  reasoning_default: {
+    saved: "preferences.saved.reasoning",
+    failed: "preferences.failed.reasoning",
+  },
+  council_reasoning_default: {
+    saved: "preferences.saved.councilReasoning",
+    failed: "preferences.failed.councilReasoning",
+  },
+  web_search_enabled: {
+    saved: "preferences.saved.webSearch",
+    failed: "preferences.failed.webSearch",
+  },
+  timezone: { saved: "preferences.saved.timezone", failed: "preferences.failed.timezone" },
+};
 
 /**
- * Changes how much Eulen thinks first, by default (`reasoning_default`). The choice shows at once and is
- * saved in the background, as the other preferences are: writes run in order so the last choice is
- * the one kept, and a write that fails puts back the level the backend last confirmed and says so,
- * with "Try again" when repeating can help and the reference ID (D9).
+ * Changes one of the account's preferences the backend acts on (`AccountPreference`). The choice shows
+ * at once, in the account as cached, and is saved in the background, as the other preferences are:
+ * writes run in order so the last choice is the one kept, and a write that fails puts back what the
+ * backend last confirmed and says so, with "Try again" when repeating can help and the reference ID
+ * (D9). A later save of the same preference turns its failure toast into a success in place.
  */
-export function useSetReasoningDefault(): (level: string) => void {
+export function useSetAccountPreference<Name extends AccountPreference>(
+  name: Name,
+): (value: NonNullable<Me[Name]>) => void {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const intl = useIntl();
   const t = (id: MessageId) => intl.formatMessage({ id });
+  const toastKey = `preferences-${name}`;
+  type Value = NonNullable<Me[Name]>;
 
   const { mutate } = useMutation({
-    mutationKey: ["preferences", "reasoning"],
+    mutationKey: ["preferences", name],
     scope: { id: "preferences" },
     networkMode: "always",
-    mutationFn: (write: { level: string; previous: string | null; idempotencyKey: string }) =>
-      updateReasoningDefault(client, write.level, write.idempotencyKey),
+    mutationFn: (write: { value: Value; previous: Me[Name]; idempotencyKey: string }) =>
+      updateAccountPreference(client, name, write.value, write.idempotencyKey),
     onSuccess: (me) => {
       queryClient.setQueryData(ME_KEY, me);
-      toast.update(REASONING_TOAST, { status: "success", title: t("preferences.saved.reasoning") });
+      toast.update(toastKey, { status: "success", title: t(ACCOUNT_COPY[name].saved) });
     },
     onError: (error, write) => {
       const current = queryClient.getQueryData<Me>(ME_KEY);
       // Only the latest choice is put back: a later one that is still being saved stays.
-      if (
-        current !== undefined &&
-        current.reasoning_default === write.level &&
-        write.previous !== null
-      ) {
-        queryClient.setQueryData<Me>(ME_KEY, { ...current, reasoning_default: write.previous });
+      if (current !== undefined && current[name] === write.value) {
+        queryClient.setQueryData<Me>(ME_KEY, { ...current, [name]: write.previous });
       }
       const repeatable =
         error instanceof ApiError && error.kind !== "signed_out" && error.retryable;
       const correlationId = error instanceof ApiError ? error.correlationId : null;
       toast({
-        id: REASONING_TOAST,
+        id: toastKey,
         status: "failure",
-        title: t("preferences.failed.reasoning"),
+        title: t(ACCOUNT_COPY[name].failed),
         ...failureDescription(error, t),
         ...(repeatable
           ? {
               action: {
                 label: t("preferences.failed.retry"),
-                onAction: () => set(write.level),
+                onAction: () => set(write.value),
               },
             }
           : {}),
@@ -442,13 +459,48 @@ export function useSetReasoningDefault(): (level: string) => void {
   });
 
   const set = useCallback(
-    (level: string) => {
+    (value: Value) => {
       const current = queryClient.getQueryData<Me>(ME_KEY);
       if (current === undefined) return;
-      queryClient.setQueryData<Me>(ME_KEY, { ...current, reasoning_default: level });
-      mutate({ level, previous: current.reasoning_default, idempotencyKey: crypto.randomUUID() });
+      queryClient.setQueryData<Me>(ME_KEY, { ...current, [name]: value });
+      mutate({ value, previous: current[name], idempotencyKey: crypto.randomUUID() });
     },
-    [mutate, queryClient],
+    [mutate, queryClient, name],
   );
   return set;
+}
+
+/** Changes how much Eulen thinks first, by default (`reasoning_default`): the composer's Thinking. */
+export function useSetReasoningDefault(): (level: string) => void {
+  return useSetAccountPreference("reasoning_default");
+}
+
+/**
+ * Keeps the account's time zone known (21-settings-account.md §5, S11): when the backend has none, this
+ * device's is saved once, in the background, so tasks and streak days are counted in the student's
+ * day. After that only the student changes it (Settings), so a week away does not move deadlines.
+ */
+export function useAccountTimeZone(): void {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const { data } = useMe();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (data === undefined || data.timezone !== null || asked.current) return;
+    const zone = deviceTimeZone();
+    if (zone === null) return;
+    asked.current = true;
+    // Nobody asked for this, so a failure says nothing: the API client logs it, and the next session
+    // tries again.
+    updateAccountPreference(client, "timezone", zone, crypto.randomUUID()).then(
+      (me) => queryClient.setQueryData(ME_KEY, me),
+      () => undefined,
+    );
+  }, [data, client, queryClient]);
+}
+
+/** This device's IANA time zone, or null where the browser does not name one. */
+export function deviceTimeZone(): string | null {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return typeof zone === "string" && zone !== "" ? zone : null;
 }

@@ -3,12 +3,20 @@ import { ApiProvider, type ApiClient, createQueryClient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { PresenceProvider } from "../people/presence";
 import { AccountGate } from "./AccountGate";
-import { useAccountLanguage, useAccountPreferences } from "../preferences/usePreferences";
+import {
+  useAccountLanguage,
+  useAccountPreferences,
+  useAccountTimeZone,
+} from "../preferences/usePreferences";
 
-/** Applies the account's language, sounds and motion while it is signed in. */
+/**
+ * Applies the account's language, sounds and motion while it is signed in, and saves this device's time
+ * zone once if the account has none (21-settings-account.md §5).
+ */
 function AccountPreferences() {
   useAccountLanguage();
   useAccountPreferences();
+  useAccountTimeZone();
   return null;
 }
 

@@ -36,6 +36,10 @@ export type AuthFailure =
   | "provider_denied"
   /** New accounts are turned off on the server. */
   | "signup_disabled"
+  /** Another account already uses the address (changing the email). */
+  | "email_taken"
+  /** The code sent to the account's email does not match, or has expired (changing the password). */
+  | "code_invalid"
   /** Anything else: shown with a generic next step. */
   | "unexpected";
 
@@ -46,6 +50,9 @@ const BY_CODE: Readonly<Record<string, AuthFailure>> = {
   same_password: "same_password",
   email_address_invalid: "email_invalid",
   validation_failed: "email_invalid",
+  email_exists: "email_taken",
+  reauthentication_not_valid: "code_invalid",
+  reauthentication_needed: "code_invalid",
   captcha_failed: "captcha_failed",
   over_request_rate_limit: "rate_limited",
   over_email_send_rate_limit: "rate_limited",

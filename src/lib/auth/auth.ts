@@ -56,8 +56,27 @@ export type SignUpOutcome =
 
 /** How a redirect back from the sign-in server ended. */
 export type RedirectOutcome =
-  | { ok: true; recovery: boolean; returnTo: string | null }
+  | {
+      ok: true;
+      recovery: boolean;
+      returnTo: string | null;
+      /**
+       * An email-change link: `partial` when the other address must still confirm (the server's secure
+       * change asks both), `done` when the email has changed; null for any other link.
+       */
+      emailChange: "partial" | "done" | null;
+    }
   | { ok: false; failure: AuthFailure; flow: EmailFlow | null };
+
+/** How the signed-in account signs in, and an email change waiting for its confirmations. */
+export interface SignInMethods {
+  /** The account has a password (an email-and-password identity). */
+  password: boolean;
+  /** The providers it signs in with besides, in the order the server lists them. */
+  providers: string[];
+  /** The address an email change is waiting to move to, until both addresses confirm. */
+  pendingEmail: string | null;
+}
 
 export type OAuthProvider = "google" | "facebook";
 
@@ -81,6 +100,17 @@ export interface Auth {
   requestPasswordReset(input: { email: string; captchaToken: string }): Promise<Outcome>;
   /** Sets a new password; only while signed in through a recovery link. */
   updatePassword(password: string): Promise<Outcome>;
+  /** How the signed-in account signs in, read from the sign-in server. */
+  signInMethods(): Promise<SignInMethods>;
+  /**
+   * Asks to move the account to `email`. The server's secure change sends a link to each address, and
+   * the email changes once both are opened (`completeRedirect`).
+   */
+  changeEmail(email: string): Promise<Outcome>;
+  /** Sends a code to the account's email, which `changePassword` asks for (21-settings-account.md S5). */
+  sendReauthenticationCode(): Promise<Outcome>;
+  /** Sets a new password while signed in, with the code `sendReauthenticationCode` sent. */
+  changePassword(password: string, code: string): Promise<Outcome>;
   /** Finishes an email link or an OAuth redirect with the values `captureAuthRedirect` took. */
   completeRedirect(redirect: AuthRedirect | null): Promise<RedirectOutcome>;
   /** Signs out on this device only (`scope: 'local'`), whatever the network does. */
@@ -100,6 +130,25 @@ export interface AuthOptions {
   storage?: Storage;
   /** For tests: leaves the page for an OAuth provider. */
   navigate?: (url: string) => void;
+}
+
+/**
+ * The type `verifyOtp` takes for an email link's `type`, or null for one this client does not finish.
+ * eulen-backend's links name the server's own types (`account_email.VerificationType`); a sign-in link
+ * (`magiclink`, kept supported by D21) is verified as `email`, as the sign-in library names it.
+ */
+function linkType(type: string | null): "signup" | "recovery" | "email" | "email_change" | null {
+  switch (type) {
+    case "signup":
+    case "recovery":
+    case "email":
+    case "email_change":
+      return type;
+    case "magiclink":
+      return "email";
+    default:
+      return null;
+  }
 }
 
 /** A connection failure while getting a token: the session stays, and the request says it could not connect. */
@@ -341,6 +390,30 @@ export function createAuth(options: AuthOptions): Auth {
       return outcome;
     },
 
+    async signInMethods() {
+      await initialized;
+      const { data, error } = await client.getUser();
+      if (error !== null) throw unreachable(error);
+      const identities = data.user.identities ?? [];
+      return {
+        password: identities.some((identity) => identity.provider === "email"),
+        providers: identities
+          .map((identity) => identity.provider)
+          .filter((provider) => provider !== "email"),
+        pendingEmail: data.user.new_email ?? null,
+      };
+    },
+
+    changeEmail: (email) =>
+      run("Changing the email", () =>
+        client.updateUser({ email }, { emailRedirectTo: verifyUrl("email_change") }),
+      ),
+
+    sendReauthenticationCode: () => run("Sending a code", () => client.reauthenticate()),
+
+    changePassword: (password, code) =>
+      run("Changing the password", () => client.updateUser({ password, nonce: code })),
+
     async completeRedirect(redirect) {
       await initialized;
       const flow = redirect?.flow ?? null;
@@ -364,22 +437,26 @@ export function createAuth(options: AuthOptions): Auth {
           }
           await revokeReplaced(before.session);
           // The library announces a recovery exchange (`PASSWORD_RECOVERY`) before it returns.
-          return { ok: true, recovery, returnTo };
+          return { ok: true, recovery, returnTo, emailChange: null };
         }
-        if (
-          redirect.tokenHash !== null &&
-          (redirect.type === "signup" || redirect.type === "recovery" || redirect.type === "email")
-        ) {
-          const { error } = await client.verifyOtp({
-            token_hash: redirect.tokenHash,
-            type: redirect.type,
-          });
+        const type = linkType(redirect.type);
+        if (redirect.tokenHash !== null && type !== null) {
+          const { data, error } = await client.verifyOtp({ token_hash: redirect.tokenHash, type });
           if (error !== null) {
             log.info("An email link was refused: {error}", { error: describeError(error) });
             return { ok: false, failure: failureOf(error), flow };
           }
+          if (type === "email_change") {
+            // The server's secure change asks both addresses: the first link opened confirms one side
+            // and signs nothing in; the second changes the email and returns the session with it.
+            if (data.session === null) {
+              return { ok: true, recovery: false, returnTo: null, emailChange: "partial" };
+            }
+            await revokeReplaced(before.session);
+            return { ok: true, recovery: false, returnTo: "/settings", emailChange: "done" };
+          }
           await revokeReplaced(before.session);
-          return { ok: true, recovery: redirect.type === "recovery", returnTo };
+          return { ok: true, recovery: type === "recovery", returnTo, emailChange: null };
         }
       } catch (error) {
         log.warn("Finishing a sign-in redirect failed: {error}", { error: describeError(error) });
