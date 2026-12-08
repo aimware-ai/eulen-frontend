@@ -14,6 +14,7 @@ export {
   type Conversation,
   ConversationProvider,
   endedRunsKey,
+  THREADS_KEY,
   threadKey,
   useAnsweringThreads,
   useConversation,

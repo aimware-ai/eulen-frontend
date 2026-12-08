@@ -27,7 +27,7 @@ export function validateThreadSearch(search: Record<string, unknown>): ThreadSea
 }
 
 /** A page of the workspace that is not Chat, by its address. */
-export type WorkspacePage = "settings" | "plans" | "plan" | "billing";
+export type WorkspacePage = "settings" | "plans" | "plan" | "billing" | "groups";
 
 const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/settings": "settings",
@@ -35,6 +35,11 @@ const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/plan": "plan",
   "/billing/return": "billing",
 };
+
+/** The page at an address: by its exact path, or study groups for anything under `/groups`. */
+function pageAt(pathname: string): WorkspacePage | null {
+  return PAGES[pathname] ?? (/^\/groups(\/|$)/.test(pathname) ? "groups" : null);
+}
 
 /** Where the workspace is: the open thread and its search, a page such as Settings, or the new chat. */
 export interface WorkspacePlace {
@@ -44,17 +49,20 @@ export interface WorkspacePlace {
   source: string | null;
   /** The page on screen when it is not Chat, or null in Chat. */
   page: WorkspacePage | null;
+  /** The study group on screen (`/groups/$groupId`, 24-study-groups.md §3), or null. */
+  groupId: string | null;
 }
 
 export function useWorkspacePlace(): WorkspacePlace {
-  const params: { threadId?: string } = useParams({ strict: false });
+  const params: { threadId?: string; groupId?: string } = useParams({ strict: false });
   const search: ThreadSearch = useSearch({ strict: false });
-  const page = useRouterState({ select: (state) => PAGES[state.location.pathname] ?? null });
+  const page = useRouterState({ select: (state) => pageAt(state.location.pathname) });
   const threadId = params.threadId ?? null;
   return {
     threadId,
     branch: threadId === null ? null : (search.branch ?? null),
     source: threadId === null ? null : (search.source ?? null),
     page,
+    groupId: params.groupId ?? null,
   };
 }

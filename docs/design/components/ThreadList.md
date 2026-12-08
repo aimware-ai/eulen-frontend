@@ -21,7 +21,7 @@ unknowns: none
 
 ## API
 
-`ThreadList`: `items: { id, title, lastActivityAt, shared?, answering?, canManage? }[]`, `status: "loading" | "ready" | "failed"`, `currentId?`, `getHref(id)`, `renderLink?`, `onNavigate?`, `onRename(id, title)`, `onArchive(id)`, `hasMore?`, `loadingMore?`, `onLoadMore?`, `failure?: { reference?, onRetry }`, `moreFailure?: { onRetry }`, `offline?`, `now?`, `timeZone?`. `ThreadMenu`: `title`, `onRename`, `onArchive`, `tabIndex?`, `size?`. `groupOf(moment, now, timeZone?)`.
+`ThreadList`: `items: { id, title, lastActivityAt, shared?, answering?, canManage? }[]`, `status: "loading" | "ready" | "failed"`, `currentId?`, `getHref(id)`, `renderLink?`, `onNavigate?`, `onRename(id, title)`, `onArchive(id)`, `hasMore?`, `loadingMore?`, `onLoadMore?`, `failure?: { reference?, onRetry }`, `moreFailure?: { onRetry }`, `offline?`, `now?`, `timeZone?`. `ThreadMenu`: `title`, `onRename?`, `onArchive?`, `onShare?`, `onUnshare?` (each item shown when given; the header passes the sharing ones, `24-study-groups.md` §4.6), `tabIndex?`, `size?`. `groupOf(moment, now, timeZone?)`.
 
 ## States
 

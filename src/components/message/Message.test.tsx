@@ -113,6 +113,19 @@ describe("UserMessage", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it("offers Report only when given, in both languages", async () => {
+    const onReport = vi.fn<() => void>();
+    const { unmount } = renderIn(<UserMessage content="Copy my notes" />);
+    expect(screen.queryByRole("button", { name: /Report/ })).not.toBeInTheDocument();
+    unmount();
+    const english = renderIn(<UserMessage content="Copy my notes" onReport={onReport} />);
+    await userEvent.click(screen.getByRole("button", { name: "Report to the group's owner" }));
+    expect(onReport).toHaveBeenCalledTimes(1);
+    english.unmount();
+    renderIn(<UserMessage content="انسخ ملاحظاتي" onReport={onReport} />, "ar");
+    expect(screen.getByRole("button", { name: "الإبلاغ إلى مالك المجموعة" })).toBeInTheDocument();
+  });
+
   it("names Delete in Arabic", () => {
     renderIn(<UserMessage content="ما هو التناضح؟" onDelete={() => undefined} />, "ar");
     expect(screen.getByRole("button", { name: "احذف الرسالة وإجابتها" })).toBeInTheDocument();

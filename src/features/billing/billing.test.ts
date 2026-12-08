@@ -36,6 +36,7 @@ const matrix = (overrides: Record<string, unknown> = {}) => ({
   deep_research: "limited",
   council: false,
   study_groups: false,
+  study_group_membership: true,
   dashboard: "basic",
   writer: "structured",
   ...overrides,
@@ -48,17 +49,27 @@ function capabilities(overrides: Record<string, unknown> = {}): Capabilities {
     held_tier: "idle",
     status: "active",
     dormant: false,
-    capabilities: matrix({ reasoning_levels: ["none", "low"], queue_priority: "standard" }),
+    capabilities: matrix({
+      reasoning_levels: ["none", "low"],
+      queue_priority: "standard",
+      study_group_membership: false,
+    }),
     reasoning: { levels: ["none", "low", "high", "max"], default: "low" },
     tiers: {
       idle: matrix({
         reasoning_levels: ["none", "low"],
         queue_priority: "standard",
         deep_research: "none",
+        study_group_membership: false,
       }),
       plus: matrix(),
       pro: matrix(),
-      max: matrix({ queue_priority: "highest", deep_research: "full", council: true }),
+      max: matrix({
+        queue_priority: "highest",
+        deep_research: "full",
+        council: true,
+        study_groups: true,
+      }),
     },
     plans: [
       { tier: "plus", interval: "month", amount: "9", currency: "usd", daily_equivalent: "0.30" },

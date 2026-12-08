@@ -30,7 +30,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 
 | Member | Props |
 |---|---|
-| `UserMessage` | `content`, `attachments?` (a node: an `AttachmentList` without remove), `onEdit?(content, mode)`, `running?`, `branch?`, `author?`, `skills?`, `onDelete?` (Delete; the screen offers Undo, `20-chat.md` D35) |
+| `UserMessage` | `content`, `attachments?` (a node: an `AttachmentList` without remove), `onEdit?(content, mode)`, `running?`, `branch?`, `author?`, `skills?`, `onDelete?` (Delete; the screen offers Undo, `20-chat.md` D35), `onReport?` (Report to the group's owner, `24-study-groups.md` §4.6) |
 | `AssistantMessage` | `children` (the Answer), `running?`, `status?` (the phrase), `notice?`, `copyText?`, `onRegenerate?`, `branch?`, `footer?`, `reasoning?: { text, streaming? }`, `skills?`, `answeredFor?`, `after?` (a `ResearchSuggestion`), `onExport?(format)` with `exporting?` (a report's Export menu, `20-chat.md` C16) |
 | `QueuedMessage` | `content`, `position`, `author?`, `onReword?(content)`, `onWithdraw?`, `withdrawing?` |
 | `MessageEditor` | `value`, `label`, `submitLabel`, `onSubmit(content, mode)`, `onCancel`, `running?` |
@@ -54,6 +54,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 | Waiting | its place in line; Reword (in place) and Withdraw for its author; read-only for another member; no "send now" (Q1) |
 | Thinking streaming / done | "Thinking" shimmering / "Show thinking", closed by default |
 | Deletable | Delete (a bin) after Edit, named "Delete message and its answer"; the screen hides the exchange and offers Undo (`20-chat.md` D35) |
+| Reportable | Report (a flag) last, named "Report to the group's owner": another student's message in a shared thread; the screen opens the report (`24-study-groups.md` §4.6) |
 | A report | Export (a download glyph) after Answer again, opening "Word document (.docx)" and "PDF (.pdf)" (`20-chat.md` C16) |
 | Exporting | Export shows the button family's spinner, keeps focus, is `aria-busy` and does not open; "Exporting report…" is said once; how it ends is said by what ends it (the download, or the screen's failure toast) |
 

@@ -1,9 +1,11 @@
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Users } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useIntl } from "react-intl";
 import { Placeholder } from "../../components/placeholder";
 import { Rail, RailAccount } from "../../components/rail";
+import { useCapabilities } from "../capabilities";
 import { useMe } from "../preferences/usePreferences";
+import { useStudyGroups } from "../study-groups/useStudyGroups";
 import { HomeLink } from "../shell/FrameParts";
 import { useRouterAnchor } from "./anchor";
 import { useComposerField } from "./focus";
@@ -28,6 +30,29 @@ function AccountHolder() {
 }
 
 /**
+ * Study groups in the rail (24-study-groups.md G10): for a plan that joins groups, and for anyone who
+ * has some, so a member whose plan paused them still finds them and can leave.
+ */
+function useGroupsSurface(place: WorkspacePlace) {
+  const intl = useIntl();
+  const capabilities = useCapabilities().data;
+  const groups = useStudyGroups().data;
+  const shown =
+    capabilities?.capabilities.study_group_membership === true ||
+    (groups !== undefined && groups.length > 0);
+  if (!shown) return [];
+  return [
+    {
+      id: "groups",
+      label: intl.formatMessage({ id: "groups.title" }),
+      icon: <Users strokeWidth={2} />,
+      href: "/groups",
+      current: place.page === "groups",
+    },
+  ];
+}
+
+/**
  * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat; the others join
  * as each is, by the plan's entitlements), the threads, and the account at the foot.
  */
@@ -42,6 +67,7 @@ export function WorkspaceRail({
   const intl = useIntl();
   const field = useComposerField();
   const renderLink = useRouterAnchor();
+  const groupsSurface = useGroupsSurface(place);
   const onNewChat = place.threadId === null && place.page === null;
   return (
     <Rail
@@ -63,6 +89,7 @@ export function WorkspaceRail({
           href: "/",
           current: place.page === null,
         },
+        ...groupsSurface,
       ]}
       renderLink={renderLink}
       onNavigate={onNavigate}

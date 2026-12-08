@@ -27,6 +27,9 @@ import { type WorkspacePage, type WorkspacePlace, useWorkspacePlace } from "./ro
 import { findCitation, usePagePicture } from "./source";
 import { useRouterAnchor, WorkspaceRail } from "./WorkspaceRail";
 
+const GroupTitle = lazy(async () => ({
+  default: (await import("../study-groups/GroupTitle")).GroupTitle,
+}));
 const ThreadTitle = lazy(async () => ({ default: (await import("./ThreadTitle")).ThreadTitle }));
 const SourcePanel = lazy(async () => ({
   default: (await import("../../components/source/SourcePanel")).SourcePanel,
@@ -53,11 +56,19 @@ const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
   plans: "plans.title",
   plan: "app.plan",
   billing: "billing.returning",
+  groups: "groups.title",
 };
 
-/** The bar's header, by where the workspace is: a thread, another page, or the new chat. */
+/** The bar's header, by where the workspace is: a thread, a study group, another page, or the new chat. */
 function Header({ place }: { place: WorkspacePlace }) {
   const intl = useIntl();
+  if (place.groupId !== null) {
+    return (
+      <Suspense fallback={<PlainHeading text={intl.formatMessage({ id: "groups.title" })} />}>
+        <GroupTitle groupId={place.groupId} />
+      </Suspense>
+    );
+  }
   if (place.page !== null) {
     return <PlainHeading text={intl.formatMessage({ id: PAGE_TITLES[place.page] })} />;
   }

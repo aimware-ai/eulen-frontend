@@ -20,6 +20,10 @@ export interface ThreadHeaderProps {
   canManage?: boolean | undefined;
   onRename?: ((title: string) => void) | undefined;
   onArchive?: (() => void) | undefined;
+  /** Shares the thread through a study group (its creator, a private thread). */
+  onShare?: (() => void) | undefined;
+  /** Stops sharing it (its creator, or the group's owner). */
+  onUnshare?: (() => void) | undefined;
   /**
    * The title's heading level. Default 1: in the app it is the page's one `h1`. A page that shows the
    * header inside its own outline (the design playground) lowers it.
@@ -40,6 +44,8 @@ export function ThreadHeader({
   canManage = false,
   onRename,
   onArchive,
+  onShare,
+  onUnshare,
   headingLevel = 1,
 }: ThreadHeaderProps) {
   const Heading = `h${headingLevel}` as const;
@@ -88,12 +94,14 @@ ${renaming}`,
         </Tooltip>
       )}
       {members ? <div className="eulen-thread-header-members">{members}</div> : null}
-      {!newChat && canManage && onRename && onArchive && !renaming ? (
+      {!newChat && !renaming && ((canManage && onRename && onArchive) || onShare || onUnshare) ? (
         <ThreadMenu
           size="sm"
           title={shown}
-          onRename={() => setRenaming(true)}
-          onArchive={onArchive}
+          onRename={canManage && onRename ? () => setRenaming(true) : undefined}
+          onArchive={canManage ? onArchive : undefined}
+          onShare={onShare}
+          onUnshare={onUnshare}
         />
       ) : null}
     </div>

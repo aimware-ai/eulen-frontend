@@ -48,6 +48,9 @@
 | Reset password | no recovery session: "This link doesn't work anymore" with "Get a new link"; idle; missing; saving; refused (too weak, the same as before, connection) |
 | `/verify`, `/auth/callback` | working ("Opening your link", "Signing you in"); finished (moves on); link expired or used; opened in another browser (sign-up: "Your email is confirmed", sign in; reset: open it where it was asked for, or get a new link); the provider didn't finish; can't connect; anything else |
 | New chat, thread | `19-workspace-architecture.md` §10 and `20-chat.md` §9; an unconfirmed email is a banner above the composer with "Send a new link" |
+| Study groups (`/groups`) | the student's groups with their role and, for an owner, reports to review; New group (Max); loading, failed, empty (invite-only; no plan that joins) (`24-study-groups.md` §4.2) |
+| A group (`/groups/$groupId`) | conversations shared through it; members with presence and role; for the owner open invites, reports and the steering setting; rename, delete or leave from the header; paused (plan) and unavailable (gone) states (§4.3) |
+| An invite (`/join#<token>` → `/groups/join`) | previewed before it is used; already a member; no longer works; no invite; a plan that doesn't join (§4.5) |
 | Settings | the language (saving in the background; if it fails, the language goes back and a toast says why, with "Try again" and the reference); appearance and contrast (this browser, at once); sounds and motion (the existing switches, with their loading and failed states) |
 | Plans, Plan and usage, the return | `21-plans-usage-billing-architecture.md` §14 and `22-plans-brief.md` §9 |
 | Not found | one state |
