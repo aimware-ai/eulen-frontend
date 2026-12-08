@@ -2,12 +2,21 @@ import { type ReactNode, useEffect, useState } from "react";
 import { ApiProvider, type ApiClient, createQueryClient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { PresenceProvider } from "../people/presence";
-import { useAccountLanguage, useAccountPreferences } from "../preferences/usePreferences";
+import { AccountGate } from "./AccountGate";
+import {
+  useAccountLanguage,
+  useAccountPreferences,
+  useAccountTimeZone,
+} from "../preferences/usePreferences";
 
-/** Applies the account's language, sounds and motion while it is signed in. */
+/**
+ * Applies the account's language, sounds and motion while it is signed in, and saves this device's time
+ * zone once if the account has none (23-settings-account.md §5).
+ */
 function AccountPreferences() {
   useAccountLanguage();
   useAccountPreferences();
+  useAccountTimeZone();
   return null;
 }
 
@@ -19,7 +28,9 @@ function AccountPreferences() {
  * - its own query cache, which is cancelled and emptied the moment the session ends, before any screen
  *   can read from it again;
  * - the presence stream and its store (`PresenceProvider`), closed and dropped when this unmounts;
- * - the account's preferences, applied while it is signed in and handed back to the device after.
+ * - the account's preferences, applied while it is signed in and handed back to the device after;
+ * - the account's own gate (`AccountGate`): a challenge before a new account is made, or an account
+ *   restricted or deleted, in the workspace's place.
  */
 export function SignedInScope({ client, children }: { client: ApiClient; children: ReactNode }) {
   const auth = useAuth();
@@ -39,10 +50,12 @@ export function SignedInScope({ client, children }: { client: ApiClient; childre
 
   return (
     <ApiProvider client={client} queryClient={queryClient}>
-      <PresenceProvider>
-        <AccountPreferences />
-        {children}
-      </PresenceProvider>
+      <AccountGate>
+        <PresenceProvider>
+          <AccountPreferences />
+          {children}
+        </PresenceProvider>
+      </AccountGate>
     </ApiProvider>
   );
 }

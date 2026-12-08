@@ -12,8 +12,12 @@
 export const VERIFY_PATH = "/verify";
 export const OAUTH_CALLBACK_PATH = "/auth/callback";
 
-/** The flows that send an email link, marked on the link's return address so a failure can say which. */
-export type EmailFlow = "signup" | "recovery";
+/**
+ * The flows that send an email link, so a failure can say which. eulen-backend builds every link itself
+ * as `/verify?token_hash=…&type=…` (`account_email.verification_link`) and ignores the return address
+ * the client asked for, so the link's `type` names the flow; an explicit `flow` wins where one is given.
+ */
+export type EmailFlow = "signup" | "recovery" | "email_change";
 
 export interface AuthRedirect {
   path: typeof VERIFY_PATH | typeof OAUTH_CALLBACK_PATH;
@@ -32,7 +36,7 @@ export interface AuthRedirect {
 let captured: AuthRedirect | null = null;
 
 function emailFlow(value: string | null): EmailFlow | null {
-  return value === "signup" || value === "recovery" ? value : null;
+  return value === "signup" || value === "recovery" || value === "email_change" ? value : null;
 }
 
 /**
@@ -54,7 +58,7 @@ export function captureAuthRedirect(
     code: read("code"),
     tokenHash: read("token_hash"),
     type: read("type"),
-    flow: emailFlow(read("flow")),
+    flow: emailFlow(read("flow")) ?? emailFlow(read("type")),
     error: read("error"),
     errorCode: read("error_code"),
   };

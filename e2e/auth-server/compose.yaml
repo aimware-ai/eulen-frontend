@@ -73,6 +73,9 @@ services:
       GOTRUE_EXTERNAL_FACEBOOK_CLIENT_ID: eulen-e2e-facebook
       GOTRUE_EXTERNAL_FACEBOOK_SECRET: eulen-e2e-facebook-secret
       GOTRUE_EXTERNAL_FACEBOOK_REDIRECT_URI: http://localhost:9999/callback
+      # As eulen-backend configures it (`vendors/supabase_auth/config/auth.env.example`, founder decision
+      # 2026-12-07): a password change from a session over a day old needs the emailed code.
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION: "true"
       GOTRUE_SECURITY_CAPTCHA_ENABLED: "true"
       GOTRUE_SECURITY_CAPTCHA_PROVIDER: turnstile
       # Cloudflare's documented test secret: every token passes. Development and tests only.

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ButtonLink } from "../../components/button";
+import { toast } from "../../components/toast/toast";
 import {
   type AuthRedirect,
   OAUTH_CALLBACK_PATH,
@@ -86,6 +87,7 @@ export function RedirectScreen({ path }: { path: AuthRedirect["path"] }) {
   const t = useT();
   const started = useRef(false);
   const [failed, setFailed] = useState<Failed | null>(null);
+  const [halfChanged, setHalfChanged] = useState(false);
 
   useEffect(() => {
     // Once per page: React may run effects twice in development, and a code is exchangeable once.
@@ -96,10 +98,32 @@ export function RedirectScreen({ path }: { path: AuthRedirect["path"] }) {
         setFailed(outcome);
         return;
       }
+      // An email change waits for the other address's link (the server's secure change): said here,
+      // since nothing has changed yet.
+      if (outcome.emailChange === "partial") {
+        setHalfChanged(true);
+        return;
+      }
       if (outcome.recovery) await navigate({ to: "/reset-password", replace: true });
       else await navigate({ href: outcome.returnTo ?? "/", replace: true });
+      if (outcome.emailChange === "done") {
+        toast({ status: "success", title: t("auth.verify.emailChange.done") });
+      }
     });
-  }, [auth, navigate, path]);
+  }, [auth, navigate, path, t]);
+
+  if (halfChanged) {
+    return (
+      <AuthPanel
+        title={t("auth.verify.emailChange.partial.title")}
+        lead={<p>{t("auth.verify.emailChange.partial.body")}</p>}
+      >
+        <ButtonLink variant="primary" size="lg" fullWidth render={<Link to="/" />} href="/">
+          {t("auth.verify.openEulen")}
+        </ButtonLink>
+      </AuthPanel>
+    );
+  }
 
   if (failed === null) {
     return (

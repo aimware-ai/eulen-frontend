@@ -5,7 +5,7 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
@@ -15,12 +15,13 @@ import { setAccountReduceMotion } from "../../lib/motion/preference";
 import { setAccountSoundsEnabled } from "../../lib/sound/preference";
 import { setAccountLocale } from "../../lib/i18n/preference";
 import {
+  type AccountPreference,
   fetchMe,
   type Me,
   type PreferenceName,
+  updateAccountPreference,
   updateLanguage,
   updatePreference,
-  updateReasoningDefault,
 } from "./api";
 
 /** The signed-in account's place in the query cache, which every module showing it reads and updates. */
@@ -103,6 +104,38 @@ function languageLedgerOf(queryClient: QueryClient): LanguageLedger {
 }
 
 const LANGUAGE_TOAST = "preferences.language";
+
+/**
+ * The preferences the backend acts on (`AccountPreference`), known and being written, per connection:
+ * the value the backend last confirmed for each, the latest write's number, and the choice that write
+ * carries until it settles. The choices are shown in the account as cached, so every answer that
+ * replaces the cached account keeps them (`settle`).
+ */
+interface AccountLedger {
+  confirmed: Partial<Pick<Me, AccountPreference>>;
+  latest: Partial<Record<AccountPreference, number>>;
+  chosen: Partial<Pick<Me, AccountPreference>>;
+  writes: number;
+}
+
+const accountLedgers = new WeakMap<QueryClient, AccountLedger>();
+
+function accountLedgerOf(queryClient: QueryClient): AccountLedger {
+  let ledger = accountLedgers.get(queryClient);
+  if (ledger === undefined) {
+    ledger = { confirmed: {}, latest: {}, chosen: {}, writes: 0 };
+    accountLedgers.set(queryClient, ledger);
+  }
+  return ledger;
+}
+
+/**
+ * Caches the account a write answered with. The answer describes the account as that write left it, so
+ * a choice made after it and still being saved is kept over it.
+ */
+function settle(queryClient: QueryClient, me: Me): void {
+  queryClient.setQueryData<Me>(ME_KEY, { ...me, ...accountLedgerOf(queryClient).chosen });
+}
 
 /** The signed-in account, from `GET /v1/me`, shared by every caller through the query cache. */
 export function useMe(): UseQueryResult<Me> {
@@ -238,13 +271,16 @@ export function useSetPreference(): (name: PreferenceName, value: boolean) => vo
     networkMode: "always",
     mutationFn: (write: Write) =>
       updatePreference(client, write.name, write.value, write.idempotencyKey),
+    // A read of the account already on its way may answer from before this write and land after it:
+    // cancelled, so its copy never replaces the one this write returns.
+    onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
     onSuccess: (me, write) => {
       const ledger = ledgerOf(queryClient);
       ledger.pending[write.name] -= 1;
       ledger.confirmed[write.name] = me[write.name];
       if (ledger.signedOut) return;
       // The answer is the account as it now is, so later reads compare against it.
-      queryClient.setQueryData(ME_KEY, me);
+      settle(queryClient, me);
       if (ledger.latest[write.name] !== write.id) return;
       APPLY[write.name](me[write.name]);
       // Turns this preference's failure toast into a success in place, if one is open; Base UI ignores
@@ -336,12 +372,15 @@ export function useSetLanguage(): (language: Locale) => void {
     networkMode: "always",
     mutationFn: (write: { language: Locale; id: number; idempotencyKey: string }) =>
       updateLanguage(client, write.language, write.idempotencyKey),
+    // A read of the account already on its way may answer from before this write and land after it:
+    // cancelled, so its copy never replaces the one this write returns.
+    onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
     onSuccess: (me, write) => {
       const ledger = languageLedgerOf(queryClient);
       ledger.pending -= 1;
       ledger.confirmed = me.preferred_language;
       if (ledger.signedOut) return;
-      queryClient.setQueryData(ME_KEY, me);
+      settle(queryClient, me);
       if (ledger.latest !== write.id) return;
       setAccountLocale(me.preferred_language);
       toast.update(LANGUAGE_TOAST, { status: "success", title: t("preferences.saved.language") });
@@ -386,53 +425,85 @@ export function useSetLanguage(): (language: Locale) => void {
   return set;
 }
 
-const REASONING_TOAST = "preferences-reasoning";
+/** Each preference's words when it is saved or refused. */
+const ACCOUNT_COPY: Record<AccountPreference, { saved: MessageId; failed: MessageId }> = {
+  reasoning_default: {
+    saved: "preferences.saved.reasoning",
+    failed: "preferences.failed.reasoning",
+  },
+  council_reasoning_default: {
+    saved: "preferences.saved.councilReasoning",
+    failed: "preferences.failed.councilReasoning",
+  },
+  web_search_enabled: {
+    saved: "preferences.saved.webSearch",
+    failed: "preferences.failed.webSearch",
+  },
+  timezone: { saved: "preferences.saved.timezone", failed: "preferences.failed.timezone" },
+};
 
 /**
- * Changes how much Eulen thinks first, by default (`reasoning_default`). The choice shows at once and is
- * saved in the background, as the other preferences are: writes run in order so the last choice is
- * the one kept, and a write that fails puts back the level the backend last confirmed and says so,
- * with "Try again" when repeating can help and the reference ID (D9).
+ * Changes one of the account's preferences the backend acts on (`AccountPreference`). The choice shows
+ * at once, in the account as cached, and is saved in the background, as the other preferences are:
+ * writes run in order so the last choice is the one kept. Only the latest write's outcome changes what
+ * is shown: if it fails, the preference goes back to what the backend last confirmed (never to an
+ * earlier choice that was not saved) and a toast says so, with "Try again" when repeating can help and
+ * the reference ID (D9); an earlier write that fails leaves the latest choice, still being saved, alone.
+ * A later save of the same preference turns its failure toast into a success in place.
  */
-export function useSetReasoningDefault(): (level: string) => void {
+export function useSetAccountPreference<Name extends AccountPreference>(
+  name: Name,
+): (value: NonNullable<Me[Name]>) => void {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const intl = useIntl();
   const t = (id: MessageId) => intl.formatMessage({ id });
+  const toastKey = `preferences-${name}`;
+  type Value = NonNullable<Me[Name]>;
 
   const { mutate } = useMutation({
-    mutationKey: ["preferences", "reasoning"],
+    mutationKey: ["preferences", name],
     scope: { id: "preferences" },
     networkMode: "always",
-    mutationFn: (write: { level: string; previous: string | null; idempotencyKey: string }) =>
-      updateReasoningDefault(client, write.level, write.idempotencyKey),
-    onSuccess: (me) => {
-      queryClient.setQueryData(ME_KEY, me);
-      toast.update(REASONING_TOAST, { status: "success", title: t("preferences.saved.reasoning") });
+    mutationFn: (write: { value: Value; id: number; idempotencyKey: string }) =>
+      updateAccountPreference(client, name, write.value, write.idempotencyKey),
+    // A read of the account already on its way may answer from before this write and land after it:
+    // cancelled, so its copy never replaces the one this write returns.
+    onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
+    onSuccess: (me, write) => {
+      const ledger = accountLedgerOf(queryClient);
+      ledger.confirmed[name] = me[name];
+      const latest = ledger.latest[name] === write.id;
+      if (latest) delete ledger.chosen[name];
+      settle(queryClient, me);
+      if (latest) toast.update(toastKey, { status: "success", title: t(ACCOUNT_COPY[name].saved) });
     },
     onError: (error, write) => {
+      const ledger = accountLedgerOf(queryClient);
+      // A later choice is still being saved: its own outcome decides what shows.
+      if (ledger.latest[name] !== write.id) return;
+      delete ledger.chosen[name];
       const current = queryClient.getQueryData<Me>(ME_KEY);
-      // Only the latest choice is put back: a later one that is still being saved stays.
-      if (
-        current !== undefined &&
-        current.reasoning_default === write.level &&
-        write.previous !== null
-      ) {
-        queryClient.setQueryData<Me>(ME_KEY, { ...current, reasoning_default: write.previous });
+      if (current !== undefined) {
+        queryClient.setQueryData<Me>(ME_KEY, {
+          ...current,
+          // `set` records it before the first write, so it is always known here; null is a value.
+          [name]: name in ledger.confirmed ? ledger.confirmed[name] : current[name],
+        });
       }
       const repeatable =
         error instanceof ApiError && error.kind !== "signed_out" && error.retryable;
       const correlationId = error instanceof ApiError ? error.correlationId : null;
       toast({
-        id: REASONING_TOAST,
+        id: toastKey,
         status: "failure",
-        title: t("preferences.failed.reasoning"),
+        title: t(ACCOUNT_COPY[name].failed),
         ...failureDescription(error, t),
         ...(repeatable
           ? {
               action: {
                 label: t("preferences.failed.retry"),
-                onAction: () => set(write.level),
+                onAction: () => set(write.value),
               },
             }
           : {}),
@@ -442,13 +513,59 @@ export function useSetReasoningDefault(): (level: string) => void {
   });
 
   const set = useCallback(
-    (level: string) => {
+    (value: Value) => {
       const current = queryClient.getQueryData<Me>(ME_KEY);
       if (current === undefined) return;
-      queryClient.setQueryData<Me>(ME_KEY, { ...current, reasoning_default: level });
-      mutate({ level, previous: current.reasoning_default, idempotencyKey: crypto.randomUUID() });
+      const ledger = accountLedgerOf(queryClient);
+      // With no write of it in flight, the account as cached is what the backend last said.
+      if (!(name in ledger.chosen)) ledger.confirmed[name] = current[name];
+      ledger.writes += 1;
+      const id = ledger.writes;
+      ledger.latest[name] = id;
+      ledger.chosen[name] = value;
+      queryClient.setQueryData<Me>(ME_KEY, { ...current, [name]: value });
+      mutate({ value, id, idempotencyKey: crypto.randomUUID() });
     },
-    [mutate, queryClient],
+    [mutate, queryClient, name],
   );
   return set;
+}
+
+/** Changes how much Eulen thinks first, by default (`reasoning_default`): the composer's Thinking. */
+export function useSetReasoningDefault(): (level: string) => void {
+  return useSetAccountPreference("reasoning_default");
+}
+
+/**
+ * Keeps the account's time zone known (23-settings-account.md §5, S11): when the backend has none, this
+ * device's is saved once, in the background, so tasks and streak days are counted in the student's
+ * day. After that only the student changes it (Settings), so a week away does not move deadlines.
+ */
+export function useAccountTimeZone(): void {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const { data } = useMe();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (data === undefined || data.timezone !== null || asked.current) return;
+    const zone = deviceTimeZone();
+    if (zone === null) return;
+    asked.current = true;
+    // Nobody asked for this, so a failure says nothing: the API client logs it, and the next session
+    // tries again. It runs outside the preferences' ordered writes, so its answer may describe the
+    // account as it was before a change made meanwhile: only the time zone is taken from it.
+    updateAccountPreference(client, "timezone", zone, crypto.randomUUID()).then(
+      (me) =>
+        queryClient.setQueryData<Me>(ME_KEY, (current) =>
+          current === undefined ? me : { ...current, timezone: me.timezone },
+        ),
+      () => undefined,
+    );
+  }, [data, client, queryClient]);
+}
+
+/** This device's IANA time zone, or null where the browser does not name one. */
+export function deviceTimeZone(): string | null {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return typeof zone === "string" && zone !== "" ? zone : null;
 }

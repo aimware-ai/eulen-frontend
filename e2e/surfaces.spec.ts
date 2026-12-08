@@ -433,17 +433,17 @@ test.describe("avatar", () => {
     }
   });
 
-  test("passes WCAG 2.2 AA with every surface section in view, in both languages", async ({
-    page,
-  }) => {
-    // Two scans of the whole playground, one per language (as buttons.spec.ts does).
-    // The playground grew with the Chat's components (2026-12-06): one language's scan took 18 s alone
-    // in Chromium, and over 45 s in a full parallel run, past `test.slow()`'s 90 s for two.
+  test("passes WCAG 2.2 AA in its section, in both languages", async ({ page }) => {
+    // The avatar's own section, as every component's scan is (`wcagViolations`' `within`): the whole
+    // playground is scanned in every appearance by appearance.spec.ts. Scanned whole here, twice, it
+    // took 1.5 minutes in WebKit locally and passed its 180 s limit on CI's runners. The page is still
+    // loaded twice and switched to Arabic once, which redraws every section: 49 s in WebKit locally,
+    // and CI's runners take about twice as long, so the limit stays at 180 s.
     test.setTimeout(180_000);
     for (const language of ["en", "ar"] as const) {
       await openPlayground(page, language);
       await centerInView(page.locator("#avatar"));
-      expect(await wcagViolations(page)).toEqual([]);
+      expect(await wcagViolations(page, [], ["#avatar"])).toEqual([]);
     }
   });
 });

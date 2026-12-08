@@ -56,8 +56,27 @@ export type SignUpOutcome =
 
 /** How a redirect back from the sign-in server ended. */
 export type RedirectOutcome =
-  | { ok: true; recovery: boolean; returnTo: string | null }
+  | {
+      ok: true;
+      recovery: boolean;
+      returnTo: string | null;
+      /**
+       * An email-change link: `partial` when the other address must still confirm (the server's secure
+       * change asks both), `done` when the email has changed; null for any other link.
+       */
+      emailChange: "partial" | "done" | null;
+    }
   | { ok: false; failure: AuthFailure; flow: EmailFlow | null };
+
+/** How the signed-in account signs in, and an email change waiting for its confirmations. */
+export interface SignInMethods {
+  /** The account has a password (an email-and-password identity). */
+  password: boolean;
+  /** The providers it signs in with besides, in the order the server lists them. */
+  providers: string[];
+  /** The address an email change is waiting to move to, until both addresses confirm. */
+  pendingEmail: string | null;
+}
 
 export type OAuthProvider = "google" | "facebook";
 
@@ -81,6 +100,24 @@ export interface Auth {
   requestPasswordReset(input: { email: string; captchaToken: string }): Promise<Outcome>;
   /** Sets a new password; only while signed in through a recovery link. */
   updatePassword(password: string): Promise<Outcome>;
+  /** How the signed-in account signs in, read from the sign-in server. */
+  signInMethods(): Promise<SignInMethods>;
+  /**
+   * Asks to move the account to `email`. The server's secure change sends a link to each address, and
+   * the email changes once both are opened (`completeRedirect`).
+   */
+  changeEmail(email: string): Promise<Outcome>;
+  /**
+   * Sends a code to the account's email, for `changePassword` when the server asks for one
+   * (23-settings-account.md S5).
+   */
+  sendReauthenticationCode(): Promise<Outcome>;
+  /**
+   * Sets a new password while signed in. Without a code first; the server refuses it `code_required`
+   * when its policy asks for reauthentication, and the same password is then sent with the code
+   * `sendReauthenticationCode` emailed. The server, not the client, decides when a code is needed.
+   */
+  changePassword(password: string, code: string | null): Promise<Outcome>;
   /** Finishes an email link or an OAuth redirect with the values `captureAuthRedirect` took. */
   completeRedirect(redirect: AuthRedirect | null): Promise<RedirectOutcome>;
   /** Signs out on this device only (`scope: 'local'`), whatever the network does. */
@@ -102,6 +139,25 @@ export interface AuthOptions {
   navigate?: (url: string) => void;
 }
 
+/**
+ * The type `verifyOtp` takes for an email link's `type`, or null for one this client does not finish.
+ * eulen-backend's links name the server's own types (`account_email.VerificationType`); a sign-in link
+ * (`magiclink`, kept supported by D21) is verified as `email`, as the sign-in library names it.
+ */
+function linkType(type: string | null): "signup" | "recovery" | "email" | "email_change" | null {
+  switch (type) {
+    case "signup":
+    case "recovery":
+    case "email":
+    case "email_change":
+      return type;
+    case "magiclink":
+      return "email";
+    default:
+      return null;
+  }
+}
+
 /** A connection failure while getting a token: the session stays, and the request says it could not connect. */
 function unreachable(error: unknown): ApiError {
   return new ApiError("The sign-in server could not be reached", {
@@ -113,6 +169,16 @@ function unreachable(error: unknown): ApiError {
 
 /** The key the session is stored under, and the name of the channel tabs share its changes on. */
 export const STORAGE_KEY = "eulen.auth";
+
+/**
+ * The sign-in server stores at most 72 bytes of a password (GoTrue v2.197 `MaxPasswordLength`,
+ * bcrypt's limit) and refuses a longer one as `validation_failed`, the code it also gives an address
+ * it does not accept: checked here, before sending, so a long passphrase is never told its email is
+ * wrong. Bytes, as the server counts them: an Arabic letter is two.
+ */
+function passwordTooLong(password: string): boolean {
+  return new TextEncoder().encode(password).length > 72;
+}
 
 export function createAuth(options: AuthOptions): Auth {
   const client = new AuthClient({
@@ -277,6 +343,7 @@ export function createAuth(options: AuthOptions): Auth {
     ready: () => initialized,
 
     async signUp({ email, password, captchaToken, locale }) {
+      if (passwordTooLong(password)) return { ok: false, failure: "password_too_long" };
       let confirmationSent = false;
       const outcome = await run("Sign-up", async () => {
         const { data, error } = await client.signUp({
@@ -332,6 +399,7 @@ export function createAuth(options: AuthOptions): Auth {
       ),
 
     async updatePassword(password) {
+      if (passwordTooLong(password)) return { ok: false, failure: "password_too_long" };
       const outcome = await run("Setting a new password", () => client.updateUser({ password }));
       if (outcome.ok) {
         recovery = false;
@@ -340,6 +408,34 @@ export function createAuth(options: AuthOptions): Auth {
       }
       return outcome;
     },
+
+    async signInMethods() {
+      await initialized;
+      const { data, error } = await client.getUser();
+      if (error !== null) throw unreachable(error);
+      const identities = data.user.identities ?? [];
+      return {
+        password: identities.some((identity) => identity.provider === "email"),
+        providers: identities
+          .map((identity) => identity.provider)
+          .filter((provider) => provider !== "email"),
+        pendingEmail: data.user.new_email ?? null,
+      };
+    },
+
+    changeEmail: (email) =>
+      run("Changing the email", () =>
+        client.updateUser({ email }, { emailRedirectTo: verifyUrl("email_change") }),
+      ),
+
+    sendReauthenticationCode: () => run("Sending a code", () => client.reauthenticate()),
+
+    changePassword: (password, code) =>
+      passwordTooLong(password)
+        ? Promise.resolve({ ok: false, failure: "password_too_long" })
+        : run("Changing the password", () =>
+            client.updateUser(code === null ? { password } : { password, nonce: code }),
+          ),
 
     async completeRedirect(redirect) {
       await initialized;
@@ -364,22 +460,35 @@ export function createAuth(options: AuthOptions): Auth {
           }
           await revokeReplaced(before.session);
           // The library announces a recovery exchange (`PASSWORD_RECOVERY`) before it returns.
-          return { ok: true, recovery, returnTo };
+          if (flow === "email_change") {
+            return { ok: true, recovery: false, returnTo: "/settings", emailChange: "done" };
+          }
+          return { ok: true, recovery, returnTo, emailChange: null };
         }
-        if (
-          redirect.tokenHash !== null &&
-          (redirect.type === "signup" || redirect.type === "recovery" || redirect.type === "email")
-        ) {
-          const { error } = await client.verifyOtp({
-            token_hash: redirect.tokenHash,
-            type: redirect.type,
-          });
+        // The sign-in server's own link for an email change (its templates, where eulen-backend's
+        // email hook is not in front of it) confirms the first address with a redirect that carries
+        // nothing to finish: the other address must still confirm.
+        if (flow === "email_change" && redirect.tokenHash === null) {
+          return { ok: true, recovery: false, returnTo: null, emailChange: "partial" };
+        }
+        const type = linkType(redirect.type);
+        if (redirect.tokenHash !== null && type !== null) {
+          const { data, error } = await client.verifyOtp({ token_hash: redirect.tokenHash, type });
           if (error !== null) {
             log.info("An email link was refused: {error}", { error: describeError(error) });
             return { ok: false, failure: failureOf(error), flow };
           }
+          if (type === "email_change") {
+            // The server's secure change asks both addresses: the first link opened confirms one side
+            // and signs nothing in; the second changes the email and returns the session with it.
+            if (data.session === null) {
+              return { ok: true, recovery: false, returnTo: null, emailChange: "partial" };
+            }
+            await revokeReplaced(before.session);
+            return { ok: true, recovery: false, returnTo: "/settings", emailChange: "done" };
+          }
           await revokeReplaced(before.session);
-          return { ok: true, recovery: redirect.type === "recovery", returnTo };
+          return { ok: true, recovery: type === "recovery", returnTo, emailChange: null };
         }
       } catch (error) {
         log.warn("Finishing a sign-in redirect failed: {error}", { error: describeError(error) });
