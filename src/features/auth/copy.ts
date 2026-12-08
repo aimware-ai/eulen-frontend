@@ -8,6 +8,7 @@ const FAILURE_MESSAGE: Record<AuthFailure, MessageId> = {
   email_not_confirmed: "auth.error.emailNotConfirmed",
   weak_password: "auth.error.weakPassword",
   same_password: "auth.error.samePassword",
+  password_too_long: "auth.error.passwordTooLong",
   email_invalid: "auth.error.emailInvalid",
   captcha_failed: "auth.error.captcha",
   rate_limited: "auth.error.rateLimited",

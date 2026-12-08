@@ -170,6 +170,16 @@ function unreachable(error: unknown): ApiError {
 /** The key the session is stored under, and the name of the channel tabs share its changes on. */
 export const STORAGE_KEY = "eulen.auth";
 
+/**
+ * The sign-in server stores at most 72 bytes of a password (GoTrue v2.197 `MaxPasswordLength`,
+ * bcrypt's limit) and refuses a longer one as `validation_failed`, the code it also gives an address
+ * it does not accept: checked here, before sending, so a long passphrase is never told its email is
+ * wrong. Bytes, as the server counts them: an Arabic letter is two.
+ */
+function passwordTooLong(password: string): boolean {
+  return new TextEncoder().encode(password).length > 72;
+}
+
 export function createAuth(options: AuthOptions): Auth {
   const client = new AuthClient({
     url: options.url,
@@ -333,6 +343,7 @@ export function createAuth(options: AuthOptions): Auth {
     ready: () => initialized,
 
     async signUp({ email, password, captchaToken, locale }) {
+      if (passwordTooLong(password)) return { ok: false, failure: "password_too_long" };
       let confirmationSent = false;
       const outcome = await run("Sign-up", async () => {
         const { data, error } = await client.signUp({
@@ -388,6 +399,7 @@ export function createAuth(options: AuthOptions): Auth {
       ),
 
     async updatePassword(password) {
+      if (passwordTooLong(password)) return { ok: false, failure: "password_too_long" };
       const outcome = await run("Setting a new password", () => client.updateUser({ password }));
       if (outcome.ok) {
         recovery = false;
@@ -419,9 +431,11 @@ export function createAuth(options: AuthOptions): Auth {
     sendReauthenticationCode: () => run("Sending a code", () => client.reauthenticate()),
 
     changePassword: (password, code) =>
-      run("Changing the password", () =>
-        client.updateUser(code === null ? { password } : { password, nonce: code }),
-      ),
+      passwordTooLong(password)
+        ? Promise.resolve({ ok: false, failure: "password_too_long" })
+        : run("Changing the password", () =>
+            client.updateUser(code === null ? { password } : { password, nonce: code }),
+          ),
 
     async completeRedirect(redirect) {
       await initialized;

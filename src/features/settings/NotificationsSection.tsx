@@ -29,7 +29,8 @@ export function NotificationsSection() {
   const intl = useIntl();
   const preferences = useNotificationPreferences();
   const setEmail = useSetEmailPreference();
-  const plan = useCapabilities().data?.capabilities;
+  const capabilities = useCapabilities();
+  const plan = capabilities.data?.capabilities;
 
   /** Whether the plan can produce this kind of email at all: absent otherwise, never greyed. */
   const produced = (id: string) => {
@@ -49,17 +50,25 @@ export function NotificationsSection() {
   };
 
   let body;
-  if (preferences.isPending || plan === undefined) {
-    body = <Placeholder variant="lines" count={3} />;
-  } else if (preferences.isError) {
+  if (preferences.isError || capabilities.isError) {
+    // Which emails the plan can send is read with the plan: either failing leaves nothing to show.
     body = (
       <div className="eulen-settings-actions">
         <p className="eulen-settings-said">{t("settings.notifications.loadFailed")}</p>
-        <Button variant="outline" size="sm" onClick={() => void preferences.refetch()}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            if (preferences.isError) void preferences.refetch();
+            if (capabilities.isError) void capabilities.refetch();
+          }}
+        >
           {t("settings.tryAgain")}
         </Button>
       </div>
     );
+  } else if (preferences.isPending || plan === undefined) {
+    body = <Placeholder variant="lines" count={3} />;
   } else {
     body = CATEGORIES.filter((category) => produced(category.id)).flatMap((category) => {
       const setting = preferences.data.find((each) => each.category === category.id);

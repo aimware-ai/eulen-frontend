@@ -67,9 +67,10 @@ test("changes the password, asking for an emailed code only when the server's po
   const dialog = page.getByRole("dialog", { name: "Change your password" });
   await dialog.getByLabel("New password").fill("another long and private passphrase");
   await dialog.getByRole("button", { name: "Change password" }).click();
-  // This server, as eulen-backend's configuration has it, asks for no reauthentication of a fresh
-  // session (`GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION` unset): the password changes
-  // with no code. Where it asks, the code step follows (`auth.test.ts`, `code_required`).
+  // This server, as eulen-backend configures it, requires reauthentication
+  // (`GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION=true`) only of a session over a day old;
+  // this one is fresh, so the password changes with no code. An older session gets the code step
+  // (`auth.test.ts`, `code_required`), which a test cannot reach without waiting a day.
   await expect(dialog).toBeHidden();
   await expect(page.locator(".eulen-toast", { hasText: "Password changed" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Change password" })).toBeFocused();

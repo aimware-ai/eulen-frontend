@@ -9,7 +9,7 @@ import { cue } from "../../lib/sound/sound";
 import { failureToast } from "../chat/failures";
 import type { Me } from "../preferences";
 import { deleteAccount } from "../preferences/api";
-import { SettingsSection, useT } from "./parts";
+import { ltr, SettingsSection, useT } from "./parts";
 
 /**
  * Deleting the account (23-settings-account.md §4.6, S6): what happens, said plainly and true to
@@ -45,7 +45,7 @@ export function DeleteAccountSection({ me }: { me: Me }) {
               {t("settings.delete.action")}
             </Button>
           }
-          title={t("settings.delete.confirm.title", { email: me.email })}
+          title={t("settings.delete.confirm.title", { email: ltr(me.email) })}
           description={t("settings.delete.confirm.body")}
           confirmLabel={t("settings.delete.action")}
           pendingLabel={t("settings.delete.confirm.pending")}

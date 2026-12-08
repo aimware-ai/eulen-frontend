@@ -15,7 +15,8 @@ import { toast } from "../../components/toast/toast";
 import { type AuthFailure, useAuth } from "../../lib/auth";
 import { failureMessageId, normalizeEmail } from "../auth/copy";
 import type { Me } from "../preferences";
-import { SettingsRow, SettingsSection, useT } from "./parts";
+import { useIntl } from "react-intl";
+import { ltr, SettingsRow, SettingsSection, useT } from "./parts";
 
 const METHODS_KEY = ["auth", "methods"] as const;
 
@@ -91,7 +92,7 @@ function Email({ me, pending }: { me: Me; pending: string | null }) {
       />
       {pending === null ? null : (
         <output className="eulen-settings-said">
-          {t("settings.email.pending", { current: me.email, next: pending })}
+          {t("settings.email.pending", { current: ltr(me.email), next: ltr(pending) })}
         </output>
       )}
       {open ? (
@@ -212,7 +213,7 @@ function PasswordDialog({ me, onClose }: { me: Me; onClose: () => void }) {
           {codeSent ? (
             <>
               <output className="eulen-settings-said">
-                {t("settings.password.codeSent", { email: me.email })}
+                {t("settings.password.codeSent", { email: ltr(me.email) })}
               </output>
               <Input
                 label={t("settings.password.code")}
@@ -256,13 +257,16 @@ function PasswordDialog({ me, onClose }: { me: Me; onClose: () => void }) {
 /** The password, for an account that has one; otherwise how it signs in (S5). */
 function Password({ me, password, providers }: { me: Me; password: boolean; providers: string[] }) {
   const t = useT();
+  const intl = useIntl();
   const [open, setOpen] = useState(false);
   if (!password) {
     const names = providers.map((provider) => PROVIDER_NAMES[provider] ?? provider);
     return names.length === 0 ? null : (
       <SettingsRow
         label={t("settings.password.label")}
-        value={t("settings.password.provider", { provider: names.join(", ") })}
+        value={t("settings.password.provider", {
+          provider: intl.formatList(names, { type: "conjunction" }),
+        })}
       />
     );
   }
@@ -290,9 +294,20 @@ export function AccountSection({ me }: { me: Me }) {
   return (
     <SettingsSection title={t("settings.account.title")}>
       <Email me={me} pending={methods.data?.pendingEmail ?? null} />
-      {methods.data === undefined ? null : (
+      {methods.data !== undefined ? (
         <Password me={me} password={methods.data.password} providers={methods.data.providers} />
-      )}
+      ) : methods.isError ? (
+        // How the account signs in could not be read: said in place, not left out.
+        <SettingsRow
+          label={t("settings.password.label")}
+          value={t("settings.password.loadFailed")}
+          action={
+            <Button variant="outline" size="sm" onClick={() => void methods.refetch()}>
+              {t("settings.tryAgain")}
+            </Button>
+          }
+        />
+      ) : null}
     </SettingsSection>
   );
 }

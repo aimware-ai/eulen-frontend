@@ -484,6 +484,27 @@ describe("the sign-in layer", () => {
     });
   });
 
+  it("refuses a password longer than the server stores as too long, without sending it", async () => {
+    // The server keeps 72 bytes and refuses more as `validation_failed`, the code of a bad address.
+    const { auth, gotrue } = await signedIn();
+    const sent = gotrue.calls.length;
+    const tooLong = { ok: false, failure: "password_too_long" };
+    await expect(auth.changePassword("a".repeat(73), null)).resolves.toEqual(tooLong);
+    // Arabic letters are two bytes each: 37 of them are 74 bytes.
+    await expect(auth.updatePassword("ك".repeat(37))).resolves.toEqual(tooLong);
+    await expect(
+      auth.signUp({
+        email: "long@eulen.test",
+        password: "a".repeat(73),
+        captchaToken: "token",
+        locale: "en",
+      }),
+    ).resolves.toEqual(tooLong);
+    expect(gotrue.calls.length).toBe(sent);
+    // 72 bytes is still a password the server takes.
+    await expect(auth.changePassword("a".repeat(72), null)).resolves.toEqual({ ok: true });
+  });
+
   it("changes the email through /verify, and the password with a code only when the server asks", async () => {
     const { auth, gotrue } = await signedIn();
     await expect(auth.changeEmail("new@eulen.test")).resolves.toEqual({ ok: true });

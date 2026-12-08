@@ -20,6 +20,8 @@ export type AuthFailure =
   | "weak_password"
   /** The new password is the one the account already has. */
   | "same_password"
+  /** The password is longer than the sign-in server stores (`passwordTooLong`). */
+  | "password_too_long"
   /** The server did not accept the address. */
   | "email_invalid"
   /** The captcha check failed or expired. */

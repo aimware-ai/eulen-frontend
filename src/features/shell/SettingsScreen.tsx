@@ -138,8 +138,8 @@ function AccountSections({ children }: { children: (me: Me) => ReactNode }) {
 
 /**
  * Settings (23-settings-account.md §3): the profile, the account's sign-in, the language, how Eulen
- * answers, this browser's display, the way to the plan and its usage, sounds and motion, study groups, the emails Eulen sends, and deleting
- * the account, last.
+ * answers, this browser's display, the way to the plan and its usage, sounds and motion, study
+ * groups, the emails Eulen sends, and deleting the account, last.
  */
 export function SettingsScreen() {
   const t = useT();

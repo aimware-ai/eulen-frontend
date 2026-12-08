@@ -4,6 +4,15 @@ import type { MessageId } from "../../lib/i18n/messages";
 import "../shell/shell.css";
 import "./settings.css";
 
+/**
+ * `text` kept left to right inside a sentence of either direction (LRI … PDI): an email address, whose
+ * digits and punctuation an Arabic sentence would otherwise reorder (CLAUDE.md §5). A string, so it
+ * also works where only text is taken, such as a dialog's title.
+ */
+export function ltr(text: string): string {
+  return `⁦${text}⁩`;
+}
+
 /** `t(id, values)`, typed to the catalog. */
 export function useT(): (id: MessageId, values?: Record<string, string | number>) => string {
   const intl = useIntl();

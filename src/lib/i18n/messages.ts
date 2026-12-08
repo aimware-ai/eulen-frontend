@@ -86,6 +86,7 @@ const en = {
   "settings.email.pending":
     "Open the links we sent to {current} and {next} to confirm the change. Until then, you sign in with {current}.",
   "settings.password.label": "Password",
+  "settings.password.loadFailed": "Couldn’t load how this account signs in.",
   "settings.password.change": "Change password",
   "settings.password.provider": "You sign in with {provider}.",
   "settings.password.title": "Change your password",
@@ -490,6 +491,7 @@ const en = {
     "Confirm your email first: open the link we sent to {email}, or send a new one.",
   "auth.error.weakPassword": "This password isn’t strong enough. Try a longer one.",
   "auth.error.samePassword": "That’s your current password. Choose a different one.",
+  "auth.error.passwordTooLong": "This password is too long. Use a shorter one.",
   "auth.error.emailTaken": "Another account uses that email. Choose a different one.",
   "auth.error.codeInvalid":
     "That code doesn’t match, or it has expired. Send a new code and try again.",
@@ -976,6 +978,7 @@ const ar: Record<MessageId, string> = {
   "settings.email.pending":
     "افتح الرابطين اللذين أرسلناهما إلى {current} وإلى {next} لتأكيد التغيير. وحتى ذلك الحين، يكون تسجيل الدخول باستخدام {current}.",
   "settings.password.label": "كلمة المرور",
+  "settings.password.loadFailed": "تعذّر تحميل طريقة تسجيل الدخول إلى هذا الحساب.",
   "settings.password.change": "تغيير كلمة المرور",
   "settings.password.provider": "يكون تسجيل دخولك باستخدام {provider}.",
   "settings.password.title": "تغيير كلمة المرور",
@@ -1378,6 +1381,7 @@ const ar: Record<MessageId, string> = {
     "أكِّد بريدك الإلكتروني أولًا: افتح الرابط الذي أرسلناه إلى {email}، أو أرسل رابطًا جديدًا.",
   "auth.error.weakPassword": "كلمة المرور هذه ليست قوية بما يكفي. جرّب كلمة أطول.",
   "auth.error.samePassword": "هذه كلمة مرورك الحالية. اختر كلمة مختلفة.",
+  "auth.error.passwordTooLong": "كلمة المرور هذه طويلة جدًا. استخدم كلمة أقصر.",
   "auth.error.emailTaken": "يستخدم حساب آخر هذا البريد الإلكتروني. اختر بريدًا مختلفًا.",
   "auth.error.codeInvalid": "هذا الرمز غير مطابق أو انتهت صلاحيته. أرسل رمزًا جديدًا وحاول مرة أخرى.",
   "auth.error.emailInvalid": "أدخل عنوان بريد إلكتروني، مثل name@example.com.",
