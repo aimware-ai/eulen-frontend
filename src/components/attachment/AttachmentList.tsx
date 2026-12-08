@@ -40,7 +40,8 @@ function announcementFor(
 /**
  * The files attached to a message, as a row of chips that wraps. One polite live region speaks for
  * the whole row (12-design-system.md §5), so several files finishing together are one announcement.
- * Removing a chip moves focus to the chip that takes its place, so the keyboard keeps its place.
+ * Removing a chip moves focus to the chip that takes its place, so the keyboard keeps its place,
+ * unless the student has already put focus somewhere else.
  */
 export function AttachmentList({
   items,
@@ -83,7 +84,11 @@ export function AttachmentList({
     const index = items.findIndex((item) => item.id === id);
     onRemove?.(id);
     // After the chip has gone: the next one's remove button, or the one before it, or the fallback.
+    // Only if focus went with the removed button: a student who has already moved on (into the
+    // message field, say) keeps their place, and what they type there is not sent to a chip.
     requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active !== null && active !== document.body && !list.current?.contains(active)) return;
       const next = buttons[index + 1] ?? buttons[index - 1];
       if (next?.isConnected) {
         next.focus();

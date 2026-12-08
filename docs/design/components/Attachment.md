@@ -48,7 +48,7 @@ The size is decimal (the backend's caps are), one decimal at most, through `Intl
 ## Behavior
 
 - **Change in place:** a chip keeps its box from the first state to the last; only its badge and second line change.
-- **Removing** moves focus to the next chip's Remove, or the one before, or (`onEmptied`) back to the Composer's field, never to the page.
+- **Removing** moves focus to the next chip's Remove, or the one before, or (`onEmptied`) back to the Composer's field, never to the page. It moves on the next frame, and only if focus went with the removed button: a student who has already put focus elsewhere (clicked into the field to type) keeps it.
 - **The picker** is the browser's own (a hidden file input the button opens); its value is cleared after each choice, so the same file can be chosen again. The `accept` list and the ten-file limit are the caller's, from the backend.
 - **Previews never fetch:** a picture comes from the caller (`blob:` from the chosen file, or the API's presigned read URL once the screen has fetched it).
 
