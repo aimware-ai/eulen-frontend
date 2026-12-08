@@ -4,13 +4,16 @@ import type { MessageId } from "../../lib/i18n/messages";
 import "../shell/shell.css";
 import "./settings.css";
 
+const LRI = String.fromCodePoint(0x2066);
+const PDI = String.fromCodePoint(0x2069);
+
 /**
  * `text` kept left to right inside a sentence of either direction (LRI … PDI): an email address, whose
  * digits and punctuation an Arabic sentence would otherwise reorder (CLAUDE.md §5). A string, so it
  * also works where only text is taken, such as a dialog's title.
  */
 export function ltr(text: string): string {
-  return `⁦${text}⁩`;
+  return `${LRI}${text}${PDI}`;
 }
 
 /** `t(id, values)`, typed to the catalog. */

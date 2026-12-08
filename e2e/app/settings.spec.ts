@@ -18,6 +18,14 @@ import {
  * API answers as eulen-backend does (`useApi`), and with `EULEN_E2E_API=real` it is the backend itself.
  */
 
+const LRI = String.fromCodePoint(0x2066);
+const PDI = String.fromCodePoint(0x2069);
+
+/** An address as a sentence shows it: kept left to right (LRI … PDI), in either language. */
+function ltr(text: string): string {
+  return `${LRI}${text}${PDI}`;
+}
+
 test("changes the email: the first link confirms one side, the second changes it", async ({
   page,
   context,
@@ -35,7 +43,7 @@ test("changes the email: the first link confirms one side, the second changes it
   await page.getByRole("button", { name: "Send confirmation links" }).click();
   // Both addresses must confirm; until then the student signs in with the old one.
   await expect(
-    page.getByText(`Open the links we sent to ${account.email} and ${next}`),
+    page.getByText(`Open the links we sent to ${ltr(account.email)} and ${ltr(next)}`),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Change email" })).toBeFocused();
 
