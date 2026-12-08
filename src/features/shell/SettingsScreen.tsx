@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
+import { ButtonLink } from "../../components/button";
 import { Radio, RadioGroup } from "../../components/radio";
 import {
   type Appearance,
@@ -10,6 +11,7 @@ import {
 } from "../../lib/appearance/appearance";
 import type { MessageId } from "../../lib/i18n/messages";
 import { useLocale } from "../../lib/i18n/preference";
+import { useRouterAnchor } from "../chat/anchor";
 import { PreferenceSwitches } from "../preferences/PreferenceSwitches";
 import { useSetLanguage } from "../preferences/usePreferences";
 import "./shell.css";
@@ -99,9 +101,13 @@ function DisplaySettings() {
   );
 }
 
-/** Settings: the account's language, this browser's display, and the account's sounds and motion. */
+/**
+ * Settings: the account's language, this browser's display, the way to the plan and its usage, and the
+ * account's sounds and motion.
+ */
 export function SettingsScreen() {
   const t = useT();
+  const renderLink = useRouterAnchor();
   return (
     <Page>
       <section className="eulen-settings-section" aria-labelledby="eulen-settings-language">
@@ -111,6 +117,17 @@ export function SettingsScreen() {
         <LanguageSetting />
       </section>
       <DisplaySettings />
+      <section className="eulen-settings-section" aria-labelledby="eulen-settings-plan">
+        <h2 className="eulen-settings-heading" id="eulen-settings-plan">
+          {t("app.plan")}
+        </h2>
+        <p className="eulen-settings-note">{t("settings.plan.description")}</p>
+        <div>
+          <ButtonLink href="/plan" render={renderLink} variant="outline">
+            {t("app.plan")}
+          </ButtonLink>
+        </div>
+      </section>
       <section className="eulen-settings-section" aria-labelledby="eulen-settings-preferences">
         <h2 className="eulen-settings-heading" id="eulen-settings-preferences">
           {t("settings.preferences.title")}

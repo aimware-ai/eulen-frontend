@@ -22,7 +22,8 @@ import { useThreadDetail } from "../conversation";
 import { ExportsProvider } from "../exports";
 import { SkipLink } from "../shell/FrameParts";
 import { ComposerFieldProvider, useComposerField } from "./focus";
-import { type WorkspacePlace, useWorkspacePlace } from "./routing";
+import type { MessageId } from "../../lib/i18n/messages";
+import { type WorkspacePage, type WorkspacePlace, useWorkspacePlace } from "./routing";
 import { findCitation, usePagePicture } from "./source";
 import { useRouterAnchor, WorkspaceRail } from "./WorkspaceRail";
 
@@ -46,10 +47,20 @@ function PlainHeading({ text }: { text: string }) {
   );
 }
 
-/** The bar's header, by where the workspace is: a thread, Settings, or the new chat. */
+/** Each page's heading in the bar. The return from a payment page shows where it is taking the student. */
+const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
+  settings: "settings.title",
+  plans: "plans.title",
+  plan: "app.plan",
+  billing: "billing.returning",
+};
+
+/** The bar's header, by where the workspace is: a thread, another page, or the new chat. */
 function Header({ place }: { place: WorkspacePlace }) {
   const intl = useIntl();
-  if (place.settings) return <PlainHeading text={intl.formatMessage({ id: "settings.title" })} />;
+  if (place.page !== null) {
+    return <PlainHeading text={intl.formatMessage({ id: PAGE_TITLES[place.page] })} />;
+  }
   if (place.threadId === null) {
     return <PlainHeading text={intl.formatMessage({ id: "threadHeader.newChat" })} />;
   }
@@ -155,7 +166,7 @@ function NewChatButton({ place }: { place: WorkspacePlace }) {
   const field = useComposerField();
   const renderLink = useRouterAnchor();
   const label = intl.formatMessage({ id: "rail.newChat" });
-  const onNewChat = place.threadId === null && !place.settings;
+  const onNewChat = place.threadId === null && place.page === null;
   return (
     <Tooltip label={label} side="bottom">
       <ButtonLink

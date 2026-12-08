@@ -151,8 +151,23 @@ export const CORS = {
 
 export interface ApiDouble {
   /** Every request the API received, with its Authorization header. */
-  requests: { method: string; path: string; authorization: string | null }[];
+  requests: {
+    method: string;
+    path: string;
+    authorization: string | null;
+    idempotencyKey: string | null;
+    body: unknown;
+  }[];
 }
+
+/** A spec's own answer for one request: a body (200), or a status, body and headers. */
+export type ApiAnswer =
+  | { status?: number; body?: unknown; headers?: Record<string, string> }
+  | ((request: { body: unknown; count: number }) => {
+      status?: number;
+      body?: unknown;
+      headers?: Record<string, string>;
+    });
 
 /** One pool of a new Idle student's allowance (`BudgetResponse`), untouched. */
 function pool(name: string) {
@@ -167,21 +182,110 @@ function pool(name: string) {
   };
 }
 
+/** A request's JSON body, or null for none or one that is not JSON. */
+function jsonBody(request: { postData(): string | null }): unknown {
+  const text = request.postData();
+  if (text === null) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/** One tier's entitlements (`CapabilityMatrix`), as eulen-backend's matrix has them. */
+function matrix(overrides: Record<string, unknown> = {}) {
+  return {
+    reasoning_ceiling: "all",
+    reasoning_levels: ["none", "low", "high", "max"],
+    queue_priority: "priority",
+    deep_research: "limited",
+    council: false,
+    agent_tasks: false,
+    scheduled_tasks: false,
+    study_groups: false,
+    study_group_membership: true,
+    weekly_recap: true,
+    dashboard: "basic",
+    writer: "structured",
+    export: true,
+    reference_manager_import: true,
+    grounded_retrieval: true,
+    ...overrides,
+  };
+}
+
+const IDLE = matrix({
+  reasoning_ceiling: "below_highest",
+  reasoning_levels: ["none", "low"],
+  queue_priority: "standard",
+  deep_research: "none",
+  study_group_membership: false,
+  weekly_recap: false,
+  dashboard: "none",
+  writer: "document",
+});
+
+/** Each tier's capacities (`PoolLimits`) at eulen-backend's default configuration. */
+function limits(general: [string, string], webSearch: [string, string]) {
+  return [
+    { pool: "general", capacity_5h: general[0], capacity_5d: general[1] },
+    { pool: "web_search", capacity_5h: webSearch[0], capacity_5d: webSearch[1] },
+  ];
+}
+
+/**
+ * What eulen-backend answers a new Idle student for `GET /v1/capabilities` (`CapabilitiesResponse`), with
+ * the plans its pricing would list. A spec changes the plan by overriding this answer (`useApi`).
+ */
+export function idleCapabilities(overrides: Record<string, unknown> = {}) {
+  return {
+    tier: "idle",
+    held_tier: "idle",
+    status: "active",
+    dormant: false,
+    capabilities: IDLE,
+    reasoning: { levels: ["none", "low", "high", "max"], default: "low" },
+    limits: limits(["18", "80"], ["4", "12"]),
+    costs: [],
+    tiers: {
+      idle: IDLE,
+      plus: matrix(),
+      pro: matrix(),
+      max: matrix({ queue_priority: "highest", deep_research: "full", council: true }),
+    },
+    plans: [
+      { tier: "plus", interval: "month", amount: "9", currency: "usd", daily_equivalent: "0.30" },
+      { tier: "plus", interval: "year", amount: "89", currency: "usd", daily_equivalent: "0.24" },
+      { tier: "pro", interval: "month", amount: "19", currency: "usd", daily_equivalent: "0.63" },
+      { tier: "pro", interval: "year", amount: "179", currency: "usd", daily_equivalent: "0.49" },
+      { tier: "max", interval: "month", amount: "39", currency: "usd", daily_equivalent: "1.30" },
+      { tier: "max", interval: "year", amount: "359", currency: "usd", daily_equivalent: "0.98" },
+    ],
+    default_interval: "year",
+    tier_limits: {
+      idle: limits(["18", "80"], ["4", "12"]),
+      plus: limits(["88", "289"], ["14", "48"]),
+      pro: limits(["200", "653"], ["28", "96"]),
+      max: limits(["422", "1374"], ["58", "200"]),
+    },
+    deep_research_runs_per_5d: { idle: null, plus: 1, pro: 2, max: null },
+    account: {
+      interval: null,
+      current_period_end: null,
+      ends_at_period_end: false,
+      payer: "none",
+      institution_name: null,
+      has_billing_account: false,
+    },
+    ...overrides,
+  };
+}
+
 /** What eulen-backend answers a new Idle student for the workspace's reads (`GET` only). */
 const WORKSPACE: Record<string, unknown> = {
   "/v1/threads": { threads: [], next_cursor: null },
-  "/v1/capabilities": {
-    tier: "idle",
-    capabilities: {
-      reasoning_levels: ["none", "low"],
-      deep_research: "none",
-      council: false,
-      study_groups: false,
-      dashboard: "none",
-      writer: "document",
-    },
-    reasoning: { levels: ["none", "low", "high", "max"], default: "low" },
-  },
+  "/v1/capabilities": idleCapabilities(),
   "/v1/usage": {
     general: pool("general"),
     web_search: pool("web_search"),
@@ -205,6 +309,8 @@ const WORKSPACE: Record<string, unknown> = {
 export async function useApi(
   context: BrowserContext,
   preferences: Record<string, unknown> = {},
+  /** Answers by `"METHOD /path"`, before the stand-in's own: how a spec sets a plan or a refusal. */
+  answers: Record<string, ApiAnswer> = {},
 ): Promise<ApiDouble> {
   const double: ApiDouble = { requests: [] };
   if (REAL_API) {
@@ -216,10 +322,13 @@ export async function useApi(
         method: request.method(),
         path: url.pathname,
         authorization: request.headers()["authorization"] ?? null,
+        idempotencyKey: request.headers()["idempotency-key"] ?? null,
+        body: jsonBody(request),
       });
     });
     return double;
   }
+  const counts = new Map<string, number>();
   const saved: Record<string, unknown> = { ...preferences };
   await context.route(`${API}/**`, async (route: Route) => {
     const request = route.request();
@@ -229,7 +338,14 @@ export async function useApi(
       return;
     }
     const authorization = request.headers()["authorization"] ?? null;
-    double.requests.push({ method: request.method(), path: url.pathname, authorization });
+    const sent = jsonBody(request);
+    double.requests.push({
+      method: request.method(),
+      path: url.pathname,
+      authorization,
+      idempotencyKey: request.headers()["idempotency-key"] ?? null,
+      body: sent,
+    });
     const token = authorization?.replace(/^Bearer /, "") ?? "";
     if (token === "") {
       await route.fulfill({
@@ -245,6 +361,23 @@ export async function useApi(
         headers: { ...CORS, "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+    const key = `${request.method()} ${url.pathname}`;
+    const own = answers[key];
+    if (own !== undefined) {
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      const answer = typeof own === "function" ? own({ body: sent, count }) : own;
+      return route.fulfill({
+        status: answer.status ?? 200,
+        headers: {
+          ...CORS,
+          "Content-Type": "application/json",
+          "X-Correlation-ID": "e2e-ref",
+          ...answer.headers,
+        },
+        body: answer.body === undefined ? "" : JSON.stringify(answer.body),
+      });
+    }
     if (url.pathname === "/v1/me") return json(me(token, saved));
     if (url.pathname === "/v1/me/preferences") {
       Object.assign(saved, z.record(z.string(), z.unknown()).parse(request.postDataJSON()));

@@ -42,7 +42,7 @@ export function WorkspaceRail({
   const intl = useIntl();
   const field = useComposerField();
   const renderLink = useRouterAnchor();
-  const onNewChat = place.threadId === null && !place.settings;
+  const onNewChat = place.threadId === null && place.page === null;
   return (
     <Rail
       home={<HomeLink />}
@@ -61,7 +61,7 @@ export function WorkspaceRail({
           label: intl.formatMessage({ id: "chat.surface" }),
           icon: <MessageSquare strokeWidth={2} />,
           href: "/",
-          current: !place.settings,
+          current: place.page === null,
         },
       ]}
       renderLink={renderLink}
