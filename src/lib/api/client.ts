@@ -106,12 +106,26 @@ export interface StorageUploadOptions {
   signal?: AbortSignal;
 }
 
+/** One page of a list, and where the next one starts (an opaque cursor), or `null` on the last. */
+export interface Page<T> {
+  body: T;
+  nextCursor: string | null;
+}
+
 export interface ApiClient {
   /**
    * Sends one request and resolves with its parsed body, after retrying transient failures by the
    * rules in `retry.ts`; otherwise rejects with an `ApiError`, or with the abort reason.
    */
   request<Schema extends z.ZodType>(options: RequestOptions<Schema>): Promise<z.output<Schema>>;
+  /**
+   * `request` for one page of a list the backend pages by header (`eulen/services/pagination.py`):
+   * resolves with the parsed body and the opaque cursor of the next page from `X-Next-Cursor`, or
+   * `null` on the last page.
+   */
+  requestPage<Schema extends z.ZodType>(
+    options: RequestOptions<Schema>,
+  ): Promise<Page<z.output<Schema>>>;
   /**
    * `GET`s bytes — a profile picture — under the same rules as `request`: the bearer token, the
    * retries, the error envelope. Resolves with the body as a `Blob` of the type the server named.
@@ -542,30 +556,40 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
     }
   }
 
+  function sendJson<Schema extends z.ZodType>(options: RequestOptions<Schema>) {
+    return (token: string) => {
+      const headers = headersFor(token, "application/json");
+      if (options.body !== undefined) headers["Content-Type"] = "application/json";
+      if (options.idempotencyKey !== undefined) headers["Idempotency-Key"] = options.idempotencyKey;
+      if (options.turnstileToken !== undefined)
+        headers["X-Turnstile-Token"] = options.turnstileToken;
+      return fetchOnce(
+        `${origin}${options.path}`,
+        {
+          method: options.method,
+          headers,
+          ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+        },
+        options.signal,
+      );
+    };
+  }
+
   function request<Schema extends z.ZodType>(
     options: RequestOptions<Schema>,
   ): Promise<z.output<Schema>> {
-    return attempt(
-      options,
-      (token) => {
-        const headers = headersFor(token, "application/json");
-        if (options.body !== undefined) headers["Content-Type"] = "application/json";
-        if (options.idempotencyKey !== undefined)
-          headers["Idempotency-Key"] = options.idempotencyKey;
-        if (options.turnstileToken !== undefined)
-          headers["X-Turnstile-Token"] = options.turnstileToken;
-        return fetchOnce(
-          `${origin}${options.path}`,
-          {
-            method: options.method,
-            headers,
-            ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
-          },
-          options.signal,
-        );
-      },
-      parser(options.schema),
-    );
+    return attempt(options, sendJson(options), parser(options.schema));
+  }
+
+  function requestPage<Schema extends z.ZodType>(
+    options: RequestOptions<Schema>,
+  ): Promise<Page<z.output<Schema>>> {
+    const parse = parser(options.schema);
+    return attempt(options, sendJson(options), (answer) => ({
+      body: parse(answer),
+      // Absent on the last page; an empty header is no cursor either.
+      nextCursor: answer.header("X-Next-Cursor") || null,
+    }));
   }
 
   function requestBytes(options: BytesOptions): Promise<Blob> {
@@ -628,5 +652,14 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
     return followEventStream(options, streamTransport);
   }
 
-  return { request, requestBytes, upload, putToStorage, readFromStorage, stream, turnStream };
+  return {
+    request,
+    requestPage,
+    requestBytes,
+    upload,
+    putToStorage,
+    readFromStorage,
+    stream,
+    turnStream,
+  };
 }

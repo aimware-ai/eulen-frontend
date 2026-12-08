@@ -6,6 +6,7 @@ export {
   type ApiClientOptions,
   type BytesOptions,
   type HttpMethod,
+  type Page,
   type RequestOptions,
   type StorageUploadOptions,
   type UploadOptions,

@@ -1,0 +1,375 @@
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { ArrowLeft, Download, MessageSquareText, SquareArrowOutUpRight } from "lucide-react";
+import { useState } from "react";
+import { useIntl } from "react-intl";
+import { Button, ButtonLink } from "../../components/button";
+import { InlineRename } from "../../components/inline-rename";
+import { Placeholder } from "../../components/placeholder";
+import { SourcePassage } from "../../components/source/SourcePassage";
+import { Spinner } from "../../components/spinner/Spinner";
+import { StateMessage } from "../../components/state-message";
+import { toast } from "../../components/toast/toast";
+import { ApiError, useApiClient } from "../../lib/api";
+import { reasonWords } from "../attachments/failures";
+import { useRouterAnchor } from "../chat/anchor";
+import { failureToast } from "../chat/failures";
+import { useItemActions } from "./actions";
+import { fetchReferencesFile, isReading, type LibraryItem, type ReferenceFormat } from "./api";
+import { NoteEditor, TagEditor } from "./Editors";
+import { ItemMenu } from "./ItemMenu";
+import { useItemPicture } from "./picture";
+import { useLibraryCapabilities, useLibraryItem, useReferences } from "./queries";
+import { authorsLine, detailLine, titleOf } from "./words";
+import "./library.css";
+
+/** Saves bytes the page already holds as a file, named by the server's or the caller's name. */
+function saveBlob(blob: Blob, name: string) {
+  const address = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = address;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // After the browser has taken the bytes.
+  setTimeout(() => URL.revokeObjectURL(address), 0);
+}
+
+/** A paper's own reference list, read from the file by the backend, with its downloads. */
+function ReferencesSection({ item }: { item: LibraryItem }) {
+  const intl = useIntl();
+  const client = useApiClient();
+  const references = useReferences(item.id, item.has_references);
+  const [busy, setBusy] = useState<ReferenceFormat | null>(null);
+  if (!item.has_references) return null;
+
+  const download = (format: ReferenceFormat) => {
+    setBusy(format);
+    fetchReferencesFile(client, item.id, format)
+      .then((blob) => saveBlob(blob, format === "bibtex" ? "references.bib" : "references.ris"))
+      .catch((error: unknown) =>
+        toast(
+          failureToast(
+            error,
+            intl,
+            intl.formatMessage({ id: "library.references.downloadFailed" }),
+            () => download(format),
+          ),
+        ),
+      )
+      .finally(() => setBusy(null));
+  };
+
+  return (
+    <section className="eulen-library-section" aria-labelledby="eulen-library-references">
+      <h3 className="eulen-library-label" id="eulen-library-references">
+        {intl.formatMessage(
+          { id: "library.references.title" },
+          { count: references.data?.references.length ?? 0 },
+        )}
+      </h3>
+      <div className="eulen-library-actions">
+        <Button
+          variant="outline"
+          size="sm"
+          leadingIcon={<Download strokeWidth={2} />}
+          loading={busy === "bibtex"}
+          onClick={() => download("bibtex")}
+        >
+          {intl.formatMessage({ id: "library.references.bibtex" })}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          leadingIcon={<Download strokeWidth={2} />}
+          loading={busy === "ris"}
+          onClick={() => download("ris")}
+        >
+          {intl.formatMessage({ id: "library.references.ris" })}
+        </Button>
+      </div>
+      {references.isPending ? <Placeholder variant="lines" count={3} /> : null}
+      {references.isError ? (
+        <p className="eulen-library-muted" role="alert">
+          {intl.formatMessage({ id: "library.references.failed" })}
+        </p>
+      ) : null}
+      {references.data === undefined ? null : (
+        <ol className="eulen-library-references">
+          {references.data.references.map((reference, index) => (
+            // The backend's list has no ids; its order is fixed for a file.
+            // oxlint-disable-next-line react/no-array-index-key
+            <li key={index} dir="auto">
+              {reference.raw ??
+                [
+                  reference.authors.length === 0 ? null : intl.formatList(reference.authors),
+                  reference.year,
+                  reference.title,
+                  reference.journal,
+                ]
+                  .filter((part) => part !== null && part !== "")
+                  .join(". ")}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/** What an item holds: a file's picture or its reading state, a passage's words, a reference's details. */
+function ItemContent({ item }: { item: LibraryItem }) {
+  const intl = useIntl();
+  const picture = useItemPicture(item);
+  const title = titleOf(item, intl);
+
+  if (item.kind === "upload") {
+    if (isReading(item)) {
+      return (
+        <output className="eulen-library-reading">
+          <Spinner />
+          {intl.formatMessage({ id: "library.readingFile" })}
+        </output>
+      );
+    }
+    if (item.ingest_status === "failed") {
+      return (
+        <div className="eulen-library-failed" role="alert">
+          <p>{intl.formatMessage({ id: "library.readFailed" })}</p>
+          <p className="eulen-library-muted">{reasonWords(item.error_reason, intl)}</p>
+        </div>
+      );
+    }
+    if (picture.isPending && picture.fetchStatus === "fetching") {
+      return <Placeholder variant="block" ratio={0.75} />;
+    }
+    if (picture.isError) {
+      return (
+        <p className="eulen-library-muted" role="alert">
+          {intl.formatMessage({ id: "library.item.pictureFailed" })}
+        </p>
+      );
+    }
+    if (picture.data !== undefined) {
+      return (
+        <img
+          className="eulen-library-picture"
+          src={picture.data}
+          alt={intl.formatMessage({ id: "library.item.picture" }, { title })}
+          decoding="async"
+        />
+      );
+    }
+    return null;
+  }
+
+  if (item.kind === "pinned_passage" && item.passage !== null) {
+    return (
+      <SourcePassage
+        title={item.passage.source_title}
+        page={item.passage.page}
+        quote={item.passage.text}
+      />
+    );
+  }
+
+  const reference = item.reference;
+  if (reference === null) return null;
+  const authors = authorsLine(item, intl);
+  return (
+    <dl className="eulen-library-reference">
+      {authors === null ? null : (
+        <div>
+          <dt className="eulen-visually-hidden">
+            {intl.formatMessage({ id: "library.item.details" })}
+          </dt>
+          <dd dir="auto">{authors}</dd>
+        </div>
+      )}
+      {reference.venue === null ? null : (
+        <div>
+          <dt className="eulen-visually-hidden">
+            {intl.formatMessage({ id: "library.item.details" })}
+          </dt>
+          <dd dir="auto">{reference.venue}</dd>
+        </div>
+      )}
+      {reference.doi === null ? null : (
+        <div>
+          <dt>{intl.formatMessage({ id: "library.item.doi" })}</dt>
+          <dd>
+            <a
+              href={`https://doi.org/${encodeURI(reference.doi)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="ltr"
+            >
+              {reference.doi}
+            </a>
+          </dd>
+        </div>
+      )}
+      {reference.url === null || !/^https?:\/\//i.test(reference.url) ? null : (
+        <div>
+          <dt>{intl.formatMessage({ id: "library.item.link" })}</dt>
+          <dd>
+            <a href={reference.url} target="_blank" rel="noopener noreferrer" dir="ltr">
+              {reference.url}
+            </a>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+/** One item of the Library (26-library.md §4.3, §5): what it is, what it holds, and what to do with it. */
+export function LibraryItemScreen() {
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const renderLink = useRouterAnchor();
+  const { itemId } = useParams({ from: "/_app/library/$itemId" });
+  const query = useLibraryItem(itemId);
+  const capabilities = useLibraryCapabilities().data;
+  const actions = useItemActions();
+  const [renaming, setRenaming] = useState(false);
+
+  const back = (
+    <ButtonLink
+      href="/library"
+      render={renderLink}
+      variant="ghost"
+      size="sm"
+      leadingIcon={<ArrowLeft strokeWidth={2} className="eulen-icon-directional" />}
+      className="eulen-library-back"
+    >
+      {intl.formatMessage({ id: "library.item.back" })}
+    </ButtonLink>
+  );
+
+  let body;
+  if (query.isPending) {
+    body = <Placeholder variant="lines" count={4} />;
+  } else if (query.isError) {
+    const missing = query.error instanceof ApiError && query.error.code === "not_found";
+    body = missing ? (
+      <StateMessage
+        tone="unavailable"
+        title={intl.formatMessage({ id: "library.item.notFound.title" })}
+        description={intl.formatMessage({ id: "library.item.notFound.body" })}
+        headingLevel={2}
+        action={
+          <ButtonLink href="/library" render={renderLink} variant="outline">
+            {intl.formatMessage({ id: "library.item.notFound.back" })}
+          </ButtonLink>
+        }
+      />
+    ) : (
+      <StateMessage
+        tone="failure"
+        title={intl.formatMessage({ id: "library.item.failed" })}
+        reference={query.error instanceof ApiError ? query.error.correlationId : null}
+        headingLevel={2}
+        action={
+          <Button variant="outline" onClick={() => void query.refetch()}>
+            {intl.formatMessage({ id: "library.tryAgain" })}
+          </Button>
+        }
+      />
+    );
+  } else {
+    const item = query.data;
+    const title = titleOf(item, intl);
+    const usable = !isReading(item) && item.ingest_status !== "failed";
+    body = (
+      <article className="eulen-library-item" aria-labelledby="eulen-library-item-title">
+        <header className="eulen-library-item-header">
+          {renaming ? (
+            <InlineRename
+              value={item.title}
+              label={intl.formatMessage({ id: "library.title.label" })}
+              maxLength={capabilities?.max_title_length}
+              onSave={(name) => {
+                setRenaming(false);
+                if (name.trim() !== item.title) void actions.rename(item, name.trim());
+              }}
+              onCancel={() => setRenaming(false)}
+            />
+          ) : (
+            <h2 className="eulen-library-item-title" id="eulen-library-item-title" dir="auto">
+              {title}
+            </h2>
+          )}
+          <ItemMenu
+            title={title}
+            size="sm"
+            onRename={() => setRenaming(true)}
+            onRemove={() => {
+              void actions.remove([item]);
+              void navigate({ to: "/library" });
+            }}
+          />
+        </header>
+        <p className="eulen-library-muted" dir="auto">
+          {detailLine(item, intl, { long: true })}
+        </p>
+        <div className="eulen-library-actions">
+          {usable ? (
+            <Button
+              leadingIcon={<MessageSquareText strokeWidth={2} />}
+              onClick={() => actions.askAbout(item)}
+            >
+              {intl.formatMessage({ id: "library.ask" })}
+            </Button>
+          ) : null}
+          {item.url === null ? null : (
+            <ButtonLink
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="outline"
+              trailingIcon={
+                <SquareArrowOutUpRight strokeWidth={2} className="eulen-icon-directional" />
+              }
+              aria-description={intl.formatMessage({ id: "library.item.opensNew" })}
+            >
+              {intl.formatMessage({ id: "library.open" })}
+            </ButtonLink>
+          )}
+        </div>
+        <ItemContent item={item} />
+        <section className="eulen-library-section" aria-labelledby="eulen-library-tags">
+          <h3 className="eulen-library-label" id="eulen-library-tags">
+            {intl.formatMessage({ id: "library.tags.title" })}
+          </h3>
+          <TagEditor
+            tags={item.tags}
+            maxTags={capabilities?.max_tags ?? null}
+            maxLength={capabilities?.max_tag_length ?? null}
+            onChange={(tags) => void actions.setTags(item, tags)}
+          />
+        </section>
+        <section className="eulen-library-section" aria-labelledby="eulen-library-note">
+          <h3 className="eulen-library-label" id="eulen-library-note">
+            {intl.formatMessage({ id: "library.note.title" })}
+          </h3>
+          <NoteEditor
+            note={item.note}
+            maxLength={capabilities?.max_note_length ?? null}
+            onSave={(note) => actions.saveNote(item, note)}
+          />
+        </section>
+        <ReferencesSection item={item} />
+      </article>
+    );
+  }
+
+  return (
+    <div className="eulen-settings-page eulen-library-page">
+      <div className="eulen-library-column">
+        {back}
+        {body}
+      </div>
+    </div>
+  );
+}

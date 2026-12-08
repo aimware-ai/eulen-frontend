@@ -154,7 +154,9 @@ export const CORS = {
   "Access-Control-Allow-Headers":
     "Authorization, Content-Type, Idempotency-Key, If-Match, Last-Event-ID, X-Device-Signal, X-Turnstile-Token",
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
-  "Access-Control-Expose-Headers": "X-Correlation-ID, Retry-After, Content-Language",
+  // As eulen-backend `eulen/security/headers.py` exposes them, the pagination headers included.
+  "Access-Control-Expose-Headers":
+    "X-Correlation-ID, Retry-After, Content-Language, Link, X-Next-Cursor",
 };
 
 export interface ApiDouble {

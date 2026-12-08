@@ -50,6 +50,7 @@ function fakeClient(answers: Record<string, unknown> = {}): Fake {
       requests.push({ method: options.method, path: options.path });
       return Promise.resolve(options.schema.parse(answer(options.method, options.path)));
     },
+    requestPage: () => Promise.reject(new Error("unused")),
     requestBytes: (options) => {
       bytes.push(options);
       return Promise.resolve(new Blob([new Uint8Array([1, 2, 3])], { type: "image/webp" }));

@@ -1,50 +1,19 @@
 import { ApiError, type ApiClient, isAbortError } from "../../lib/api";
 import { logger } from "../../lib/log/log";
 import type { DraftAttachment, DraftsStore } from "../drafts/store";
-import { type AcceptedType, type AttachmentCapabilities, openAttachment } from "./api";
+import { type AttachmentCapabilities, openAttachment } from "./api";
 import type { AttachmentFailure } from "./failures";
-import { hashFile, UnreadableFileError } from "./hash";
+import { failureOf, screenFile, transfer, TransferFailure } from "./transfer";
 
 /**
  * Takes each file the student attaches to the backend (19-workspace-architecture.md §9.2): refused in
- * place when its type is not one the deployment reads or it is over its type's cap; otherwise hashed
- * off the main thread, opened with `POST /v1/attachments` (which may refuse it, `window_exhausted`), and
- * its bytes put to storage at the address the backend signed, with progress. Where each file stands is
- * written into its draft; the bytes stay in this tab's memory only, so a file can be tried again until
- * the page goes away.
+ * place when its type is not one the deployment reads or it is over its type's cap; otherwise taken by
+ * `transfer` (hashed, opened with `POST /v1/attachments`, which may refuse it, `window_exhausted`, and
+ * its bytes put to storage). Where each file stands is written into its draft; the bytes stay in this
+ * tab's memory only, so a file can be tried again until the page goes away.
  */
 
 const log = logger("attachments");
-
-/** The accepted type a file is, by its declared type, else by its extension; or none. */
-export function acceptedTypeFor(
-  file: { name: string; type: string },
-  accepted: readonly AcceptedType[],
-): AcceptedType | null {
-  const declared = file.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  const byType = accepted.find((entry) => entry.mime === declared);
-  if (byType !== undefined) return byType;
-  const dot = file.name.lastIndexOf(".");
-  if (dot < 0) return null;
-  const extension = file.name.slice(dot).toLowerCase();
-  return accepted.find((entry) => entry.extensions.includes(extension)) ?? null;
-}
-
-/** The file picker's `accept`: every type and extension the deployment reads. */
-export function pickerAccept(accepted: readonly AcceptedType[]): string {
-  return [...new Set(accepted.flatMap((entry) => [entry.mime, ...entry.extensions]))].join(",");
-}
-
-/** What went wrong, from where it went wrong: opening it, or sending its bytes. */
-function failureOf(error: unknown, uploading: boolean): AttachmentFailure {
-  if (error instanceof UnreadableFileError) return { kind: "unreadable" };
-  if (error instanceof ApiError) {
-    if (error.kind === "network" || error.kind === "timeout") return { kind: "connection" };
-    if (uploading) return { kind: "upload_failed" };
-    return { kind: "refused", message: error.serverMessage, reference: error.correlationId };
-  }
-  return { kind: "upload_failed" };
-}
 
 export interface Uploads {
   /**
@@ -102,45 +71,49 @@ export function createUploads({
       .find((each) => each.localId === localId);
     if (attachment === undefined) return;
 
-    let uploading = false;
     try {
-      if (entry.digest === null) {
-        write(localId, { stage: "hashing", progress: null, failure: null });
-        entry.digest = await hashFile(entry.file, signal);
-      }
-      write(localId, { stage: "opening", progress: null, failure: null });
-      const opened = await openAttachment(
+      const id = await transfer({
         client,
-        {
-          filename: attachment.name,
-          mime: attachment.mime,
-          bytes: attachment.size,
-          sha256: entry.digest,
+        job: entry,
+        open: (digest, openSignal) =>
+          openAttachment(
+            client,
+            {
+              filename: attachment.name,
+              mime: attachment.mime,
+              bytes: attachment.size,
+              sha256: digest,
+            },
+            entry.key,
+            openSignal,
+          ),
+        onChange: (change) => {
+          switch (change.stage) {
+            case "hashing":
+            case "opening":
+              write(localId, { stage: change.stage, progress: null, failure: null });
+              break;
+            case "opened":
+              write(localId, { serverId: change.id });
+              break;
+            case "uploading":
+              write(localId, { stage: "uploading", progress: change.progress });
+              break;
+            case "uploaded":
+              write(localId, { stage: "uploaded", progress: null, failure: null });
+              break;
+          }
         },
-        entry.key,
         signal,
-      );
-      write(localId, { serverId: opened.id });
-      if (opened.upload !== null) {
-        uploading = true;
-        write(localId, { stage: "uploading", progress: 0 });
-        await client.putToStorage({
-          url: opened.upload.url,
-          headers: opened.upload.headers,
-          body: entry.file,
-          onProgress: (sent, total) =>
-            write(localId, { progress: total > 0 ? sent / total : null }),
-          signal,
-        });
-      }
-      write(localId, { stage: "uploaded", progress: null, failure: null });
-      onUploaded(opened.id);
+      });
+      onUploaded(id);
     } catch (error) {
       if (isAbortError(error) || signal.aborted) return;
+      const cause = error instanceof TransferFailure ? error.cause : error;
       log.info("An attachment did not reach the backend: {kind}", {
-        kind: error instanceof ApiError ? error.kind : "other",
+        kind: cause instanceof ApiError ? cause.kind : "other",
       });
-      fail(localId, failureOf(error, uploading));
+      fail(localId, error instanceof TransferFailure ? error.failure : failureOf(error, false));
     } finally {
       if (entry.controller === controller) entry.controller = null;
     }
@@ -154,16 +127,8 @@ export function createUploads({
       const room = Math.max(0, registry.max_per_message - present);
       const added: DraftAttachment[] = [];
       for (const file of files.slice(0, room)) {
-        const type = acceptedTypeFor(file, registry.accepted);
+        const { type, failure } = screenFile(file, registry.accepted);
         const localId = crypto.randomUUID();
-        const failure: AttachmentFailure | null =
-          type === null
-            ? { kind: "not_accepted" }
-            : file.size === 0
-              ? { kind: "empty" }
-              : file.size > type.max_bytes
-                ? { kind: "too_large", maxBytes: type.max_bytes }
-                : null;
         added.push({
           localId,
           name: file.name,

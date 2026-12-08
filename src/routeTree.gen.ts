@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as AppChatRouteImport } from './routes/_app._chat'
+import { Route as AppLibraryRouteImport } from './routes/_app.library'
 import { Route as AppPlanRouteImport } from './routes/_app.plan'
 import { Route as AppPlansRouteImport } from './routes/_app.plans'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
@@ -30,6 +31,9 @@ import { Route as AppBillingReturnRouteImport } from './routes/_app.billing.retu
 import { Route as AppGroupsIndexRouteImport } from './routes/_app.groups.index'
 import { Route as AppGroupsGroupIdRouteImport } from './routes/_app.groups.$groupId'
 import { Route as AppGroupsJoinRouteImport } from './routes/_app.groups.join'
+import { Route as AppLibraryIndexRouteImport } from './routes/_app.library.index'
+import { Route as AppLibraryItemIdRouteImport } from './routes/_app.library.$itemId'
+import { Route as AppLibraryImportRouteImport } from './routes/_app.library.import'
 import { Route as PublicAuthCallbackRouteImport } from './routes/_public.auth.callback'
 import { Route as AppChatChatThreadIdRouteImport } from './routes/_app._chat.chat.$threadId'
 
@@ -48,6 +52,11 @@ const JoinRoute = JoinRouteImport.update({
 } as any)
 const AppChatRoute = AppChatRouteImport.update({
   id: '/_chat',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLibraryRoute = AppLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlanRoute = AppPlanRouteImport.update({
@@ -135,6 +144,21 @@ const AppGroupsJoinRoute = AppGroupsJoinRouteImport.update({
   path: '/groups/join',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLibraryIndexRoute = AppLibraryIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppLibraryRoute,
+} as any)
+const AppLibraryItemIdRoute = AppLibraryItemIdRouteImport.update({
+  id: '/$itemId',
+  path: '/$itemId',
+  getParentRoute: () => AppLibraryRoute,
+} as any)
+const AppLibraryImportRoute = AppLibraryImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => AppLibraryRoute,
+} as any)
 const PublicAuthCallbackRoute = PublicAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -149,6 +173,7 @@ const AppChatChatThreadIdRoute = AppChatChatThreadIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
+  '/library': typeof AppLibraryRouteWithChildren
   '/plan': typeof AppPlanRoute
   '/plans': typeof AppPlansRoute
   '/settings': typeof AppSettingsRoute
@@ -164,8 +189,11 @@ export interface FileRoutesByFullPath {
   '/billing/return': typeof AppBillingReturnRoute
   '/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/groups/join': typeof AppGroupsJoinRoute
+  '/library/$itemId': typeof AppLibraryItemIdRoute
+  '/library/import': typeof AppLibraryImportRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
   '/groups/': typeof AppGroupsIndexRoute
+  '/library/': typeof AppLibraryIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRoutesByTo {
@@ -186,8 +214,11 @@ export interface FileRoutesByTo {
   '/billing/return': typeof AppBillingReturnRoute
   '/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/groups/join': typeof AppGroupsJoinRoute
+  '/library/$itemId': typeof AppLibraryItemIdRoute
+  '/library/import': typeof AppLibraryImportRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
   '/groups': typeof AppGroupsIndexRoute
+  '/library': typeof AppLibraryIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRoutesById {
@@ -196,6 +227,7 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/join': typeof JoinRoute
   '/_app/_chat': typeof AppChatRouteWithChildren
+  '/_app/library': typeof AppLibraryRouteWithChildren
   '/_app/plan': typeof AppPlanRoute
   '/_app/plans': typeof AppPlansRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -211,9 +243,12 @@ export interface FileRoutesById {
   '/_app/billing/return': typeof AppBillingReturnRoute
   '/_app/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/_app/groups/join': typeof AppGroupsJoinRoute
+  '/_app/library/$itemId': typeof AppLibraryItemIdRoute
+  '/_app/library/import': typeof AppLibraryImportRoute
   '/_public/auth/callback': typeof PublicAuthCallbackRoute
   '/_app/_chat/': typeof AppChatIndexRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
+  '/_app/library/': typeof AppLibraryIndexRoute
   '/_app/_chat/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRouteTypes {
@@ -221,6 +256,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/join'
+    | '/library'
     | '/plan'
     | '/plans'
     | '/settings'
@@ -236,8 +272,11 @@ export interface FileRouteTypes {
     | '/billing/return'
     | '/groups/$groupId'
     | '/groups/join'
+    | '/library/$itemId'
+    | '/library/import'
     | '/auth/callback'
     | '/groups/'
+    | '/library/'
     | '/chat/$threadId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -258,8 +297,11 @@ export interface FileRouteTypes {
     | '/billing/return'
     | '/groups/$groupId'
     | '/groups/join'
+    | '/library/$itemId'
+    | '/library/import'
     | '/auth/callback'
     | '/groups'
+    | '/library'
     | '/chat/$threadId'
   id:
     | '__root__'
@@ -267,6 +309,7 @@ export interface FileRouteTypes {
     | '/_public'
     | '/join'
     | '/_app/_chat'
+    | '/_app/library'
     | '/_app/plan'
     | '/_app/plans'
     | '/_app/settings'
@@ -282,9 +325,12 @@ export interface FileRouteTypes {
     | '/_app/billing/return'
     | '/_app/groups/$groupId'
     | '/_app/groups/join'
+    | '/_app/library/$itemId'
+    | '/_app/library/import'
     | '/_public/auth/callback'
     | '/_app/_chat/'
     | '/_app/groups/'
+    | '/_app/library/'
     | '/_app/_chat/chat/$threadId'
   fileRoutesById: FileRoutesById
 }
@@ -326,6 +372,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppChatRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/library': {
+      id: '/_app/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AppLibraryRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plan': {
@@ -447,6 +500,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGroupsJoinRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/library/': {
+      id: '/_app/library/'
+      path: '/'
+      fullPath: '/library/'
+      preLoaderRoute: typeof AppLibraryIndexRouteImport
+      parentRoute: typeof AppLibraryRoute
+    }
+    '/_app/library/$itemId': {
+      id: '/_app/library/$itemId'
+      path: '/$itemId'
+      fullPath: '/library/$itemId'
+      preLoaderRoute: typeof AppLibraryItemIdRouteImport
+      parentRoute: typeof AppLibraryRoute
+    }
+    '/_app/library/import': {
+      id: '/_app/library/import'
+      path: '/import'
+      fullPath: '/library/import'
+      preLoaderRoute: typeof AppLibraryImportRouteImport
+      parentRoute: typeof AppLibraryRoute
+    }
     '/_public/auth/callback': {
       id: '/_public/auth/callback'
       path: '/auth/callback'
@@ -477,8 +551,25 @@ const AppChatRouteChildren: AppChatRouteChildren = {
 const AppChatRouteWithChildren =
   AppChatRoute._addFileChildren(AppChatRouteChildren)
 
+interface AppLibraryRouteChildren {
+  AppLibraryItemIdRoute: typeof AppLibraryItemIdRoute
+  AppLibraryImportRoute: typeof AppLibraryImportRoute
+  AppLibraryIndexRoute: typeof AppLibraryIndexRoute
+}
+
+const AppLibraryRouteChildren: AppLibraryRouteChildren = {
+  AppLibraryItemIdRoute: AppLibraryItemIdRoute,
+  AppLibraryImportRoute: AppLibraryImportRoute,
+  AppLibraryIndexRoute: AppLibraryIndexRoute,
+}
+
+const AppLibraryRouteWithChildren = AppLibraryRoute._addFileChildren(
+  AppLibraryRouteChildren,
+)
+
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRouteWithChildren
+  AppLibraryRoute: typeof AppLibraryRouteWithChildren
   AppPlanRoute: typeof AppPlanRoute
   AppPlansRoute: typeof AppPlansRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -490,6 +581,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRouteWithChildren,
+  AppLibraryRoute: AppLibraryRouteWithChildren,
   AppPlanRoute: AppPlanRoute,
   AppPlansRoute: AppPlansRoute,
   AppSettingsRoute: AppSettingsRoute,

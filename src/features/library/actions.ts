@@ -1,0 +1,144 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useIntl } from "react-intl";
+import { toast } from "../../components/toast/toast";
+import { useApiClient } from "../../lib/api";
+import { cue } from "../../lib/sound/sound";
+import { failureToast } from "../chat/failures";
+import { NEW_DRAFT, useDraftActions } from "../drafts";
+import { type ItemChange, type LibraryItem, removeItem, restoreItem, updateItem } from "./api";
+import { dropItems, itemKey, refreshLibrary, writeItem } from "./queries";
+import { titleOf } from "./words";
+
+/**
+ * What a student does to Library items, spoken through promises (as Chat's thread actions are): their
+ * toasts arrive even when the control that started them is gone, as a removed row's menu is.
+ */
+export function useItemActions() {
+  const intl = useIntl();
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const drafts = useDraftActions();
+
+  /** Removes at once, with Undo (A §12, L4). The rows leave before the backend answers. */
+  function remove(items: readonly LibraryItem[]): Promise<void> {
+    if (items.length === 0) return Promise.resolve();
+    const ids = new Set(items.map((item) => item.id));
+    const toastId = `library-remove-${[...ids].toSorted().join(",")}`;
+    void queryClient.cancelQueries({ queryKey: ["library", "items"] });
+    dropItems(queryClient, ids);
+    cue("close", { emphasis: "subtle" });
+    return Promise.allSettled(items.map((item) => removeItem(client, item.id))).then((results) => {
+      const removed = items.filter((_, index) => results[index]?.status === "fulfilled");
+      const failure = results.find((result) => result.status === "rejected");
+      for (const item of removed) queryClient.removeQueries({ queryKey: itemKey(item.id) });
+      refreshLibrary(queryClient);
+      if (failure !== undefined) {
+        toast(
+          failureToast(
+            failure.reason,
+            intl,
+            intl.formatMessage({ id: "library.removed.failed" }),
+            () => void remove(items.filter((item) => !removed.includes(item))),
+            `${toastId}-failed`,
+          ),
+        );
+      }
+      if (removed.length === 0) return;
+      const first = removed[0];
+      toast({
+        id: toastId,
+        title:
+          removed.length === 1 && first !== undefined
+            ? intl.formatMessage({ id: "library.removed.one" }, { title: titleOf(first, intl) })
+            : intl.formatMessage({ id: "library.removed.many" }, { count: removed.length }),
+        action: {
+          label: intl.formatMessage({ id: "library.removed.undo" }),
+          onAction: () => void restore(removed),
+        },
+      });
+    });
+  }
+
+  function restore(items: readonly LibraryItem[]): Promise<void> {
+    cue("navigate", { emphasis: "subtle" });
+    return Promise.allSettled(items.map((item) => restoreItem(client, item.id))).then((results) => {
+      for (const result of results) {
+        if (result.status === "fulfilled") writeItem(queryClient, result.value);
+      }
+      refreshLibrary(queryClient);
+      const failure = results.find((result) => result.status === "rejected");
+      if (failure !== undefined) {
+        toast(
+          failureToast(
+            failure.reason,
+            intl,
+            intl.formatMessage({ id: "library.restored.failed" }),
+            () => void restore(items.filter((_, index) => results[index]?.status === "rejected")),
+          ),
+        );
+      }
+    });
+  }
+
+  /**
+   * Changes an item in place, at once, and puts it back with why if the backend refuses (optimistic,
+   * `08-interaction.md` §6). Resolves with whether it was saved.
+   */
+  function change(item: LibraryItem, edit: ItemChange, failedTitle: string): Promise<boolean> {
+    const before = queryClient.getQueryData<LibraryItem>(itemKey(item.id)) ?? item;
+    writeItem(queryClient, {
+      ...before,
+      ...edit,
+      note: edit.note === undefined ? before.note : edit.note,
+    });
+    return updateItem(client, item.id, edit).then(
+      (saved) => {
+        writeItem(queryClient, saved);
+        if (edit.tags !== undefined) refreshLibrary(queryClient);
+        return true;
+      },
+      (error: unknown) => {
+        writeItem(queryClient, before);
+        toast(
+          failureToast(
+            error,
+            intl,
+            failedTitle,
+            () => void change(item, edit, failedTitle),
+            `library-edit-${item.id}`,
+          ),
+        );
+        return false;
+      },
+    );
+  }
+
+  const rename = (item: LibraryItem, title: string) =>
+    change(item, { title }, intl.formatMessage({ id: "library.renamed.failed" }));
+
+  const setTags = (item: LibraryItem, tags: string[]) =>
+    change(item, { tags }, intl.formatMessage({ id: "library.tags.failed" }));
+
+  const saveNote = (item: LibraryItem, note: string) =>
+    change(
+      item,
+      { note: note.trim() === "" ? null : note },
+      intl.formatMessage({ id: "library.note.failed" }),
+    );
+
+  /**
+   * Opens a new chat narrowed to the item (A §11): its scope chip replaces any the new chat's draft had,
+   * and the words already typed there stay.
+   */
+  function askAbout(item: LibraryItem) {
+    drafts.update(NEW_DRAFT, (draft) => ({
+      ...draft,
+      scope: { kind: "library_item", id: item.id, label: titleOf(item, intl) },
+    }));
+    void navigate({ to: "/" });
+  }
+
+  return { remove, restore, rename, setTags, saveNote, askAbout };
+}
