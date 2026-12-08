@@ -21,6 +21,7 @@ import { ItemMenu } from "./ItemMenu";
 import { useItemPicture } from "./picture";
 import { useLibraryCapabilities, useLibraryItem, useReferences } from "./queries";
 import { authorsLine, detailLine, titleOf } from "./words";
+import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
 
 /** Saves bytes the page already holds as a file, named by the server's or the caller's name. */
@@ -219,8 +220,7 @@ function ItemContent({ item }: { item: LibraryItem }) {
   );
 }
 
-/** One item of the Library (26-library.md §4.3, §5): what it is, what it holds, and what to do with it. */
-export function LibraryItemScreen() {
+function ItemPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const renderLink = useRouterAnchor();
@@ -369,5 +369,14 @@ export function LibraryItemScreen() {
         {body}
       </div>
     </div>
+  );
+}
+
+/** One item of the Library (26-library.md §4.3, §5): what it is, what it holds, and what to do with it. */
+export function LibraryItemScreen() {
+  return (
+    <LibraryI18n>
+      <ItemPage />
+    </LibraryI18n>
   );
 }

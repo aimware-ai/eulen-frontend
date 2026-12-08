@@ -38,6 +38,7 @@ import type { MessageId } from "./messages";
 import { MANAGERS_KEY, refreshLibrary, useLibraryCapabilities, useManagers } from "./queries";
 import { isolate } from "./words";
 import type { ImportSearch } from "./search";
+import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
 
 /** Vendor names are names, never translated (26-library.md §9). */
@@ -446,8 +447,7 @@ function FileImportCard({ view }: { view: VendorView }) {
   );
 }
 
-/** Importing references (26-library.md §4.4, §5; A §7.3): two reference managers and a file. */
-export function LibraryImportScreen() {
+function ImportPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const renderLink = useRouterAnchor();
@@ -577,5 +577,14 @@ export function LibraryImportScreen() {
         <div className="eulen-library-cards">{body}</div>
       </div>
     </div>
+  );
+}
+
+/** Importing references (26-library.md §4.4, §5; A §7.3): two reference managers and a file. */
+export function LibraryImportScreen() {
+  return (
+    <LibraryI18n>
+      <ImportPage />
+    </LibraryI18n>
   );
 }

@@ -37,6 +37,7 @@ import {
 import { itemsQueryOf, type LibrarySearch } from "./search";
 import { type LibraryUpload, useLibraryUploads, useUploadList } from "./uploads";
 import { isolate } from "./words";
+import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
 
 /** How long typing rests before the search is asked for (26-library.md §5). */
@@ -85,11 +86,7 @@ function uploadItem(upload: LibraryUpload, intl: ReturnType<typeof useIntl>, can
   };
 }
 
-/**
- * The Library's list (26-library.md §4.1, §5): search, kind and tag (in the address), files on their way,
- * the items newest first, Select mode, and the storage line; every state of A §14 in place.
- */
-export function LibraryScreen() {
+function ListPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -525,5 +522,17 @@ export function LibraryScreen() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The Library's list (26-library.md §4.1, §5): search, kind and tag (in the address), files on their way,
+ * the items newest first, Select mode, and the storage line; every state of A §14 in place.
+ */
+export function LibraryScreen() {
+  return (
+    <LibraryI18n>
+      <ListPage />
+    </LibraryI18n>
   );
 }

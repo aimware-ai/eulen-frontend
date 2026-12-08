@@ -29,7 +29,7 @@
 | `/library/$itemId` | One item | signed in; an item that is not the student's, removed, or absent is the "not in your Library" state |
 | `/library/import` | Reference managers and file import. Search params `vendor`, `result`, `reason` are where the backend's OAuth callbacks land (§7.3) | signed in |
 
-Route files, each its own chunk (`FRONTEND_TECH_STACK.md` §3.2): `_app.library.tsx` (layout: outlet only), `_app.library.index.tsx`, `_app.library.$itemId.tsx`, `_app.library.import.tsx`. Screens live in `src/features/library/`.
+Route files, each its own chunk (`FRONTEND_TECH_STACK.md` §3.2): `_app.library.index.tsx`, `_app.library.$itemId.tsx`, `_app.library.import.tsx`. Screens live in `src/features/library/`, and each wraps itself in `LibraryI18n`, as the plans pages wrap themselves in `BillingI18n`, rather than a layout route doing it: a layout chunk that imports `react-intl` and nothing of the screens' shared components moved `react-intl` from a shared chunk into the entry, which lengthened `/sign-in`'s first script task and put its Total Blocking Time over its 200 ms budget (measured 2026-12-08: entry chunk 365 KB raw against main's 311 KB; without the layout route, 316 KB).
 
 **The rail.** Library is a surface on every plan, after Chat (`20-chat.md` §5.1; the backend has no Library entitlement, so the client gates nothing). It is current on every `/library…` address. The workspace's place (`src/features/chat/routing.ts`) matches `/library` by prefix, so `/library/$itemId` heads the bar with the Library's title and the Chat surface is not current there.
 
