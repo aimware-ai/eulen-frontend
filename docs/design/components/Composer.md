@@ -39,7 +39,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | `skills` | `{ id, label, onRemove }[]` | the skills chosen for this message, one per category |
 | `controls` | node | the capabilities in the bar, after attach |
 | `suggestion` | `{ key, message, acceptLabel, onAccept, onDismiss } | null` | a suggestion for what is typed (a skill `POST /v1/skills/match` found) |
-| `menus` | `{ trigger: "/" | "@", label, items(query), onChoose(item), empty }[]` | the lists a word opens |
+| `menus` | `{ trigger: "/" | "@", label, items(query), onChoose(item), empty, onQuery?, pending? }[]` | the lists a word opens; a list fed by a search hears what follows its character (`onQuery(query)`, `null` once it closes) and says `pending` under its rows while the search runs, in place of `empty` (added 2026-12-08 for the Library's items, `26-library.md` §4.6) |
 | `floating` | boolean | on the one elevation, at the conversation's foot |
 | `blocked` | `{ reason, action? }` | sending is not possible now, for the caller's reason |
 | `offline` | boolean | no connection |

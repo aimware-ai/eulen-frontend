@@ -33,7 +33,7 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/` | **A new chat.** The empty conversation: the composer, ready. A thread is created only when the first message is sent (§9.1), so no empty thread is ever made by visiting | this architecture | signed in |
 | `/chat/$threadId` | One thread: its active path, its live turns and its queue | this architecture | signed in; a thread the student may not read is the "not available" state (§10) |
 | `/settings` | unchanged (`03-ia-map.md`) | spine | signed in |
-| `/library`, `/library/$itemId` | Library | its own brief | signed in |
+| `/library`, `/library/$itemId`, `/library/import` | Library | `25-library-architecture.md`, `26-library.md` (built 2026-12-08) | signed in |
 | `/writer`, `/writer/$documentId` | the Writer | its own brief | signed in |
 | `/dashboard` | the Dashboard | its own brief | signed in; absent from the rail where the plan's `dashboard` entitlement is none |
 | `/council`, `/council/$sessionId` | Council | its own brief | signed in; absent from the rail where the plan's `council` entitlement is false |

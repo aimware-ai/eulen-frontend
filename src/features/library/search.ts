@@ -1,5 +1,5 @@
 import { z } from "../../lib/api/zod";
-import { type ItemsQuery, KIND_FILTERS, type KindFilter } from "./api";
+import { type ItemsQuery, KIND_FILTERS, type KindFilter } from "./kinds";
 
 /** What the list's address holds (25-library-architecture.md §4): the search, the kind and the tag. */
 export interface LibrarySearch {

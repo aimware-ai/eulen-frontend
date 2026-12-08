@@ -1,5 +1,6 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient, Page } from "../../lib/api";
+import { type ItemsQuery, KINDS_OF } from "./kinds";
 
 /**
  * The Library, as `eulen-backend` serves it (`eulen/workspace/library_router.py`,
@@ -7,18 +8,14 @@ import type { ApiClient, Page } from "../../lib/api";
  * and recalculates none of it (`CLAUDE.md` §1.1).
  */
 
-export const ITEM_KINDS = ["upload", "pinned_passage", "reference_import", "bookmark"] as const;
-export type ItemKind = (typeof ITEM_KINDS)[number];
-
-/** The three kinds a student filters by (A §12, L3): references and bookmarks are both references. */
-export const KIND_FILTERS = ["files", "passages", "references"] as const;
-export type KindFilter = (typeof KIND_FILTERS)[number];
-
-export const KINDS_OF: Readonly<Record<KindFilter, readonly ItemKind[]>> = {
-  files: ["upload"],
-  passages: ["pinned_passage"],
-  references: ["reference_import", "bookmark"],
-};
+export {
+  ITEM_KINDS,
+  type ItemKind,
+  type ItemsQuery,
+  KIND_FILTERS,
+  type KindFilter,
+  KINDS_OF,
+} from "./kinds";
 
 const passageSchema = z.object({
   text: z.string(),
@@ -64,12 +61,6 @@ export function isReading(item: Pick<LibraryItem, "ingest_status">): boolean {
 }
 
 const itemsSchema = z.array(itemSchema);
-
-export interface ItemsQuery {
-  q: string;
-  kind: KindFilter | null;
-  tag: string | null;
-}
 
 /** The page size the list asks for. */
 export const PAGE_SIZE = 50;

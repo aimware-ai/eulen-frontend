@@ -13,6 +13,9 @@
 | `/plans` | signed in | Plans: the paid plans compared, `?interval=` yearly or monthly, and choosing one (`22-plans-brief.md`) | signed out → `/sign-in?next=…` |
 | `/plan` | signed in | Plan and usage: the plan and its state, the allowance, extra credits, billing settings, an institution's plan and its fallback card, an activation key (`22-plans-brief.md`) | signed out → `/sign-in?next=/plan` |
 | `/billing/return` | signed in | Where the payment pages send the student back, `?outcome=`; replaces itself with the destination (`21-plans-usage-billing-architecture.md` §8.3) | signed out → `/sign-in?next=…`, kept whole |
+| `/library` | signed in | The Library: the student's files, saved passages and references, newest first; `?q=` the search, `?kind=` files, passages or references, `?tag=` one tag (`26-library.md`) | signed out → `/sign-in?next=…` |
+| `/library/$itemId` | signed in | One item: what it is and holds, Ask about this, Open, tags, note, rename, remove (`26-library.md` §4.3); an item that is not the student's, removed or absent says so in place | signed out → `/sign-in?next=…` |
+| `/library/import` | signed in | Importing references: Zotero, Mendeley, a file; where a reference manager's sign-in comes back to (`?vendor=&result=&reason=`, read once) | signed out → `/sign-in?next=…` |
 | `/sign-in` | signed out | Sign in: Google, Facebook, or email and password | signed in → `next`, or `/` |
 | `/sign-up` | signed out | Create an account, the same three ways | signed in → `next`, or `/` |
 | `/forgot-password` | signed out | Ask for a link to choose a new password | signed in → `/` |
@@ -26,7 +29,7 @@
 ## 2. Frames
 
 - **Public frame** (the sign-in steps, not-found): a bar with the mark at its start and the other language, named in itself, at its end; one centered column below. No navigation: each step has one primary action.
-- **Signed-in frame:** the workspace (`components/WorkspaceFrame.md`, `20-chat.md` §4): the rail at the inline start (the mark leading to a new chat, New chat, Chat, the conversations, and the account at its foot: its name and address, Plan and usage, Settings, Sign out), a bar heading the content, and the content below; under 64 rem the rail is a sheet opened from the bar. Announcements, when the backend reports one open, in the bottom inline-end corner.
+- **Signed-in frame:** the workspace (`components/WorkspaceFrame.md`, `20-chat.md` §4): the rail at the inline start (the mark leading to a new chat, New chat, Chat, Library, the conversations, and the account at its foot: its name and address, Plan and usage, Settings, Sign out), a bar heading the content, and the content below; under 64 rem the rail is a sheet opened from the bar. Announcements, when the backend reports one open, in the bottom inline-end corner.
 - Both start with "Skip to content". The bar is 3.5rem high in both, as in the boot skeleton (`index.html`), so the swap from the skeleton to the app moves nothing (CLS budget, §8.1 B).
 
 ## 3. Moving between them
@@ -54,6 +57,7 @@
 | An invite (`/join#<token>` → `/groups/join`) | previewed before it is used; already a member; no longer works; no invite; a plan that doesn't join (§4.5) |
 | Settings | `23-settings-account.md` §8: the account loading (each section's place held) or failed (in place, Try again, the reference); the profile and picture; the email change and the password change; the language (saving in the background; if it fails, the language goes back and a toast says why, with "Try again" and the reference); how Eulen answers; appearance and contrast (this browser, at once); the way to Plan and usage; sounds and motion; study groups; notifications; deleting the account |
 | Plans, Plan and usage, the return | `21-plans-usage-billing-architecture.md` §14 and `22-plans-brief.md` §9 |
+| Library, an item, import | `25-library-architecture.md` §14 and `26-library.md` §9 |
 | Not found | one state |
 | A screen fails | "Something went wrong" with Reload; after an update made a file disappear, "Eulen was updated" with Reload; never reloads on its own |
 | Offline | each action says it can't connect, in place, and keeps what was typed; nothing is lost on the way |

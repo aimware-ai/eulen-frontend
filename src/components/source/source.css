@@ -279,6 +279,12 @@ div.eulen-source-panel-picture {
   color: var(--color-text-primary);
 }
 
+/* One action under the quote (Save to Library), at its own width. */
+.eulen-source-panel-action {
+  display: flex;
+  justify-content: flex-start;
+}
+
 @media (forced-colors: active) {
   .eulen-source-panel-picture {
     border-color: CanvasText;
