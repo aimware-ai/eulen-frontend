@@ -29,7 +29,7 @@
 ## 2. Frames
 
 - **Public frame** (the sign-in steps, not-found): a bar with the mark at its start and the other language, named in itself, at its end; one centered column below. No navigation: each step has one primary action.
-- **Signed-in frame:** the workspace (`components/WorkspaceFrame.md`, `20-chat.md` §4): the rail at the inline start (the mark leading to a new chat, New chat, Chat, Library, the conversations, and the account at its foot: its name and address, Plan and usage, Settings, Sign out), a bar heading the content, and the content below; under 64 rem the rail is a sheet opened from the bar. Announcements, when the backend reports one open, in the bottom inline-end corner.
+- **Signed-in frame:** the workspace (`components/WorkspaceFrame.md`, `20-chat.md` §4): the rail at the inline start (the mark leading to a new chat, New chat, Chat, Library, Study groups (for a plan that joins groups, or anyone in one), the conversations, and the account at its foot: its name and address, Plan and usage, Settings, Sign out), a bar heading the content, and the content below; under 64 rem the rail is a sheet opened from the bar. Announcements, when the backend reports one open, in the bottom inline-end corner.
 - Both start with "Skip to content". The bar is 3.5rem high in both, as in the boot skeleton (`index.html`), so the swap from the skeleton to the app moves nothing (CLS budget, §8.1 B).
 
 ## 3. Moving between them

@@ -40,7 +40,7 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/groups`, `/groups/$groupId`, `/groups/join` | the student's study groups, a group, an invite before it is used | `24-study-groups.md` | signed in; Study groups in the rail for a plan that joins groups, or anyone in one |
 | `/join#<token>` | an invite link: the token is kept in this browser and the student taken to `/groups/join` | `24-study-groups.md` G1 | anyone (sign-in follows when needed) |
 
-The Library, Writer, Dashboard and Council addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`.
+The Writer, Dashboard and Council addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`, as the Library and study groups have.
 
 **Route files** (TanStack Router, file-based, each route its own chunk, `FRONTEND_TECH_STACK.md` §3.2), as built (§14):
 
