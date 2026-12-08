@@ -94,7 +94,7 @@ test("asks a new account the backend is wary of for the security check, then ope
   page,
   context,
 }) => {
-  await useApi(context, {}, { challenge: true });
+  await useApi(context, {}, {}, { challenge: true });
   const account = await confirmedAccount();
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(account.email);

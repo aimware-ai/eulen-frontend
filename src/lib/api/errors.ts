@@ -34,6 +34,7 @@ interface ApiErrorFields {
   serverMessageLanguage?: Locale | null;
   details?: Record<string, unknown> | null;
   correlationId?: string | null;
+  retryAfterMs?: number | null;
   retryable: boolean;
   cause?: unknown;
 }
@@ -59,6 +60,12 @@ export class ApiError extends Error {
    * copyable ID (CLAUDE.md §4.3), and what leads to the backend's log lines for this request.
    */
   readonly correlationId: string | null;
+  /**
+   * How long the backend asked to wait before trying again (its `Retry-After`), or `null` where it did
+   * not say. A rate-limited request has no message or details: this header is all it carries
+   * (`eulen-backend` `errors.rate_limited`).
+   */
+  readonly retryAfterMs: number | null;
   /** Whether trying the same request again later can succeed (`isRetryable`). */
   readonly retryable: boolean;
 
@@ -72,6 +79,7 @@ export class ApiError extends Error {
     this.serverMessageLanguage = fields.serverMessageLanguage ?? null;
     this.details = fields.details ?? null;
     this.correlationId = fields.correlationId ?? null;
+    this.retryAfterMs = fields.retryAfterMs ?? null;
     this.retryable = fields.retryable;
   }
 }

@@ -75,6 +75,14 @@ export function conversationItems({
     const parent = messages.find((message) => message.id === last.parent_message_id);
     const live = unfinished.find((turn) => turn.requestId === running.id);
     if (parent !== undefined && live !== undefined && hasOwnWords(live)) hidden.add(parent.id);
+  } else if (running !== null && last !== undefined && last.role === "user") {
+    // A thread read before the running turn's answer has a message holds only its question: the live
+    // turn shows it with the answer it is writing, once (another member's turn, followed in a shared
+    // thread, reads this way).
+    const live = unfinished.find((turn) => turn.requestId === running.id);
+    if (live !== undefined && hasOwnWords(live) && live.content === last.content) {
+      hidden.add(last.id);
+    }
   }
   // An edit replaces its message and what followed it until the thread holds the edit's answer: while
   // it is written, and in the moment between its end and the thread being read again.
@@ -136,6 +144,33 @@ export function conversationItems({
     items.push({ kind: "run", key: `run:${run.id}`, run });
   }
   return items;
+}
+
+/**
+ * The finished turns kept beside a student's message that belong to its exchange: one that wrote an
+ * answer to it, or one that ended without a stored answer whose words are the message's (a failure, a
+ * withdrawal by someone else). Deleting the exchange dismisses them; otherwise, once the thread no
+ * longer lists the message, `conversationItems` would draw them on their own again (20-chat.md D35).
+ */
+export function turnsOfExchange(
+  messages: readonly Message[],
+  turns: readonly LiveTurn[],
+  messageId: string,
+): LiveTurn[] {
+  const message = messages.find((each) => each.id === messageId);
+  if (message === undefined) return [];
+  const answers = new Set(
+    messages
+      .filter((each) => each.role === "assistant" && each.parent_message_id === messageId)
+      .map((each) => each.id),
+  );
+  return turns.filter(
+    (turn) =>
+      isFinished(turn.phase) &&
+      (turn.messageId !== null
+        ? answers.has(turn.messageId)
+        : message.role === "user" && turn.content === message.content),
+  );
 }
 
 /** The runs to show: those the thread lists, then those that ended here and it no longer lists. */

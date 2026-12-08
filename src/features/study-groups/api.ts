@@ -1,14 +1,21 @@
 import { z } from "../../lib/api/zod";
+import { threadSchema } from "../conversation/api";
 import { pictureSchema, presenceSchema } from "../people/api";
 import type { ApiClient } from "../../lib/api";
 
 /**
- * A student's study groups and their members, as `eulen-backend` serves them (§16.5, §16.6;
- * `eulen/agent/schemas.py` `StudyGroupResponse`, `MemberResponse`). A member carries the name, picture
- * and presence every other response that names a person by id is shown by.
+ * A student's study groups, their members, invites, shared threads and reports, as `eulen-backend`
+ * serves them (§16.5, §16.6; `eulen/agent/router.py`, `eulen/agent/schemas.py`). A member carries the
+ * name, picture and presence every other response that names a person by id is shown by.
  */
 
+const timestamp = z.iso.datetime({ offset: true });
+
 export const GROUP_ROLE = z.enum(["owner", "contributor", "reader"]);
+export type GroupRole = z.output<typeof GROUP_ROLE>;
+
+/** The roles an invite may admit at: never `owner`, which has no succession (§16.5). */
+export type InviteRole = Exclude<GroupRole, "owner">;
 
 export const studyGroupSchema = z.object({
   id: z.uuid(),
@@ -30,14 +37,99 @@ export const memberSchema = z.object({
 });
 export type Member = z.output<typeof memberSchema>;
 
+const inviteSchema = z.object({ token: z.string(), expires_at: timestamp });
+export type Invite = z.output<typeof inviteSchema>;
+
+const openInviteSchema = z.object({
+  id: z.uuid(),
+  role: GROUP_ROLE,
+  created_at: timestamp,
+  expires_at: timestamp,
+});
+export type OpenInvite = z.output<typeof openInviteSchema>;
+
+const invitePreviewSchema = z.object({
+  group_name: z.string(),
+  owner_display_name: z.string().nullable(),
+  role: GROUP_ROLE,
+  expires_at: timestamp,
+  member_count: z.number().int().nonnegative(),
+  already_member: z.boolean(),
+});
+export type InvitePreview = z.output<typeof invitePreviewSchema>;
+
+const groupThreadPageSchema = z.object({
+  threads: z.array(threadSchema),
+  /** The last thread's `created_at` when another page may follow, else null. */
+  next_cursor: z.string().nullable(),
+});
+export type GroupThreadPage = z.output<typeof groupThreadPageSchema>;
+
+const reportSchema = z.object({
+  id: z.uuid(),
+  group_id: z.uuid(),
+  thread_id: z.uuid(),
+  message_id: z.uuid(),
+  reporter_user_id: z.uuid(),
+  reported_user_id: z.uuid(),
+  note: z.string().nullable(),
+  resolution: z.enum(["member_removed", "dismissed"]).nullable(),
+  resolved_at: timestamp.nullable(),
+  created_at: timestamp,
+  /** The reported words as the owner can read them now; null where the message was hidden. */
+  message_text: z.string().nullable(),
+  thread_title: z.string().nullable(),
+});
+export type Report = z.output<typeof reportSchema>;
+
+function withSignal(signal: AbortSignal | undefined): { signal?: AbortSignal } {
+  return signal === undefined ? {} : { signal };
+}
+
+function groupPath(groupId: string, rest = ""): string {
+  return `/v1/study-groups/${encodeURIComponent(groupId)}${rest}`;
+}
+
 /** Every live group the account belongs to, newest first, whatever its plan is now. */
 export function fetchStudyGroups(client: ApiClient, signal?: AbortSignal): Promise<StudyGroup[]> {
   return client.request({
     method: "GET",
     path: "/v1/study-groups",
     schema: z.array(studyGroupSchema),
-    ...(signal === undefined ? {} : { signal }),
+    ...withSignal(signal),
   });
+}
+
+/** A new group, owned by the caller: a plan that creates groups (`not_entitled`), at most 10. */
+export function createGroup(client: ApiClient, name: string, key: string): Promise<StudyGroup> {
+  return client.request({
+    method: "POST",
+    path: "/v1/study-groups",
+    body: { name },
+    schema: studyGroupSchema,
+    idempotencyKey: key,
+  });
+}
+
+/** The owner's settings: the group's name, and whether members may steer each other's answers. */
+export function updateGroup(
+  client: ApiClient,
+  groupId: string,
+  change: { name?: string; members_may_steer_others?: boolean },
+  key: string,
+): Promise<StudyGroup> {
+  return client.request({
+    method: "PATCH",
+    path: groupPath(groupId),
+    body: change,
+    schema: studyGroupSchema,
+    idempotencyKey: key,
+  });
+}
+
+/** The owner deletes the group. Idempotent. */
+export function deleteGroup(client: ApiClient, groupId: string): Promise<undefined> {
+  return client.request({ method: "DELETE", path: groupPath(groupId), schema: z.undefined() });
 }
 
 /**
@@ -51,8 +143,177 @@ export function fetchMembers(
 ): Promise<Member[]> {
   return client.request({
     method: "GET",
-    path: `/v1/study-groups/${encodeURIComponent(groupId)}/members`,
+    path: groupPath(groupId, "/members"),
     schema: z.array(memberSchema),
-    ...(signal === undefined ? {} : { signal }),
+    ...withSignal(signal),
+  });
+}
+
+/** The owner removes a member, or a member names themselves to leave. */
+export function removeMember(
+  client: ApiClient,
+  groupId: string,
+  userId: string,
+): Promise<undefined> {
+  return client.request({
+    method: "DELETE",
+    path: groupPath(groupId, `/members/${encodeURIComponent(userId)}`),
+    schema: z.undefined(),
+  });
+}
+
+/** A new single-use invite; its token is in this answer only. */
+export function createInvite(
+  client: ApiClient,
+  groupId: string,
+  role: InviteRole,
+  key: string,
+): Promise<Invite> {
+  return client.request({
+    method: "POST",
+    path: groupPath(groupId, "/invites"),
+    body: { role },
+    schema: inviteSchema,
+    idempotencyKey: key,
+  });
+}
+
+/** The owner's invites still able to admit someone, never their tokens. */
+export function fetchInvites(
+  client: ApiClient,
+  groupId: string,
+  signal?: AbortSignal,
+): Promise<OpenInvite[]> {
+  return client.request({
+    method: "GET",
+    path: groupPath(groupId, "/invites"),
+    schema: z.array(openInviteSchema),
+    ...withSignal(signal),
+  });
+}
+
+/** Withdraws an invite nobody has used. Idempotent. */
+export function revokeInvite(
+  client: ApiClient,
+  groupId: string,
+  inviteId: string,
+): Promise<undefined> {
+  return client.request({
+    method: "DELETE",
+    path: groupPath(groupId, `/invites/${encodeURIComponent(inviteId)}`),
+    schema: z.undefined(),
+  });
+}
+
+/** What an invite admits to, read without using it. `not_found` for one that no longer works. */
+export function previewInvite(
+  client: ApiClient,
+  token: string,
+  signal?: AbortSignal,
+): Promise<InvitePreview> {
+  return client.request({
+    method: "POST",
+    path: "/v1/study-groups/invites/preview",
+    body: { token },
+    schema: invitePreviewSchema,
+    ...withSignal(signal),
+  });
+}
+
+/**
+ * Uses an invite: the caller becomes a member. `not_found` for one that no longer works,
+ * `already_member` (with the group's id) for a member, `not_entitled` for a plan that does not join.
+ */
+export function joinGroup(client: ApiClient, token: string, key: string): Promise<Member> {
+  return client.request({
+    method: "POST",
+    path: "/v1/study-groups/join",
+    body: { token },
+    schema: memberSchema,
+    idempotencyKey: key,
+  });
+}
+
+/** A page of the threads shared through the group, newest first. */
+export function fetchGroupThreads(
+  client: ApiClient,
+  groupId: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<GroupThreadPage> {
+  const query = cursor === null ? "" : `?cursor=${encodeURIComponent(cursor)}`;
+  return client.request({
+    method: "GET",
+    path: groupPath(groupId, `/threads${query}`),
+    schema: groupThreadPageSchema,
+    ...withSignal(signal),
+  });
+}
+
+/** Shares one of the caller's own threads through the group. Idempotent. */
+export function shareThread(client: ApiClient, groupId: string, threadId: string) {
+  return client.request({
+    method: "PUT",
+    path: groupPath(groupId, `/threads/${encodeURIComponent(threadId)}`),
+    schema: threadSchema,
+  });
+}
+
+/** Makes a shared thread private again: its creator's call, or the owner's. */
+export function unshareThread(
+  client: ApiClient,
+  groupId: string,
+  threadId: string,
+): Promise<undefined> {
+  return client.request({
+    method: "DELETE",
+    path: groupPath(groupId, `/threads/${encodeURIComponent(threadId)}`),
+    schema: z.undefined(),
+  });
+}
+
+/** Reports someone else's message to the group's owner. Reporting it twice files one report. */
+export function reportMessage(
+  client: ApiClient,
+  groupId: string,
+  messageId: string,
+  note: string | null,
+  key: string,
+): Promise<Report> {
+  return client.request({
+    method: "POST",
+    path: groupPath(groupId, "/reports"),
+    body: note === null ? { message_id: messageId } : { message_id: messageId, note },
+    schema: reportSchema,
+    idempotencyKey: key,
+  });
+}
+
+/** The group's reports, for its owner. */
+export function fetchReports(
+  client: ApiClient,
+  groupId: string,
+  signal?: AbortSignal,
+): Promise<Report[]> {
+  return client.request({
+    method: "GET",
+    path: groupPath(groupId, "/reports"),
+    schema: z.array(reportSchema),
+    ...withSignal(signal),
+  });
+}
+
+/** The owner keeps the reported member. */
+export function dismissReport(
+  client: ApiClient,
+  groupId: string,
+  reportId: string,
+  key: string,
+): Promise<Report> {
+  return client.request({
+    method: "POST",
+    path: groupPath(groupId, `/reports/${encodeURIComponent(reportId)}/dismiss`),
+    schema: reportSchema,
+    idempotencyKey: key,
   });
 }

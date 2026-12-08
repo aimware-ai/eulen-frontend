@@ -1,7 +1,25 @@
 import type { IntlShape } from "react-intl";
-import type { ToastInput } from "../../components/toast/toast";
+import { toast, type ToastInput } from "../../components/toast/toast";
 import { ApiError } from "../../lib/api";
 import type { MessageId } from "../../lib/i18n/messages";
+
+/**
+ * Runs a toast's own action (Undo, Try again) in that toast: it says the work is under way, then how it
+ * ended, in place, so a toast never keeps offering what was already done (components/Toast.md: an
+ * action's toast moves to a state without one). `failure` words the outcome when the work fails.
+ */
+export function inToast(
+  id: string,
+  work: Promise<unknown>,
+  words: { pending: string; success: string; failure: (error: unknown) => ToastInput },
+): void {
+  toast.update(id, { status: "pending", title: words.pending });
+  work.then(
+    () => toast.update(id, { status: "success", title: words.success }),
+    // Shown even if the student closed the toast meanwhile: a failure is never silent (D9).
+    (error: unknown) => toast({ ...words.failure(error), id }),
+  );
+}
 
 /**
  * A failed action's toast, in plain words with a next step (CLAUDE.md §4.3): the backend's own message

@@ -1,8 +1,9 @@
-import { Check, Copy, Pencil, RefreshCw } from "lucide-react";
+import { Check, Copy, Download, Flag, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
 import { IconButton } from "../button";
+import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "../dropdown";
 import type { SendMode } from "../composer/SendModeMenu";
 import { Tooltip } from "../tooltip";
 import { BranchNavigator, type BranchNavigatorProps } from "./BranchNavigator";
@@ -39,6 +40,16 @@ export interface UserMessageProps {
   author?: MessageAuthor | undefined;
   /** The skills it carried, by name (`MessageResponse.skills`). */
   skills?: readonly string[] | undefined;
+  /**
+   * Deletes it with Eulen's answer to it (`DELETE /v1/messages/{id}`), undone from the toast that
+   * follows. Without it, no Delete: the student's own message, or any in a thread they moderate.
+   */
+  onDelete?: (() => void) | undefined;
+  /**
+   * Reports another student's message in a shared thread to the group's owner (24-study-groups.md
+   * §4.6). Without it, no Report: the student's own messages, and private threads.
+   */
+  onReport?: (() => void) | undefined;
 }
 
 /**
@@ -55,12 +66,21 @@ export function UserMessage({
   branch,
   author,
   skills,
+  onDelete,
+  onReport,
 }: UserMessageProps) {
   const intl = useIntl();
   const [editing, setEditing] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
-  const showBar = !editing && (onEdit !== undefined || (branch !== undefined && branch.total > 1));
+  const showBar =
+    !editing &&
+    (onEdit !== undefined ||
+      onDelete !== undefined ||
+      onReport !== undefined ||
+      (branch !== undefined && branch.total > 1));
   const editLabel = intl.formatMessage({ id: "message.edit" });
+  const deleteLabel = intl.formatMessage({ id: "message.delete" });
+  const reportLabel = intl.formatMessage({ id: "groups.report" });
 
   const endEdit = () => {
     setEditing(false);
@@ -106,6 +126,20 @@ export function UserMessage({
               </IconButton>
             </Tooltip>
           ) : null}
+          {onDelete ? (
+            <Tooltip label={deleteLabel}>
+              <IconButton variant="ghost" size="xs" label={deleteLabel} onClick={onDelete}>
+                <Trash2 strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+          {onReport ? (
+            <Tooltip label={reportLabel}>
+              <IconButton variant="ghost" size="xs" label={reportLabel} onClick={onReport}>
+                <Flag strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -139,6 +173,55 @@ export interface AssistantMessageProps {
   answeredFor?: MessageAuthor | undefined;
   /** What follows the answer once it is there: a deep research suggestion (`ResearchSuggestion`). */
   after?: ReactNode;
+  /**
+   * Exports it as a file, for a report (`MessageResponse.report`): Word or PDF, from a menu. Without it,
+   * no Export: an ordinary answer stays in the conversation (20-chat.md C16).
+   */
+  onExport?: ((format: "docx" | "pdf") => void) | undefined;
+  /** Its file is being made: the button turns and the formats wait. */
+  exporting?: boolean | undefined;
+}
+
+/** Export's menu: the two files a report is made as. Its button turns while one is being made. */
+function ExportMenu({
+  onExport,
+  exporting,
+}: {
+  onExport: (format: "docx" | "pdf") => void;
+  exporting: boolean;
+}) {
+  const intl = useIntl();
+  const label = intl.formatMessage({ id: exporting ? "message.exporting" : "message.export" });
+  // Said when the file is being made. How it ends is said by what ends it: the browser's download, or
+  // the screen's failure toast, so this never claims a file that did not arrive.
+  const said = exporting ? label : null;
+  return (
+    <>
+      <Dropdown>
+        <Tooltip label={label}>
+          {/* The button family's loading state: its spinner, busy, focus kept and presses ignored. */}
+          <DropdownTrigger
+            render={
+              <IconButton variant="ghost" size="xs" label={label} loading={exporting}>
+                <Download strokeWidth={2} />
+              </IconButton>
+            }
+          >
+            {null}
+          </DropdownTrigger>
+        </Tooltip>
+        <DropdownContent align="start" width="14rem">
+          <DropdownItem onClick={() => onExport("docx")}>
+            {intl.formatMessage({ id: "message.export.docx" })}
+          </DropdownItem>
+          <DropdownItem onClick={() => onExport("pdf")}>
+            {intl.formatMessage({ id: "message.export.pdf" })}
+          </DropdownItem>
+        </DropdownContent>
+      </Dropdown>
+      <output className="eulen-visually-hidden">{said}</output>
+    </>
+  );
 }
 
 /** The sound a notice makes when it appears (15-sound.md §4): a failure, or a finish that needs a look. */
@@ -168,6 +251,8 @@ export function AssistantMessage({
   skills,
   answeredFor,
   after,
+  onExport,
+  exporting = false,
 }: AssistantMessageProps) {
   const intl = useIntl();
   const body = useRef<HTMLDivElement>(null);
@@ -205,7 +290,11 @@ export function AssistantMessage({
   const copyLabel = intl.formatMessage({ id: copied ? "message.copied" : "message.copy" });
   const regenerateLabel = intl.formatMessage({ id: "message.regenerate" });
   const showBar =
-    !running && (copyText !== undefined || onRegenerate !== undefined || (branch?.total ?? 0) > 1);
+    !running &&
+    (copyText !== undefined ||
+      onRegenerate !== undefined ||
+      onExport !== undefined ||
+      (branch?.total ?? 0) > 1);
 
   return (
     <div className="eulen-message" data-author="eulen" data-running={running ? "" : undefined}>
@@ -255,6 +344,7 @@ export function AssistantMessage({
               </IconButton>
             </Tooltip>
           ) : null}
+          {onExport ? <ExportMenu onExport={onExport} exporting={exporting} /> : null}
           {branch ? <BranchNavigator {...branch} /> : null}
         </div>
       ) : null}

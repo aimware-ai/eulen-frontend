@@ -349,6 +349,7 @@ function Exchange() {
   const { text, streaming } = useReplay(RECORDED_ENGLISH, started);
   const running =
     phase === "searching" || phase === "reading" || (phase === "answering" && streaming);
+  const [exporting, setExporting] = useState(false);
   return (
     <div className="pg-chat-stack">
       <Button
@@ -370,12 +371,22 @@ function Exchange() {
         content={t("demo.chat.question")}
         onEdit={() => toast(t("demo.chat.edit"))}
         branch={{ position: 2, total: 2, onPrevious: () => toast(t("demo.chat.version")) }}
+        onDelete={() => toast(t("demo.chat.deleted"))}
       />
       <AssistantMessage
         running={running}
         status={phase === "idle" ? null : t(PHRASE[phase])}
         copyText={RECORDED_ENGLISH}
         onRegenerate={() => toast(t("demo.chat.again"))}
+        // A report's Export: the file takes a moment to be made, then the browser has it.
+        onExport={() => {
+          setExporting(true);
+          later(() => {
+            setExporting(false);
+            toast(t("demo.chat.exported"));
+          }, 1_500);
+        }}
+        exporting={exporting}
         footer={<SourceList sources={SOURCES} onOpen={() => toast(t("demo.chat.opened"))} />}
       >
         <Answer

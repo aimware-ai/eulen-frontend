@@ -28,17 +28,23 @@ import {
   type ThreadDetail,
   turnNotice,
   useConversation,
+  useDeleteMessage,
   useLiveTurns,
+  useRestoreMessage,
   useRewordTurn,
   useWithdrawTurn,
 } from "../conversation";
+import { useExportsInWorkspace } from "../exports";
+import { cue } from "../../lib/sound/sound";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
 import { cancelResearch, type ResearchRun } from "../research/api";
 import { skillNames, useSkillLibrary } from "../skills";
 import type { Member, StudyGroup } from "../study-groups/api";
-import { failureToast } from "./failures";
-import { type ChatItem, conversationItems, shownRuns } from "./items";
+import { ReportModal } from "../study-groups/ReportModal";
+import { failureToast, inToast } from "./failures";
+import { useComposerField } from "./focus";
+import { type ChatItem, conversationItems, shownRuns, turnsOfExchange } from "./items";
 import { useOpenSource } from "./Workspace";
 
 /** A stored file's chip: its name, size and how its reading ended. */
@@ -117,6 +123,10 @@ export function Conversation({
   const turns = useLiveTurns(threadId);
   const reword = useRewordTurn();
   const withdraw = useWithdrawTurn();
+  const deleteMessage = useDeleteMessage();
+  const restoreMessage = useRestoreMessage();
+  const exports = useExportsInWorkspace();
+  const field = useComposerField();
   const me = useMe().data;
   const library = useSkillLibrary();
   const names = useMemo(() => skillNames(library.data), [library.data]);
@@ -129,6 +139,8 @@ export function Conversation({
   });
   /** For each live edit, the message it changed (the items hide that version and what followed it). */
   const [edits, setEdits] = useState<ReadonlyMap<string, string>>(new Map());
+  /** The message being reported to the group's owner (24-study-groups.md §4.6), or null. */
+  const [reporting, setReporting] = useState<string | null>(null);
   /** Suggestions of deeper research the student closed, by the answer they came with. */
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
   const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
@@ -240,6 +252,79 @@ export function Conversation({
   const parentOf = (message: Message) =>
     detail.messages.find((each) => each.id === message.parent_message_id);
 
+  /**
+   * Deletes a student's message with Eulen's answer to it, at once, with Undo in the toast (founder
+   * decision 2026-12-07; `CLAUDE.md` §4.3 prefers undo to confirmation).
+   */
+  const deleteExchange = (messageId: string) => {
+    const id = `delete-${messageId}`;
+    // A turn kept beside the exchange for its notice goes with it, or it would draw the deleted words
+    // again on its own once the thread no longer lists them (items.ts, `turnsOfExchange`).
+    for (const turn of turnsOfExchange(detail.messages, turns, messageId)) {
+      conversation.dismiss(turn.key);
+    }
+    // Deleting removes the row that holds focus: focus moves to what takes its place, or the composer,
+    // never to the page (WCAG 2.4.3; as archiving does in the thread list).
+    const row =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement.closest<HTMLElement>("[data-message-index]")
+        : null;
+    if (row !== null) {
+      const index = Number(row.dataset["messageIndex"]);
+      const feed = row.closest<HTMLElement>('[role="feed"]');
+      // Moved once the deleted row has left the page: a frame can come before the list redraws, and
+      // focus given then would go to the row being removed and be lost with it.
+      const moveFocus = (frames: number) =>
+        requestAnimationFrame(() => {
+          if (row.isConnected && frames < 30) {
+            moveFocus(frames + 1);
+            return;
+          }
+          const rows = feed?.querySelectorAll<HTMLElement>("[data-message-index]") ?? [];
+          const next =
+            feed?.querySelector<HTMLElement>(`[data-message-index="${index}"]`) ??
+            (rows.length > 0 ? rows[rows.length - 1] : undefined);
+          if (next !== undefined && next !== row && next.isConnected) next.focus();
+          else field.current?.focus();
+        });
+      moveFocus(0);
+    }
+    const undo = (): void => {
+      inToast(id, restoreMessage.mutateAsync({ threadId, messageId }), {
+        pending: intl.formatMessage({ id: "chat.delete.restoring" }),
+        success: intl.formatMessage({ id: "chat.delete.restored" }),
+        failure: (error) =>
+          failureToast(
+            error,
+            intl,
+            intl.formatMessage({ id: "chat.delete.restoreFailed" }),
+            undo,
+            id,
+          ),
+      });
+    };
+    deleteMessage.mutateAsync({ threadId, messageId }).then(
+      () => {
+        cue("close", { emphasis: "subtle" });
+        toast({
+          id,
+          title: intl.formatMessage({ id: "chat.deleted" }),
+          action: { label: intl.formatMessage({ id: "chat.undo" }), onAction: undo },
+        });
+      },
+      (error: unknown) =>
+        toast(
+          failureToast(
+            error,
+            intl,
+            intl.formatMessage({ id: "chat.delete.failed" }),
+            () => deleteExchange(messageId),
+            id,
+          ),
+        ),
+    );
+  };
+
   const regenerate = (userMessageId: string, live: LiveTurn | null) => {
     if (live !== null) conversation.dismiss(live.key);
     fromVersionShown(conversation.regenerate(threadId, userMessageId));
@@ -306,6 +391,15 @@ export function Conversation({
               branch={branchNav}
               author={authorLine}
               skills={message.skills.length === 0 ? undefined : nameOf(message.skills)}
+              // Its author, or whoever moderates the thread; not while an answer runs, which the
+              // backend would refuse to hide mid-turn.
+              onDelete={
+                (mine || mayManageQueue) && !running ? () => deleteExchange(message.id) : undefined
+              }
+              // Another student's words in a shared thread, for the group's owner to judge.
+              onReport={
+                shared && group !== null && !mine ? () => setReporting(message.id) : undefined
+              }
             />
           );
         }
@@ -346,6 +440,12 @@ export function Conversation({
               )
             }
             after={suggestionFor(message.id, parent?.content)}
+            {...(message.report === null
+              ? {}
+              : {
+                  onExport: (format: "docx" | "pdf") => exports.start(message.id, format),
+                  exporting: exports.pending.has(message.id),
+                })}
           >
             <Answer
               content={message.content}
@@ -538,30 +638,35 @@ export function Conversation({
     lastDone === undefined ? undefined : intl.formatMessage({ id: "chat.announce.ready" });
 
   return (
-    <MessageList
-      // A new branch or thread is a new conversation: it opens at its latest message.
-      key={`${threadId}:${branch ?? ""}`}
-      items={items}
-      getKey={(item) => item.key}
-      renderItem={renderItem}
-      getItemLabel={(item) => {
-        if (item.kind === "run") return intl.formatMessage({ id: "run.research" });
-        if (
-          item.kind === "live-answer" ||
-          (item.kind === "message" && item.message.role === "assistant")
-        ) {
-          return intl.formatMessage({ id: "message.answer" });
-        }
-        const author = userOf(item);
-        if (!shared || author === null || (me !== undefined && author === me.id)) {
-          return intl.formatMessage({ id: "message.mine" });
-        }
-        return intl.formatMessage(
-          { id: "chat.item.member" },
-          { name: authorOf(author)?.name ?? intl.formatMessage({ id: "person.unnamed" }) },
-        );
-      }}
-      announcement={announcement}
-    />
+    <>
+      <MessageList
+        // A new branch or thread is a new conversation: it opens at its latest message.
+        key={`${threadId}:${branch ?? ""}`}
+        items={items}
+        getKey={(item) => item.key}
+        renderItem={renderItem}
+        getItemLabel={(item) => {
+          if (item.kind === "run") return intl.formatMessage({ id: "run.research" });
+          if (
+            item.kind === "live-answer" ||
+            (item.kind === "message" && item.message.role === "assistant")
+          ) {
+            return intl.formatMessage({ id: "message.answer" });
+          }
+          const author = userOf(item);
+          if (!shared || author === null || (me !== undefined && author === me.id)) {
+            return intl.formatMessage({ id: "message.mine" });
+          }
+          return intl.formatMessage(
+            { id: "chat.item.member" },
+            { name: authorOf(author)?.name ?? intl.formatMessage({ id: "person.unnamed" }) },
+          );
+        }}
+        announcement={announcement}
+      />
+      {group === null ? null : (
+        <ReportModal groupId={group.id} messageId={reporting} onClose={() => setReporting(null)} />
+      )}
+    </>
   );
 }

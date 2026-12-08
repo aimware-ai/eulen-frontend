@@ -15,11 +15,11 @@ The title (headline, SemiBold, cut at one line, secondary when untitled), a shar
 
 ## API
 
-`title?` (null: "Untitled"), `newChat?` ("New chat", no menu), `members?`, `canManage?`, `onRename?`, `onArchive?`, `headingLevel?` (1; the playground lowers it to 2 inside its own outline).
+`title?` (null: "Untitled"), `newChat?` ("New chat", no menu), `members?`, `canManage?`, `onRename?`, `onArchive?`, `onShare?` (Share with a group: the creator, a private thread), `onUnshare?` (Stop sharing: the creator or the group's owner; `24-study-groups.md` §4.6), `headingLevel?` (1; the playground lowers it to 2 inside its own outline).
 
 ## States
 
-New chat; untitled; titled; renaming (the title becomes `InlineRename` at `md`); a member who did not create the thread sees no menu.
+New chat; untitled; titled; renaming (the title becomes `InlineRename` at `md`); a member who did not create the thread sees no menu, except the group's owner, who sees Stop sharing.
 
 ## Behavior
 

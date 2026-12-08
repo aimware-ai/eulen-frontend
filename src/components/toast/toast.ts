@@ -153,7 +153,11 @@ function normalize(input: string | ToastInput): ToastInput {
 function show(input: string | ToastInput): string {
   const toastInput = normalize(input);
   const id = toastInput.id ?? crypto.randomUUID();
-  toastManager.add({ id, ...toOptions(id, toastInput) });
+  // A toast still open under this id changes in place (D9: a repeat updates the existing toast; an
+  // action's outcome replaces the state that offered it), rather than leaning on how the primitive
+  // treats a second add of one id.
+  if (openToasts.has(id)) toastManager.update(id, toOptions(id, toastInput));
+  else toastManager.add({ id, ...toOptions(id, toastInput) });
   openToasts.add(id);
   soundFor(id, toastInput.status ?? "idle", toastInput.sound ?? "auto");
   return id;

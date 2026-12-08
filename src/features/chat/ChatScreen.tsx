@@ -8,6 +8,7 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { type ThreadDetail, useThread } from "../conversation";
+import { useMe } from "../preferences/usePreferences";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
 
@@ -158,6 +159,7 @@ function Thread({
  * focus and the answer starting to stream are not redrawn.
  */
 export function ChatScreen() {
+  const intl = useIntl();
   const place = useWorkspacePlace();
   const [detail, setDetail] = useState<ThreadDetail | undefined>(undefined);
   const [research, setResearch] = useState<{ open: boolean; question: string | null }>({
@@ -166,6 +168,16 @@ export function ChatScreen() {
   });
   const shownDetail =
     place.threadId !== null && detail?.thread.id === place.threadId ? detail : undefined;
+  const me = useMe().data;
+  const groups = useStudyGroups().data;
+  // A reader in a shared thread they did not start (24-study-groups.md G11): what they can do is said
+  // where the field would be, rather than learned from a refusal.
+  const sharedGroupId = shownDetail?.thread.study_group_id ?? null;
+  const readOnly =
+    sharedGroupId !== null &&
+    me !== undefined &&
+    shownDetail?.thread.creator_user_id !== me.id &&
+    groups?.find((group) => group.id === sharedGroupId)?.role === "reader";
 
   return (
     <div className="eulen-chat">
@@ -181,13 +193,17 @@ export function ChatScreen() {
           />
         )}
       </div>
-      <ChatComposer
-        threadId={place.threadId}
-        detail={shownDetail}
-        branch={place.branch}
-        research={research}
-        onResearchChange={setResearch}
-      />
+      {readOnly ? (
+        <p className="eulen-chat-read-only">{intl.formatMessage({ id: "groups.readOnly" })}</p>
+      ) : (
+        <ChatComposer
+          threadId={place.threadId}
+          detail={shownDetail}
+          branch={place.branch}
+          research={research}
+          onResearchChange={setResearch}
+        />
+      )}
     </div>
   );
 }

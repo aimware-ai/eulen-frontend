@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as PublicRouteImport } from './routes/_public'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as AppChatRouteImport } from './routes/_app._chat'
+import { Route as AppPlanRouteImport } from './routes/_app.plan'
+import { Route as AppPlansRouteImport } from './routes/_app.plans'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as PublicForgotPasswordRouteImport } from './routes/_public.forgot-password'
 import { Route as PublicResetPasswordRouteImport } from './routes/_public.reset-password'
@@ -23,6 +26,10 @@ import { Route as PreviewAnswerStreamRouteImport } from './routes/preview.answer
 import { Route as PreviewEngineRouteImport } from './routes/preview.engine'
 import { Route as PreviewToastRouteImport } from './routes/preview.toast'
 import { Route as AppChatIndexRouteImport } from './routes/_app._chat.index'
+import { Route as AppBillingReturnRouteImport } from './routes/_app.billing.return'
+import { Route as AppGroupsIndexRouteImport } from './routes/_app.groups.index'
+import { Route as AppGroupsGroupIdRouteImport } from './routes/_app.groups.$groupId'
+import { Route as AppGroupsJoinRouteImport } from './routes/_app.groups.join'
 import { Route as PublicAuthCallbackRouteImport } from './routes/_public.auth.callback'
 import { Route as AppChatChatThreadIdRouteImport } from './routes/_app._chat.chat.$threadId'
 
@@ -34,8 +41,23 @@ const PublicRoute = PublicRouteImport.update({
   id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppChatRoute = AppChatRouteImport.update({
   id: '/_chat',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlanRoute = AppPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlansRoute = AppPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -93,6 +115,26 @@ const AppChatIndexRoute = AppChatIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppChatRoute,
 } as any)
+const AppBillingReturnRoute = AppBillingReturnRouteImport.update({
+  id: '/billing/return',
+  path: '/billing/return',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGroupsIndexRoute = AppGroupsIndexRouteImport.update({
+  id: '/groups/',
+  path: '/groups/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGroupsGroupIdRoute = AppGroupsGroupIdRouteImport.update({
+  id: '/groups/$groupId',
+  path: '/groups/$groupId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGroupsJoinRoute = AppGroupsJoinRouteImport.update({
+  id: '/groups/join',
+  path: '/groups/join',
+  getParentRoute: () => AppRoute,
+} as any)
 const PublicAuthCallbackRoute = PublicAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -106,6 +148,9 @@ const AppChatChatThreadIdRoute = AppChatChatThreadIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppChatIndexRoute
+  '/join': typeof JoinRoute
+  '/plan': typeof AppPlanRoute
+  '/plans': typeof AppPlansRoute
   '/settings': typeof AppSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -116,11 +161,18 @@ export interface FileRoutesByFullPath {
   '/preview/engine': typeof PreviewEngineRoute
   '/preview/toast': typeof PreviewToastRoute
   '/preview/': typeof PreviewIndexRoute
+  '/billing/return': typeof AppBillingReturnRoute
+  '/groups/$groupId': typeof AppGroupsGroupIdRoute
+  '/groups/join': typeof AppGroupsJoinRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
+  '/groups/': typeof AppGroupsIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppChatIndexRoute
+  '/join': typeof JoinRoute
+  '/plan': typeof AppPlanRoute
+  '/plans': typeof AppPlansRoute
   '/settings': typeof AppSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -131,14 +183,21 @@ export interface FileRoutesByTo {
   '/preview/engine': typeof PreviewEngineRoute
   '/preview/toast': typeof PreviewToastRoute
   '/preview': typeof PreviewIndexRoute
+  '/billing/return': typeof AppBillingReturnRoute
+  '/groups/$groupId': typeof AppGroupsGroupIdRoute
+  '/groups/join': typeof AppGroupsJoinRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
+  '/groups': typeof AppGroupsIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
+  '/join': typeof JoinRoute
   '/_app/_chat': typeof AppChatRouteWithChildren
+  '/_app/plan': typeof AppPlanRoute
+  '/_app/plans': typeof AppPlansRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_public/forgot-password': typeof PublicForgotPasswordRoute
   '/_public/reset-password': typeof PublicResetPasswordRoute
@@ -149,14 +208,21 @@ export interface FileRoutesById {
   '/preview/engine': typeof PreviewEngineRoute
   '/preview/toast': typeof PreviewToastRoute
   '/preview/': typeof PreviewIndexRoute
+  '/_app/billing/return': typeof AppBillingReturnRoute
+  '/_app/groups/$groupId': typeof AppGroupsGroupIdRoute
+  '/_app/groups/join': typeof AppGroupsJoinRoute
   '/_public/auth/callback': typeof PublicAuthCallbackRoute
   '/_app/_chat/': typeof AppChatIndexRoute
+  '/_app/groups/': typeof AppGroupsIndexRoute
   '/_app/_chat/chat/$threadId': typeof AppChatChatThreadIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/join'
+    | '/plan'
+    | '/plans'
     | '/settings'
     | '/forgot-password'
     | '/reset-password'
@@ -167,11 +233,18 @@ export interface FileRouteTypes {
     | '/preview/engine'
     | '/preview/toast'
     | '/preview/'
+    | '/billing/return'
+    | '/groups/$groupId'
+    | '/groups/join'
     | '/auth/callback'
+    | '/groups/'
     | '/chat/$threadId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/join'
+    | '/plan'
+    | '/plans'
     | '/settings'
     | '/forgot-password'
     | '/reset-password'
@@ -182,13 +255,20 @@ export interface FileRouteTypes {
     | '/preview/engine'
     | '/preview/toast'
     | '/preview'
+    | '/billing/return'
+    | '/groups/$groupId'
+    | '/groups/join'
     | '/auth/callback'
+    | '/groups'
     | '/chat/$threadId'
   id:
     | '__root__'
     | '/_app'
     | '/_public'
+    | '/join'
     | '/_app/_chat'
+    | '/_app/plan'
+    | '/_app/plans'
     | '/_app/settings'
     | '/_public/forgot-password'
     | '/_public/reset-password'
@@ -199,14 +279,19 @@ export interface FileRouteTypes {
     | '/preview/engine'
     | '/preview/toast'
     | '/preview/'
+    | '/_app/billing/return'
+    | '/_app/groups/$groupId'
+    | '/_app/groups/join'
     | '/_public/auth/callback'
     | '/_app/_chat/'
+    | '/_app/groups/'
     | '/_app/_chat/chat/$threadId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   PublicRoute: typeof PublicRouteWithChildren
+  JoinRoute: typeof JoinRoute
   PreviewAnswerStreamRoute: typeof PreviewAnswerStreamRoute
   PreviewEngineRoute: typeof PreviewEngineRoute
   PreviewToastRoute: typeof PreviewToastRoute
@@ -229,11 +314,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/_chat': {
       id: '/_app/_chat'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppChatRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plan': {
+      id: '/_app/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof AppPlanRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plans': {
+      id: '/_app/plans'
+      path: '/plans'
+      fullPath: '/plans'
+      preLoaderRoute: typeof AppPlansRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -313,6 +419,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatIndexRouteImport
       parentRoute: typeof AppChatRoute
     }
+    '/_app/billing/return': {
+      id: '/_app/billing/return'
+      path: '/billing/return'
+      fullPath: '/billing/return'
+      preLoaderRoute: typeof AppBillingReturnRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/groups/': {
+      id: '/_app/groups/'
+      path: '/groups'
+      fullPath: '/groups/'
+      preLoaderRoute: typeof AppGroupsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/groups/$groupId': {
+      id: '/_app/groups/$groupId'
+      path: '/groups/$groupId'
+      fullPath: '/groups/$groupId'
+      preLoaderRoute: typeof AppGroupsGroupIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/groups/join': {
+      id: '/_app/groups/join'
+      path: '/groups/join'
+      fullPath: '/groups/join'
+      preLoaderRoute: typeof AppGroupsJoinRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_public/auth/callback': {
       id: '/_public/auth/callback'
       path: '/auth/callback'
@@ -345,12 +479,24 @@ const AppChatRouteWithChildren =
 
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRouteWithChildren
+  AppPlanRoute: typeof AppPlanRoute
+  AppPlansRoute: typeof AppPlansRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppBillingReturnRoute: typeof AppBillingReturnRoute
+  AppGroupsGroupIdRoute: typeof AppGroupsGroupIdRoute
+  AppGroupsJoinRoute: typeof AppGroupsJoinRoute
+  AppGroupsIndexRoute: typeof AppGroupsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRouteWithChildren,
+  AppPlanRoute: AppPlanRoute,
+  AppPlansRoute: AppPlansRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppBillingReturnRoute: AppBillingReturnRoute,
+  AppGroupsGroupIdRoute: AppGroupsGroupIdRoute,
+  AppGroupsJoinRoute: AppGroupsJoinRoute,
+  AppGroupsIndexRoute: AppGroupsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -379,6 +525,7 @@ const PublicRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
+  JoinRoute: JoinRoute,
   PreviewAnswerStreamRoute: PreviewAnswerStreamRoute,
   PreviewEngineRoute: PreviewEngineRoute,
   PreviewToastRoute: PreviewToastRoute,

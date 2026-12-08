@@ -22,9 +22,11 @@ import {
 import {
   archiveThread,
   createThread,
+  deleteMessage,
   fetchThread,
   listThreads,
   renameThread,
+  restoreMessage,
   restoreThread,
   rewordTurnRequest,
   type Thread,
@@ -489,6 +491,54 @@ export function useRestoreThread() {
     mutationFn: (threadId: string) => restoreThread(client, threadId),
     onSuccess: (thread: Thread) => writeThread(queryClient, thread),
     onSettled: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+  });
+}
+
+/**
+ * Deletes an exchange: the student's message leaves every reading of its thread at once with Eulen's
+ * answers to it, as the backend hides them (founder decision, 2026-12-07); the thread is then read
+ * again, so what follows takes their place as the backend says (W8). If the backend refuses, the read
+ * brings them back. Undo is `useRestoreMessage`.
+ */
+export function useDeleteMessage() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId }: { threadId: string; messageId: string }) =>
+      deleteMessage(client, messageId),
+    onMutate: async ({ threadId, messageId }: { threadId: string; messageId: string }) => {
+      await queryClient.cancelQueries({ queryKey: threadKey(threadId) });
+      updateReadings(queryClient, threadId, (detail) => {
+        const target = detail.messages.find((message) => message.id === messageId);
+        const exchange = target?.role === "user";
+        return {
+          ...detail,
+          messages: detail.messages.filter(
+            (message) =>
+              message.id !== messageId &&
+              !(
+                exchange &&
+                message.role === "assistant" &&
+                message.parent_message_id === messageId
+              ),
+          ),
+        };
+      });
+    },
+    onSettled: (_data, _error, { threadId }) =>
+      queryClient.invalidateQueries({ queryKey: threadKey(threadId) }),
+  });
+}
+
+/** Undoes a deletion: what it hid returns to its thread, which is read again to show it. */
+export function useRestoreMessage() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId }: { threadId: string; messageId: string }) =>
+      restoreMessage(client, messageId),
+    onSettled: (_data, _error, { threadId }) =>
+      queryClient.invalidateQueries({ queryKey: threadKey(threadId) }),
   });
 }
 

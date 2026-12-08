@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LiveTurn, Message, TurnRequest } from "../conversation";
 import { newTurn } from "../conversation/turn";
 import type { ResearchRun } from "../research/api";
-import { conversationItems, shownRuns } from "./items";
+import { conversationItems, shownRuns, turnsOfExchange } from "./items";
 
 const AT = "2026-12-06T10:00:00+00:00";
 const ME = "4fcdb152-8f5e-4a7d-9e95-a15dadad4e45";
@@ -30,6 +30,7 @@ function message(
     citation_markers: [],
     diagrams: [],
     skills: [],
+    report: null,
     created_at: AT,
   };
 }
@@ -65,6 +66,53 @@ const NONE = {
   runs: [],
   edits: new Map<string, string>(),
 };
+
+describe("an exchange deleted while a turn of it is kept for its notice", () => {
+  const before = [
+    message("u1", "user", "Keep", null),
+    message("a1", "assistant", "Kept", "u1"),
+    message("u2", "user", "Delete me", "a1"),
+  ];
+  const deleted = before.slice(0, 2);
+
+  /** What the screen shows once the exchange is gone from the thread and its turns are dismissed. */
+  function afterDelete(messages: Message[], turns: LiveTurn[]) {
+    const gone = new Set(turnsOfExchange(messages, turns, "u2").map((each) => each.key));
+    return kinds(
+      conversationItems({
+        ...NONE,
+        messages: deleted,
+        turns: turns.filter((each) => !gone.has(each.key)),
+      }),
+    );
+  }
+
+  it("does not bring back a failed answer's words", () => {
+    const failed = turn({ key: "k", content: "Delete me", phase: "failed", requestId: "r" });
+    expect(kinds(conversationItems({ ...NONE, messages: before, turns: [failed] }))).toContain(
+      "live-answer:k:answer",
+    );
+    expect(afterDelete(before, [failed])).toEqual(["message:u1", "message:a1"]);
+  });
+
+  it("does not bring back a truncated answer and its question", () => {
+    const stored = [...before, message("a2", "assistant", "Cut short", "u2")];
+    const truncated = turn({
+      key: "k",
+      content: "Delete me",
+      phase: "done",
+      truncated: true,
+      messageId: "a2",
+      requestId: "r",
+    });
+    expect(afterDelete(stored, [truncated])).toEqual(["message:u1", "message:a1"]);
+  });
+
+  it("leaves the turns of other exchanges alone", () => {
+    const other = turn({ key: "o", content: "Keep", phase: "failed", requestId: "r0" });
+    expect(turnsOfExchange(before, [other], "u2")).toEqual([]);
+  });
+});
 
 describe("the conversation's items", () => {
   it("shows the stored path, and leaves out what a student never reads", () => {
@@ -270,5 +318,28 @@ describe("the runs shown", () => {
     expect(
       shownRuns([working], [ended, { ...working, status: "completed" }]).map((run) => run.id),
     ).toEqual(["a", "b"]);
+  });
+});
+
+describe("another member's turn followed while it answers", () => {
+  it("shows the question once when the thread, as read, holds it without an answer yet", () => {
+    // A member opens a shared thread while another member's answer is written: the read holds the
+    // question, not yet the answer's message, and the turn followed from the activity stream carries the
+    // same words (Study Groups, CI 2026-12-08: the question showed twice).
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Who has the lab notes?", null)],
+      turns: [
+        turn({
+          key: "r1",
+          requestId: "r1",
+          content: "Who has the lab notes?",
+          phase: "answering",
+          text: "Lina",
+        }),
+      ],
+      running: request("r1", "running", "Who has the lab notes?"),
+    });
+    expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
   });
 });

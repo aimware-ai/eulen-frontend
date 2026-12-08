@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { useArchiveThread, useRenameThread, useRestoreThread } from "../conversation";
-import { failureToast } from "./failures";
+import { failureToast, inToast } from "./failures";
 
 /**
  * Renaming, archiving and restoring a thread, the same from the rail's row and the thread's header
@@ -33,20 +33,21 @@ export function useThreadActions(openThreadId: string | null) {
       );
   };
 
+  /** Undo, from the archive's toast: the toast says it is restoring, then that it did, in place. */
   const restoreThread = (threadId: string) => {
-    restore
-      .mutateAsync(threadId)
-      .catch((error: unknown) =>
-        toast(
-          failureToast(
-            error,
-            intl,
-            intl.formatMessage({ id: "chat.restore.failed" }),
-            () => restoreThread(threadId),
-            `archive-${threadId}`,
-          ),
+    const id = `archive-${threadId}`;
+    inToast(id, restore.mutateAsync(threadId), {
+      pending: intl.formatMessage({ id: "chat.restoring" }),
+      success: intl.formatMessage({ id: "chat.restored" }),
+      failure: (error) =>
+        failureToast(
+          error,
+          intl,
+          intl.formatMessage({ id: "chat.restore.failed" }),
+          () => restoreThread(threadId),
+          id,
         ),
-      );
+    });
   };
 
   const archiveThread = (threadId: string) => {
@@ -75,5 +76,5 @@ export function useThreadActions(openThreadId: string | null) {
     if (threadId === openThreadId) void navigate({ to: "/" });
   };
 
-  return { renameThread, archiveThread, restoreThread };
+  return { renameThread, archiveThread };
 }

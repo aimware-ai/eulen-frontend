@@ -90,6 +90,12 @@ export const messageSchema = z.object({
   citation_markers: z.array(citationMarkerSchema).default([]),
   diagrams: z.array(inlineDiagramSchema).default([]),
   skills: z.array(z.string()).default([]),
+  /**
+   * A report the student may export (a deep research write-up, or a task's result posted here), as
+   * the backend recognises one for `POST /v1/exports`; null for any other message. A value added
+   * later reads as a report too, so its export is still offered.
+   */
+  report: z.string().nullable().default(null),
   created_at: timestamp,
 });
 export type Message = z.output<typeof messageSchema>;
@@ -362,6 +368,27 @@ export async function withdrawTurnRequest(client: ApiClient, requestId: string):
   await client.request({
     method: "DELETE",
     path: `/v1/turn-requests/${encodeURIComponent(requestId)}`,
+    schema: z.undefined(),
+  });
+}
+
+/**
+ * Hides a message for everyone in the thread. The student's message goes with Eulen's answers to it
+ * (the exchange, founder decision 2026-12-07); `restoreMessage` undoes it. Idempotent.
+ */
+export async function deleteMessage(client: ApiClient, messageId: string): Promise<void> {
+  await client.request({
+    method: "DELETE",
+    path: `/v1/messages/${encodeURIComponent(messageId)}`,
+    schema: z.undefined(),
+  });
+}
+
+/** Undoes `deleteMessage`: what that deletion hid comes back, and nothing hidden before it. */
+export async function restoreMessage(client: ApiClient, messageId: string): Promise<void> {
+  await client.request({
+    method: "POST",
+    path: `/v1/messages/${encodeURIComponent(messageId)}/restore`,
     schema: z.undefined(),
   });
 }

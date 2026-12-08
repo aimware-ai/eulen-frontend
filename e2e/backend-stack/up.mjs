@@ -3,14 +3,16 @@
  * the API answers ready. Cross-platform: Node and Docker Compose, nothing else.
  *
  * 1. `../auth-server/keys.mjs`: a fresh signing key and admin secret for GoTrue.
- * 2. `.env` here: a fresh key for the scripted provider. The backend calls the scripted provider,
+ * 2. `.env` here: fresh keys for the scripted provider, the Stripe stand-in (a secret key and a webhook
+ *    signing secret) and the backend's operator surface. The backend calls the scripted provider,
  *    or a real one when `INFERENCE_API_KEY` is set in the environment (with `INFERENCE_BASE_URL`,
  *    `INFERENCE_MODEL` and `INFERENCE_PROVIDER`, which default to the served configuration of
  *    eulen-backend `eval/economics/calibration.env`); that key is never written anywhere.
  * 3. Names the eulen-backend commit being built (`EULEN_BACKEND_DIR`, default the sibling checkout
  *    `../eulen-backend`), against the one these tests are pinned to (`backend-commit.txt`).
- * 4. `docker compose up --build --wait` for the backend's API, its turn and ingestion workers, the
- *    object storage (with its bucket and CORS rule) and the provider, with what they depend on (the sign-in stack's web image is not started).
+ * 4. `docker compose up --build --wait` for the backend's API, its turn, Stripe-event and ingestion
+ *    workers, the object storage (with its bucket and CORS rule), the provider, and the Stripe stand-in
+ *    with its TLS edge, with what they depend on (the sign-in stack's web image is not started).
  *
  * Usage: node e2e/backend-stack/up.mjs
  */
@@ -69,9 +71,21 @@ const keys = spawnSync(process.execPath, [resolve(here, "../auth-server/keys.mjs
 });
 if (keys.status !== 0) fail("../auth-server/keys.mjs failed.");
 
-// 2. The provider's key, in `.env` here, which Compose reads for `compose.yaml`'s values. A real
-// provider's settings stay in this process's environment, which Compose reads first: never on disk.
-writeFileSync(resolve(here, ".env"), `PROVIDER_API_KEY=${randomBytes(32).toString("base64url")}\n`);
+// 2. The stack's own keys, in `.env` here, which Compose reads for `compose.yaml`'s values: the scripted
+// provider's, the Stripe stand-in's secret key and webhook signing secret (in Stripe's formats), and the
+// operator surface's, which the tests sign institutions' provisioning with. A real provider's settings
+// stay in this process's environment, which Compose reads first: never on disk.
+const fresh = () => randomBytes(32).toString("base64url");
+writeFileSync(
+  resolve(here, ".env"),
+  [
+    `PROVIDER_API_KEY=${fresh()}`,
+    `STRIPE_SECRET_KEY=sk_test_e2e${randomBytes(24).toString("hex")}`,
+    `STRIPE_WEBHOOK_SECRET=whsec_${randomBytes(24).toString("hex")}`,
+    `ADMIN_API_SECRET=${fresh()}`,
+    "",
+  ].join("\n"),
+);
 const real = process.env["INFERENCE_API_KEY"];
 if (real !== undefined && real !== "") {
   // eulen-backend `eval/economics/calibration.env`: the served configuration.
@@ -102,9 +116,12 @@ const up = spawnSync(
     "900",
     "backend-api",
     "backend-worker",
+    "backend-worker-post-turn",
     "backend-worker-ingest",
     "storage",
     "provider",
+    "stripe",
+    "stripe-edge",
   ],
   { stdio: "inherit", env: process.env },
 );
@@ -112,5 +129,5 @@ if (up.status !== 0) {
   fail(`docker compose up failed. Logs: docker compose -f ${compose} logs`);
 }
 say(
-  "Ready: API http://localhost:8000, sign-in http://localhost:9999, mail http://localhost:8025, storage http://127.0.0.1:7070.",
+  "Ready: API http://localhost:8000, sign-in http://localhost:9999, mail http://localhost:8025, storage http://127.0.0.1:7070, Stripe stand-in http://127.0.0.1:12111 (payment page https://localhost:12443).",
 );

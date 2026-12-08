@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
-import { Button } from "../../components/button";
+import { Button, ButtonLink } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
 import { Radio, RadioGroup } from "../../components/radio";
 import { StateMessage } from "../../components/state-message";
@@ -14,6 +14,7 @@ import {
 } from "../../lib/appearance/appearance";
 import type { MessageId } from "../../lib/i18n/messages";
 import { useLocale } from "../../lib/i18n/preference";
+import { useRouterAnchor } from "../chat/anchor";
 import type { Me } from "../preferences/api";
 import { PreferenceSwitches } from "../preferences/PreferenceSwitches";
 import { useMe, useSetLanguage } from "../preferences/usePreferences";
@@ -137,11 +138,12 @@ function AccountSections({ children }: { children: (me: Me) => ReactNode }) {
 
 /**
  * Settings (23-settings-account.md §3): the profile, the account's sign-in, the language, how Eulen
- * answers, this browser's display, sounds and motion, study groups, the emails Eulen sends, and deleting
+ * answers, this browser's display, the way to the plan and its usage, sounds and motion, study groups, the emails Eulen sends, and deleting
  * the account, last.
  */
 export function SettingsScreen() {
   const t = useT();
+  const renderLink = useRouterAnchor();
   return (
     <Page>
       <AccountSections>
@@ -168,6 +170,17 @@ export function SettingsScreen() {
         )}
       </AccountSections>
       <DisplaySettings />
+      <section className="eulen-settings-section" aria-labelledby="eulen-settings-plan">
+        <h2 className="eulen-settings-heading" id="eulen-settings-plan">
+          {t("app.plan")}
+        </h2>
+        <p className="eulen-settings-note">{t("settings.plan.description")}</p>
+        <div>
+          <ButtonLink href="/plan" render={renderLink} variant="outline">
+            {t("app.plan")}
+          </ButtonLink>
+        </div>
+      </section>
       <section className="eulen-settings-section" aria-labelledby="eulen-settings-preferences">
         <h2 className="eulen-settings-heading" id="eulen-settings-preferences">
           {t("settings.preferences.title")}

@@ -42,14 +42,18 @@ async function fontsLoaded(page: Page): Promise<void> {
 
 /**
  * Turns the playground to Arabic, right to left, once its Arabic fonts have arrived. The fonts are
- * loaded when Arabic text first shows, so they are waited for after the switch.
+ * loaded when Arabic text first shows, so they are waited for after the switch. Switching redraws every
+ * component on the page, which costs what a load does, so it has a load's time by default (CI's WebKit
+ * missed `expect`'s 5 s on PR #64, run 47907650403).
  */
 export async function switchToArabic(
   page: Page,
   { timeout }: Pick<PlaygroundOptions, "timeout"> = {},
 ): Promise<void> {
   await page.getByRole("button", { name: "العربية" }).click();
-  await expect(page.locator("html")).toHaveAttribute("dir", "rtl", waitFor(timeout));
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl", {
+    timeout: timeout ?? PLAYGROUND_LOAD_MS,
+  });
   await fontsLoaded(page);
 }
 

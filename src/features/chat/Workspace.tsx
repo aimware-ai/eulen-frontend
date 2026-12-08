@@ -19,12 +19,17 @@ import { Tooltip } from "../../components/tooltip";
 import { WorkspaceFrame } from "../../components/workspace-frame";
 import { AnnouncementSlot } from "../announcements";
 import { useThreadDetail } from "../conversation";
+import { ExportsProvider } from "../exports";
 import { SkipLink } from "../shell/FrameParts";
 import { ComposerFieldProvider, useComposerField } from "./focus";
-import { type WorkspacePlace, useWorkspacePlace } from "./routing";
+import type { MessageId } from "../../lib/i18n/messages";
+import { type WorkspacePage, type WorkspacePlace, useWorkspacePlace } from "./routing";
 import { findCitation, usePagePicture } from "./source";
 import { useRouterAnchor, WorkspaceRail } from "./WorkspaceRail";
 
+const GroupTitle = lazy(async () => ({
+  default: (await import("../study-groups/GroupTitle")).GroupTitle,
+}));
 const ThreadTitle = lazy(async () => ({ default: (await import("./ThreadTitle")).ThreadTitle }));
 const SourcePanel = lazy(async () => ({
   default: (await import("../../components/source/SourcePanel")).SourcePanel,
@@ -45,10 +50,28 @@ function PlainHeading({ text }: { text: string }) {
   );
 }
 
-/** The bar's header, by where the workspace is: a thread, Settings, or the new chat. */
+/** Each page's heading in the bar. The return from a payment page shows where it is taking the student. */
+const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
+  settings: "settings.title",
+  plans: "plans.title",
+  plan: "app.plan",
+  billing: "billing.returning",
+  groups: "groups.title",
+};
+
+/** The bar's header, by where the workspace is: a thread, a study group, another page, or the new chat. */
 function Header({ place }: { place: WorkspacePlace }) {
   const intl = useIntl();
-  if (place.settings) return <PlainHeading text={intl.formatMessage({ id: "settings.title" })} />;
+  if (place.groupId !== null) {
+    return (
+      <Suspense fallback={<PlainHeading text={intl.formatMessage({ id: "groups.title" })} />}>
+        <GroupTitle groupId={place.groupId} />
+      </Suspense>
+    );
+  }
+  if (place.page !== null) {
+    return <PlainHeading text={intl.formatMessage({ id: PAGE_TITLES[place.page] })} />;
+  }
   if (place.threadId === null) {
     return <PlainHeading text={intl.formatMessage({ id: "threadHeader.newChat" })} />;
   }
@@ -154,7 +177,7 @@ function NewChatButton({ place }: { place: WorkspacePlace }) {
   const field = useComposerField();
   const renderLink = useRouterAnchor();
   const label = intl.formatMessage({ id: "rail.newChat" });
-  const onNewChat = place.threadId === null && !place.settings;
+  const onNewChat = place.threadId === null && place.page === null;
   return (
     <Tooltip label={label} side="bottom">
       <ButtonLink
@@ -205,7 +228,9 @@ export function Workspace({ children }: { children: ReactNode }) {
   return (
     <OpenedHereContext value={openedHereRef}>
       <ComposerFieldProvider>
-        <Frame>{children}</Frame>
+        <ExportsProvider>
+          <Frame>{children}</Frame>
+        </ExportsProvider>
       </ComposerFieldProvider>
     </OpenedHereContext>
   );

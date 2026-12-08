@@ -334,6 +334,9 @@ test.describe("radio", () => {
   test("moves the choice with arrow keys, toward the inline end: right in English, left in Arabic", async ({
     page,
   }) => {
+    // Two page loads, in two languages: more than the default 30 s in WebKit on CI, as the test below
+    // found (run 47907650403 timed out switching to Arabic).
+    test.slow();
     // The Horizontal specimen starts on Easy, so the next choice is Medium.
     for (const [language, title, legend, next, forward] of [
       ["en", "Horizontal", "Quiz difficulty", "Medium", "ArrowRight"],
