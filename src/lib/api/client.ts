@@ -52,6 +52,12 @@ export interface RequestOptions<Schema extends z.ZodType> {
    * retried after a failure whose outcome is unknown.
    */
   idempotencyKey?: string;
+  /**
+   * A security check's single-use token, sent as `X-Turnstile-Token` (eulen-backend
+   * `security/turnstile.py`): the proof the backend asks for (`captcha_required`) before it creates an
+   * account from a connection it is wary of. Sent only when given.
+   */
+  turnstileToken?: string;
   /** Cancels the request and any wait before a retry. The returned promise rejects with its reason. */
   signal?: AbortSignal;
 }
@@ -444,7 +450,8 @@ interface Attempted {
 /**
  * The fetch-based client for `eulen-backend` (FRONTEND_TECH_STACK.md §4): a bearer token from the
  * sign-in layer on every request, `Accept-Language` from the interface, only headers the backend's CORS
- * allows (`Authorization`, `Content-Type`, `Idempotency-Key`, `Last-Event-ID`, plus safelisted ones),
+ * allows (`Authorization`, `Content-Type`, `Idempotency-Key`, `Last-Event-ID`, `X-Turnstile-Token`
+ * when a security check's token is given, plus safelisted ones),
  * responses parsed with Zod, the backend's error envelope read into `ApiError` with its
  * `X-Correlation-ID`, and bounded retries with backoff and a time limit per attempt. Never cookies
  * (`credentials: "omit"`).
@@ -545,6 +552,8 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
         if (options.body !== undefined) headers["Content-Type"] = "application/json";
         if (options.idempotencyKey !== undefined)
           headers["Idempotency-Key"] = options.idempotencyKey;
+        if (options.turnstileToken !== undefined)
+          headers["X-Turnstile-Token"] = options.turnstileToken;
         return fetchOnce(
           `${origin}${options.path}`,
           {

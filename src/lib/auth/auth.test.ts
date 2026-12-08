@@ -58,6 +58,15 @@ interface Server {
   refresh: "ok" | "refused" | "unreachable";
   /** The account an email link signs in. */
   linkUser: typeof USER;
+  /**
+   * How an email-change link is answered: `partial` as GoTrue answers the first of the two links (a
+   * message, no session), `done` as it answers the second (a session for the account).
+   */
+  emailChange: "partial" | "done";
+  /** The account's identities and pending address, as `GET /user` answers them. */
+  user: Record<string, unknown>;
+  /** How `PUT /user` answers: a wrong code or a taken address, or the account. */
+  update: "ok" | "needed" | "code" | "taken";
 }
 
 /** A memory `Storage`, standing in for the browser's local storage. */
@@ -92,6 +101,9 @@ function server(): Server {
     calls: [],
     refresh: "ok",
     linkUser: USER,
+    emailChange: "done",
+    user: USER,
+    update: "ok",
     fetch: (input, init) => {
       const url = new URL(
         typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
@@ -120,12 +132,30 @@ function server(): Server {
         );
       }
       const route = url.pathname;
-      if (route === "/verify") return Promise.resolve(json(200, session(state.linkUser)));
+      if (route === "/verify") {
+        if (body["type"] === "email_change" && state.emailChange === "partial") {
+          return Promise.resolve(
+            json(200, {
+              msg: "Confirmation link accepted. Please proceed to confirm link sent to the other email",
+            }),
+          );
+        }
+        return Promise.resolve(json(200, session(state.linkUser)));
+      }
       if (route === "/signup")
         return Promise.resolve(json(200, { ...USER, confirmation_sent_at: "now" }));
       if (route === "/recover" || route === "/resend") return Promise.resolve(json(200, {}));
+      if (route === "/reauthenticate") return Promise.resolve(json(200, {}));
       if (path.startsWith("/logout")) return Promise.resolve(new Response(null, { status: 204 }));
-      if (route === "/user") return Promise.resolve(json(200, USER));
+      if (route === "/user" && init?.method === "PUT") {
+        if (state.update === "needed")
+          return Promise.resolve(refusal(400, "reauthentication_needed"));
+        if (state.update === "code")
+          return Promise.resolve(refusal(400, "reauthentication_not_valid"));
+        if (state.update === "taken") return Promise.resolve(refusal(422, "email_exists"));
+        return Promise.resolve(json(200, USER));
+      }
+      if (route === "/user") return Promise.resolve(json(200, state.user));
       return Promise.resolve(refusal(404, "not_found"));
     },
   };
@@ -293,7 +323,12 @@ describe("the sign-in layer", () => {
       error: null,
       errorCode: null,
     });
-    expect(outcome).toEqual({ ok: true, recovery: false, returnTo: "/settings" });
+    expect(outcome).toEqual({
+      ok: true,
+      recovery: false,
+      returnTo: "/settings",
+      emailChange: null,
+    });
     const exchange = gotrue.calls.find((call) => call.path === "/token?grant_type=pkce");
     expect(exchange?.body["code_verifier"]).toMatch(/^[\w-]{43,128}$/);
     expect(auth.session.getState().status).toBe("signed_in");
@@ -324,7 +359,7 @@ describe("the sign-in layer", () => {
       error: null,
       errorCode: null,
     });
-    expect(outcome).toEqual({ ok: true, recovery: true, returnTo: null });
+    expect(outcome).toEqual({ ok: true, recovery: true, returnTo: null, emailChange: null });
     expect(here.auth.session.getState()).toMatchObject({ status: "signed_in", recovery: true });
     await expect(here.auth.updatePassword("a new one")).resolves.toEqual({ ok: true });
     expect(here.auth.session.getState()).toMatchObject({ recovery: false });
@@ -341,10 +376,168 @@ describe("the sign-in layer", () => {
       error: null,
       errorCode: null,
     });
-    expect(outcome).toEqual({ ok: true, recovery: false, returnTo: null });
+    expect(outcome).toEqual({ ok: true, recovery: false, returnTo: null, emailChange: null });
     expect(gotrue.calls.find((call) => call.path === "/verify")?.body).toMatchObject({
       token_hash: "hash",
       type: "signup",
+    });
+  });
+
+  it("finishes an email change in two links: the first confirms one side, the second changes it", async () => {
+    const { auth, gotrue } = await signedIn();
+    const link = {
+      path: VERIFY_PATH,
+      code: null,
+      tokenHash: "pkce_hash",
+      type: "email_change",
+      flow: "email_change",
+      error: null,
+      errorCode: null,
+    } as const;
+    gotrue.emailChange = "partial";
+    await expect(auth.completeRedirect(link)).resolves.toEqual({
+      ok: true,
+      recovery: false,
+      returnTo: null,
+      emailChange: "partial",
+    });
+    gotrue.emailChange = "done";
+    await expect(auth.completeRedirect(link)).resolves.toEqual({
+      ok: true,
+      recovery: false,
+      returnTo: "/settings",
+      emailChange: "done",
+    });
+    expect(
+      gotrue.calls.filter((call) => call.path === "/verify").map((call) => call.body["type"]),
+    ).toEqual(["email_change", "email_change"]);
+    expect(auth.session.getState()).toMatchObject({ status: "signed_in", userId: USER.id });
+  });
+
+  it("finishes an email change through the sign-in server's own links too: a bare return, then a code", async () => {
+    const { auth } = await signedIn();
+    const returned = {
+      path: VERIFY_PATH,
+      code: null,
+      tokenHash: null,
+      type: null,
+      flow: "email_change",
+      error: null,
+      errorCode: null,
+    } as const;
+    await expect(auth.completeRedirect(returned)).resolves.toEqual({
+      ok: true,
+      recovery: false,
+      returnTo: null,
+      emailChange: "partial",
+    });
+    // A failed one still fails: an expired link comes back with its error.
+    await expect(
+      auth.completeRedirect({ ...returned, error: "access_denied", errorCode: "otp_expired" }),
+    ).resolves.toEqual({ ok: false, failure: "link_expired", flow: "email_change" });
+    await auth.changeEmail("new@eulen.test");
+    await expect(auth.completeRedirect({ ...returned, code: "good-code" })).resolves.toEqual({
+      ok: true,
+      recovery: false,
+      returnTo: "/settings",
+      emailChange: "done",
+    });
+  });
+
+  it("verifies a sign-in link (magiclink, D21) as the library's email type", async () => {
+    const { auth, gotrue } = setup();
+    const outcome = await auth.completeRedirect({
+      path: VERIFY_PATH,
+      code: null,
+      tokenHash: "hash",
+      type: "magiclink",
+      flow: null,
+      error: null,
+      errorCode: null,
+    });
+    expect(outcome).toEqual({ ok: true, recovery: false, returnTo: null, emailChange: null });
+    expect(gotrue.calls.find((call) => call.path === "/verify")?.body).toMatchObject({
+      type: "email",
+    });
+  });
+
+  it("reads how the account signs in, and an email change still waiting", async () => {
+    const { auth, gotrue } = await signedIn();
+    gotrue.user = {
+      ...USER,
+      new_email: "new@eulen.test",
+      identities: [
+        { provider: "google", id: "g", user_id: USER.id },
+        { provider: "email", id: "e", user_id: USER.id },
+      ],
+    };
+    await expect(auth.signInMethods()).resolves.toEqual({
+      password: true,
+      providers: ["google"],
+      pendingEmail: "new@eulen.test",
+    });
+    gotrue.user = { ...USER, identities: [{ provider: "facebook", id: "f", user_id: USER.id }] };
+    await expect(auth.signInMethods()).resolves.toEqual({
+      password: false,
+      providers: ["facebook"],
+      pendingEmail: null,
+    });
+  });
+
+  it("refuses a password longer than the server stores as too long, without sending it", async () => {
+    // The server keeps 72 bytes and refuses more as `validation_failed`, the code of a bad address.
+    const { auth, gotrue } = await signedIn();
+    const sent = gotrue.calls.length;
+    const tooLong = { ok: false, failure: "password_too_long" };
+    await expect(auth.changePassword("a".repeat(73), null)).resolves.toEqual(tooLong);
+    // Arabic letters are two bytes each: 37 of them are 74 bytes.
+    await expect(auth.updatePassword("ك".repeat(37))).resolves.toEqual(tooLong);
+    await expect(
+      auth.signUp({
+        email: "long@eulen.test",
+        password: "a".repeat(73),
+        captchaToken: "token",
+        locale: "en",
+      }),
+    ).resolves.toEqual(tooLong);
+    expect(gotrue.calls.length).toBe(sent);
+    // 72 bytes is still a password the server takes.
+    await expect(auth.changePassword("a".repeat(72), null)).resolves.toEqual({ ok: true });
+  });
+
+  it("changes the email through /verify, and the password with a code only when the server asks", async () => {
+    const { auth, gotrue } = await signedIn();
+    await expect(auth.changeEmail("new@eulen.test")).resolves.toEqual({ ok: true });
+    const change = gotrue.calls.find((call) => call.path.startsWith("/user?"));
+    expect(change?.body["email"]).toBe("new@eulen.test");
+    expect(change?.path).toContain(encodeURIComponent(`${ORIGIN}/verify?flow=email_change`));
+
+    // Where the server's policy asks for no reauthentication, the password alone is sent.
+    await expect(auth.changePassword("a new one", null)).resolves.toEqual({ ok: true });
+    expect(gotrue.calls.at(-1)?.body).toMatchObject({ password: "a new one" });
+    expect(gotrue.calls.at(-1)?.body["nonce"]).toBeUndefined();
+
+    // Where it does, it says so, and the same password goes again with the code it emailed.
+    gotrue.update = "needed";
+    await expect(auth.changePassword("a new one", null)).resolves.toEqual({
+      ok: false,
+      failure: "code_required",
+    });
+    await expect(auth.sendReauthenticationCode()).resolves.toEqual({ ok: true });
+    expect(gotrue.calls.some((call) => call.path === "/reauthenticate")).toBe(true);
+    gotrue.update = "ok";
+    await expect(auth.changePassword("a new one", "1234567890")).resolves.toEqual({ ok: true });
+    expect(gotrue.calls.at(-1)?.body).toMatchObject({ password: "a new one", nonce: "1234567890" });
+
+    gotrue.update = "code";
+    await expect(auth.changePassword("a new one", "0")).resolves.toEqual({
+      ok: false,
+      failure: "code_invalid",
+    });
+    gotrue.update = "taken";
+    await expect(auth.changeEmail("taken@eulen.test")).resolves.toEqual({
+      ok: false,
+      failure: "email_taken",
     });
   });
 
@@ -362,7 +555,7 @@ describe("the sign-in layer", () => {
       error: null,
       errorCode: null,
     });
-    expect(outcome).toEqual({ ok: true, recovery: false, returnTo: null });
+    expect(outcome).toEqual({ ok: true, recovery: false, returnTo: null, emailChange: null });
     expect(signOuts).toEqual(["ended"]);
     expect(auth.session.getState()).toEqual({
       status: "signed_in",

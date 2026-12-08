@@ -32,6 +32,10 @@ function fakeAuth(initial: SessionState): Auth & { end(cause: SignOutCause): voi
     resendConfirmation: unused,
     requestPasswordReset: unused,
     updatePassword: unused,
+    signInMethods: () => Promise.resolve({ password: false, providers: [], pendingEmail: null }),
+    changeEmail: unused,
+    sendReauthenticationCode: unused,
+    changePassword: unused,
     completeRedirect: unused,
     signOut: () => Promise.resolve(),
     onSignOut: (listener) => {

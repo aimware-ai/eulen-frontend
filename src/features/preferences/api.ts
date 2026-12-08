@@ -38,12 +38,21 @@ export type Me = z.output<typeof meSchema>;
 /** The presentation preferences the client applies itself: interface sounds (D4) and reduce motion (D10). */
 export type PreferenceName = "sounds_enabled" | "reduce_motion";
 
-export function fetchMe(client: ApiClient, signal?: AbortSignal): Promise<Me> {
+/**
+ * The account. The first read for a new sign-in creates it; where the backend asks for proof of a
+ * person first (`captcha_required`), the read is made again with the security check's token.
+ */
+export function fetchMe(
+  client: ApiClient,
+  signal?: AbortSignal,
+  turnstileToken?: string,
+): Promise<Me> {
   return client.request({
     method: "GET",
     path: "/v1/me",
     schema: meSchema,
     ...(signal === undefined ? {} : { signal }),
+    ...(turnstileToken === undefined ? {} : { turnstileToken }),
   });
 }
 
@@ -87,19 +96,72 @@ export function updateLanguage(
 }
 
 /**
- * Sets how much Eulen thinks before it answers, by default, for this account (`reasoning_default`,
- * blueprint §6.5): one of the levels `GET /v1/capabilities` lists, which the backend checks against the
- * plan. Repeatable, like `updatePreference`.
+ * The account's preferences the backend acts on and the client only shows (`PreferencesPatch`):
+ * - `reasoning_default`: how much Eulen thinks first, one of the levels `GET /v1/capabilities` lists,
+ *   checked against the plan (blueprint §6.5);
+ * - `council_reasoning_default`: Council's own level, settable only on a plan with Council;
+ * - `web_search_enabled`: whether Eulen may search the web when it helps (§10.9);
+ * - `timezone`: the IANA zone tasks and streak days are counted in, refused unless it is a real one.
  */
-export function updateReasoningDefault(
+export type AccountPreference =
+  "reasoning_default" | "council_reasoning_default" | "web_search_enabled" | "timezone";
+
+/**
+ * `PATCH /v1/me/profile`'s fields (`ProfilePatch`): each optional, and `null` clears one. University and
+ * major are the words the student typed; the backend resolves them, and the client never sends an id.
+ */
+export interface ProfileChange {
+  display_name?: string | null;
+  role?: "student" | "teacher" | null;
+  university?: string | null;
+  major?: string | null;
+  residence?: string | null;
+}
+
+/** Something the backend has to say about an edit, in its own fixed words (`SignalResponse`). */
+const signalSchema = z.object({ name: z.string(), message: z.string() });
+
+const profileResponseSchema = z.object({
+  me: meSchema,
+  signals: z.array(signalSchema).default([]),
+});
+export type ProfileResponse = z.output<typeof profileResponseSchema>;
+
+/**
+ * Changes the profile. The answer is the account as it now is, and anything Eulen says about the change
+ * (`profile.context_changed` when the university or major moved, blueprint §5.10). Repeatable: the body
+ * holds the values themselves.
+ */
+export function updateProfile(
   client: ApiClient,
-  level: string,
+  change: ProfileChange,
+  idempotencyKey: string,
+): Promise<ProfileResponse> {
+  return client.request({
+    method: "PATCH",
+    path: "/v1/me/profile",
+    body: change,
+    schema: profileResponseSchema,
+    idempotencyKey,
+  });
+}
+
+/** Deletes the account (`DELETE /v1/me`): from view at once, with no restore (blueprint §9.9). */
+export async function deleteAccount(client: ApiClient): Promise<void> {
+  await client.request({ method: "DELETE", path: "/v1/me", schema: z.undefined() });
+}
+
+/** Sets one of the account's preferences. Repeatable, like `updatePreference`. */
+export function updateAccountPreference<Name extends AccountPreference>(
+  client: ApiClient,
+  name: Name,
+  value: NonNullable<Me[Name]>,
   idempotencyKey: string,
 ): Promise<Me> {
   return client.request({
     method: "PATCH",
     path: "/v1/me/preferences",
-    body: { reasoning_default: level },
+    body: { [name]: value },
     schema: meSchema,
     idempotencyKey,
   });

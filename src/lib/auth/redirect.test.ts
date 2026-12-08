@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { failureOf, failureOfRedirect } from "./failures";
-import { safeReturnPath } from "./redirect";
+import { captureAuthRedirect, safeReturnPath, takeAuthRedirect } from "./redirect";
 
 const ORIGIN = "https://eulen.ai";
 
@@ -41,8 +41,44 @@ describe("a return address after signing in", () => {
   });
 });
 
+/** An email link opened on `/verify`, as the page's address holds it before anything runs. */
+function captured(search: string) {
+  window.history.replaceState(null, "", `/verify${search}`);
+  captureAuthRedirect();
+  const replaced = window.location.pathname + window.location.search;
+  const redirect = takeAuthRedirect("/verify");
+  window.history.replaceState(null, "", "/");
+  return { redirect, replaced: [replaced] };
+}
+
+describe("an email link's flow", () => {
+  it.each([
+    ["signup", "signup"],
+    ["recovery", "recovery"],
+    ["email_change", "email_change"],
+    ["magiclink", null],
+  ] as const)(
+    "is read from the link's own type (%s), which is all the backend's links carry",
+    (type, flow) => {
+      // eulen-backend `account_email.verification_link`: `/verify?token_hash=…&type=…`, and nothing else.
+      const { redirect, replaced } = captured(`?token_hash=pkce_abc&type=${type}`);
+      expect(redirect?.flow).toBe(flow);
+      expect(redirect?.type).toBe(type);
+      expect(replaced).toEqual(["/verify"]);
+    },
+  );
+
+  it("prefers an explicit flow, and ignores a type that names none", () => {
+    expect(captured("?flow=recovery&type=signup").redirect?.flow).toBe("recovery");
+    expect(captured("?token_hash=x&type=invite").redirect?.flow).toBeNull();
+  });
+});
+
 describe("the sign-in server's refusals", () => {
   it("are read from the server's error code, not its words", () => {
+    expect(failureOf(error("email_exists"))).toBe("email_taken");
+    expect(failureOf(error("reauthentication_not_valid"))).toBe("code_invalid");
+    expect(failureOf(error("reauthentication_needed"))).toBe("code_required");
     expect(failureOf(error("invalid_credentials"))).toBe("invalid_credentials");
     expect(failureOf(error("email_not_confirmed"))).toBe("email_not_confirmed");
     expect(failureOf(error("captcha_failed"))).toBe("captcha_failed");
