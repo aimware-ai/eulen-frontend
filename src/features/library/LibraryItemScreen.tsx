@@ -16,6 +16,7 @@ import { failureToast } from "../chat/failures";
 import { useItemActions } from "./actions";
 import { fetchReferencesFile, isReading, type LibraryItem, type ReferenceFormat } from "./api";
 import { NoteEditor, TagEditor } from "./Editors";
+import { useCitationExport } from "./exports";
 import { ItemMenu } from "./ItemMenu";
 import { useItemPicture } from "./picture";
 import { useLibraryCapabilities, useLibraryItem, useReferences } from "./queries";
@@ -152,12 +153,7 @@ function ItemContent({ item }: { item: LibraryItem }) {
     }
     if (picture.data !== undefined) {
       return (
-        <img
-          className="eulen-library-picture"
-          src={picture.data}
-          alt={intl.formatMessage({ id: "library.item.picture" }, { title })}
-          decoding="async"
-        />
+        <img className="eulen-library-picture" src={picture.data} alt={title} decoding="async" />
       );
     }
     return null;
@@ -232,6 +228,7 @@ export function LibraryItemScreen() {
   const query = useLibraryItem(itemId);
   const capabilities = useLibraryCapabilities().data;
   const actions = useItemActions();
+  const exportCitation = useCitationExport();
   const [renaming, setRenaming] = useState(false);
 
   const back = (
@@ -282,7 +279,7 @@ export function LibraryItemScreen() {
     const title = titleOf(item, intl);
     const usable = !isReading(item) && item.ingest_status !== "failed";
     body = (
-      <article className="eulen-library-item" aria-labelledby="eulen-library-item-title">
+      <article className="eulen-library-item" aria-label={title}>
         <header className="eulen-library-item-header">
           {renaming ? (
             <InlineRename
@@ -304,6 +301,7 @@ export function LibraryItemScreen() {
             title={title}
             size="sm"
             onRename={() => setRenaming(true)}
+            onExport={(format) => exportCitation({ kind: "item", id: item.id }, format)}
             onRemove={() => {
               void actions.remove([item]);
               void navigate({ to: "/library" });

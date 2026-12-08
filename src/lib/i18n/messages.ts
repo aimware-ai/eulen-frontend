@@ -366,7 +366,7 @@ const en = {
   "chat.skill.suggest": "Use {skill} for this message?",
   "chat.skill.use": "Use",
   "chat.menu.noSkills": "No skill matches that.",
-  "chat.menu.scope": "Narrow to a file",
+  "chat.menu.scope": "Narrow to a source",
   "chat.menu.noFiles":
     "Nothing in this conversation’s files or your Library matches that. A file you attach can be chosen once it’s ready.",
   "chat.block.failedFile": "To send, remove the file that couldn’t be added, or try it again.",
@@ -1266,7 +1266,7 @@ const ar: Record<MessageId, string> = {
   "chat.skill.suggest": "هل تريد استخدام {skill} لهذه الرسالة؟",
   "chat.skill.use": "استخدام",
   "chat.menu.noSkills": "لا توجد مهارة تطابق ذلك.",
-  "chat.menu.scope": "حصر الإجابة في ملف",
+  "chat.menu.scope": "حصر الإجابة في مصدر",
   "chat.menu.noFiles":
     "لا شيء في ملفات هذه المحادثة أو في مكتبتك يطابق ذلك. يمكن اختيار الملف الذي ترفقه بعد أن يصبح جاهزًا.",
   "chat.block.failedFile": "لإرسال الرسالة، أزِل الملف الذي تعذّرت إضافته أو حاول إضافته مرة أخرى.",

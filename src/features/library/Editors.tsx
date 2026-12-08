@@ -5,6 +5,7 @@ import { Chip, ChipGroup } from "../../components/chip";
 import { Input } from "../../components/input";
 import { Textarea } from "../../components/textarea";
 import { cue } from "../../lib/sound/sound";
+import { isolate } from "./words";
 
 /**
  * Editing an item's tags and note in place (26-library.md §5): each tag change saves at once; the note
@@ -45,7 +46,7 @@ export function TagEditor({
           {tags.map((tag) => (
             <Chip
               key={tag}
-              removeLabel={intl.formatMessage({ id: "library.tags.remove" }, { tag })}
+              removeLabel={intl.formatMessage({ id: "library.tags.remove" }, { tag: isolate(tag) })}
               onRemove={() => onChange(tags.filter((each) => each !== tag))}
             >
               {tag}
@@ -91,9 +92,10 @@ export function NoteEditor({
   const changed = text !== saved;
 
   // The saved note changed elsewhere (another tab, a save here): the field follows, during this
-  // render, while the student has not changed it.
+  // render, while the student has not changed it. Not while a save is on its way: the note shown then
+  // is the one being saved, and a refusal puts the old one back while the words stay in the field.
   const [base, setBase] = useState(saved);
-  if (saved !== base) {
+  if (saved !== base && state !== "saving") {
     setBase(saved);
     if (text === base) setText(saved);
   }

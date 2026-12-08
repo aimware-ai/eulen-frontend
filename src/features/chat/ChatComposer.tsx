@@ -114,7 +114,6 @@ const CREDIT_WORDS: Readonly<Record<string, MessageId>> = {
   failed: "billing.failed",
 };
 
-/** The block handed back after buying extra credits, as this composer's refusal, or null. */
 /** How a Library item's row is told apart from a file's in the `@` list. */
 const LIBRARY_ROW = "library:";
 
@@ -125,6 +124,7 @@ function scopeKindWords(kind: string): MessageId {
   return "library.scope.kind.reference";
 }
 
+/** The block handed back after buying extra credits, as this composer's refusal, or null. */
 function restoredRefusal(draftKey: string): Refusal | null {
   const restored = takeRestoredBlock(draftKey);
   if (restored === null) return null;

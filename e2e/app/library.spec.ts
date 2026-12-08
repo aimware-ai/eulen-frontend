@@ -203,7 +203,10 @@ test("a file added goes to storage as signed, is read, and takes its place in th
     .getByRole("listitem")
     .filter({ hasText: "notes.pdf" });
   await expect(row).toBeVisible();
+  // It is read first ("Reading"), looked at again, and becomes ready in place.
+  await expect(row.getByText("Reading")).toBeVisible();
   await expect(row.getByText("Reading")).toBeHidden({ timeout: 10_000 });
+  expect(reads).toBeGreaterThanOrEqual(2);
 });
 
 test("an item's page: tags, a note and a new title save; removing goes back with Undo", async ({
@@ -212,6 +215,7 @@ test("an item's page: tags, a note and a new title save; removing goes back with
 }) => {
   const lecture = item();
   let current = { ...lecture };
+  // The list the stand-in serves: it follows the edits, the removal and the restore, as the backend's.
   const items = [current];
   const api = await useApi(
     context,
@@ -221,10 +225,17 @@ test("an item's page: tags, a note and a new title save; removing goes back with
       [`GET /v1/library/items/${lecture.id}`]: () => ({ body: current }),
       [`PATCH /v1/library/items/${lecture.id}`]: ({ body }) => {
         current = { ...current, ...z.record(z.string(), z.unknown()).parse(body) };
+        items.splice(0, items.length, current);
         return { body: current };
       },
-      [`DELETE /v1/library/items/${lecture.id}`]: { status: 204 },
-      [`POST /v1/library/items/${lecture.id}/restore`]: () => ({ body: current }),
+      [`DELETE /v1/library/items/${lecture.id}`]: () => {
+        items.splice(0, items.length);
+        return { status: 204 };
+      },
+      [`POST /v1/library/items/${lecture.id}/restore`]: () => {
+        items.splice(0, items.length, current);
+        return { body: current };
+      },
     },
   );
   await signIn(page, await confirmedAccount());
@@ -259,10 +270,13 @@ test("an item's page: tags, a note and a new title save; removing goes back with
   await page.getByRole("button", { name: "More for Lecture 4" }).click();
   await page.getByRole("menuitem", { name: "Remove" }).click();
   await expect(page).toHaveURL(`${WEB}/library`);
+  const row = page
+    .getByRole("list", { name: "Your Library" })
+    .getByRole("link", { name: /Lecture 4/ });
+  await expect(page.getByRole("heading", { name: "Your Library is empty." })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect
-    .poll(() => api.requests.some((request) => request.path.endsWith("/restore")))
-    .toBe(true);
+  await expect(row).toBeVisible();
+  expect(api.requests.some((request) => request.path.endsWith("/restore"))).toBe(true);
 });
 
 test("asking about an item opens a new chat narrowed to it", async ({ page, context }) => {
@@ -273,7 +287,12 @@ test("asking about an item opens a new chat narrowed to it", async ({ page, cont
   await page.getByRole("button", { name: /More for Lecture 4/ }).click();
   await page.getByRole("menuitem", { name: "Ask about this" }).click();
   await expect(page).toHaveURL(`${WEB}/`);
-  await expect(page.getByText(/Lecture 4/).first()).toBeVisible();
+  // The composer's scope chip names the item.
+  await expect(
+    page
+      .getByRole("group", { name: "Answer only from" })
+      .getByText("Lecture 4 – Thermodynamics.pdf"),
+  ).toBeVisible();
 });
 
 test("a reference manager's return is said once, and connecting leaves for the provider", async ({

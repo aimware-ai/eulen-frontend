@@ -8,7 +8,7 @@ import { failureToast } from "../chat/failures";
 import { NEW_DRAFT, useDraftActions } from "../drafts";
 import { type ItemChange, type LibraryItem, removeItem, restoreItem, updateItem } from "./api";
 import { dropItems, itemKey, refreshLibrary, writeItem } from "./queries";
-import { titleOf } from "./words";
+import { isolate, titleOf } from "./words";
 
 /**
  * What a student does to Library items, spoken through promises (as Chat's thread actions are): their
@@ -51,7 +51,10 @@ export function useItemActions() {
         id: toastId,
         title:
           removed.length === 1 && first !== undefined
-            ? intl.formatMessage({ id: "library.removed.one" }, { title: titleOf(first, intl) })
+            ? intl.formatMessage(
+                { id: "library.removed.one" },
+                { title: isolate(titleOf(first, intl)) },
+              )
             : intl.formatMessage({ id: "library.removed.many" }, { count: removed.length }),
         action: {
           label: intl.formatMessage({ id: "library.removed.undo" }),
@@ -87,7 +90,10 @@ export function useItemActions() {
    * `08-interaction.md` §6). Resolves with whether it was saved.
    */
   function change(item: LibraryItem, edit: ItemChange, failedTitle: string): Promise<boolean> {
-    const before = queryClient.getQueryData<LibraryItem>(itemKey(item.id)) ?? item;
+    // A read on its way (the link's refresh, a list) would otherwise land over the change.
+    void queryClient.cancelQueries({ queryKey: itemKey(item.id) });
+    const current = () => queryClient.getQueryData<LibraryItem>(itemKey(item.id)) ?? item;
+    const before = current();
     writeItem(queryClient, {
       ...before,
       ...edit,
@@ -100,7 +106,16 @@ export function useItemActions() {
         return true;
       },
       (error: unknown) => {
-        writeItem(queryClient, before);
+        // Only what this change touched goes back (another change may have been kept meanwhile),
+        // then the item is read again for the backend's own word on it.
+        const now = current();
+        writeItem(queryClient, {
+          ...now,
+          ...(edit.title === undefined ? {} : { title: before.title }),
+          ...(edit.tags === undefined ? {} : { tags: before.tags }),
+          ...(edit.note === undefined ? {} : { note: before.note }),
+        });
+        void queryClient.invalidateQueries({ queryKey: itemKey(item.id) });
         toast(
           failureToast(
             error,

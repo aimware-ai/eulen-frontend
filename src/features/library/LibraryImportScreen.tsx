@@ -35,6 +35,7 @@ import {
 } from "./api";
 import type { MessageId } from "./messages";
 import { MANAGERS_KEY, refreshLibrary, useLibraryCapabilities, useManagers } from "./queries";
+import { isolate } from "./words";
 import type { ImportSearch } from "./search";
 import "./library.css";
 
@@ -62,10 +63,11 @@ const RETURN_REASONS: Readonly<Record<string, MessageId>> = {
   unavailable: "library.import.returned.unavailable",
 };
 
-const FILE_REASONS: Readonly<Record<string, MessageId>> = {
-  unrecognised_file: "library.import.file.reason.unrecognised",
-  digest_mismatch: "library.import.file.reason.changed",
-  upload_not_received: "library.import.file.reason.notReceived",
+/** Why a file import failed, each a whole message; an unknown reason gets the general one. */
+const FILE_FAILURES: Readonly<Record<string, MessageId>> = {
+  unrecognised_file: "library.import.file.failed.unrecognised",
+  digest_mismatch: "library.import.file.failed.changed",
+  upload_not_received: "library.import.file.failed.notReceived",
 };
 
 function useRelativeTime() {
@@ -79,7 +81,7 @@ function ConnectedVendorCard({ view, vendor }: { view: VendorView; vendor: Conne
   const client = useApiClient();
   const queryClient = useQueryClient();
   const time = useRelativeTime();
-  const name = VENDOR_NAMES[view.vendor] ?? view.vendor;
+  const name = isolate(VENDOR_NAMES[view.vendor] ?? view.vendor);
   const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
   /** The sync this page asked for: what the connection's last sync was when it was asked. */
   const [asked, setAsked] = useState<{ before: string | null } | null>(null);
@@ -121,8 +123,21 @@ function ConnectedVendorCard({ view, vendor }: { view: VendorView; vendor: Conne
     syncManager(client, vendor).then(
       ({ status }) => {
         setBusy(null);
-        if (status === "queued") setAsked({ before: lastSync });
         void queryClient.invalidateQueries({ queryKey: MANAGERS_KEY });
+        if (status === "queued") {
+          setAsked({ before: lastSync });
+          return;
+        }
+        // Needs reconnecting: the card says so once the connections are read again. Anything else
+        // (the queue cannot take it now) is said here, with a way to try again.
+        if (status === "reauthorization_required") return;
+        toast({
+          id: `library-sync-${vendor}`,
+          status: "failure",
+          title: intl.formatMessage({ id: "library.import.actionFailed" }),
+          description: intl.formatMessage({ id: "library.import.syncUnavailable" }),
+          action: { label: intl.formatMessage({ id: "library.tryAgain" }), onAction: sync },
+        });
       },
       (error: unknown) => {
         setBusy(null);
@@ -263,7 +278,7 @@ function ConnectedVendorCard({ view, vendor }: { view: VendorView; vendor: Conne
 
 /** What a file import came to, in words. */
 function fileImportWords(record: FileImport, intl: ReturnType<typeof useIntl>): string {
-  const name = record.filename;
+  const name = isolate(record.filename);
   if (record.status === "imported") {
     return intl.formatMessage(
       { id: "library.import.file.done" },
@@ -271,12 +286,10 @@ function fileImportWords(record: FileImport, intl: ReturnType<typeof useIntl>): 
     );
   }
   if (record.status === "failed") {
-    const reason = intl.formatMessage({
-      id:
-        (record.reason === null ? undefined : FILE_REASONS[record.reason]) ??
-        "library.import.file.reason.generic",
-    });
-    return intl.formatMessage({ id: "library.import.file.failed" }, { name, reason });
+    const id =
+      (record.reason === null ? undefined : FILE_FAILURES[record.reason]) ??
+      "library.import.file.failed.generic";
+    return intl.formatMessage({ id }, { name });
   }
   return intl.formatMessage({ id: "library.import.file.pending" }, { name });
 }
@@ -449,7 +462,7 @@ export function LibraryImportScreen() {
 
   let banner: ReactNode = null;
   if (returned.vendor !== undefined && returned.result !== undefined) {
-    const vendor = VENDOR_NAMES[returned.vendor] ?? returned.vendor;
+    const vendor = isolate(VENDOR_NAMES[returned.vendor] ?? returned.vendor);
     banner =
       returned.result === "connected" ? (
         <Banner tone="info">
@@ -458,15 +471,12 @@ export function LibraryImportScreen() {
       ) : (
         <Banner tone="warning">
           {intl.formatMessage(
-            { id: "library.import.returned.failed" },
             {
-              vendor,
-              reason: intl.formatMessage({
-                id:
-                  (returned.reason === undefined ? undefined : RETURN_REASONS[returned.reason]) ??
-                  "library.import.returned.unavailable",
-              }),
+              id:
+                (returned.reason === undefined ? undefined : RETURN_REASONS[returned.reason]) ??
+                "library.import.returned.unavailable",
             },
+            { vendor },
           )}
         </Banner>
       );

@@ -278,7 +278,8 @@ export function connectManager(client: ApiClient, vendor: ConnectedVendor) {
   return client.request({
     method: "POST",
     path: `/v1/reference-managers/${vendor}/connect`,
-    schema: z.object({ authorize_url: z.url() }),
+    // The tab is sent there: an https address only, never another scheme.
+    schema: z.object({ authorize_url: z.url({ protocol: /^https$/ }) }),
   });
 }
 

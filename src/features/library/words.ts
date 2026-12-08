@@ -9,6 +9,19 @@ import type { MessageId } from "./messages";
  * value; the parts are a list, separated as a list, never one sentence assembled from fragments.
  */
 
+/** First strong isolate and pop directional isolate, by code point: no invisible character in the source. */
+const FSI = String.fromCodePoint(0x2068);
+const PDI = String.fromCodePoint(0x2069);
+
+/**
+ * A value written by the student or a source (a title, a tag, a file's name) placed inside a sentence:
+ * isolated (FSI … PDI), so it keeps its own direction and does not reorder the sentence around it
+ * (CLAUDE.md §5), as the citation marker's words are.
+ */
+export function isolate(text: string): string {
+  return `${FSI}${text}${PDI}`;
+}
+
 export function kindWords(kind: string): MessageId {
   switch (kind) {
     case "upload":

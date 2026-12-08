@@ -11,7 +11,7 @@ import { Spinner } from "../../components/spinner/Spinner";
 import { isPlainClick } from "../../lib/layout/click";
 import { isReading, type LibraryItem, type ReferenceFormat } from "./api";
 import { ItemMenu } from "./ItemMenu";
-import { detailLine, titleOf } from "./words";
+import { detailLine, isolate, titleOf } from "./words";
 
 /** Rows drawn beyond the visible ones, so Tab and the arrow keys reach the next ones in place. */
 const OVERSCAN = 8;
@@ -136,7 +136,10 @@ export function LibraryList({
               <span className="eulen-library-row-lead">
                 {selecting ? (
                   <Checkbox
-                    aria-label={intl.formatMessage({ id: "library.select.item" }, { title })}
+                    aria-label={intl.formatMessage(
+                      { id: "library.select.item" },
+                      { title: isolate(title) },
+                    )}
                     checked={selected.has(item.id)}
                     onCheckedChange={(checked) => onSelectedChange(item.id, checked)}
                   />
@@ -201,6 +204,9 @@ export function LibraryList({
                 <ItemMenu
                   title={title}
                   className="eulen-library-row-menu"
+                  onOpen={() =>
+                    void navigate({ to: "/library/$itemId", params: { itemId: item.id } })
+                  }
                   onAsk={reading || failed ? undefined : () => onAsk(item)}
                   onExport={onExport === undefined ? undefined : (format) => onExport(item, format)}
                   onRemove={() => onRemove(item)}

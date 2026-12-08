@@ -18,6 +18,7 @@ import {
 } from "../../components/dropdown";
 import { Tooltip } from "../../components/tooltip";
 import type { ReferenceFormat } from "./api";
+import { isolate } from "./words";
 
 export interface ItemMenuProps {
   /** The item's title as shown, to name the button ("More for Lecture 4"). */
@@ -57,7 +58,7 @@ export function ItemMenu({
           variant="ghost"
           size={size}
           iconOnly
-          label={intl.formatMessage({ id: "library.more" }, { title })}
+          label={intl.formatMessage({ id: "library.more" }, { title: isolate(title) })}
           {...(className === undefined ? {} : { className })}
         >
           <Ellipsis strokeWidth={2} />

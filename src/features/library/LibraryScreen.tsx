@@ -7,6 +7,12 @@ import { AttachmentList, formatFileSize } from "../../components/attachment";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
 import { Chip, ChipGroup } from "../../components/chip";
+import {
+  Dropdown,
+  DropdownContent,
+  DropdownItem,
+  DropdownTrigger,
+} from "../../components/dropdown";
 import { EmptyLibraryIllustration } from "../../components/illustration";
 import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
@@ -19,6 +25,7 @@ import { failureWords } from "../attachments/failures";
 import { pickerAccept } from "../attachments/transfer";
 import { useRouterAnchor } from "../chat/anchor";
 import { useItemActions } from "./actions";
+import { useCitationExport } from "./exports";
 import { KIND_FILTERS, type KindFilter, type LibraryItem } from "./api";
 import { LibraryList } from "./LibraryList";
 import {
@@ -29,6 +36,7 @@ import {
 } from "./queries";
 import { itemsQueryOf, type LibrarySearch } from "./search";
 import { type LibraryUpload, useLibraryUploads, useUploadList } from "./uploads";
+import { isolate } from "./words";
 import "./library.css";
 
 /** How long typing rests before the search is asked for (26-library.md §5). */
@@ -94,10 +102,12 @@ export function LibraryScreen() {
   const items = useLibraryItems(query);
   const tags = useLibraryTags();
   const capabilities = useLibraryCapabilities();
-  const registry = useAttachmentCapabilities().data;
+  const registryQuery = useAttachmentCapabilities();
+  const registry = registryQuery.data;
   const uploads = useLibraryUploads();
   const onTheirWay = useUploadList(uploads);
   const actions = useItemActions();
+  const exportCitations = useCitationExport();
 
   const scroller = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -122,11 +132,12 @@ export function LibraryScreen() {
     return () => clearTimeout(timer);
   }, [typed, query.q, navigate]);
 
-  // The address changed some other way (Back, Clear): the field follows it, during this render.
+  // The address changed some other way (Back, Clear): the field follows it, during this render. The
+  // search the field itself sent (trimmed) leaves the field as typed, spaces and all.
   const [followed, setFollowed] = useState(query.q);
   if (followed !== query.q) {
     setFollowed(query.q);
-    setTyped(query.q);
+    if (query.q !== typed.trim()) setTyped(query.q);
   }
 
   const list: LibraryItem[] = useMemo(() => {
@@ -178,13 +189,30 @@ export function LibraryScreen() {
     setSelecting(false);
     setSelected(new Set());
   };
+  // What is selected and still shown: a search or a filter that hides a row unselects it, so the count
+  // and what Remove acts on never disagree.
   const selectedItems = list.filter((item) => selected.has(item.id));
+
+  // Escape leaves Select mode, wherever focus is on the page (26-library.md §4.1).
+  useEffect(() => {
+    if (!selecting) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setSelecting(false);
+      setSelected(new Set());
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [selecting]);
 
   const tagOptions = [
     { value: "", label: intl.formatMessage({ id: "library.tag.all" }) },
     ...(tags.data?.tags ?? []).map((tag) => ({
       value: tag.name,
-      label: intl.formatMessage({ id: "library.tag.option" }, { tag: tag.name, count: tag.count }),
+      label: intl.formatMessage(
+        { id: "library.tag.option" },
+        { tag: isolate(tag.name), count: tag.count },
+      ),
     })),
   ];
 
@@ -261,6 +289,7 @@ export function LibraryScreen() {
           })
         }
         onAsk={actions.askAbout}
+        onExport={(item, format) => exportCitations({ kind: "item", id: item.id }, format)}
         onRemove={(item) => void actions.remove([item])}
       />
     );
@@ -365,6 +394,18 @@ export function LibraryScreen() {
         {online ? null : (
           <Banner tone="warning">{intl.formatMessage({ id: "library.offline" })}</Banner>
         )}
+        {online && registryQuery.isError ? (
+          <Banner
+            tone="warning"
+            action={
+              <Button variant="outline" size="sm" onClick={() => void registryQuery.refetch()}>
+                {intl.formatMessage({ id: "library.tryAgain" })}
+              </Button>
+            }
+          >
+            {intl.formatMessage({ id: "library.addUnavailable" })}
+          </Banner>
+        ) : null}
 
         {onTheirWay.length > 0 ? (
           <section className="eulen-library-uploads" aria-labelledby="eulen-library-uploads">
@@ -399,11 +440,13 @@ export function LibraryScreen() {
           </section>
         ) : null}
 
-        {filtered && settled && !items.isError ? (
-          <output className="eulen-visually-hidden">
-            {intl.formatMessage({ id: "library.search.count" }, { count: list.length })}
-          </output>
-        ) : null}
+        {/* Always there, so a change of its words is heard; it speaks once a filtered search settles
+            on its whole answer (a count of only the loaded pages would claim what it has not seen). */}
+        <output className="eulen-visually-hidden">
+          {filtered && settled && !items.isError
+            ? intl.formatMessage({ id: "library.search.count" }, { count: list.length })
+            : null}
+        </output>
 
         {body}
 
@@ -426,7 +469,7 @@ export function LibraryScreen() {
           aria-label={intl.formatMessage({ id: "library.select" })}
         >
           <output>
-            {intl.formatMessage({ id: "library.select.count" }, { count: selected.size })}
+            {intl.formatMessage({ id: "library.select.count" }, { count: selectedItems.length })}
           </output>
           <Button
             variant="ghost"
@@ -435,10 +478,34 @@ export function LibraryScreen() {
           >
             {intl.formatMessage({ id: "library.select.all" })}
           </Button>
+          <Dropdown>
+            <DropdownTrigger variant="outline" size="sm" disabled={selectedItems.length === 0}>
+              {intl.formatMessage({ id: "library.export.citations" })}
+            </DropdownTrigger>
+            <DropdownContent side="top" align="end">
+              {(["bibtex", "ris"] as const).map((format) => (
+                <DropdownItem
+                  key={format}
+                  onClick={() =>
+                    exportCitations(
+                      { kind: "items", ids: selectedItems.map((item) => item.id) },
+                      format,
+                    )
+                  }
+                >
+                  <span dir="ltr">
+                    {intl.formatMessage({
+                      id: format === "bibtex" ? "library.export.bibtex" : "library.export.ris",
+                    })}
+                  </span>
+                </DropdownItem>
+              ))}
+            </DropdownContent>
+          </Dropdown>
           <Button
             variant="destructive"
             size="sm"
-            disabled={selected.size === 0}
+            disabled={selectedItems.length === 0}
             onClick={() => {
               void actions.remove(selectedItems);
               leaveSelecting();
