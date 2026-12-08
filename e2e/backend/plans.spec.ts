@@ -501,10 +501,29 @@ test("9b. a renewal that failed leaves the plan in force, past due, with billing
   await expect(page.getByRole("button", { name: "Open billing settings" })).toHaveCount(1);
 });
 
-/** Opens the activation key's field on Plan and usage. */
+/**
+ * Opens the activation key's field on Plan and usage, and waits for its panel to finish opening. The
+ * panel grows to its height with its overflow hidden (`disclosure.css`), so until then Activate is
+ * clipped while its own box is already still: Playwright finds it visible and stable, and a click that
+ * lands before the panel reaches it presses nothing (seen on WebKit, 2026-12-08).
+ */
 async function keyField(page: Page) {
   await page.getByRole("button", { name: "Have an activation key?" }).click();
-  return page.getByRole("textbox", { name: "Activation key" });
+  const field = page.getByRole("textbox", { name: "Activation key" });
+  await expect
+    .poll(() =>
+      field.evaluate((element) => {
+        const panel = element.closest(".eulen-disclosure-panel");
+        return (
+          panel !== null &&
+          !panel.hasAttribute("data-starting-style") &&
+          panel.getAnimations().length === 0 &&
+          panel.clientHeight >= panel.scrollHeight
+        );
+      }),
+    )
+    .toBe(true);
+  return field;
 }
 
 test("10a. an activation key puts the student on their institution's plan", async ({ page }) => {
