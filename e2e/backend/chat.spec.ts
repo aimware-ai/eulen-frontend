@@ -3,7 +3,15 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { apiGet, newStudent, onPlan, providerScript, type Session, storedThread } from "./backend";
+import {
+  apiGet,
+  holdAnswers,
+  newStudent,
+  onPlan,
+  providerScript,
+  type Session,
+  storedThread,
+} from "./backend";
 
 /**
  * The Chat screen against a real eulen-backend (19-workspace-architecture.md §13, 20-chat.md): what a
@@ -251,33 +259,45 @@ test("a message sent while an answer runs waits its turn, and can be reworded an
   // Idle's free session is one turn: a second needs a paid plan.
   onPlan(student, "plus");
   await openApp(page, student);
-  await send(page, `First (${randomUUID()})`);
-  await expect(page.getByText("w002", { exact: false })).toBeVisible({ timeout: 30_000 });
+  // The first answer is held after its first words until the second message has been reworded and
+  // withdrawn: left to run, it can finish first on a slow browser, and the waiting message would
+  // start, leaving nothing in the queue to reword.
+  const first = `First (${randomUUID()})`;
+  const release = await holdAnswers(first);
+  try {
+    await send(page, first);
+    await expect(page.getByText("w002", { exact: false })).toBeVisible({ timeout: 30_000 });
+    // While it runs, Send offers when to send; After this answer is the default.
+    await expect(
+      page.getByRole("button", { name: "When to send: After this answer" }),
+    ).toBeVisible();
+    await send(page, "Second, waiting");
+    const waiting = page.getByText("Second, waiting");
+    await expect(waiting).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
 
-  // While it runs, Send offers when to send; After this answer is the default.
-  await expect(page.getByRole("button", { name: "When to send: After this answer" })).toBeVisible();
-  await send(page, "Second, waiting");
-  const waiting = page.getByText("Second, waiting");
-  await expect(waiting).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reword" })).toBeVisible();
+    await page.getByRole("button", { name: "Reword" }).click();
+    const reword = page.getByRole("textbox", { name: "Reword your waiting message" });
+    await reword.fill("Second, reworded");
+    await reword.press("Enter");
+    const threadId = threadIdOf(page);
+    await expect
+      .poll(async () =>
+        z
+          .object({ turns: z.object({ queue: z.array(z.object({ content: z.string() })) }) })
+          .parse(await apiGet(student, `/v1/threads/${threadId}`))
+          .turns.queue.map((request) => request.content),
+      )
+      .toEqual(["Second, reworded"]);
 
-  await page.getByRole("button", { name: "Reword" }).click();
-  const reword = page.getByRole("textbox", { name: "Reword your waiting message" });
-  await reword.fill("Second, reworded");
-  await reword.press("Enter");
-  const threadId = threadIdOf(page);
-  await expect
-    .poll(async () =>
-      z
-        .object({ turns: z.object({ queue: z.array(z.object({ content: z.string() })) }) })
-        .parse(await apiGet(student, `/v1/threads/${threadId}`))
-        .turns.queue.map((request) => request.content),
-    )
-    .toEqual(["Second, reworded"]);
-
-  await page.getByRole("button", { name: "Withdraw" }).click();
-  await expect.poll(async () => (await storedThread(student, threadId)).turns.queue.length).toBe(0);
-  await expect(page.getByText("Second, reworded")).toHaveCount(0);
+    await page.getByRole("button", { name: "Withdraw" }).click();
+    await expect
+      .poll(async () => (await storedThread(student, threadId)).turns.queue.length)
+      .toBe(0);
+    await expect(page.getByText("Second, reworded")).toHaveCount(0);
+  } finally {
+    await release();
+  }
 });
 
 test("an edit makes a new version, and the older one can be read and continued", async ({
