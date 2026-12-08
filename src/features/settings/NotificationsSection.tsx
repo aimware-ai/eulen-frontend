@@ -50,8 +50,12 @@ export function NotificationsSection() {
   };
 
   let body;
-  if (preferences.isError || capabilities.isError) {
-    // Which emails the plan can send is read with the plan: either failing leaves nothing to show.
+  if (
+    (preferences.data === undefined && preferences.isError) ||
+    (plan === undefined && capabilities.isError)
+  ) {
+    // Which emails the plan can send is read with the plan: either failing with nothing yet read leaves
+    // nothing to show. A refresh that fails later keeps the switches already shown.
     body = (
       <div className="eulen-settings-actions">
         <p className="eulen-settings-said">{t("settings.notifications.loadFailed")}</p>
@@ -67,7 +71,7 @@ export function NotificationsSection() {
         </Button>
       </div>
     );
-  } else if (preferences.isPending || plan === undefined) {
+  } else if (preferences.data === undefined || plan === undefined) {
     body = <Placeholder variant="lines" count={3} />;
   } else {
     body = CATEGORIES.filter((category) => produced(category.id)).flatMap((category) => {

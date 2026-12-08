@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,7 @@ vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: 
 
 const { AccountSection } = await import("./AccountSection");
 const { NotificationsSection } = await import("./NotificationsSection");
+const { CAPABILITIES_KEY } = await import("../capabilities");
 
 /**
  * What Settings reads beside the account can fail on its own (23-settings-account.md §8): how the
@@ -131,7 +132,15 @@ function fakeAuth(signInMethods: Auth["signInMethods"]): Auth {
   };
 }
 
-function Providers({ auth, children }: { auth: Auth; children: ReactNode }) {
+function Providers({
+  auth,
+  children,
+  queryClient = createQueryClient(),
+}: {
+  auth: Auth;
+  children: ReactNode;
+  queryClient?: ReturnType<typeof createQueryClient>;
+}) {
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -142,7 +151,7 @@ function Providers({ auth, children }: { auth: Auth; children: ReactNode }) {
   });
   return (
     <AuthProvider auth={auth}>
-      <ApiProvider client={client} queryClient={createQueryClient()}>
+      <ApiProvider client={client} queryClient={queryClient}>
         <I18nProvider locale="en">{children}</I18nProvider>
       </ApiProvider>
     </AuthProvider>
@@ -186,5 +195,27 @@ describe("Settings, when a read beside the account fails", () => {
       expect(screen.queryByText("Couldn’t load your email settings.")).toBeNull(),
     );
     expect(await screen.findByRole("switch")).toBeDefined();
+  });
+
+  it("keeps the email switches shown when a later refresh of the plan fails", async () => {
+    planFails = false;
+    const queryClient = createQueryClient();
+    const auth = fakeAuth(() =>
+      Promise.resolve({ password: true, providers: [], pendingEmail: null }),
+    );
+    render(
+      <Providers auth={auth} queryClient={queryClient}>
+        <NotificationsSection />
+      </Providers>,
+    );
+    await screen.findByRole("switch");
+    planFails = true;
+    await act(() => queryClient.refetchQueries({ queryKey: CAPABILITIES_KEY }));
+    // The refresh failed, and the plan already read is kept.
+    expect(queryClient.getQueryState(CAPABILITIES_KEY)?.status).toBe("error");
+    // The query tells the screen on a later tick: let it redraw before looking.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByRole("switch")).toBeDefined();
+    expect(screen.queryByText("Couldn’t load your email settings.")).toBeNull();
   });
 });
