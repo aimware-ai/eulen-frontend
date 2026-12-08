@@ -85,7 +85,7 @@ async function useStorage(context: BrowserContext, puts: string[]) {
   });
 }
 
-test("an empty Library invites the first file or import, in both languages, with no violation", async ({
+test("an empty Library invites the first file or import, with no violation", async ({
   page,
   context,
   browserName,
@@ -102,12 +102,25 @@ test("an empty Library invites the first file or import, in both languages, with
   ).toBeVisible();
   await expect(page.getByText("1.2 GB of 5 GB used")).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);
+});
 
-  await page.evaluate(() => window.localStorage.setItem("eulen.locale", "ar"));
-  await page.reload();
+test("in Arabic the Library reads right to left, in Arabic words and digits, with no violation", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  // Signed in, the language is the account's own (03-ia-map.md §3): chosen in Settings, as a student does.
+  await useApi(context, {}, libraryAnswers([]));
+  await signIn(page, await confirmedAccount());
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "العربية" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", /^ar/);
+  await page.goto("/library");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("المكتبة");
   await expect(page.getByRole("heading", { name: "مكتبتك فارغة." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إضافة ملفات" })).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);
 });
 
@@ -319,23 +332,29 @@ test("a reference manager's return is said once, and connecting leaves for the p
   await context.route("https://www.mendeley.com/**", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<title>Mendeley</title>" }),
   );
-  await useApi(
+  const api = await useApi(
     context,
     {},
     {
       ...libraryAnswers([]),
       "GET /v1/reference-managers": { body: managers },
+      "POST /v1/reference-managers/zotero/complete": { body: { status: "connected" } },
       "POST /v1/reference-managers/mendeley/connect": {
         body: { authorize_url: "https://www.mendeley.com/oauth/authorize?state=s" },
       },
     },
   );
   await signIn(page, await confirmedAccount());
-  await page.goto("/library/import?vendor=zotero&result=connected");
+  // The provider's return names a single-use handle, which the page claims for this account once.
+  await page.goto("/library/import?vendor=zotero&result=authorized&completion=handle-1");
   await expect(
-    page.getByText("Zotero is connected. Your references are on their way."),
+    // The vendor is isolated in the sentence (invisible marks), so the sentence is matched around it.
+    page.getByText(/Zotero.* is connected\. Your references are on their way\./),
   ).toBeVisible();
   await expect(page).toHaveURL(`${WEB}/library/import`);
+  expect(
+    api.requests.filter((request) => request.path === "/v1/reference-managers/zotero/complete"),
+  ).toEqual([expect.objectContaining({ body: { completion: "handle-1" } })]);
   await expect(page.getByText("140 added, 3 already here")).toBeVisible();
 
   await page.getByRole("button", { name: "Connect" }).click();

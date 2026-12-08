@@ -24,6 +24,7 @@ import { hashFile } from "../attachments/hash";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
 import {
+  completeManager,
   type ConnectedVendor,
   connectManager,
   disconnectManager,
@@ -81,6 +82,7 @@ function ConnectedVendorCard({ view, vendor }: { view: VendorView; vendor: Conne
   const client = useApiClient();
   const queryClient = useQueryClient();
   const time = useRelativeTime();
+  /** The vendor named inside a sentence: isolated, so it keeps its own direction. */
   const name = isolate(VENDOR_NAMES[view.vendor] ?? view.vendor);
   const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
   /** The sync this page asked for: what the connection's last sync was when it was asked. */
@@ -262,7 +264,7 @@ function ConnectedVendorCard({ view, vendor }: { view: VendorView; vendor: Conne
     <Card variant="outline">
       <CardHeader>
         <CardTitle>
-          <span dir="ltr">{name}</span>
+          <span dir="ltr">{VENDOR_NAMES[view.vendor] ?? view.vendor}</span>
         </CardTitle>
         <CardDescription>
           {intl.formatMessage({
@@ -450,36 +452,81 @@ export function LibraryImportScreen() {
   const navigate = useNavigate();
   const renderLink = useRouterAnchor();
   const search: ImportSearch = useSearch({ from: "/_app/library/import" });
+  const client = useApiClient();
+  const queryClient = useQueryClient();
   const managers = useManagers(false);
   // The provider's answer, read once from the address and kept for this visit.
   const [returned] = useState(search);
+  /**
+   * How claiming the provider's grant for this account ended (A §7.3): the provider's return names a
+   * single-use handle that only the account which began the connection can claim.
+   */
+  const [claim, setClaim] = useState<"claiming" | "connected" | "failed" | null>(
+    returned.result === "authorized" && returned.completion !== undefined ? "claiming" : null,
+  );
+  const [failedReason, setFailedReason] = useState<string | undefined>(returned.reason);
+  const claimed = useRef(false);
 
   useEffect(() => {
     if (search.result === undefined) return;
-    cue(search.result === "connected" ? "success" : "error");
+    // The address goes back to the page's own at once, so a reload never claims or says it twice.
     void navigate({ to: "/library/import", search: {}, replace: true });
+    if (search.result === "failed") cue("error");
   }, [search.result, navigate]);
+
+  useEffect(() => {
+    const { vendor, completion } = returned;
+    if (claimed.current || returned.result !== "authorized") return;
+    if (vendor === undefined || completion === undefined) return;
+    claimed.current = true;
+    completeManager(client, vendor, completion).then(
+      () => {
+        cue("success");
+        setClaim("connected");
+        void queryClient.invalidateQueries({ queryKey: MANAGERS_KEY });
+        refreshLibrary(queryClient);
+      },
+      (error: unknown) => {
+        cue("error");
+        // A handle used, expired or not this account's is `not_found`: the request expired.
+        setFailedReason(
+          error instanceof ApiError && error.code === "not_found" ? "expired" : "unavailable",
+        );
+        setClaim("failed");
+      },
+    );
+  }, [returned, client, queryClient]);
 
   let banner: ReactNode = null;
   if (returned.vendor !== undefined && returned.result !== undefined) {
     const vendor = isolate(VENDOR_NAMES[returned.vendor] ?? returned.vendor);
-    banner =
-      returned.result === "connected" ? (
+    if (claim === "claiming") {
+      banner = (
+        <output className="eulen-library-reading">
+          <Spinner />
+          {intl.formatMessage({ id: "library.import.returned.connecting" }, { vendor })}
+        </output>
+      );
+    } else if (claim === "connected") {
+      banner = (
         <Banner tone="info">
           {intl.formatMessage({ id: "library.import.returned.connected" }, { vendor })}
         </Banner>
-      ) : (
+      );
+    } else {
+      banner = (
         <Banner tone="warning">
           {intl.formatMessage(
             {
               id:
-                (returned.reason === undefined ? undefined : RETURN_REASONS[returned.reason]) ??
+                (failedReason === undefined ? undefined : RETURN_REASONS[failedReason]) ??
                 "library.import.returned.unavailable",
             },
             { vendor },
           )}
         </Banner>
       );
+    }
   }
 
   let body: ReactNode;

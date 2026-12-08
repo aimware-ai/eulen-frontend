@@ -25,7 +25,10 @@ describe("the Library's addresses", () => {
       result: "failed",
       reason: "denied",
     });
-    expect(validateImportSearch({ vendor: "endnote", result: "maybe" })).toEqual({});
+    expect(validateImportSearch({ vendor: "endnote", result: "connected" })).toEqual({});
+    expect(
+      validateImportSearch({ vendor: "mendeley", result: "authorized", completion: "h1" }),
+    ).toEqual({ vendor: "mendeley", result: "authorized", completion: "h1" });
   });
 
   it("belong to the Library page, its items and its import, and nothing that only starts alike", () => {

@@ -5,7 +5,6 @@ import { Chip, ChipGroup } from "../../components/chip";
 import { Input } from "../../components/input";
 import { Textarea } from "../../components/textarea";
 import { cue } from "../../lib/sound/sound";
-import { isolate } from "./words";
 
 /**
  * Editing an item's tags and note in place (26-library.md §5): each tag change saves at once; the note
@@ -46,7 +45,7 @@ export function TagEditor({
           {tags.map((tag) => (
             <Chip
               key={tag}
-              removeLabel={intl.formatMessage({ id: "library.tags.remove" }, { tag: isolate(tag) })}
+              removeLabel={intl.formatMessage({ id: "library.tags.remove" }, { tag })}
               onRemove={() => onChange(tags.filter((each) => each !== tag))}
             >
               {tag}

@@ -155,6 +155,7 @@ const en = {
   "library.import.reauthorize": "Eulen needs your permission again to read your {vendor} library.",
   "library.import.unavailable": "Not available right now",
   "library.import.returned.connected": "{vendor} is connected. Your references are on their way.",
+  "library.import.returned.connecting": "Connecting {vendor}…",
   "library.import.returned.denied": "{vendor} wasn’t connected: permission wasn’t given.",
   "library.import.returned.expired":
     "{vendor} wasn’t connected: the request expired. Try connecting again.",
@@ -316,6 +317,7 @@ const ar: Record<LibraryMessageId, string> = {
   "library.import.reauthorize": "يحتاج Eulen إلى إذنك مجددًا لقراءة مكتبتك في {vendor}.",
   "library.import.unavailable": "غير متاح حاليًا",
   "library.import.returned.connected": "تم الاتصال بـ{vendor}. مراجعك في الطريق.",
+  "library.import.returned.connecting": "جارٍ الاتصال بـ{vendor}…",
   "library.import.returned.denied": "لم يتم الاتصال بـ{vendor}: لم يُمنح الإذن.",
   "library.import.returned.expired":
     "لم يتم الاتصال بـ{vendor}: انتهت صلاحية الطلب. حاول الاتصال مجددًا.",

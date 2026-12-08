@@ -25,7 +25,13 @@ const passageSchema = z.object({
 
 const referenceSchema = z.object({
   authors: z.array(z.string()).default([]),
-  year: z.string().nullable().default(null),
+  /** A whole year (`ReferenceImportRecord.year`), shown as written. */
+  year: z
+    .number()
+    .int()
+    .nullable()
+    .default(null)
+    .transform((year) => (year === null ? null : String(year))),
   venue: z.string().nullable().default(null),
   doi: z.string().nullable().default(null),
   url: z.string().nullable().default(null),
@@ -280,6 +286,20 @@ export function connectManager(client: ApiClient, vendor: ConnectedVendor) {
     path: `/v1/reference-managers/${vendor}/connect`,
     // The tab is sent there: an https address only, never another scheme.
     schema: z.object({ authorize_url: z.url({ protocol: /^https$/ }) }),
+  });
+}
+
+/**
+ * Claims the grant the provider's return left (`?completion=`), for the account that started the
+ * connection only: a handle used, expired, for another vendor or begun by another account is `not_found`.
+ * Connecting it starts the first import.
+ */
+export function completeManager(client: ApiClient, vendor: ConnectedVendor, completion: string) {
+  return client.request({
+    method: "POST",
+    path: `/v1/reference-managers/${vendor}/complete`,
+    body: { completion },
+    schema: z.object({ status: z.string() }),
   });
 }
 

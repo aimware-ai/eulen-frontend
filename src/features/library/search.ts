@@ -30,17 +30,21 @@ export function itemsQueryOf(search: LibrarySearch): ItemsQuery {
 /** Where a reference manager's sign-in came back to (`/library/import`): read once, then removed. */
 export interface ImportSearch {
   vendor?: "zotero" | "mendeley";
-  result?: "connected" | "failed";
+  /** `authorized`: the provider granted access; the page claims it with `completion` for this account. */
+  result?: "authorized" | "failed";
+  completion?: string;
   reason?: string;
 }
 
 export function validateImportSearch(search: Record<string, unknown>): ImportSearch {
   const vendor = z.enum(["zotero", "mendeley"]).safeParse(search["vendor"]);
-  const result = z.enum(["connected", "failed"]).safeParse(search["result"]);
+  const result = z.enum(["authorized", "failed"]).safeParse(search["result"]);
+  const completion = z.string().min(1).max(256).safeParse(search["completion"]);
   const reason = z.string().max(40).safeParse(search["reason"]);
   return {
     ...(vendor.success ? { vendor: vendor.data } : {}),
     ...(result.success ? { result: result.data } : {}),
+    ...(completion.success ? { completion: completion.data } : {}),
     ...(reason.success ? { reason: reason.data } : {}),
   };
 }

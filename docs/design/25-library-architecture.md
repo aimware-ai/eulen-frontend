@@ -93,7 +93,7 @@ Server data is never copied into Zustand. The uploads store holds only what the 
 
 ### 7.3 OAuth round trip
 
-The student presses Connect; the client asks for `authorize_url` and navigates the tab there (a full navigation, so nothing is lost: the Library has no unsaved state on that page). The provider returns to the backend's callback, which redirects to `/library/import?vendor=…&result=connected|failed&reason=…`. The page reads the result once, says it in place, removes the params (`replace`), and re-reads the connections.
+The student presses Connect; the client asks for `authorize_url` (https only) and navigates the tab there (a full navigation, so nothing is lost: the Library has no unsaved state on that page). The provider returns to the backend's callback, which connects nothing itself: it holds the grant under a single-use handle (ten minutes) and redirects to `/library/import?vendor=…&result=authorized&completion=…`, or `result=failed&reason=denied|expired|unavailable`. The page removes the params at once (`replace`), then claims the grant with `POST /v1/reference-managers/{vendor}/complete` `{completion}` under the student's bearer token, saying "Connecting…" meanwhile, and then connected, or why not (a handle used, expired or begun by another account is `not_found`, said as expired). Only the account that began the connection can claim it, so a provider link sent to someone else cannot put their library into the sender's account (eulen-backend #165).
 
 ### 7.4 Refusals and their words
 
@@ -101,7 +101,7 @@ Every code a Library route can return has a whole-message key in both languages 
 
 ### 7.5 Exports
 
-A citation (one item) or a bibliography (the selection, up to 500) is asked for, rendered, followed and downloaded by the workspace's exports provider, the same one Chat's reports use, so a file still on its way arrives after the student leaves the Library.
+A citation (one item) or a bibliography (the selection, up to 500) is asked for, rendered, followed (1 s → 5 s) and downloaded by `src/features/library/exports.ts`, one toast following each file to its end; a file on its way keeps going while the student uses the rest of Eulen and stops on sign-out. Chat's reports have their own exports provider (eulen-frontend #64, not yet merged when this was built); when it is on `main`, the two become one provider for every export subject, keeping the report path as it is.
 
 ## 8. Adding files
 
@@ -146,7 +146,7 @@ Approved by the founders on 2026-12-08 with this document.
 
 ## 13. Backend changes this relies on
 
-Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3, reviewed by the lead (eulen-backend branch `feat/library-contract`). All additive except L3's new limit on `query` length.
+Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3, reviewed by the lead: **eulen-backend PR #165** (migration 0072). Also: `existing` on the upload, pin and bookmark answers; a reference's `year` is a whole number; a file import can also end `import_failed`. All additive except L3's new limit on `query` length.
 
 | # | Gap | Closed by |
 |---|---|---|
@@ -157,7 +157,7 @@ Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3, reviewed by the l
 | L5 | A removal could not be undone | `POST /v1/library/items/{id}/restore` |
 | L6 | Saving a passage twice made two | Pin and bookmark return the existing item |
 | L7 | No rename; a note could not be cleared | `title` on `PATCH`; `note: null` clears |
-| L8 | Connecting Zotero or Mendeley could not work from the app | Server-side OAuth state; Zotero's state through its callback; callbacks redirect to `/library/import` |
+| L8 | Connecting Zotero or Mendeley could not work from the app | Server-side OAuth state; Zotero's state through its callback; callbacks redirect to `/library/import` with a single-use handle the starting account claims (`POST …/complete`), closing the account-linking attack a cookie-free callback would open |
 | L9 | A file import's outcome was invisible | `reference_file_imports`; `import_id`; `GET …/endnote/imports/{id}`; `last_import` |
 | L10 | No published limits or storage use | `GET /v1/capabilities/library` |
 | L11 | A removed item could be exported; no bibliography of several | removed items refused; `library_items` with `subject_ids` |
