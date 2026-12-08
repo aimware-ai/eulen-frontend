@@ -130,6 +130,18 @@ function accountLedgerOf(queryClient: QueryClient): AccountLedger {
 }
 
 /**
+ * Cancels the reads of the account still on their way when a write's answer arrives. `onMutate`
+ * cancels those already on their way when the write starts, but a read can start after that (a
+ * screen mounting in the language just chosen reads the account afresh) and be answered from before
+ * the write: landing after the write's answer, it would put back what the student just changed, with
+ * no write left pending to stop it. A read that starts after the answer is cached is the account as it
+ * now is.
+ */
+function cancelEarlierReads(queryClient: QueryClient): Promise<void> {
+  return queryClient.cancelQueries({ queryKey: ME_KEY });
+}
+
+/**
  * Caches the account a write answered with. The answer describes the account as that write left it, so
  * a choice made after it and still being saved is kept over it.
  */
@@ -274,7 +286,8 @@ export function useSetPreference(): (name: PreferenceName, value: boolean) => vo
     // A read of the account already on its way may answer from before this write and land after it:
     // cancelled, so its copy never replaces the one this write returns.
     onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
-    onSuccess: (me, write) => {
+    onSuccess: async (me, write) => {
+      await cancelEarlierReads(queryClient);
       const ledger = ledgerOf(queryClient);
       ledger.pending[write.name] -= 1;
       ledger.confirmed[write.name] = me[write.name];
@@ -375,7 +388,8 @@ export function useSetLanguage(): (language: Locale) => void {
     // A read of the account already on its way may answer from before this write and land after it:
     // cancelled, so its copy never replaces the one this write returns.
     onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
-    onSuccess: (me, write) => {
+    onSuccess: async (me, write) => {
+      await cancelEarlierReads(queryClient);
       const ledger = languageLedgerOf(queryClient);
       ledger.pending -= 1;
       ledger.confirmed = me.preferred_language;
@@ -470,7 +484,8 @@ export function useSetAccountPreference<Name extends AccountPreference>(
     // A read of the account already on its way may answer from before this write and land after it:
     // cancelled, so its copy never replaces the one this write returns.
     onMutate: () => queryClient.cancelQueries({ queryKey: ME_KEY }),
-    onSuccess: (me, write) => {
+    onSuccess: async (me, write) => {
+      await cancelEarlierReads(queryClient);
       const ledger = accountLedgerOf(queryClient);
       ledger.confirmed[name] = me[name];
       const latest = ledger.latest[name] === write.id;
