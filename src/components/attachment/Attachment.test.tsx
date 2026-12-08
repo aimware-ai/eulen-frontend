@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { createIntl } from "react-intl";
@@ -175,6 +175,22 @@ describe("AttachmentList", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove cells.png" }));
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(onEmptied).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves focus where the student put it after a removal, before the list moves it", async () => {
+    const onEmptied = vi.fn<() => void>();
+    renderIn(<Files onEmptied={onEmptied} />);
+    // Removed, then straight on to somewhere else (the message field, in the composer) before the
+    // next frame: the list does not pull focus back to a chip.
+    fireEvent.click(screen.getByRole("button", { name: `Remove ${PDF.name}` }));
+    screen.getByRole("button", { name: "Finish" }).focus();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(screen.getByRole("button", { name: "Finish" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Remove cells.png" }));
+    screen.getByRole("button", { name: "Finish" }).focus();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(screen.getByRole("button", { name: "Finish" })).toHaveFocus();
+    expect(onEmptied).not.toHaveBeenCalled();
   });
 });
 
