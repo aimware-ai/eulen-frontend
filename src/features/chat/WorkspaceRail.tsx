@@ -1,4 +1,4 @@
-import { MessageSquare, Users } from "lucide-react";
+import { LibraryBig, MessageSquare, Users } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useIntl } from "react-intl";
 import { Placeholder } from "../../components/placeholder";
@@ -53,8 +53,9 @@ function useGroupsSurface(place: WorkspacePlace) {
 }
 
 /**
- * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat; the others join
- * as each is, by the plan's entitlements), the threads, and the account at the foot.
+ * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, the Library, and
+ * Study groups by the plan's entitlements; the others join as each is), the threads, and the account at
+ * the foot.
  */
 export function WorkspaceRail({
   place,
@@ -88,6 +89,14 @@ export function WorkspaceRail({
           icon: <MessageSquare strokeWidth={2} />,
           href: "/",
           current: place.page === null,
+        },
+        {
+          // On every plan: the backend gates nothing about the Library (25-library-architecture.md §3).
+          id: "library",
+          label: intl.formatMessage({ id: "library.title" }),
+          icon: <LibraryBig strokeWidth={2} />,
+          href: "/library",
+          current: place.page === "library",
         },
         ...groupsSurface,
       ]}

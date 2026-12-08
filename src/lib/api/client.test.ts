@@ -443,6 +443,55 @@ describe("createApiClient", () => {
   });
 });
 
+describe("requestPage", () => {
+  const pageSchema = z.array(itemSchema);
+
+  it("parses the page and takes the next page's cursor from X-Next-Cursor", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(200, [{ id: "a" }, { id: "b" }], { "X-Next-Cursor": "opaque.token" }),
+    );
+
+    const page = await client().requestPage({
+      method: "GET",
+      path: "/v1/library/items?limit=2",
+      schema: pageSchema,
+    });
+
+    expect(page).toEqual({ body: [{ id: "a" }, { id: "b" }], nextCursor: "opaque.token" });
+    expect(sentHeaders(0).get("Authorization")).toBe("Bearer token-1");
+  });
+
+  it("has no next page when the header is absent or empty", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(200, [{ id: "a" }]))
+      .mockResolvedValueOnce(json(200, [], { "X-Next-Cursor": "" }));
+
+    const last = await client().requestPage({ method: "GET", path: "/v1/x", schema: pageSchema });
+    const empty = await client().requestPage({ method: "GET", path: "/v1/x", schema: pageSchema });
+
+    expect(last.nextCursor).toBeNull();
+    expect(empty).toEqual({ body: [], nextCursor: null });
+  });
+
+  it("refuses a page in the wrong shape and reads a refusal like any request", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(200, { items: [] }))
+      .mockResolvedValueOnce(json(422, envelope("invalid_scope"), { "X-Correlation-ID": "c-1" }));
+
+    await expect(
+      client().requestPage({ method: "GET", path: "/v1/x", schema: pageSchema }),
+    ).rejects.toMatchObject({ kind: "invalid_response" });
+    await expect(
+      client().requestPage({ method: "GET", path: "/v1/x", schema: pageSchema }),
+    ).rejects.toMatchObject({
+      kind: "http",
+      status: 422,
+      code: "invalid_scope",
+      correlationId: "c-1",
+    });
+  });
+});
+
 describe("requestBytes", () => {
   it("fetches bytes with the bearer token and the type it accepts, as a Blob of the server's type", async () => {
     fetchMock.mockResolvedValueOnce(

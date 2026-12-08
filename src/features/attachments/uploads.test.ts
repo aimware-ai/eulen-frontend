@@ -8,7 +8,8 @@ import {
 import type { z } from "../../lib/api/zod";
 import { createDraftsStore, NEW_DRAFT } from "../drafts/store";
 import type { AttachmentCapabilities } from "./api";
-import { acceptedTypeFor, createUploads, pickerAccept } from "./uploads";
+import { acceptedTypeFor, pickerAccept } from "./transfer";
+import { createUploads } from "./uploads";
 
 vi.mock("./hash", () => ({
   UnreadableFileError: class UnreadableFileError extends Error {},
@@ -57,6 +58,7 @@ function setup(
       }
     },
     putToStorage,
+    requestPage: () => Promise.reject(new Error("unused")),
     requestBytes: () => Promise.reject(new Error("unused")),
     upload: () => Promise.reject(new Error("unused")),
     readFromStorage: () => Promise.reject(new Error("unused")),

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../button";
 import { Placeholder } from "../placeholder";
@@ -21,6 +22,8 @@ export interface SourcePanelProps {
   /** The verified quoted words. */
   quote?: string | null | undefined;
   picture: SourcePagePicture;
+  /** One action under the quote: Save to Library (26-library.md §4.5). */
+  action?: ReactNode;
 }
 
 /**
@@ -28,7 +31,7 @@ export interface SourcePanelProps {
  * picture where the backend has one, and the cited words beside the evidence rule. The workspace frame
  * supplies its heading (the title) and its close, beside the conversation or in a sheet.
  */
-export function SourcePanel({ title, page, quote, picture }: SourcePanelProps) {
+export function SourcePanel({ title, page, quote, picture, action }: SourcePanelProps) {
   const intl = useIntl();
   const pageText =
     page === undefined || page === null
@@ -74,6 +77,9 @@ export function SourcePanel({ title, page, quote, picture }: SourcePanelProps) {
           {quote}
         </blockquote>
       ) : null}
+      {action === undefined || action === null ? null : (
+        <div className="eulen-source-panel-action">{action}</div>
+      )}
     </div>
   );
 }

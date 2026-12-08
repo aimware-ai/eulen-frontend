@@ -6,4 +6,4 @@ export {
   useAttachmentCapabilities,
   useAttachmentStatuses,
 } from "./queries";
-export { pickerAccept } from "./uploads";
+export { pickerAccept } from "./transfer";

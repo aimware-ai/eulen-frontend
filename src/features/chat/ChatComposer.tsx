@@ -65,6 +65,7 @@ import {
 import { ME_KEY, useMe } from "../preferences/usePreferences";
 import { useSetReasoningDefault } from "../preferences";
 import { startResearch } from "../research/api";
+import { useLibraryScope } from "../library/scope";
 import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
 import { useComposerField } from "./focus";
@@ -112,6 +113,16 @@ const CREDIT_WORDS: Readonly<Record<string, MessageId>> = {
   failing: "billing.failing",
   failed: "billing.failed",
 };
+
+/** How a Library item's row is told apart from a file's in the `@` list. */
+const LIBRARY_ROW = "library:";
+
+/** An item's kind, as the `@` list names it. */
+function scopeKindWords(kind: string): MessageId {
+  if (kind === "upload") return "library.scope.kind.upload";
+  if (kind === "pinned_passage") return "library.scope.kind.passage";
+  return "library.scope.kind.reference";
+}
 
 /** The block handed back after buying extra credits, as this composer's refusal, or null. */
 function restoredRefusal(draftKey: string): Refusal | null {
@@ -492,6 +503,10 @@ export function ChatComposer({
           onDismiss: () => setDeclinedSkills((all) => new Set(all).add(offered)),
         };
 
+  // The Library's items matching what follows `@`, searched while that list is open.
+  const [libraryQuery, setLibraryQuery] = useState<string | null>(null);
+  const libraryMatches = useLibraryScope(libraryQuery);
+
   // What the message can be narrowed to: the student's ready files in this thread and in this draft.
   const files = useMemo(() => {
     const ready = new Map<string, string>();
@@ -528,14 +543,25 @@ export function ChatComposer({
       trigger: "@",
       label: t("chat.menu.scope"),
       empty: t("chat.menu.noFiles"),
-      items: (query) =>
-        files.filter((file) =>
+      // This thread's ready files first, then the Library's items matching what is typed (A §11).
+      items: (query) => [
+        ...files.filter((file) =>
           file.label.toLocaleLowerCase(intl.locale).includes(query.toLocaleLowerCase(intl.locale)),
         ),
+        ...libraryMatches.items.map((item) => ({
+          id: `${LIBRARY_ROW}${item.id}`,
+          label: item.title,
+          description: t("library.scope.row", { kind: t(scopeKindWords(item.kind)) }),
+        })),
+      ],
+      onQuery: setLibraryQuery,
+      pending: libraryMatches.pending ? t("library.scope.searching") : undefined,
       onChoose: (item) =>
         update((current) => ({
           ...current,
-          scope: { kind: "attachment", id: item.id, label: item.label },
+          scope: item.id.startsWith(LIBRARY_ROW)
+            ? { kind: "library_item", id: item.id.slice(LIBRARY_ROW.length), label: item.label }
+            : { kind: "attachment", id: item.id, label: item.label },
         })),
     },
   ];

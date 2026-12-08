@@ -33,14 +33,14 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/` | **A new chat.** The empty conversation: the composer, ready. A thread is created only when the first message is sent (§9.1), so no empty thread is ever made by visiting | this architecture | signed in |
 | `/chat/$threadId` | One thread: its active path, its live turns and its queue | this architecture | signed in; a thread the student may not read is the "not available" state (§10) |
 | `/settings` | unchanged (`03-ia-map.md`) | spine | signed in |
-| `/library`, `/library/$itemId` | Library | its own brief | signed in |
+| `/library`, `/library/$itemId`, `/library/import` | Library | `25-library-architecture.md`, `26-library.md` (built 2026-12-08) | signed in |
 | `/writer`, `/writer/$documentId` | the Writer | its own brief | signed in |
 | `/dashboard` | the Dashboard | its own brief | signed in; absent from the rail where the plan's `dashboard` entitlement is none |
 | `/council`, `/council/$sessionId` | Council | its own brief | signed in; absent from the rail where the plan's `council` entitlement is false |
 | `/groups`, `/groups/$groupId`, `/groups/join` | the student's study groups, a group, an invite before it is used | `24-study-groups.md` | signed in; Study groups in the rail for a plan that joins groups, or anyone in one |
 | `/join#<token>` | an invite link: the token is kept in this browser and the student taken to `/groups/join` | `24-study-groups.md` G1 | anyone (sign-in follows when needed) |
 
-The Library, Writer, Dashboard and Council addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`.
+The Writer, Dashboard and Council addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`, as the Library and study groups have.
 
 **Route files** (TanStack Router, file-based, each route its own chunk, `FRONTEND_TECH_STACK.md` §3.2), as built (§14):
 

@@ -154,7 +154,9 @@ export const CORS = {
   "Access-Control-Allow-Headers":
     "Authorization, Content-Type, Idempotency-Key, If-Match, Last-Event-ID, X-Device-Signal, X-Turnstile-Token",
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
-  "Access-Control-Expose-Headers": "X-Correlation-ID, Retry-After, Content-Language",
+  // As eulen-backend `eulen/security/headers.py` exposes them, the pagination headers included.
+  "Access-Control-Expose-Headers":
+    "X-Correlation-ID, Retry-After, Content-Language, Link, X-Next-Cursor",
 };
 
 export interface ApiDouble {
@@ -171,7 +173,7 @@ export interface ApiDouble {
 /** A spec's own answer for one request: a body (200), or a status, body and headers. */
 export type ApiAnswer =
   | { status?: number; body?: unknown; headers?: Record<string, string> }
-  | ((request: { body: unknown; count: number }) => {
+  | ((request: { body: unknown; count: number; query: URLSearchParams }) => {
       status?: number;
       body?: unknown;
       headers?: Record<string, string>;
@@ -410,7 +412,8 @@ export async function useApi(
     if (own !== undefined) {
       const count = (counts.get(key) ?? 0) + 1;
       counts.set(key, count);
-      const answer = typeof own === "function" ? own({ body: sent, count }) : own;
+      const answer =
+        typeof own === "function" ? own({ body: sent, count, query: url.searchParams }) : own;
       return route.fulfill({
         status: answer.status ?? 200,
         headers: {

@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type Ref,
   type SyntheticEvent,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -80,6 +81,13 @@ export interface ComposerMenu {
   onChoose: (item: ComposerMenuItem) => void;
   /** Shown when nothing matches. */
   empty: string;
+  /**
+   * Told what follows the character while this list is open, and `null` once it closes, for a list fed
+   * by a search (the Library's items, 26-library.md §4.6). `items` then returns what has arrived.
+   */
+  onQuery?: ((query: string | null) => void) | undefined;
+  /** Said under the rows while a search for them is under way ("Searching your Library"). */
+  pending?: string | undefined;
 }
 
 /** The word under the caret that opened a list: where it starts, and what follows its character. */
@@ -264,6 +272,15 @@ export function Composer({
   if (closed !== null && value.length <= closed.start) setClosed(null);
   const rows = openToken ? openToken.menu.items(openToken.query) : [];
   const active = rows.length === 0 ? -1 : Math.min(activeRow, rows.length - 1);
+
+  // A list fed by a search hears what is typed after its character, and when it closes.
+  const openTrigger = openToken?.menu.trigger ?? null;
+  const openQuery = openToken?.query ?? null;
+  useEffect(() => {
+    for (const menu of menus) {
+      menu.onQuery?.(menu.trigger === openTrigger ? openQuery : null);
+    }
+  }, [menus, openTrigger, openQuery]);
   const rowId = (index: number) => `${listId}-row-${index}`;
   const readCaret = (event: SyntheticEvent<HTMLTextAreaElement>) => {
     const { selectionStart, selectionEnd } = event.currentTarget;
@@ -532,9 +549,11 @@ export function Composer({
             >
               {reduced ? null : <SlidingHighlight restOnChecked={false} />}
               {rows.length === 0 ? (
-                <p className="eulen-composer-menu-empty" dir="auto">
-                  {openToken.menu.empty}
-                </p>
+                openToken.menu.pending === undefined ? (
+                  <p className="eulen-composer-menu-empty" dir="auto">
+                    {openToken.menu.empty}
+                  </p>
+                ) : null
               ) : (
                 // A listbox the field keeps focus over (aria-activedescendant), so typing goes on: a
                 // native `select` or `datalist` would take focus, or not show rows with descriptions.
@@ -573,6 +592,11 @@ export function Composer({
                     </div>
                   ))}
                 </div>
+              )}
+              {openToken.menu.pending === undefined ? null : (
+                <p className="eulen-composer-menu-empty" dir="auto">
+                  {openToken.menu.pending}
+                </p>
               )}
             </div>
           ) : null}

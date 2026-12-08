@@ -34,6 +34,9 @@ const ThreadTitle = lazy(async () => ({ default: (await import("./ThreadTitle"))
 const SourcePanel = lazy(async () => ({
   default: (await import("../../components/source/SourcePanel")).SourcePanel,
 }));
+const SaveToLibrary = lazy(async () => ({
+  default: (await import("../library/SaveToLibrary")).SaveToLibrary,
+}));
 
 /**
  * A heading in the thread header's place and look, with nothing to open: the new chat's and Settings',
@@ -57,6 +60,7 @@ const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
   plan: "app.plan",
   billing: "billing.returning",
   groups: "groups.title",
+  library: "library.title",
 };
 
 /** The bar's header, by where the workspace is: a thread, a study group, another page, or the new chat. */
@@ -151,6 +155,8 @@ function useSourcePanel(place: WorkspacePlace) {
           title={citation.document_title}
           page={citation.page}
           quote={citation.quote}
+          // Keyed by the citation: another source opens unsaved.
+          action={<SaveToLibrary key={citation.id} citationId={citation.id} />}
           picture={
             picture.isPending
               ? { status: "loading" }

@@ -99,6 +99,7 @@ function fakeClient(handlers: Handlers = {}) {
       thread.reads += 1;
       return Promise.resolve(call.schema.parse(thread.current));
     },
+    requestPage: () => Promise.reject(new Error("unused")),
     requestBytes: () => Promise.reject(new Error("unused")),
     upload: () => Promise.reject(new Error("unused")),
     putToStorage: () => Promise.reject(new Error("unused")),
