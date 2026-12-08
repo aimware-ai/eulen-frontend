@@ -357,6 +357,7 @@ test("a reference manager's return is said once, and connecting leaves for the p
   ).toEqual([expect.objectContaining({ body: { completion: "handle-1" } })]);
   await expect(page.getByText("140 added, 3 already here")).toBeVisible();
 
-  await page.getByRole("button", { name: "Connect" }).click();
+  // Exact: "Disconnect" (Zotero's) also contains the word.
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page).toHaveURL(/mendeley\.com\/oauth\/authorize/);
 });
