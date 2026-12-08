@@ -548,7 +548,7 @@ const en = {
   "groups.group.paused": "This group is paused",
   "groups.group.paused.description":
     "Your plan no longer includes study groups. Nothing in it is lost, and it comes back when your plan does.",
-  "groups.menu": "More for {group}",
+  "groups.menu": "More options for {group}",
   "groups.rename": "Rename",
   "groups.rename.label": "Group name",
   "groups.rename.failed": "The group wasn't renamed",
@@ -566,7 +566,7 @@ const en = {
   "groups.leave.pending": "Leaving",
   "groups.leave.done": "You left {group}.",
   "groups.leave.failed": "You're still in the group",
-  "groups.threads.heading": "Conversations",
+  "groups.threads.heading": "Shared conversations",
   "groups.threads.failed": "The group's conversations didn't load",
   "groups.threads.empty":
     "Nothing shared yet. Share a conversation from its menu, and everyone here can read it.",
@@ -626,7 +626,7 @@ const en = {
   "groups.join.owner": "Owner",
   "groups.join.members": "Members",
   "groups.join.memberCount": "{count, plural, one {# member} other {# members}}",
-  "groups.join.role": "You'll be able to",
+  "groups.join.role": "Role",
   "groups.join.expires": "Invite works until",
   "groups.join.consequence":
     "Members will see your name, picture and when you're online, and can read what you share with the group.",
@@ -1277,7 +1277,7 @@ const ar: Record<MessageId, string> = {
   "groups.group.paused": "هذه المجموعة متوقفة مؤقتًا",
   "groups.group.paused.description":
     "لم تعد خطتك تشمل مجموعات الدراسة. لم يُفقد شيء منها، وستعود حين تعود خطتك.",
-  "groups.menu": "المزيد لـ{group}",
+  "groups.menu": "مزيد من الخيارات: {group}",
   "groups.rename": "إعادة التسمية",
   "groups.rename.label": "اسم المجموعة",
   "groups.rename.failed": "لم تُغيَّر تسمية المجموعة",
@@ -1295,7 +1295,7 @@ const ar: Record<MessageId, string> = {
   "groups.leave.pending": "جارٍ المغادرة",
   "groups.leave.done": "غادرت {group}.",
   "groups.leave.failed": "ما زلت في المجموعة",
-  "groups.threads.heading": "المحادثات",
+  "groups.threads.heading": "المحادثات المشتركة",
   "groups.threads.failed": "تعذّر تحميل محادثات المجموعة",
   "groups.threads.empty": "لم يُشارَك شيء بعد. شارك محادثة من قائمتها، ليقرأها كل من هنا.",
   "groups.threads.empty.reader": "لم يُشارَك شيء بعد.",
@@ -1355,7 +1355,7 @@ const ar: Record<MessageId, string> = {
   "groups.join.members": "الأعضاء",
   "groups.join.memberCount":
     "{count, plural, zero {لا أعضاء} one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضو}}",
-  "groups.join.role": "ستتمكن من",
+  "groups.join.role": "الدور",
   "groups.join.expires": "تعمل الدعوة حتى",
   "groups.join.consequence":
     "سيرى الأعضاء اسمك وصورتك ومتى تكون متصلًا، ويمكنهم قراءة ما تشاركه مع المجموعة.",

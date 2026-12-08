@@ -140,18 +140,17 @@ a.eulen-groups-row-title:focus-visible {
 
 .eulen-groups-facts {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
   margin: 0;
 }
 
+/* Each fact's term and value sit in the list's two columns, so the values line up. */
 .eulen-groups-facts div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+  display: contents;
 }
 
 .eulen-groups-facts dt {
-  min-inline-size: 7rem;
   color: var(--color-text-secondary);
 }
 

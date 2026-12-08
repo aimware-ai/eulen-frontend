@@ -320,3 +320,26 @@ describe("the runs shown", () => {
     ).toEqual(["a", "b"]);
   });
 });
+
+describe("another member's turn followed while it answers", () => {
+  it("shows the question once when the thread, as read, holds it without an answer yet", () => {
+    // A member opens a shared thread while another member's answer is written: the read holds the
+    // question, not yet the answer's message, and the turn followed from the activity stream carries the
+    // same words (Study Groups, CI 2026-12-08: the question showed twice).
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Who has the lab notes?", null)],
+      turns: [
+        turn({
+          key: "r1",
+          requestId: "r1",
+          content: "Who has the lab notes?",
+          phase: "answering",
+          text: "Lina",
+        }),
+      ],
+      running: request("r1", "running", "Who has the lab notes?"),
+    });
+    expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
+  });
+});

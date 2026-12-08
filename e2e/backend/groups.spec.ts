@@ -1,9 +1,17 @@
 /// <reference lib="dom" />
 import { randomUUID } from "node:crypto";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { API, apiGet, newStudent, onPlan, providerScript, type Session } from "./backend";
+import {
+  API,
+  apiGet,
+  newStudent,
+  onPlan,
+  providerScript,
+  recordApi,
+  type Session,
+} from "./backend";
 
 /**
  * Study groups against the real eulen-backend (24-study-groups.md): a group made, an invite sent and
@@ -13,8 +21,20 @@ import { API, apiGet, newStudent, onPlan, providerScript, type Session } from ".
 
 const script = await providerScript();
 
+/**
+ * The contexts a test opened, closed when it ends. Each page holds two live streams, and WebKit pools at
+ * most six connections per host across the browser over the local API link's HTTP/1.1 (a deployment
+ * serves HTTP/2, where streams share one connection): pages left open would starve the next test's.
+ */
+const opened: BrowserContext[] = [];
+
+test.afterEach(async () => {
+  await Promise.all(opened.splice(0).map((context) => context.close()));
+});
+
 async function openAs(browser: Browser, session: Session, path: string): Promise<Page> {
   const context = await browser.newContext();
+  opened.push(context);
   const page = await context.newPage();
   await guardFirefoxAriaReflection(page, browser.browserType().name());
   await page.addInitScript((raw) => {
@@ -24,8 +44,14 @@ async function openAs(browser: Browser, session: Session, path: string): Promise
   return page;
 }
 
+/**
+ * Writes to the API as `session`'s student, outside the page. Every write carries an Idempotency-Key,
+ * so one sent again after the server closed an idle kept-alive connection under it (Node's fetch
+ * reuses sockets; the API closes idle ones after a few seconds, and the plan changes between requests
+ * take longer) is the same write, not a second.
+ */
 async function apiSend(session: Session, method: string, path: string, body?: unknown) {
-  const response = await fetch(`${API}${path}`, {
+  const init = {
     method,
     headers: {
       Authorization: `Bearer ${session.accessToken}`,
@@ -33,7 +59,14 @@ async function apiSend(session: Session, method: string, path: string, body?: un
       "Idempotency-Key": randomUUID(),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  };
+  let response: Response;
+  try {
+    response = await fetch(`${API}${path}`, init);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    response = await fetch(`${API}${path}`, init);
+  }
   expect(response.ok, await response.clone().text()).toBe(true);
   return response.status === 204 ? null : ((await response.json()) as unknown);
 }
@@ -106,20 +139,20 @@ test("an owner makes a group and invites someone, who previews the invite, joins
     memberPage.locator(".eulen-toast", { hasText: `You joined ${name}.` }),
   ).toBeVisible();
 
-  // The invite was used: it no longer works, and the owner's list no longer holds it.
+  // The invite was used: opened again by the member, it says they're in and opens the group; the
+  // owner's list no longer holds it. (Another student holding it is refused; the next test.)
   await memberPage.goto(new URL(link).pathname + new URL(link).hash);
   await expect(
-    memberPage.getByRole("heading", { name: "This invite doesn't work anymore" }),
+    memberPage.getByRole("heading", { name: `You're already in ${name}` }),
   ).toBeVisible();
+  await memberPage.getByRole("button", { name: "Open group" }).click();
+  await expect(memberPage).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
   await ownerPage.reload();
   await expect(ownerPage.getByRole("heading", { name: "Open invites" })).toHaveCount(0);
   await expect(ownerPage.getByRole("listitem").filter({ hasText: "Can write" })).toHaveCount(1);
 
   // The member leaves, confirmed; the backend no longer lists the group for them.
-  await memberPage.goBack();
-  await memberPage.getByRole("link", { name: "Study groups" }).click();
-  await memberPage.getByRole("link", { name }).click();
-  await memberPage.getByRole("button", { name: `More for ${name}` }).click();
+  await memberPage.getByRole("button", { name: `More options for ${name}` }).click();
   await memberPage.getByRole("menuitem", { name: "Leave group" }).click();
   await memberPage.getByRole("alertdialog").getByRole("button", { name: "Leave group" }).click();
   await expect(memberPage).toHaveURL(/\/groups$/);
@@ -136,7 +169,7 @@ test("an owner renames the group, revokes an invite and turns on steering", asyn
 
   const page = await openAs(browser, owner, `/groups/${group.id}`);
   const renamed = `Thermodynamics ${randomUUID().slice(0, 8)}`;
-  await page.getByRole("button", { name: `More for ${group.name}` }).click();
+  await page.getByRole("button", { name: `More options for ${group.name}` }).click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
   await page.getByRole("textbox", { name: "Group name" }).fill(renamed);
   await page.getByRole("textbox", { name: "Group name" }).press("Enter");
@@ -209,18 +242,36 @@ test("a creator shares a conversation; a member reports a message; the owner jud
   await writerPage.getByRole("textbox", { name: "Message" }).press("Enter");
   await expect(writerPage).toHaveURL(/\/chat\/[0-9a-f-]{36}/);
   const threadId = /\/chat\/([0-9a-f-]{36})/.exec(writerPage.url())?.[1] ?? "";
-  await expect(writerPage.getByRole("button", { name: /^More for / })).toBeVisible();
-  await writerPage.getByRole("button", { name: /^More for / }).click();
+  await expect(
+    writerPage.locator(".eulen-thread-header").getByRole("button", { name: /^More options for / }),
+  ).toBeVisible();
+  await writerPage
+    .locator(".eulen-thread-header")
+    .getByRole("button", { name: /^More options for / })
+    .click();
   await writerPage.getByRole("menuitem", { name: "Share with a group" }).click();
   await writerPage.getByRole("radio", { name: group.name }).check();
+  const sent = recordApi(writerPage);
   await writerPage.getByRole("button", { name: "Share", exact: true }).click();
-  await expect(
-    writerPage.locator(".eulen-toast", { hasText: `Shared with ${group.name}.` }),
-  ).toBeVisible();
+  // The modal closes once the backend has answered.
+  await expect(writerPage.getByRole("dialog")).toHaveCount(0);
+  expect(sent.map((request) => `${request.method} ${request.path}`)).toContain(
+    `PUT /v1/study-groups/${group.id}/threads/${threadId}`,
+  );
+  // Shared, as the backend has it; the header then names the group's members.
+  await expect
+    .poll(
+      async () =>
+        z
+          .object({ thread: z.object({ study_group_id: z.uuid().nullable() }) })
+          .parse(await apiGet(writer, `/v1/threads/${threadId}`)).thread.study_group_id,
+    )
+    .toBe(group.id);
+  await expect(writerPage.getByRole("group", { name: `${group.name} members` })).toBeVisible();
 
   // The group's page lists it; the reader opens it and finds a note where the composer would be.
   const readerPage = await openAs(browser, reader, `/groups/${group.id}`);
-  await expect(readerPage.getByRole("heading", { name: "Conversations" })).toBeVisible();
+  await expect(readerPage.getByRole("heading", { name: "Shared conversations" })).toBeVisible();
   await readerPage.goto(`/chat/${threadId}`);
   await expect(readerPage.getByText(words)).toBeVisible();
   await expect(
@@ -229,6 +280,10 @@ test("a creator shares a conversation; a member reports a message; the owner jud
     ),
   ).toBeVisible();
   await expect(readerPage.getByRole("textbox", { name: "Message" })).toHaveCount(0);
+
+  // The pages done with close before the third opens (the connection pool, at `opened`).
+  await writerPage.context().close();
+  await readerPage.context().close();
 
   // The owner reports the writer's message; the report shows its words, and is kept.
   const ownerPage = await openAs(browser, owner, `/chat/${threadId}`);
@@ -250,7 +305,10 @@ test("a creator shares a conversation; a member reports a message; the owner jud
 
   // The owner stops sharing it: the thread is private to the writer again.
   await ownerPage.goto(`/chat/${threadId}`);
-  await ownerPage.getByRole("button", { name: /^More for / }).click();
+  await ownerPage
+    .locator(".eulen-thread-header")
+    .getByRole("button", { name: /^More options for / })
+    .click();
   await ownerPage.getByRole("menuitem", { name: "Stop sharing" }).click();
   await ownerPage.getByRole("alertdialog").getByRole("button", { name: "Stop sharing" }).click();
   await expect(ownerPage.locator(".eulen-toast", { hasText: "No longer shared." })).toBeVisible();

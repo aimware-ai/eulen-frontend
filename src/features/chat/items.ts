@@ -75,6 +75,14 @@ export function conversationItems({
     const parent = messages.find((message) => message.id === last.parent_message_id);
     const live = unfinished.find((turn) => turn.requestId === running.id);
     if (parent !== undefined && live !== undefined && hasOwnWords(live)) hidden.add(parent.id);
+  } else if (running !== null && last !== undefined && last.role === "user") {
+    // A thread read before the running turn's answer has a message holds only its question: the live
+    // turn shows it with the answer it is writing, once (another member's turn, followed in a shared
+    // thread, reads this way).
+    const live = unfinished.find((turn) => turn.requestId === running.id);
+    if (live !== undefined && hasOwnWords(live) && live.content === last.content) {
+      hidden.add(last.id);
+    }
   }
   // An edit replaces its message and what followed it until the thread holds the edit's answer: while
   // it is written, and in the moment between its end and the thread being read again.
