@@ -60,10 +60,10 @@ function budgets() {
   }
   return [
     {
-      // 340 kB since the first signed-in route became the new chat (founder decision, 2026-12-06).
+      // 400 kB since Chat, Study groups and Library joined the first route (founder decision, 2026-12-08).
       name: "Initial JavaScript: the entry and the first signed-in route (§8.1 D)",
       path: dist(assets.initialJs),
-      limit: "340 kB",
+      limit: "400 kB",
       brotli: true,
     },
     {
