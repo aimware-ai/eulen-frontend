@@ -70,6 +70,9 @@ test("a file added goes to storage, is read, and the same file again is not adde
   // Read by the backend's worker: "Reading" shows, then goes, in place.
   await expect(row(page, "notes.txt")).toBeVisible({ timeout: 30_000 });
   await expect(row(page, "notes.txt").getByText("Reading")).toBeHidden({ timeout: 60_000 });
+  await expect
+    .poll(async () => (await storedItems(student)).map((each) => each.ingest_status))
+    .toEqual(["ready"]);
   const [stored] = await storedItems(student);
   expect(stored).toMatchObject({ kind: "upload", title: "notes.txt", ingest_status: "ready" });
 
@@ -94,9 +97,15 @@ test("an item's tags, note and title save to the backend; removing it goes with 
       buffer: Buffer.from(`Carnot cycles and entropy (${randomUUID()}).\n`),
     },
   ]);
+  // The row first: "Reading" is hidden before the row exists, too.
+  await expect(row(page, "lecture-4.txt")).toBeVisible({ timeout: 30_000 });
   await expect(row(page, "lecture-4.txt").getByText("Reading")).toBeHidden({ timeout: 60_000 });
+  await expect
+    .poll(async () => (await storedItems(student)).map((each) => each.ingest_status))
+    .toEqual(["ready"]);
   const [created] = await storedItems(student);
-  const id = created?.id ?? "";
+  if (created === undefined) throw new Error("The backend stored no item for lecture-4.txt");
+  const { id } = created;
 
   await list(page)
     .getByRole("link", { name: /lecture-4\.txt/ })
