@@ -30,8 +30,8 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 
 | Member | Props |
 |---|---|
-| `UserMessage` | `content`, `attachments?` (a node: an `AttachmentList` without remove), `onEdit?(content, mode)`, `running?`, `branch?`, `author?`, `skills?` |
-| `AssistantMessage` | `children` (the Answer), `running?`, `status?` (the phrase), `notice?`, `copyText?`, `onRegenerate?`, `branch?`, `footer?`, `reasoning?: { text, streaming? }`, `skills?`, `answeredFor?`, `after?` (a `ResearchSuggestion`) |
+| `UserMessage` | `content`, `attachments?` (a node: an `AttachmentList` without remove), `onEdit?(content, mode)`, `running?`, `branch?`, `author?`, `skills?`, `onDelete?` (Delete; the screen offers Undo, `20-chat.md` D35) |
+| `AssistantMessage` | `children` (the Answer), `running?`, `status?` (the phrase), `notice?`, `copyText?`, `onRegenerate?`, `branch?`, `footer?`, `reasoning?: { text, streaming? }`, `skills?`, `answeredFor?`, `after?` (a `ResearchSuggestion`), `onExport?(format)` with `exporting?` (a report's Export menu, `20-chat.md` C16) |
 | `QueuedMessage` | `content`, `position`, `author?`, `onReword?(content)`, `onWithdraw?`, `withdrawing?` |
 | `MessageEditor` | `value`, `label`, `submitLabel`, `onSubmit(content, mode)`, `onCancel`, `running?` |
 | `TurnStatus` | `label` |
@@ -53,6 +53,9 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 | Editing | the editor in the bubble's place; Enter or Send sends the new words (forking), Escape or Cancel restores; unchanged words are a cancel |
 | Waiting | its place in line; Reword (in place) and Withdraw for its author; read-only for another member; no "send now" (Q1) |
 | Thinking streaming / done | "Thinking" shimmering / "Show thinking", closed by default |
+| Deletable | Delete (a bin) after Edit, named "Delete message and its answer"; the screen hides the exchange and offers Undo (`20-chat.md` D35) |
+| A report | Export (a download glyph) after Answer again, opening "Word document (.docx)" and "PDF (.pdf)" (`20-chat.md` C16) |
+| Exporting | Export shows the button family's spinner, keeps focus, is `aria-busy` and does not open; "Exporting report…" is said once; how it ends is said by what ends it (the download, or the screen's failure toast) |
 
 ## Behavior
 
@@ -107,7 +110,7 @@ The student's bubble sits at the inline end (left in Arabic). The version arrows
 
 ## Copy keys
 
-`message.mine`, `message.answer`, `message.edit`, `message.copy`, `message.copied`, `message.regenerate`, `message.branch`, `message.branch.short`, `message.branch.previous`, `message.branch.next`, `message.notice.retry`, `message.notice.dismiss`, `message.editor.label`, `.editor.send`, `.editor.cancel`, `message.author.you`, `message.answeredFor`, `message.answeredForYou`, `message.skills.label`, `message.skills.followed`, `message.reasoning.streaming`, `.reasoning.show`, `.reasoning.hide`, `message.queued.status`, `.queued.editLabel`, `.queued.save`, `.queued.reword`, `.queued.withdraw`.
+`message.mine`, `message.answer`, `message.edit`, `message.copy`, `message.copied`, `message.regenerate`, `message.delete`, `message.export`, `message.exporting`, `message.export.docx`, `message.export.pdf`, `message.branch`, `message.branch.short`, `message.branch.previous`, `message.branch.next`, `message.notice.retry`, `message.notice.dismiss`, `message.editor.label`, `.editor.send`, `.editor.cancel`, `message.author.you`, `message.answeredFor`, `message.answeredForYou`, `message.skills.label`, `message.skills.followed`, `message.reasoning.streaming`, `.reasoning.show`, `.reasoning.hide`, `message.queued.status`, `.queued.editLabel`, `.queued.save`, `.queued.reword`, `.queued.withdraw`.
 
 ## Tests
 

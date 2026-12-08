@@ -111,6 +111,11 @@ test("a file is uploaded to storage, read, and sent with the message; a disguise
 
   await page.getByRole("button", { name: "Remove picture.txt" }).click();
   await expect(page.getByText("To send, remove the file", { exact: false })).toHaveCount(0);
+  // Sending waits while a file is still uploading, and says so (doc 19 §14): on a slow run notes.txt
+  // can still be on its way here, so the send waits for it as a student would (CI run 47916952753).
+  await expect(page.getByText("Your files are still uploading.")).toHaveCount(0, {
+    timeout: 30_000,
+  });
 
   await send(page, `Summarise my notes (${randomUUID()})`);
   await expect(page).toHaveURL(/\/chat\//);
@@ -178,6 +183,65 @@ test("renames a thread in place, archives it with Undo, and Undo brings it back"
   await expect(
     page.getByRole("navigation").getByRole("link", { name: /Photosynthesis notes/ }),
   ).toBeVisible();
+  // The toast says it is back, rather than still offering Undo.
+  await expect(
+    page.locator(".eulen-toast", { hasText: "Conversation brought back" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+});
+
+test("deleting a message takes its answer with it, for the backend too, and Undo brings both back", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  onPlan(student, "plus");
+  await openApp(page, student);
+  const first = `Keep this (${randomUUID()})`;
+  const second = `Delete this (${randomUUID()})`;
+  await send(page, first);
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  await send(page, second);
+  await expect(page.getByText(second)).toBeVisible();
+  // Delete waits until the answer is written: the backend does not hide an exchange mid-turn.
+  await expect(page.getByRole("button", { name: "Delete message and its answer" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete message and its answer" })).toHaveCount(2, {
+    timeout: 30_000,
+  });
+  const threadId = threadIdOf(page);
+  const stored = () =>
+    storedThread(student, threadId).then((thread) =>
+      thread.messages.map((message) => `${message.role}:${message.content.slice(0, 12)}`),
+    );
+  const before = await stored();
+  expect(before).toHaveLength(4);
+  // An ordinary answer is not a report (`MessageResponse.report` null): it offers no Export.
+  await expect(page.getByRole("button", { name: "Export report" })).toHaveCount(0);
+
+  // From the keyboard: the row holding focus goes, and focus moves to what took its place, never to
+  // the page (WCAG 2.4.3).
+  await page.getByRole("button", { name: "Delete message and its answer" }).nth(1).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(second)).toHaveCount(0);
+  await expect(page.getByText(first)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const focused = document.activeElement;
+        if (focused === null || focused === document.body) return "the page";
+        if (focused.closest('[role="feed"]') !== null) return "a message";
+        return focused.tagName === "TEXTAREA" ? "the composer" : focused.tagName;
+      }),
+    )
+    .toMatch(/^(a message|the composer)$/);
+  // The backend hid the exchange, the student's message and its answer, and kept the rest.
+  await expect.poll(stored).toEqual(before.slice(0, 2));
+
+  // Undo brings both back, and the toast says so rather than offering Undo again.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(stored).toEqual(before);
+  await expect(page.getByText(second)).toBeVisible();
+  await expect(page.locator(".eulen-toast", { hasText: "Message brought back" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
 });
 
 test("a message sent while an answer runs waits its turn, and can be reworded and withdrawn", async ({

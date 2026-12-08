@@ -169,6 +169,28 @@ describe("Toaster", () => {
     expect(cards()).toHaveLength(1);
   });
 
+  it("changes a toast still open under the same id in place, to what it says now", async () => {
+    renderToaster();
+    show(() =>
+      toast({
+        id: "export-1",
+        status: "pending",
+        title: "Exporting report…",
+      }),
+    );
+    show(() =>
+      toast({
+        id: "export-1",
+        status: "failure",
+        title: "Couldn’t export this report",
+        description: "The file couldn’t be made. Try again in a moment.",
+      }),
+    );
+    expect(cards()).toHaveLength(1);
+    expect(onlyCard()).toHaveTextContent("Couldn’t export this report");
+    expect(onlyCard()).toHaveTextContent("The file couldn’t be made.");
+  });
+
   it("runs the single action and drops it once the toast moves to a state without one", async () => {
     renderToaster();
     const user = setupUser();

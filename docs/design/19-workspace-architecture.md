@@ -15,8 +15,8 @@
 | Object | Tasks, most frequent first |
 |---|---|
 | Thread | continue one; start one; find one (by the most-recent-activity order and its day groups; search waits for the Library brief, `20-chat.md` D5); rename; archive (with undo) |
-| Message (the student's) | send; attach files; narrow to a source; edit (forks); see its other branches |
-| Answer | read while it streams; open a source; stop; ask again (regenerate); copy |
+| Message (the student's) | send; attach files; narrow to a source; edit (forks); see its other branches; delete it with its answer, with undo (`20-chat.md` D35) |
+| Answer | read while it streams; open a source; stop; ask again (regenerate); copy; export a report (`20-chat.md` C16) |
 | Turn waiting in a queue | see it; reword it; withdraw it (no "send now": `PATCH /v1/turn-requests/{id}` takes `content` only, `20-chat.md` Q1) |
 | Attachment | add; watch it become ready; retry if it failed; remove before sending |
 | Source (a citation) | open the passage beside the answer; save to Library (Library brief) |
@@ -269,7 +269,7 @@ Built at the founders' instruction of 2026-12-06 to implement the complete Chat 
 - **The storage origin is build configuration.** `VITE_STORAGE_URL`, required like the API's, is the one origin `connect-src` gains (`FRONTEND_TECH_STACK.md` §8.2).
 - **A shared copy** says so in a Banner of a new information tone (`components/Banner.md`).
 - **Deep research in the thread.** The thread read lists its runs still waiting or working, with whose they are (eulen-backend PR #156), and the activity stream's `research_progress` updates them; a run that ends here keeps its card with how it ended, and its report is read into the thread. Cancel is offered to the run's owner only. Started from the composer, its question is the draft; from an answer's suggestion, the question that answer answered.
-- **What is not shown.** `system_note` and `tool` messages are not drawn: no brief designs them; how a context-change note should read is a question for the founders (reported with this build).
+- **What is not shown.** `system_note` and `tool` messages are not drawn. No brief designs them, and none is needed yet: eulen-backend writes no `system_note` (checked 2026-12-07; the context-change acknowledgement is a signal of the profile edit, `20-chat.md` §11), and `tool` rows are the model's own.
 - **Where "See plans" and "Add credits" lead** belongs to the plans brief (`20-chat.md` §11), which is not built: until it is, locked controls explain themselves without those actions, rather than offering a button that leads nowhere.
 
 **W9, status.** No Eulen bucket is hosted yet (no Eulen project on Railway), and the development bucket's only credential is object-scoped, which cannot set CORS. Applying the rule needs an R2 token with Admin Read & Write on the bucket, used for that one command (eulen-backend `OPERATIONS.md`, "The attachment bucket's CORS rule"). Until then a browser upload to a hosted environment is refused by its storage.

@@ -89,15 +89,22 @@ test.describe("buttons", () => {
   test("loading keeps focus, announces its label and ignores repeated presses", async ({
     page,
   }) => {
+    // The page's clock is held while the loading state is read, as the toast test does: the specimen's
+    // work (1.6 s) must not finish first, as it did on a slow WebKit runner (CI run 47919021024) and once
+    // in ten local runs, where the name was read as "Save changes" after the work had ended.
+    await page.clock.install();
     await openPlayground(page);
     const button = specimen(page, "Loading").getByRole("button").first();
     await button.focus();
+    // Paused before the press, so the work's 1.6 s cannot run out while the reads below are made.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2_000);
     await page.keyboard.press("Enter");
     await expect(button).toHaveAttribute("aria-busy", "true");
     await expect(button).toHaveAccessibleName("Saving");
     await expect(button).toBeFocused();
     await expect(button.locator(".eulen-spinner")).toHaveCount(1);
     await page.keyboard.press("Enter");
+    await page.clock.resume();
     await expect(button).not.toHaveAttribute("aria-busy", { timeout: 4000 });
     await expect(button).toHaveAccessibleName("Save changes");
     await expect(button).toBeFocused();
