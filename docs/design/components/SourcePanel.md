@@ -15,7 +15,7 @@ Inside the frame's panel or sheet (which supplies the title and Close): "Page 14
 
 ## API
 
-`title`, `page?`, `quote?`, `picture: { status: "none" } | { status: "loading" } | { status: "ready", src, width?, height? } | { status: "failed", onRetry? }`.
+`title`, `page?`, `quote?`, `picture: { status: "none" } | { status: "loading" } | { status: "ready", src, width?, height? } | { status: "failed", onRetry? }`, `action?` (one control under the quote, at its own width: the workspace passes Save to Library, `26-library.md` §4.5; added 2026-12-08).
 
 ## States
 

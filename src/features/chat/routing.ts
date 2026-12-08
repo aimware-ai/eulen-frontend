@@ -27,7 +27,7 @@ export function validateThreadSearch(search: Record<string, unknown>): ThreadSea
 }
 
 /** A page of the workspace that is not Chat, by its address. */
-export type WorkspacePage = "settings" | "plans" | "plan" | "billing" | "groups";
+export type WorkspacePage = "settings" | "plans" | "plan" | "billing" | "groups" | "library";
 
 const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/settings": "settings",
@@ -36,9 +36,23 @@ const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/billing/return": "billing",
 };
 
-/** The page at an address: by its exact path, or study groups for anything under `/groups`. */
-function pageAt(pathname: string): WorkspacePage | null {
-  return PAGES[pathname] ?? (/^\/groups(\/|$)/.test(pathname) ? "groups" : null);
+/**
+ * The pages that own every address under their own: study groups (the list, a group, joining one), and
+ * the Library (its list, an item, the import).
+ */
+const SECTIONS: readonly (readonly [prefix: string, page: WorkspacePage])[] = [
+  ["/groups", "groups"],
+  ["/library", "library"],
+];
+
+/** The page an address belongs to: exactly one of `PAGES`, or under one of `SECTIONS`. */
+export function pageOf(pathname: string): WorkspacePage | null {
+  const exact = PAGES[pathname];
+  if (exact !== undefined) return exact;
+  for (const [prefix, page] of SECTIONS) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return page;
+  }
+  return null;
 }
 
 /** Where the workspace is: the open thread and its search, a page such as Settings, or the new chat. */
@@ -56,7 +70,7 @@ export interface WorkspacePlace {
 export function useWorkspacePlace(): WorkspacePlace {
   const params: { threadId?: string; groupId?: string } = useParams({ strict: false });
   const search: ThreadSearch = useSearch({ strict: false });
-  const page = useRouterState({ select: (state) => pageAt(state.location.pathname) });
+  const page = useRouterState({ select: (state) => pageOf(state.location.pathname) });
   const threadId = params.threadId ?? null;
   return {
     threadId,

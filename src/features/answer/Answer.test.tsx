@@ -289,6 +289,7 @@ function diagramClient(preview: unknown) {
       requests.push(`${options.method} ${options.path}`);
       return Promise.resolve(options.schema.parse(answers[`${options.method} ${options.path}`]));
     },
+    requestPage: () => Promise.reject(new Error("unused")),
     requestBytes: () => Promise.reject(new Error("No bytes here.")),
     upload: () => Promise.reject(new Error("No upload here.")),
     putToStorage: () => Promise.reject(new Error("unused")),

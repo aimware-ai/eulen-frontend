@@ -133,6 +133,7 @@ function fakeClient(answers: Record<string, () => unknown>): Fake {
         return Promise.reject(error);
       }
     },
+    requestPage: () => Promise.reject(new Error("unused")),
     requestBytes: () => Promise.reject(new Error("unused")),
     upload: () => Promise.reject(new Error("unused")),
     putToStorage: () => Promise.reject(new Error("unused")),

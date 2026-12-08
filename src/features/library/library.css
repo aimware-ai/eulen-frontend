@@ -1,0 +1,390 @@
+/*
+ * The Library (26-library.md §4): one column wider than the reading measure, centered in the workspace's
+ * scrolling page; rows of two lines on the ground, divided by hairlines; quiet secondary details.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-library-page {
+  position: relative;
+}
+
+.eulen-library-column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+
+.eulen-library-toolbar,
+.eulen-library-filters,
+.eulen-library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-library-search {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.eulen-library-select {
+  margin-inline-start: auto;
+}
+
+.eulen-library-label {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-library-muted {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-library-warning {
+  margin: 0;
+  color: var(--color-status-warning);
+  overflow-wrap: anywhere;
+}
+
+.eulen-library-uploads {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.eulen-library-existing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* The list: drawn rows placed by the virtualizer inside a box as tall as every row together. */
+.eulen-library-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-library-row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-library-row[data-selected] {
+  background: var(--color-fill);
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-library-row-lead {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+}
+
+.eulen-library-row-icon {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
+.eulen-library-row-icon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.eulen-library-row-link {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-library-row-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-library-row-title {
+  overflow: hidden;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-library-row-link:hover .eulen-library-row-title {
+    text-decoration: underline;
+  }
+}
+
+.eulen-library-row-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-library-row-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.eulen-library-row-status[data-tone="failure"] {
+  color: var(--color-status-failure);
+}
+
+.eulen-library-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.eulen-library-tag {
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* The More button: always there under a coarse pointer; on hover or focus within under a fine one. */
+@media (hover: hover) and (pointer: fine) {
+  .eulen-library-row:not(:hover, :focus-within) .eulen-library-row-menu:not([data-popup-open]) {
+    opacity: 0;
+  }
+}
+
+.eulen-library-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.eulen-library-storage {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* Select mode's bar, at the foot of the page above the content it acts on. */
+.eulen-library-selectbar {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  margin-block-start: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elevation-float);
+  animation: eulen-library-enter var(--motion-enter) var(--ease-out) both;
+}
+
+.eulen-library-selectbar output {
+  flex: 1;
+  margin: 0;
+}
+
+@keyframes eulen-library-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-enter-travel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-library-selectbar {
+    animation-name: eulen-library-fade;
+  }
+}
+
+:root[data-reduce-motion] .eulen-library-selectbar {
+  animation-name: eulen-library-fade;
+}
+
+@keyframes eulen-library-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The drop hint over the page while files are dragged over it. */
+.eulen-library-drop {
+  position: absolute;
+  inset: var(--space-2);
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-border-control);
+  border-radius: var(--radius-card);
+  background: var(--color-background);
+  pointer-events: none;
+  animation: eulen-library-fade var(--motion-feedback) var(--ease-out) both;
+}
+
+.eulen-library-drop p {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+}
+
+/* An item's page. */
+.eulen-library-back {
+  justify-self: start;
+}
+
+.eulen-library-item {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-library-item-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.eulen-library-item-title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.eulen-library-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.eulen-library-tags,
+.eulen-library-note,
+.eulen-library-status-lines {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.eulen-library-status-lines p {
+  margin: 0;
+}
+
+.eulen-library-note {
+  justify-items: stretch;
+}
+
+.eulen-library-note .eulen-button {
+  justify-self: start;
+}
+
+.eulen-library-reading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.eulen-library-failed {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.eulen-library-failed p {
+  margin: 0;
+}
+
+.eulen-library-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+}
+
+.eulen-library-reference {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.eulen-library-reference div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.eulen-library-reference dt {
+  color: var(--color-text-secondary);
+}
+
+.eulen-library-reference dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-library-references {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  overflow-wrap: anywhere;
+}
+
+/* The import page's cards, one above the other. */
+.eulen-library-cards {
+  display: grid;
+  gap: var(--space-4);
+}

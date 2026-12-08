@@ -1,0 +1,349 @@
+import { z } from "../../lib/api/zod";
+import type { ApiClient, Page } from "../../lib/api";
+import { type ItemsQuery, KINDS_OF } from "./kinds";
+
+/**
+ * The Library, as `eulen-backend` serves it (`eulen/workspace/library_router.py`,
+ * `reference_manager_router.py`; 25-library-architecture.md §7, §13). The client renders what these say
+ * and recalculates none of it (`CLAUDE.md` §1.1).
+ */
+
+export {
+  ITEM_KINDS,
+  type ItemKind,
+  type ItemsQuery,
+  KIND_FILTERS,
+  type KindFilter,
+  KINDS_OF,
+} from "./kinds";
+
+const passageSchema = z.object({
+  text: z.string(),
+  page: z.number().int().nullable().default(null),
+  source_title: z.string(),
+});
+
+const referenceSchema = z.object({
+  authors: z.array(z.string()).default([]),
+  /** A whole year (`ReferenceImportRecord.year`), shown as written. */
+  year: z
+    .number()
+    .int()
+    .nullable()
+    .default(null)
+    .transform((year) => (year === null ? null : String(year))),
+  venue: z.string().nullable().default(null),
+  doi: z.string().nullable().default(null),
+  url: z.string().nullable().default(null),
+  item_type: z.string().nullable().default(null),
+});
+
+/** `LibraryItemResponse`. Unknown kinds and states are kept as strings and shown generically. */
+export const itemSchema = z.object({
+  id: z.uuid(),
+  kind: z.string(),
+  title: z.string(),
+  tags: z.array(z.string()).default([]),
+  note: z.string().nullable().default(null),
+  /** `pending`, `processing`, `ready`, `failed`; null for anything but a file. */
+  ingest_status: z.string().nullable().default(null),
+  error_reason: z.string().nullable().default(null),
+  bookmarked_document_id: z.uuid().nullable().default(null),
+  created_at: z.string().nullable().default(null),
+  mime: z.string().nullable().default(null),
+  bytes: z.number().int().nonnegative().nullable().default(null),
+  page_count: z.number().int().nonnegative().nullable().default(null),
+  passage: passageSchema.nullable().default(null),
+  reference: referenceSchema.nullable().default(null),
+  has_references: z.boolean().default(false),
+  /** A presigned read address (300 s), on a ready file's own read only. */
+  url: z.string().nullable().default(null),
+});
+export type LibraryItem = z.output<typeof itemSchema>;
+
+/** Whether an item's file is still being read by the backend. */
+export function isReading(item: Pick<LibraryItem, "ingest_status">): boolean {
+  return item.ingest_status === "pending" || item.ingest_status === "processing";
+}
+
+const itemsSchema = z.array(itemSchema);
+
+/** The page size the list asks for. */
+export const PAGE_SIZE = 50;
+
+/** One page of the student's items, newest first, matching the search. */
+export function listItems(
+  client: ApiClient,
+  query: ItemsQuery,
+  cursor: string | null,
+  options: { limit?: number; signal?: AbortSignal } = {},
+): Promise<Page<LibraryItem[]>> {
+  const params = new URLSearchParams({ limit: String(options.limit ?? PAGE_SIZE) });
+  if (query.q !== "") params.set("query", query.q);
+  for (const kind of query.kind === null ? [] : KINDS_OF[query.kind]) params.append("kind", kind);
+  if (query.tag !== null) params.set("tag", query.tag);
+  if (cursor !== null) params.set("cursor", cursor);
+  return client.requestPage({
+    method: "GET",
+    path: `/v1/library/items?${params.toString()}`,
+    schema: itemsSchema,
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+  });
+}
+
+const path = (id: string) => `/v1/library/items/${encodeURIComponent(id)}`;
+
+export function fetchItem(client: ApiClient, id: string, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: path(id),
+    schema: itemSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+export interface ItemChange {
+  title?: string;
+  tags?: string[];
+  /** `null` clears the note. */
+  note?: string | null;
+}
+
+export function updateItem(client: ApiClient, id: string, change: ItemChange) {
+  return client.request({ method: "PATCH", path: path(id), body: change, schema: itemSchema });
+}
+
+/** Removes an item softly: `restoreItem` brings it back (the Undo). */
+export function removeItem(client: ApiClient, id: string) {
+  return client.request({ method: "DELETE", path: path(id), schema: z.undefined() });
+}
+
+export function restoreItem(client: ApiClient, id: string) {
+  return client.request({ method: "POST", path: `${path(id)}/restore`, schema: itemSchema });
+}
+
+const openedUploadSchema = itemSchema.extend({
+  /** The file was in the Library already, live: nothing new was made. */
+  existing: z.boolean().default(false),
+  upload: z
+    .object({ url: z.string(), method: z.string(), content_type: z.string() })
+    .nullable()
+    .default(null),
+});
+
+/**
+ * Opens a file's place in the Library. The same file (by its SHA-256) returns the item already there,
+ * with `upload` only if its bytes are missing from storage.
+ */
+export function openUpload(
+  client: ApiClient,
+  file: { filename: string; mime: string; bytes: number; sha256: string },
+  idempotencyKey: string,
+  signal?: AbortSignal,
+) {
+  return client.request({
+    method: "POST",
+    path: "/v1/library/items/upload",
+    body: file,
+    schema: openedUploadSchema,
+    idempotencyKey,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+/** Saves a cited passage. Saving one already saved returns the same item. */
+export function pinPassage(client: ApiClient, citationId: string) {
+  return client.request({
+    method: "POST",
+    path: "/v1/library/items/pin",
+    body: { message_citation_id: citationId },
+    schema: itemSchema,
+  });
+}
+
+const tagsSchema = z.object({
+  tags: z.array(z.object({ name: z.string(), count: z.number().int().nonnegative() })),
+});
+export type TagCount = z.output<typeof tagsSchema>["tags"][number];
+
+export function fetchTags(client: ApiClient, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: "/v1/library/tags",
+    schema: tagsSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+const capabilitiesSchema = z.object({
+  max_tags: z.number().int().positive(),
+  max_tag_length: z.number().int().positive(),
+  max_note_length: z.number().int().positive(),
+  max_title_length: z.number().int().positive(),
+  max_query_length: z.number().int().positive(),
+  endnote: z.object({ max_bytes: z.number().int().positive(), extensions: z.array(z.string()) }),
+  storage: z.object({
+    allowance_bytes: z.number().int().nonnegative(),
+    used_bytes: z.number().int().nonnegative(),
+  }),
+});
+export type LibraryCapabilities = z.output<typeof capabilitiesSchema>;
+
+export function fetchLibraryCapabilities(client: ApiClient, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: "/v1/capabilities/library",
+    schema: capabilitiesSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+const referencesSchema = z.object({
+  references: z.array(
+    z.object({
+      title: z.string().nullable().default(null),
+      authors: z.array(z.string()).default([]),
+      year: z.string().nullable().default(null),
+      journal: z.string().nullable().default(null),
+      doi: z.string().nullable().default(null),
+      raw: z.string().nullable().default(null),
+    }),
+  ),
+});
+export type PaperReference = z.output<typeof referencesSchema>["references"][number];
+
+/** A paper's own reference list, as the backend read it from the file. */
+export function fetchReferences(client: ApiClient, id: string, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: `${path(id)}/references?format=json`,
+    schema: referencesSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+export type ReferenceFormat = "bibtex" | "ris";
+
+/** The same list as a file, to save. */
+export function fetchReferencesFile(client: ApiClient, id: string, format: ReferenceFormat) {
+  return client.requestBytes({
+    path: `${path(id)}/references?format=${format}`,
+    accept: format === "bibtex" ? "application/x-bibtex" : "application/x-research-info-systems",
+  });
+}
+
+// ---------- Reference managers ----------
+
+export const VENDORS = ["zotero", "mendeley", "endnote"] as const;
+export type Vendor = (typeof VENDORS)[number];
+export type ConnectedVendor = Exclude<Vendor, "endnote">;
+
+const fileImportSchema = z.object({
+  id: z.uuid(),
+  filename: z.string(),
+  /** `pending`, `imported`, `failed`. */
+  status: z.string(),
+  reason: z.string().nullable().default(null),
+  imported: z.number().int().nonnegative().nullable().default(null),
+  skipped: z.number().int().nonnegative().nullable().default(null),
+  created_at: z.string(),
+  finished_at: z.string().nullable().default(null),
+});
+export type FileImport = z.output<typeof fileImportSchema>;
+
+const vendorSchema = z.object({
+  vendor: z.string(),
+  available: z.boolean(),
+  connection: z
+    .object({
+      /** `connected` or `reauthorization_required`. */
+      status: z.string(),
+      connected_at: z.string(),
+      last_sync_at: z.string().nullable().default(null),
+      last_sync_outcome: z.string().nullable().default(null),
+      last_sync_imported: z.number().int().nonnegative().nullable().default(null),
+      last_sync_skipped: z.number().int().nonnegative().nullable().default(null),
+    })
+    .nullable()
+    .default(null),
+  last_import: fileImportSchema.nullable().default(null),
+});
+export type VendorView = z.output<typeof vendorSchema>;
+
+export function fetchManagers(client: ApiClient, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: "/v1/reference-managers",
+    schema: z.array(vendorSchema),
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+/** Asks for the provider's address; the tab then leaves for it, and comes back to `/library/import`. */
+export function connectManager(client: ApiClient, vendor: ConnectedVendor) {
+  return client.request({
+    method: "POST",
+    path: `/v1/reference-managers/${vendor}/connect`,
+    // The tab is sent there: an https address only, never another scheme.
+    schema: z.object({ authorize_url: z.url({ protocol: /^https$/ }) }),
+  });
+}
+
+/**
+ * Claims the grant the provider's return left (`?completion=`), for the account that started the
+ * connection only: a handle used, expired, for another vendor or begun by another account is `not_found`.
+ * Connecting it starts the first import.
+ */
+export function completeManager(client: ApiClient, vendor: ConnectedVendor, completion: string) {
+  return client.request({
+    method: "POST",
+    path: `/v1/reference-managers/${vendor}/complete`,
+    body: { completion },
+    schema: z.object({ status: z.string() }),
+  });
+}
+
+export function syncManager(client: ApiClient, vendor: ConnectedVendor) {
+  return client.request({
+    method: "POST",
+    path: `/v1/reference-managers/${vendor}/sync`,
+    schema: z.object({ status: z.string() }),
+  });
+}
+
+export function disconnectManager(client: ApiClient, vendor: ConnectedVendor) {
+  return client.request({
+    method: "DELETE",
+    path: `/v1/reference-managers/${vendor}`,
+    schema: z.object({ status: z.string(), revoked: z.boolean().default(false) }),
+  });
+}
+
+/** Opens a file import: the bytes go to `url` next, with exactly `content_type`. */
+export function openFileImport(
+  client: ApiClient,
+  file: { filename: string; bytes: number; sha256: string },
+  signal?: AbortSignal,
+) {
+  return client.request({
+    method: "POST",
+    path: "/v1/reference-managers/endnote/import",
+    body: file,
+    schema: z.object({
+      import_id: z.uuid(),
+      url: z.string(),
+      method: z.string(),
+      content_type: z.string(),
+    }),
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+export function fetchFileImport(client: ApiClient, id: string, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: `/v1/reference-managers/endnote/imports/${encodeURIComponent(id)}`,
+    schema: fileImportSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
