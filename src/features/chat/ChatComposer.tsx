@@ -17,6 +17,7 @@ import { toast } from "../../components/toast/toast";
 import { UsageHint, type UsagePool } from "../../components/usage-hint";
 import { WorkspaceDock } from "../../components/workspace-frame";
 import { useApiClient } from "../../lib/api";
+import { useSession } from "../../lib/auth";
 import type { MessageId } from "../../lib/i18n/messages";
 import { useOnline } from "../../lib/network/online";
 import {
@@ -29,6 +30,16 @@ import {
   useAttachmentStatuses,
 } from "../attachments";
 import { useCapabilities, useUsage } from "../capabilities";
+import {
+  decimalGreater,
+  requestCheckAgain,
+  setReturnNotice,
+  takeRestoredBlock,
+  useBusyUntilShown,
+  useConfirmation,
+  usePendingPurchase,
+  useReturnNotice,
+} from "../billing/state";
 import {
   isFinished,
   type LiveTurn,
@@ -57,7 +68,7 @@ import { startResearch } from "../research/api";
 import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
 import { useComposerField } from "./focus";
-import { limitMessage } from "./limit";
+import { resetTime } from "./limits";
 import { UnverifiedBanner } from "./UnverifiedBanner";
 
 const ComposerCapabilities = lazy(async () => ({
@@ -83,6 +94,40 @@ interface Refusal {
   at: number;
   /** The draft it was refused from: said there only, unless it is a limit, which is the account's. */
   draftKey: string;
+  /** Whether the backend offers extra credits for it (`overage_available`, eulen-backend §18.7). */
+  overage: boolean;
+  /**
+   * The extra credits held when this block was handed back after a trip to the payment page; the block
+   * lifts once the backend reports more (21-plans-usage-billing-architecture.md §8.3, §9.4).
+   */
+  overageBaseline: string | null;
+}
+
+/** The words for buying extra credits while the follower confirms them (doc 21 §9.3). */
+const CREDIT_WORDS: Readonly<Record<string, MessageId>> = {
+  confirming: "billing.confirming.credits",
+  slow: "billing.slow.credits",
+  unconfirmed: "billing.unconfirmed.credits",
+  offline: "billing.offline",
+  failing: "billing.failing",
+  failed: "billing.failed",
+};
+
+/** The block handed back after buying extra credits, as this composer's refusal, or null. */
+function restoredRefusal(draftKey: string): Refusal | null {
+  const restored = takeRestoredBlock(draftKey);
+  if (restored === null) return null;
+  const reset = restored.resetAt === null ? null : new Date(restored.resetAt);
+  return {
+    code: restored.code,
+    message: restored.message,
+    resetAt: reset !== null && !Number.isNaN(reset.getTime()) ? reset : null,
+    pool: restored.pool,
+    at: Date.now(),
+    draftKey,
+    overage: true,
+    overageBaseline: restored.overageCredits,
+  };
 }
 
 /** Where a draft's file stands, as its chip shows it. */
@@ -172,6 +217,11 @@ export function ChatComposer({
   const usageQuery = useUsage();
   const usage = usageQuery.data;
   const registry = useAttachmentCapabilities().data;
+  const session = useSession();
+  const pending = usePendingPurchase(session.status === "signed_in" ? session.userId : "");
+  const confirmation = useConfirmation();
+  const returnNotice = useReturnNotice();
+  const [leaving, setLeaving] = useBusyUntilShown();
   const library = useSkillLibrary().data;
   const setReasoning = useSetReasoningDefault();
 
@@ -187,7 +237,9 @@ export function ChatComposer({
 
   // ---------- Refusals: the words come back, and why is said beside them (doc 19 §7) ----------
 
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  // Back from buying extra credits, the composer mounts afresh (the payment page was a full page load
+  // away) and starts from the block the student left, exactly as it was (doc 21 §8.3).
+  const [refusal, setRefusal] = useState<Refusal | null>(() => restoredRefusal(draftKey));
 
   /**
    * A send the backend refused before accepting it (or could not be reached for): its words, files and
@@ -202,6 +254,7 @@ export function ChatComposer({
     const details = turn.failure?.details ?? null;
     const reset = typeof details?.["reset_at"] === "string" ? new Date(details["reset_at"]) : null;
     const pool = details?.["pool"];
+    setReturnNotice(null);
     setRefusal({
       code: turn.failure?.code ?? null,
       message: turnNotice(turn, intl)?.message ?? t("conversation.error.generic"),
@@ -209,6 +262,8 @@ export function ChatComposer({
       pool: pool === "web_search" || pool === "general" ? pool : null,
       at: Date.now(),
       draftKey: key,
+      overage: details?.["overage_available"] === true,
+      overageBaseline: null,
     });
     if (turn.failure?.code === "email_unverified") {
       void queryClient.invalidateQueries({ queryKey: ME_KEY });
@@ -217,7 +272,8 @@ export function ChatComposer({
   };
 
   // A limit lifts at its reset; one whose reset the backend did not give lifts once the allowance,
-  // read after the refusal, says there is some again.
+  // read after the refusal, says there is some again. A block the student bought credits for lifts once
+  // the backend reports them.
   useEffect(() => {
     if (refusal?.resetAt == null) return undefined;
     const timer = setTimeout(
@@ -227,12 +283,15 @@ export function ChatComposer({
     return () => clearTimeout(timer);
   }, [refusal]);
   const lifted =
-    refusal !== null &&
-    refusal.resetAt === null &&
-    refusal.pool !== null &&
-    usage !== undefined &&
-    usageQuery.dataUpdatedAt > refusal.at &&
-    Number(usage[refusal.pool].fraction_remaining) > 0;
+    (refusal !== null &&
+      refusal.resetAt === null &&
+      refusal.pool !== null &&
+      usage !== undefined &&
+      usageQuery.dataUpdatedAt > refusal.at &&
+      Number(usage[refusal.pool].fraction_remaining) > 0) ||
+    (refusal?.overageBaseline != null &&
+      usage !== undefined &&
+      decimalGreater(usage.overage_credits, refusal.overageBaseline));
   const shownRefusal =
     lifted ||
     refusal === null ||
@@ -507,6 +566,83 @@ export function ChatComposer({
 
   // ---------- What stops a send, said in place ----------
 
+  /** Extra credits bought from this composer, while the follower confirms them (doc 21 §9.3). */
+  const creditState =
+    pending?.kind === "overage" && confirmation !== null && shownRefusal !== null
+      ? confirmation.state
+      : null;
+
+  const seePlans = (
+    <Button variant="outline" size="sm" onClick={() => void navigate({ to: "/plans" })}>
+      {t("composerControls.seePlans")}
+    </Button>
+  );
+
+  /**
+   * Leaves to buy extra credits, keeping this block to restore on return (doc 21 §8.1). The code that
+   * leaves loads on press, so none of it is in the first page's JavaScript (FRONTEND_TECH_STACK.md §8.1 D).
+   */
+  const buyCredits = (refused: Refusal) => {
+    if (session.status !== "signed_in") return;
+    const userId = session.userId;
+    setLeaving("credits");
+    import("../billing/leave")
+      .then(({ leaveForPayment }) =>
+        leaveForPayment(
+          { client, queryClient, userId },
+          {
+            kind: "overage",
+            block:
+              refused.code === null
+                ? null
+                : {
+                    code: refused.code,
+                    pool: refused.pool,
+                    resetAt: refused.resetAt?.toISOString() ?? null,
+                    message: refused.message,
+                    draftKey: refused.draftKey,
+                  },
+          },
+        ),
+      )
+      .catch((error: unknown) => {
+        setLeaving(null);
+        toast(failureToast(error, intl, t("chat.limit.addCredits"), null, "buy-credits"));
+      });
+  };
+
+  /**
+   * A limit's one action (20-chat.md §5.6): "Add credits" where the backend offers them, "See plans"
+   * otherwise; while bought credits are confirmed, Check again once that has stopped on its own.
+   */
+  const limitAction = (refused: Refusal): ReactNode => {
+    if (creditState !== null) {
+      return creditState === "unconfirmed" || creditState === "failed" ? (
+        <Button
+          variant="outline"
+          size="sm"
+          loading={confirmation?.checking === true}
+          loadingLabel={t("billing.checking")}
+          onClick={requestCheckAgain}
+        >
+          {t("billing.checkAgain")}
+        </Button>
+      ) : undefined;
+    }
+    if (refused.code === "free_allowance_exhausted" || !refused.overage) return seePlans;
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        loading={leaving === "credits"}
+        loadingLabel={t("plans.opening")}
+        onClick={() => buyCredits(refused)}
+      >
+        {t("chat.limit.addCredits")}
+      </Button>
+    );
+  };
+
   const unverified = me !== undefined && !me.email_verified;
   const limited =
     shownRefusal !== null && shownRefusal.code !== null && LIMITS.has(shownRefusal.code);
@@ -516,9 +652,17 @@ export function ChatComposer({
   } else if (limited) {
     blocked = {
       reason:
-        shownRefusal.resetAt === null
-          ? shownRefusal.message
-          : limitMessage(intl, shownRefusal.pool, shownRefusal.resetAt),
+        creditState !== null
+          ? t(CREDIT_WORDS[creditState] ?? "billing.confirming.credits")
+          : shownRefusal.resetAt === null
+            ? shownRefusal.message
+            : t(
+                shownRefusal.pool === "web_search" ? "chat.limit.searchUntil" : "chat.limit.until",
+                {
+                  time: resetTime(intl, shownRefusal.resetAt),
+                },
+              ),
+      action: limitAction(shownRefusal),
     };
   } else if (attachments.some((attachment) => attachment.status === "failed")) {
     // Sending waits on the files; adding another does not (doc 19 §14).
@@ -553,9 +697,20 @@ export function ChatComposer({
     </Banner>
   ) : unverified && me !== undefined ? (
     <UnverifiedBanner email={me.email} />
+  ) : shownRefusal !== null && !limited ? (
+    <Banner
+      tone="failure"
+      action={shownRefusal.code === "exceeds_window" ? limitAction(shownRefusal) : undefined}
+    >
+      {creditState !== null
+        ? t(CREDIT_WORDS[creditState] ?? "billing.confirming.credits")
+        : shownRefusal.code === "exceeds_window" && shownRefusal.overage
+          ? t("chat.limit.exceeds")
+          : shownRefusal.message}
+    </Banner>
   ) : (
-    <Banner tone={shownRefusal !== null && !limited ? "failure" : null}>
-      {shownRefusal?.message}
+    <Banner tone={returnNotice === "cancelled" ? "info" : null}>
+      {returnNotice === "cancelled" ? t("billing.cancelled") : null}
     </Banner>
   );
 
@@ -643,6 +798,7 @@ export function ChatComposer({
                     skills: { ...current.skills, [category]: skill },
                   }))
                 }
+                onSeePlans={() => void navigate({ to: "/plans" })}
               />
             </Suspense>
           )

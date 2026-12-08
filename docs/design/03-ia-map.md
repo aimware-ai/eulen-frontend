@@ -10,6 +10,9 @@
 | `/` | signed in | A new chat: the composer, ready (`20-chat.md`; W1) | signed out → `/sign-in?next=/` |
 | `/chat/$threadId` | signed in | One thread; `?branch=` the version shown, `?source=` a source open beside it (`19-workspace-architecture.md` §5) | signed out → `/sign-in?next=…` |
 | `/settings` | signed in | The account's language; this browser's appearance and contrast; the account's sounds and motion | signed out → `/sign-in?next=/settings` |
+| `/plans` | signed in | Plans: the paid plans compared, `?interval=` yearly or monthly, and choosing one (`22-plans-brief.md`) | signed out → `/sign-in?next=…` |
+| `/plan` | signed in | Plan and usage: the plan and its state, the allowance, extra credits, billing settings, an institution's plan and its fallback card, an activation key (`22-plans-brief.md`) | signed out → `/sign-in?next=/plan` |
+| `/billing/return` | signed in | Where the payment pages send the student back, `?outcome=`; replaces itself with the destination (`21-plans-usage-billing-architecture.md` §8.3) | signed out → `/sign-in?next=…`, kept whole |
 | `/sign-in` | signed out | Sign in: Google, Facebook, or email and password | signed in → `next`, or `/` |
 | `/sign-up` | signed out | Create an account, the same three ways | signed in → `next`, or `/` |
 | `/forgot-password` | signed out | Ask for a link to choose a new password | signed in → `/` |
@@ -23,7 +26,7 @@
 ## 2. Frames
 
 - **Public frame** (the sign-in steps, not-found): a bar with the mark at its start and the other language, named in itself, at its end; one centered column below. No navigation: each step has one primary action.
-- **Signed-in frame:** the workspace (`components/WorkspaceFrame.md`, `20-chat.md` §4): the rail at the inline start (the mark leading to a new chat, New chat, Chat, the conversations, and the account at its foot: its name and address, Settings, Sign out), a bar heading the content, and the content below; under 64 rem the rail is a sheet opened from the bar. Announcements, when the backend reports one open, in the bottom inline-end corner.
+- **Signed-in frame:** the workspace (`components/WorkspaceFrame.md`, `20-chat.md` §4): the rail at the inline start (the mark leading to a new chat, New chat, Chat, the conversations, and the account at its foot: its name and address, Plan and usage, Settings, Sign out), a bar heading the content, and the content below; under 64 rem the rail is a sheet opened from the bar. Announcements, when the backend reports one open, in the bottom inline-end corner.
 - Both start with "Skip to content". The bar is 3.5rem high in both, as in the boot skeleton (`index.html`), so the swap from the skeleton to the app moves nothing (CLS budget, §8.1 B).
 
 ## 3. Moving between them
@@ -49,6 +52,7 @@
 | A group (`/groups/$groupId`) | conversations shared through it; members with presence and role; for the owner open invites, reports and the steering setting; rename, delete or leave from the header; paused (plan) and unavailable (gone) states (§4.3) |
 | An invite (`/join#<token>` → `/groups/join`) | previewed before it is used; already a member; no longer works; no invite; a plan that doesn't join (§4.5) |
 | Settings | the language (saving in the background; if it fails, the language goes back and a toast says why, with "Try again" and the reference); appearance and contrast (this browser, at once); sounds and motion (the existing switches, with their loading and failed states) |
+| Plans, Plan and usage, the return | `21-plans-usage-billing-architecture.md` §14 and `22-plans-brief.md` §9 |
 | Not found | one state |
 | A screen fails | "Something went wrong" with Reload; after an update made a file disappear, "Eulen was updated" with Reload; never reloads on its own |
 | Offline | each action says it can't connect, in place, and keeps what was typed; nothing is lost on the way |

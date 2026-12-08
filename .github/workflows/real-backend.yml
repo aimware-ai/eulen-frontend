@@ -1,8 +1,9 @@
 name: Real backend
 
-# The conversation engine against a real eulen-backend (CLAUDE.md §9, "Real backend";
-# FRONTEND_TECH_STACK.md §3.13): eulen-backend's API and turn worker, Postgres, Redis and GoTrue, with a
-# scripted model provider as the one double (e2e/backend-stack). eulen-backend is a private repository,
+# The conversation engine, the Chat screen, and plans, usage and billing against a real eulen-backend
+# (CLAUDE.md §9, "Real backend"; FRONTEND_TECH_STACK.md §3.13): eulen-backend's API and workers,
+# Postgres, Redis, object storage and GoTrue, with a scripted model provider and a Stripe stand-in as the
+# two doubles, each at the backend's external boundary (e2e/backend-stack). eulen-backend is a private repository,
 # which this repository's own token cannot read, so the workflow needs a read-only token for it in the
 # repository secret EULEN_BACKEND_READ_TOKEN (a fine-grained token with Contents: read on
 # aimware-ai/eulen-backend alone). Without one, the `access` job says so and the tests are skipped,
@@ -26,6 +27,22 @@ concurrency:
 
 # Actions are pinned to full commit SHAs; the comment names the release.
 jobs:
+  # The Stripe stand-in's shapes against Stripe's published OpenAPI description, at the API version the
+  # backend's SDK pins (e2e/backend-stack/stripe/check-shapes.mjs). Needs nothing of eulen-backend.
+  stripe-shapes:
+    name: Stripe stand-in shapes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Check the shapes
+        run: node e2e/backend-stack/stripe/check-shapes.mjs
+
   access:
     name: Read access to eulen-backend
     runs-on: ubuntu-latest
@@ -48,7 +65,7 @@ jobs:
           fi
 
   conversation:
-    name: Conversation engine against a real backend (${{ matrix.browser }})
+    name: Against a real backend (${{ matrix.browser }})
     needs: access
     if: needs.access.outputs.available == 'true'
     runs-on: ubuntu-latest
@@ -107,7 +124,7 @@ jobs:
           fi
           pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - name: Real-backend tests
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: pnpm test:backend --project=${{ matrix.browser }}
       - name: Stack logs
         if: failure()

@@ -47,7 +47,7 @@ function useGroupsSurface(place: WorkspacePlace) {
       label: intl.formatMessage({ id: "groups.title" }),
       icon: <Users strokeWidth={2} />,
       href: "/groups",
-      current: place.groups,
+      current: place.page === "groups",
     },
   ];
 }
@@ -68,7 +68,7 @@ export function WorkspaceRail({
   const field = useComposerField();
   const renderLink = useRouterAnchor();
   const groupsSurface = useGroupsSurface(place);
-  const onNewChat = place.threadId === null && !place.settings && !place.groups;
+  const onNewChat = place.threadId === null && place.page === null;
   return (
     <Rail
       home={<HomeLink />}
@@ -87,7 +87,7 @@ export function WorkspaceRail({
           label: intl.formatMessage({ id: "chat.surface" }),
           icon: <MessageSquare strokeWidth={2} />,
           href: "/",
-          current: !place.settings && !place.groups,
+          current: place.page === null,
         },
         ...groupsSurface,
       ]}

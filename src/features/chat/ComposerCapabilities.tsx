@@ -17,6 +17,8 @@ export interface ComposerCapabilitiesProps {
   categories: readonly SkillCategory[];
   skills: Readonly<Record<string, string | null>>;
   onSkillChange: (category: string, skill: string | null) => void;
+  /** Where "See plans" leads from a locked level or capability (21-plans-usage-billing-architecture.md §12). */
+  onSeePlans: () => void;
 }
 
 /**
@@ -36,12 +38,19 @@ export function ComposerCapabilities({
   categories,
   skills,
   onSkillChange,
+  onSeePlans,
 }: ComposerCapabilitiesProps) {
   return (
     <>
-      <ThinkingControl levels={levels} value={level} onValueChange={onLevelChange} />
+      <ThinkingControl
+        levels={levels}
+        value={level}
+        onValueChange={onLevelChange}
+        onSeePlans={onSeePlans}
+      />
       <DeepResearchControl
         state={research}
+        onSeePlans={onSeePlans}
         onStart={onStartResearch}
         open={researchOpen}
         onOpenChange={onResearchOpenChange}

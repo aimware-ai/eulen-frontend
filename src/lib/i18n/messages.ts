@@ -82,7 +82,7 @@ const en = {
   "conversation.error.unavailable": "Eulen couldn’t finish this answer. Try again in a moment.",
   "conversation.error.emptyResponse":
     "Eulen didn’t come up with an answer. Try again, or ask in other words.",
-  "conversation.error.freeAllowance": "You’ve used your free allowance for now.",
+  "conversation.error.freeAllowance": "You’ve used your free answer.",
   "conversation.error.limit": "You’ve reached your usage limit for now. Try again later.",
   "conversation.error.limit.until":
     "You’ve reached your usage limit for now. You can continue after {time}.",
@@ -262,9 +262,6 @@ const en = {
   "chat.block.uploading": "Your files are still uploading.",
   "chat.limit.until": "You’re out of messages for now. You can go on at {time}.",
   "chat.limit.searchUntil": "You’re out of web searches for now. You can go on at {time}.",
-  "chat.limit.untilDay": "You’re out of messages for now. You can go on at {time} on {day}.",
-  "chat.limit.searchUntilDay":
-    "You’re out of web searches for now. You can go on at {time} on {day}.",
   "chat.newChat.title": "What are we working on?",
   "chat.snapshot":
     "You no longer have access to the shared conversation. This is your copy, as it was on {date}.",
@@ -731,6 +728,39 @@ const en = {
   "message.queued.save": "Save",
   "message.queued.reword": "Reword",
   "message.queued.withdraw": "Withdraw",
+
+  // ---------- Plans, usage and billing (22-plans-brief.md §9) ----------
+  "plan.name.idle": "Idle",
+  "plan.name.plus": "Plus",
+  "plan.name.pro": "Pro",
+  "plan.name.max": "Max",
+  "app.plan": "Plan and usage",
+
+  "plans.title": "Plans",
+  "plans.opening": "Opening…",
+
+  "billing.returning": "Coming back to Eulen",
+  "billing.cancelled": "Payment cancelled. Nothing was charged.",
+  "billing.confirming.credits": "Adding your extra credits…",
+  "billing.slow.credits":
+    "Still confirming your payment. Your extra credits will appear as soon as it’s confirmed.",
+  "billing.unconfirmed.credits":
+    "Your payment isn’t confirmed yet. If you were charged, your extra credits will appear as soon as it is.",
+  "billing.checkAgain": "Check again",
+  "billing.checking": "Checking…",
+  "billing.offline": "You’re offline. Checking again when you’re back online.",
+  "billing.failing": "Can’t check right now. Trying again.",
+  "billing.failed":
+    "Your payment couldn’t be checked. If you were charged, your plan will update on its own.",
+  "billing.confirmed.plan": "You’re on {plan} now.",
+  "billing.confirmed.credits": "Your extra credits are added.",
+  "billing.confirmed.card": "Your card is saved.",
+  "billing.confirmed.changed": "Your plan is now {plan}.",
+
+  "chat.limit.addCredits": "Add credits",
+  "chat.limit.exceeds":
+    "This needs more than your plan’s allowance holds. Extra credits can cover it.",
+  "settings.plan.description": "Your plan, what’s left of your allowance, and billing settings.",
 } as const;
 
 export type MessageId = keyof typeof en;
@@ -812,13 +842,13 @@ const ar: Record<MessageId, string> = {
   "conversation.error.unavailable": "تعذّر على Eulen إكمال هذه الإجابة. حاول مرة أخرى بعد قليل.",
   "conversation.error.emptyResponse":
     "لم يتوصّل Eulen إلى إجابة. حاول مرة أخرى، أو اسأل بكلمات أخرى.",
-  "conversation.error.freeAllowance": "استنفدت رصيدك المجاني حاليًا.",
+  "conversation.error.freeAllowance": "استخدمت إجابتك المجانية.",
   "conversation.error.limit": "بلغت حدّ الاستخدام حاليًا. حاول مرة أخرى لاحقًا.",
   "conversation.error.limit.until": "بلغت حدّ الاستخدام حاليًا. يمكنك المتابعة بعد {time}.",
   "conversation.error.allowance": "استنفدت رصيدك حاليًا. حاول مرة أخرى لاحقًا.",
   "conversation.error.allowance.until": "استنفدت رصيدك حاليًا. يمكنك المتابعة بعد {time}.",
   "conversation.error.exceedsAllowance":
-    "يحتاج هذا إلى أكثر مما تتسع له حصة خطتك دفعةً واحدة، لذا لن يُتيحه الانتظار.",
+    "يحتاج هذا إلى أكثر مما يتسع له رصيد خطتك دفعةً واحدة، لذا لن يُتيحه الانتظار.",
   "conversation.error.tooLong": "هذه الرسالة أطول من أن يُتعامل معها. جرّب تقسيمها إلى أجزاء أصغر.",
   "conversation.error.notFound": "هذه المحادثة لم تعد متاحة.",
   "conversation.error.readOnly": "يمكنك قراءة هذه المحادثة، لكن لا يمكنك الكتابة فيها.",
@@ -901,12 +931,12 @@ const ar: Record<MessageId, string> = {
   "usageMeter.valueText.over": "{used} من أصل {total} ({share})، بزيادة {overage}",
   "usageMeter.left": "يتبقى {remaining}",
   "usageMeter.over": "بزيادة {overage}",
-  "usageMeter.status.over": "تجاوزت حصتك بمقدار {overage}",
-  "usageMeter.status.full": "استخدمت حصتك كاملة",
-  "usageMeter.status.near": "اقتربت من نهاية حصتك",
+  "usageMeter.status.over": "تجاوزت رصيدك بمقدار {overage}",
+  "usageMeter.status.full": "استخدمت رصيدك كاملًا",
+  "usageMeter.status.near": "اقتربت من نهاية رصيدك",
   "usageMeter.status.loading": "جارٍ التحميل",
   "usageMeter.announce": "{value}. {status}",
-  "usageMeter.forecast.runsOut": "بهذا المعدل تنفد حصتك نحو {date}",
+  "usageMeter.forecast.runsOut": "بهذا المعدل ينفد رصيدك نحو {date}",
   "usageMeter.forecast.onPace": "بهذا المعدل تصل إلى {amount}",
   "usageMeter.resets.minutes":
     "{count, plural, one {تتجدد بعد دقيقة} two {تتجدد بعد دقيقتين} few {تتجدد بعد # دقائق} many {تتجدد بعد # دقيقة} other {تتجدد بعد # دقيقة}}",
@@ -997,9 +1027,6 @@ const ar: Record<MessageId, string> = {
   "chat.limit.until": "نفدت رسائلك المتاحة حاليًا. يمكنك المتابعة عند {time}.",
   "chat.limit.searchUntil":
     "نفدت عمليات البحث على الويب المتاحة لك حاليًا. يمكنك المتابعة عند {time}.",
-  "chat.limit.untilDay": "نفدت رسائلك المتاحة حاليًا. يمكنك المتابعة يوم {day} عند {time}.",
-  "chat.limit.searchUntilDay":
-    "نفدت عمليات البحث على الويب المتاحة لك حاليًا. يمكنك المتابعة يوم {day} عند {time}.",
   "chat.newChat.title": "على ماذا نعمل؟",
   "chat.snapshot":
     "لم يعد بإمكانك الوصول إلى المحادثة المشتركة. هذه نسختك منها كما كانت في {date}.",
@@ -1459,6 +1486,36 @@ const ar: Record<MessageId, string> = {
   "message.queued.save": "حفظ",
   "message.queued.reword": "إعادة صياغة",
   "message.queued.withdraw": "سحب الرسالة",
+
+  // ---------- الخطط والاستخدام والفوترة (22-plans-brief.md §9) ----------
+  "plan.name.idle": "Idle",
+  "plan.name.plus": "Plus",
+  "plan.name.pro": "Pro",
+  "plan.name.max": "Max",
+  "app.plan": "الخطة والاستخدام",
+
+  "plans.title": "الخطط",
+  "plans.opening": "جارٍ الفتح…",
+
+  "billing.returning": "جارٍ العودة إلى Eulen",
+  "billing.cancelled": "أُلغي الدفع. لم يُخصم أي مبلغ.",
+  "billing.confirming.credits": "جارٍ إضافة أرصدتك الإضافية…",
+  "billing.slow.credits": "ما زال تأكيد الدفع جاريًا. ستظهر أرصدتك الإضافية فور تأكيده.",
+  "billing.unconfirmed.credits":
+    "لم يُؤكَّد الدفع بعد. إذا خُصم المبلغ، ستظهر أرصدتك الإضافية فور تأكيده.",
+  "billing.checkAgain": "التحقق مرة أخرى",
+  "billing.checking": "جارٍ التحقق…",
+  "billing.offline": "أنت غير متصل بالإنترنت. سيُعاد التحقق عند عودة الاتصال.",
+  "billing.failing": "يتعذّر التحقق الآن. تُعاد المحاولة.",
+  "billing.failed": "تعذّر التحقق من الدفع. إذا خُصم المبلغ، ستتحدّث خطتك تلقائيًا.",
+  "billing.confirmed.plan": "أصبحت على خطة {plan}.",
+  "billing.confirmed.credits": "أُضيفت أرصدتك الإضافية.",
+  "billing.confirmed.card": "حُفظت بطاقتك.",
+  "billing.confirmed.changed": "أصبحت خطتك {plan}.",
+
+  "chat.limit.addCredits": "إضافة أرصدة",
+  "chat.limit.exceeds": "يحتاج هذا إلى أكثر مما يتسع له رصيد خطتك. يمكن أن تغطيه الأرصدة الإضافية.",
+  "settings.plan.description": "خطتك، وما تبقّى من رصيدك، وإعدادات الفوترة.",
 };
 
 export const MESSAGES: Record<Locale, Record<MessageId, string>> = { en, ar };
