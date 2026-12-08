@@ -1,4 +1,5 @@
 import { act, renderHook, screen, waitFor } from "@testing-library/react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
@@ -7,7 +8,7 @@ import { currentLocale, setDeviceLocale } from "../../lib/i18n/preference";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
 
-const { useAccountLanguage, useSetLanguage } = await import("./usePreferences");
+const { ME_KEY, useAccountLanguage, useSetLanguage } = await import("./usePreferences");
 const { Toaster } = await import("../../components/toast/Toaster");
 
 /**
@@ -138,5 +139,52 @@ describe("the account's language", () => {
     expect(currentLocale()).toBe("en");
     await waitFor(() => expect(currentLocale()).toBe("ar"));
     expect(await screen.findAllByText("Language not saved")).not.toHaveLength(0);
+  });
+
+  it("keeps the new language when a read of the account from before the save answers after it", async () => {
+    const view = renderHook(
+      () => {
+        useAccountLanguage();
+        return { set: useSetLanguage(), queryClient: useQueryClient() };
+      },
+      { wrapper: wrapper() },
+    );
+    await waitFor(() => expect(currentLocale()).toBe("ar"));
+
+    // The save waits until a read of the account has started; that read answers with the account
+    // as it was before the save, and only after the save's own answer.
+    const before = { ...account };
+    const patch = Promise.withResolvers<void>();
+    const read = Promise.withResolvers<void>();
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith("/v1/me/preferences") && init?.method === "PATCH") {
+        await patch.promise;
+        account = { ...account, preferred_language: "en" };
+        return json(200, account);
+      }
+      if (url.endsWith("/v1/me")) {
+        await read.promise;
+        return json(200, before);
+      }
+      return json(404, { error: { code: "not_found", message: null } });
+    });
+
+    act(() => view.result.current.set("en"));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true),
+    );
+    // Started while the save is on its way, as a screen mounting in the new language does.
+    void view.result.current.queryClient.refetchQueries({ queryKey: ME_KEY });
+    await act(async () => {
+      patch.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(currentLocale()).toBe("en");
+    await act(async () => {
+      read.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(currentLocale()).toBe("en");
   });
 });
