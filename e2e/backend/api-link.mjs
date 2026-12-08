@@ -90,7 +90,9 @@ const server = createServer((incoming, outgoing) => {
     },
   );
   upstream.on("error", () => incoming.socket.destroy());
-  incoming.socket.on("close", () => upstream.destroy());
+  // The response's own close (its end, or its connection's), not the socket's: a kept-alive socket
+  // carries many requests, and a listener added to it per request would pile up.
+  outgoing.on("close", () => upstream.destroy());
   incoming.pipe(upstream);
 });
 

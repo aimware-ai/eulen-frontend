@@ -23,7 +23,10 @@
  * Every request needs `Authorization: Bearer <PROVIDER_API_KEY>`, as the real provider's does.
  * `GET /_double/script` returns the answer and its tokens, and `GET /_double/calls` every call
  * received (purpose, whether streamed, the last user message, and how a stream ended), so the tests
- * can assert what the backend asked for and how often. Nothing here persists.
+ * can assert what the backend asked for and how often. `POST /_double/hold` `{ match }` holds every
+ * answer whose last user message contains `match` after its first `HELD_AFTER` tokens, until
+ * `POST /_double/release` `{ match }`: so a test can act while an answer is still running, however
+ * slow the browser, instead of racing its length. Nothing here persists.
  *
  * Usage: node server.mjs   (PORT, PROVIDER_API_KEY, PROVIDER_MODEL, TOKEN_DELAY_MS from the environment)
  */
@@ -34,6 +37,8 @@ const API_KEY = process.env["PROVIDER_API_KEY"];
 const MODEL = process.env["PROVIDER_MODEL"] ?? "deepseek-flash";
 const TOKEN_DELAY_MS = Number(process.env["TOKEN_DELAY_MS"] ?? "150");
 const TOKEN_COUNT = Number(process.env["TOKEN_COUNT"] ?? "60");
+/** How many tokens a held answer streams before it waits for its release. */
+const HELD_AFTER = 2;
 
 if (API_KEY === undefined || API_KEY === "") {
   process.stderr.write("PROVIDER_API_KEY is required (e2e/backend-stack/up.mjs generates one).\n");
@@ -74,6 +79,26 @@ const SCRIPTED = { router: ROUTING };
 /** @type {{ at: string, purpose: string, stream: boolean, effort: unknown, user: string, outcome: string }[]} */
 const calls = [];
 let sequence = 0;
+
+/** The held answers, by the text that names them: each a promise its release resolves. */
+const holds = new Map();
+
+function hold(match) {
+  if (holds.has(match)) return;
+  const { promise, resolve } = Promise.withResolvers();
+  holds.set(match, { released: promise, release: resolve });
+}
+
+function release(match) {
+  holds.get(match)?.release();
+  holds.delete(match);
+}
+
+/** The hold an answer to `user` waits on, if a test holds it. */
+function holdFor(user) {
+  for (const [match, held] of holds) if (user.includes(match)) return held.released;
+  return null;
+}
 
 function log(message, fields = {}) {
   process.stdout.write(`${JSON.stringify({ at: new Date().toISOString(), message, ...fields })}\n`);
@@ -140,6 +165,11 @@ async function stream(request, response, body, call) {
   );
   let sent = 0;
   for (const token of TOKENS) {
+    const held = sent === HELD_AFTER ? holdFor(call.user) : null;
+    if (held !== null) {
+      log("stream held", { id, sent });
+      await held;
+    }
     await sleep(TOKEN_DELAY_MS);
     if (!open) {
       call.outcome = `closed by the backend after ${sent} of ${TOKENS.length} tokens`;
@@ -191,6 +221,15 @@ const server = createServer(async (request, response) => {
       return json(response, 200, { answer: ANSWER, tokens: TOKENS, tokenDelayMs: TOKEN_DELAY_MS });
     if (request.method === "GET" && url.pathname === "/_double/calls")
       return json(response, 200, { calls });
+    if (
+      request.method === "POST" &&
+      (url.pathname === "/_double/hold" || url.pathname === "/_double/release")
+    ) {
+      const { match } = JSON.parse(await readBody(request));
+      if (typeof match !== "string" || match === "") return json(response, 400, { error: "match" });
+      (url.pathname === "/_double/hold" ? hold : release)(match);
+      return json(response, 200, {});
+    }
 
     if (request.headers.authorization !== `Bearer ${API_KEY}`) {
       return json(response, 401, {

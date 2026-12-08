@@ -150,6 +150,24 @@ const callsSchema = z.object({
   ),
 });
 
+/**
+ * Holds every answer to a student message containing `match` after its first tokens, until the
+ * returned release is called (`provider/server.mjs`, `POST /_double/hold`): so a test acts while the
+ * answer runs, however slow the browser, rather than racing the answer's length.
+ */
+export async function holdAnswers(match: string): Promise<() => Promise<void>> {
+  const control = async (path: string) => {
+    const response = await fetch(`${PROVIDER}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ match }),
+    });
+    if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+  };
+  await control("/_double/hold");
+  return () => control("/_double/release");
+}
+
 /** The answers the backend asked the provider to stream for a student message containing `nonce`. */
 export async function answerCalls(nonce: string) {
   const { calls } = callsSchema.parse(await (await fetch(`${PROVIDER}/_double/calls`)).json());
