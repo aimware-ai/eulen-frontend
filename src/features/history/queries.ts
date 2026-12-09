@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useApiClient } from "../../lib/api";
 import { THREADS_KEY } from "../conversation";
 import type { ThreadPage } from "../conversation/api";
@@ -32,5 +32,8 @@ export function useThreadSearch(q: string) {
     initialPageParam: null as string | null,
     getNextPageParam: (page: ThreadSearchPage) => page.next_cursor,
     enabled: q !== "",
+    // A refined search keeps the last results on screen until its own arrive, rather than flashing
+    // the placeholder at every pause in typing.
+    placeholderData: keepPreviousData,
   });
 }

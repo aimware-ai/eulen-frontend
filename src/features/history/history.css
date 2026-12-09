@@ -123,11 +123,15 @@
   content: "…";
 }
 
+/* Marked by a fill and an underline (in a title, already SemiBold, weight alone would not show it). */
 .eulen-history-mark {
   font-weight: var(--weight-semibold);
   color: var(--color-text-primary);
   background: var(--color-fill);
-  border-radius: 2px;
+  border-radius: var(--radius-link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 @media (forced-colors: active) {

@@ -1936,7 +1936,7 @@ const ar: Record<MessageId, string> = {
   "chat.studies.label": "دراستك",
   "chat.studies.offer": "أخبرني بما تدرسه، وسأصبح أدقّ في مساعدتك.",
   "chat.studies.add": "أضِفه",
-  "chat.studies.skip": "تخطَّ الآن",
+  "chat.studies.skip": "تخطَّ مؤقتًا",
   "chat.studies.cancel": "إلغاء",
   "chat.studies.empty": "أضف جامعتك أو تخصصك، أو ألغِ.",
   "chat.studies.saved": "تم الحفظ. يمكنك تغييره في أي وقت من الإعدادات.",

@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
@@ -65,8 +65,13 @@ export interface ConversationRowsProps {
   rows: readonly ConversationRow[];
   /** The list's accessible name. */
   label: string;
-  /** The page that scrolls: the list draws only the rows in and near its view. */
-  scroller: RefObject<HTMLElement | null>;
+  /**
+   * The page that scrolls: the list draws only the rows in and near its view. The element itself, not a
+   * ref: the page is an ancestor, whose ref is attached after this list's layout effects run, so a list
+   * drawn in the same commit as its page (a revisit answered from the cache) would find no page and
+   * draw no row.
+   */
+  scroller: HTMLElement | null;
   hasMore: boolean;
   loadingMore: boolean;
   moreFailed: boolean;
@@ -94,7 +99,7 @@ export function ConversationRows({
 
   useLayoutEffect(() => {
     const element = list.current;
-    const page = scroller.current;
+    const page = scroller;
     if (element === null || page === null) return undefined;
     const measure = () =>
       setMargin(
@@ -112,7 +117,7 @@ export function ConversationRows({
   // oxlint-disable-next-line react/incompatible-library, react-compiler/incompatible-library
   const virtualizer = useVirtualizer<HTMLElement, HTMLLIElement>({
     count: rows.length,
-    getScrollElement: () => scroller.current,
+    getScrollElement: () => scroller,
     estimateSize: () => ESTIMATE,
     getItemKey: (index) => rows[index]?.id ?? String(index),
     overscan: OVERSCAN,

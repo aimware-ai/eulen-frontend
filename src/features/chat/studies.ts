@@ -7,10 +7,12 @@ import type { Me } from "../preferences";
  * answer to the offer is kept here, per account:
  * - `skipped`: "Skip for now" on the new chat's offer, so the new chat stops offering;
  * - `resurfaced`: the one second chance under an answer about a course (`course_context_missing`) has
- *   been shown, so nothing offers again, here or on the new chat.
+ *   been shown, so nothing offers again, here or on the new chat;
+ * - `answered`: the student saved their studies through the nudge (even one of the two), so it is
+ *   never offered again.
  * Kept in this browser only: another browser offers once more, which is still one offer, never a nag.
  */
-export type StudiesNudgeState = "skipped" | "resurfaced";
+export type StudiesNudgeState = "skipped" | "resurfaced" | "answered";
 
 const keyOf = (userId: string) => `eulen.studies-nudge.${userId}`;
 
@@ -21,7 +23,7 @@ const memory = new Map<string, StudiesNudgeState>();
 export function studiesNudgeState(userId: string): StudiesNudgeState | null {
   try {
     const raw = window.localStorage.getItem(keyOf(userId));
-    if (raw === "skipped" || raw === "resurfaced") return raw;
+    if (raw === "skipped" || raw === "resurfaced" || raw === "answered") return raw;
     return memory.get(userId) ?? null;
   } catch {
     return memory.get(userId) ?? null;

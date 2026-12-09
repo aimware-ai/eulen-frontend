@@ -180,7 +180,10 @@ function Thread({
     <Suspense fallback={<Loading />}>
       <SnapshotBanner detail={thread.data} />
       {thread.data.thread.archived_at === null ? null : (
-        <ArchivedBanner thread={thread.data.thread} />
+        // Its own boundary: loading it never takes the conversation back to its placeholder.
+        <Suspense fallback={null}>
+          <ArchivedBanner thread={thread.data.thread} />
+        </Suspense>
       )}
       <Conversation
         threadId={threadId}

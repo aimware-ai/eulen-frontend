@@ -27,7 +27,7 @@
  * answer whose last user message contains `match` after its first `HELD_AFTER` tokens, until
  * `POST /_double/release` `{ match }`: so a test can act while an answer is still running, however
  * slow the browser, instead of racing its length. `POST /_double/route` `{ match, decision }` answers
- * every `router` call whose last user message contains `match` with `decision` merged over the
+ * every `router` call whose messages contain `match` with `decision` merged over the
  * default routing (only `is_course_specific` and `deep_research_score` may be set), so a test can
  * have a turn judged about a course, or worth deeper research, as a real router would judge one.
  * Nothing here persists.
@@ -90,11 +90,25 @@ const routes = new Map();
 /** The routing fields a test may set (`RoutingDecision`), with their types. */
 const ROUTABLE = { is_course_specific: "boolean", deep_research_score: "number" };
 
-/** The router's answer for a turn whose last user message is `user`. */
-function routingFor(user) {
+/**
+ * The router's answer for a call whose messages hold `text`: the router is sent the student's message
+ * among its instructions, not as its last user message, so every message's text is searched.
+ */
+function routingFor(text) {
   for (const [match, decision] of routes)
-    if (user.includes(match)) return { ...ROUTING, ...decision };
+    if (text.includes(match)) return { ...ROUTING, ...decision };
   return ROUTING;
+}
+
+/** Every message's text in a request, joined: what a route's `match` is looked for in. */
+function allText(messages) {
+  return messages
+    .map((message) =>
+      typeof message?.content === "string"
+        ? message.content
+        : JSON.stringify(message?.content ?? ""),
+    )
+    .join(" ");
 }
 
 /** The held answers, by the text that names them: each a promise its release resolves. */
@@ -205,7 +219,8 @@ async function stream(request, response, body, call) {
 }
 
 function complete(response, body, purpose, call) {
-  const script = purpose === "router" ? routingFor(call.user) : SCRIPTED[purpose];
+  const script =
+    purpose === "router" ? routingFor(allText(body.messages ?? [])) : SCRIPTED[purpose];
   if (script === undefined) {
     call.outcome = "refused: no script for this purpose";
     log("refused a call with no script", { purpose });

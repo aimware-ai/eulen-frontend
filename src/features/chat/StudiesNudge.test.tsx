@@ -105,6 +105,31 @@ describe("the studies nudge", () => {
     // Only what changed is sent; the major the profile holds is left as it is.
     expect(bodies).toEqual([{ university: "JUST" }]);
     expect(queryClient.getQueryData<Me>(ME_KEY)?.university?.name).toBe("JUST");
+    // Answered, even with one of the two: never offered again on this device.
+    expect(studiesNudgeState(ME.id)).toBe("answered");
+    // Focus moves from the form that left to what it said.
+    expect(screen.getByRole("status")).toHaveFocus();
+  });
+
+  it("reads as saved when drawn again after it was saved", () => {
+    const queryClient = createQueryClient();
+    const client = createApiClient({
+      baseUrl: "https://api.test",
+      tokens: {
+        getAccessToken: () => Promise.resolve("t"),
+        refreshAccessToken: () => Promise.resolve("t"),
+      },
+      language: () => "en",
+    });
+    render(
+      <ApiProvider client={client} queryClient={queryClient}>
+        <I18nProvider locale="en">
+          <StudiesNudge me={ME} onSkip={() => undefined} saved={null} />
+        </I18nProvider>
+      </ApiProvider>,
+    );
+    expect(screen.getByText("Saved. You can change it any time in Settings.")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("shows Eulen's own words when the backend says the studies moved", async () => {
@@ -155,11 +180,13 @@ describe("the studies nudge's memory on this device", () => {
   it("offers while the university or the major is missing, and keeps the answer per account", () => {
     expect(missingStudies(ME)).toBe(true);
     expect(missingStudies({ ...ME, university: { id: ME.id, name: "JUST" } })).toBe(false);
-    expect(studiesNudgeState(ME.id)).toBeNull();
-    keepStudiesNudgeState(ME.id, "skipped");
-    expect(studiesNudgeState(ME.id)).toBe("skipped");
+    // An account this file has not answered for (the page keeps answers beside storage).
+    const fresh = "8f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f";
+    expect(studiesNudgeState(fresh)).toBeNull();
+    keepStudiesNudgeState(fresh, "skipped");
+    expect(studiesNudgeState(fresh)).toBe("skipped");
     expect(studiesNudgeState("another")).toBeNull();
-    keepStudiesNudgeState(ME.id, "resurfaced");
-    expect(studiesNudgeState(ME.id)).toBe("resurfaced");
+    keepStudiesNudgeState(fresh, "resurfaced");
+    expect(studiesNudgeState(fresh)).toBe("resurfaced");
   });
 });

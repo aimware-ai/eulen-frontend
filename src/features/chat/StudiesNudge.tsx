@@ -9,12 +9,20 @@ import { useApiClient } from "../../lib/api";
 import { ME_KEY, type Me } from "../preferences";
 import { type ProfileChange, updateProfile } from "../preferences/api";
 import { failureToast } from "./failures";
+import { keepStudiesNudgeState } from "./studies";
 import "./studies-nudge.css";
 
 export interface StudiesNudgeProps {
   me: Me;
   /** "Skip for now": the nudge leaves, and its caller keeps the student's answer. */
   onSkip: () => void;
+  /**
+   * The words it said once saved (the backend's own, or null for the plain confirmation), kept by a
+   * caller whose nudge can be unmounted and drawn again (a row of the virtualized conversation), so a
+   * saved nudge reads as saved when it returns. Absent until saved.
+   */
+  saved?: string | null | undefined;
+  onSaved?: ((said: string | null) => void) | undefined;
 }
 
 type Step = "offer" | "form" | "saved";
@@ -26,18 +34,19 @@ type Step = "offer" | "form" | "saved";
  * what the backend reads to find what fits the student's courses. Both fields are optional, as the
  * profile's are; at least one is asked for, since saving nothing would claim a change.
  */
-export function StudiesNudge({ me, onSkip }: StudiesNudgeProps) {
+export function StudiesNudge({ me, onSkip, saved, onSaved }: StudiesNudgeProps) {
   const intl = useIntl();
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const [step, setStep] = useState<Step>("offer");
+  const [step, setStep] = useState<Step>(saved === undefined ? "offer" : "saved");
   const [university, setUniversity] = useState(me.university?.name ?? "");
   const [major, setMajor] = useState(me.major?.name ?? "");
   const [pending, setPending] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(saved ?? null);
   const first = useRef<HTMLInputElement>(null);
   const add = useRef<HTMLButtonElement>(null);
+  const savedLine = useRef<HTMLOutputElement>(null);
   const moved = useRef(false);
 
   // Focus follows the step the student chose: into the first field, or back to Add it on Cancel.
@@ -46,6 +55,8 @@ export function StudiesNudge({ me, onSkip }: StudiesNudgeProps) {
     moved.current = false;
     if (step === "form") first.current?.focus();
     if (step === "offer") add.current?.focus();
+    // The form that held focus is gone: focus moves to what it said.
+    if (step === "saved") savedLine.current?.focus();
   }, [step]);
   const go = (next: Step) => {
     moved.current = true;
@@ -83,7 +94,10 @@ export function StudiesNudge({ me, onSkip }: StudiesNudgeProps) {
       );
       // Eulen's own words when the studies moved (blueprint §5.10), else the plain confirmation.
       const signal = answer.signals.find((each) => each.name === "profile.context_changed");
+      // Answered: never offered again on this device, even if one of the two is still missing.
+      keepStudiesNudgeState(me.id, "answered");
       setSaid(signal?.message ?? null);
+      onSaved?.(signal?.message ?? null);
       go("saved");
     } catch (error) {
       toast(
@@ -105,7 +119,7 @@ export function StudiesNudge({ me, onSkip }: StudiesNudgeProps) {
   if (step === "saved") {
     return (
       <section className="eulen-studies-nudge" aria-label={label}>
-        <output className="eulen-studies-nudge-text" dir="auto">
+        <output className="eulen-studies-nudge-text" dir="auto" tabIndex={-1} ref={savedLine}>
           {said ?? intl.formatMessage({ id: "chat.studies.saved" })}
         </output>
       </section>

@@ -39,9 +39,11 @@ function SearchPage() {
   const q = search.q ?? "";
   const tooMany = wordCount(q) > MAX_SEARCH_WORDS;
   const results = useThreadSearch(tooMany ? "" : q);
-  const scroller = useRef<HTMLDivElement>(null);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(q);
+  /** The words this page last put into the address: their arrival is not a change to follow. */
+  const [sent, setSent] = useState(q);
 
   // The field takes focus as the page opens: searching is the one thing this page is for.
   useEffect(() => field.current?.focus(), []);
@@ -51,6 +53,7 @@ function SearchPage() {
     const next = typed.trim();
     if (next === q) return undefined;
     const timer = setTimeout(() => {
+      setSent(next);
       void navigate({
         to: "/search",
         search: next === "" ? {} : { q: next },
@@ -60,11 +63,12 @@ function SearchPage() {
     return () => clearTimeout(timer);
   }, [typed, q, navigate]);
 
-  // The address changed some other way (Back, a link): the field follows it, during this render.
+  // The address changed some other way (Back, a link): the field follows it, during this render. The
+  // words this page sent arriving are not followed, so a key typed meanwhile is never undone.
   const [followed, setFollowed] = useState(q);
   if (followed !== q) {
     setFollowed(q);
-    if (q !== typed.trim()) setTyped(q);
+    if (q !== sent && q !== typed.trim()) setTyped(q);
   }
 
   const rows: ConversationRow[] = useMemo(() => {
@@ -144,7 +148,7 @@ function SearchPage() {
   }
 
   return (
-    <div ref={scroller} className="eulen-settings-page eulen-history-page">
+    <div ref={setScroller} className="eulen-settings-page eulen-history-page">
       <div className="eulen-history-column">
         <div className="eulen-history-toolbar">
           <Input

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button } from "../../components/button";
@@ -18,6 +19,7 @@ export function ArchivedBanner({ thread }: { thread: Thread }) {
   const field = useComposerField();
   const { bringBack } = useThreadActions(thread.id);
   const mine = me !== undefined && thread.creator_user_id === me.id;
+  const [pending, setPending] = useState(false);
   return (
     <div className="eulen-chat-banner">
       <Banner
@@ -27,11 +29,14 @@ export function ArchivedBanner({ thread }: { thread: Thread }) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() =>
+              loading={pending}
+              onClick={() => {
+                setPending(true);
                 void bringBack(thread.id).then((done) => {
+                  setPending(false);
                   if (done) field.current?.focus();
-                })
-              }
+                });
+              }}
             >
               {intl.formatMessage({ id: "chat.archivedThread.bringBack" })}
             </Button>

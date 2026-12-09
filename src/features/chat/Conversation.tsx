@@ -161,14 +161,22 @@ export function Conversation({
    */
   const [studiesAnswer, setStudiesAnswer] = useState<string | null>(null);
   const [studiesClosed, setStudiesClosed] = useState(false);
+  /** What the nudge said once saved (undefined until then), kept here: its row can be redrawn. */
+  const [studiesSaid, setStudiesSaid] = useState<string | null | undefined>(undefined);
 
   const shared = detail.thread.study_group_id !== null;
 
   if (studiesAnswer === null && me !== undefined && missingStudies(me)) {
+    // Only under an answer to the student's own question: the backend judged it by the asker's
+    // profile, so in a shared thread another member's signal says nothing about this student's.
     const asked = detail.messages.findLast(
-      (message) => signals[message.id]?.courseContextMissing === true,
+      (message) =>
+        signals[message.id]?.courseContextMissing === true &&
+        detail.messages.find((each) => each.id === message.parent_message_id)?.author_user_id ===
+          me.id,
     );
-    if (asked !== undefined && studiesNudgeState(me.id) !== "resurfaced") {
+    const state = studiesNudgeState(me.id);
+    if (asked !== undefined && (state === null || state === "skipped")) {
       setStudiesAnswer(asked.id);
     }
   }
@@ -366,10 +374,12 @@ export function Conversation({
    * What the answer's stream suggested, under it: deeper research (kept after the turn hands over to
    * the thread, `useAnswerSignals`), and the studies nudge's second chance.
    */
-  const suggestionsFor = (answerId: string, question: string | undefined) => {
+  const suggestionsFor = (answerId: string, question: string | undefined, mine: boolean) => {
+    // Suggested by the backend on the asker's plan: shown to the asker alone.
     const suggested =
-      signals[answerId]?.deepResearchSuggested === true ||
-      turns.some((each) => each.messageId === answerId && each.deepResearchSuggested);
+      mine &&
+      (signals[answerId]?.deepResearchSuggested === true ||
+        turns.some((each) => each.messageId === answerId && each.deepResearchSuggested));
     const research =
       suggested && !declined.has(answerId) && question !== undefined ? (
         <ResearchSuggestion
@@ -378,9 +388,15 @@ export function Conversation({
         />
       ) : null;
     const studies =
-      studiesAnswer === answerId && !studiesClosed && me !== undefined ? (
+      studiesAnswer === answerId &&
+      !studiesClosed &&
+      me !== undefined &&
+      // Saved already, or still missing: a profile completed elsewhere meanwhile needs no nudge.
+      (studiesSaid !== undefined || missingStudies(me)) ? (
         <StudiesNudge
           me={me}
+          saved={studiesSaid}
+          onSaved={setStudiesSaid}
           onSkip={() => {
             setStudiesClosed(true);
             // The button that held focus is gone: the composer is where the student goes on.
@@ -503,7 +519,7 @@ export function Conversation({
                 </>
               )
             }
-            after={suggestionsFor(message.id, parent?.content)}
+            after={suggestionsFor(message.id, parent?.content, mayRegenerate)}
             {...(message.report === null
               ? {}
               : {

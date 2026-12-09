@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button } from "../../components/button";
@@ -20,7 +20,7 @@ function ArchivedPage() {
   const online = useOnline();
   const archived = useArchivedThreads();
   const { bringBack } = useThreadActions(null);
-  const scroller = useRef<HTMLDivElement>(null);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   /** Threads being brought back: each leaves the list once the backend has it and the list is read. */
   const [bringing, setBringing] = useState<ReadonlySet<string>>(new Set());
   /** Threads brought back here, hidden at once while the list is read again. */
@@ -55,9 +55,13 @@ function ArchivedPage() {
       if (!done) return;
       setBack((all) => new Set(all).add(thread.id));
       if (index < 0) return;
+      // Once the row has gone: the row that took its place, else the one before it, else (the list
+      // emptied) the page's heading, never the page itself.
       requestAnimationFrame(() => {
-        const rows = list?.querySelectorAll<HTMLElement>("[data-index] a") ?? [];
-        const next = rows[Math.min(index, rows.length - 1)];
+        const next =
+          list?.querySelector<HTMLElement>(`[data-index="${index}"] a`) ??
+          list?.querySelector<HTMLElement>(`[data-index="${index - 1}"] a`) ??
+          document.querySelector<HTMLElement>("h1");
         next?.focus();
       });
     });
@@ -128,7 +132,7 @@ function ArchivedPage() {
   }
 
   return (
-    <div ref={scroller} className="eulen-settings-page eulen-history-page">
+    <div ref={setScroller} className="eulen-settings-page eulen-history-page">
       <div className="eulen-history-column">
         {online ? null : (
           <Banner tone="warning">{intl.formatMessage({ id: "history.archived.offline" })}</Banner>
