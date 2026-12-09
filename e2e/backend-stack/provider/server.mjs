@@ -21,7 +21,7 @@
  *   flashcards or a quiz; `skill_selection`, Council's stages and `agent_task` asked for text get the
  *   answers in `SCRIPTED`. A purpose with no script is refused with a `400` naming it, and logged: a
  *   call the backend starts making is a contract change to script here, never something answered by
- *   guess. A held match holds these answers too.
+ *   guess. A held match holds Council's stages and a task's work too.
  *
  * Every request needs `Authorization: Bearer <PROVIDER_API_KEY>`, as the real provider's does.
  * `GET /_double/script` returns the answer and its tokens, and `GET /_double/calls` every call
@@ -91,6 +91,9 @@ const ROUTING = {
  * - `agent_task` asked for text (`eulen/agent/tasks.py`): a preparation's material, or a changed page's
  *   digest. Asked for a structure, `agent_task` is a set of cards (`cardsFor`, below).
  */
+/** The purposes a test's hold applies to when they are not streamed: Council's stages and a task's work. */
+const HOLDABLE = new Set(["council_take", "council_review", "council_synthesis", "agent_task"]);
+
 const SCRIPTED = {
   router: ROUTING,
   skill_selection: { skills: [] },
@@ -291,8 +294,9 @@ async function complete(response, body, purpose, call) {
     return;
   }
   // A test holding work whose request names `match` keeps this answer until it releases it, as a held
-  // stream waits: a Council session or a task's run stays running while the test acts on it.
-  const held = holdFor(allText(body.messages ?? []));
+  // stream waits: a Council session or a task's run stays running while the test acts on it. Only the
+  // calls that are that work: a turn's router call is not held, so a held turn still starts streaming.
+  const held = HOLDABLE.has(purpose) ? holdFor(allText(body.messages ?? [])) : null;
   if (held !== null) {
     call.outcome = "held";
     await held;
