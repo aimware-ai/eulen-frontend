@@ -53,10 +53,12 @@ function DashboardPage() {
   const renderLink = useRouterAnchor();
   const data = dashboard.data;
 
-  if (data === undefined) {
-    if (dashboard.isError) {
-      const error = dashboard.error;
-      if (error instanceof ApiError && error.code === "not_entitled") {
+  const error = dashboard.error;
+  // Refused even after a dashboard was shown (the plan changed in another tab): the refusal wins.
+  const refused = error instanceof ApiError && error.code === "not_entitled";
+  if (data === undefined || refused) {
+    if (error !== null) {
+      if (refused) {
         // Paused on a plan that has it: nothing is lost (blueprint §10.5). Otherwise: not in this plan.
         const paused = capabilities.data?.dormant === true;
         return (

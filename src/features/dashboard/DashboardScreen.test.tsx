@@ -4,6 +4,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { focusManager } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -132,6 +133,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  focusManager.setFocused(undefined);
   setDeviceLocale("en");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -355,6 +357,18 @@ describe("DashboardScreen", () => {
       await screen.findByRole("heading", { name: "The Dashboard isn’t in your plan" }),
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/plans");
+  });
+
+  it("says the plan no longer includes it when a later read is refused", async () => {
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    dashboard = () => json(403, { error: { code: "not_entitled", message: "Not in your plan." } });
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    expect(
+      await screen.findByRole("heading", { name: "The Dashboard isn’t in your plan" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Pick up where you left off" })).toBeNull();
   });
 
   it("tells a paused student nothing is lost, and leads to their plan", async () => {
