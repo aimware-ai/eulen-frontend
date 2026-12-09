@@ -31,8 +31,3 @@ export function longDate(intl: IntlShape, value: string | null): string | null {
   const instant = new Date(value);
   return Number.isNaN(instant.getTime()) ? null : intl.formatDate(instant, { dateStyle: "long" });
 }
-
-/** A price from the backend, in its currency and the interface's digits. */
-export function money(intl: IntlShape, amount: string, currency: string): string {
-  return intl.formatNumber(Number(amount), { style: "currency", currency: currency.toUpperCase() });
-}

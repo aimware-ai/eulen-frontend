@@ -1,5 +1,6 @@
 import type { IntlShape } from "react-intl";
 import { z } from "../../lib/api/zod";
+import { formatMoney } from "../../lib/i18n/money";
 import type { AppNotification } from "./api";
 import type { MessageId } from "./messages";
 
@@ -154,7 +155,7 @@ export function describe(
       let body: string;
       if (charge) {
         if (amount === undefined || currency === undefined) return null;
-        const price = intl.formatNumber(Number(amount), { style: "currency", currency });
+        const price = formatMoney(intl, amount, currency);
         body = format("notifications.billing.charge", { ...values, price });
       } else {
         body = format("notifications.billing.pause", values);

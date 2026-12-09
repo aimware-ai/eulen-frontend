@@ -24,7 +24,8 @@ import { useLeaveForPayment } from "./leave";
 import { setReturnNotice, useReturnNotice } from "./state";
 import type { PlansSearch } from "./search";
 import { type Standing, standingOf } from "./standing";
-import { money, planName } from "./words";
+import { formatMoney } from "../../lib/i18n/money";
+import { planName } from "./words";
 
 /** The lead line: why the student is here, then the content (22-plans-brief.md §4.1). */
 function leadOf(
@@ -259,12 +260,12 @@ function Plans() {
                           <p className="eulen-plan-price">
                             <span className="eulen-plan-amount">
                               {t(interval === "year" ? "plans.price.year" : "plans.price.month", {
-                                amount: money(intl, offer.amount, offer.currency),
+                                amount: formatMoney(intl, offer.amount, offer.currency),
                               })}
                             </span>
                             <span className="eulen-plan-daily">
                               {t("plans.daily", {
-                                daily: money(intl, offer.daily_equivalent, offer.currency),
+                                daily: formatMoney(intl, offer.daily_equivalent, offer.currency),
                               })}
                             </span>
                           </p>
