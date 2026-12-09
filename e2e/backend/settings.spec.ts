@@ -119,7 +119,9 @@ test("turns one kind of email off, and the backend keeps it off", async ({ page 
 
 test("turns one kind off in Eulen: the backend stops keeping it for the feed, and only it", async ({
   page,
+  browserName,
 }) => {
+  await guardFirefoxAriaReflection(page, browserName);
   const student = await newStudent();
   await page.addInitScript((raw) => {
     window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
