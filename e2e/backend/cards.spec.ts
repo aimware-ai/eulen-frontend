@@ -248,6 +248,9 @@ async function addNotes(page: Page): Promise<string> {
 async function answerQuizCard(page: Page): Promise<"choice" | "short"> {
   const study = layer(page);
   const choices = study.getByRole("radiogroup", { name: "Choices" });
+  const typed = study.getByRole("textbox", { name: "Your answer" });
+  // Wait for the card, whichever kind it is, before asking which.
+  await expect(choices.or(typed)).toBeVisible();
   if (await choices.isVisible()) {
     await choices.getByRole("radio", { name: /Chloroplast/ }).click();
     await study.getByRole("checkbox", { name: "I’m guessing" }).click();
@@ -257,7 +260,7 @@ async function answerQuizCard(page: Page): Promise<"choice" | "short"> {
     await study.getByRole("button", { name: /Next|Finish/ }).click();
     return "choice";
   }
-  await study.getByRole("textbox", { name: "Your answer" }).fill("O2");
+  await typed.fill("O2");
   await page.keyboard.press("Enter");
   await expect(study.getByText("Not quite", { exact: true })).toBeVisible();
   await expect(study.getByText("Expected")).toBeVisible();

@@ -2,10 +2,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { Check, X } from "lucide-react";
 import {
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
   useCallback,
+  useEffectEvent,
   useEffect,
   useId,
   useMemo,
@@ -103,7 +103,6 @@ function Layer({
   title,
   position,
   onLeave,
-  onKeyDown,
   initialFocus,
   children,
   footer,
@@ -113,7 +112,6 @@ function Layer({
   onLeave: () => void;
   /** Where focus starts: the prompt or the score, never Leave, which Space or Enter would press. */
   initialFocus?: RefObject<HTMLElement | null>;
-  onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   children: ReactNode;
   footer?: ReactNode;
 }) {
@@ -130,9 +128,6 @@ function Layer({
         backdrop="none"
         closeLabel={t("cards.study.leave")}
         className="eulen-study"
-        // Capture: a choice's radio keeps its keys to itself, and the session's shortcuts must still
-        // see them (ownedByControl decides which belong to the focused control).
-        onKeyDownCapture={onKeyDown}
         {...(initialFocus === undefined ? {} : { initialFocus })}
       >
         <ModalHeader>
@@ -175,7 +170,7 @@ function Notice({
 // ---------- Keyboard ----------
 
 /** Whether a key press belongs to the focused control rather than to the session's shortcuts. */
-function ownedByControl(target: EventTarget, code: string): boolean {
+function ownedByControl(target: EventTarget | null, code: string): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const typing = target.closest("input:not([type=checkbox]):not([type=radio]), textarea") !== null;
   if (typing) return code !== "Enter" && code !== "NumpadEnter";
@@ -330,7 +325,7 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
 
   const leave = () => void navigate({ to: exit.href });
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (entry === null || leaving || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     // A held key must not check an answer and then skip past its feedback.
@@ -358,7 +353,14 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
       } else return;
     } else return;
     event.preventDefault();
-  };
+  });
+  // On the document, at capture: the layer is modal (all else is inert), so every key is the
+  // session's to consider, wherever focus is, and before a choice's radio keeps it to itself.
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKeyDown(event);
+    document.addEventListener("keydown", listen, true);
+    return () => document.removeEventListener("keydown", listen, true);
+  }, []);
 
   const dialog = (
     <LeaveDialog
@@ -478,7 +480,6 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
         title={title}
         position={position}
         onLeave={leave}
-        onKeyDown={onKeyDown}
         initialFocus={promptRef}
         footer={controls}
       >
