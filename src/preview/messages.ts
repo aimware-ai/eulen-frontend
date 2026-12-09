@@ -688,6 +688,23 @@ const en = {
   "presence.status.live": "Showing who’s here now.",
   "presence.status.reconnecting": "Reconnecting to show who’s here…",
   "presence.status.stopped": "Can’t show who’s here right now.",
+  "section.kbd.title": "Kbd",
+  "section.kbd.lead":
+    "A keycap showing a control’s shortcut, inside the control’s label. It is decoration: the control states its shortcut itself, so a screen reader hears it once. On a touch screen it is hidden, since there is no key to press.",
+  "kbd.inControl": "In a control",
+  "kbd.inControl.caption":
+    "The keycap follows the label and takes the control’s text color, quieter. Keys keep their keyboard names in either language.",
+  "kbd.keys": "Keys",
+  "kbd.keys.caption":
+    "One cap per key, at least as wide as it is tall, with digits of a fixed width.",
+  "demo.kbd.show": "Show answer",
+  "demo.kbd.missed": "Missed it",
+  "demo.kbd.got": "Got it",
+  "demo.kbd.next": "Next",
+  "demo.kbd.leave": "Leave",
+  "demo.kbd.key.space": "Space",
+  "demo.kbd.key.enter": "Enter",
+  "demo.kbd.key.escape": "Esc",
   "section.badge.title": "Badge",
   "section.badge.lead":
     "A small pill for a count, a status or a label, beside a title, a tab or an icon, or inside a button. It is text: nothing to press.",
@@ -2332,6 +2349,22 @@ const ar: Record<PreviewMessageId, string> = {
   "presence.status.live": "يظهر الآن من هنا.",
   "presence.status.reconnecting": "تُعاد محاولة الاتصال لإظهار من هنا…",
   "presence.status.stopped": "لا يمكن إظهار من هنا الآن.",
+  "section.kbd.title": "مفتاح الاختصار",
+  "section.kbd.lead":
+    "رسم لمفتاح يبيّن اختصار عنصر التحكم، داخل تسميته. إنه زخرفة: عنصر التحكم يعلن اختصاره بنفسه، فيسمعه قارئ الشاشة مرة واحدة. ويُخفى على شاشات اللمس، إذ لا مفتاح يُضغط.",
+  "kbd.inControl": "داخل عنصر تحكم",
+  "kbd.inControl.caption":
+    "يأتي المفتاح بعد التسمية ويأخذ لون نص عنصر التحكم بدرجة أهدأ. تحتفظ المفاتيح بأسمائها على لوحة المفاتيح في اللغتين.",
+  "kbd.keys": "المفاتيح",
+  "kbd.keys.caption": "رسم واحد لكل مفتاح، عرضه لا يقل عن ارتفاعه، وأرقامه ثابتة العرض.",
+  "demo.kbd.show": "أظهر الإجابة",
+  "demo.kbd.missed": "لم أعرفها",
+  "demo.kbd.got": "عرفتها",
+  "demo.kbd.next": "التالي",
+  "demo.kbd.leave": "مغادرة",
+  "demo.kbd.key.space": "Space",
+  "demo.kbd.key.enter": "Enter",
+  "demo.kbd.key.escape": "Esc",
   "section.badge.title": "الشارة",
   "section.badge.lead":
     "حبّة صغيرة لعدد أو حالة أو تسمية، بجانب عنوان أو تبويب أو أيقونة، أو داخل زر. إنها نص لا يُضغط.",
