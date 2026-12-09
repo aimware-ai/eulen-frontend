@@ -15,7 +15,7 @@ The title (headline, SemiBold, cut at one line, secondary when untitled), a shar
 
 ## API
 
-`title?` (null: "Untitled"), `newChat?` ("New chat", no menu), `members?`, `canManage?`, `onRename?`, `onArchive?`, `onShare?` (Share with a group: the creator, a private thread), `onUnshare?` (Stop sharing: the creator or the group's owner; `24-study-groups.md` §4.6), `onAskCouncil?`, `onMakeTask?` (where the plan includes them; `28-council-and-tasks.md` §7.1), `headingLevel?` (1; the playground lowers it to 2 inside its own outline).
+`title?` (null: "Untitled"), `newChat?` ("New chat", no menu), `members?`, `canManage?`, `onRename?`, `onArchive?`, `onShare?` (Share with a group: the creator, a private thread), `onUnshare?` (Stop sharing: the creator or the group's owner; `24-study-groups.md` §4.6), `onAskCouncil?`, `onMakeTask?` (where the plan includes them; `30-council-and-tasks.md` §7.1), `headingLevel?` (1; the playground lowers it to 2 inside its own outline).
 
 ## States
 

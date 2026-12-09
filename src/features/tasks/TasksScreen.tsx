@@ -30,7 +30,7 @@ export function KindIcon({ kind }: { kind: string }) {
   return <Telescope strokeWidth={2} />;
 }
 
-/** The student's tasks (28-council-and-tasks.md §6.2). */
+/** The student's tasks (30-council-and-tasks.md §6.2). */
 export function TasksScreen() {
   return (
     <TasksI18n>

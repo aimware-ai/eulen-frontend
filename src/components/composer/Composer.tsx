@@ -43,7 +43,7 @@ export interface ComposerScope {
   label: string;
   /**
    * Decides the chip's icon and the group's name: a file or a Library item narrows the answer to it; a
-   * conversation goes with a question as its context (Council, 28-council-and-tasks.md K4).
+   * conversation goes with a question as its context (Council, 30-council-and-tasks.md K4).
    */
   kind: "library_item" | "attachment" | "conversation";
   /** Goes back to automatic scope. */

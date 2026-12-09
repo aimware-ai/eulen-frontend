@@ -4,7 +4,7 @@ import type { TaskRun } from "./api";
 import type { MessageId, TasksMessageId } from "./messages";
 
 /**
- * What the tasks' backend facts mean in the student's words (28-council-and-tasks.md §9): a task's state,
+ * What the tasks' backend facts mean in the student's words (30-council-and-tasks.md §9): a task's state,
  * a run's outcome and cost, and where a refusal belongs in the form (B1, B3). A code the app has no words
  * for is never given a guessed cause (K15).
  */

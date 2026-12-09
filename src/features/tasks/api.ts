@@ -3,7 +3,7 @@ import type { ApiClient, Page } from "../../lib/api";
 
 /**
  * Agent tasks, as `eulen-backend` serves them (`eulen/agent/router.py`, `schemas.py`, `tasks.py`;
- * 28-council-and-tasks.md §4, §6): standing instructions on a schedule the backend proves and runs, each
+ * 30-council-and-tasks.md §4, §6): standing instructions on a schedule the backend proves and runs, each
  * run recorded with an honest outcome. The backend is the only judge of a schedule: the app builds the
  * rule and words what the backend refuses (`details.code`).
  */

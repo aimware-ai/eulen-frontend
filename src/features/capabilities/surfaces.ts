@@ -1,7 +1,7 @@
 import type { Capabilities } from "./api";
 
 /**
- * Whether a Max surface is the student's (28-council-and-tasks.md K1):
+ * Whether a Max surface is the student's (30-council-and-tasks.md K1):
  * - `entitled`: the plan in force includes it;
  * - `dormant`: the account holds a plan that includes it, paused for now. Its record is still theirs to
  *   read, nothing is deleted (eulen-backend §14.5, §19.5), and starting new work waits for the plan;

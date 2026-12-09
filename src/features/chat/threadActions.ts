@@ -109,7 +109,7 @@ export function useThreadActions(openThreadId: string | null) {
 }
 
 /**
- * Handing a thread to Council or to a task (28-council-and-tasks.md §7.1), from the same menu: each is
+ * Handing a thread to Council or to a task (30-council-and-tasks.md §7.1), from the same menu: each is
  * offered only where the plan in force includes it, and leads to its page with the thread named there.
  */
 export function useThreadHandOffs(): {

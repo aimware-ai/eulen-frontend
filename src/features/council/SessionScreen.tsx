@@ -55,7 +55,7 @@ function runStatusOf(status: string): RunStatus {
   return isRunStatus(status) ? status : "queued";
 }
 
-/** One deliberation (28-council-and-tasks.md §5.2). */
+/** One deliberation (30-council-and-tasks.md §5.2). */
 export function SessionScreen({ sessionId }: { sessionId: string }) {
   return (
     <CouncilI18n>

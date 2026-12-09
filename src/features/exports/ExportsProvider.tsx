@@ -114,7 +114,7 @@ function Follower({
 /**
  * Exports asked for in the workspace (20-chat.md C16, amended 2026-12-07): kept here rather than in the
  * message that asked, so a file still on its way arrives after the message scrolls out of the virtual
- * list or the student opens another thread (or a Council answer's, 28-council-and-tasks.md K8). One file
+ * list or the student opens another thread (or a Council answer's, 30-council-and-tasks.md K8). One file
  * per subject at a time, however it is asked for (the
  * menu, or a toast's Try again). A ready file downloads; a failure says so in a toast with Try again
  * (D9), and that toast follows the next attempt in place to its outcome.

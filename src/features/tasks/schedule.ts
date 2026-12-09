@@ -5,7 +5,7 @@ import type { MessageId } from "./messages";
 
 /**
  * A task's schedule as the student chooses it, the rule and fields the backend takes for it, and the same
- * schedule read back from a task and said in words (28-council-and-tasks.md §6.1, §6.3, K14). The backend
+ * schedule read back from a task and said in words (30-council-and-tasks.md §6.1, §6.3, K14). The backend
  * proves every rule (the five-minute floor, the clocks' changes); nothing here checks them.
  */
 

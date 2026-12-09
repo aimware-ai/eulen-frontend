@@ -14,7 +14,7 @@ import {
 } from "./backend";
 
 /**
- * Council against the real eulen-backend (28-council-and-tasks.md §5): a question asked and deliberated
+ * Council against the real eulen-backend (30-council-and-tasks.md §5): a question asked and deliberated
  * to its answer, a session stopped while it runs, a conversation sent with a question, and a plan
  * without Council. The scripted provider answers each stage (`provider/server.mjs`, `SCRIPTED`).
  */

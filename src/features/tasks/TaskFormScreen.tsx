@@ -54,7 +54,7 @@ import { TasksI18n } from "./TasksI18n";
 import { refusalOf, type RefusalField } from "./words";
 import "./tasks.css";
 
-/** What `/tasks/new` may be opened with (28-council-and-tasks.md §3). */
+/** What `/tasks/new` may be opened with (30-council-and-tasks.md §3). */
 export interface NewTaskSearch {
   /** The kind to start with: `type`, since `kind` is the Library's filter in the shared search. */
   type?: TaskKind;

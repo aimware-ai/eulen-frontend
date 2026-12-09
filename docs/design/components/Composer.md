@@ -35,7 +35,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | `mode`, `onModeChange` | `"queue" \| "steer"`, `(mode) => void` | the send mode, offered only while `running` and with `onModeChange` |
 | `onAttach`, `accept`, `attachDisabled` | `(files) => void`, string, boolean | the picker and dropping; `accept` from the capabilities endpoint |
 | `attachments`, `onRemoveAttachment`, `onRetryAttachment` | `AttachmentItem[]`, `(id) => void` | the files so far |
-| `scope` | `{ label, kind, onRemove }` | the turn's narrowing; `kind` is `attachment` (a paperclip) or `library_item` (a book), named "Answer only from", or `conversation` (speech bubbles), named "Sent with your question": a conversation that goes with a Council question as its context (`28-council-and-tasks.md` K4, added 2026-12-09) |
+| `scope` | `{ label, kind, onRemove }` | the turn's narrowing; `kind` is `attachment` (a paperclip) or `library_item` (a book), named "Answer only from", or `conversation` (speech bubbles), named "Sent with your question": a conversation that goes with a Council question as its context (`30-council-and-tasks.md` K4, added 2026-12-09) |
 | `skills` | `{ id, label, onRemove }[]` | the skills chosen for this message, one per category |
 | `controls` | node | the capabilities in the bar, after attach |
 | `suggestion` | `{ key, message, acceptLabel, onAccept, onDismiss } | null` | a suggestion for what is typed (a skill `POST /v1/skills/match` found) |

@@ -4,7 +4,7 @@ import { inlineDiagramSchema } from "../conversation/api";
 
 /**
  * Council, as `eulen-backend` serves it (`eulen/agent/router.py`, `schemas.py`, `council.py`;
- * 28-council-and-tasks.md §4): a question deliberated in three stages (independent takes, each take's
+ * 30-council-and-tasks.md §4): a question deliberated in three stages (independent takes, each take's
  * review of the others, one synthesis in Eulen's voice), started once per `Idempotency-Key`, read
  * whole, cancelled by its owner, and followed by its own stream and the account's `council_stage` event.
  */

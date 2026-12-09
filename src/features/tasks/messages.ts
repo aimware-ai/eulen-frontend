@@ -2,7 +2,7 @@ import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
 
 /**
- * Tasks' own words (28-council-and-tasks.md §9), in English and Arabic. Kept apart from the app's catalog
+ * Tasks' own words (30-council-and-tasks.md §9), in English and Arabic. Kept apart from the app's catalog
  * so they load with the tasks' pages, not with the first page (FRONTEND_TECH_STACK.md §8.1 D); merged
  * with the app's at run time by `TasksI18n`. Nothing here imports the app's catalog.
  */

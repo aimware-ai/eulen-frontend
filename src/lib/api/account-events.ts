@@ -1,7 +1,7 @@
 import { logger } from "../log/log";
 
 /**
- * The account's event stream (`GET /v1/events`), shared within a tab (28-council-and-tasks.md §7.3).
+ * The account's event stream (`GET /v1/events`), shared within a tab (30-council-and-tasks.md §7.3).
  * One connection per tab carries every account event: notifications, which `NotificationsStream` owns,
  * and Council's stages, which a Council page reads. The connection's owner hands each event it receives
  * to `publishAccountEvent`; a page that needs some kind of event listens here rather than opening a

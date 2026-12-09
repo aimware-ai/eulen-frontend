@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { z } from "../../lib/api/zod";
 
 /**
- * The question being written to Council, kept for this tab (28-council-and-tasks.md §5.1): it survives
+ * The question being written to Council, kept for this tab (30-council-and-tasks.md §5.1): it survives
  * opening a past session and coming back, and "Ask again" puts a question here. Session storage holds it
  * for the tab's life and no longer, as the chat's drafts are held per tab; it is never sent anywhere.
  */

@@ -1,6 +1,6 @@
 # Component spec: Paged list
 
-status: built 2026-12-09 for Council's past sessions and the tasks' lists (`28-council-and-tasks.md` §5.1, §6.2, §6.4) under the founders' delivery assignment of that day; implemented in `src/components/paged-list/`.
+status: built 2026-12-09 for Council's past sessions and the tasks' lists (`30-council-and-tasks.md` §5.1, §6.2, §6.4) under the founders' delivery assignment of that day; implemented in `src/components/paged-list/`.
 inputs: `FRONTEND_TECH_STACK.md` §3.7 (virtualization of any list without a fixed bound); the Library's list (`src/features/library/LibraryList.tsx`), whose drawing it generalizes; `08-interaction.md` (waiting and failing).
 
 ## Purpose and admission

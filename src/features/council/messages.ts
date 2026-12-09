@@ -2,7 +2,7 @@ import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
 
 /**
- * Council's own words (28-council-and-tasks.md §9), in English and Arabic. Kept apart from the app's
+ * Council's own words (30-council-and-tasks.md §9), in English and Arabic. Kept apart from the app's
  * catalog, as the Library's are, so they load with Council's pages and not with the first page
  * (FRONTEND_TECH_STACK.md §8.1 D). The words shown elsewhere (the rail's "Council", the run status card,
  * the thread menu's "Ask Council about this", exports) stay in the app's catalog; Council's pages see

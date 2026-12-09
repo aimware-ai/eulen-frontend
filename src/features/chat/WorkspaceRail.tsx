@@ -63,7 +63,7 @@ function useGroupsSurface(place: WorkspacePlace) {
 }
 
 /**
- * Council and Tasks in the rail (28-council-and-tasks.md K1): where the plan includes them, and while the
+ * Council and Tasks in the rail (30-council-and-tasks.md K1): where the plan includes them, and while the
  * account is paused on a plan that does, so a student's sessions and tasks are still theirs to reach. On
  * any other plan they are absent, not greyed out (blueprint §4.6).
  */

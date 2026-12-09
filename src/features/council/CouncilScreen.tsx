@@ -44,7 +44,7 @@ export interface CouncilScreenProps {
   onRemoveThread: () => void;
 }
 
-/** Council's landing (28-council-and-tasks.md §5.1): the question first, then the past sessions. */
+/** Council's landing (30-council-and-tasks.md §5.1): the question first, then the past sessions. */
 export function CouncilScreen(props: CouncilScreenProps) {
   return (
     <CouncilI18n>

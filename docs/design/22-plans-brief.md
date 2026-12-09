@@ -400,4 +400,4 @@ No new analytics. Two signals need new log lines through the existing logging (`
 - The Dashboard's usage widget (its own brief).
 - Onboarding's mention of plans (its brief; and no prompt at sign-up, blueprint §10.7).
 - The payment page's own design (it is Stripe's).
-- Comparison rows for surfaces not yet built (P6): the Dashboard, the Writer and the weekly recap. Council and Tasks have theirs since 2026-12-09 (`28-council-and-tasks.md` §7.4: "Included" or "Not included", from each plan's `council` and `agent_tasks`).
+- Comparison rows for surfaces not yet built (P6): the Dashboard, the Writer and the weekly recap. Council and Tasks have theirs since 2026-12-09 (`30-council-and-tasks.md` §7.4: "Included" or "Not included", from each plan's `council` and `agent_tasks`).

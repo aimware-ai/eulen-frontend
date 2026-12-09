@@ -58,7 +58,7 @@ export interface ThreadListProps {
   onRename: (id: string, title: string) => void;
   /** Archives at once; the screen offers Undo (W6). */
   onArchive: (id: string) => void;
-  /** Asks Council about a thread, where the plan has Council (28-council-and-tasks.md §7.1). */
+  /** Asks Council about a thread, where the plan has Council (30-council-and-tasks.md §7.1). */
   onAskCouncil?: ((id: string) => void) | undefined;
   /** Sets up a task from a thread, where the plan has tasks. */
   onMakeTask?: ((id: string) => void) | undefined;

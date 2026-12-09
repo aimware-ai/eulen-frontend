@@ -37,7 +37,7 @@ const isoDate = z.iso.date();
 const taskSchema = z.object({
   task: z.string(),
   /**
-   * The task, for its page when the result has no conversation (28-council-and-tasks.md §7.2). Read
+   * The task, for its page when the result has no conversation (30-council-and-tasks.md §7.2). Read
    * leniently: a malformed one loses the link, never the notification.
    */
   task_id: z.string().optional(),
@@ -129,7 +129,7 @@ export function describe(
       return parsed.success ? describeTask(format, parsed.data, notification.thread_id) : null;
     }
     case "council_ready": {
-      // The session's page (28-council-and-tasks.md §7.2); a payload without its id still says it.
+      // The session's page (30-council-and-tasks.md §7.2); a payload without its id still says it.
       const parsed = councilSchema.safeParse(payload);
       return {
         title: format("notifications.council.title"),

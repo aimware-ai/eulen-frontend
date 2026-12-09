@@ -6,7 +6,7 @@ import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
 import { API, apiGet, newStudent, notify, onPlan, providerScript, type Session } from "./backend";
 
 /**
- * Tasks against the real eulen-backend (28-council-and-tasks.md §6): a page to watch set up in the
+ * Tasks against the real eulen-backend (30-council-and-tasks.md §6): a page to watch set up in the
  * form and read back in words, a refusal said at its field, a preparation that runs now and lands in
  * its conversation, the controls (pause, resume, change, end), a plan without tasks, and a task's
  * notification leading to its page. The stack runs the scheduler and the scheduled worker.

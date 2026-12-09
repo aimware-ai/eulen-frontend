@@ -29,7 +29,7 @@ function capabilities(overrides: Record<string, unknown>): Capabilities {
   });
 }
 
-describe("a Max surface's place (28-council-and-tasks.md K1)", () => {
+describe("a Max surface's place (30-council-and-tasks.md K1)", () => {
   it("is the student's on a plan that includes it", () => {
     const max = capabilities({
       tier: "max",

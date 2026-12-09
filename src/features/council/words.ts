@@ -4,7 +4,7 @@ import type { CouncilTake } from "./api";
 import type { CouncilMessageId } from "./messages";
 
 /**
- * Council's words for what the backend sends (28-council-and-tasks.md §9): a session's state, a take's
+ * Council's words for what the backend sends (30-council-and-tasks.md §9): a session's state, a take's
  * or a review's name. A value the app has no words for is never given a guessed meaning (K7).
  */
 

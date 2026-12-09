@@ -24,7 +24,7 @@ export interface ThreadHeaderProps {
   onShare?: (() => void) | undefined;
   /** Stops sharing it (its creator, or the group's owner). */
   onUnshare?: (() => void) | undefined;
-  /** Asks Council about it, on a plan with Council (28-council-and-tasks.md §7.1). */
+  /** Asks Council about it, on a plan with Council (30-council-and-tasks.md §7.1). */
   onAskCouncil?: (() => void) | undefined;
   /** Sets up a task whose results go to it, on a plan with tasks. */
   onMakeTask?: (() => void) | undefined;

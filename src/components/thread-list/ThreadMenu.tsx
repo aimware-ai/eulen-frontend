@@ -21,7 +21,7 @@ export interface ThreadMenuProps {
   onShare?: (() => void) | undefined;
   /** Makes a shared thread private again: its creator's, or the group's owner's. */
   onUnshare?: (() => void) | undefined;
-  /** Asks Council with this conversation as context (28-council-and-tasks.md §7.1): on a plan with it. */
+  /** Asks Council with this conversation as context (30-council-and-tasks.md §7.1): on a plan with it. */
   onAskCouncil?: (() => void) | undefined;
   /** Sets up a task whose results go to this conversation (§7.1): on a plan with tasks. */
   onMakeTask?: (() => void) | undefined;
@@ -34,7 +34,7 @@ export interface ThreadMenuProps {
 
 /**
  * A thread's actions (20-chat.md §5.2–§5.3): Rename and Archive for its creator, Council and a task from
- * it where the plan has them (28-council-and-tasks.md §7.1), and sharing through a study group
+ * it where the plan has them (30-council-and-tasks.md §7.1), and sharing through a study group
  * (24-study-groups.md §4.6), from a More button.
  * The same menu in the rail's row and in the open thread's header, so the actions are where the
  * student is. Archive acts at once; the screen offers Undo in a toast (W6, 08-interaction.md §7).

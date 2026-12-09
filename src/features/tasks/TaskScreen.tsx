@@ -27,7 +27,7 @@ import "./tasks.css";
 /** A run row's height before it is measured. */
 const RUN_ESTIMATE = 72;
 
-/** One task (28-council-and-tasks.md §6.4). */
+/** One task (30-council-and-tasks.md §6.4). */
 export function TaskScreen({ taskId }: { taskId: string }) {
   return (
     <TasksI18n>

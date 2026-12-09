@@ -178,7 +178,7 @@ export function comparisonRows(
     if (complete) rows.push({ id: "deepResearch", label: t("plans.row.deepResearch"), values });
   }
 
-  // Council and tasks, now that their surfaces exist (P6; 28-council-and-tasks.md §7.4): each plan's own
+  // Council and tasks, now that their surfaces exist (P6; 30-council-and-tasks.md §7.4): each plan's own
   // entitlement, said as included or not.
   for (const [id, entitlement, label] of [
     ["council", "council", "plans.row.council"],
