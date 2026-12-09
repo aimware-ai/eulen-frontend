@@ -80,7 +80,9 @@ describe("rules", () => {
   });
 
   it("refuses to build a rule from something that is not a time", () => {
-    expect(() => ruleOf({ frequency: "daily", days: [], time: "25:00" })).toThrow("Not a time of day: 25:00");
+    expect(() => ruleOf({ frequency: "daily", days: [], time: "25:00" })).toThrow(
+      "Not a time of day: 25:00",
+    );
   });
 });
 
