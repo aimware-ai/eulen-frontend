@@ -221,6 +221,8 @@ function matrix(overrides: Record<string, unknown> = {}) {
     export: true,
     reference_manager_import: true,
     grounded_retrieval: true,
+    card_sets: true,
+    card_generation: true,
     ...overrides,
   };
 }
@@ -234,6 +236,7 @@ const IDLE = matrix({
   weekly_recap: false,
   dashboard: "none",
   writer: "document",
+  card_generation: false,
 });
 
 /** Each tier's capacities (`PoolLimits`) at eulen-backend's default configuration. */

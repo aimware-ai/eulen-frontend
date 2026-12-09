@@ -46,11 +46,14 @@ const en = {
   "plans.row.thinking": "Thinking",
   "plans.row.deepResearch": "Deep research",
   "plans.row.busy": "When it’s busy",
+  "plans.row.cards": "Flashcards and quizzes",
   "plans.value.allowance.base": "{base}’s allowance",
   "plans.value.allowance.multiple": "{multiple, number}× {base}’s allowance",
   "plans.value.searches.base": "{base}’s web searches",
   "plans.value.searches.multiple": "{multiple, number}× {base}’s web searches",
   "plans.value.research.none": "Not included",
+  "plans.value.cards.made": "Made from your material, or written by you",
+  "plans.value.cards.written": "Written by you",
   "plans.value.research.runs":
     "{runs, plural, one {# run} other {# runs}} {days, plural, one {every day} other {every # days}}",
   "plans.value.research.full": "Within your allowance",
@@ -148,6 +151,7 @@ const ar: Record<BillingMessageId, string> = {
   "plans.row.thinking": "التفكير",
   "plans.row.deepResearch": "البحث المعمّق",
   "plans.row.busy": "عند الازدحام",
+  "plans.row.cards": "البطاقات والاختبارات",
   "plans.value.allowance.base": "رصيد خطة {base}",
   "plans.value.allowance.multiple":
     "{multiple, plural, one {مثل رصيد خطة {base}} two {ضعف رصيد خطة {base}} few {# أضعاف رصيد خطة {base}} many {# ضعفًا من رصيد خطة {base}} other {# ضعف رصيد خطة {base}}}",
@@ -155,6 +159,8 @@ const ar: Record<BillingMessageId, string> = {
   "plans.value.searches.multiple":
     "{multiple, plural, one {مثل عمليات بحث خطة {base} على الويب} two {ضعف عمليات بحث خطة {base} على الويب} few {# أضعاف عمليات بحث خطة {base} على الويب} many {# ضعفًا من عمليات بحث خطة {base} على الويب} other {# ضعف عمليات بحث خطة {base} على الويب}}",
   "plans.value.research.none": "غير مشمول",
+  "plans.value.cards.made": "تُصنع من موادك، أو تكتبها بنفسك",
+  "plans.value.cards.written": "تكتبها بنفسك",
   "plans.value.research.runs":
     "{runs, plural, one {عملية واحدة} two {عمليتان} few {# عمليات} many {# عملية} other {# عملية}} كل {days, plural, one {يوم} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
   "plans.value.research.full": "ضمن رصيدك",

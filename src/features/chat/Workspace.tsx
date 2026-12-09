@@ -62,6 +62,7 @@ const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
   billing: "billing.returning",
   groups: "groups.title",
   library: "library.title",
+  cards: "cards.title",
   notifications: "notifications.title",
   search: "history.search.title",
   archived: "history.archived.title",

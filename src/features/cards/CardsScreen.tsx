@@ -1,0 +1,169 @@
+import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { useIntl } from "react-intl";
+import { Badge } from "../../components/badge";
+import { Button, ButtonLink } from "../../components/button";
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "../../components/card";
+import { Placeholder } from "../../components/placeholder";
+import { StateMessage } from "../../components/state-message";
+import { ApiError } from "../../lib/api";
+import { useOnline } from "../../lib/network/online";
+import { useRouterAnchor } from "../chat/anchor";
+import type { CardSet } from "./api";
+import { CardsI18n } from "./CardsI18n";
+import { flatten, useDue, useSets } from "./queries";
+import { type Clock, kindWords, setScheduleWords, useClock, useT } from "./words";
+import "./cards.css";
+
+/** One set in the list: its title as the row's link, then its kind, its size and its schedule. */
+function SetRow({ set, clock }: { set: CardSet; clock: Clock }) {
+  const t = useT();
+  const intl = useIntl();
+  const kind = kindWords(t, set.kind);
+  return (
+    <li className="eulen-cards-row">
+      <Link to="/cards/$setId" params={{ setId: set.id }} className="eulen-cards-row-link">
+        <span className="eulen-cards-row-title" dir="auto">
+          {set.title}
+        </span>
+        <span className="eulen-cards-row-details">
+          {/* One line of facts, parted as the set's page and the Library's rows part theirs, so they
+              read apart and not as one phrase. */}
+          <span>
+            {[
+              kind,
+              t("cards.count", { count: set.card_count }),
+              set.due_count > 0 ? null : setScheduleWords(t, intl, set, clock),
+            ]
+              .filter((part) => part !== null)
+              .join(" · ")}
+          </span>
+          {set.due_count > 0 ? (
+            // Words in the badge, never its color alone (29-flashcards.md §4.1).
+            <Badge variant="info" size="sm">
+              {t("cards.schedule.due", { count: set.due_count })}
+            </Badge>
+          ) : null}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * What is due across every set, when anything is (B9): the backend's count, and the way into a review
+ * that mixes the sets together (F9). Absent otherwise, with no praise for having nothing due.
+ */
+function DueCard() {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  const due = useDue().data;
+  if (due === undefined || due.total_due === 0) return null;
+  return (
+    <Card className="eulen-cards-due">
+      <CardHeader>
+        {/* oxlint-disable-next-line jsx-a11y/heading-has-content -- CardTitle fills the heading with its children. */}
+        <CardTitle render={<h2 />}>{t("cards.due.title", { count: due.total_due })}</CardTitle>
+        <CardDescription>{t("cards.due.body")}</CardDescription>
+      </CardHeader>
+      <CardFooter>
+        <ButtonLink href="/cards/review" render={renderLink} variant="outline">
+          {t("cards.due.review")}
+        </ButtonLink>
+      </CardFooter>
+    </Card>
+  );
+}
+
+function Sets() {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  const online = useOnline();
+  const clock = useClock();
+  const query = useSets();
+  const sets = flatten(query.data);
+
+  let body;
+  if (query.isPending) {
+    body = <Placeholder variant="rows" count={6} />;
+  } else if (query.isError && query.data === undefined) {
+    body = (
+      <StateMessage
+        tone="failure"
+        title={t("cards.failed.title")}
+        reference={query.error instanceof ApiError ? query.error.correlationId : null}
+        headingLevel={2}
+        action={
+          <Button variant="outline" onClick={() => void query.refetch()}>
+            {t("cards.tryAgain")}
+          </Button>
+        }
+      />
+    );
+  } else if (sets.length === 0 && !query.hasNextPage) {
+    body = (
+      <StateMessage
+        tone="empty"
+        title={t("cards.empty.title")}
+        description={t("cards.empty.body")}
+        headingLevel={2}
+      />
+    );
+  } else {
+    body = (
+      <>
+        <ul className="eulen-cards-list" aria-label={t("cards.list.label")}>
+          {sets.map((set) => (
+            <SetRow key={set.id} set={set} clock={clock} />
+          ))}
+        </ul>
+        {query.isFetchNextPageError ? (
+          <div className="eulen-cards-more" role="alert">
+            <span>{t("cards.moreFailed")}</span>
+            <Button variant="outline" size="sm" onClick={() => void query.fetchNextPage()}>
+              {t("cards.tryAgain")}
+            </Button>
+          </div>
+        ) : query.hasNextPage ? (
+          <Button
+            variant="outline"
+            className="eulen-cards-more-button"
+            loading={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {t("cards.more")}
+          </Button>
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <div className="eulen-settings-page eulen-cards-page">
+      <div className="eulen-cards-column">
+        <div className="eulen-cards-toolbar">
+          <ButtonLink
+            href="/cards/new"
+            render={renderLink}
+            variant="primary"
+            leadingIcon={<Plus strokeWidth={2} />}
+          >
+            {t("cards.new")}
+          </ButtonLink>
+        </div>
+        {online ? null : <output className="eulen-cards-offline">{t("cards.offline")}</output>}
+        <DueCard />
+        {body}
+      </div>
+    </div>
+  );
+}
+
+/** `/cards` (29-flashcards.md §4.1): the student's sets, newest first, and what is due across them. */
+export function CardsScreen() {
+  return (
+    <CardsI18n>
+      <Sets />
+    </CardsI18n>
+  );
+}

@@ -520,6 +520,16 @@ export function Conversation({
               )
             }
             after={suggestionsFor(message.id, parent?.content, mayRegenerate)}
+            // A finished answer with words to make cards from (28-flashcards-architecture.md §11).
+            onMakeCards={
+              message.content.trim() === ""
+                ? undefined
+                : () =>
+                    void navigate({
+                      to: "/cards/new",
+                      search: { from: "message", id: message.id },
+                    })
+            }
             {...(message.report === null
               ? {}
               : {

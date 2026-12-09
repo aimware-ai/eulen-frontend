@@ -120,6 +120,7 @@ function ListPage() {
     if (next === query.q) return undefined;
     const timer = setTimeout(() => {
       void navigate({
+        from: "/library/",
         to: "/library",
         search: (previous: LibrarySearch) =>
           withSearch(previous, { q: next === "" ? undefined : next }),
@@ -160,6 +161,7 @@ function ListPage() {
   /** Changes the filters in the address; an `undefined` value takes one out. */
   const setFilter = (change: SearchChange) =>
     void navigate({
+      from: "/library/",
       to: "/library",
       search: (previous: LibrarySearch) => withSearch(previous, change),
       replace: true,

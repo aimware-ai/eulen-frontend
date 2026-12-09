@@ -328,6 +328,31 @@ describe("AssistantMessage", () => {
     expect(onExport).not.toHaveBeenCalled();
   });
 
+  it("offers Make flashcards on a finished answer only, in both languages", async () => {
+    const user = userEvent.setup();
+    const onMakeCards = vi.fn<() => void>();
+    const { rerender, unmount } = renderIn(
+      <Answer running status="Answering" copyText="Osmosis…" onMakeCards={onMakeCards} />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Make flashcards from this answer" }),
+    ).not.toBeInTheDocument();
+    rerender(
+      <I18nProvider locale="en">
+        <Answer copyText="Osmosis…" onMakeCards={onMakeCards} />
+      </I18nProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Make flashcards from this answer" }));
+    expect(onMakeCards).toHaveBeenCalledTimes(1);
+    unmount();
+    renderIn(<Answer copyText="Osmosis…" />);
+    expect(
+      screen.queryByRole("button", { name: "Make flashcards from this answer" }),
+    ).not.toBeInTheDocument();
+    renderIn(<Answer copyText="تناضح…" onMakeCards={() => undefined} />, "ar");
+    expect(screen.getByRole("button", { name: "أنشئ بطاقات من هذه الإجابة" })).toBeInTheDocument();
+  });
+
   it("names Export and its files in Arabic", async () => {
     renderIn(<Answer copyText="تقرير." onExport={() => undefined} />, "ar");
     await userEvent.click(screen.getByRole("button", { name: "صدّر التقرير" }));

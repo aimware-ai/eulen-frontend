@@ -69,7 +69,7 @@ const BUSY: Readonly<Record<string, MessageId>> = {
 };
 
 export interface ComparisonRow {
-  id: "messages" | "webSearches" | "thinking" | "deepResearch" | "busy";
+  id: "messages" | "webSearches" | "thinking" | "deepResearch" | "busy" | "cards";
   label: string;
   /** The value for each tier, in the tiers' order. */
   values: Record<string, string>;
@@ -185,6 +185,31 @@ export function comparisonRows(
       values[tier] = t(id, { base: planName(intl, "idle") });
     }
     if (complete) rows.push({ id: "busy", label: t("plans.row.busy"), values });
+  }
+
+  // Flashcards and quizzes (P6): what the backend's matrix says each plan has — sets made from the
+  // student's material (`card_generation`, the same rule generation is refused by), or only sets they
+  // write themselves (`card_sets`). Left out while any plan's is unknown.
+  {
+    const values: Record<string, string> = {};
+    let complete = true;
+    for (const tier of tiers) {
+      const matrix = capabilities.tiers[tier];
+      const written = matrix?.card_sets;
+      const made = matrix?.card_generation;
+      if (written === undefined || made === undefined) {
+        complete = false;
+        break;
+      }
+      values[tier] = t(
+        made
+          ? "plans.value.cards.made"
+          : written
+            ? "plans.value.cards.written"
+            : "plans.value.research.none",
+      );
+    }
+    if (complete) rows.push({ id: "cards", label: t("plans.row.cards"), values });
   }
 
   return rows;

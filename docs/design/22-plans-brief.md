@@ -95,6 +95,7 @@ Rows are drawn from the backend's matrix (`tiers`) and G1, for every plan in the
 3. Thinking (the levels, by the composer's names)
 4. Deep research (none, or runs per 5 days from G1, or full)
 5. When it's busy (queue priority)
+6. Flashcards and quizzes ("Made from your material, or written by you" where the plan's `card_generation` is true, "Written by you" where only `card_sets` is, "Not included" otherwise; both from the backend's matrix, `card_generation` by the same rule that refuses a generation; added when Flashcards shipped, `28-flashcards-architecture.md` §11. Left out while any plan's is unknown.)
 
 A value the client has no words for leaves its row out for every plan (A §16.1). A row is never shown with a gap.
 

@@ -29,6 +29,16 @@ const capabilityMatrixSchema = z.object({
   dashboard: z.string(),
   /** `document`, `structured` or `high_throughput`: every plan has the Writer. */
   writer: z.string(),
+  /**
+   * Flashcards and quizzes (28-flashcards-architecture.md §6.4 item 9). Absent from a backend that has
+   * not published it yet: unknown, never assumed, so the plans comparison leaves its row out.
+   */
+  card_sets: z.boolean().optional(),
+  /**
+   * Making a set from the student's material (a Library item, an answer): one model call, which not
+   * every plan includes (`permits` for the generation's action). Absent: unknown, as `card_sets`.
+   */
+  card_generation: z.boolean().optional(),
 });
 export type CapabilityMatrix = z.output<typeof capabilityMatrixSchema>;
 

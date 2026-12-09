@@ -16,7 +16,8 @@
  *   `completion_tokens_details.reasoning_tokens`), then `data: [DONE]`.
  * - `POST /v1/chat/completions` with `stream: false` and a `json_schema` `response_format`
  *   (`InferenceClient.complete` under `structured.py`): answered by the call's `X-Eulen-Purpose`
- *   header. `router` gets a `RoutingDecision` (`eulen/knowledge/routing.py`) that needs no retrieval.
+ *   header. `router` gets a `RoutingDecision` (`eulen/knowledge/routing.py`) that needs no retrieval;
+ *   `agent_task` gets a `GeneratedSet` (`eulen/workspace/card_generation.py`), flashcards or a quiz.
  *   A purpose with no script is refused with a `400` naming it, and logged: a call the backend starts
  *   making is a contract change to script here, never something answered by guess.
  *
@@ -79,6 +80,43 @@ const ROUTING = {
 };
 
 const SCRIPTED = { router: ROUTING };
+
+/**
+ * `GeneratedSet` (`eulen/workspace/card_generation.py`), for a set made from the student's material
+ * (purpose `agent_task`, the one that call is made under): flashcards, or, when the request asks for
+ * quiz cards, one multiple-choice and one short-answer card. Fixed words, so a test can answer them.
+ */
+const FLASHCARD_SET = {
+  title: "Photosynthesis",
+  cards: [
+    {
+      kind: "flashcard",
+      prompt: "What does photosynthesis turn light into?",
+      answer: "Chemical energy",
+    },
+    {
+      kind: "flashcard",
+      prompt: "Where in the cell does photosynthesis happen?",
+      answer: "The chloroplast",
+    },
+  ],
+};
+const QUIZ_SET = {
+  title: "Photosynthesis quiz",
+  cards: [
+    {
+      kind: "multiple_choice",
+      prompt: "Which organelle carries out photosynthesis?",
+      answer: "Chloroplast",
+      choices: ["Mitochondrion", "Chloroplast", "Ribosome"],
+    },
+    { kind: "short_answer", prompt: "What gas does photosynthesis release?", answer: "Oxygen" },
+  ],
+};
+
+function cardsFor(text) {
+  return text.includes("quiz cards") ? QUIZ_SET : FLASHCARD_SET;
+}
 
 /** @type {{ at: string, purpose: string, stream: boolean, effort: unknown, user: string, outcome: string }[]} */
 const calls = [];
@@ -220,7 +258,11 @@ async function stream(request, response, body, call) {
 
 function complete(response, body, purpose, call) {
   const script =
-    purpose === "router" ? routingFor(allText(body.messages ?? [])) : SCRIPTED[purpose];
+    purpose === "router"
+      ? routingFor(allText(body.messages ?? []))
+      : purpose === "agent_task"
+        ? cardsFor(allText(body.messages ?? []))
+        : SCRIPTED[purpose];
   if (script === undefined) {
     call.outcome = "refused: no script for this purpose";
     log("refused a call with no script", { purpose });

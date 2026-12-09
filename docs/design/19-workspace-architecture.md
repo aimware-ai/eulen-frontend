@@ -39,6 +39,7 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/council`, `/council/$sessionId` | Council | its own brief | signed in; absent from the rail where the plan's `council` entitlement is false |
 | `/groups`, `/groups/$groupId`, `/groups/join` | the student's study groups, a group, an invite before it is used | `24-study-groups.md` | signed in; Study groups in the rail for a plan that joins groups, or anyone in one |
 | `/notifications` | the student's notifications, newest first | `27-notifications.md` (built 2026-12-09) | signed in; Notifications in the rail on every plan, with the count of new ones |
+| `/cards`, `/cards/new`, `/cards/review`, `/cards/$setId`, `/cards/$setId/study`, `/cards/$setId/attempts/$attemptId` | Flashcards: the sets, making one, a review across sets, a set, a session, a past session | `28-flashcards-architecture.md`, `29-flashcards.md` (built 2026-12-09) | signed in; Flashcards in the rail after the Library on every plan, with no count (F1, F8) |
 | `/join#<token>` | an invite link: the token is kept in this browser and the student taken to `/groups/join` | `24-study-groups.md` G1 | anyone (sign-in follows when needed) |
 
 The Writer, Dashboard and Council addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`, as the Library and study groups have.
@@ -55,6 +56,7 @@ _app._chat.chat.$threadId.tsx  "/chat/$threadId" — one thread; validates its s
 _app.settings.tsx              Settings, inside the workspace frame
 _app.search.tsx                "/search" — searching conversations; validates `q` (20-chat.md §15)
 _app.archived.tsx              "/archived" — the archived conversations (20-chat.md §15)
+_app.cards.*.tsx               "/cards" and below — Flashcards (28-flashcards-architecture.md §3)
 ```
 
 **Moving between them.**

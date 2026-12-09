@@ -20,6 +20,7 @@ import { AnswerSection } from "./AnswerSection";
 import { AnnouncementSection } from "./AnnouncementSection";
 import { AvatarSection } from "./AvatarSection";
 import { BadgeSection } from "./BadgeSection";
+import { KbdSection } from "./KbdSection";
 import { BarChartSection } from "./BarChartSection";
 import { ButtonLinkSection, ButtonSection, IconButtonSection } from "./ButtonSections";
 import { CardSection } from "./CardSection";
@@ -78,6 +79,7 @@ const SECTIONS = [
   { id: "slider", title: "section.slider.title" },
   { id: "date-picker", title: "section.datePicker.title" },
   { id: "badge", title: "section.badge.title" },
+  { id: "kbd", title: "section.kbd.title" },
   { id: "chip", title: "section.chip.title" },
   { id: "avatar", title: "section.avatar.title" },
   { id: "card", title: "section.card.title" },
@@ -334,6 +336,7 @@ export function Playground() {
               <SliderSection />
               <DatePickerSection />
               <BadgeSection />
+              <KbdSection />
               <ChipSection />
               <AvatarSection />
               <CardSection />
