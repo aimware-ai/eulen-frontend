@@ -1,5 +1,11 @@
-import { useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Download, MessageSquareText, SquareArrowOutUpRight } from "lucide-react";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  Download,
+  GalleryVerticalEnd,
+  MessageSquareText,
+  SquareArrowOutUpRight,
+} from "lucide-react";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
@@ -11,6 +17,7 @@ import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
 import { reasonWords } from "../attachments/failures";
+import { flatten, useSets } from "../cards/queries";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
 import { useItemActions } from "./actions";
@@ -115,6 +122,35 @@ function ReferencesSection({ item }: { item: LibraryItem }) {
           ))}
         </ol>
       )}
+    </section>
+  );
+}
+
+/**
+ * The sets made from this item (29-flashcards.md §4.7), each a link to it; nothing at all while there
+ * are none, or when they cannot be read: the item's page is not the place to report the sets' failures.
+ */
+function CardSetsSection({ itemId }: { itemId: string }) {
+  const intl = useIntl();
+  const sets = flatten(useSets({ kind: "library_item", id: itemId }).data);
+  if (sets.length === 0) return null;
+  return (
+    <section className="eulen-library-section" aria-labelledby="eulen-library-cards">
+      <h3 className="eulen-library-label" id="eulen-library-cards">
+        {intl.formatMessage({ id: "library.cards.title" })}
+      </h3>
+      <ul className="eulen-library-sets">
+        {sets.map((set) => (
+          <li key={set.id}>
+            <Link to="/cards/$setId" params={{ setId: set.id }} dir="auto">
+              {set.title}
+            </Link>
+            <span className="eulen-library-muted">
+              {intl.formatMessage({ id: "library.cards.count" }, { count: set.card_count })}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -320,6 +356,16 @@ function ItemPage() {
               {intl.formatMessage({ id: "library.ask" })}
             </Button>
           ) : null}
+          {usable ? (
+            <ButtonLink
+              href={`/cards/new?from=library_item&id=${item.id}`}
+              render={renderLink}
+              variant="outline"
+              leadingIcon={<GalleryVerticalEnd strokeWidth={2} />}
+            >
+              {intl.formatMessage({ id: "library.cards.make" })}
+            </ButtonLink>
+          ) : null}
           {item.url === null ? null : (
             <ButtonLink
               href={item.url}
@@ -358,6 +404,7 @@ function ItemPage() {
           />
         </section>
         <ReferencesSection item={item} />
+        <CardSetsSection itemId={item.id} />
       </article>
     );
   }
