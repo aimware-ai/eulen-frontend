@@ -22,13 +22,18 @@ export function when(
   const sign = delta < 0 ? -1 : 1;
   const relative = { numeric: "auto" } as const;
   if (ahead < MINUTE) return intl.formatRelativeTime(0, "minute", relative);
-  if (ahead < HOUR) return intl.formatRelativeTime(sign * Math.round(ahead / MINUTE), "minute", relative);
-  if (ahead < DAY) return intl.formatRelativeTime(sign * Math.round(ahead / HOUR), "hour", relative);
-  if (ahead < 7 * DAY) return intl.formatRelativeTime(sign * Math.round(ahead / DAY), "day", relative);
+  if (ahead < HOUR)
+    return intl.formatRelativeTime(sign * Math.round(ahead / MINUTE), "minute", relative);
+  if (ahead < DAY)
+    return intl.formatRelativeTime(sign * Math.round(ahead / HOUR), "hour", relative);
+  if (ahead < 7 * DAY)
+    return intl.formatRelativeTime(sign * Math.round(ahead / DAY), "day", relative);
   return intl.formatDate(at, {
     day: "numeric",
     month: "long",
-    ...(new Date(at).getUTCFullYear() === new Date(now).getUTCFullYear() ? {} : { year: "numeric" }),
+    ...(new Date(at).getUTCFullYear() === new Date(now).getUTCFullYear()
+      ? {}
+      : { year: "numeric" }),
     ...(timeZone === undefined ? {} : { timeZone }),
   });
 }

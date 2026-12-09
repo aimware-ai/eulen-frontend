@@ -165,7 +165,7 @@
 }
 
 /* Keycaps inside buttons sit a step apart from the words. */
-.eulen-study-grades .eulen-kbd {
+.eulen-study-controls .eulen-kbd {
   margin-inline-start: var(--space-2);
 }
 
@@ -204,6 +204,7 @@
 }
 
 .eulen-study-total {
+  margin-inline-start: var(--space-2);
   color: var(--color-text-secondary);
   font-size: var(--type-title-3-size);
   font-weight: var(--weight-regular);

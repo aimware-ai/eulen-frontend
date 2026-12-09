@@ -14,7 +14,10 @@ export interface KbdProps {
  */
 export function Kbd({ children, className }: KbdProps) {
   return (
-    <kbd className={className === undefined ? "eulen-kbd" : `eulen-kbd ${className}`} aria-hidden="true">
+    <kbd
+      className={className === undefined ? "eulen-kbd" : `eulen-kbd ${className}`}
+      aria-hidden="true"
+    >
       {children}
     </kbd>
   );

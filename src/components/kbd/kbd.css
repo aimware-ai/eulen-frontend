@@ -1,8 +1,8 @@
 /*
  * Kbd (docs/design/components/Kbd.md): a keycap in the button family's quiet language: a hairline
- * border, the fill colour, the caption size, tabular digits. It sits inside a control's label, so it
- * takes the control's text colour at reduced emphasis and never sets its own direction: keys are named
- * the same in either language, and the cap mirrors only by its place in the row.
+ * border, the fill colour, the caption size, tabular digits. It sits inside a control's label and takes
+ * its place in the row from the interface's direction; the key's own name is isolated and set left to
+ * right, as keys are printed, so "Enter" or a digit never reorders the words around it.
  */
 
 .eulen-kbd {

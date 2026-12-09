@@ -89,8 +89,16 @@ const SCRIPTED = { router: ROUTING };
 const FLASHCARD_SET = {
   title: "Photosynthesis",
   cards: [
-    { kind: "flashcard", prompt: "What does photosynthesis turn light into?", answer: "Chemical energy" },
-    { kind: "flashcard", prompt: "Where in the cell does photosynthesis happen?", answer: "The chloroplast" },
+    {
+      kind: "flashcard",
+      prompt: "What does photosynthesis turn light into?",
+      answer: "Chemical energy",
+    },
+    {
+      kind: "flashcard",
+      prompt: "Where in the cell does photosynthesis happen?",
+      answer: "The chloroplast",
+    },
   ],
 };
 const QUIZ_SET = {

@@ -42,7 +42,7 @@ Borrowed, where it serves: from **aviation checklists**, one item in view, an ex
 - **The schedule**, one line: "{due} due · {new} not studied yet · Next review {relative}" (only the parts that are true), and a Disclosure "How reviews are scheduled" holding the explanation (§10).
 - **Tabs:** "Cards" and "History" (Tabs with the sliding highlight, D31).
   - Cards: each card in order: the prompt, then (for a quiz) its kind and its choices, the answer, and its status ("Due now", "Next review {relative}", "Not studied yet").
-  - History: each session, newest first: its date, "{score} of {total}", and what it covered ("Whole set", "Retake", "Due cards", "Part of the set"); each a link to that session.
+  - History: each session, newest first: its date, "{score} of {total}", and what it covered ("Whole set", "Retake", "Part of the set": a review of due cards is saved as part of each set); each a link to that session.
 
 ### 4.3 Making a set (`/cards/new`)
 
@@ -143,7 +143,7 @@ By job (15-sound §4): Show answer `open` subtle; a choice `select`; Check `tap`
 | | leave | Save the {count} cards you've answered? / They'll count toward this set's review schedule. / Save and leave / Leave without saving / Keep studying | هل تحفظ البطاقات التي أجبت عنها ({count})؟ / ستُحتسب في جدول مراجعة هذه المجموعة. / احفظ وغادر / غادر دون حفظ / تابع الدراسة |
 | | saving / failed | Saving… / We couldn't save this session. Your answers are still here. / Try again | جارٍ الحفظ… / تعذّر حفظ هذه الجلسة. إجاباتك ما زالت هنا. / حاول مرة أخرى |
 | Summary | | Session saved / {score} of {total} / Missed / Your guesses / You marked {guessed} as guesses. {right} of them were right. / {count} you were sure of were wrong. Those are the most worth another look. / Next review of this set: {when} / Retake the {count} missed / Back to the set / Back to Flashcards | حُفظت الجلسة / {score} من {total} / ما أخطأت فيه / تخميناتك / وضعت علامة التخمين على {guessed}. أصبت في {right} منها. / {count} كنت واثقًا منها كانت خاطئة. هذه أجدر ما تعود إليه. / المراجعة التالية لهذه المجموعة: {when} / أعد ما أخطأت فيه ({count}) / العودة إلى المجموعة / العودة إلى البطاقات |
-| A past session | | Whole set / Retake / Due cards / Part of the set / Right / Missed / Right, by your call / Guessed | المجموعة كاملة / إعادة / البطاقات المستحقة / جزء من المجموعة / صحيح / خطأ / صحيح، بحكمك / تخمين |
+| A past session | | Whole set / Retake / Part of the set / Right / Missed / Right, by your call / Guessed | المجموعة كاملة / إعادة / جزء من المجموعة / صحيح / خطأ / صحيح، بحكمك / تخمين |
 
 Every count uses ICU plural rules (Arabic's six forms); every date and relative time is `Intl`-formatted in the interface's locale (Arabic-Indic digits, `FRONTEND_TECH_STACK.md` §5.4). The full catalog is `src/features/cards/messages.ts`; it is the source of truth for wording, and this table its summary.
 

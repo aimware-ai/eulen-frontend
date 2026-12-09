@@ -65,7 +65,6 @@ const en = {
   "cards.scope.set": "Whole set",
   "cards.scope.retake": "Retake",
   "cards.scope.cards": "Part of the set",
-  "cards.scope.due": "Due cards",
 
   "cards.export": "Export as CSV",
   "cards.exporting": "Exporting…",
@@ -132,6 +131,8 @@ const en = {
   "cards.study.label": "Studying {title}",
   "cards.study.dueTitle": "Due cards",
   "cards.study.leave": "Leave",
+  "cards.key.space": "Space",
+  "cards.key.enter": "Enter",
   "cards.study.position": "{position, number} of {total, number}",
   "cards.study.positionSaid": "Card {position, number} of {total, number}",
   "cards.study.loading": "Getting your cards ready",
@@ -259,7 +260,6 @@ const ar: Record<CardsMessageId, string> = {
   "cards.scope.set": "المجموعة كاملة",
   "cards.scope.retake": "إعادة",
   "cards.scope.cards": "جزء من المجموعة",
-  "cards.scope.due": "البطاقات المستحقة",
 
   "cards.export": "صدّر بصيغة CSV",
   "cards.exporting": "جارٍ التصدير…",
@@ -325,6 +325,8 @@ const ar: Record<CardsMessageId, string> = {
   "cards.study.label": "دراسة {title}",
   "cards.study.dueTitle": "البطاقات المستحقة",
   "cards.study.leave": "مغادرة",
+  "cards.key.space": "مسافة",
+  "cards.key.enter": "إدخال",
   "cards.study.position": "{position, number} من {total, number}",
   "cards.study.positionSaid": "البطاقة {position, number} من {total, number}",
   "cards.study.loading": "جارٍ تجهيز بطاقاتك",

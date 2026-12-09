@@ -290,7 +290,11 @@ export function generateSet(
 
 export function createSet(
   client: ApiClient,
-  body: { title: string; kind: "flashcards"; cards: { kind: "flashcard"; prompt: string; answer: string }[] },
+  body: {
+    title: string;
+    kind: "flashcards";
+    cards: { kind: "flashcard"; prompt: string; answer: string }[];
+  },
   key: string,
 ): Promise<CardSet> {
   return client.request({

@@ -183,7 +183,13 @@ describe("a study session", () => {
         { card: SHORT, setId: OTHER },
       ],
     );
-    expect(outcome).toMatchObject({ score: 1, total: 3, guessed: 1, guessedRight: 1, sureWrong: 1 });
+    expect(outcome).toMatchObject({
+      score: 1,
+      total: 3,
+      guessed: 1,
+      guessedRight: 1,
+      sureWrong: 1,
+    });
     expect(outcome.missed.map((c) => c.id)).toEqual([FLASH.id, CHOICE.id]);
   });
 });

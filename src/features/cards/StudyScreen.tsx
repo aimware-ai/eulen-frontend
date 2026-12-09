@@ -4,6 +4,7 @@ import { Check, X } from "lucide-react";
 import {
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -194,18 +195,27 @@ function digitOf(code: string): number | null {
 
 // ---------- One session ----------
 
-function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
+function Session({ title, deck: given, save, exit, retakeHref, next }: SessionProps) {
   const t = useT();
   const navigate = useNavigate();
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const [state, dispatch] = useReducer(sessionReducer, deck, startSession);
+  // The deck is fixed when the session starts: a refetch beneath it never changes a session under way.
+  const intl = useIntl();
+  const [state, dispatch] = useReducer(sessionReducer, given, startSession);
+  const deck = state.cards;
   const [saving, setSaving] = useState<"idle" | "saving" | "failed">("idle");
   const [saved, setSaved] = useState<Attempt[] | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [discarded, setDiscarded] = useState(false);
-  const [said, setSaid] = useState("");
-  const promptRef = useRef<HTMLHeadingElement>(null);
+  const [said, setSaid] = useState(() =>
+    t("cards.study.positionSaid", { position: 1, total: given.length }),
+  );
+  // Each new card mounts its prompt anew (keyed by card): the prompt takes focus, so a screen reader
+  // reads it and the shortcuts reach the layer.
+  const focusPrompt = useCallback((node: HTMLHeadingElement | null) => {
+    if (node !== null) requestAnimationFrame(() => node.focus());
+  }, []);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const answerRef = useRef<HTMLDivElement>(null);
   const checkAbort = useRef<AbortController | null>(null);
@@ -214,29 +224,21 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
   const done = isDone(state);
   const unsaved = saved === null && !discarded && answeredCount(state) > 0;
 
-  // Each new card: its prompt takes focus, so a screen reader reads it and the shortcuts reach the layer.
-  useEffect(() => {
-    if (entry === null) return;
-    setSaid(t("cards.study.positionSaid", { position: state.index + 1, total: deck.length }));
-    requestAnimationFrame(() => promptRef.current?.focus());
-    // Only a new card moves focus.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.index]);
-
   // Closing the tab with answers not yet saved: the browser's own prompt (§8.4).
   useEffect(() => {
-    if (!unsaved) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const warn = (event: BeforeUnloadEvent) => {
+      if (unsaved) event.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
   useEffect(() => () => checkAbort.current?.abort(), []);
 
-  const runSave = async (partial: boolean): Promise<boolean> => {
+  const runSave = async (at: SessionState, partial: boolean): Promise<boolean> => {
     setSaving("saving");
     try {
-      const attempts = await save(state, partial);
+      const attempts = await save(at, partial);
       setSaved(attempts);
       setSaving("idle");
       cue("success");
@@ -250,12 +252,22 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
     }
   };
 
-  // The last card answered: the session saves itself.
-  useEffect(() => {
-    if (done && saved === null && saving === "idle") void runSave(false);
-    // Saving starts once, when the session ends; a failure waits for Try again.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [done]);
+  /**
+   * Moves past an answered card. The next card is announced; past the last one, the session saves
+   * itself (a failure waits for Try again).
+   */
+  const advance = (actions: Parameters<typeof sessionReducer>[1][]) => {
+    let after = state;
+    for (const action of actions) {
+      after = sessionReducer(after, action);
+      dispatch(action);
+    }
+    if (isDone(after)) {
+      void runSave(after, false);
+      return;
+    }
+    setSaid(t("cards.study.positionSaid", { position: after.index + 1, total: deck.length }));
+  };
 
   const check = async () => {
     if (entry === null || state.phase !== "asking") return;
@@ -300,12 +312,11 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
 
   const grade = (correct: boolean) => {
     if (entry === null || !state.revealed || state.phase !== "asking") return;
-    dispatch({ type: "grade", correct });
-    dispatch({ type: "next" });
+    advance([{ type: "grade", correct }, { type: "next" }]);
   };
 
   const goNext = () => {
-    if (state.phase === "answered") dispatch({ type: "next" });
+    if (state.phase === "answered") advance([{ type: "next" }]);
   };
 
   const leave = () => {
@@ -346,9 +357,14 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
 
   if (done) {
     return (
-      <Layer title={title} label={t("cards.study.label", { title })} position={null} onLeave={leave}>
+      <Layer
+        title={title}
+        label={t("cards.study.label", { title })}
+        position={null}
+        onLeave={leave}
+      >
         {saved === null ? (
-          <Saving failed={saving === "failed"} onRetry={() => void runSave(false)} />
+          <Saving failed={saving === "failed"} onRetry={() => void runSave(state, false)} />
         ) : (
           <Summary
             outcome={outcomeOf(saved, deck)}
@@ -376,15 +392,18 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
     controls = state.revealed ? (
       <div className="eulen-study-grades">
         <Button variant="outline" size="lg" aria-keyshortcuts="1" onClick={() => grade(false)}>
-          {t("cards.study.missed")} <Kbd>1</Kbd>
+          {t("cards.study.missed")}
+          <Kbd>{intl.formatNumber(1)}</Kbd>
         </Button>
         <Button variant="primary" size="lg" aria-keyshortcuts="2" onClick={() => grade(true)}>
-          {t("cards.study.got")} <Kbd>2</Kbd>
+          {t("cards.study.got")}
+          <Kbd>{intl.formatNumber(2)}</Kbd>
         </Button>
       </div>
     ) : (
       <Button variant="primary" size="lg" aria-keyshortcuts="Space" onClick={reveal}>
-        {t("cards.study.show")} <Kbd>Space</Kbd>
+        {t("cards.study.show")}
+        <Kbd>{t("cards.key.space")}</Kbd>
       </Button>
     );
   } else if (answered) {
@@ -396,8 +415,8 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
           </Button>
         ) : null}
         <Button variant="primary" size="lg" aria-keyshortcuts="Enter" onClick={goNext}>
-          {state.index + 1 === deck.length ? t("cards.study.finish") : t("cards.study.next")}{" "}
-          <Kbd>Enter</Kbd>
+          {state.index + 1 === deck.length ? t("cards.study.finish") : t("cards.study.next")}
+          <Kbd>{t("cards.key.enter")}</Kbd>
         </Button>
       </div>
     );
@@ -418,7 +437,8 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
           loadingLabel={t("cards.study.checking")}
           onClick={() => void check()}
         >
-          {t("cards.study.check")} <Kbd>Enter</Kbd>
+          {t("cards.study.check")}
+          <Kbd>{t("cards.key.enter")}</Kbd>
         </Button>
       </div>
     );
@@ -435,7 +455,7 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
         footer={controls}
       >
         <article className="eulen-study-card" key={card.id} data-kind={card.kind}>
-          <h3 className="eulen-visually-hidden" ref={promptRef} tabIndex={-1}>
+          <h3 className="eulen-visually-hidden" ref={focusPrompt} tabIndex={-1}>
             {t("cards.study.prompt")}
           </h3>
           <CardText text={card.prompt} className="eulen-study-prompt" />
@@ -452,7 +472,7 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
           )}
           {state.checkFailed ? (
             <p className="eulen-study-error" role="alert">
-              {t("cards.study.checkFailed")}{" "}
+              {t("cards.study.checkFailed")}
               <LinkButton onClick={() => void check()}>{t("cards.tryAgain")}</LinkButton>
             </p>
           ) : null}
@@ -476,7 +496,7 @@ function Session({ title, deck, save, exit, retakeHref, next }: SessionProps) {
           void navigate({ to: exit.href });
         }}
         onSave={async () => {
-          const ok = await runSave(true);
+          const ok = await runSave(state, true);
           if (ok) {
             setLeaving(false);
             void navigate({ to: exit.href });
@@ -516,6 +536,7 @@ interface CardPartProps {
 
 /** A multiple-choice card's options, numbered for 1–9; after Check, the right one and the student's marked. */
 function Choices({ card, state, dispatch, t }: CardPartProps) {
+  const intl = useIntl();
   const verdict = state.verdicts[card.id];
   const choices = card.choices ?? [];
   const answered = state.phase === "answered";
@@ -538,7 +559,7 @@ function Choices({ card, state, dispatch, t }: CardPartProps) {
             className="eulen-study-choice"
             label={
               <span className="eulen-study-choice-label">
-                <Kbd>{index + 1}</Kbd>
+                <Kbd>{intl.formatNumber(index + 1)}</Kbd>
                 <CardText text={choice} />
                 {right ? (
                   <span className="eulen-study-choice-note" data-correct="">
@@ -598,11 +619,7 @@ function ShortAnswer({ card, state, dispatch, t }: CardPartProps) {
 function Saving({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   const t = useT();
   if (!failed) {
-    return (
-      <p className="eulen-study-saving" role="status">
-        {t("cards.save.saving")}
-      </p>
-    );
+    return <output className="eulen-study-saving">{t("cards.save.saving")}</output>;
   }
   return (
     <StateMessage
@@ -646,8 +663,10 @@ function Summary({
           {t("cards.summary.score", { score: outcome.score, total: outcome.total })}
         </span>
         <span aria-hidden="true">
-          <RollingNumber value={outcome.score} formatter={formatter} />{" "}
-          <span className="eulen-study-total">{t("cards.summary.outOf", { total: outcome.total })}</span>
+          <RollingNumber value={outcome.score} formatter={formatter} />
+          <span className="eulen-study-total">
+            {t("cards.summary.outOf", { total: outcome.total })}
+          </span>
         </span>
       </h2>
       {missed > 0 ? (
@@ -769,13 +788,15 @@ function NextReview({ setId }: { setId: string }) {
   const t = useT();
   const intl = useIntl();
   const set = useSet(setId).data;
+  // The moment the summary opened: what "next review" is measured from.
+  const [now] = useState(() => Date.now());
   const timeZone = useMe().data?.timezone ?? undefined;
   if (set === undefined) return null;
   if (set.due_count > 0) return <p className="eulen-study-next">{t("cards.summary.dueNow")}</p>;
   if (set.next_due_at === null) return null;
   return (
     <p className="eulen-study-next">
-      {t("cards.summary.next", { when: when(intl, set.next_due_at, Date.now(), timeZone) })}
+      {t("cards.summary.next", { when: when(intl, set.next_due_at, now, timeZone) })}
     </p>
   );
 }
@@ -802,26 +823,16 @@ function SetStudy({
   });
   // One key per session: a retried save is the same save (A §8.5).
   const [key] = useState(() => crypto.randomUUID());
-  const [deck, setDeck] = useState<SessionCard[] | null>(null);
 
   const setHref = `/cards/${setId}`;
   const exit = { href: setHref, label: t("cards.summary.backSet") };
   const title = set.data?.title ?? "";
 
-  // The deck is fixed once, when everything it needs has arrived: refetches never reshuffle a session.
-  useEffect(() => {
-    if (deck !== null || cards.data === undefined) return;
-    if (retaking && past.data === undefined) return;
-    let chosen: Card[] = cards.data;
-    if (retaking && past.data !== undefined) {
-      const missed = new Set(past.data.results.filter((r) => !r.correct).map((r) => r.card_id));
-      chosen = cards.data.filter((card) => missed.has(card.id));
-    }
-    const entries = chosen.map((card) => ({ card, setId }));
-    setDeck(scope === "due" ? entries : shuffled(entries));
-  }, [deck, cards.data, past.data, retaking, scope, setId]);
-
-  const failure = set.error ?? cards.error ?? past.error;
+  // A failed refetch under a session leaves it alone: only a first load that failed is a failure.
+  const failure =
+    (set.data === undefined ? set.error : null) ??
+    (cards.data === undefined ? cards.error : null) ??
+    (retaking && past.data === undefined ? past.error : null);
   if (failure !== null) {
     const missing = failure instanceof ApiError && failure.code === "not_found";
     return (
@@ -835,46 +846,80 @@ function SetStudy({
       </Notice>
     );
   }
-  if (deck === null || set.data === undefined) {
-    return (
-      <Notice title={title} exit={exit}>
-        <p className="eulen-visually-hidden" role="status">
-          {t("cards.study.loading")}
-        </p>
-        <Placeholder variant="lines" count={4} />
-      </Notice>
-    );
+  if (set.data === undefined || cards.data === undefined || (retaking && past.data === undefined)) {
+    return <Loading title={title} exit={exit} />;
   }
-  if (deck.length === 0) {
-    const empty =
-      scope === "due"
-        ? { title: t("cards.study.nothingDue.title"), body: t("cards.study.nothingDue.body") }
-        : { title: t("cards.study.noMissed.title"), body: t("cards.study.noMissed.body") };
-    return (
-      <Notice title={title} exit={exit}>
-        <EmptyNotice title={empty.title} body={empty.body} href={`${setHref}/study`} />
-      </Notice>
-    );
+  let chosen: Card[] = cards.data;
+  if (retaking && past.data !== undefined) {
+    const missed = new Set(past.data.results.filter((r) => !r.correct).map((r) => r.card_id));
+    chosen = cards.data.filter((card) => missed.has(card.id));
   }
+  const empty =
+    scope === "due"
+      ? { title: t("cards.study.nothingDue.title"), body: t("cards.study.nothingDue.body") }
+      : { title: t("cards.study.noMissed.title"), body: t("cards.study.noMissed.body") };
 
   const save: Save = async (state, partial) => {
     const results = submissions(state).get(setId) ?? [];
     let body: Parameters<typeof submitAttempt>[2];
     if (scope === "all" && !partial) body = { results };
-    else if (scope === "retake" && attempt !== null && !partial) body = { results, retake_of: attempt };
+    else if (scope === "retake" && attempt !== null && !partial)
+      body = { results, retake_of: attempt };
     else body = { results, scope: "cards" };
     return [await submitAttempt(client, setId, body, key)];
   };
 
+  const setTitle = set.data.title;
   return (
-    <Session
-      title={set.data.title}
-      deck={deck}
-      save={save}
-      exit={exit}
-      retakeHref={(saved) => `${setHref}/study?scope=retake&attempt=${saved.id}`}
-      next={<NextReview setId={setId} />}
-    />
+    <Start
+      entries={chosen.map((card) => ({ card, setId }))}
+      shuffle={scope !== "due"}
+      empty={
+        <Notice title={setTitle} exit={exit}>
+          <EmptyNotice title={empty.title} body={empty.body} href={`${setHref}/study`} />
+        </Notice>
+      }
+    >
+      {(deck) => (
+        <Session
+          title={setTitle}
+          deck={deck}
+          save={save}
+          exit={exit}
+          retakeHref={(saved) => `${setHref}/study?scope=retake&attempt=${saved.id}`}
+          next={<NextReview setId={setId} />}
+        />
+      )}
+    </Start>
+  );
+}
+
+/**
+ * Fixes a session's cards the first time they have all arrived (shuffled once, where the order is
+ * presentation, §8.1): a refetch beneath a session never reshuffles or empties it.
+ */
+function Start({
+  entries,
+  shuffle,
+  empty,
+  children,
+}: {
+  entries: SessionCard[];
+  shuffle: boolean;
+  empty: ReactNode;
+  children: (deck: SessionCard[]) => ReactNode;
+}) {
+  const [deck] = useState(() => (shuffle ? shuffled(entries) : entries));
+  return deck.length === 0 ? empty : children(deck);
+}
+
+function Loading({ title, exit }: { title: string; exit: { href: string; label: string } }) {
+  const t = useT();
+  return (
+    <Notice title={title} exit={exit}>
+      <output className="eulen-visually-hidden">{t("cards.study.loading")}</output>
+      <Placeholder variant="lines" count={4} />
+    </Notice>
   );
 }
 
@@ -897,7 +942,11 @@ function EmptyNotice({ title, body, href }: { title: string; body: string; href:
 }
 
 /** `/cards/$setId/study`: a session over one set — all of it, its due cards, or one session's misses. */
-export function SetStudyScreen(props: { setId: string; scope: StudyScope; attempt: string | null }) {
+export function SetStudyScreen(props: {
+  setId: string;
+  scope: StudyScope;
+  attempt: string | null;
+}) {
   return (
     <CardsI18n>
       {/* A new address is a new session: its own deck, answers and key. */}
@@ -913,18 +962,10 @@ function DueReview() {
   const client = useApiClient();
   const due = useDue();
   const [key] = useState(() => crypto.randomUUID());
-  const [deck, setDeck] = useState<SessionCard[] | null>(null);
   const exit = { href: "/cards", label: t("cards.summary.backAll") };
   const title = t("cards.study.dueTitle");
 
-  useEffect(() => {
-    if (deck === null && due.data !== undefined) {
-      // The backend's interleaved order, kept (F9).
-      setDeck(due.data.cards.map((entry) => ({ card: entry.card, setId: entry.card_set_id })));
-    }
-  }, [deck, due.data]);
-
-  if (due.isError && deck === null) {
+  if (due.data === undefined && due.isError) {
     return (
       <Notice title={title} exit={exit}>
         <StateMessage
@@ -941,35 +982,32 @@ function DueReview() {
       </Notice>
     );
   }
-  if (deck === null) {
-    return (
-      <Notice title={title} exit={exit}>
-        <p className="eulen-visually-hidden" role="status">
-          {t("cards.study.loading")}
-        </p>
-        <Placeholder variant="lines" count={4} />
-      </Notice>
-    );
-  }
-  if (deck.length === 0) {
-    return (
-      <Notice title={title} exit={exit}>
-        <StateMessage
-          tone="empty"
-          title={t("cards.study.nothingDueAll.title")}
-          description={t("cards.study.nothingDueAll.body")}
-          headingLevel={2}
-        />
-      </Notice>
-    );
-  }
+  if (due.data === undefined) return <Loading title={title} exit={exit} />;
 
   const save: Save = (state) => {
     const results = [...submissions(state).values()].flat();
     return submitReview(client, results, key);
   };
 
-  return <Session title={title} deck={deck} save={save} exit={exit} />;
+  return (
+    <Start
+      // The backend's interleaved order, kept (F9).
+      entries={due.data.cards.map((entry) => ({ card: entry.card, setId: entry.card_set_id }))}
+      shuffle={false}
+      empty={
+        <Notice title={title} exit={exit}>
+          <StateMessage
+            tone="empty"
+            title={t("cards.study.nothingDueAll.title")}
+            description={t("cards.study.nothingDueAll.body")}
+            headingLevel={2}
+          />
+        </Notice>
+      }
+    >
+      {(deck) => <Session title={title} deck={deck} save={save} exit={exit} />}
+    </Start>
+  );
 }
 
 /** `/cards/review`: every due card across the student's sets, interleaved (F9). */

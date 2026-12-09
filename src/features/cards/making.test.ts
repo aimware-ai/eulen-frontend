@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, type ApiClient } from "../../lib/api";
+import { ApiError, type ApiClient, type RequestOptions } from "../../lib/api";
+import type { z } from "../../lib/api/zod";
 import type { CardSet } from "./api";
 import { createMakings, MAKING_PATIENCE_MS, stillMaking } from "./making";
 
@@ -31,16 +32,36 @@ const timedOut = () => new ApiError("timeout", { kind: "timeout", retryable: tru
 const refused = () =>
   new ApiError("limit", { kind: "http", status: 429, code: "window_exhausted", retryable: false });
 
-function clientAnswering(...answers: (CardSet | ApiError)[]) {
+/** A client whose `request` answers each call with the next of `answers`, in order. */
+function fakeClient(answer: () => Promise<unknown>) {
   const keys: (string | undefined)[] = [];
-  const request = vi.fn((options: { idempotencyKey?: string }) => {
-    keys.push(options.idempotencyKey);
-    const next = answers.shift();
-    return next instanceof ApiError || next === undefined
-      ? Promise.reject(next ?? refused())
-      : Promise.resolve(next);
+  let calls = 0;
+  const client: ApiClient = {
+    request: <Schema extends z.ZodType>(call: RequestOptions<Schema>) => {
+      calls += 1;
+      keys.push(call.idempotencyKey);
+      return answer().then((body) => call.schema.parse(body));
+    },
+    requestPage: () => Promise.reject(new Error("unused")),
+    requestBytes: () => Promise.reject(new Error("unused")),
+    upload: () => Promise.reject(new Error("unused")),
+    putToStorage: () => Promise.reject(new Error("unused")),
+    readFromStorage: () => Promise.reject(new Error("unused")),
+    stream: () => {
+      throw new Error("unused");
+    },
+    turnStream: () => {
+      throw new Error("unused");
+    },
+  };
+  return { client, keys, calls: () => calls };
+}
+
+function clientAnswering(...answers: (CardSet | ApiError)[]) {
+  return fakeClient(() => {
+    const next = answers.shift() ?? refused();
+    return next instanceof ApiError ? Promise.reject(next) : Promise.resolve(next);
   });
-  return { client: { request } as unknown as ApiClient, keys, request };
 }
 
 describe("making a set", () => {
@@ -57,8 +78,8 @@ describe("making a set", () => {
   it("asks again with the same key until the set is there", async () => {
     const { client, keys } = clientAnswering(timedOut(), busy(), SET);
     const makings = createMakings({ client, queryClient: new QueryClient() });
-    const onReady = vi.fn();
-    const onFailed = vi.fn();
+    const onReady = vi.fn<(set: CardSet) => void>();
+    const onFailed = vi.fn<(failure: unknown) => void>();
     makings.make(REQUEST, "Lecture 3", { onReady, onFailed });
     await vi.runAllTimersAsync();
     expect(onReady).toHaveBeenCalledWith(SET);
@@ -71,8 +92,8 @@ describe("making a set", () => {
   it("stops at a refusal, and a retry keeps the key", async () => {
     const { client, keys } = clientAnswering(refused(), SET);
     const makings = createMakings({ client, queryClient: new QueryClient() });
-    const onReady = vi.fn();
-    const onFailed = vi.fn();
+    const onReady = vi.fn<(set: CardSet) => void>();
+    const onFailed = vi.fn<(failure: unknown) => void>();
     const id = makings.make(REQUEST, "Lecture 3", { onReady, onFailed });
     await vi.runAllTimersAsync();
     expect(onFailed).toHaveBeenCalledOnce();
@@ -85,32 +106,32 @@ describe("making a set", () => {
 
   it("gives up once the backend's own claim would have lapsed", async () => {
     let clock = 0;
-    const request = vi.fn(() => {
+    const { client, calls } = fakeClient(() => {
       clock += MAKING_PATIENCE_MS;
       return Promise.reject(busy());
     });
     const makings = createMakings({
-      client: { request } as unknown as ApiClient,
+      client,
       queryClient: new QueryClient(),
       now: () => clock,
     });
-    const onFailed = vi.fn();
-    makings.make(REQUEST, "Lecture 3", { onReady: vi.fn(), onFailed });
+    const onFailed = vi.fn<(failure: unknown) => void>();
+    makings.make(REQUEST, "Lecture 3", { onReady: vi.fn<(set: CardSet) => void>(), onFailed });
     await vi.runAllTimersAsync();
-    expect(request).toHaveBeenCalledOnce();
+    expect(calls()).toBe(1);
     expect(onFailed).toHaveBeenCalledOnce();
   });
 
   it("stops asking on sign-out", async () => {
-    const { client, request } = clientAnswering(busy(), busy(), SET);
+    const { client, calls } = clientAnswering(busy(), busy(), SET);
     const makings = createMakings({ client, queryClient: new QueryClient() });
-    const onReady = vi.fn();
-    makings.make(REQUEST, "Lecture 3", { onReady, onFailed: vi.fn() });
+    const onReady = vi.fn<(set: CardSet) => void>();
+    makings.make(REQUEST, "Lecture 3", { onReady, onFailed: vi.fn<(failure: unknown) => void>() });
     await Promise.resolve();
     makings.dispose();
     await vi.runAllTimersAsync();
     expect(onReady).not.toHaveBeenCalled();
-    expect(request.mock.calls.length).toBeLessThan(3);
+    expect(calls()).toBeLessThan(3);
     expect(makings.store.getState().makings).toEqual([]);
   });
 });

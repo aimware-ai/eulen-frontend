@@ -59,7 +59,11 @@ export function shuffled<T>(items: readonly T[], random: () => number = Math.ran
   const out = [...items];
   for (let i = out.length - 1; i > 0; i -= 1) {
     const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j] as T, out[i] as T];
+    const here = out[i];
+    const there = out[j];
+    if (here === undefined || there === undefined) continue;
+    out[i] = there;
+    out[j] = here;
   }
   return out;
 }
@@ -101,7 +105,9 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         ? { ...state, revealed: true }
         : state;
     case "draft":
-      return state.phase === "asking" ? { ...state, draft: action.value, checkFailed: false } : state;
+      return state.phase === "asking"
+        ? { ...state, draft: action.value, checkFailed: false }
+        : state;
     case "guessing":
       return state.phase === "asking" ? { ...state, guessing: action.value } : state;
     case "checking":
@@ -127,18 +133,26 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         },
       };
     case "grade":
-      if (entry.card.kind !== "flashcard" || !state.revealed || state.phase !== "asking") return state;
+      if (entry.card.kind !== "flashcard" || !state.revealed || state.phase !== "asking")
+        return state;
       return {
         ...state,
         phase: "answered",
         verdicts: {
           ...state.verdicts,
-          [id]: { correct: action.correct, answer: null, expected: null, guessed: false, overridden: false },
+          [id]: {
+            correct: action.correct,
+            answer: null,
+            expected: null,
+            guessed: false,
+            overridden: false,
+          },
         },
       };
     case "override": {
       const verdict = state.verdicts[id];
-      if (entry.card.kind !== "short_answer" || verdict === undefined || verdict.correct) return state;
+      if (entry.card.kind !== "short_answer" || verdict === undefined || verdict.correct)
+        return state;
       return {
         ...state,
         verdicts: { ...state.verdicts, [id]: { ...verdict, correct: true, overridden: true } },
@@ -156,6 +170,8 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         guessing: false,
         checkFailed: false,
       };
+    default:
+      return state;
   }
 }
 
@@ -194,7 +210,14 @@ export interface Outcome {
 
 export function outcomeOf(attempts: readonly Attempt[], cards: readonly SessionCard[]): Outcome {
   const byId = new Map(cards.map(({ card }) => [card.id, card]));
-  const outcome: Outcome = { score: 0, total: 0, missed: [], guessed: 0, guessedRight: 0, sureWrong: 0 };
+  const outcome: Outcome = {
+    score: 0,
+    total: 0,
+    missed: [],
+    guessed: 0,
+    guessedRight: 0,
+    sureWrong: 0,
+  };
   for (const attempt of attempts) {
     outcome.score += attempt.score;
     outcome.total += attempt.total;
