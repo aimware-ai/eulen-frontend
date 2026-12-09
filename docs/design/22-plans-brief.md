@@ -398,7 +398,7 @@ No new analytics. Two signals need new log lines through the existing logging (`
 
 - Institutional purchasing (sales-led, `billing/router.py:21-24`).
 - Usage history (a backend enhancement, `components/UsageMeter.md`).
-- The Dashboard's usage widget (its own brief).
+- The Dashboard's usage widget: built with the Dashboard from the same meters and words as Plan and usage (`33-dashboard.md` D5).
 - Onboarding's mention of plans (its brief; and no prompt at sign-up, blueprint §10.7).
 - The payment page's own design (it is Stripe's).
-- Comparison rows for surfaces not yet built (P6): the Dashboard, the Writer and the weekly recap. Council and Tasks have theirs since 2026-12-09 (`30-council-and-tasks.md` §7.4: "Included" or "Not included", from each plan's `council` and `agent_tasks`).
+- Comparison rows for surfaces not yet built (P6): the Writer. Council and Tasks have theirs since 2026-12-09 (`30-council-and-tasks.md` §7.4: "Included" or "Not included", from each plan's `council` and `agent_tasks`); the Dashboard and the weekly recap since 2026-12-10 (`33-dashboard.md` §5: "Dashboard" not included, included, or "Included, with your tasks' deadlines and findings", from `dashboard`; "Weekly recap" from `weekly_recap`).

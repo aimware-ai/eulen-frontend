@@ -171,7 +171,7 @@ Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a r
 | Success | the sections that hold something (§6) |
 | Partial | any section without data is absent; the allowance has its own loading and failure in place |
 | Empty (new student) | the invitation (§6.7) and the allowance |
-| Failed | a State message in place with Try again and the reference (D9 of doc 12) |
+| Failed | a State message in place with Try again and the reference (`12-design-system.md` D9) |
 | Offline, never read | "You're offline…" (unavailable, no Try again: it loads when the connection returns) |
 | Offline, read before | the page as it was, under a warning Banner with the time it was read |
 | Idle (`not_entitled`) | "The Dashboard isn't in your plan", See plans |
