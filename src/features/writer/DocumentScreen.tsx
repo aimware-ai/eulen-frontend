@@ -324,9 +324,6 @@ function EditingArea({
   const [selected, setSelected] = useState<HistoryEntry | null>(null);
   const [restoring, setRestoring] = useState(false);
   const history = useHistory(document.id, mode === "history");
-  const caret = useEditorSelector((current) => caretBlock(current), [], {
-    equalityFn: (a, b) => a?.index === b?.index && a?.start === b?.start,
-  });
   const entitled = capabilities?.capabilities.writer_drafting ?? null;
 
   const readOnly = askBusy || mode !== "edit" || proposal !== null || state.kind === "conflict";
@@ -600,9 +597,8 @@ function EditingArea({
           </aside>
         ) : panel === "ask" && mode === "edit" && proposal === null ? (
           <aside className="eulen-writer-aside">
-            <AskPanel
+            <AskPanelHere
               entitled={entitled}
-              caret={caret}
               busy={askBusy}
               failure={askFailure}
               onAsk={(instruction, target) => void ask(instruction, target)}
@@ -624,6 +620,14 @@ function EditingArea({
       ) : null}
     </Plate>
   );
+}
+
+/** The Ask panel, inside the editor's provider, so it knows the block the cursor is in. */
+function AskPanelHere(props: Omit<Parameters<typeof AskPanel>[0], "caret">) {
+  const caret = useEditorSelector((current) => caretBlock(current), [], {
+    equalityFn: (a, b) => a?.index === b?.index && a?.start === b?.start,
+  });
+  return <AskPanel {...props} caret={caret} />;
 }
 
 /** A document open for editing: its header, and the editing area under it. */

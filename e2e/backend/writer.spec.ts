@@ -170,7 +170,9 @@ test("Eulen's suggestion is reviewed as tracked changes: one accepted, one rejec
 
   await page.getByRole("button", { name: "Ask Eulen" }).click();
   const ask = page.getByRole("region", { name: "Ask Eulen for a change" });
-  await ask.getByRole("textbox", { name: "What should change?" }).fill("Make it clearer and add a conclusion");
+  await ask
+    .getByRole("textbox", { name: "What should change?" })
+    .fill("Make it clearer and add a conclusion");
   await ask.getByRole("radio", { name: "The whole document" }).check();
   await ask.getByRole("button", { name: "Ask" }).click();
 
