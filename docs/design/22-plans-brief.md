@@ -164,7 +164,7 @@ A cancelled payment plays nothing: nothing happened.
 
 Every string becomes a whole-message key with named placeholders (`CLAUDE.md` §5). Placeholders are filled and formatted as follows:
 - `{plan}`: the plan's name, isolated (§12).
-- `{amount}`, `{daily}`: `Intl.NumberFormat` with `style: "currency"` and the backend's `currency`, in the interface's digits.
+- `{amount}`, `{daily}`: `formatMoney` (`src/lib/i18n/money.ts`): `Intl.NumberFormat` with `style: "currency"` and the backend's `currency`, in the interface's digits; in Arabic ending with a left-to-right mark so `US$` is not drawn as `$US` inside a sentence (`FRONTEND_TECH_STACK.md` §5.4, 2026-12-09).
 - `{date}`: `Intl.DateTimeFormat`, `dateStyle: "long"`.
 - `{time}`: in the device's time zone. When the reset is today, the time alone (`hour: "numeric"`, `minute: "2-digit"`, as Chat formats it today, `ChatComposer.tsx:518-520`). Otherwise the day and the time (`dateStyle: "medium"`, `timeStyle: "short"`). The 5-day window's reset can be days away, so a time alone would name the wrong day (A §19, D4).
 - `{hours}`, `{days}`: the windows' lengths, as numbers through `Intl`, so no digit is typed into a string.
