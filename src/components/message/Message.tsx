@@ -1,4 +1,13 @@
-import { Check, Copy, Download, Flag, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Download,
+  Flag,
+  GalleryVerticalEnd,
+  Pencil,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
@@ -180,6 +189,11 @@ export interface AssistantMessageProps {
   onExport?: ((format: "docx" | "pdf") => void) | undefined;
   /** Its file is being made: the button turns and the formats wait. */
   exporting?: boolean | undefined;
+  /**
+   * Makes flashcards from it (28-flashcards-architecture.md §11): for a finished answer the student
+   * can read. Without it, no button.
+   */
+  onMakeCards?: (() => void) | undefined;
 }
 
 /** Export's menu: the two files a report is made as. Its button turns while one is being made. */
@@ -253,6 +267,7 @@ export function AssistantMessage({
   after,
   onExport,
   exporting = false,
+  onMakeCards,
 }: AssistantMessageProps) {
   const intl = useIntl();
   const body = useRef<HTMLDivElement>(null);
@@ -289,11 +304,13 @@ export function AssistantMessage({
 
   const copyLabel = intl.formatMessage({ id: copied ? "message.copied" : "message.copy" });
   const regenerateLabel = intl.formatMessage({ id: "message.regenerate" });
+  const makeCardsLabel = intl.formatMessage({ id: "message.makeCards" });
   const showBar =
     !running &&
     (copyText !== undefined ||
       onRegenerate !== undefined ||
       onExport !== undefined ||
+      onMakeCards !== undefined ||
       (branch?.total ?? 0) > 1);
 
   return (
@@ -337,6 +354,13 @@ export function AssistantMessage({
               <output className="eulen-visually-hidden">{copied ? copyLabel : null}</output>
             </>
           )}
+          {onMakeCards ? (
+            <Tooltip label={makeCardsLabel}>
+              <IconButton variant="ghost" size="xs" label={makeCardsLabel} onClick={onMakeCards}>
+                <GalleryVerticalEnd strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
           {onRegenerate ? (
             <Tooltip label={regenerateLabel}>
               <IconButton variant="ghost" size="xs" label={regenerateLabel} onClick={onRegenerate}>

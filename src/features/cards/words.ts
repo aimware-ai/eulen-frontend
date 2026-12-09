@@ -1,0 +1,74 @@
+import { useState } from "react";
+import { type IntlShape, useIntl } from "react-intl";
+import { useMe } from "../preferences/usePreferences";
+import type { Card, CardSet } from "./api";
+import { when } from "./format";
+import type { MessageId } from "./messages";
+
+/**
+ * The words the Flashcards screens share (29-flashcards.md §9, §10): a set's kind, its schedule and a
+ * card's, each from what the backend reports and nothing the app worked out for itself.
+ */
+
+export type T = (id: MessageId, values?: Record<string, string | number>) => string;
+
+export function useT(): T {
+  const intl = useIntl();
+  return (id, values) => intl.formatMessage({ id }, values);
+}
+
+/** The page's present, read once when it opens, and the student's time zone (the device's where none is saved). */
+export interface Clock {
+  now: number;
+  timeZone: string | undefined;
+}
+
+export function useClock(): Clock {
+  const [now] = useState(() => Date.now());
+  const timeZone = useMe().data?.timezone ?? undefined;
+  return { now, timeZone };
+}
+
+/** "Flashcards" or "Quiz"; null for a kind this app has no words for, which is then left unsaid. */
+export function kindWords(t: T, kind: string): string | null {
+  if (kind === "flashcards") return t("cards.kind.flashcards");
+  if (kind === "quiz") return t("cards.kind.quiz");
+  return null;
+}
+
+/** What a past session covered (`AttemptScope`). */
+export function scopeWords(t: T, scope: string): string {
+  if (scope === "retake") return t("cards.scope.retake");
+  if (scope === "cards") return t("cards.scope.cards");
+  return t("cards.scope.set");
+}
+
+/**
+ * A set's schedule when nothing is due: when the soonest card comes back, or that none has been studied
+ * yet (no card is scheduled, so the backend reports no `next_due_at`).
+ */
+export function setScheduleWords(
+  t: T,
+  intl: IntlShape,
+  set: CardSet,
+  clock: Clock,
+): string {
+  if (set.next_due_at === null) return t("cards.schedule.notStudied");
+  return t("cards.schedule.next", { when: when(intl, set.next_due_at, clock.now, clock.timeZone) });
+}
+
+/** A card's status: due now, not studied yet, or when it comes back. */
+export function cardStatusWords(
+  t: T,
+  intl: IntlShape,
+  card: Card,
+  clock: Clock,
+): string {
+  if (card.due) return t("cards.card.dueNow");
+  if (card.schedule.state === "new" || card.schedule.due_at === null) {
+    return t("cards.schedule.notStudied");
+  }
+  return t("cards.schedule.next", {
+    when: when(intl, card.schedule.due_at, clock.now, clock.timeZone),
+  });
+}

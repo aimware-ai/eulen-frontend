@@ -1,0 +1,266 @@
+/*
+ * Flashcards' pages (29-flashcards.md §4.1–§4.3, §4.6): one column wider than the reading measure,
+ * centered in the workspace's scrolling page, as the Library's; sets and cards as rows divided by
+ * hairlines, never cards with shadows (B2); quiet secondary details. Studying has its own (`study.css`).
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-cards-column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+
+.eulen-cards-toolbar,
+.eulen-cards-actions,
+.eulen-cards-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-cards-more {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.eulen-cards-more-button {
+  justify-self: start;
+}
+
+.eulen-cards-offline,
+.eulen-cards-muted {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-cards-label {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* The sets, and a set's cards and sessions: rows on the ground, divided by hairlines. */
+.eulen-cards-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-cards-row {
+  display: grid;
+  gap: var(--space-1);
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-cards-row-link {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-cards-row-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-cards-row-title {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-cards-row-link:hover .eulen-cards-row-title {
+    text-decoration: underline;
+  }
+}
+
+.eulen-cards-row-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* A set's page and a past session's. */
+.eulen-cards-back {
+  justify-self: start;
+}
+
+.eulen-cards-set {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-cards-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.eulen-cards-heading {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-cards-title {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.eulen-cards-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* One card of a set, or of a past session: its prompt, then what goes with it. */
+.eulen-cards-card {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-cards-card-part {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.eulen-cards-card-part dd {
+  margin: 0;
+}
+
+.eulen-cards-choices {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+}
+
+.eulen-cards-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-cards-verdict svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.eulen-cards-verdict[data-tone="right"] {
+  color: var(--color-status-success);
+}
+
+.eulen-cards-verdict[data-tone="missed"] {
+  color: var(--color-status-failure);
+}
+
+/* Making a set. */
+.eulen-cards-form {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: stretch;
+}
+
+.eulen-cards-form > .eulen-button,
+.eulen-cards-form > .eulen-cards-actions {
+  justify-self: start;
+}
+
+.eulen-cards-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.eulen-cards-source-name {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-cards-picker {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.eulen-cards-picker-results {
+  max-block-size: 20rem;
+  overflow-y: auto;
+}
+
+.eulen-cards-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-cards-error {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-status-failure);
+  overflow-wrap: anywhere;
+}
+
+.eulen-cards-error p {
+  margin: 0;
+}
+
+.eulen-cards-write-row {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-cards-write-row legend {
+  padding: 0;
+}
+
+.eulen-cards-write-row .eulen-button {
+  justify-self: start;
+}
