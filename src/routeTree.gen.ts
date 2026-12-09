@@ -14,8 +14,10 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as AppChatRouteImport } from './routes/_app._chat'
 import { Route as AppNotificationsRouteImport } from './routes/_app.notifications'
+import { Route as AppArchivedRouteImport } from './routes/_app.archived'
 import { Route as AppPlanRouteImport } from './routes/_app.plan'
 import { Route as AppPlansRouteImport } from './routes/_app.plans'
+import { Route as AppSearchRouteImport } from './routes/_app.search'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as PublicForgotPasswordRouteImport } from './routes/_public.forgot-password'
 import { Route as PublicResetPasswordRouteImport } from './routes/_public.reset-password'
@@ -57,6 +59,9 @@ const AppChatRoute = AppChatRouteImport.update({
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+const AppArchivedRoute = AppArchivedRouteImport.update({
+  id: '/archived',
+  path: '/archived',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlanRoute = AppPlanRouteImport.update({
@@ -67,6 +72,11 @@ const AppPlanRoute = AppPlanRouteImport.update({
 const AppPlansRoute = AppPlansRouteImport.update({
   id: '/plans',
   path: '/plans',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSearchRoute = AppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -174,8 +184,10 @@ export interface FileRoutesByFullPath {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
   '/notifications': typeof AppNotificationsRoute
+  '/archived': typeof AppArchivedRoute
   '/plan': typeof AppPlanRoute
   '/plans': typeof AppPlansRoute
+  '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -200,8 +212,10 @@ export interface FileRoutesByTo {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
   '/notifications': typeof AppNotificationsRoute
+  '/archived': typeof AppArchivedRoute
   '/plan': typeof AppPlanRoute
   '/plans': typeof AppPlansRoute
+  '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -229,8 +243,10 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/_app/_chat': typeof AppChatRouteWithChildren
   '/_app/notifications': typeof AppNotificationsRoute
+  '/_app/archived': typeof AppArchivedRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/plans': typeof AppPlansRoute
+  '/_app/search': typeof AppSearchRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_public/forgot-password': typeof PublicForgotPasswordRoute
   '/_public/reset-password': typeof PublicResetPasswordRoute
@@ -258,8 +274,10 @@ export interface FileRouteTypes {
     | '/'
     | '/join'
     | '/notifications'
+    | '/archived'
     | '/plan'
     | '/plans'
+    | '/search'
     | '/settings'
     | '/forgot-password'
     | '/reset-password'
@@ -284,8 +302,10 @@ export interface FileRouteTypes {
     | '/'
     | '/join'
     | '/notifications'
+    | '/archived'
     | '/plan'
     | '/plans'
+    | '/search'
     | '/settings'
     | '/forgot-password'
     | '/reset-password'
@@ -312,8 +332,10 @@ export interface FileRouteTypes {
     | '/join'
     | '/_app/_chat'
     | '/_app/notifications'
+    | '/_app/archived'
     | '/_app/plan'
     | '/_app/plans'
+    | '/_app/search'
     | '/_app/settings'
     | '/_public/forgot-password'
     | '/_public/reset-password'
@@ -381,6 +403,11 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AppNotificationsRouteImport
+    '/_app/archived': {
+      id: '/_app/archived'
+      path: '/archived'
+      fullPath: '/archived'
+      preLoaderRoute: typeof AppArchivedRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plan': {
@@ -395,6 +422,13 @@ declare module '@tanstack/react-router' {
       path: '/plans'
       fullPath: '/plans'
       preLoaderRoute: typeof AppPlansRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/search': {
+      id: '/_app/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -556,8 +590,10 @@ const AppChatRouteWithChildren =
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRouteWithChildren
   AppNotificationsRoute: typeof AppNotificationsRoute
+  AppArchivedRoute: typeof AppArchivedRoute
   AppPlanRoute: typeof AppPlanRoute
   AppPlansRoute: typeof AppPlansRoute
+  AppSearchRoute: typeof AppSearchRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppBillingReturnRoute: typeof AppBillingReturnRoute
   AppGroupsGroupIdRoute: typeof AppGroupsGroupIdRoute
@@ -571,8 +607,10 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRouteWithChildren,
   AppNotificationsRoute: AppNotificationsRoute,
+  AppArchivedRoute: AppArchivedRoute,
   AppPlanRoute: AppPlanRoute,
   AppPlansRoute: AppPlansRoute,
+  AppSearchRoute: AppSearchRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppBillingReturnRoute: AppBillingReturnRoute,
   AppGroupsGroupIdRoute: AppGroupsGroupIdRoute,

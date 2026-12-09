@@ -39,6 +39,7 @@
   display: grid;
   flex: 1;
   align-content: center;
+  gap: var(--space-6);
   padding-block: var(--space-6);
   overflow-y: auto;
 }

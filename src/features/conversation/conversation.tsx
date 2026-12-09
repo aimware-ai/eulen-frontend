@@ -162,6 +162,19 @@ function namesRunning(queryClient: QueryClient, threadId: string, requestId: str
 
 interface TurnStore {
   turns: Readonly<Record<string, LiveTurn>>;
+  /**
+   * What finished answers' streams said beside their words, by the answer's message id: whether deep
+   * research was suggested, and whether the question was about a course Eulen does not know the student
+   * takes (`course_context_missing`). Neither is stored by the backend, and a finished turn leaves
+   * `turns` once its thread holds the answer, so they are kept here, for as long as this tab is open.
+   */
+  signals: Readonly<Record<string, AnswerSignals>>;
+}
+
+/** What one answer's stream suggested, kept after its turn hands over to the thread. */
+export interface AnswerSignals {
+  deepResearchSuggested: boolean;
+  courseContextMissing: boolean;
 }
 
 /** Told once, with the turn as it ended, when a submission of this tab finishes. */
@@ -185,7 +198,7 @@ function hasNotice(turn: LiveTurn): boolean {
 }
 
 function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { closeAll(): void } {
-  const store = createStore<TurnStore>(() => ({ turns: {} }));
+  const store = createStore<TurnStore>(() => ({ turns: {}, signals: {} }));
   const handles = new Map<string, TurnHandle>();
   /** The turns being followed, from before their stream's first report until they are removed. */
   const live = new Set<string>();
@@ -285,6 +298,18 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       }
       if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
         if (next.requestId !== null) finished.add(next.requestId);
+        const answerId = next.messageId;
+        if (answerId !== null && (next.deepResearchSuggested || next.courseContextMissing)) {
+          store.setState(({ signals }) => ({
+            signals: {
+              ...signals,
+              [answerId]: {
+                deepResearchSuggested: next.deepResearchSuggested,
+                courseContextMissing: next.courseContextMissing,
+              },
+            },
+          }));
+        }
         onEnded?.(next);
         // A submission that ended before the backend named it: what the thread named is another turn.
         if (unnamed.delete(next.key)) release();
@@ -594,6 +619,15 @@ export function useLiveTurns(threadId: string): LiveTurn[] {
     useShallow(({ turns: all }) => Object.values(all).filter((turn) => turn.threadId === threadId)),
   );
   return turns;
+}
+
+/**
+ * What finished answers' streams suggested in this tab, by answer: a quiet suggestion stays under its
+ * answer after the turn hands over to the thread (`AnswerSignals`).
+ */
+export function useAnswerSignals(): Readonly<Record<string, AnswerSignals>> {
+  const { store } = useEngine();
+  return useStore(store, ({ signals }) => signals);
 }
 
 /** The threads with a turn this tab is following that has not finished: the rail marks them. */

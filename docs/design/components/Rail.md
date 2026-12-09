@@ -15,7 +15,7 @@ Top to bottom: the mark leading home (beside the content only), New chat (a ghos
 
 ## API
 
-`home?`, `newChatHref`, `onNewChat?`, `surfaces: { id, label, icon, href, current?, badge? }[]` (`badge`: `{ count, label }`, a count at the row's end, "99+" beyond 99, drawn only above zero and read with the row's name through `label`, as "Notifications 3 new notifications"; added 2026-12-09 for `27-notifications.md`), `renderLink?` (the router's link), `onNavigate?(id)`, `threads`, `account?` (the account menu, with `RailAccount` as its trigger). `RailAccount`: `avatar`, `name`, and the props and ref a Base UI trigger passes it.
+`home?`, `newChatHref`, `onNewChat?`, `surfaces: { id, label, icon, href, current?, badge? }[]` (`badge`: `{ count, label }`, a count at the row's end, "99+" beyond 99, drawn only above zero and read with the row's name through `label`, as "Notifications 3 new notifications"; added 2026-12-09 for `27-notifications.md`), (the workspace passes Chat, Search (2026-12-09, `20-chat.md` §15; current on the search and archive pages), Library, by plan Study groups, and Notifications), `renderLink?` (the router's link), `onNavigate?(id)`, `threads`, `account?` (the account menu, with `RailAccount` as its trigger). `RailAccount`: `avatar`, `name`, and the props and ref a Base UI trigger passes it.
 
 ## Account
 

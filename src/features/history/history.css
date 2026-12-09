@@ -1,0 +1,154 @@
+/*
+ * Finding a conversation again (docs/design/20-chat.md §15): the Library's page and list, read for
+ * conversations. One column wider than the reading measure, centered in the workspace's scrolling page;
+ * rows on the ground, divided by hairlines; the matched words marked by weight and a fill.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-history-column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+
+.eulen-history-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.eulen-history-search {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.eulen-history-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+/* The list: drawn rows placed by the virtualizer inside a box as tall as every row together. */
+.eulen-history-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-history-row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-history-link {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-history-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-history-title {
+  overflow: hidden;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.eulen-history-title[data-untitled] {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-history-link:hover .eulen-history-title {
+    text-decoration: underline;
+  }
+}
+
+.eulen-history-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-history-badge {
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-pill);
+}
+
+/* A line of the message that matched, two lines at most; an ellipsis where it goes on. */
+.eulen-history-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.eulen-history-excerpt[data-truncated-start]::before,
+.eulen-history-excerpt[data-truncated-end]::after {
+  content: "…";
+}
+
+.eulen-history-mark {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  background: var(--color-fill);
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .eulen-history-mark {
+    color: MarkText;
+    background: Mark;
+  }
+}
+
+.eulen-history-action {
+  flex: none;
+}
+
+.eulen-history-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding-block: var(--space-3);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}

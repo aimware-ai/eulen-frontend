@@ -52,6 +52,11 @@ export interface MessageListProps<Item> {
   /** Names the list. Default "Conversation". */
   label?: string | undefined;
   className?: string | undefined;
+  /**
+   * The key of the message to open at, instead of the latest (a message a search found): it is brought
+   * into view and given focus, once, when the list opens. A key not in the list opens at the latest.
+   */
+  openAt?: string | undefined;
 }
 
 /**
@@ -72,6 +77,7 @@ export function MessageList<Item>({
   announcement,
   label,
   className,
+  openAt,
 }: MessageListProps<Item>) {
   const intl = useIntl();
   const reduced = useReducedMotion();
@@ -116,13 +122,22 @@ export function MessageList<Item>({
     directDomUpdates: true,
   });
 
-  // Opens at the latest message.
+  // Opens at the latest message, or at the one asked for, which then holds the feed's tab stop and focus.
   const opened = useRef(false);
   useLayoutEffect(() => {
     if (opened.current || items.length === 0) return;
     opened.current = true;
-    virtualizer.scrollToEnd();
-  }, [items.length, virtualizer]);
+    const index = openAt === undefined ? -1 : items.findIndex((item) => getKey(item) === openAt);
+    if (index < 0) {
+      virtualizer.scrollToEnd();
+      return;
+    }
+    setActiveKey(openAt ?? null);
+    virtualizer.scrollToIndex(index, { align: "start" });
+    requestAnimationFrame(() => {
+      scroller.current?.querySelector<HTMLElement>(`[data-message-index="${index}"]`)?.focus();
+    });
+  }, [items, openAt, getKey, virtualizer]);
 
   // Earlier messages: asked for once each time the reader nears the top, read from the scroller itself
   // (a render's offset can lag the scroll), or at once while the messages do not fill the view.

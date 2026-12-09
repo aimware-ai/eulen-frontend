@@ -9,6 +9,8 @@ import { z } from "../../lib/api/zod";
 export interface ThreadSearch {
   branch?: string;
   source?: string;
+  /** A message to open the conversation at, instead of its latest: where a search found it. */
+  at?: string;
 }
 
 const id = z.uuid();
@@ -20,15 +22,25 @@ const id = z.uuid();
 export function validateThreadSearch(search: Record<string, unknown>): ThreadSearch {
   const branch = id.safeParse(search["branch"]);
   const source = id.safeParse(search["source"]);
+  const at = id.safeParse(search["at"]);
   return {
     ...(branch.success ? { branch: branch.data } : {}),
     ...(source.success ? { source: source.data } : {}),
+    ...(at.success ? { at: at.data } : {}),
   };
 }
 
 /** A page of the workspace that is not Chat, by its address. */
 export type WorkspacePage =
-  "settings" | "plans" | "plan" | "billing" | "groups" | "library" | "notifications";
+  | "settings"
+  | "plans"
+  | "plan"
+  | "billing"
+  | "groups"
+  | "library"
+  | "notifications"
+  | "search"
+  | "archived";
 
 const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/settings": "settings",
@@ -36,6 +48,8 @@ const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/plan": "plan",
   "/billing/return": "billing",
   "/notifications": "notifications",
+  "/search": "search",
+  "/archived": "archived",
 };
 
 /**
@@ -63,6 +77,8 @@ export interface WorkspacePlace {
   threadId: string | null;
   branch: string | null;
   source: string | null;
+  /** The message to open the conversation at (`?at=`), or null for its latest. */
+  at: string | null;
   /** The page on screen when it is not Chat, or null in Chat. */
   page: WorkspacePage | null;
   /** The study group on screen (`/groups/$groupId`, 24-study-groups.md §3), or null. */
@@ -78,6 +94,7 @@ export function useWorkspacePlace(): WorkspacePlace {
     threadId,
     branch: threadId === null ? null : (search.branch ?? null),
     source: threadId === null ? null : (search.source ?? null),
+    at: threadId === null ? null : (search.at ?? null),
     page,
     groupId: params.groupId ?? null,
   };

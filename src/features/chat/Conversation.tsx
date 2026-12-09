@@ -5,6 +5,7 @@ import { useIntl } from "react-intl";
 import { AttachmentList, type AttachmentItem } from "../../components/attachment";
 import {
   AssistantMessage,
+  MemoryReferences,
   type MessageAuthor,
   QueuedMessage,
   type TurnNoticeProps,
@@ -27,6 +28,7 @@ import {
   type SentAttachment,
   type ThreadDetail,
   turnNotice,
+  useAnswerSignals,
   useConversation,
   useDeleteMessage,
   useLiveTurns,
@@ -42,9 +44,12 @@ import { cancelResearch, type ResearchRun } from "../research/api";
 import { skillNames, useSkillLibrary } from "../skills";
 import type { Member, StudyGroup } from "../study-groups/api";
 import { ReportModal } from "../study-groups/ReportModal";
+import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerField } from "./focus";
 import { type ChatItem, conversationItems, shownRuns, turnsOfExchange } from "./items";
+import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
+import { StudiesNudge } from "./StudiesNudge";
 import { useOpenSource } from "./Workspace";
 
 /** A stored file's chip: its name, size and how its reading ended. */
@@ -101,6 +106,8 @@ export interface ConversationProps {
   members: readonly Member[];
   /** Opens Deep research's confirmation for a question (the in-thread suggestion's "Go deeper"). */
   onGoDeeper: (question: string) => void;
+  /** The message to open at instead of the latest (`?at=`, where a search found it), or null. */
+  openAt?: string | null;
 }
 
 /**
@@ -115,12 +122,15 @@ export function Conversation({
   group,
   members,
   onGoDeeper,
+  openAt = null,
 }: ConversationProps) {
   const intl = useIntl();
   const navigate = useNavigate();
   const client = useApiClient();
   const conversation = useConversation();
   const turns = useLiveTurns(threadId);
+  const signals = useAnswerSignals();
+  const renderLink = useRouterAnchor();
   const reword = useRewordTurn();
   const withdraw = useWithdrawTurn();
   const deleteMessage = useDeleteMessage();
@@ -144,8 +154,30 @@ export function Conversation({
   /** Suggestions of deeper research the student closed, by the answer they came with. */
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
   const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
+  /**
+   * The answer the studies nudge's one second chance shows under (20-chat.md §16), chosen once: the
+   * latest answer about a course Eulen does not know the student takes, while the profile still lacks
+   * the university or the major and the second chance has not been used on this device.
+   */
+  const [studiesAnswer, setStudiesAnswer] = useState<string | null>(null);
+  const [studiesClosed, setStudiesClosed] = useState(false);
 
   const shared = detail.thread.study_group_id !== null;
+
+  if (studiesAnswer === null && me !== undefined && missingStudies(me)) {
+    const asked = detail.messages.findLast(
+      (message) => signals[message.id]?.courseContextMissing === true,
+    );
+    if (asked !== undefined && studiesNudgeState(me.id) !== "resurfaced") {
+      setStudiesAnswer(asked.id);
+    }
+  }
+  // The second chance is used once it is shown: kept on this device, so it is never offered again.
+  const meId = me?.id ?? null;
+  useEffect(() => {
+    if (studiesAnswer !== null && meId !== null) keepStudiesNudgeState(meId, "resurfaced");
+  }, [studiesAnswer, meId]);
+
   const mayManageQueue =
     me !== undefined &&
     (detail.thread.creator_user_id === me.id || (group !== null && group.owner_user_id === me.id));
@@ -330,15 +362,38 @@ export function Conversation({
     fromVersionShown(conversation.regenerate(threadId, userMessageId));
   };
 
-  const suggestionFor = (answerId: string, question: string | undefined) => {
-    const turn = turns.find((each) => each.messageId === answerId);
-    if (turn === undefined || !turn.deepResearchSuggested || declined.has(answerId)) return null;
-    if (question === undefined) return null;
+  /**
+   * What the answer's stream suggested, under it: deeper research (kept after the turn hands over to
+   * the thread, `useAnswerSignals`), and the studies nudge's second chance.
+   */
+  const suggestionsFor = (answerId: string, question: string | undefined) => {
+    const suggested =
+      signals[answerId]?.deepResearchSuggested === true ||
+      turns.some((each) => each.messageId === answerId && each.deepResearchSuggested);
+    const research =
+      suggested && !declined.has(answerId) && question !== undefined ? (
+        <ResearchSuggestion
+          onAccept={() => onGoDeeper(question)}
+          onDismiss={() => setDeclined((all) => new Set(all).add(answerId))}
+        />
+      ) : null;
+    const studies =
+      studiesAnswer === answerId && !studiesClosed && me !== undefined ? (
+        <StudiesNudge
+          me={me}
+          onSkip={() => {
+            setStudiesClosed(true);
+            // The button that held focus is gone: the composer is where the student goes on.
+            requestAnimationFrame(() => field.current?.focus());
+          }}
+        />
+      ) : null;
+    if (research === null && studies === null) return null;
     return (
-      <ResearchSuggestion
-        onAccept={() => onGoDeeper(question)}
-        onDismiss={() => setDeclined((all) => new Set(all).add(answerId))}
-      />
+      <>
+        {research}
+        {studies}
+      </>
     );
   };
 
@@ -426,20 +481,29 @@ export function Conversation({
               shared && parent !== undefined ? authorOf(parent.author_user_id) : undefined
             }
             footer={
-              citations.length === 0 ? undefined : (
-                <SourceList
-                  sources={citations.map((citation, position) => ({
-                    id: citation.id,
-                    label: intl.formatNumber(position + 1),
-                    title: citation.document_title,
-                    page: citation.page,
-                    quote: citation.quote,
-                  }))}
-                  onOpen={openSource}
-                />
+              citations.length === 0 && message.memories.length === 0 ? undefined : (
+                <>
+                  {citations.length === 0 ? null : (
+                    <SourceList
+                      sources={citations.map((citation, position) => ({
+                        id: citation.id,
+                        label: intl.formatNumber(position + 1),
+                        title: citation.document_title,
+                        page: citation.page,
+                        quote: citation.quote,
+                      }))}
+                      onOpen={openSource}
+                    />
+                  )}
+                  <MemoryReferences
+                    facts={message.memories}
+                    manageHref="/settings#memory"
+                    renderLink={renderLink}
+                  />
+                </>
               )
             }
-            after={suggestionFor(message.id, parent?.content)}
+            after={suggestionsFor(message.id, parent?.content)}
             {...(message.report === null
               ? {}
               : {
@@ -663,6 +727,7 @@ export function Conversation({
           );
         }}
         announcement={announcement}
+        openAt={openAt ?? undefined}
       />
       {group === null ? null : (
         <ReportModal groupId={group.id} messageId={reporting} onClose={() => setReporting(null)} />

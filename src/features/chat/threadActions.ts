@@ -76,5 +76,33 @@ export function useThreadActions(openThreadId: string | null) {
     if (threadId === openThreadId) void navigate({ to: "/" });
   };
 
-  return { renameThread, archiveThread };
+  /**
+   * Brings back a thread archived earlier (from the archive's list, or the archived thread's banner):
+   * said in a toast of its own, since no archive toast is open to say it in. Resolves whether it worked.
+   */
+  const bringBack = (threadId: string): Promise<boolean> =>
+    restore.mutateAsync(threadId).then(
+      () => {
+        toast({
+          id: `restore-${threadId}`,
+          status: "success",
+          title: intl.formatMessage({ id: "chat.restored" }),
+        });
+        return true;
+      },
+      (error: unknown) => {
+        toast(
+          failureToast(
+            error,
+            intl,
+            intl.formatMessage({ id: "chat.restore.failed" }),
+            () => void bringBack(threadId),
+            `restore-${threadId}`,
+          ),
+        );
+        return false;
+      },
+    );
+
+  return { renameThread, archiveThread, bringBack };
 }

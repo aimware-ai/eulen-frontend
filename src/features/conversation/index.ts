@@ -11,11 +11,13 @@ export {
   type TurnRequest,
 } from "./api";
 export {
+  type AnswerSignals,
   type Conversation,
   ConversationProvider,
   endedRunsKey,
   THREADS_KEY,
   threadKey,
+  useAnswerSignals,
   useAnsweringThreads,
   useConversation,
   useCreateThread,

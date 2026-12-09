@@ -50,6 +50,8 @@
 }
 
 .eulen-message-footer {
+  display: grid;
+  gap: var(--space-2);
   min-inline-size: 0;
 }
 
@@ -179,6 +181,31 @@
 .eulen-message-reasoning-text > p {
   margin: 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Memory the answer drew on (Message.md §Memory) ---------- */
+
+.eulen-message-memory-panel {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--color-border-hairline);
+}
+
+.eulen-message-memory-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-message-memory-list > li {
   overflow-wrap: anywhere;
 }
 

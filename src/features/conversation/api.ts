@@ -96,6 +96,12 @@ export const messageSchema = z.object({
    * later reads as a report too, so its export is still offered.
    */
   report: z.string().nullable().default(null),
+  /**
+   * The reader's memory facts this answer drew on, as they read now (eulen-backend
+   * `MessageResponse.memories`): only on an answer to the reader's own turn, only facts in its context
+   * that its question touched; a fact since deleted is no longer named. Empty otherwise.
+   */
+  memories: z.array(z.object({ id: z.uuid(), content: z.string() })).default([]),
   created_at: timestamp,
 });
 export type Message = z.output<typeof messageSchema>;

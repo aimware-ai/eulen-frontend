@@ -246,6 +246,22 @@ export async function holdAnswers(match: string): Promise<() => Promise<void>> {
   return () => control("/_double/release");
 }
 
+/**
+ * Has the scripted provider's router judge every turn whose message contains `match` as `decision`
+ * says (`provider/server.mjs`, `POST /_double/route`): about a course, or worth deeper research.
+ */
+export async function routeTurns(
+  match: string,
+  decision: { is_course_specific?: boolean; deep_research_score?: number },
+): Promise<void> {
+  const response = await fetch(`${PROVIDER}/_double/route`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ match, decision }),
+  });
+  if (!response.ok) throw new Error(`/_double/route answered ${response.status}`);
+}
+
 /** The answers the backend asked the provider to stream for a student message containing `nonce`. */
 export async function answerCalls(nonce: string) {
   const { calls } = callsSchema.parse(await (await fetch(`${PROVIDER}/_double/calls`)).json());
