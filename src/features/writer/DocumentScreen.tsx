@@ -365,18 +365,20 @@ function EditingArea({
     }
   };
 
-  /** The revision the document stood at before the latest one: what Undo brings back. */
-  const previousRevision = async (): Promise<string | null> => {
+  /**
+   * The revision the document stands at now: read just before a suggestion is applied or a version
+   * restored, so that change's Undo brings back exactly this one.
+   */
+  const currentRevision = async (): Promise<string | null> => {
     const page = await listRevisions(client, document.id, null);
-    return page.body[1]?.id ?? null;
+    return page.body[0]?.id ?? null;
   };
 
-  const undoTo = (toastId: string, success: string) => {
+  const undoTo = (toastId: string, target: string | null) => {
     inToast(
       toastId,
       (async () => {
-        const target = await previousRevision();
-        if (target === null) throw new Error("no earlier revision");
+        if (target === null) throw new Error("no revision to go back to");
         if (!(await autosave.flush())) throw new Error("unsaved");
         const restored = await revertTo(client, document.id, target);
         const restoredContent = docContentOf(restored);
@@ -385,7 +387,7 @@ function EditingArea({
       })(),
       {
         pending: t("writer.history.restoring"),
-        success,
+        success: t("writer.history.restored"),
         failure: (error) =>
           failureToast(error, intl, t("writer.review.undo.failed"), null, toastId),
       },
@@ -409,6 +411,7 @@ function EditingArea({
         });
         onProposal({ kind: "done", proposal });
       } else {
+        const before = await currentRevision();
         const applied = await acceptProposal(
           client,
           document.id,
@@ -425,7 +428,7 @@ function EditingArea({
           title: t("writer.review.applied"),
           action: {
             label: t("writer.undo"),
-            onAction: () => undoTo(toastId, t("writer.history.restored")),
+            onAction: () => undoTo(toastId, before),
           },
         });
       }
@@ -476,6 +479,7 @@ function EditingArea({
         toast({ status: "failure", title: t("writer.history.unsaved"), id: "writer-restore" });
         return;
       }
+      const before = await currentRevision();
       const restored = await revertTo(client, document.id, entry.latest.id);
       const restoredContent = docContentOf(restored);
       setMode("edit");
@@ -489,7 +493,7 @@ function EditingArea({
         title: t("writer.history.restored"),
         action: {
           label: t("writer.undo"),
-          onAction: () => undoTo(toastId, t("writer.history.restored")),
+          onAction: () => undoTo(toastId, before),
         },
       });
     } catch (error) {
