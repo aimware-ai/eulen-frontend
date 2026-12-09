@@ -17,7 +17,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 | Eulen's answer | a column of reading text: the status line, the answer, a notice, then (once finished) the footer (its sources) and the actions |
 | Status line | subhead, secondary, the phrase morphing in place under the pending shimmer |
 | Notice | an inline notice (10 px corners, 12 px padding): the tone's icon, the words, the reference, then Try again and Dismiss |
-| Actions | ghost icon buttons: Copy, Answer again; versions |
+| Actions | ghost icon buttons: Copy, Make flashcards, Answer again; versions |
 | Versions | previous, "2 / 3" in the interface's digits, next |
 | Editor | the Textarea growing to 10 lines in the bubble's place, then a bar: the send mode while an answer runs, Cancel and the primary action |
 | Waiting message | the bubble quieter: secondary text on Ivory with a hairline instead of the fill; then a clock, "Waiting · 2nd in line", Reword and Withdraw (a back arrow that mirrors) |
@@ -32,7 +32,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 | Member | Props |
 |---|---|
 | `UserMessage` | `content`, `attachments?` (a node: an `AttachmentList` without remove), `onEdit?(content, mode)`, `running?`, `branch?`, `author?`, `skills?`, `onDelete?` (Delete; the screen offers Undo, `20-chat.md` D35), `onReport?` (Report to the group's owner, `24-study-groups.md` §4.6) |
-| `AssistantMessage` | `children` (the Answer), `running?`, `status?` (the phrase), `notice?`, `copyText?`, `onRegenerate?`, `branch?`, `footer?`, `reasoning?: { text, streaming? }`, `skills?`, `answeredFor?`, `after?` (a `ResearchSuggestion`), `onExport?(format)` with `exporting?` (a report's Export menu, `20-chat.md` C16) |
+| `AssistantMessage` | `children` (the Answer), `running?`, `status?` (the phrase), `notice?`, `copyText?`, `onRegenerate?`, `branch?`, `footer?`, `reasoning?: { text, streaming? }`, `skills?`, `answeredFor?`, `after?` (a `ResearchSuggestion`), `onExport?(format)` with `exporting?` (a report's Export menu, `20-chat.md` C16), `onMakeCards?` (Make flashcards from this answer, `28-flashcards-architecture.md` §11) |
 | `MemoryReferences` | `facts: { id, content }[]` (nothing is drawn for none), `manageHref` (Settings' Memory section), `renderLink?` (the router's link). Passed in `AssistantMessage`'s `footer` (2026-12-09, `20-chat.md` §17) |
 | `QueuedMessage` | `content`, `position`, `author?`, `onReword?(content)`, `onWithdraw?`, `withdrawing?` |
 | `MessageEditor` | `value`, `label`, `submitLabel`, `onSubmit(content, mode)`, `onCancel`, `running?` |
@@ -46,7 +46,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 |---|---|
 | Waiting, preparing | the status line with the caller's phrase ("Searching your sources"); no actions |
 | Answering | the status line and the answer as it arrives (`aria-busy` on the Answer) |
-| Finished | the answer; the footer; Copy, Answer again, versions; the status line gone |
+| Finished | the answer; the footer; Copy, Make flashcards (where given), Answer again, versions; the status line gone |
 | Failed | the notice in the failure tone, with the reference and Try again |
 | Stopped | the notice in the neutral tone, with Dismiss; what was written stays above |
 | Withdrawn, truncated | the notice in the information tone, with the caller's words |
@@ -58,6 +58,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 | Deletable | Delete (a bin) after Edit, named "Delete message and its answer"; the screen hides the exchange and offers Undo (`20-chat.md` D35) |
 | Reportable | Report (a flag) last, named "Report to the group's owner": another student's message in a shared thread; the screen opens the report (`24-study-groups.md` §4.6) |
 | A report | Export (a download glyph) after Answer again, opening "Word document (.docx)" and "PDF (.pdf)" (`20-chat.md` C16) |
+| Make flashcards | a ghost icon button (Lucide `GalleryVerticalEnd`, the rail's Flashcards glyph) after Copy, on a finished answer with words only, given by the screen; it leads to `/cards/new?from=message&id=<message>`, where the answer is the set's source (`29-flashcards.md` §4.7) |
 | Exporting | Export shows the button family's spinner, keeps focus, is `aria-busy` and does not open; "Exporting report…" is said once; how it ends is said by what ends it (the download, or the screen's failure toast) |
 
 ## Behavior
@@ -101,6 +102,7 @@ The status line is silent: a run sounds once, when it ends. Finishing here plays
 - **Notice:** `alert` for a failure, `status` otherwise; its reference copyable (`ReferenceId`).
 - **Versions:** a group named "Version 2 of 3"; buttons "Previous version", "Next version"; the visible "2 / 3" is hidden from assistive technology, which hears the group's name.
 - **Copy:** "Copy answer", then "Answer copied", also said through a polite `output`.
+- **Make flashcards:** an icon button named "Make flashcards from this answer", with that tooltip; it navigates, so it says nothing more.
 - **Editor:** a text field named "Edit your message" or "Reword your waiting message", focused at its end.
 - **Waiting:** its status in words, not only the clock; Reword and Withdraw named, with tooltips.
 - **Thinking:** a button with `aria-expanded` that names what pressing does.
@@ -109,11 +111,11 @@ The status line is silent: a run sounds once, when it ends. Finishing here plays
 
 ## RTL
 
-The student's bubble sits at the inline end (left in Arabic). The version arrows point the way the reading goes, so they mirror; the copy and refresh icons do not.
+The student's bubble sits at the inline end (left in Arabic). The version arrows point the way the reading goes, so they mirror; the copy, flashcards and refresh icons do not.
 
 ## Copy keys
 
-`message.mine`, `message.answer`, `message.edit`, `message.copy`, `message.copied`, `message.regenerate`, `message.delete`, `message.export`, `message.exporting`, `message.export.docx`, `message.export.pdf`, `message.branch`, `message.branch.short`, `message.branch.previous`, `message.branch.next`, `message.notice.retry`, `message.notice.dismiss`, `message.editor.label`, `.editor.send`, `.editor.cancel`, `message.author.you`, `message.answeredFor`, `message.answeredForYou`, `message.skills.label`, `message.skills.followed`, `message.reasoning.streaming`, `.reasoning.show`, `.reasoning.hide`, `message.queued.status`, `.queued.editLabel`, `.queued.save`, `.queued.reword`, `.queued.withdraw`, `message.memory.used` (ICU plural), `message.memory.manage`.
+`message.mine`, `message.answer`, `message.edit`, `message.copy`, `message.copied`, `message.regenerate`, `message.makeCards`, `message.delete`, `message.export`, `message.exporting`, `message.export.docx`, `message.export.pdf`, `message.branch`, `message.branch.short`, `message.branch.previous`, `message.branch.next`, `message.notice.retry`, `message.notice.dismiss`, `message.editor.label`, `.editor.send`, `.editor.cancel`, `message.author.you`, `message.answeredFor`, `message.answeredForYou`, `message.skills.label`, `message.skills.followed`, `message.reasoning.streaming`, `.reasoning.show`, `.reasoning.hide`, `message.queued.status`, `.queued.editLabel`, `.queued.save`, `.queued.reword`, `.queued.withdraw`, `message.memory.used` (ICU plural), `message.memory.manage`.
 
 ## Memory
 
@@ -121,7 +123,7 @@ Added 2026-12-09 (`20-chat.md` §17). The facts the backend names on an answer (
 
 ## Tests
 
-`Message.test.tsx` (Edit and versions, digits in Arabic, actions after the finish, `ready` only for a finish seen here, a failure's alert, reference and retry, Copy, Dismiss; editing in place with Enter, Escape, unchanged words and the send mode; author and skills; the waiting message in both languages, reworded and withdrawn; thinking closed by default and streaming; "Answer for" isolated). `MemoryReferences.test.tsx` (the count, closed by default, the facts in their own direction, the link; Arabic's plural forms and digits; nothing for none). `e2e/chat.spec.ts` (the status line morphing through three phrases, the stream, the actions and sources after it; mirrored arrows in Arabic).
+`Message.test.tsx` (Edit and versions, digits in Arabic, actions after the finish, `ready` only for a finish seen here, a failure's alert, reference and retry, Copy, Make flashcards on a finished answer only in both languages, Dismiss; editing in place with Enter, Escape, unchanged words and the send mode; author and skills; the waiting message in both languages, reworded and withdrawn; thinking closed by default and streaming; "Answer for" isolated). `MemoryReferences.test.tsx` (the count, closed by default, the facts in their own direction, the link; Arabic's plural forms and digits; nothing for none). `e2e/chat.spec.ts` (the status line morphing through three phrases, the stream, the actions and sources after it; mirrored arrows in Arabic).
 
 ## Open items
 
