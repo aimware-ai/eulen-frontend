@@ -227,6 +227,12 @@ jobs:
           docker compose -f e2e/auth-server/compose.yaml up --build --wait --wait-timeout 300
       - name: Lighthouse, constrained mobile (median of five) and desktop (median of three)
         run: pnpm lighthouse
+      # Labels the blocking time by the runner that measured it, so a failure is read the same way
+      # every time (FRONTEND_TECH_STACK.md §8.1 B, "When the lab budget fails in CI"). Decides nothing:
+      # the budget's assertion above stays the gate.
+      - name: Read the blocking time against the runner's tier
+        if: always()
+        run: node build-tools/lighthouse-tiers.ts lighthouse/report/mobile
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
