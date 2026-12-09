@@ -1,0 +1,299 @@
+/*
+ * Studying (29-flashcards.md §4.4–§4.5, §7, §11, §13): a focused layer over the workspace (the Modal at
+ * `full`, no backdrop), one column in the reading measure, the prompt set larger than the interface
+ * around it, and the controls beneath the card, wrapping rather than pinned when space runs out. Tokens
+ * only; logical properties throughout, so the layer mirrors with the interface while each card's text
+ * keeps its own direction (the Answer renderer isolates it).
+ */
+
+.eulen-study {
+  display: flex;
+  flex-direction: column;
+}
+
+.eulen-study-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.eulen-study-column {
+  inline-size: 100%;
+  /* About 65 characters of prompt text: the reading measure (04-type.md). */
+  max-inline-size: 40rem;
+  margin-inline: auto;
+}
+
+.eulen-study-position {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-variant-numeric: tabular-nums;
+}
+
+.eulen-study-card {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-6);
+  animation: eulen-study-in var(--motion-enter) var(--ease-out) both;
+}
+
+.eulen-study-prompt {
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+}
+
+/* The prompt's own type, carried into the Answer renderer's paragraphs. */
+.eulen-study-prompt .eulen-answer {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.eulen-study-answer,
+.eulen-study-feedback {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-hairline);
+  outline-offset: 4px;
+  animation: eulen-study-reveal var(--motion-feedback) var(--ease-out) both;
+}
+
+.eulen-study-answer:focus,
+.eulen-study-feedback:focus {
+  outline: none;
+}
+
+.eulen-study-answer:focus-visible,
+.eulen-study-feedback:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+/* Choices: the Radio group's bordered rows, each a full-width target with its key and its note. */
+.eulen-study-choices {
+  inline-size: 100%;
+}
+
+.eulen-study-choice-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+
+.eulen-study-choice-label > .eulen-cards-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.eulen-study-choice-note,
+.eulen-study-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-status-failure);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-study-choice-note {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+}
+
+.eulen-study-choice-note[data-correct],
+.eulen-study-verdict[data-correct] {
+  color: var(--color-status-success);
+}
+
+.eulen-study-verdict {
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+}
+
+.eulen-study-mark {
+  flex-shrink: 0;
+  inline-size: 1.125em;
+  block-size: 1.125em;
+}
+
+.eulen-study-compare {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.eulen-study-compare dt,
+.eulen-study-label {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-study-compare dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-study-input {
+  inline-size: 100%;
+}
+
+.eulen-study-error {
+  margin: 0;
+  color: var(--color-status-failure);
+}
+
+.eulen-study-controls {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.eulen-study-grades {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+/* "I'm guessing" sits at the start; the actions at the end. */
+.eulen-study-grades > .eulen-choice-field:first-child {
+  margin-inline-end: auto;
+}
+
+/* Keycaps inside buttons sit a step apart from the words. */
+.eulen-study-grades .eulen-kbd {
+  margin-inline-start: var(--space-2);
+}
+
+.eulen-study-saving {
+  margin: 0;
+  padding-block: var(--space-6);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- The end of a session ---------- */
+
+.eulen-study-summary {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-6);
+}
+
+.eulen-study-saved {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-study-score {
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.eulen-study-score:focus {
+  outline: none;
+}
+
+.eulen-study-total {
+  color: var(--color-text-secondary);
+  font-size: var(--type-title-3-size);
+  font-weight: var(--weight-regular);
+}
+
+.eulen-study-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.eulen-study-section p,
+.eulen-study-next {
+  margin: 0;
+}
+
+.eulen-study-missed {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-study-missed > li {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-study-missed-answer {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.eulen-study-end,
+.eulen-study-leave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.eulen-study-leave {
+  justify-content: flex-end;
+}
+
+/* ---------- Motion (§7): purpose only, and a reduced form for each ---------- */
+
+@keyframes eulen-study-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes eulen-study-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-study-card {
+    animation: none;
+  }
+
+  .eulen-study-answer,
+  .eulen-study-feedback {
+    animation: eulen-study-in var(--motion-reduced-fade) linear both;
+  }
+}
+
+:root[data-reduce-motion] .eulen-study-card {
+  animation: none;
+}
+
+:root[data-reduce-motion] .eulen-study-answer,
+:root[data-reduce-motion] .eulen-study-feedback {
+  animation: eulen-study-in var(--motion-reduced-fade) linear both;
+}
+
+/* ---------- Forced colors: verdicts keep their icons and words; colours give way ---------- */
+
+@media (forced-colors: active) {
+  .eulen-study-choice-note,
+  .eulen-study-choice-note[data-correct],
+  .eulen-study-verdict,
+  .eulen-study-verdict[data-correct],
+  .eulen-study-error {
+    color: CanvasText;
+  }
+}
