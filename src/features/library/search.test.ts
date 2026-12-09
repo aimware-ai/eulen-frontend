@@ -36,6 +36,10 @@ describe("the Library's addresses", () => {
     expect(pageOf("/library/0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01")).toBe("library");
     expect(pageOf("/library/import")).toBe("library");
     expect(pageOf("/libraryish")).toBeNull();
+    expect(pageOf("/cards")).toBe("cards");
+    expect(pageOf("/cards/new")).toBe("cards");
+    expect(pageOf("/cards/0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01/study")).toBe("cards");
+    expect(pageOf("/cardsish")).toBeNull();
     expect(pageOf("/settings")).toBe("settings");
     expect(pageOf("/chat/x")).toBeNull();
   });

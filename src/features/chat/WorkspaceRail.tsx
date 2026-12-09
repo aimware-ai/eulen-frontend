@@ -1,4 +1,4 @@
-import { Bell, LibraryBig, MessageSquare, Search, Users } from "lucide-react";
+import { Bell, GalleryVerticalEnd, LibraryBig, MessageSquare, Search, Users } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useIntl } from "react-intl";
 import { Placeholder } from "../../components/placeholder";
@@ -54,9 +54,9 @@ function useGroupsSurface(place: WorkspacePlace) {
 }
 
 /**
- * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, the Library, and
- * Study groups by the plan's entitlements; the others join as each is), the threads, and the account at
- * the foot.
+ * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, the Library,
+ * Flashcards, and Study groups by the plan's entitlements; the others join as each is), the threads, and
+ * the account at the foot.
  */
 export function WorkspaceRail({
   place,
@@ -107,6 +107,15 @@ export function WorkspaceRail({
           icon: <LibraryBig strokeWidth={2} />,
           href: "/library",
           current: place.page === "library",
+        },
+        {
+          // On every plan, with no count (28-flashcards-architecture.md F1, F8): what is due is said on
+          // the surface, when the student comes to study, never as pressure from every screen.
+          id: "cards",
+          label: intl.formatMessage({ id: "cards.title" }),
+          icon: <GalleryVerticalEnd strokeWidth={2} />,
+          href: "/cards",
+          current: place.page === "cards",
         },
         ...groupsSurface,
         {
