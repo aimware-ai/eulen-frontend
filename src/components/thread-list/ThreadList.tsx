@@ -504,8 +504,11 @@ export function ThreadList({
                     onAskCouncil={
                       onAskCouncil === undefined ? undefined : () => onAskCouncil(entry.item.id)
                     }
+                    // A task's results go to its conversation, which must be the student's own.
                     onMakeTask={
-                      onMakeTask === undefined ? undefined : () => onMakeTask(entry.item.id)
+                      onMakeTask === undefined || !entry.item.canManage
+                        ? undefined
+                        : () => onMakeTask(entry.item.id)
                     }
                   />
                 )}

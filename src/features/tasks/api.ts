@@ -72,6 +72,11 @@ export const runSchema = z.object({
   research_run_id: z.uuid().nullable().default(null),
   result_excerpt: z.string().nullable().default(null),
   failure_code: z.string().nullable().default(null),
+  /**
+   * The backend's own account of a failure, in English: never shown. Read only for whether there was
+   * one, for runs recorded before `failure_code` existed (migration 0076 gives those no code).
+   */
+  failure_reason: z.string().nullable().default(null),
 });
 export type TaskRun = z.output<typeof runSchema>;
 

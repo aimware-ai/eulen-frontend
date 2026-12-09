@@ -8,13 +8,13 @@ import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
  */
 const en = {
   "tasks.new": "New task",
-  "tasks.count": "{standing, number} of {max, number} standing tasks",
+  "tasks.count":
+    "{standing, number} of {max, plural, one {# standing task} other {# standing tasks}}",
   "tasks.atLimit": "You have as many standing tasks as you can. End one to set up another.",
   "tasks.standing": "Standing",
   "tasks.ended": "Finished and cancelled",
   "tasks.standing.label": "Your standing tasks",
   "tasks.ended.label": "Your finished and cancelled tasks",
-  "tasks.ended.empty": "Tasks you end, and one-time tasks that have run, appear here.",
   "tasks.failed": "Your tasks couldn’t be loaded.",
   "tasks.planFailed": "Tasks couldn’t be opened just now.",
   "tasks.moreFailed": "More tasks couldn’t be loaded.",
@@ -73,9 +73,10 @@ const en = {
   "tasks.form.url": "The page to watch",
   "tasks.form.url.missing": "Add the page’s address.",
   "tasks.form.cost":
-    "Each check costs at most {credits, plural, one {# credit} other {# credits}}. A page that can be read directly costs nothing.",
+    "Each check of a page costs at most {credits, plural, one {# credit} other {# credits}}, and a PDF that much for each of its pages read.",
   "tasks.form.costFree": "Checks cost nothing.",
   "tasks.form.when": "When should it run?",
+  "tasks.form.mode": "How it runs",
   "tasks.form.mode.repeat": "On a schedule",
   "tasks.form.mode.at": "Once, at a time",
   "tasks.form.mode.now": "Now",
@@ -94,7 +95,6 @@ const en = {
   "tasks.form.prepRepeat": "Keep preparing until the deadline",
   "tasks.form.prepRepeat.description": "Adds new material on a schedule, not only once.",
   "tasks.form.zone": "Times are in {zone}.",
-  "tasks.form.style": "Citation style",
   "tasks.form.style.none": "None",
   "tasks.form.results": "Results go to",
   "tasks.form.results.new": "A new conversation",
@@ -150,7 +150,6 @@ const en = {
   "tasks.page.actionFailed": "That didn’t work",
   "tasks.page.selfPaused":
     "I paused this task after it couldn’t run {count, plural, one {# time} other {# times in a row}}. Resume it when you’re ready to try again.",
-  "tasks.fact.kind": "Kind",
   "tasks.fact.schedule": "Schedule",
   "tasks.fact.next": "Next run",
   "tasks.fact.page": "Page",
@@ -198,13 +197,13 @@ export type MessageId = TasksMessageId | AppMessageId;
 
 const ar: Record<TasksMessageId, string> = {
   "tasks.new": "مهمة جديدة",
-  "tasks.count": "{standing, number} من {max, number} مهمة قائمة",
+  "tasks.count":
+    "{standing, number} من {max, plural, zero {# مهمة قائمة} one {مهمة قائمة واحدة} two {مهمتين قائمتين} few {# مهام قائمة} many {# مهمة قائمة} other {# مهمة قائمة}}",
   "tasks.atLimit": "لديك أقصى عدد من المهام القائمة. أنهِ إحداها لإعداد أخرى.",
   "tasks.standing": "القائمة",
   "tasks.ended": "المكتملة والمُنهاة",
   "tasks.standing.label": "مهامك القائمة",
   "tasks.ended.label": "مهامك المكتملة والمُنهاة",
-  "tasks.ended.empty": "تظهر هنا المهام التي تنهيها، والمهام لمرة واحدة بعد تنفيذها.",
   "tasks.failed": "تعذّر تحميل مهامك.",
   "tasks.planFailed": "تعذّر فتح المهام الآن.",
   "tasks.moreFailed": "تعذّر تحميل مزيد من المهام.",
@@ -261,9 +260,10 @@ const ar: Record<TasksMessageId, string> = {
   "tasks.form.url": "الصفحة المراد متابعتها",
   "tasks.form.url.missing": "أضف عنوان الصفحة.",
   "tasks.form.cost":
-    "تكلّف كل عملية تحقق {credits, plural, zero {لا أرصدة} one {رصيدًا واحدًا} two {رصيدين} few {# أرصدة} many {# رصيدًا} other {# رصيد}} على الأكثر. الصفحة التي يمكن قراءتها مباشرة لا تكلّف شيئًا.",
+    "تكلّف كل عملية تحقق من صفحة {credits, plural, zero {لا أرصدة} one {رصيدًا واحدًا} two {رصيدين} few {# أرصدة} many {# رصيدًا} other {# رصيد}} على الأكثر، وملف PDF المبلغَ نفسه عن كل صفحة تُقرأ منه.",
   "tasks.form.costFree": "عمليات التحقق مجانية.",
   "tasks.form.when": "متى ينبغي أن تعمل؟",
+  "tasks.form.mode": "طريقة التشغيل",
   "tasks.form.mode.repeat": "وفق جدول",
   "tasks.form.mode.at": "مرة واحدة، في وقت محدد",
   "tasks.form.mode.now": "الآن",
@@ -282,7 +282,6 @@ const ar: Record<TasksMessageId, string> = {
   "tasks.form.prepRepeat": "واصل التحضير حتى الموعد النهائي",
   "tasks.form.prepRepeat.description": "تضيف مواد جديدة وفق جدول، لا مرة واحدة فقط.",
   "tasks.form.zone": "الأوقات بتوقيت {zone}.",
-  "tasks.form.style": "نمط التوثيق",
   "tasks.form.style.none": "بلا",
   "tasks.form.results": "تذهب النتائج إلى",
   "tasks.form.results.new": "محادثة جديدة",
@@ -337,7 +336,6 @@ const ar: Record<TasksMessageId, string> = {
   "tasks.page.actionFailed": "لم ينجح ذلك",
   "tasks.page.selfPaused":
     "أوقفت هذه المهمة مؤقتًا بعد أن تعذّر تنفيذها {count, plural, zero {# مرة} one {مرة واحدة} two {مرتين متتاليتين} few {# مرات متتالية} many {# مرة متتالية} other {# مرة متتالية}}. استأنفها عندما تكون مستعدًا للمحاولة مجددًا.",
-  "tasks.fact.kind": "النوع",
   "tasks.fact.schedule": "الجدول",
   "tasks.fact.next": "التنفيذ التالي",
   "tasks.fact.page": "الصفحة",

@@ -81,8 +81,11 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
         onAskCouncil={
           handOffs.askCouncil === undefined ? undefined : () => handOffs.askCouncil?.(thread.id)
         }
+        // A task's results go to its conversation, which must be the student's own (POST /v1/tasks).
         onMakeTask={
-          handOffs.makeTask === undefined ? undefined : () => handOffs.makeTask?.(thread.id)
+          handOffs.makeTask === undefined || !creator
+            ? undefined
+            : () => handOffs.makeTask?.(thread.id)
         }
       />
       {mayShare && groups !== undefined ? (

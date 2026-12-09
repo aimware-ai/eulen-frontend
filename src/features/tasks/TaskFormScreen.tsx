@@ -63,6 +63,9 @@ export interface NewTaskSearch {
 
 const DEFAULT_TIME = "09:00";
 
+/** The longest instruction the backend takes (`MAX_REQUEST_CHARACTERS`). */
+const INSTRUCTION_LIMIT = 12_000;
+
 function defaultRepeat(): Repeat {
   return { frequency: "daily", days: [], time: DEFAULT_TIME };
 }
@@ -243,7 +246,7 @@ function TaskForm({
   const me = useMe().data;
   const limits = useTaskCapabilities();
   const library = useSkillLibrary().data;
-  const thread = useThreadDetail(task === null ? threadId : null);
+  const thread = useThreadDetail(threadId);
   const editing = task !== null;
 
   const timeZone = task?.timezone ?? me?.timezone ?? deviceTimeZone() ?? "UTC";
@@ -265,8 +268,9 @@ function TaskForm({
   };
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
-  // One key for this form's life: a repeated press, or Try again, sets up one task (B9).
-  const key = useRef(crypto.randomUUID());
+  // One key per request: a repeated press, or Try again, of the same task sets up one task (B9); a task
+  // changed after a lost answer is a new request, never the first one returned under the old key.
+  const key = useRef<{ body: string; value: string } | null>(null);
 
   const modes = MODES[kind].filter((mode) => !(editing && mode === "now"));
   const firstDay = firstDayOfWeek(intl.locale);
@@ -320,7 +324,7 @@ function TaskForm({
     instruction: "eulen-task-instruction",
     url: "eulen-task-url",
     when: "eulen-task-when",
-    days: "eulen-task-when",
+    days: "eulen-task-days",
     date: "eulen-task-date",
     form: "eulen-task-form-error",
   };
@@ -375,9 +379,14 @@ function TaskForm({
     }
     const { run_now: runNow, ...body } = definition();
     setPending(true);
+    const request = { ...body, kind, thread_id: threadId, run_now: runNow };
+    const signature = JSON.stringify(request);
+    if (key.current === null || key.current.body !== signature) {
+      key.current = { body: signature, value: crypto.randomUUID() };
+    }
     const saving =
       task === null
-        ? createTask(client, { ...body, kind, thread_id: threadId, run_now: runNow }, key.current)
+        ? createTask(client, request, key.current.value)
         : updateTask(client, task.id, body);
     saving.then(
       (saved) => {
@@ -399,10 +408,8 @@ function TaskForm({
     );
   };
 
-  const threadTitle =
-    threadId === null
-      ? null
-      : ((task === null ? thread.data?.thread.title : null) ?? t("tasks.form.results.untitled"));
+  /** The conversation's own title, once read; null while it is read, or when it has none. */
+  const threadTitle = threadId === null ? null : (thread.data?.thread.title ?? null);
   const checkCredits = limits.data?.monitoring_check_credits;
 
   const repeatFields = (repeat: Repeat, prefix: string) => (
@@ -421,24 +428,26 @@ function TaskForm({
         }}
       />
       {repeat.frequency === "weekly" ? (
-        <CheckboxGroup
-          legend={t("tasks.form.days")}
-          orientation="horizontal"
-          value={repeat.days.map(String)}
-          onValueChange={(values) =>
-            setRepeat((current) => ({
-              ...current,
-              days: values
-                .map((value) => weekdayOf(Number(value)))
-                .filter((day): day is Weekday => day !== null),
-            }))
-          }
-          {...(errors.days === undefined ? {} : { error: errors.days })}
-        >
-          {weekdays.map((day) => (
-            <Checkbox key={day} value={String(day)} label={dayName(intl, day, "short")} />
-          ))}
-        </CheckboxGroup>
+        <div id="eulen-task-days">
+          <CheckboxGroup
+            legend={t("tasks.form.days")}
+            orientation="horizontal"
+            value={repeat.days.map(String)}
+            onValueChange={(values) =>
+              setRepeat((current) => ({
+                ...current,
+                days: values
+                  .map((value) => weekdayOf(Number(value)))
+                  .filter((day): day is Weekday => day !== null),
+              }))
+            }
+            {...(errors.days === undefined ? {} : { error: errors.days })}
+          >
+            {weekdays.map((day) => (
+              <Checkbox key={day} value={String(day)} label={dayName(intl, day, "short")} />
+            ))}
+          </CheckboxGroup>
+        </div>
       ) : null}
       <Select
         label={t("tasks.form.time")}
@@ -578,6 +587,7 @@ function TaskForm({
         value={instruction}
         onValueChange={setInstruction}
         autoResize
+        maxLength={INSTRUCTION_LIMIT}
         rows={3}
         maxRows={10}
         dir="auto"
@@ -610,12 +620,14 @@ function TaskForm({
       <fieldset
         className="eulen-tasks-when"
         id="eulen-task-when"
-        aria-describedby="eulen-task-zone"
+        aria-describedby={
+          errors.when === undefined ? "eulen-task-zone" : "eulen-task-when-error eulen-task-zone"
+        }
       >
         <legend className="eulen-tasks-legend">{t("tasks.form.when")}</legend>
         {modes.length > 1 && !keepCustom ? (
           <RadioGroup
-            aria-label={t("tasks.form.when")}
+            aria-label={t("tasks.form.mode")}
             orientation="horizontal"
             value={when.mode}
             onValueChange={(value) => {
@@ -631,7 +643,7 @@ function TaskForm({
         ) : null}
         {whenFields}
         {errors.when === undefined ? null : (
-          <p className="eulen-tasks-error" role="alert">
+          <p className="eulen-tasks-error" id="eulen-task-when-error" role="alert">
             {errors.when}
           </p>
         )}
@@ -643,7 +655,7 @@ function TaskForm({
       {(library?.categories ?? []).map((category) => (
         <Select
           key={category.id}
-          label={t("tasks.form.style")}
+          label={category.name}
           value={chosenIn(category) ?? ""}
           options={[
             { value: "", label: t("tasks.form.style.none") },
@@ -659,14 +671,19 @@ function TaskForm({
         />
       ))}
 
-      <div className="eulen-tasks-results">
-        <span className="eulen-tasks-label">{t("tasks.form.results")}</span>
-        <span dir="auto">
-          {threadTitle === null
-            ? t("tasks.form.results.new")
-            : t("tasks.form.results.thread", { title: threadTitle })}
-        </span>
-      </div>
+      {editing && threadId === null ? null : (
+        // Where the results go: fixed once the task exists, so a change never opens a new conversation.
+        <div className="eulen-tasks-results">
+          <span className="eulen-tasks-label">{t("tasks.form.results")}</span>
+          <span dir="auto">
+            {threadId === null
+              ? t("tasks.form.results.new")
+              : threadTitle === null
+                ? t("tasks.form.results.untitled")
+                : t("tasks.form.results.thread", { title: threadTitle })}
+          </span>
+        </div>
+      )}
 
       {errors.form === undefined ? null : (
         <p className="eulen-tasks-error" id="eulen-task-form-error" role="alert" tabIndex={-1}>

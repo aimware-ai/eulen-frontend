@@ -35,6 +35,7 @@ function run(overrides: Partial<TaskRun> = {}): TaskRun {
     research_run_id: null,
     result_excerpt: null,
     failure_code: null,
+    failure_reason: null,
     ...overrides,
   };
 }
@@ -93,6 +94,10 @@ describe("a run's outcome", () => {
     expect(
       outcomeOf(ar, "recurring_monitoring", run({ failure_code: "target_removed" })).words,
     ).toBe("لم تعد الصفحة موجودة");
+    // A run recorded before the codes existed: its English reason is never shown, only that it failed.
+    expect(
+      outcomeOf(en, "recurring_monitoring", run({ failure_reason: "The page could not be read." })),
+    ).toMatchObject({ words: "This run didn’t finish", tone: "failure" });
     expect(outcomeOf(en, "recurring_monitoring", run({ failure_code: "brand_new" })).words).toBe(
       "This run didn’t finish",
     );

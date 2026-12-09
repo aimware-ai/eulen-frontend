@@ -98,7 +98,7 @@ export function outcomeOf(format: Format, kind: string, run: TaskRun): RunOutcom
   if (run.status === "running" && run.result_message_id === null && run.research_run_id === null) {
     return { ...base, words: format("tasks.run.running"), tone: "working" };
   }
-  if (run.status === "failed") {
+  if (run.status === "failed" || run.failure_reason !== null) {
     return { ...base, words: format("tasks.run.failure.unknown"), tone: "failure" };
   }
   if (run.result_message_id !== null) {

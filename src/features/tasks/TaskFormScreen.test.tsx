@@ -87,7 +87,7 @@ const TASK = {
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-let created: () => Response;
+let created: (init: RequestInit | undefined) => Response;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -129,7 +129,13 @@ beforeEach(() => {
       );
     }
     if (url.includes("/v1/skills")) return Promise.resolve(json({ categories: [] }));
-    if (init?.method === "POST" && url.endsWith("/v1/tasks")) return Promise.resolve(created());
+    if (init?.method === "POST" && url.endsWith("/v1/tasks")) {
+      try {
+        return Promise.resolve(created(init));
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    }
     return Promise.resolve(json({ error: { code: "not_found", message: null } }, 404));
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -192,7 +198,9 @@ describe("setting up a task", () => {
     );
     const url = screen.getByRole("textbox", { name: "The page to watch" });
     await user.type(url, "https://course.example.edu/bio101");
-    expect(url).toHaveAccessibleDescription(/Each check costs at most 0\.5 credits\./u);
+    expect(url).toHaveAccessibleDescription(
+      /Each check of a page costs at most 0\.5 credits, and a PDF that much for each of its pages read\./u,
+    );
     expect(screen.getByText("Times are in ⁨Asia/Amman⁩.")).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "How often" }));
     await user.click(await screen.findByRole("option", { name: "On these days" }));
@@ -279,4 +287,34 @@ describe("setting up a task", () => {
     expect(screen.queryByText("Tasks aren’t in your plan")).toBeNull();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
+
+  it("keeps one key for the same task tried again, and a new one once the task is changed", async () => {
+    const user = userEvent.setup();
+    // No answer ever reaches the first wording (a connection lost each time); the changed one is set up.
+    created = (init) => {
+      const body = bodyOf(init);
+      const wording =
+        typeof body === "object" && body !== null && "instruction" in body
+          ? body.instruction
+          : null;
+      if (typeof wording !== "string" || !wording.includes("reworded")) {
+        throw new TypeError("Failed to fetch");
+      }
+      return json(TASK);
+    };
+    setup({ type: "parallel_research" });
+    const instruction = await screen.findByRole("textbox", { name: "What should I research?" });
+    await user.type(instruction, "First question");
+    await user.click(screen.getByRole("button", { name: "Set up task" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Set up task" })).toBeEnabled(), {
+      timeout: 30_000,
+    });
+    const first = posts().map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(new Set(first).size).toBe(1);
+    await user.type(instruction, ", reworded");
+    await user.click(screen.getByRole("button", { name: "Set up task" }));
+    await waitFor(() => expect(posts().length).toBeGreaterThan(first.length));
+    const last = new Headers(posts().at(-1)?.[1]?.headers).get("Idempotency-Key");
+    expect(last).not.toBe(first[0]);
+  }, 40_000);
 });

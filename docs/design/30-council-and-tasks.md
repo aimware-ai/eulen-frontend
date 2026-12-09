@@ -132,7 +132,7 @@ In reading order:
 One form for both (K12), in this order:
 1. **Kind.** Three radio cards (§6.1), shown on create only, because the kind is fixed afterwards.
 2. **Instruction.** A textarea, labelled by kind: "What should I look for on this page?", "What are you preparing for?", "What should I research?".
-3. **The page** (Watch only). A URL, with the cost under it: "Each check costs at most {credits}. A page that can be read directly costs nothing.", or "Checks cost nothing." where the ceiling is 0. Both come from `monitoring_check_credits` (B7).
+3. **The page** (Watch only). A URL, with the cost under it: "Each check of a page costs at most {credits}, and a PDF that much for each of its pages read." (the backend charges a PDF per page read, `TaskResponse.check_credits`), or "Checks cost nothing." where the ceiling is 0. Both come from `monitoring_check_credits` (B7).
 4. **When.** The kind's choices (§6.1):
    - a recurrence: Every day / On these days (seven checkboxes in the locale's week order) and a time;
    - a deadline: a date (the Date Picker), a time and the lead (a Select);
@@ -165,7 +165,7 @@ The recurrence is built as an RFC 5545 rule the backend proves (`FREQ=DAILY` or 
 
 The thread menu, in the header and the rail's rows, gains two items, each only where the plan includes it:
 - **Ask Council about this** → `/council?thread=<id>`.
-- **Make this a task** → `/tasks/new?thread=<id>`. The instruction is left for the student to write; inventing one would guess at what they meant (`CLAUDE.md` §4.2, input tolerance).
+- **Make this a task** → `/tasks/new?thread=<id>`, on the student's own conversations only (the backend takes a task's conversation from its creator alone; a shared one a member reads is not offered). The instruction is left for the student to write; inventing one would guess at what they meant (`CLAUDE.md` §4.2, input tolerance).
 
 ### 7.2 Notifications (`27-notifications.md` N4, amended)
 

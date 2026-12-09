@@ -18,7 +18,7 @@ import { skillNames, useSkillLibrary } from "../skills";
 import { actOnTask, isStanding, isTaskKind, type Task, type TaskAction, type TaskRun } from "./api";
 import type { MessageId } from "./messages";
 import { flattenPages, refreshTask, useRuns, useTask } from "./queries";
-import { instantWords, scheduleWords } from "./schedule";
+import { instantWords, scheduleWords, whenOf } from "./schedule";
 import { KindIcon } from "./TasksScreen";
 import { TasksI18n } from "./TasksI18n";
 import { costOf, outcomeOf, taskStatusOf } from "./words";
@@ -158,6 +158,8 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
   };
 
   const selfPaused = task.status === "paused" && task.consecutive_failures > 0;
+  // A task handed off to run now has nothing to change: its one run is its whole schedule (K10).
+  const changeable = standing && whenOf(task)?.mode !== "now";
 
   return (
     <article className="eulen-tasks-task" aria-labelledby="eulen-task-title">
@@ -230,7 +232,7 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
             {t("tasks.page.resume")}
           </Button>
         ) : null}
-        {standing ? (
+        {changeable ? (
           <ButtonLink
             href={`/tasks/${encodeURIComponent(task.id)}/edit`}
             render={renderLink}
