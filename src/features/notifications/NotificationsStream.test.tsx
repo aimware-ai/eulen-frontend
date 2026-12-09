@@ -7,6 +7,7 @@ import {
 import { render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { ATTEMPTS } from "../../lib/api/retry";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
 const cue = vi.fn<(name: string) => void>();
@@ -95,6 +96,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
   cue.mockReset();
@@ -181,13 +183,18 @@ describe("NotificationsStream", () => {
   });
 
   it("follows the stream even when the list could not be read first", async () => {
+    // Retries wait a random share of their backoff; none, here.
+    vi.spyOn(Math, "random").mockReturnValue(0);
     listed = () => json(500, { error: { code: "internal", message: null } });
     setup();
     await waitFor(() => expect(streams).toBe(1));
+    // The client retries a 500: the list has not failed until its last attempt has.
+    await waitFor(() => expect(listReads()).toHaveLength(ATTEMPTS));
+    await settle();
     // The first arrival sets what the tab knows: it cannot be told from a replay.
     listed = () => json(200, [A]);
     arrive(A);
-    await waitFor(() => expect(listReads().length).toBeGreaterThanOrEqual(2));
+    await waitFor(() => expect(listReads()).toHaveLength(ATTEMPTS + 1));
     await settle();
     expect(toast).not.toHaveBeenCalled();
     listed = () => json(200, [B, A]);
