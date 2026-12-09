@@ -19,8 +19,7 @@ const en = {
   "cards.more": "Show more",
   "cards.moreFailed": "We couldn’t load more.",
 
-  "cards.due.title":
-    "{count, plural, one {# card due} other {# cards due}}",
+  "cards.due.title": "{count, plural, one {# card due} other {# cards due}}",
   "cards.due.body": "From your sets, mixed together so you practice telling them apart.",
   "cards.due.review": "Review due cards",
 
@@ -106,7 +105,8 @@ const en = {
   "cards.make.titleHelp": "Leave empty to use the source’s title.",
   "cards.make.submit": "Make set",
   "cards.make.making": "Making…",
-  "cards.make.status": "Making {count, plural, one {# card} other {# cards}} from “{source}”. You can keep using Eulen meanwhile.",
+  "cards.make.status":
+    "Making {count, plural, one {# card} other {# cards}} from “{source}”. You can keep using Eulen meanwhile.",
   "cards.make.noSource": "Choose something from your Library first.",
   "cards.make.failed": "We couldn’t make this set.",
   "cards.make.unusable": "Eulen couldn’t make cards from this source. Try another one.",
@@ -164,8 +164,7 @@ const en = {
   "cards.study.noMissed.body": "That session had no missed cards.",
   "cards.study.failed.title": "We couldn’t load these cards",
 
-  "cards.leave.title":
-    "Save the {count, plural, one {# card} other {# cards}} you’ve answered?",
+  "cards.leave.title": "Save the {count, plural, one {# card} other {# cards}} you’ve answered?",
   "cards.leave.body": "They’ll count toward the review schedule.",
   "cards.leave.save": "Save and leave",
   "cards.leave.discard": "Leave without saving",

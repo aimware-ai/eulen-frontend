@@ -3,13 +3,7 @@ import { Plus } from "lucide-react";
 import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Button, ButtonLink } from "../../components/button";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "../../components/card";
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "../../components/card";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";

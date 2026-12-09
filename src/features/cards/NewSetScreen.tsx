@@ -42,9 +42,7 @@ const DEFAULT_COUNT = 10;
 const SEARCH_PAUSE_MS = 250;
 
 /** Where a set is made from, as the student knows it. */
-type Source =
-  | { kind: "library_item"; id: string; title: string }
-  | { kind: "message"; id: string };
+type Source = { kind: "library_item"; id: string; title: string } | { kind: "message"; id: string };
 
 /** Why a set was not made or saved, said under the button that tried (§9 "refused", "failed"). */
 function RefusalNote({
@@ -147,11 +145,7 @@ function LibraryPicker({
         {...(error === null ? {} : { error })}
       >
         {usable.map((item) => (
-          <Radio
-            key={item.id}
-            value={item.id}
-            label={<bdi>{itemTitle(item, untitled)}</bdi>}
-          />
+          <Radio key={item.id} value={item.id} label={<bdi>{itemTitle(item, untitled)}</bdi>} />
         ))}
       </RadioGroup>
     );
@@ -177,13 +171,7 @@ function LibraryPicker({
 }
 
 /** A source the link chose: named, with Change; a Library item's title read through the Library. */
-function ChosenSource({
-  source,
-  onChange,
-}: {
-  source: Source;
-  onChange: () => void;
-}) {
+function ChosenSource({ source, onChange }: { source: Source; onChange: () => void }) {
   const t = useT();
   return (
     <p className="eulen-cards-source">
@@ -216,7 +204,8 @@ function LinkedItem({
   const untitled = t("cards.make.source.untitled");
   const data = item.data;
   useEffect(() => {
-    if (data !== undefined) onRead({ kind: "library_item", id: data.id, title: itemTitle(data, untitled) });
+    if (data !== undefined)
+      onRead({ kind: "library_item", id: data.id, title: itemTitle(data, untitled) });
   }, [data, untitled, onRead]);
   // Gone, or never this student's: choose from the Library instead.
   const gone = item.error instanceof ApiError && item.error.code === "not_found";
@@ -262,7 +251,9 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
   // The source a link chose (an answer, or a Library item once it is read), shown named with Change;
   // otherwise the one picked from the Library, which stays in its list.
   const [linked, setLinked] = useState<Source | null>(
-    search.from === "message" && search.id !== undefined ? { kind: "message", id: search.id } : null,
+    search.from === "message" && search.id !== undefined
+      ? { kind: "message", id: search.id }
+      : null,
   );
   const [picked, setPicked] = useState<Source | null>(null);
   const source = linked ?? picked;
@@ -348,7 +339,11 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
     };
     const label = source.kind === "message" ? t("cards.make.answerSource") : source.title;
     const made = { id: "" };
-    made.id = makings.make(request, label, settled(() => made.id));
+    made.id = makings.make(
+      request,
+      label,
+      settled(() => made.id),
+    );
     setLocalId(made.id);
   };
 
@@ -437,7 +432,12 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
         <RefusalNote
           title={t("cards.make.failed")}
           refusal={failure}
-          onRetry={() => makings.retry(localId, settled(() => localId))}
+          onRetry={() =>
+            makings.retry(
+              localId,
+              settled(() => localId),
+            )
+          }
         />
       )}
     </form>

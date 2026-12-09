@@ -60,7 +60,11 @@ function SourceLine({ source }: { source: SetSource }) {
           words
         ) : (
           // The conversation, opened at the answer the set was made from.
-          <Link to="/chat/$threadId" params={{ threadId: source.thread_id }} search={{ at: source.id }}>
+          <Link
+            to="/chat/$threadId"
+            params={{ threadId: source.thread_id }}
+            search={{ at: source.id }}
+          >
             {words}
           </Link>
         )}
@@ -204,7 +208,8 @@ function HistoryTab({ setId, timeZone }: { setId: string; timeZone: string | und
       />
     );
   }
-  if (attempts.data.length === 0) return <p className="eulen-cards-muted">{t("cards.history.empty")}</p>;
+  if (attempts.data.length === 0)
+    return <p className="eulen-cards-muted">{t("cards.history.empty")}</p>;
   return (
     <ul className="eulen-cards-list" aria-label={t("cards.history.label")}>
       {attempts.data.map((attempt) => (
@@ -304,7 +309,12 @@ function SetPage({ setId }: { setId: string }) {
       throw error;
     }
     // Gone: nothing of it is read again, and the list says so (B §5).
-    for (const key of [setKey(setId), cardsKey(setId, false), cardsKey(setId, true), attemptsKey(setId)]) {
+    for (const key of [
+      setKey(setId),
+      cardsKey(setId, false),
+      cardsKey(setId, true),
+      attemptsKey(setId),
+    ]) {
       queryClient.removeQueries({ queryKey: key });
     }
     await navigate({ to: "/cards" });

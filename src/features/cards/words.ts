@@ -47,23 +47,13 @@ export function scopeWords(t: T, scope: string): string {
  * A set's schedule when nothing is due: when the soonest card comes back, or that none has been studied
  * yet (no card is scheduled, so the backend reports no `next_due_at`).
  */
-export function setScheduleWords(
-  t: T,
-  intl: IntlShape,
-  set: CardSet,
-  clock: Clock,
-): string {
+export function setScheduleWords(t: T, intl: IntlShape, set: CardSet, clock: Clock): string {
   if (set.next_due_at === null) return t("cards.schedule.notStudied");
   return t("cards.schedule.next", { when: when(intl, set.next_due_at, clock.now, clock.timeZone) });
 }
 
 /** A card's status: due now, not studied yet, or when it comes back. */
-export function cardStatusWords(
-  t: T,
-  intl: IntlShape,
-  card: Card,
-  clock: Clock,
-): string {
+export function cardStatusWords(t: T, intl: IntlShape, card: Card, clock: Clock): string {
   if (card.due) return t("cards.card.dueNow");
   if (card.schedule.state === "new" || card.schedule.due_at === null) {
     return t("cards.schedule.notStudied");
