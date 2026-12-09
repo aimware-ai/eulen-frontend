@@ -94,6 +94,65 @@ export function onPlan(session: Session, tier: "plus" | "pro" | "max"): void {
   expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
 }
 
+/** The notification kinds eulen-backend raises (`eulen/services/models.py`, `NotificationCategory`). */
+export type NotificationCategory =
+  | "streak_milestone"
+  | "agent_task_result"
+  | "council_ready"
+  | "weekly_recap"
+  | "usage_window"
+  | "billing";
+
+/** A payload each kind's own sender would write, used where a test does not give one. */
+const DEFAULT_PAYLOADS: Record<NotificationCategory, () => Record<string, unknown>> = {
+  streak_milestone: () => ({ days: 7 }),
+  usage_window: () => ({ pool: "general", window: "5h", reset: false, windows: ["5h"] }),
+  billing: () => ({ seat_ends_on: "2027-01-31", institution: "Cairo University", charge: false }),
+  council_ready: () => ({ council_session_id: randomUUID() }),
+  weekly_recap: () => ({ recap_id: randomUUID(), week_start: "2026-12-07" }),
+  agent_task_result: () => ({
+    task_id: randomUUID(),
+    task: "Watch for new papers",
+    result_ref: null,
+    degraded: false,
+  }),
+};
+
+/**
+ * Raises one notification for the student through eulen-backend's own deliverer
+ * (`e2e/backend-stack/notify.py`): their notification settings decide, as for every real one, whether
+ * it is kept for the feed and streamed on `/v1/events`. Returns its id, or `null` where their settings
+ * switched the kind off on every channel.
+ */
+export function notify(
+  session: Session,
+  category: NotificationCategory,
+  payload: Record<string, unknown> = DEFAULT_PAYLOADS[category](),
+): string | null {
+  const compose = fileURLToPath(new URL("../backend-stack/compose.yaml", import.meta.url));
+  const script = readFileSync(new URL("../backend-stack/notify.py", import.meta.url));
+  const result = spawnSync(
+    "docker",
+    [
+      "compose",
+      "-f",
+      compose,
+      "exec",
+      "-T",
+      "backend-api",
+      "python",
+      "-",
+      session.accountId,
+      category,
+      JSON.stringify(payload),
+    ],
+    { input: script, encoding: "utf8" },
+  );
+  expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+  const printed = result.stdout.trim().split("\n").at(-1) ?? "";
+  return z.uuid().nullable().parse(JSON.parse(printed));
+}
+
 /**
  * Runs one of `e2e/backend-stack`'s scripts inside the backend's container with `args`, and resolves
  * with the last line it printed. Run without blocking the test's event loop, unlike `spawnSync`: a
