@@ -110,15 +110,26 @@ describe("WorkspaceRail", () => {
     expect(screen.queryByRole("link", { name: "Tasks" })).toBeNull();
   });
 
-  it("lists Flashcards right after the Library, on any plan, with no count", async () => {
+  it("lists the Writer right after the Library and Flashcards after it, on any plan, with no count", async () => {
     renderRail(null);
     const library = await screen.findByRole("link", { name: "Library" });
+    const writer = screen.getByRole("link", { name: "Writer" });
     const flashcards = screen.getByRole("link", { name: "Flashcards" });
+    expect(writer).toHaveAttribute("href", "/writer");
     expect(flashcards).toHaveAttribute("href", "/cards");
     expect(flashcards.querySelector(".eulen-rail-badge")).toBeNull();
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(links.indexOf("/cards")).toBe(links.indexOf("/library") + 1);
+    expect(links.indexOf("/writer")).toBe(links.indexOf("/library") + 1);
+    expect(links.indexOf("/cards")).toBe(links.indexOf("/writer") + 1);
     expect(library).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks the Writer current on its pages, and names it in Arabic", async () => {
+    renderRail("writer", "ar");
+    expect(await screen.findByRole("link", { name: "الكتابة" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("marks Flashcards current on its pages, and names it in Arabic", async () => {

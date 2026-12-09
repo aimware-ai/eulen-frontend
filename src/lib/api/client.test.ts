@@ -112,6 +112,22 @@ describe("createApiClient", () => {
     expect(fetchMock.mock.calls[0]?.[1]?.body).toBe('{"name":"x"}');
   });
 
+  it("sends the version a write was made against as If-Match only when given one", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(200, { id: "a" }))
+      .mockResolvedValueOnce(json(200, { id: "a" }));
+    await client().request({
+      method: "PATCH",
+      path: "/v1/documents/d",
+      body: { content: {} },
+      ifMatch: "7",
+      schema: itemSchema,
+    });
+    await client().request({ method: "PATCH", path: "/v1/documents/d", schema: itemSchema });
+    expect(sentHeaders(0).get("If-Match")).toBe("7");
+    expect(sentHeaders(1).get("If-Match")).toBeNull();
+  });
+
   it("sends a security check's token as X-Turnstile-Token only when given one, on every retry", async () => {
     vi.useFakeTimers();
     fetchMock

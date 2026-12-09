@@ -1,0 +1,287 @@
+import { z } from "../../lib/api/zod";
+import type { ApiClient, Page } from "../../lib/api";
+import { type DocContent, docContentSchema } from "./content";
+
+/**
+ * The Writer, as `eulen-backend` serves it (`eulen/workspace/writer_router.py`;
+ * 31-writer-architecture.md §6): documents, their revisions, and Eulen's suggestions, which wait for the
+ * student's decision before anything changes. Every version number, revision and suggestion is the
+ * backend's; the app never merges or attributes a change itself.
+ */
+
+const timestamp = z.iso.datetime({ offset: true });
+
+function withSignal(signal: AbortSignal | undefined) {
+  return signal === undefined ? {} : { signal };
+}
+
+/** `EditorKind`, kept as a string: a kind this app cannot edit is still listed, never refused. */
+export type EditorKind = "doc" | "sheet" | "slides";
+
+export const summarySchema = z.object({
+  id: z.uuid(),
+  kind: z.string(),
+  title: z.string(),
+  updated_at: timestamp,
+});
+export type DocumentSummary = z.output<typeof summarySchema>;
+
+/** `DocumentResponse`. `content` is parsed by kind where it is edited (`content.ts`). */
+export const documentSchema = z.object({
+  id: z.uuid(),
+  kind: z.string(),
+  title: z.string(),
+  content: z.record(z.string(), z.unknown()),
+  version: z.number().int().positive(),
+  updated_at: timestamp,
+});
+export type WriterDocument = z.output<typeof documentSchema>;
+
+/** A document's content as a `doc`, or null when it is not one this editor can read. */
+export function docContentOf(document: WriterDocument): DocContent | null {
+  if (document.kind !== "doc") return null;
+  const parsed = docContentSchema.safeParse(document.content);
+  return parsed.success ? parsed.data : null;
+}
+
+/** `RevisionResponse`: who made it, when, its place in the history, and what it was. */
+export const revisionSchema = z.object({
+  id: z.uuid(),
+  /** `user` or `assistant`. */
+  origin: z.string(),
+  created_at: timestamp,
+  sequence: z.number().int().nonnegative(),
+  /** For a change Eulen made: what the student asked for, in their words. */
+  instruction: z.string().nullable().default(null),
+  /** For a restore: the revision it brought back. */
+  restored_from: z.uuid().nullable().default(null),
+});
+export type Revision = z.output<typeof revisionSchema>;
+
+export const revisionDetailSchema = revisionSchema.extend({
+  content: z.record(z.string(), z.unknown()),
+});
+export type RevisionDetail = z.output<typeof revisionDetailSchema>;
+
+/** Which part of a document a suggestion changes: one block, or (null) the whole document. */
+export type EditTarget = { type: "block"; index: number } | null;
+
+/** `DraftProposalResponse`: a change Eulen suggests, which changes nothing until it is accepted. */
+export const proposalSchema = z.object({
+  id: z.uuid(),
+  document_id: z.uuid(),
+  /** `proposed` while it waits; `applied` or `discarded` once decided. */
+  status: z.string(),
+  instruction: z.string(),
+  target: z.looseObject({ type: z.string() }).nullable().default(null),
+  /** The version of the document it was written against: it can be accepted only onto that one. */
+  base_version: z.number().int().positive(),
+  content: z.record(z.string(), z.unknown()),
+  created_at: timestamp,
+});
+export type Proposal = z.output<typeof proposalSchema>;
+
+// ------------------------------------------------------------------------ Documents ---
+
+export function listDocuments(
+  client: ApiClient,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<Page<DocumentSummary[]>> {
+  const query = new URLSearchParams({ limit: "30" });
+  if (cursor !== null) query.set("cursor", cursor);
+  return client.requestPage({
+    method: "GET",
+    path: `/v1/documents?${query.toString()}`,
+    schema: z.array(summarySchema),
+    ...withSignal(signal),
+  });
+}
+
+export function fetchDocument(
+  client: ApiClient,
+  id: string,
+  signal?: AbortSignal,
+): Promise<WriterDocument> {
+  return client.request({
+    method: "GET",
+    path: `/v1/documents/${encodeURIComponent(id)}`,
+    schema: documentSchema,
+    ...withSignal(signal),
+  });
+}
+
+/**
+ * A new, empty document. The backend takes no key for this, so it is never retried by the client: a
+ * lost answer is a failure the student sees and may repeat, never a second document made silently.
+ */
+export function createDocument(client: ApiClient, title: string): Promise<WriterDocument> {
+  return client.request({
+    method: "POST",
+    path: "/v1/documents",
+    body: { kind: "doc", title, content: { blocks: [] } },
+    schema: documentSchema,
+  });
+}
+
+/**
+ * Saves the content against the version it was edited from (`If-Match`): a version another tab or
+ * device has moved past is refused `409 version_conflict`, never overwritten.
+ */
+export function saveContent(
+  client: ApiClient,
+  id: string,
+  content: DocContent,
+  version: number,
+): Promise<WriterDocument> {
+  return client.request({
+    method: "PATCH",
+    path: `/v1/documents/${encodeURIComponent(id)}`,
+    body: { content },
+    ifMatch: String(version),
+    schema: documentSchema,
+  });
+}
+
+/** Renames a document. A title is not versioned: renaming never conflicts with an edit. */
+export function renameDocument(
+  client: ApiClient,
+  id: string,
+  title: string,
+): Promise<WriterDocument> {
+  return client.request({
+    method: "PATCH",
+    path: `/v1/documents/${encodeURIComponent(id)}`,
+    body: { title },
+    schema: documentSchema,
+  });
+}
+
+export function deleteDocument(client: ApiClient, id: string): Promise<void> {
+  return client.request({
+    method: "DELETE",
+    path: `/v1/documents/${encodeURIComponent(id)}`,
+    schema: z.undefined(),
+  });
+}
+
+/** Brings a deleted document back, as it was (Undo). */
+export function restoreDocument(client: ApiClient, id: string): Promise<WriterDocument> {
+  return client.request({
+    method: "POST",
+    path: `/v1/documents/${encodeURIComponent(id)}/restore`,
+    schema: documentSchema,
+  });
+}
+
+// ------------------------------------------------------------------------ Revisions ---
+
+export function listRevisions(
+  client: ApiClient,
+  id: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<Page<Revision[]>> {
+  const query = new URLSearchParams({ limit: "50" });
+  if (cursor !== null) query.set("cursor", cursor);
+  return client.requestPage({
+    method: "GET",
+    path: `/v1/documents/${encodeURIComponent(id)}/revisions?${query.toString()}`,
+    schema: z.array(revisionSchema),
+    ...withSignal(signal),
+  });
+}
+
+export function fetchRevision(
+  client: ApiClient,
+  documentId: string,
+  revisionId: string,
+  signal?: AbortSignal,
+): Promise<RevisionDetail> {
+  return client.request({
+    method: "GET",
+    path: `/v1/documents/${encodeURIComponent(documentId)}/revisions/${encodeURIComponent(revisionId)}`,
+    schema: revisionDetailSchema,
+    ...withSignal(signal),
+  });
+}
+
+/** Restores an earlier revision, as a new one: nothing in the history is lost by it. */
+export function revertTo(
+  client: ApiClient,
+  documentId: string,
+  revisionId: string,
+): Promise<WriterDocument> {
+  return client.request({
+    method: "POST",
+    path: `/v1/documents/${encodeURIComponent(documentId)}/revisions/${encodeURIComponent(revisionId)}/revert`,
+    schema: documentSchema,
+  });
+}
+
+// ------------------------------------------------------------------------ Suggestions ---
+
+/**
+ * Asks Eulen to suggest a change. One model call, charged once: the key is kept for every retry of
+ * this ask, so a lost answer is fetched again rather than paid for twice.
+ */
+export function askForChange(
+  client: ApiClient,
+  documentId: string,
+  ask: { instruction: string; target: EditTarget },
+  idempotencyKey: string,
+): Promise<Proposal> {
+  return client.request({
+    method: "POST",
+    path: `/v1/documents/${encodeURIComponent(documentId)}/proposals`,
+    body: { instruction: ask.instruction, target: ask.target },
+    idempotencyKey,
+    schema: proposalSchema,
+  });
+}
+
+/** The document's suggestions still waiting for a decision, so a reload finds the one under review. */
+export function listOpenProposals(
+  client: ApiClient,
+  documentId: string,
+  signal?: AbortSignal,
+): Promise<Proposal[]> {
+  return client.request({
+    method: "GET",
+    path: `/v1/documents/${encodeURIComponent(documentId)}/proposals`,
+    schema: z.array(proposalSchema),
+    ...withSignal(signal),
+  });
+}
+
+/**
+ * Accepts a suggestion onto the version it was written for. With `content`, only some of its changes
+ * were taken: the backend checks that nothing in it is neither the student's saved text nor Eulen's
+ * suggestion before recording it as Eulen's change.
+ */
+export function acceptProposal(
+  client: ApiClient,
+  documentId: string,
+  proposal: Proposal,
+  content: DocContent | null,
+): Promise<WriterDocument> {
+  return client.request({
+    method: "POST",
+    path: `/v1/documents/${encodeURIComponent(documentId)}/proposals/${encodeURIComponent(proposal.id)}/accept`,
+    body: content === null ? {} : { content },
+    ifMatch: String(proposal.base_version),
+    schema: documentSchema,
+  });
+}
+
+export function discardProposal(
+  client: ApiClient,
+  documentId: string,
+  proposalId: string,
+): Promise<void> {
+  return client.request({
+    method: "POST",
+    path: `/v1/documents/${encodeURIComponent(documentId)}/proposals/${encodeURIComponent(proposalId)}/discard`,
+    schema: z.undefined(),
+  });
+}

@@ -39,6 +39,11 @@ const capabilityMatrixSchema = z.object({
    * every plan includes (`permits` for the generation's action). Absent: unknown, as `card_sets`.
    */
   card_generation: z.boolean().optional(),
+  /**
+   * Asking Eulen to suggest a change to a Writer document: one model call, which not every plan
+   * includes (31-writer-architecture.md §6.4). Absent: unknown, as `card_sets`.
+   */
+  writer_drafting: z.boolean().optional(),
 });
 export type CapabilityMatrix = z.output<typeof capabilityMatrixSchema>;
 

@@ -75,6 +75,7 @@ const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
   activate: "activate.title",
   reader: "reader.title",
   dashboard: "dashboard.title",
+  writer: "writer.title",
 };
 
 /** The bar's header, by where the workspace is: a thread, a study group, another page, or the new chat. */

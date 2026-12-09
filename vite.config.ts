@@ -182,6 +182,9 @@ const ANSWER_RENDERER = /[\\/]src[\\/]features[\\/]answer[\\/]AnswerBody\.tsx$/;
 const ANSWER_ON_DEMAND =
   /[\\/]src[\\/]features[\\/]answer[\\/](?:highlight|math)\.ts$|[\\/]@shikijs[\\/]langs[\\/]|[\\/]streamdown[\\/]dist[\\/]/;
 
+/** The Writer's document route, whose chunks carry the editor (Plate) and its budget (§8.1 D). */
+const WRITER_EDITOR = /[\\/]src[\\/]routes[\\/]_app\.writer\.\$documentId\.tsx/;
+
 /**
  * The module that loads the PDF viewer on demand (`src/features/reader/ReaderView.tsx`: Lector and PDF.js's
  * main-thread code, FRONTEND_TECH_STACK.md §3.8, §8.1 D). PDF.js's worker is its own file, outside it.
@@ -204,6 +207,7 @@ function initialAssets(bundle: Rollup.OutputBundle): {
   answerJs: string[];
   answerOnDemandJs: string[];
   readerJs: string[];
+  writerJs: string[];
   otherJs: string[];
 } {
   const chunks = Object.values(bundle).filter(
@@ -246,6 +250,19 @@ function initialAssets(bundle: Rollup.OutputBundle): {
   const answer = closure(renderer, elsewhere);
   const answerOnDemand = closure(onDemandRoots, new Set([...elsewhere, ...answer]));
   const reader = closure(viewer, elsewhere);
+  // The Writer's editor: its route's chunk and what it alone imports (Plate, the editor's schema and
+  // screens), counted against the Writer's budget; what it shares with another screen counts there.
+  const writerRoot = chunks.filter((chunk) => WRITER_EDITOR.test(facade(chunk)));
+  const elsewhereThanWriter = closure(
+    chunks.filter(
+      (chunk) =>
+        chunk.isEntry ||
+        FIRST_SIGNED_IN_ROUTE.test(facade(chunk)) ||
+        (chunk.isDynamicEntry && !writerRoot.includes(chunk)),
+    ),
+    new Set(),
+  );
+  const writer = closure(writerRoot, elsewhereThanWriter);
   const css = new Set<string>();
   for (const chunk of initial)
     for (const file of chunk.viteMetadata?.importedCss ?? []) css.add(file);
@@ -255,8 +272,12 @@ function initialAssets(bundle: Rollup.OutputBundle): {
     answerJs: names(answer),
     answerOnDemandJs: names(answerOnDemand),
     readerJs: names(reader),
+    writerJs: names(writer),
     otherJs: names(
-      chunks.filter((chunk) => !initial.has(chunk) && !answer.has(chunk) && !reader.has(chunk)),
+      chunks.filter(
+        (chunk) =>
+          !initial.has(chunk) && !answer.has(chunk) && !reader.has(chunk) && !writer.has(chunk),
+      ),
     ),
   };
 }

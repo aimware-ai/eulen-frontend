@@ -79,7 +79,8 @@ export interface ComparisonRow {
     | "busy"
     | "cards"
     | "dashboard"
-    | "recap";
+    | "recap"
+    | "writer";
   label: string;
   /** The value for each tier, in the tiers' order. */
   values: Record<string, string>;
@@ -264,5 +265,24 @@ export function comparisonRows(
     rows.push({ id: "recap", label: t("plans.row.recap"), values });
   }
 
+  // The Writer (P6; 31-writer-architecture.md W9): every plan writes documents; what differs today is
+  // whether Eulen suggests changes (`writer_drafting`, the same rule a suggestion is refused by). The
+  // spreadsheet and slide editors are not in the web app yet, so nothing is said of them. Left out
+  // while any plan's is unknown.
+  {
+    const values: Record<string, string> = {};
+    let complete = true;
+    for (const tier of tiers) {
+      const drafting = capabilities.tiers[tier]?.writer_drafting;
+      if (drafting === undefined) {
+        complete = false;
+        break;
+      }
+      values[tier] = t(
+        drafting ? "plans.value.writer.suggestions" : "plans.value.writer.documents",
+      );
+    }
+    if (complete) rows.push({ id: "writer", label: t("plans.row.writer"), values });
+  }
   return rows;
 }
