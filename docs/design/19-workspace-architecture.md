@@ -34,7 +34,7 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/chat/$threadId` | One thread: its active path, its live turns and its queue | this architecture | signed in; a thread the student may not read is the "not available" state (§10) |
 | `/settings` | unchanged (`03-ia-map.md`) | spine | signed in |
 | `/library`, `/library/$itemId`, `/library/import` | Library | `25-library-architecture.md`, `26-library.md` (built 2026-12-08) | signed in |
-| `/writer`, `/writer/$documentId` | the Writer | its own brief | signed in |
+| `/writer`, `/writer/$documentId` | the Writer: the documents, and one document with Ask Eulen, its history and download | `31-writer-architecture.md`, `32-writer.md` (built 2026-12-10) | signed in; Writer in the rail after the Library on every plan (W1) |
 | `/dashboard` | the Dashboard: what needs the student now, their conversations, study days, the week's recap, the allowance | `33-dashboard.md` (built 2026-12-10) | signed in; in the rail right after Chat where the plan's `dashboard` entitlement is `basic` or `full`; absent on Idle and while a plan is paused (D1) |
 | `/council`, `/council/$sessionId` | Council | `30-council-and-tasks.md` (built 2026-12-09) | signed in; in the rail where the plan's `council` entitlement is true, or while the account is paused on a plan where it is (K1) |
 | `/tasks`, `/tasks/new`, `/tasks/$taskId`, `/tasks/$taskId/edit` | Tasks: the student's agent tasks, their history and controls | `30-council-and-tasks.md` (built 2026-12-09; K2 gives tasks their own surface, which the Dashboard links to, `33-dashboard.md` §6.1) | signed in; in the rail as Council is, by `agent_tasks` |
@@ -43,7 +43,7 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/cards`, `/cards/new`, `/cards/review`, `/cards/$setId`, `/cards/$setId/study`, `/cards/$setId/attempts/$attemptId` | Flashcards: the sets, making one, a review across sets, a set, a session, a past session | `28-flashcards-architecture.md`, `29-flashcards.md` (built 2026-12-09) | signed in; Flashcards in the rail after the Library on every plan, with no count (F1, F8) |
 | `/join#<token>` | an invite link: the token is kept in this browser and the student taken to `/groups/join` | `24-study-groups.md` G1 | anyone (sign-in follows when needed) |
 
-The Writer's addresses are **reserved, not built** (Council's were until 2026-12-09, the Dashboard's until 2026-12-10): they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`, as the Library and study groups have.
+No address in the tree is reserved any more: Council's was until 2026-12-09, the Dashboard's and the Writer's until 2026-12-10. Reserving them fixed the tree so the rail and deep links were stable before each surface was built. Each surface has its own brief and its own rows in `03-ia-map.md`, as the Library and study groups have.
 
 **Route files** (TanStack Router, file-based, each route its own chunk, `FRONTEND_TECH_STACK.md` §3.2), as built (§14):
 
@@ -58,6 +58,7 @@ _app.settings.tsx              Settings, inside the workspace frame
 _app.search.tsx                "/search" — searching conversations; validates `q` (20-chat.md §15)
 _app.archived.tsx              "/archived" — the archived conversations (20-chat.md §15)
 _app.cards.*.tsx               "/cards" and below — Flashcards (28-flashcards-architecture.md §3)
+_app.writer.*.tsx              "/writer" and "/writer/$documentId" — the Writer (31-writer-architecture.md §3)
 ```
 
 **Moving between them.**

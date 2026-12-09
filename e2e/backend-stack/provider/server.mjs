@@ -17,7 +17,8 @@
  * - `POST /v1/chat/completions` with `stream: false` and a `json_schema` `response_format`
  *   (`InferenceClient.complete` under `structured.py`): answered by the call's `X-Eulen-Purpose`
  *   header. `router` gets a `RoutingDecision` (`eulen/knowledge/routing.py`) that needs no retrieval;
- *   `agent_task` asked for a structure gets a `GeneratedSet` (`eulen/workspace/card_generation.py`),
+ *   `agent_task` asked for a structure gets a `GeneratedSet` (`eulen/workspace/card_generation.py`), or,
+ *   for a Writer suggestion, the document or part it changes (`draftFor`, below),
  *   flashcards or a quiz; `skill_selection`, Council's stages and `agent_task` asked for text get the
  *   answers in `SCRIPTED`. A purpose with no script is refused with a `400` naming it, and logged: a
  *   call the backend starts making is a contract change to script here, never something answered by
@@ -158,6 +159,34 @@ const QUIZ_SET = {
 
 function cardsFor(text) {
   return text.includes("quiz cards") ? QUIZ_SET : FLASHCARD_SET;
+}
+
+/** The words a Writer suggestion puts in place of a paragraph, and the paragraph it adds at the end. */
+const DRAFT_REWRITE = "Eulen's clearer version of this part.";
+const DRAFT_ADDED = "A short conclusion, drafted by Eulen.";
+
+/**
+ * A Writer suggestion (`eulen/workspace/drafting.py`, purpose `agent_task` asked for a structure): for a
+ * change to one part, that part rewritten (`BlockRegion`); for the whole document, the document as sent
+ * with its first paragraph rewritten and a paragraph added at the end (`DocContent`), so a test can
+ * accept one change and reject the other. Fixed words, so a test can find them.
+ */
+function draftFor(text) {
+  if (text.includes("has asked for a change to one part of it")) {
+    return { blocks: [{ type: "paragraph", runs: [{ text: DRAFT_REWRITE }] }] };
+  }
+  const fenced = /```json\n([\s\S]*?)\n```/.exec(text);
+  const current = fenced === null ? { blocks: [] } : JSON.parse(fenced[1]);
+  const blocks = Array.isArray(current.blocks) ? [...current.blocks] : [];
+  const first = blocks.findIndex((block) => block.type === "paragraph");
+  if (first >= 0) blocks[first] = { type: "paragraph", runs: [{ text: DRAFT_REWRITE }] };
+  blocks.push({ type: "paragraph", runs: [{ text: DRAFT_ADDED }] });
+  return { blocks };
+}
+
+/** Whether a structured `agent_task` call is a Writer suggestion rather than a set of cards. */
+function isDraft(text) {
+  return text.includes("Writer doc document");
 }
 
 /** @type {{ at: string, purpose: string, stream: boolean, effort: unknown, user: string, outcome: string }[]} */
@@ -305,7 +334,9 @@ async function complete(response, body, purpose, call) {
     purpose === "router"
       ? routingFor(allText(body.messages ?? []))
       : purpose === "agent_task" && structured
-        ? cardsFor(allText(body.messages ?? []))
+        ? isDraft(allText(body.messages ?? []))
+          ? draftFor(allText(body.messages ?? []))
+          : cardsFor(allText(body.messages ?? []))
         : purpose === "agent_task" && isRecap(allText(body.messages ?? []))
           ? recapFor(allText(body.messages ?? []))
           : SCRIPTED[purpose];
