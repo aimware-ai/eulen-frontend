@@ -49,6 +49,7 @@ Borrowed, where it serves: from **aviation checklists**, one item in view, an ex
 Two tabs: **From your material** and **Write your own**.
 
 - *From your material:* the source (named and changeable when a link chose it; otherwise "Choose from your Library": a search field and a list of matching items, one chosen), **Kind** (radio: Flashcards — "A question on the front, the answer on the back. You say whether you knew it."; Quiz — "Multiple-choice and short-answer questions, checked for you."), **How many cards** (Number Field 1–50, default 10), **Title** (optional; "Leave empty to use the source's title"). **Make set**. While it runs, Make set is busy ("Making…") and a status line says "Making {count} cards from “{source}”. You can keep using Eulen meanwhile." When it's ready: on this page, the set opens; elsewhere, a toast "“{title}” is ready" with **Open**.
+- *A plan without making from material* (`card_generation` false, F17): the screen opens on Write your own; From your material says "Making sets from your material isn’t part of your plan" / "إنشاء المجموعات من موادك ليس ضمن خطتك", "You can write your own set on any plan. The plans that also make sets from your material are in the comparison." / "يمكنك كتابة مجموعتك بنفسك على أي خطة. والخطط التي تُنشئ المجموعات من موادك أيضًا موجودة في المقارنة.", and See plans / عرض الخطط.
 - *Write your own:* **Title**, then rows of **Question** / **Answer** (Textareas), "Add card", each row's "Remove card {n}". **Save set**. Rows left entirely empty are ignored; a half-filled row says what's missing.
 
 ### 4.4 Studying (`/cards/$setId/study`, `/cards/review`)
@@ -78,7 +79,7 @@ Heading: the date; "{score} of {total}", what it covered. Each card: the prompt,
 - **The rail:** "Flashcards" (Lucide `GalleryVerticalEnd`), after the Library.
 - **A Library item's page:** "Make flashcards", and "Sets from this item" listing any made from it.
 - **An answer's actions:** an icon button "Make flashcards from this answer" beside Copy.
-- **Plans:** a comparison row "Flashcards and quizzes": "Included" on every plan that has them (the backend's `card_sets`).
+- **Plans:** a comparison row "Flashcards and quizzes": "Made from your material, or written by you" / "تُصنع من موادك، أو تكتبها بنفسك" where the plan makes sets (`card_generation`), "Written by you" / "تكتبها بنفسك" where it only writes them (`card_sets`).
 
 ## 5. Behavior
 

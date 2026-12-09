@@ -187,18 +187,27 @@ export function comparisonRows(
     if (complete) rows.push({ id: "busy", label: t("plans.row.busy"), values });
   }
 
-  // Flashcards and quizzes (P6): what the backend's matrix says each plan has; left out while any
-  // plan's is unknown.
+  // Flashcards and quizzes (P6): what the backend's matrix says each plan has — sets made from the
+  // student's material (`card_generation`, the same rule generation is refused by), or only sets they
+  // write themselves (`card_sets`). Left out while any plan's is unknown.
   {
     const values: Record<string, string> = {};
     let complete = true;
     for (const tier of tiers) {
-      const included = capabilities.tiers[tier]?.card_sets;
-      if (included === undefined) {
+      const matrix = capabilities.tiers[tier];
+      const written = matrix?.card_sets;
+      const made = matrix?.card_generation;
+      if (written === undefined || made === undefined) {
         complete = false;
         break;
       }
-      values[tier] = t(included ? "plans.value.included" : "plans.value.research.none");
+      values[tier] = t(
+        made
+          ? "plans.value.cards.made"
+          : written
+            ? "plans.value.cards.written"
+            : "plans.value.research.none",
+      );
     }
     if (complete) rows.push({ id: "cards", label: t("plans.row.cards"), values });
   }

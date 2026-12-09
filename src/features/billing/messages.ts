@@ -52,7 +52,8 @@ const en = {
   "plans.value.searches.base": "{base}’s web searches",
   "plans.value.searches.multiple": "{multiple, number}× {base}’s web searches",
   "plans.value.research.none": "Not included",
-  "plans.value.included": "Included",
+  "plans.value.cards.made": "Made from your material, or written by you",
+  "plans.value.cards.written": "Written by you",
   "plans.value.research.runs":
     "{runs, plural, one {# run} other {# runs}} {days, plural, one {every day} other {every # days}}",
   "plans.value.research.full": "Within your allowance",
@@ -158,7 +159,8 @@ const ar: Record<BillingMessageId, string> = {
   "plans.value.searches.multiple":
     "{multiple, plural, one {مثل عمليات بحث خطة {base} على الويب} two {ضعف عمليات بحث خطة {base} على الويب} few {# أضعاف عمليات بحث خطة {base} على الويب} many {# ضعفًا من عمليات بحث خطة {base} على الويب} other {# ضعف عمليات بحث خطة {base} على الويب}}",
   "plans.value.research.none": "غير مشمول",
-  "plans.value.included": "مشمول",
+  "plans.value.cards.made": "تُصنع من موادك، أو تكتبها بنفسك",
+  "plans.value.cards.written": "تكتبها بنفسك",
   "plans.value.research.runs":
     "{runs, plural, one {عملية واحدة} two {عمليتان} few {# عمليات} many {# عملية} other {# عملية}} كل {days, plural, one {يوم} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
   "plans.value.research.full": "ضمن رصيدك",

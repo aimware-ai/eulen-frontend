@@ -15,6 +15,8 @@ import { Textarea } from "../../components/textarea";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
 import { cue } from "../../lib/sound/sound";
+import { StateMessage } from "../../components/state-message";
+import { useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { fetchItem, isReading, type LibraryItem } from "../library/api";
 import { itemKey, useLibraryItems } from "../library/queries";
@@ -621,9 +623,35 @@ function WriteForm() {
   );
 }
 
+/**
+ * Making a set from material is one model call, which not every plan includes (`card_generation`, the
+ * backend's own rule for refusing it). Said before the student fills anything in, never discovered as a
+ * refusal: writing their own is offered first instead (29-flashcards.md §4.3).
+ */
+function NotOnPlan() {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  return (
+    <StateMessage
+      tone="empty"
+      headingLevel={3}
+      title={t("cards.make.notOnPlan.title")}
+      description={t("cards.make.notOnPlan.body")}
+      action={
+        <ButtonLink href="/plans" render={renderLink} variant="outline">
+          {t("cards.make.notOnPlan.plans")}
+        </ButtonLink>
+      }
+    />
+  );
+}
+
 function NewSet({ search }: { search: NewSetSearch }) {
   const t = useT();
   const renderLink = useRouterAnchor();
+  const generation = useCapabilities().data?.capabilities.card_generation;
+  const [chosen, setChosen] = useState<string | null>(null);
+  const tab = chosen ?? (generation === false ? "write" : "material");
   return (
     <div className="eulen-settings-page eulen-cards-page">
       <div className="eulen-cards-column">
@@ -638,14 +666,14 @@ function NewSet({ search }: { search: NewSetSearch }) {
           {t("cards.set.back")}
         </ButtonLink>
         <h2 className="eulen-cards-title">{t("cards.make.title")}</h2>
-        <Tabs defaultValue="material">
+        <Tabs value={tab} onValueChange={(value) => setChosen(String(value))}>
           <TabsList aria-label={t("cards.make.tabs.label")}>
             <TabsTab value="material">{t("cards.make.tab.material")}</TabsTab>
             <TabsTab value="write">{t("cards.make.tab.write")}</TabsTab>
           </TabsList>
           {/* Both kept while the other is shown: a set being made, and words being written, stay. */}
           <TabsPanel value="material" keepMounted>
-            <MaterialForm search={search} />
+            {generation === false ? <NotOnPlan /> : <MaterialForm search={search} />}
           </TabsPanel>
           <TabsPanel value="write" keepMounted>
             <WriteForm />

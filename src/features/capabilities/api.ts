@@ -34,6 +34,11 @@ const capabilityMatrixSchema = z.object({
    * not published it yet: unknown, never assumed, so the plans comparison leaves its row out.
    */
   card_sets: z.boolean().optional(),
+  /**
+   * Making a set from the student's material (a Library item, an answer): one model call, which not
+   * every plan includes (`permits` for the generation's action). Absent: unknown, as `card_sets`.
+   */
+  card_generation: z.boolean().optional(),
 });
 export type CapabilityMatrix = z.output<typeof capabilityMatrixSchema>;
 

@@ -106,6 +106,10 @@ const en = {
   "cards.make.making": "Making…",
   "cards.make.status":
     "Making {count, plural, one {# card} other {# cards}} from “{source}”. You can keep using Eulen meanwhile.",
+  "cards.make.notOnPlan.title": "Making sets from your material isn’t part of your plan",
+  "cards.make.notOnPlan.body":
+    "You can write your own set on any plan. The plans that also make sets from your material are in the comparison.",
+  "cards.make.notOnPlan.plans": "See plans",
   "cards.make.noSource": "Choose something from your Library first.",
   "cards.make.failed": "We couldn’t make this set.",
   "cards.make.unusable": "Eulen couldn’t make cards from this source. Try another one.",
@@ -299,6 +303,10 @@ const ar: Record<CardsMessageId, string> = {
   "cards.make.making": "جارٍ الإنشاء…",
   "cards.make.status":
     "جارٍ إنشاء {count, plural, zero {بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} من «{source}». يمكنك متابعة استخدام Eulen في هذه الأثناء.",
+  "cards.make.notOnPlan.title": "إنشاء المجموعات من موادك ليس ضمن خطتك",
+  "cards.make.notOnPlan.body":
+    "يمكنك كتابة مجموعتك بنفسك على أي خطة. والخطط التي تُنشئ المجموعات من موادك أيضًا موجودة في المقارنة.",
+  "cards.make.notOnPlan.plans": "عرض الخطط",
   "cards.make.noSource": "اختر شيئًا من مكتبتك أولًا.",
   "cards.make.failed": "تعذّر إنشاء هذه المجموعة.",
   "cards.make.unusable": "تعذّر على Eulen إنشاء بطاقات من هذا المصدر. جرّب مصدرًا آخر.",

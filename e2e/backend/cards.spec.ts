@@ -114,6 +114,15 @@ test("a set written by hand is studied, saved, scheduled from the answers, and i
 
   await page.getByRole("link", { name: "New set" }).first().click();
   await expect(page).toHaveURL(/\/cards\/new/);
+  // Idle's plan writes sets but does not make them from material: said first, and writing is open.
+  await expect(page.getByRole("tab", { name: "Write your own" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("tab", { name: "From your material" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Making sets from your material isn’t part of your plan" }),
+  ).toBeVisible();
   await page.getByRole("tab", { name: "Write your own" }).click();
   // Saving with nothing says what is missing, in place.
   await page.getByRole("button", { name: "Save set" }).click();

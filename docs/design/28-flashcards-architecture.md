@@ -61,7 +61,7 @@ After a session is saved, the set, its cards, its history and the due queue are 
 | `GET /v1/card-sets/{id}/attempts` | its history, newest first (at most 100) |
 | `GET /v1/card-sets/{id}/attempts/{attempt_id}` | one attempt, card by card |
 | `GET /v1/card-reviews/due?limit=` | due cards across every set, interleaved, with `total_due` (new) |
-| `GET /v1/capabilities` | `capabilities.card_sets` and `tiers[*].card_sets` for the plans row (new) |
+| `GET /v1/capabilities` | `card_sets` (writing and studying sets) and `card_generation` (making one from material), for the account and each plan: the plans row and the make screen (new) |
 
 A set is `{id, title, kind, created_by, skills, created_at, card_count, due_count, new_count, next_due_at, last_reviewed_at, source}` with `source` `{kind: "document"|"library_item"|"message", id, thread_id}` or null. A card is `{id, kind, prompt, answer, choices, due, schedule: {state, due_at, last_reviewed_at, reps, lapses}}`, `state` one of `new`, `learning`, `review`, `relearning`.
 
@@ -98,7 +98,7 @@ Made by a subagent in `eulen-backend` (branch `feat/flashcards`), reviewed by th
 6. **Checking one answer** without recording it, so feedback is immediate and the grading rule stays on the server.
 7. **The due queue and saving across sets**: `GET /v1/card-reviews/due`, `POST /v1/card-reviews`.
 8. **Generating from an answer** (`source: "message"`): an answer in a thread the student can read.
-9. **`card_sets`** in the capability matrix, true on every plan, so the plans comparison reads it from the backend.
+9. **`card_sets`** and **`card_generation`** in the capability matrix: writing and studying sets is on every plan; making one from material reserves a model call (`Action.WRITER_DRAFT`), which Idle's plan does not include, so `card_generation` is computed by the same `permits` rule that refuses it (found against the real backend: an Idle student's generation was refused `not_entitled`).
 
 ## 7. Scheduling
 
@@ -148,13 +148,13 @@ The answers stay on screen; the summary waits; "Try again" resends the same requ
 - **The rail:** "Flashcards", after the Library, on every plan (F1). No count badge (F8).
 - **A Library item's page:** "Make flashcards" (to `/cards/new?from=library_item&id=`) and the sets already made from it (`source_id`).
 - **An answer's actions:** "Make flashcards from this answer" (to `/cards/new?from=message&id=`).
-- **The plans comparison:** a "Flashcards and quizzes" row, from `tiers[*].card_sets` (P6).
+- **The plans comparison:** a "Flashcards and quizzes" row, from `tiers[*].card_sets` and `tiers[*].card_generation` (P6).
 
 ## 12. Decisions
 
 | # | Decision | Choice | Why |
 |---|---|---|---|
-| F1 | Where sets live | A rail surface after the Library, on every plan | The backend gates nothing (`card_sets` true on every tier); a study tool is revisited, so it needs a place, not a link inside one item (blueprint §13.2 "something to revisit"). |
+| F1 | Where sets live | A rail surface after the Library, on every plan | Writing and studying are on every plan (`card_sets` true on every tier; making from material is gated, F17); a study tool is revisited, so it needs a place, not a link inside one item (blueprint §13.2 "something to revisit"). |
 | F2 | Who schedules | The backend, with FSRS | `CLAUDE.md` §1.1; FSRS predicts forgetting better than fixed intervals on hundreds of millions of real reviews (open benchmark, `open-spaced-repetition/srs-benchmark`). |
 | F3 | Grading quiz answers | The backend, once at check and again at save, by the same rule | Immediate feedback without a second grading rule in the client. |
 | F4 | Feedback timing | Immediately after each answer, with the right answer | Feedback after an error is what makes testing correct the error (Butler & Roediger 2008; Pashler et al. 2005); a self-paced student does not wait for a delay. |
@@ -170,6 +170,7 @@ The answers stay on screen; the summary waits; "Try again" resends the same requ
 | F14 | Card content | Rendered by the Answer renderer, each block's direction its own | Generated cards can hold Markdown and math; code and formulas stay LTR. |
 | F15 | Keyboard | Space/Enter reveal and check, 1–9 choose, 1/2 grade, Enter next, Esc leave; shown on screen | Keyboard-first study, by physical key (`KeyboardEvent.code`), the same in either language. |
 | F16 | Previously reviewed cards | Start as new | Replaying history through FSRS in a migration would schedule from reviews made under other rules; past attempts remain in history. |
+| F17 | A plan without generation | The make screen opens on "Write your own" and says, before anything is filled in, that making sets from material isn't part of the plan, with See plans; the entry points stay | `card_generation` from the backend; a refusal discovered after filling a form is the dishonest order (`CLAUDE.md` §4.2 peak-end); hiding Make flashcards would hide a reachable path to writing a set and to the plans. |
 
 ## 13. Every state
 
