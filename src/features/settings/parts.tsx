@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { createContext, type ReactNode, use, useEffect, useId, useRef } from "react";
 import { useIntl } from "react-intl";
 import type { MessageId } from "../../lib/i18n/messages";
 import "../shell/shell.css";
@@ -23,22 +23,68 @@ export function useT(): (id: MessageId, values?: Record<string, string | number>
 }
 
 /**
+ * The fragment of the page's address (`memory` in `/settings#memory`, with or without its `#`), which
+ * the Settings screen provides from the router; empty where nothing names a section.
+ */
+export const SettingsAddress = createContext("");
+
+/**
+ * Brings a section into view when the address names it (`/settings#memory`), once its content is
+ * `ready`, so nothing still loading above or inside it moves it away again. Its heading takes focus, so
+ * a keyboard or screen-reader user starts there too. Once per arrival at that address.
+ */
+function useAddressedSection(anchor: string | undefined, ready: boolean) {
+  const hash = use(SettingsAddress);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const done = useRef<string | null>(null);
+  const addressed = anchor !== undefined && hash.replace(/^#/, "") === anchor;
+  useEffect(() => {
+    if (!addressed) {
+      done.current = null;
+      return;
+    }
+    if (!ready || done.current === hash) return;
+    done.current = hash;
+    const heading = headingRef.current;
+    if (heading === null) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+  }, [addressed, ready, hash]);
+  return headingRef;
+}
+
+/**
  * One section of Settings (23-settings-account.md §3): its heading, a level-2 heading a screen reader
- * can jump to, an optional note under it, then its controls.
+ * can jump to, an optional note under it, then its controls. A section with an `anchor` can be linked
+ * to (`/settings#{anchor}`), and is brought into view once `ready`.
  */
 export function SettingsSection({
   title,
   note,
+  anchor,
+  ready = true,
   children,
 }: {
   title: string;
   note?: ReactNode;
+  anchor?: string;
+  ready?: boolean;
   children: ReactNode;
 }) {
   const headingId = useId();
+  const headingRef = useAddressedSection(anchor, ready);
   return (
-    <section className="eulen-settings-section" aria-labelledby={headingId}>
-      <h2 className="eulen-settings-heading" id={headingId}>
+    <section
+      className="eulen-settings-section"
+      aria-labelledby={headingId}
+      {...(anchor === undefined ? {} : { id: anchor })}
+    >
+      <h2
+        ref={headingRef}
+        className="eulen-settings-heading"
+        id={headingId}
+        {...(anchor === undefined ? {} : { tabIndex: -1 })}
+      >
         {title}
       </h2>
       {note === undefined ? null : <p className="eulen-settings-note">{note}</p>}

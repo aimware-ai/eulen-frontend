@@ -16,7 +16,7 @@ const { CAPABILITIES_KEY } = await import("../capabilities");
 
 /**
  * What Settings reads beside the account can fail on its own (23-settings-account.md §8): how the
- * account signs in, and which emails the plan can send. Each failure is said in place with Try again,
+ * account signs in, and which notifications the plan can produce. Each failure is said in place with Try again,
  * never left as a missing row or a placeholder that does not end.
  */
 const ME: Me = {
@@ -179,7 +179,7 @@ describe("Settings, when a read beside the account fails", () => {
     expect(screen.getByText("Password")).toBeDefined();
   });
 
-  it("says the email settings could not be loaded when the plan's read fails, and reads it again", async () => {
+  it("says the notification settings could not be loaded when the plan's read fails, and reads it again", async () => {
     const auth = fakeAuth(() =>
       Promise.resolve({ password: true, providers: [], pendingEmail: null }),
     );
@@ -188,16 +188,18 @@ describe("Settings, when a read beside the account fails", () => {
         <NotificationsSection />
       </Providers>,
     );
-    await screen.findByText("Couldn’t load your email settings.");
+    await screen.findByText("Couldn’t load your notification settings.");
     planFails = false;
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() =>
-      expect(screen.queryByText("Couldn’t load your email settings.")).toBeNull(),
+      expect(screen.queryByText("Couldn’t load your notification settings.")).toBeNull(),
     );
-    expect(await screen.findByRole("switch")).toBeDefined();
+    // The plan has the weekly recap: its two switches, in Eulen and by email.
+    expect(await screen.findByRole("switch", { name: "In Eulen" })).toBeDefined();
+    expect(screen.getByRole("switch", { name: "Email" })).toBeDefined();
   });
 
-  it("keeps the email switches shown when a later refresh of the plan fails", async () => {
+  it("keeps the notification switches shown when a later refresh of the plan fails", async () => {
     planFails = false;
     const queryClient = createQueryClient();
     const auth = fakeAuth(() =>
@@ -208,14 +210,14 @@ describe("Settings, when a read beside the account fails", () => {
         <NotificationsSection />
       </Providers>,
     );
-    await screen.findByRole("switch");
+    await screen.findByRole("switch", { name: "In Eulen" });
     planFails = true;
     await act(() => queryClient.refetchQueries({ queryKey: CAPABILITIES_KEY }));
     // The refresh failed, and the plan already read is kept.
     expect(queryClient.getQueryState(CAPABILITIES_KEY)?.status).toBe("error");
     // The query tells the screen on a later tick: let it redraw before looking.
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(screen.getByRole("switch")).toBeDefined();
-    expect(screen.queryByText("Couldn’t load your email settings.")).toBeNull();
+    expect(screen.getAllByRole("switch")).toHaveLength(2);
+    expect(screen.queryByText("Couldn’t load your notification settings.")).toBeNull();
   });
 });

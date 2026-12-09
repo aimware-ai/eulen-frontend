@@ -1,17 +1,17 @@
 # Settings and the account: design brief
 
-- **Status:** written 2026-12-07 under the founders' instruction of that day to bring Settings & Account to a complete, production-ready state and to resolve every outstanding gap, bug, design decision and dependency in it. `CLAUDE.md` §4.1 asks for the founders' approval of a brief before its UI is built; their instruction to complete the area is followed instead (`CLAUDE.md` §2: named once, here). Every decision below is a lead decision, open to their review.
+- **Status:** written 2026-12-07 under the founders' instruction of that day to bring Settings & Account to a complete, production-ready state. **Approved by the founders on 2026-12-09**: decisions S1–S11 were approved in advance that day, with the authority to complete the area, which added Memory (§4.7, S12–S14) and the in-app notification switches (§4.5, S10 revised) the same day under that approval.
 - **Within:** "Quiet Editorial" (`02-direction.md`), the identity docs, the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, `12-design-system.md`), the spine (`03-ia-map.md`) and the workspace (`19-workspace-architecture.md`, `20-chat.md`), whose decisions it does not change.
 - **Sources, read for this brief:** `eulen-backend` at `a0b95e2a`:
   - `EULEN_UX_BLUEPRINT.md` §4.5, §5.3, §5.10, §9.1–§9.6, §9.9;
   - `eulen/accounts/schemas.py` (`MeResponse`, `ProfilePatch`, `PreferencesPatch`, `SignalResponse`), `router.py` (`/v1/me`, `/v1/me/profile`, `/v1/me/preferences`, `DELETE /v1/me`, the picture routes), `dependencies.py` (`_provision`: the abuse ladder at account creation, `captcha_required`, `account_restricted`, `account_deleted`; the email synced from each token), `security/turnstile.py`, `security/headers.py`, `send_email_hook.py` (`email_change`, `reauthentication` sent);
-  - `eulen/agent/router.py` (`PUT /v1/me/presence`), `eulen/retention/router.py` (`/v1/notifications/preferences`), `eulen/accounts/entitlements.py`;
+  - `eulen/agent/router.py` (`PUT /v1/me/presence`), `eulen/retention/router.py` (`/v1/notifications/preferences`, `/v1/notifications`), `eulen/services/notifications.py` (`record_for`: the in-app switch decides, when a notification is raised, whether it is kept for the feed), `eulen/accounts/entitlements.py`;
+  - for Memory (2026-12-09): `EULEN_UX_BLUEPRINT.md` §5.10, §6.6, §8 (the empty panel), §9.5; `eulen/memory/router.py` (`GET/POST /v1/memories`, `PATCH/DELETE /v1/memories/{id}`; `limit` added in eulen-backend #171), `eulen/memory/models.py` (`MemoryAnchor`, `MAX_FACT_LENGTH`), `eulen/memory/service.py` (`PER_USER_CEILING`, `held`), `eulen/accounts/copy.py` (`MEMORY_FULL`);
   - `vendors/supabase_auth/config/auth.env.example` (secure email change on; email and password, Google and Facebook in this client).
 - **This repository:** `src/features/shell/SettingsScreen.tsx`, `src/features/preferences/`, `src/features/people/` (picture upload and presence mode, built but used only by the playground), `src/lib/auth/`, `src/features/auth/`, `components/AuthEmail.md` §4.3 (the new-address, change-confirmation and verification-code messages, already designed).
 - **Not here:**
   - **Plans and billing.** Their own brief and session own them (eulen-frontend #63), including the "Plan and usage" section of Settings, which keeps the place #63 gives it.
-  - **The memory panel.** It gets its own brief.
-  - **In-app notifications.** They wait for the notification centre and its stream (`19-workspace-architecture.md` §4).
+  - **The notification centre itself** (the feed and its count): its own work, in the workspace (`src/features/notifications/`). Settings holds only the switches that decide what reaches it (§4.5).
   - **Onboarding's nudge.** It belongs to the onboarding brief. Settings is where those fields are edited afterwards (blueprint §5.10).
 
 ## 1. Why, how, what
@@ -56,10 +56,11 @@ The page keeps its single column at the reading width, with an `h2` per section.
 | 3 | Plan and usage | owned by eulen-frontend #63 | — |
 | 4 | Language | unchanged | at once |
 | 5 | Answers | how much Eulen thinks first (the default); Council's level where the plan has Council; search the web when it helps; time zone | at once |
+| 5a | Memory (`/settings#memory`) | what Eulen remembers, in its words: add, correct, bring back, forget (§4.7) | adding and correcting with Add and Save; forgetting after a confirmation |
 | 6 | Display (this browser) | unchanged | at once |
 | 7 | Sounds and motion | unchanged | at once |
 | 8 | Study groups | how you appear: automatic, busy, appear offline | at once |
-| 9 | Notifications | one switch per kind of email Eulen sends, by the names the emails' own footers give that section ("Eulen's notification settings") | at once |
+| 9 | Notifications (`/settings#notifications`) | for each kind of notification, by the names the emails' own footers give that section ("Eulen's notification settings"), a switch for In Eulen and one for Email | at once |
 | 10 | Delete account | the consequences, then Delete account | after a confirmation |
 
 ## 4. Behavior, by section
@@ -113,13 +114,14 @@ The page keeps its single column at the reading width, with an `h2` per section.
 
 ### 4.5 Notifications
 
-- **One Switch per kind** (`GET /v1/notifications/preferences`, `channel: email`), named as the emails' own footers name them (`components/AuthEmail.md` §7.2). Each saves at once, optimistically, and is undone with a failure toast.
+- **One group per kind**, named as the emails' own footers name them (`components/AuthEmail.md` §7.2), holding two Switches: **In Eulen** (`channel: in_app`) and **Email** (`channel: email`), from `GET /v1/notifications/preferences`. Each saves at once, optimistically, and is undone with a failure toast.
+- **What In Eulen does**, true to the backend: when a notification is raised, the switch decides whether it is kept for the notification centre's feed (`record_for` stores `in_app`, and `GET /v1/notifications` lists only those) and streamed. Turning it off stops new ones of that kind; what is already in the feed stays. After a change the feed and its unread count are read again.
 - **Kinds the plan cannot produce are absent** (S9, read from `GET /v1/capabilities`):
   - Council results without Council;
   - task results without agent tasks;
   - the weekly recap without the recap.
 - **Account emails are not listed.** Confirmations, codes and resets cannot be turned off, and the section says so in one line.
-- **In-app switches wait for the notification centre** (S10): a switch for messages no screen shows would control nothing visible.
+- **Linked to** as `/settings#notifications` from the notification centre: the section is brought into view once its switches have loaded, and its heading is focused.
 
 ### 4.6 Delete account
 
@@ -130,6 +132,18 @@ The page keeps its single column at the reading width, with an `h2` per section.
   - Their scheduled tasks stop.
 - **Delete account** (destructive) opens the Modal's destructive confirmation, naming the account's email: "Delete the account {email}?", with "Delete account" and "Keep account".
 - **On success**, Eulen signs out on this device and lands on `/sign-in` with "Your account was deleted." There is no undo: the backend offers none, and the dialog says so.
+
+### 4.7 Memory
+
+What Eulen remembers about the student (blueprint §6.6): every fact it holds, in the words it is shown, each correctable and forgettable. Reached at `/settings#memory`, a stable address for any screen that mentions what Eulen remembers; the section is brought into view once it has loaded, and its heading is focused.
+
+- **Add.** "Tell Eulen something to remember" (a Textarea, up to `MAX_FACT_LENGTH`, 500 characters, counted), with "Use in every answer" (`applies_to_every_answer`, for how every answer should be shaped), then Add. What it depends on is left to the backend, which ties a new fact to the university or major its words name (S13). Success clears the field and says "Eulen will remember this". The add is never repeated on the student's behalf: a lost answer may have stored it, and a second would store it twice; the words stay in the field.
+- **Full** (`limit`, the same on every plan, 200). At the limit the form is replaced by "Memory is full. Eulen keeps up to 200 things about you. Forget one you no longer need to add another." No upgrade is offered, because none raises it. If the backend refuses an add anyway (`409 memory_full`, another tab filled it), its own words show under the field, with the text kept.
+- **The list**, most recently changed first, as the backend orders it. Each fact: its words (`dir="auto"`, line breaks kept), a quieter line saying what it depends on ("While you study {major} at {university}") and "Used in every answer" where that applies, then Edit and Forget.
+- **Set aside** (blueprint §5.10, `applies_now: false`). Facts that depend on a university or major the student has left are listed apart, under "Not in use now", with the line "These depend on a university or major you've moved on from. Eulen keeps them in case you go back, and you can bring any of them back now." Each says where it came from ("From when you were at {university}") and offers **Still true of me**, which makes it apply always (`depends_on: general`) and moves it, with focus, into the list in use.
+- **Edit**, in place: the words (focused), **Applies** (Always; While I'm at {university}; While I study {major}; both), offered only for what the profile names now, and "Use in every answer". Save is enabled once something changed and sends only what changed. Cancel or Save returns focus to Edit. A refusal is said under the words: "Your profile doesn't name that university or major now" when the profile changed meanwhile (`invalid_scope`).
+- **Forget** asks once (S12): "Forget this?", "Eulen won't remember it any more. This can't be undone.", Forget and Keep. Afterwards focus moves to the next fact's Edit, or the one before.
+- **Empty.** "Nothing yet. As you talk with Eulen, what it learns about you appears here. You can also tell it something yourself." Never a prompt to fill it in.
 
 ## 5. Time zone (S11)
 
@@ -170,7 +184,8 @@ The page keeps its single column at the reading width, with an `h2` per section.
 | Profile form | unchanged; changed; saving; saved; saved with a context message; refused (under the field); failed (toast, Try again) |
 | Email | current; form open; sending; waiting for both confirmations (pending address shown); one confirmed; changed; refused |
 | Password | none (OAuth only); dialog: sending code; code sent; saving; wrong code; weak; same; failed; changed |
-| Answers, presence, emails | as the existing switches: optimistic, undone with a failure toast; a locked level |
+| Answers, presence, notifications | as the existing switches: optimistic, undone with a failure toast; a locked level |
+| Memory | loading (placeholders); failed to load (in place, Try again, the reference); empty; listed; some set aside; full; adding; add refused (under the field: full, or not taken); editing; saving; edit refused (under the field); forgetting (confirmation, pending); forgotten; bringing back; any write failed or offline (toast, its words, Try again where repeating is safe) |
 | Delete | idle; confirming; deleting; failed (toast, the account stays); deleted (signed out) |
 | Account states | challenged (check loading, failed to load, refused); restricted; deleted |
 
@@ -189,5 +204,8 @@ Both languages and both directions in every row. Emails, codes and zone names st
 | S7 | Account states | a screen in place of the workspace for `captcha_required`, `account_restricted`, `account_deleted` | Each left the workspace broken with nothing to do. |
 | S8 | Presence | always shown, three choices | An invitation can come before the first group. |
 | S9 | Which email kinds | only those the plan can produce | Same rule as the rail: absent, not greyed (blueprint §4.6). |
-| S10 | In-app notification switches | not yet | Nothing in the client shows in-app notifications; a switch for them would control nothing a student can see. |
+| S10 | In-app notification switches | **revised 2026-12-09**: shown, beside Email, for every kind the plan can produce | First "not yet", while no screen showed in-app notifications. The notification centre now does, so each kind gets both switches; the backend decides from them what reaches the feed. |
 | S11 | Time zone | saved from the device once; changed only by the student after | Tasks and streaks need a stored zone; moving it silently would move deadlines. |
+| S12 | Forgetting a fact | a destructive confirmation; no undo | The backend's delete is real and final (blueprint §4.6), which is the point of the button. A client-side delay before the delete would offer Undo, but a page closed meanwhile would leave a fact the student was told was forgotten; re-creating it would change who wrote it and its history. So it asks once, and says it can't be undone. |
+| S13 | Where a new fact applies | left to the backend on Add; chosen in Edit | Unstated, the backend ties a fact to the university or major its words name, and the list then shows it. A choice preset to "Always" would override that silently; one left unset would read as a question. Edit offers the choice with the fact's real value selected. |
+| S14 | Memory's limit | read from the backend (`limit`, eulen-backend #171) and stated before typing at the limit | The panel says it is full before a student writes something the backend would refuse, and never offers to buy room, because the limit is the same on every plan. |

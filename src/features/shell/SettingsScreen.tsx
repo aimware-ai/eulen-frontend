@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
@@ -21,8 +22,10 @@ import { useMe, useSetLanguage } from "../preferences/usePreferences";
 import { AccountSection } from "../settings/AccountSection";
 import { AnswersSection } from "../settings/AnswersSection";
 import { DeleteAccountSection } from "../settings/DeleteAccountSection";
+import { MemorySection } from "../settings/MemorySection";
 import { NotificationsSection } from "../settings/NotificationsSection";
 import { PresenceSection } from "../settings/PresenceSection";
+import { SettingsAddress } from "../settings/parts";
 import { ProfileSection } from "../settings/ProfileSection";
 import "./shell.css";
 
@@ -138,64 +141,69 @@ function AccountSections({ children }: { children: (me: Me) => ReactNode }) {
 
 /**
  * Settings (23-settings-account.md §3): the profile, the account's sign-in, the language, how Eulen
- * answers, this browser's display, the way to the plan and its usage, sounds and motion, study
- * groups, the emails Eulen sends, and deleting the account, last.
+ * answers, what it remembers, this browser's display, the way to the plan and its usage, sounds and
+ * motion, study groups, notifications, and deleting the account, last. A section the address names
+ * (`/settings#memory`, `/settings#notifications`) is brought into view once it has loaded.
  */
 export function SettingsScreen() {
   const t = useT();
   const renderLink = useRouterAnchor();
+  const hash = useRouterState({ select: (state) => state.location.hash });
   return (
-    <Page>
-      <AccountSections>
-        {(me) => (
-          <>
-            <ProfileSection me={me} />
-            <AccountSection me={me} />
-          </>
-        )}
-      </AccountSections>
-      <AccountSections>
-        {(me) => (
-          <>
-            {/* Shown once the account is known: before, the device's language would look chosen,
+    <SettingsAddress value={hash}>
+      <Page>
+        <AccountSections>
+          {(me) => (
+            <>
+              <ProfileSection me={me} />
+              <AccountSection me={me} />
+            </>
+          )}
+        </AccountSections>
+        <AccountSections>
+          {(me) => (
+            <>
+              {/* Shown once the account is known: before, the device's language would look chosen,
                 and choosing it would change nothing while the account's took over. */}
-            <section className="eulen-settings-section" aria-labelledby="eulen-settings-language">
-              <h2 className="eulen-settings-heading" id="eulen-settings-language">
-                {t("settings.language.legend")}
-              </h2>
-              <LanguageSetting />
-            </section>
-            <AnswersSection me={me} />
-          </>
-        )}
-      </AccountSections>
-      <DisplaySettings />
-      <section className="eulen-settings-section" aria-labelledby="eulen-settings-plan">
-        <h2 className="eulen-settings-heading" id="eulen-settings-plan">
-          {t("app.plan")}
-        </h2>
-        <p className="eulen-settings-note">{t("settings.plan.description")}</p>
-        <div>
-          <ButtonLink href="/plan" render={renderLink} variant="outline">
+              <section className="eulen-settings-section" aria-labelledby="eulen-settings-language">
+                <h2 className="eulen-settings-heading" id="eulen-settings-language">
+                  {t("settings.language.legend")}
+                </h2>
+                <LanguageSetting />
+              </section>
+              <AnswersSection me={me} />
+              <MemorySection me={me} />
+            </>
+          )}
+        </AccountSections>
+        <DisplaySettings />
+        <section className="eulen-settings-section" aria-labelledby="eulen-settings-plan">
+          <h2 className="eulen-settings-heading" id="eulen-settings-plan">
             {t("app.plan")}
-          </ButtonLink>
-        </div>
-      </section>
-      <section className="eulen-settings-section" aria-labelledby="eulen-settings-preferences">
-        <h2 className="eulen-settings-heading" id="eulen-settings-preferences">
-          {t("settings.preferences.title")}
-        </h2>
-        <PreferenceSwitches />
-      </section>
-      <AccountSections>
-        {(me) => (
-          <>
-            <PresenceSection me={me} />
-            <NotificationsSection />
-            <DeleteAccountSection me={me} />
-          </>
-        )}
-      </AccountSections>
-    </Page>
+          </h2>
+          <p className="eulen-settings-note">{t("settings.plan.description")}</p>
+          <div>
+            <ButtonLink href="/plan" render={renderLink} variant="outline">
+              {t("app.plan")}
+            </ButtonLink>
+          </div>
+        </section>
+        <section className="eulen-settings-section" aria-labelledby="eulen-settings-preferences">
+          <h2 className="eulen-settings-heading" id="eulen-settings-preferences">
+            {t("settings.preferences.title")}
+          </h2>
+          <PreferenceSwitches />
+        </section>
+        <AccountSections>
+          {(me) => (
+            <>
+              <PresenceSection me={me} />
+              <NotificationsSection />
+              <DeleteAccountSection me={me} />
+            </>
+          )}
+        </AccountSections>
+      </Page>
+    </SettingsAddress>
   );
 }

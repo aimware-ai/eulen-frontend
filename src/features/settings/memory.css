@@ -1,0 +1,48 @@
+/*
+ * What Eulen remembers (23-settings-account.md §4.7): each fact as reading text, with what it depends
+ * on under it in the quieter line and its actions after. Structure from space and hairlines, as the
+ * sections are (shell.css).
+ */
+
+.eulen-memory-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-memory-item {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-memory-content {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.eulen-memory-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-memory-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.eulen-memory-group-title {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+}

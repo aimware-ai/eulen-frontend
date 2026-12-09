@@ -323,6 +323,8 @@ const WORKSPACE: Record<string, unknown> = {
     min_side: 64,
     sizes: [96, 192, 384],
   },
+  // Memory: a new student's, with nothing remembered yet, and the limit every plan has.
+  "/v1/memories": { memories: [], limit: 200 },
 };
 
 /**

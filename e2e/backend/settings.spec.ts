@@ -2,7 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { API, apiGet, newStudent, type Session } from "./backend";
+import { API, apiGet, newStudent, notify, remember, type Session } from "./backend";
 
 /**
  * Settings against a real eulen-backend (23-settings-account.md): what a student changes there, checked
@@ -80,10 +80,29 @@ test("keeps this device's time zone, and saves web search and presence at once",
   await expect.poll(async () => (await me(student)).presence_mode).toBe("busy");
 });
 
+const preferencesSchema = z.array(
+  z.object({ category: z.string(), in_app: z.boolean(), email: z.boolean() }),
+);
+
+async function storedPreference(session: Session, category: string) {
+  const all = preferencesSchema.parse(await apiGet(session, "/v1/notifications/preferences"));
+  return all.find((each) => each.category === category);
+}
+
+/** The ids of the notifications in the student's feed (`GET /v1/notifications`). */
+async function feed(session: Session): Promise<string[]> {
+  return z
+    .array(z.object({ id: z.uuid() }))
+    .parse(await apiGet(session, "/v1/notifications"))
+    .map((each) => each.id);
+}
+
 test("turns one kind of email off, and the backend keeps it off", async ({ page }) => {
   const student = await newStudent();
   await openSettings(page, student);
-  const usage = page.getByRole("switch", { name: "Usage window" });
+  const usage = page
+    .getByRole("group", { name: "Usage window" })
+    .getByRole("switch", { name: "Email" });
   await expect(usage).toBeChecked();
   await usage.click();
   await expect
@@ -94,8 +113,188 @@ test("turns one kind of email off, and the backend keeps it off", async ({ page 
       return all.find((each) => each.category === "usage_window")?.email;
     })
     .toBe(false);
-  // Idle has no Council: its kind of email is absent, not greyed (S9).
-  await expect(page.getByRole("switch", { name: "Council sessions" })).toHaveCount(0);
+  // Idle has no Council: its kind of notification is absent, not greyed (S9).
+  await expect(page.getByRole("group", { name: "Council sessions" })).toHaveCount(0);
+});
+
+test("turns one kind off in Eulen: the backend stops keeping it for the feed, and only it", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newStudent();
+  await page.addInitScript((raw) => {
+    window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
+  }, student.raw);
+  // The notification centre's way here: the section is brought into view and its heading focused.
+  await page.goto("/settings#notifications");
+  const heading = page.getByRole("heading", { name: "Notifications", level: 2 });
+  await expect(heading).toBeFocused({ timeout: 30_000 });
+  await expect(heading).toBeInViewport();
+
+  const inEulen = page
+    .getByRole("group", { name: "Usage window" })
+    .getByRole("switch", { name: "In Eulen" });
+  await expect(inEulen).toBeChecked();
+  await inEulen.click();
+  await expect(inEulen).not.toBeChecked();
+  await expect
+    .poll(async () => (await storedPreference(student, "usage_window"))?.in_app)
+    .toBe(false);
+  // Email for the same kind is its own switch, and stays on.
+  expect((await storedPreference(student, "usage_window"))?.email).toBe(true);
+
+  // Raised through the backend's own deliverer: still recorded (its email is on), but not kept for
+  // the feed. Another kind, still on in Eulen, is.
+  const hidden = await notify(student, "usage_window");
+  const shown = await notify(student, "billing");
+  expect(hidden).not.toBeNull();
+  expect(shown).not.toBeNull();
+  const listed = await feed(student);
+  expect(listed).toContain(shown);
+  expect(listed).not.toContain(hidden);
+
+  // Turned back on, the next one is kept for the feed again.
+  await inEulen.click();
+  await expect
+    .poll(async () => (await storedPreference(student, "usage_window"))?.in_app)
+    .toBe(true);
+  const again = await notify(student, "usage_window");
+  expect(await feed(student)).toContain(again);
+  expect(await wcagViolations(page)).toEqual([]);
+});
+
+/** A request to the API as the student, outside the page, answered with `status`. */
+async function apiSend(
+  session: Session,
+  method: "POST" | "PATCH",
+  path: string,
+  body: unknown,
+  status: number,
+): Promise<unknown> {
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${session.accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  expect(response.status, await response.clone().text()).toBe(status);
+  return response.json();
+}
+
+const memoriesSchema = z.object({
+  memories: z.array(
+    z.object({
+      id: z.uuid(),
+      content: z.string(),
+      depends_on: z.string(),
+      applies_now: z.boolean(),
+      applies_to_every_answer: z.boolean(),
+    }),
+  ),
+  limit: z.number(),
+});
+
+const memories = async (session: Session) =>
+  memoriesSchema.parse(await apiGet(session, "/v1/memories"));
+
+test("adds, corrects and forgets what Eulen remembers, as the backend stores it", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newStudent();
+  await page.addInitScript((raw) => {
+    window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
+  }, student.raw);
+  // Its stable address: the section, in view, its heading focused.
+  await page.goto("/settings#memory");
+  const heading = page.getByRole("heading", { name: "Memory", level: 2 });
+  await expect(heading).toBeFocused({ timeout: 30_000 });
+  await expect(heading).toBeInViewport();
+  await expect(page.getByText(/^Nothing yet\./)).toBeVisible();
+
+  await page
+    .getByRole("textbox", { name: "Tell Eulen something to remember" })
+    .fill("I prefer worked examples");
+  await page.getByRole("switch", { name: "Use in every answer" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.locator(".eulen-memory-content")).toHaveText(["I prefer worked examples"]);
+  await expect(page.getByText("Used in every answer")).toBeVisible();
+  const [added] = (await memories(student)).memories;
+  expect(added?.content).toBe("I prefer worked examples");
+  expect(added?.applies_to_every_answer).toBe(true);
+
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const words = page.getByRole("textbox", { name: "What Eulen remembers" });
+  await expect(words).toBeFocused();
+  await words.fill("I prefer diagrams to worked examples");
+  await page.locator("#memory").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".eulen-memory-content")).toHaveText([
+    "I prefer diagrams to worked examples",
+  ]);
+  // Focus is back where the edit began.
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
+  await expect
+    .poll(async () => (await memories(student)).memories[0]?.content)
+    .toBe("I prefer diagrams to worked examples");
+  expect(await wcagViolations(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Forget", exact: true }).click();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("This can’t be undone.");
+  await confirm.getByRole("button", { name: "Forget" }).click();
+  await expect(page.getByText(/^Nothing yet\./)).toBeVisible();
+  expect((await memories(student)).memories).toEqual([]);
+});
+
+test("lists what a move set aside, and brings it back when it is still true", async ({ page }) => {
+  const student = await newStudent();
+  await apiSend(student, "PATCH", "/v1/me/profile", { university: "Cairo University" }, 200);
+  await apiSend(
+    student,
+    "POST",
+    "/v1/memories",
+    { content: "My lab is on Tuesdays", depends_on: "university" },
+    201,
+  );
+  // The student moves: what depended on the university they left is set aside, not deleted.
+  await apiSend(student, "PATCH", "/v1/me/profile", { university: "Alexandria University" }, 200);
+  expect((await memories(student)).memories[0]?.applies_now).toBe(false);
+
+  await openSettings(page, student);
+  const group = page.locator(".eulen-memory-group");
+  await expect(group.getByRole("heading", { name: "Not in use now", level: 3 })).toBeVisible();
+  await expect(group).toContainText("My lab is on Tuesdays");
+  await expect(group).toContainText("From when you were at");
+  await group.getByRole("button", { name: "Still true of me" }).click();
+  await expect(page.getByRole("heading", { name: "Not in use now" })).toHaveCount(0);
+  await expect
+    .poll(async () => (await memories(student)).memories[0])
+    .toMatchObject({ depends_on: "general", applies_now: true });
+});
+
+test("says memory is full at the backend's limit, before anything more is typed", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  const { limit } = await memories(student);
+  await remember(student, limit - 1);
+  await openSettings(page, student);
+  await page
+    .getByRole("textbox", { name: "Tell Eulen something to remember" })
+    .fill("The last one there is room for");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const full = page.getByText(/^Memory is full\. Eulen keeps up to 200 things about you\./);
+  await expect(full).toBeVisible();
+  // The form gave way to the reason, and focus went with it.
+  await expect(full).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Tell Eulen something to remember" })).toHaveCount(
+    0,
+  );
+  expect((await memories(student)).memories).toHaveLength(limit);
+  // The backend refuses one more as well (`409 memory_full`), with nothing given up for it.
+  await apiSend(student, "POST", "/v1/memories", { content: "One more" }, 409);
+  expect((await memories(student)).memories).toHaveLength(limit);
 });
 
 test("deletes the account after asking once, signs out, and the account cannot open again", async ({

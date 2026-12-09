@@ -56,3 +56,13 @@
 .eulen-settings-said:empty {
   display: none;
 }
+
+/* A section the address can name (`/settings#memory`): brought into view with room above it, and its
+   heading focused so reading starts there. A heading is not a control, so it draws no focus ring. */
+.eulen-settings-heading[tabindex="-1"] {
+  scroll-margin-block-start: var(--space-6);
+}
+
+.eulen-settings-heading[tabindex="-1"]:focus {
+  outline: none;
+}
