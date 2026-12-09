@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -27,7 +28,7 @@ import { describe, hrefOf, linkTo, type NotificationContent } from "./content";
 import type { MessageId } from "./messages";
 import { NotificationsI18n } from "./NotificationsI18n";
 import { flatten, useNotifications } from "./queries";
-import { useMarkRead, usePageVisible } from "./read";
+import { keepFirstPage, useMarkRead, usePageVisible } from "./read";
 import "./notifications.css";
 
 const log = logger("notifications");
@@ -284,33 +285,58 @@ function Notifications() {
   const entries = useEntries(rows);
   const markRead = useMarkRead();
 
+  // The instants the backend wrote when this visit marked rows read: a row read at one of them was new
+  // to this visit, on a page already drawn or one still to load (N2).
+  const [stamps, setStamps] = useState<ReadonlySet<number>>(() => new Set());
   // The rows that were new when this visit first showed them keep their "New" badge for the visit,
   // after they are marked read (N2).
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
-  const unseen = rows.filter((row) => row.read_at === null && !fresh.has(row.id));
+  const unseen = rows.filter(
+    (row) => !fresh.has(row.id) && (row.read_at === null || stamps.has(Date.parse(row.read_at))),
+  );
   if (unseen.length > 0) setFresh(new Set([...fresh, ...unseen.map((row) => row.id)]));
 
   // An arrival while the page is open is said once, politely (§7): the newest row changed after the
-  // first load, to one that is new.
+  // first load, to one that is new. Counted, so a second arrival with the same words is said again.
   const [newestShown, setNewestShown] = useState<string | null | undefined>(undefined);
-  const [arrival, setArrival] = useState("");
+  const [arrival, setArrival] = useState({ text: "", count: 0 });
   const newest = entries[0];
   if (query.data !== undefined && (newest?.notification.id ?? null) !== newestShown) {
     setNewestShown(newest?.notification.id ?? null);
     if (newestShown !== undefined && newest !== undefined && newest.notification.read_at === null) {
-      setArrival(t("notifications.arrived", { title: newest.content.title }));
+      setArrival({
+        text: t("notifications.arrived", { title: newest.content.title }),
+        count: arrival.count + 1,
+      });
     }
   }
 
   // Seen is read (N2): once the list is on screen, in a visible tab and online, everything up to the
-  // newest row is marked read in one request; again whenever a newer unread one is drawn.
+  // newest row is marked read in one request; again whenever a newer unread one is drawn. Each newest
+  // row is tried once while the tab stays visible and online: a refusal is not repeated until the tab
+  // returns or the connection does, and otherwise waits for the next visit (§8).
   const newestRow = rows[0];
   const unreadShown = rows.some((row) => row.read_at === null);
-  const { mutate, isPending } = markRead;
+  const attempted = useRef<string | null>(null);
+  const { mutate } = markRead;
   useEffect(() => {
-    if (newestRow === undefined || !unreadShown || !visible || !online || isPending) return;
-    mutate(newestRow);
-  }, [newestRow, unreadShown, visible, online, isPending, mutate]);
+    if (!visible || !online) {
+      attempted.current = null;
+      return;
+    }
+    if (newestRow === undefined || !unreadShown || attempted.current === newestRow.id) return;
+    attempted.current = newestRow.id;
+    mutate(newestRow, {
+      onSuccess: ({ read_at: at }) => {
+        if (at !== null) setStamps((all) => new Set([...all, Date.parse(at)]));
+      },
+    });
+  }, [newestRow, unreadShown, visible, online, mutate]);
+
+  // Leaving the page keeps only its first page in the cache: a long scroll would
+  // otherwise be read again whole on every arrival and every return to the tab.
+  const queryClient = useQueryClient();
+  useEffect(() => () => keepFirstPage(queryClient), [queryClient]);
 
   const reference = query.error instanceof ApiError ? query.error.correlationId : null;
   let body;
@@ -371,7 +397,7 @@ function Notifications() {
         )}
         {body}
         <output className="eulen-visually-hidden" aria-live="polite">
-          {arrival}
+          <span key={arrival.count}>{arrival.text}</span>
         </output>
       </div>
     </div>

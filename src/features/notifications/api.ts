@@ -60,17 +60,27 @@ export async function fetchUnreadCount(client: ApiClient, signal?: AbortSignal):
 }
 
 /**
- * Marks read every notification at or before `through` (newest-first order), leaving later ones unread;
- * resolves with the unread count left. Idempotent and never un-reads, so it may be retried freely.
+ * `POST /v1/notifications/read`'s answer: the unread count left, and the one instant this request wrote
+ * on every row it marked (null when it marked none). Rows read before keep their own instant, so the
+ * stamp names exactly what this request marked, loaded or not.
  */
-export async function markReadThrough(client: ApiClient, through: string): Promise<number> {
-  const { count } = await client.request({
+const markedSchema = z.object({
+  count: z.number().int().nonnegative(),
+  read_at: timestamp.nullable(),
+});
+export type Marked = z.output<typeof markedSchema>;
+
+/**
+ * Marks read every notification at or before `through` (newest-first order), leaving later ones unread.
+ * Idempotent and never un-reads, so it may be retried freely.
+ */
+export function markReadThrough(client: ApiClient, through: string): Promise<Marked> {
+  return client.request({
     method: "POST",
     path: "/v1/notifications/read",
     body: { through },
-    schema: countSchema,
+    schema: markedSchema,
   });
-  return count;
 }
 
 /**

@@ -16,7 +16,7 @@ async function openApp(page: Page, session: Session, path: string, locale = "en"
   await page.addInitScript(
     ([raw, language]) => {
       window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
-      window.localStorage.setItem("eulen.locale", String(language));
+      window.localStorage.setItem("eulen.locale", language);
     },
     [session.raw, locale] as const,
   );

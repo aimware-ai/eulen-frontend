@@ -194,3 +194,11 @@ export function hrefOf(destination: Destination): string {
 export function isNews(createdAt: string, knownNewest: string | null): boolean {
   return knownNewest === null || Date.parse(createdAt) > Date.parse(knownNewest);
 }
+
+/** The rows of a newest-first list that are news to this tab, oldest first, so they are said in order. */
+export function newsSince<Row extends Pick<AppNotification, "created_at">>(
+  rows: readonly Row[],
+  knownNewest: string | null,
+): Row[] {
+  return rows.filter((row) => isNews(row.created_at, knownNewest)).toReversed();
+}

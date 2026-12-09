@@ -41,7 +41,10 @@ const UNKNOWN = {
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-let listed: () => Response;
+let listed: (url: string) => Response;
+/** The instant the backend writes on the rows one mark-read request marks. */
+const STAMP = "2026-12-09T10:00:00.123456Z";
+let marked: () => Promise<Response>;
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -80,13 +83,14 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(96);
   vi.stubGlobal("ResizeObserver", StillObserver);
   listed = () => json(200, [RESULT, STREAK, UNKNOWN]);
+  marked = () => Promise.resolve(json(200, { count: 0, read_at: STAMP }));
   fetchMock.mockImplementation((input, init) => {
     const url = urlOf(input);
     if (init?.method === "GET" && url.includes("/v1/notifications?")) {
-      return Promise.resolve(listed());
+      return Promise.resolve(listed(url));
     }
     if (init?.method === "POST" && url.endsWith("/v1/notifications/read")) {
-      return Promise.resolve(json(200, { count: 0 }));
+      return marked();
     }
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
@@ -150,6 +154,50 @@ describe("NotificationsScreen", () => {
     expect(
       screen.getByRole("link", { name: /Choose what you’re notified about/u }),
     ).toHaveAttribute("href", "/settings#notifications");
+  });
+
+  it("tries a refused mark-read once, and not again while the tab stays", async () => {
+    marked = () =>
+      new Promise((resolve) => {
+        setTimeout(() => resolve(json(404, { error: { code: "not_found", message: null } })), 50);
+      });
+    setup();
+    await screen.findByText("Your task has a new result");
+    await waitFor(() => expect(readCalls()).toHaveLength(1));
+    // Long enough for a loop to have sent several more.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(readCalls()).toHaveLength(1);
+  });
+
+  it("keeps New on a later page's rows this visit marked", async () => {
+    const OLDER = {
+      ...STREAK,
+      id: "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a04",
+      payload: { days: 30 },
+      created_at: "2026-12-01T08:00:00Z",
+      // Marked by this visit's request, before its page was drawn.
+      read_at: STAMP,
+    };
+    const OLDEST = {
+      ...STREAK,
+      id: "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a05",
+      payload: { days: 100 },
+      created_at: "2026-11-01T08:00:00Z",
+      read_at: "2026-11-02T08:00:00Z",
+    };
+    // The second page holds a row this visit's request marked (its instant is the request's), whether
+    // it is drawn before the request answers or after.
+    listed = (url) =>
+      url.includes("cursor=c2")
+        ? json(200, [OLDER, OLDEST])
+        : json(200, [RESULT], { "X-Next-Cursor": "c2" });
+    setup();
+    await waitFor(() => expect(readCalls()).toHaveLength(1));
+    const older = (await screen.findByText("30 days in a row")).closest("li");
+    expect(older).not.toBeNull();
+    expect(within(older!).getByText("New")).toBeInTheDocument();
+    const oldest = screen.getByText("100 days in a row").closest("li");
+    expect(within(oldest!).queryByText("New")).toBeNull();
   });
 
   it("does not mark read when nothing is new", async () => {

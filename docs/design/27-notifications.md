@@ -26,7 +26,7 @@
 |---|---|---|
 | `/notifications` | The student's notifications, newest first, paged as they scroll | signed in |
 
-- **The rail:** "Notifications", with a bell, after the surfaces (Chat, Library, Study groups), on every plan: every plan can receive usage-window and billing notices. When some are new, a count badge sits at the row's end ("3", "99+" beyond 99), read with the row's name ("Notifications, 3 new").
+- **The rail:** "Notifications", with a bell, after the surfaces (Chat, Library, Study groups), on every plan: every plan can receive usage-window and billing notices. When some are new, a count badge sits at the row's end ("3", "99+" beyond 99), read with the row's name ("Notifications 3 new notifications": one key, `notifications.newCount`, serves the rail and the narrow bar).
 - **The narrow bar:** the rail is a sheet there, so its button carries a dot when some are new, and its description says how many; the count itself is in the sheet's row.
 - **The page:** the bar's heading is "Notifications". Above the list, one link: "Choose what you're notified about" to `/settings#notifications`.
 
@@ -38,8 +38,7 @@ What the app reads and writes (`eulen-backend`, `eulen/retention/router.py`):
 |---|---|
 | `GET /v1/notifications?limit=&cursor=` | one page of the in-app notifications, newest first; the next page's cursor in `X-Next-Cursor` (`services/pagination.py`) |
 | `GET /v1/notifications/unread-count` → `{count}` | the badge |
-| `POST /v1/notifications/read` `{through}` → `{count}` | marks read every notification at or before `through`, newest first order; later ones stay unread; returns the unread count left |
-| `PATCH /v1/notifications/{id}` | marks one read (an arrival seen on the open page) |
+| `POST /v1/notifications/read` `{through}` → `{count, read_at}` | marks read every notification at or before `through`, newest first order; later ones stay unread; returns the unread count left and the one instant it wrote on every row it marked (null when none), which tells the page what this visit marked, loaded or not |
 | `GET /v1/events` | the account's notification stream (SSE, `Last-Event-ID`): `notification` events carry `{id, category, payload}` |
 | `GET/PATCH /v1/notifications/preferences` | Settings' switches (`23-settings-account.md`); switching a category off in-app keeps it out of the list and the stream |
 
@@ -77,8 +76,10 @@ A degraded or paused task adds "I've paused it, so it won't run again until you 
 
 - **One stream per signed-in tab**, `GET /v1/events`, kept open by the shared SSE client and resumed with `Last-Event-ID` (`FRONTEND_TECH_STACK.md` §4.2). It loads after the first screen (`src/lib/idle.ts`), so it adds nothing to the first route's first paint. Events other than `notification` (Council's stages) are not this area's and are ignored here.
 - **On an arrival** the list and the count are read again (the event carries facts, the list the whole row).
-- **Said once, where the student is** (N3). Away from the page and with the tab visible, a toast: the notification's title and line, and one action, "Open" to where it leads, or "See notifications" where it leads nowhere yet. With the `ready` cue (`15-sound.md` §4: a result arriving while the student is in Eulen). On the page, no toast: the row appears at the top, and a polite announcement reads its title. A hidden tab is silent; the count waits for the student's return.
-- **Replays are not news.** The stream sends what it holds when a tab connects; anything created before the newest notification this tab already knew is only refreshed, never toasted.
+- **Said once, where the student is** (N3). Away from the page and with the tab visible, a toast: the notification's title and line, and one action, "Open" to where it leads, or "See notifications" where it leads nowhere yet. Several arriving together are each said, oldest first, with one `ready` cue for the moment (`15-sound.md` §4: a result arriving while the student is in Eulen; §5: one report per moment). On the page, no toast: the row appears at the top, and a polite announcement reads its title, again for a second arrival with the same words. A hidden tab is silent; the count waits for the student's return.
+- **Replays are not news.** The stream sends what it holds when a tab connects; anything created before the newest notification this tab already knew is only refreshed, never toasted. The stream opens whether or not the list could be read first; if it could not, the first arrival's read becomes what the tab knows and is not said, since it cannot be told from a replay.
+- **What stays in the cache.** Leaving the page keeps only the list's first page, so a long scroll is not read again whole on every arrival or return to the tab.
+- **Marking read is tried once** for each newest row while the tab stays visible and online: a refusal is not repeated in a loop, and waits for the tab's return, the connection's, or the next visit.
 
 ## 8. States
 
@@ -95,8 +96,7 @@ A degraded or paused task adds "I've paused it, so it won't run again until you 
 | Key | English | Arabic |
 |---|---|---|
 | Rail and heading | Notifications | الإشعارات |
-| Count, read with the rail's row | {count} new | {count} جديدة (plural forms) |
-| Narrow bar's description | {count} new notifications | {count} إشعارات جديدة (plural forms) |
+| The rail's count and the narrow bar's description (`notifications.newCount`) | {count} new notifications | {count} إشعارات جديدة (all six plural forms) |
 | Settings link | Choose what you're notified about | اختر ما تريد أن تُشعَر به |
 | New | New | جديد |
 | Empty | Nothing yet / When a task finishes, your week is summed up, or your plan needs your attention, you'll see it here. | لا شيء بعد / عندما تنتهي مهمة، أو يُلخَّص أسبوعك، أو تحتاج خطتك إلى انتباهك، ستجد ذلك هنا. |
@@ -132,7 +132,7 @@ Made by the lead on 2026-12-09 under the founders' advance approval of that day.
 
 ## 12. Verification
 
-- **Unit** (`src/features/notifications/notifications.test.ts`): the schemas, every category's words in both languages (results, degraded, paused, approaching and refilled per pool, billing with and without a charge, the streak's plural forms), destinations, unknown categories, the replay rule, the badge's cap.
-- **Component** (`NotificationsScreen.test.tsx`): loading, empty, failed with its reference, rows read and new, marking read through the newest once, a link only where a row leads somewhere.
+- **Unit** (`src/features/notifications/content.test.ts`): every category's words in both languages (results, degraded, paused, approaching and refilled per pool, billing with and without a charge, the streak's plural forms), destinations, unknown categories, the replay rule and what is news, both catalogs complete; the rail's count read with its name and capped (`src/components/rail/Rail.test.tsx`).
+- **Component** (`NotificationsScreen.test.tsx`): loading, empty, failed with its reference, rows read and new, marking read through the newest once and a refusal tried once (not in a loop), "New" kept on a later page's rows this visit marked, a link only where a row leads somewhere. (`NotificationsStream.test.tsx`): a replay unsaid, an arrival said once with its action and one cue, two together said oldest first with one cue, none on the page itself, the stream followed when the first list read failed.
 - **Real backend** (`e2e/backend/notifications.spec.ts`, against `e2e/backend-stack`): a notification raised in the backend appears live with a toast and the rail's count, the page lists it, opening the page clears the count, a task result leads to its thread, and a category switched off in-app in Settings stops appearing; in Chromium, Firefox and WebKit, English and Arabic.
 - **Visual** (`visual-qa`): the page in light, dark and increased contrast, forced colors, reduced motion, 200% text, LTR and RTL, 320 px to wide, and the rail's badge in each.

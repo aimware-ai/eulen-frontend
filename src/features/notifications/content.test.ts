@@ -3,7 +3,7 @@ import { describe as suite, expect, it } from "vitest";
 import { LOCALES, type Locale } from "../../lib/i18n/locales";
 import { MESSAGES } from "../../lib/i18n/messages";
 import type { AppNotification } from "./api";
-import { describe, hrefOf, isNews, linkTo } from "./content";
+import { describe, hrefOf, isNews, linkTo, newsSince } from "./content";
 import { NOTIFICATION_MESSAGES } from "./messages";
 
 const cache = createIntlCache();
@@ -158,6 +158,18 @@ suite("isNews", () => {
     expect(isNews("2026-12-09T10:00:01Z", "2026-12-09T10:00:00Z")).toBe(true);
     expect(isNews("2026-12-09T10:00:00Z", "2026-12-09T10:00:00Z")).toBe(false);
     expect(isNews("2026-12-09T09:00:00+00:00", "2026-12-09T10:00:00Z")).toBe(false);
+  });
+});
+
+suite("newsSince", () => {
+  it("gives what is newer than the tab knew, oldest first", () => {
+    const rows = [
+      { id: "c", created_at: "2026-12-09T10:06:00Z" },
+      { id: "b", created_at: "2026-12-09T10:05:00Z" },
+      { id: "a", created_at: "2026-12-09T10:00:00Z" },
+    ];
+    expect(newsSince(rows, "2026-12-09T10:00:00Z").map((item) => item.id)).toEqual(["b", "c"]);
+    expect(newsSince(rows, "2026-12-09T10:06:00Z")).toEqual([]);
   });
 });
 
