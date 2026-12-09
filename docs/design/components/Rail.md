@@ -15,7 +15,7 @@ Top to bottom: the mark leading home (beside the content only), New chat (a ghos
 
 ## API
 
-`home?`, `newChatHref`, `onNewChat?`, `surfaces: { id, label, icon, href, current? }[]`, `renderLink?` (the router's link), `onNavigate?(id)`, `threads`, `account?` (the account menu, with `RailAccount` as its trigger). `RailAccount`: `avatar`, `name`, and the props and ref a Base UI trigger passes it.
+`home?`, `newChatHref`, `onNewChat?`, `surfaces: { id, label, icon, href, current?, badge? }[]` (`badge`: `{ count, label }`, a count at the row's end, "99+" beyond 99, drawn only above zero and read with the row's name through `label`, as "Notifications 3 new notifications"; added 2026-12-09 for `27-notifications.md`), `renderLink?` (the router's link), `onNavigate?(id)`, `threads`, `account?` (the account menu, with `RailAccount` as its trigger). `RailAccount`: `avatar`, `name`, and the props and ref a Base UI trigger passes it.
 
 ## Account
 
@@ -28,6 +28,7 @@ One pill-shaped capsule, at least 44 px tall and the rail's full width: the acco
 | Rest | text primary, icon secondary |
 | Current | the fill, SemiBold, icon primary, `aria-current="page"` |
 | Hover or focus | the sliding highlight beneath it (D31) |
+| With a count | a small `primary` Badge at the row's inline end; the row's name gains the count's words |
 
 Only the surfaces the plan has are passed: a capability the plan does not have is absent, never greyed (blueprint §4.6).
 
@@ -57,4 +58,4 @@ At the inline end of the page in Arabic. Icons do not mirror (none is directiona
 
 ## Tests
 
-`WorkspaceFrame.test.tsx` (the landmark, the current surface, New chat); `e2e/workspace.spec.ts` (axe in both languages).
+`Rail.test.tsx` (a count read with the row's name, capped, absent at zero); `WorkspaceFrame.test.tsx` (the landmark, the current surface, New chat); `e2e/workspace.spec.ts` (axe in both languages).

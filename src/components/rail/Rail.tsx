@@ -4,6 +4,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { isPlainClick } from "../../lib/layout/click";
 import { cue, soundInput } from "../../lib/sound/sound";
+import { Badge } from "../badge";
 import { ButtonLink } from "../button";
 import { ItemHighlight } from "../highlight/ItemHighlight";
 import "./rail.css";
@@ -18,6 +19,11 @@ export interface RailSurface {
   href: string;
   /** The surface on screen, marked `aria-current="page"`. */
   current?: boolean | undefined;
+  /**
+   * A count at the row's end ("3", "99+"), read with the row's name through `label` ("3 new"): the new
+   * notifications. Drawn only when `count` is above zero.
+   */
+  badge?: { count: number; label: string } | undefined;
 }
 
 export interface RailProps {
@@ -69,6 +75,19 @@ function SurfaceLink({
           <span className="eulen-rail-label" dir="auto">
             {surface.label}
           </span>
+          {surface.badge !== undefined && surface.badge.count > 0 ? (
+            <>
+              {/* The space parts the name from the count where both are read as one name; a flex
+                  row draws none. */}{" "}
+              <Badge
+                className="eulen-rail-badge"
+                variant="primary"
+                size="sm"
+                count={surface.badge.count}
+                label={surface.badge.label}
+              />
+            </>
+          ) : null}
         </>
       ),
     },

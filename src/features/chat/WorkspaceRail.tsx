@@ -1,9 +1,10 @@
-import { LibraryBig, MessageSquare, Users } from "lucide-react";
+import { Bell, LibraryBig, MessageSquare, Users } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useIntl } from "react-intl";
 import { Placeholder } from "../../components/placeholder";
 import { Rail, RailAccount } from "../../components/rail";
 import { useCapabilities } from "../capabilities";
+import { useUnreadCount } from "../notifications";
 import { useMe } from "../preferences/usePreferences";
 import { useStudyGroups } from "../study-groups/useStudyGroups";
 import { HomeLink } from "../shell/FrameParts";
@@ -69,6 +70,7 @@ export function WorkspaceRail({
   const field = useComposerField();
   const renderLink = useRouterAnchor();
   const groupsSurface = useGroupsSurface(place);
+  const unread = useUnreadCount().data ?? 0;
   const onNewChat = place.threadId === null && place.page === null;
   return (
     <Rail
@@ -99,6 +101,18 @@ export function WorkspaceRail({
           current: place.page === "library",
         },
         ...groupsSurface,
+        {
+          // On every plan: every plan can be told about its usage and billing (27-notifications.md §3).
+          id: "notifications",
+          label: intl.formatMessage({ id: "notifications.title" }),
+          icon: <Bell strokeWidth={2} />,
+          href: "/notifications",
+          current: place.page === "notifications",
+          badge: {
+            count: unread,
+            label: intl.formatMessage({ id: "notifications.newCount" }, { count: unread }),
+          },
+        },
       ]}
       renderLink={renderLink}
       onNavigate={onNavigate}

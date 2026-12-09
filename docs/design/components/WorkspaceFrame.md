@@ -22,7 +22,7 @@ unknowns: none
 
 ## API
 
-`WorkspaceFrame`: `rail`, `railOpen`, `onRailOpenChange`, `header`, `newChat?`, `panel?: { key, title, content, onClose } | null`, `corner?`, `skipLink?`, `children`. `WorkspaceDock`: `children` (the Composer and the usage hint). Exported thresholds: `RAIL_BESIDE_REM` (64), `PANEL_BESIDE_REM` (88).
+`WorkspaceFrame`: `rail`, `railOpen`, `onRailOpenChange`, `header`, `newChat?`, `panel?: { key, title, content, onClose } | null`, `corner?`, `railNotice?` (something in the rail wants attention: in narrow space the rail's button carries a dot and this as its `aria-description`, "3 new notifications"; added 2026-12-09 for `27-notifications.md` §3), `skipLink?`, `children`. `WorkspaceDock`: `children` (the Composer and the usage hint). Exported thresholds: `RAIL_BESIDE_REM` (64), `PANEL_BESIDE_REM` (88).
 
 ## States
 
@@ -52,7 +52,7 @@ Closing a source with its Close button: `close`, subtle. The sheets sound as `Sh
 
 ## Accessibility contract
 
-The rail is the `navigation` landmark (`Rail.md`); the conversation is `main`; a source beside it is a `complementary` region named by its title; the bar is a `header`. The rail's button is named "Conversations", `aria-haspopup="dialog"`, `aria-expanded`, with a tooltip. Every target is 44 px.
+The rail is the `navigation` landmark (`Rail.md`); the conversation is `main`; a source beside it is a `complementary` region named by its title; the bar is a `header`. The rail's button is named "Conversations", `aria-haspopup="dialog"`, `aria-expanded`, with a tooltip; with `railNotice`, a decorative dot (its meaning in the description, never color alone; `CanvasText` in forced colors). Every target is 44 px.
 
 ## RTL
 

@@ -100,6 +100,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A surface's count sits at the row's end, after its words. */
+.eulen-rail-badge {
+  flex: none;
+  margin-inline-start: auto;
+}
+
 .eulen-rail-threads {
   display: flex;
   flex: 1;
