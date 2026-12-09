@@ -269,3 +269,26 @@ Every string is in `src/features/council/messages.ts` and `src/features/tasks/me
   - read a run's outcome;
   - see a refusal worded at its field.
 - **`visual-qa`:** both languages and directions, light and dark, more contrast, forced colors, reduced motion and 200% text, at 320 px, 64 rem and 88 rem.
+
+### 12.1 Results (2026-12-09)
+
+- **Unit and component:** the whole suite passed, with tests for schedules, rules and their words in both languages, run outcomes and costs, refusals by field, the rail's gate, a deliberation's stages, the account's events, notifications' destinations, the plans' rows, the task form (validation, the request it sends, a refusal at its field, "Now", a plan that cannot be read) and a session's page (stages arriving, names by number, the answer first, Cancel, not found, failed).
+- **Real backend** (`eulen-backend` `feat/council-tasks`, the stack with its scheduler and scheduled worker): eleven tests in each of Chromium, Firefox and WebKit, all passing:
+  - Council asked from the rail and deliberated to its answer;
+  - a session stopped (it stops once its call under way ends);
+  - a conversation sent with a question from the thread's menu;
+  - absent on Plus;
+  - Arabic, right to left;
+  - a page to watch set up on chosen days and read back;
+  - a private address refused at its field;
+  - a preparation run now, its material reached from the history;
+  - pause, resume, change and end;
+  - absent on Pro;
+  - a degraded task's notification leading to its page.
+- **Visual QA** (Chromium, emulated; full-page screenshots, each opened and inspected):
+  - Matrix: Council, a session, Tasks, a watched page, a run preparation and the form, at 1440 px (English and Arabic, light), 1024 px (dark, more contrast, forced colors), 390 px (English light, Arabic dark) and 320 px with text at 200% (English and Arabic).
+  - Findings fixed:
+    - a session opened after it ended repeated its question in the progress card (the card now shows only while it runs or ends in view);
+    - a failed read of the plan would have said "not in your plan" (it now says the page could not open, with Try again).
+  - Recorded, not changed: at 320 px **with** text at 200%, the task page's buttons are wider than the screen, because the design system's buttons never wrap their labels (D25). This holds on every screen with a row of buttons. WCAG's own combinations pass: 320 px at standard text, and 200% text at the other widths.
+  - Not verified here: a real iPhone, and Safari's Adaptive Dark Mode.
