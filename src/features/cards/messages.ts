@@ -128,7 +128,6 @@ const en = {
   "cards.write.tooMany": "A set can hold up to {max, number} cards.",
   "cards.write.failed": "We couldn’t save this set.",
 
-  "cards.study.label": "Studying {title}",
   "cards.study.dueTitle": "Due cards",
   "cards.study.leave": "Leave",
   "cards.key.space": "Space",
@@ -322,7 +321,6 @@ const ar: Record<CardsMessageId, string> = {
   "cards.write.tooMany": "يمكن أن تضم المجموعة {max, number} بطاقة كحدٍّ أقصى.",
   "cards.write.failed": "تعذّر حفظ هذه المجموعة.",
 
-  "cards.study.label": "دراسة {title}",
   "cards.study.dueTitle": "البطاقات المستحقة",
   "cards.study.leave": "مغادرة",
   "cards.key.space": "مسافة",

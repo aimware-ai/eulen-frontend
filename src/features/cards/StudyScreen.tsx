@@ -100,7 +100,6 @@ interface SessionProps {
 
 function Layer({
   title,
-  label,
   position,
   onLeave,
   onKeyDown,
@@ -108,7 +107,6 @@ function Layer({
   footer,
 }: {
   title: string;
-  label: string;
   position: string | null;
   onLeave: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
@@ -128,7 +126,6 @@ function Layer({
         backdrop="none"
         closeLabel={t("cards.study.leave")}
         className="eulen-study"
-        aria-label={label}
         onKeyDown={onKeyDown}
       >
         <ModalHeader>
@@ -160,15 +157,9 @@ function Notice({
   exit: { href: string; label: string };
   children: ReactNode;
 }) {
-  const t = useT();
   const navigate = useNavigate();
   return (
-    <Layer
-      title={title}
-      label={t("cards.study.label", { title })}
-      position={null}
-      onLeave={() => void navigate({ to: exit.href })}
-    >
+    <Layer title={title} position={null} onLeave={() => void navigate({ to: exit.href })}>
       {children}
     </Layer>
   );
@@ -357,12 +348,7 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
 
   if (done) {
     return (
-      <Layer
-        title={title}
-        label={t("cards.study.label", { title })}
-        position={null}
-        onLeave={leave}
-      >
+      <Layer title={title} position={null} onLeave={leave}>
         {saved === null ? (
           <Saving failed={saving === "failed"} onRetry={() => void runSave(state, false)} />
         ) : (
@@ -448,7 +434,6 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
     <>
       <Layer
         title={title}
-        label={t("cards.study.label", { title })}
         position={position}
         onLeave={leave}
         onKeyDown={onKeyDown}

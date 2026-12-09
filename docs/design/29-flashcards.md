@@ -180,7 +180,7 @@ Each prompt, answer and choice is isolated (`dir="auto"` through the Answer rend
 
 ## 13. Accessibility
 
-- Study mode: the layer is a `dialog`-like region with its own heading ("Studying {title}"), focus moved to the prompt's heading on each card, and the position announced politely ("Card 3 of 12"). Choices are a native radio group; Check, Show answer and the grades are buttons with `aria-keyshortcuts`. Feedback is announced politely in words ("Right." / "Not quite. The right answer is …"). ✓/✗ are paired with words; nothing relies on color.
+- Study mode: the layer is a modal `dialog` named by its heading, the set's title (or "Due cards"), focus moved to the prompt's heading on each card, and the position announced politely ("Card 3 of 12"). Choices are a native radio group; Check, Show answer and the grades are buttons with `aria-keyshortcuts`. Feedback is announced politely in words ("Right." / "Not quite. The right answer is …"). ✓/✗ are paired with words; nothing relies on color.
 - Shortcuts are ignored while focus is in a text field (except Enter to Check), and never override the screen reader's own keys.
 - Targets ≥ 44 px; choice rows are full-width targets; the layer reflows at 320 px and 200% text, with controls wrapping beneath the card rather than pinned.
 - Forced colors: verdicts use system colors with their icons; the focused layer's edge is a border, not a shadow.
