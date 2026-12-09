@@ -1,0 +1,117 @@
+import { z } from "../../lib/api/zod";
+import type { ApiClient } from "../../lib/api";
+
+/**
+ * The Dashboard, as `eulen-backend` serves it (`GET /v1/dashboard`: `eulen/retention/router.py`
+ * `DashboardResponse`, built by `eulen/retention/dashboard.py`; 33-dashboard.md §4). Every number here
+ * is the backend's, measured from what the student actually did; the client draws it and adds nothing.
+ *
+ * Idle has no dashboard: the backend refuses with `not_entitled` rather than send an empty one, and the
+ * page says the plan does not include it. The payload's `usage` is not read here: the allowance is read
+ * from `GET /v1/usage`, the query Plan and usage reads and every turn's `budget` event replaces, so the
+ * two pages can never show different figures (D5).
+ */
+
+const timestamp = z.iso.datetime({ offset: true });
+/** A calendar date, `YYYY-MM-DD`: already the student's own day, in their profile's time zone. */
+const day = z.iso.date();
+
+/** §17.2's streak: consecutive local days with a question asked and answered. */
+const streakSchema = z.object({
+  /** Consecutive days ending today or yesterday; 0 when the run is broken or never started. */
+  days: z.number().int().nonnegative(),
+  /** The last day with an answered question, or null for an account that has never had one. */
+  last_active_day: day.nullable(),
+  /** Whether today already counts. */
+  active_today: z.boolean(),
+});
+export type Streak = z.output<typeof streakSchema>;
+
+/** One conversation, by its last activity (the rail's order). */
+const threadSchema = z.object({
+  id: z.uuid(),
+  title: z.string().nullable(),
+  last_activity_at: timestamp,
+});
+export type RecentThread = z.output<typeof threadSchema>;
+
+/** The student's study days, for "Days you studied, by week" (BD3). */
+const activitySchema = z.object({
+  /** The student's own date now. */
+  today: day,
+  /** The first day the list covers (today minus 62 days: nine whole weeks from any weekday). */
+  since: day,
+  /** The days in `[since, today]` with an answered question, ascending. */
+  days: z.array(day),
+});
+export type Activity = z.output<typeof activitySchema>;
+
+/** The week's recap (§17.3): one paragraph phrased from measured facts, and the facts themselves. */
+const factsSchema = z.object({
+  week_start: day,
+  week_end: day,
+  days_studied: z.number().int().nonnegative(),
+  turns: z.number().int().nonnegative(),
+  streak_days: z.number().int().nonnegative(),
+  topics: z.array(z.string()).default([]),
+  task_results: z.array(z.string()).default([]),
+  milestones: z.array(z.number().int().positive()).default([]),
+});
+export type RecapFacts = z.output<typeof factsSchema>;
+
+const recapSchema = z.object({
+  id: z.uuid(),
+  week_start: day,
+  summary: z.string(),
+  /**
+   * The facts as stored. A recap whose facts this app cannot read still shows its summary; only the
+   * facts are left out (`facts` is null then), never guessed.
+   */
+  facts: factsSchema.nullable().catch(null),
+  /** The language the summary was written in (BD5), or null for a recap stored before it was kept. */
+  language: z.enum(["en", "ar"]).nullable().catch(null).default(null),
+});
+export type Recap = z.output<typeof recapSchema>;
+
+/** A deadline-driven task with its deadline still ahead (Max). */
+const deadlineSchema = z.object({
+  task_id: z.uuid(),
+  instruction: z.string(),
+  due_at: timestamp,
+});
+export type Deadline = z.output<typeof deadlineSchema>;
+
+/** A watched page's run that found something, in the last 30 days (Max). */
+const findingSchema = z.object({
+  task_id: z.uuid(),
+  instruction: z.string(),
+  finished_at: timestamp,
+  /** Where the result was written, when the student may open it now (BD4); else both null. */
+  thread_id: z.uuid().nullable().default(null),
+  message_id: z.uuid().nullable().default(null),
+});
+export type Finding = z.output<typeof findingSchema>;
+
+export const dashboardSchema = z.object({
+  /** `basic` (Plus, Pro) or `full` (Max). Read as a string: the backend may add a rung. */
+  access: z.string(),
+  generated_at: timestamp,
+  streak: streakSchema,
+  recent_threads: z.array(threadSchema),
+  activity: activitySchema,
+  /** Cards due now across every set (BD2): the number Flashcards' review starts from. */
+  cards_due: z.number().int().nonnegative(),
+  latest_recap: recapSchema.nullable(),
+  upcoming_deadlines: z.array(deadlineSchema),
+  monitoring_results: z.array(findingSchema),
+});
+export type Dashboard = z.output<typeof dashboardSchema>;
+
+export function fetchDashboard(client: ApiClient, signal?: AbortSignal): Promise<Dashboard> {
+  return client.request({
+    method: "GET",
+    path: "/v1/dashboard",
+    schema: dashboardSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}

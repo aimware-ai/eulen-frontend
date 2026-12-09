@@ -1,5 +1,6 @@
 import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
+import { ALLOWANCE_MESSAGES } from "./allowance-messages";
 
 /**
  * The plans pages' own words (22-plans-brief.md §9), in English and Arabic: Plans, Plan and usage and
@@ -11,6 +12,7 @@ import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
  * first page's script, where one long script costs the sign-in page its blocking-time budget (§8.1 B).
  */
 const en = {
+  ...ALLOWANCE_MESSAGES.en,
   "plans.lead.freeUsed": "You’ve used your free answer. Choose a plan to keep going.",
   "plans.lead.freeUnused": "You have one free answer. Here’s what each plan includes.",
   "plans.lead.paused": "Your {plan} plan is paused. Resume it to pick up where you left off.",
@@ -51,6 +53,9 @@ const en = {
   "plans.value.notIncluded": "Not included",
   "plans.row.busy": "When it’s busy",
   "plans.row.cards": "Flashcards and quizzes",
+  "plans.row.dashboard": "Dashboard",
+  "plans.value.dashboard.full": "Included, with your tasks’ deadlines and findings",
+  "plans.row.recap": "Weekly recap",
   "plans.value.allowance.base": "{base}’s allowance",
   "plans.value.allowance.multiple": "{multiple, number}× {base}’s allowance",
   "plans.value.searches.base": "{base}’s web searches",
@@ -77,11 +82,6 @@ const en = {
   "plan.institution": "{plan} through {institution}.",
   "plan.institution.until": "{plan} through {institution}. Paid through {date}.",
   "plan.seePlans": "See plans",
-  "plan.allowance": "Allowance",
-  "plan.pool.general": "Messages",
-  "plan.pool.webSearch": "Web searches",
-  "plan.window.hours": "{hours, plural, one {Last hour} other {Last # hours}}",
-  "plan.window.days": "{days, plural, one {Last day} other {Last # days}}",
   "plan.credits": "Extra credits",
   "plan.credits.value": "{credits, plural, one {# credit} other {# credits}}",
   "plan.billing": "Billing settings",
@@ -122,6 +122,7 @@ type BillingMessageId = keyof typeof en;
 
 /** The Arabic catalog is typed against the English one, so a missing key fails the type check. */
 const ar: Record<BillingMessageId, string> = {
+  ...ALLOWANCE_MESSAGES.ar,
   "plans.lead.freeUsed": "استخدمت إجابتك المجانية. اختر خطة لتتابع.",
   "plans.lead.freeUnused": "لديك إجابة مجانية واحدة. إليك ما تتضمنه كل خطة.",
   "plans.lead.paused": "خطة {plan} متوقفة مؤقتًا. استأنفها لتتابع من حيث توقفت.",
@@ -160,6 +161,9 @@ const ar: Record<BillingMessageId, string> = {
   "plans.value.notIncluded": "غير مشمول",
   "plans.row.busy": "عند الازدحام",
   "plans.row.cards": "البطاقات والاختبارات",
+  "plans.row.dashboard": "لوحة المتابعة",
+  "plans.value.dashboard.full": "مشمولة، مع مواعيد مهامك وما تجده",
+  "plans.row.recap": "الملخّص الأسبوعي",
   "plans.value.allowance.base": "رصيد خطة {base}",
   "plans.value.allowance.multiple":
     "{multiple, plural, one {مثل رصيد خطة {base}} two {ضعف رصيد خطة {base}} few {# أضعاف رصيد خطة {base}} many {# ضعفًا من رصيد خطة {base}} other {# ضعف رصيد خطة {base}}}",
@@ -187,13 +191,6 @@ const ar: Record<BillingMessageId, string> = {
   "plan.institution": "خطة {plan} عبر {institution}.",
   "plan.institution.until": "خطة {plan} عبر {institution}. مدفوعة حتى {date}.",
   "plan.seePlans": "عرض الخطط",
-  "plan.allowance": "الرصيد",
-  "plan.pool.general": "الرسائل",
-  "plan.pool.webSearch": "عمليات البحث على الويب",
-  "plan.window.hours":
-    "{hours, plural, one {آخر ساعة} two {آخر ساعتين} few {آخر # ساعات} many {آخر # ساعة} other {آخر # ساعة}}",
-  "plan.window.days":
-    "{days, plural, one {آخر يوم} two {آخر يومين} few {آخر # أيام} many {آخر # يومًا} other {آخر # يوم}}",
   "plan.credits": "الأرصدة الإضافية",
   "plan.credits.value":
     "{credits, plural, zero {لا أرصدة} one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}}",

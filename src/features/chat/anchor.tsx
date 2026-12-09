@@ -7,7 +7,7 @@ import { isPlainClick } from "../../lib/layout/click";
  * A plain anchor that the router follows in place: the workspace's links keep their real `href` (so
  * they open in another tab as links do) and navigate without reloading the page on a plain click.
  */
-function RouterAnchor({ href, onClick, children, ...props }: ComponentPropsWithRef<"a">) {
+export function RouterAnchor({ href, onClick, children, ...props }: ComponentPropsWithRef<"a">) {
   const router = useRouter();
   return (
     <a

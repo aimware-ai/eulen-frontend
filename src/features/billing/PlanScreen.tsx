@@ -8,13 +8,13 @@ import { Placeholder } from "../../components/placeholder";
 import { ReferenceId } from "../../components/reference-id";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
-import { UsageMeter } from "../../components/usage-meter";
 import { ApiError, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
 import type { MessageId } from "./messages";
 import { useOnline } from "../../lib/network/online";
 import { useCapabilities, useUsage } from "../capabilities";
 import type { Capabilities, Usage } from "../capabilities/api";
+import { AllowanceMeters } from "./AllowanceMeters";
 import { useRouterAnchor } from "../chat/anchor";
 import "../shell/shell.css";
 import { KeyForm } from "../institution/KeyForm";
@@ -78,43 +78,6 @@ function statusLine(t: Translate, intl: ReturnType<typeof useIntl>, capabilities
     default:
       return null;
   }
-}
-
-/** How much of one window is used, from 0 to 1: drawing only, never a limit of the client's own. */
-function usedShare(remaining: string, capacity: string): number {
-  const whole = Number(capacity);
-  return whole > 0 ? Math.min(1, Math.max(0, 1 - Number(remaining) / whole)) : 1;
-}
-
-/** One pool's allowance: the tighter window as the figure, both windows below it (doc 21 §11.1). */
-function PoolMeter({ title, pool, t }: { title: string; pool: Usage["general"]; t: Translate }) {
-  return (
-    <UsageMeter
-      title={title}
-      total={1}
-      used={Math.min(1, Math.max(0, 1 - Number(pool.fraction_remaining)))}
-      format={{ style: "percent", maximumFractionDigits: 0 }}
-      // "Near" is the backend's judgment (`near`), never a threshold of the client's own.
-      nearAt={pool.near ? 0 : 1}
-      forecast={false}
-      limits={[
-        {
-          id: "5h",
-          label: t("plan.window.hours", { hours: 5 }),
-          used: usedShare(pool.remaining_5h, pool.capacity_5h),
-          total: 1,
-          format: { style: "percent", maximumFractionDigits: 0 },
-        },
-        {
-          id: "5d",
-          label: t("plan.window.days", { days: 5 }),
-          used: usedShare(pool.remaining_5d, pool.capacity_5d),
-          total: 1,
-          format: { style: "percent", maximumFractionDigits: 0 },
-        },
-      ]}
-    />
-  );
 }
 
 /** The confirmation of a purchase the student came back from (doc 21 §9.3), in place of nothing else. */
@@ -448,10 +411,7 @@ function Plan() {
 
         {standing === "idle" || usage === undefined ? null : (
           <Section id="eulen-plan-allowance" title={t("plan.allowance")}>
-            <div className="eulen-plan-meters">
-              <PoolMeter title={t("plan.pool.general")} pool={usage.general} t={t} />
-              <PoolMeter title={t("plan.pool.webSearch")} pool={usage.web_search} t={t} />
-            </div>
+            <AllowanceMeters usage={usage} />
           </Section>
         )}
 

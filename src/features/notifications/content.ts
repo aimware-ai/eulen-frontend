@@ -15,7 +15,8 @@ export type Destination =
   | { kind: "thread"; threadId: string }
   | { kind: "plan" }
   | { kind: "council"; sessionId: string }
-  | { kind: "task"; taskId: string };
+  | { kind: "task"; taskId: string }
+  | { kind: "dashboard" };
 
 export interface NotificationContent {
   title: string;
@@ -145,7 +146,8 @@ export function describe(
       return {
         title: format("notifications.recap.title"),
         body: format("notifications.recap.body", { date: dayText(intl, parsed.data.week_start) }),
-        destination: null,
+        // The recap and the streak live on the Dashboard (33-dashboard.md §6.6, N4 amended).
+        destination: { kind: "dashboard" },
       };
     }
     case "streak_milestone": {
@@ -154,7 +156,8 @@ export function describe(
       return {
         title: format("notifications.streak.title", { days: parsed.data.days }),
         body: format("notifications.streak.body", { days: parsed.data.days }),
-        destination: null,
+        // The recap and the streak live on the Dashboard (33-dashboard.md §6.6, N4 amended).
+        destination: { kind: "dashboard" },
       };
     }
     case "usage_window": {
@@ -199,6 +202,7 @@ export function linkTo(
   | { to: "/chat/$threadId"; params: { threadId: string } }
   | { to: "/council/$sessionId"; params: { sessionId: string } }
   | { to: "/tasks/$taskId"; params: { taskId: string } }
+  | { to: "/dashboard" }
   | { to: "/plan" } {
   switch (destination.kind) {
     case "thread":
@@ -207,6 +211,8 @@ export function linkTo(
       return { to: "/council/$sessionId", params: { sessionId: destination.sessionId } };
     case "task":
       return { to: "/tasks/$taskId", params: { taskId: destination.taskId } };
+    case "dashboard":
+      return { to: "/dashboard" };
     default:
       return { to: "/plan" };
   }
@@ -221,6 +227,8 @@ export function hrefOf(destination: Destination): string {
       return `/council/${encodeURIComponent(destination.sessionId)}`;
     case "task":
       return `/tasks/${encodeURIComponent(destination.taskId)}`;
+    case "dashboard":
+      return "/dashboard";
     default:
       return "/plan";
   }

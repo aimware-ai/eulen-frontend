@@ -38,6 +38,7 @@ const matrix = (overrides: Record<string, unknown> = {}) => ({
   study_groups: false,
   study_group_membership: true,
   dashboard: "basic",
+  weekly_recap: true,
   writer: "structured",
   card_sets: true,
   card_generation: true,
@@ -63,6 +64,8 @@ function capabilities(overrides: Record<string, unknown> = {}): Capabilities {
         queue_priority: "standard",
         deep_research: "none",
         study_group_membership: false,
+        dashboard: "none",
+        weekly_recap: false,
       }),
       plus: matrix(),
       pro: matrix(),
@@ -72,6 +75,7 @@ function capabilities(overrides: Record<string, unknown> = {}): Capabilities {
         council: true,
         agent_tasks: true,
         study_groups: true,
+        dashboard: "full",
       }),
     },
     plans: [
@@ -311,6 +315,8 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       "tasks",
       "busy",
       "cards",
+      "dashboard",
+      "recap",
     ]);
     const byId = Object.fromEntries(rows.map((row) => [row.id, row.values]));
     expect(byId["messages"]).toEqual({
@@ -331,6 +337,17 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       pro: "Made from your material, or written by you",
       max: "Made from your material, or written by you",
     });
+    expect(byId["dashboard"]).toEqual({
+      plus: "Included",
+      pro: "Included",
+      max: "Included, with your tasks’ deadlines and findings",
+    });
+    expect(byId["recap"]).toEqual({ plus: "Included", pro: "Included", max: "Included" });
+    expect(
+      comparisonRows(intlFor("en"), caps, ["idle", "plus"], "plus").find(
+        (row) => row.id === "dashboard",
+      )?.values,
+    ).toEqual({ idle: "Not included", plus: "Included" });
     // A plan that may only write its own sets says so, from the backend's own rule.
     const writeOnly = capabilities({
       tiers: { ...capabilities().tiers, idle: matrix({ card_generation: false }) },
@@ -350,7 +367,16 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
     const ids = comparisonRows(intlFor("en"), withoutRuns, ["plus", "pro", "max"], "plus").map(
       (row) => row.id,
     );
-    expect(ids).toEqual(["thinking", "council", "tasks", "busy", "cards"]);
+    expect(ids).toEqual(["thinking", "council", "tasks", "busy", "cards", "dashboard", "recap"]);
+    // A Dashboard rung this app has no words for: no row.
+    const unknownRung = capabilities({
+      tiers: { ...capabilities().tiers, pro: matrix({ dashboard: "premium" }) },
+    });
+    expect(
+      comparisonRows(intlFor("en"), unknownRung, ["plus", "pro"], "plus").find(
+        (row) => row.id === "dashboard",
+      ),
+    ).toBeUndefined();
     const unknownLevel = capabilities({
       tiers: { ...capabilities().tiers, pro: matrix({ reasoning_levels: ["none", "ultra"] }) },
     });

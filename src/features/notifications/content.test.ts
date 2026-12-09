@@ -87,7 +87,7 @@ suite("what a notification says", () => {
     expect(content?.destination).toEqual({ kind: "task", taskId: task });
   });
 
-  it("leads Council to its session, and says the recap without a destination until it ships", () => {
+  it("leads Council to its session, and the recap and a streak to the Dashboard", () => {
     expect(describe(row("council_ready", { council_session_id: THREAD }), en)).toEqual({
       title: "Your Council session is ready",
       body: "Your Council session has finished, and its answer is ready for you to read.",
@@ -96,7 +96,10 @@ suite("what a notification says", () => {
     expect(describe(row("council_ready", {}), en)?.destination).toBeNull();
     const recap = describe(row("weekly_recap", { recap_id: THREAD, week_start: "2026-11-30" }), en);
     expect(recap?.body).toBe("Your recap for the week of November 30, 2026 is ready.");
-    expect(recap?.destination).toBeNull();
+    expect(recap?.destination).toEqual({ kind: "dashboard" });
+    expect(describe(row("streak_milestone", { days: 7 }), en)?.destination).toEqual({
+      kind: "dashboard",
+    });
   });
 
   it("counts a streak in both languages' plural forms", () => {
@@ -165,6 +168,8 @@ suite("destinations", () => {
       params: { threadId: THREAD },
     });
     expect(linkTo({ kind: "plan" })).toEqual({ to: "/plan" });
+    expect(hrefOf({ kind: "dashboard" })).toBe("/dashboard");
+    expect(linkTo({ kind: "dashboard" })).toEqual({ to: "/dashboard" });
   });
 });
 

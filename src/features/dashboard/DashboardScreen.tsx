@@ -1,0 +1,564 @@
+import { CalendarClock, GalleryVerticalEnd, Globe, MessageSquare } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { useIntl } from "react-intl";
+import { Banner } from "../../components/banner";
+import { BarChart } from "../../components/bar-chart";
+import { Button, ButtonLink, LinkButton } from "../../components/button";
+import { firstDayOfWeek, instantOf } from "../../components/date-picker/calendar-date";
+import { Disclosure } from "../../components/disclosure";
+import { StartConversationIllustration } from "../../components/illustration";
+import { Placeholder } from "../../components/placeholder";
+import { StateMessage } from "../../components/state-message";
+import { ApiError } from "../../lib/api";
+import { useOnline } from "../../lib/network/online";
+import { AllowanceMeters } from "../billing/AllowanceMeters";
+import { useCapabilities, useUsage } from "../capabilities";
+import { when } from "../cards/format";
+import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
+import { useMe } from "../preferences/usePreferences";
+import { useTaskCapabilities } from "../tasks/queries";
+import type { Dashboard, Deadline, Finding, Recap, RecentThread, Streak } from "./api";
+import { DashboardI18n } from "./DashboardI18n";
+import type { MessageId } from "./messages";
+import { useDashboard } from "./queries";
+import { studyWeeks } from "./weeks";
+import "./dashboard.css";
+
+type Translate = (id: MessageId, values?: Record<string, string | number>) => string;
+
+function useTranslate(): Translate {
+  const intl = useIntl();
+  return (id, values) => intl.formatMessage({ id }, values);
+}
+
+/**
+ * The Dashboard (33-dashboard.md): what needs the student now first, then what they were doing, then
+ * how their studying has gone, then their allowance. Every figure is the backend's; a section with
+ * nothing real in it is absent, not shown empty (blueprint §4.4, §17.1: "quiet when normal", D3).
+ */
+export function DashboardScreen() {
+  return (
+    <DashboardI18n>
+      <DashboardPage />
+    </DashboardI18n>
+  );
+}
+
+function DashboardPage() {
+  const t = useTranslate();
+  const intl = useIntl();
+  const online = useOnline();
+  const dashboard = useDashboard();
+  const capabilities = useCapabilities();
+  const renderLink = useRouterAnchor();
+  const data = dashboard.data;
+
+  if (data === undefined) {
+    if (dashboard.isError) {
+      const error = dashboard.error;
+      if (error instanceof ApiError && error.code === "not_entitled") {
+        // Paused on a plan that has it: nothing is lost (blueprint §10.5). Otherwise: not in this plan.
+        const paused = capabilities.data?.dormant === true;
+        return (
+          <Page>
+            <StateMessage
+              tone="unavailable"
+              title={t(paused ? "dashboard.paused.title" : "dashboard.notInPlan.title")}
+              description={t(paused ? "dashboard.paused.body" : "dashboard.notInPlan.body")}
+              action={
+                <ButtonLink
+                  href={paused ? "/plan" : "/plans"}
+                  render={renderLink}
+                  variant="outline"
+                >
+                  {t(paused ? "app.plan" : "composerControls.seePlans")}
+                </ButtonLink>
+              }
+            />
+          </Page>
+        );
+      }
+      const offline = !online || (error instanceof ApiError && error.kind === "network");
+      return (
+        <Page>
+          <StateMessage
+            tone={offline ? "unavailable" : "failure"}
+            title={t(offline ? "dashboard.offline" : "dashboard.failed")}
+            reference={offline ? null : error instanceof ApiError ? error.correlationId : null}
+            action={
+              offline ? undefined : (
+                <Button variant="outline" onClick={() => void dashboard.refetch()}>
+                  {t("chat.tryAgain")}
+                </Button>
+              )
+            }
+          />
+        </Page>
+      );
+    }
+    return (
+      <Page busy>
+        <output className="eulen-visually-hidden">{t("dashboard.loading")}</output>
+        <div className="eulen-dashboard-grid">
+          <div className="eulen-dashboard-column">
+            <Placeholder variant="lines" count={2} />
+            <Placeholder variant="rows" count={4} />
+          </div>
+          <div className="eulen-dashboard-column">
+            <Placeholder variant="block" ratio={16 / 9} />
+            <Placeholder variant="lines" count={4} />
+          </div>
+        </div>
+      </Page>
+    );
+  }
+
+  const fresh = isNew(data);
+  return (
+    <Page>
+      {online ? null : (
+        <Banner tone="warning">
+          {t("dashboard.offline.stale", {
+            time: intl.formatTime(Date.parse(data.generated_at), { timeStyle: "short" }),
+          })}
+        </Banner>
+      )}
+      <div className="eulen-dashboard-grid">
+        <div className="eulen-dashboard-column">
+          {fresh ? <Welcome /> : null}
+          <UpNext data={data} />
+          {data.recent_threads.length > 0 ? <Continue threads={data.recent_threads} /> : null}
+        </div>
+        <div className="eulen-dashboard-column">
+          {fresh ? null : <StudyDays streak={data.streak} data={data} />}
+          {data.latest_recap === null ? (
+            fresh ? null : (
+              <Section id="eulen-dashboard-recap" title={t("dashboard.recap")}>
+                <p className="eulen-dashboard-muted">{t("dashboard.recap.none")}</p>
+              </Section>
+            )
+          ) : (
+            <RecapSection recap={data.latest_recap} />
+          )}
+          <Allowance />
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+/**
+ * A student with nothing yet: no answered question ever, no conversation, nothing due, no recap, no
+ * task's deadline or finding. The page invites the first step instead of showing empty sections (D4).
+ */
+export function isNew(data: Dashboard): boolean {
+  return (
+    data.streak.last_active_day === null &&
+    data.recent_threads.length === 0 &&
+    data.cards_due === 0 &&
+    data.latest_recap === null &&
+    data.upcoming_deadlines.length === 0 &&
+    data.monitoring_results.length === 0
+  );
+}
+
+function Page({ busy = false, children }: { busy?: boolean; children: ReactNode }) {
+  return (
+    <div className="eulen-settings-page eulen-dashboard-page" aria-busy={busy || undefined}>
+      <div className="eulen-dashboard-body">{children}</div>
+    </div>
+  );
+}
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section className="eulen-dashboard-section" aria-labelledby={id}>
+      <h2 className="eulen-dashboard-heading" id={id}>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Welcome() {
+  const t = useTranslate();
+  const renderLink = useRouterAnchor();
+  return (
+    <StateMessage
+      tone="empty"
+      title={t("dashboard.empty.title")}
+      description={t("dashboard.empty.body")}
+      illustration={<StartConversationIllustration fit="contain" />}
+      action={
+        <ButtonLink href="/" render={renderLink} variant="primary">
+          {t("dashboard.empty.start")}
+        </ButtonLink>
+      }
+    />
+  );
+}
+
+/** What needs the student now: cards due, deadlines ahead, what their tasks found (§6.1). */
+function UpNext({ data }: { data: Dashboard }) {
+  const t = useTranslate();
+  const full = data.access === "full";
+  // Tasks' own count says whether a Max student has any standing task; only then is silence normal.
+  const tasks = useTaskCapabilities(full);
+  const invite =
+    full &&
+    data.upcoming_deadlines.length === 0 &&
+    data.monitoring_results.length === 0 &&
+    tasks.data !== undefined &&
+    tasks.data.standing === 0;
+  const due = data.cards_due > 0;
+  const deadlines = data.upcoming_deadlines.length > 0;
+  const findings = data.monitoring_results.length > 0;
+  if (!due && !deadlines && !findings && !invite) return null;
+  return (
+    <Section id="eulen-dashboard-next" title={t("dashboard.next")}>
+      {due ? <CardsDue count={data.cards_due} /> : null}
+      {deadlines ? <Deadlines deadlines={data.upcoming_deadlines} /> : null}
+      {findings ? <Findings findings={data.monitoring_results} /> : null}
+      {invite ? <TasksInvite /> : null}
+    </Section>
+  );
+}
+
+function CardsDue({ count }: { count: number }) {
+  const t = useTranslate();
+  const renderLink = useRouterAnchor();
+  return (
+    <div className="eulen-dashboard-due">
+      <span className="eulen-dashboard-icon" aria-hidden="true">
+        <GalleryVerticalEnd strokeWidth={2} />
+      </span>
+      <div className="eulen-dashboard-due-text">
+        <p className="eulen-dashboard-strong">{t("dashboard.cards.due", { count })}</p>
+        <p className="eulen-dashboard-muted">{t("dashboard.cards.body")}</p>
+      </div>
+      <ButtonLink
+        href="/cards/review"
+        render={renderLink}
+        variant="primary"
+        aria-label={t("dashboard.cards.reviewLabel")}
+      >
+        {t("dashboard.cards.review")}
+      </ButtonLink>
+    </div>
+  );
+}
+
+/** A row that is one link: its words, and a quiet line of when under them. */
+function Row({
+  href,
+  icon,
+  title,
+  detail,
+}: {
+  href: string;
+  icon: ReactNode;
+  title: string;
+  detail: string;
+}) {
+  return (
+    <li className="eulen-dashboard-row">
+      <span className="eulen-dashboard-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <RouterAnchor href={href} className="eulen-dashboard-row-link">
+        <span className="eulen-dashboard-row-title" dir="auto">
+          {title}
+        </span>
+        <span className="eulen-dashboard-muted">{detail}</span>
+      </RouterAnchor>
+    </li>
+  );
+}
+
+function useClock() {
+  const [now] = useState(() => Date.now());
+  const timeZone = useMe().data?.timezone ?? undefined;
+  return { now, timeZone };
+}
+
+function Deadlines({ deadlines }: { deadlines: readonly Deadline[] }) {
+  const t = useTranslate();
+  const intl = useIntl();
+  const clock = useClock();
+  return (
+    <div className="eulen-dashboard-group">
+      <h3 className="eulen-dashboard-subheading" id="eulen-dashboard-deadlines">
+        {t("dashboard.deadlines")}
+      </h3>
+      <ul className="eulen-dashboard-list" aria-labelledby="eulen-dashboard-deadlines">
+        {deadlines.map((deadline) => (
+          <Row
+            key={deadline.task_id}
+            href={`/tasks/${encodeURIComponent(deadline.task_id)}`}
+            icon={<CalendarClock strokeWidth={2} />}
+            title={deadline.instruction}
+            detail={t("dashboard.deadline.due", {
+              when: when(intl, deadline.due_at, clock.now, clock.timeZone),
+            })}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Where a finding leads: the message it was written as, when the student may open it; else its task. */
+export function findingHref(finding: Finding): string {
+  if (finding.thread_id !== null && finding.message_id !== null) {
+    return `/chat/${encodeURIComponent(finding.thread_id)}?at=${encodeURIComponent(finding.message_id)}`;
+  }
+  return `/tasks/${encodeURIComponent(finding.task_id)}`;
+}
+
+function Findings({ findings }: { findings: readonly Finding[] }) {
+  const t = useTranslate();
+  const intl = useIntl();
+  const clock = useClock();
+  return (
+    <div className="eulen-dashboard-group">
+      <h3 className="eulen-dashboard-subheading" id="eulen-dashboard-findings">
+        {t("dashboard.findings")}
+      </h3>
+      <ul className="eulen-dashboard-list" aria-labelledby="eulen-dashboard-findings">
+        {findings.map((finding) => (
+          <Row
+            key={`${finding.task_id}-${finding.finished_at}`}
+            href={findingHref(finding)}
+            icon={<Globe strokeWidth={2} />}
+            title={finding.instruction}
+            detail={t("dashboard.finding.found", {
+              when: when(intl, finding.finished_at, clock.now, clock.timeZone),
+            })}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TasksInvite() {
+  const t = useTranslate();
+  const renderLink = useRouterAnchor();
+  return (
+    <div className="eulen-dashboard-group">
+      <h3 className="eulen-dashboard-subheading">{t("dashboard.tasks.title")}</h3>
+      <p className="eulen-dashboard-muted">{t("dashboard.tasks.body")}</p>
+      <div>
+        <ButtonLink href="/tasks/new" render={renderLink} variant="outline">
+          {t("dashboard.tasks.setUp")}
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+function Continue({ threads }: { threads: readonly RecentThread[] }) {
+  const t = useTranslate();
+  const intl = useIntl();
+  const clock = useClock();
+  return (
+    <Section id="eulen-dashboard-continue" title={t("dashboard.continue")}>
+      <ul className="eulen-dashboard-list" aria-label={t("dashboard.continue.label")}>
+        {threads.map((thread) => (
+          <Row
+            key={thread.id}
+            href={`/chat/${encodeURIComponent(thread.id)}`}
+            icon={<MessageSquare strokeWidth={2} />}
+            title={thread.title ?? t("threadList.untitled")}
+            detail={t("dashboard.continue.when", {
+              when: when(intl, thread.last_activity_at, clock.now, clock.timeZone),
+            })}
+          />
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** A calendar date the backend states (`YYYY-MM-DD`, the student's own day), in the interface's words. */
+function dayWords(intl: ReturnType<typeof useIntl>, iso: string, withYear = false): string {
+  return intl.formatDate(Date.parse(`${iso}T12:00:00Z`), {
+    day: "numeric",
+    month: "long",
+    ...(withYear ? { year: "numeric" } : {}),
+    timeZone: "UTC",
+  });
+}
+
+/** The streak as a plain fact, and the weeks behind it (§6.3, §6.4; D6, D7). */
+function StudyDays({ streak, data }: { streak: Streak; data: Dashboard }) {
+  const t = useTranslate();
+  const intl = useIntl();
+  const weeks = studyWeeks(data.activity, firstDayOfWeek(intl.locale));
+  const total = weeks?.reduce((sum, week) => sum + week.days, 0) ?? 0;
+  let line: ReactNode = null;
+  if (streak.days > 0) {
+    line = (
+      <>
+        <p className="eulen-dashboard-figure">
+          {t("dashboard.streak.days", { days: streak.days })}
+        </p>
+        <p className="eulen-dashboard-muted">
+          {t(streak.active_today ? "dashboard.streak.today" : "dashboard.streak.yesterday")}
+        </p>
+      </>
+    );
+  } else if (streak.last_active_day !== null) {
+    const thisYear = data.activity.today.slice(0, 4) === streak.last_active_day.slice(0, 4);
+    line = (
+      <p className="eulen-dashboard-strong">
+        {t("dashboard.streak.last", { date: dayWords(intl, streak.last_active_day, !thisYear) })}
+      </p>
+    );
+  }
+  if (line === null && total === 0) return null;
+  return (
+    <Section id="eulen-dashboard-study" title={t("dashboard.study")}>
+      <div className="eulen-dashboard-streak">
+        {line}
+        <p className="eulen-dashboard-muted">{t("dashboard.streak.rule")}</p>
+      </div>
+      {weeks === null || total === 0 ? null : (
+        <BarChart
+          title={t("dashboard.weeks.title")}
+          data={weeks.map((week) => {
+            const date = intl.formatDate(instantOf(week.start), {
+              day: "numeric",
+              month: "short",
+              timeZone: "UTC",
+            });
+            const long = intl.formatDate(instantOf(week.start), {
+              day: "numeric",
+              month: "long",
+              timeZone: "UTC",
+            });
+            return {
+              id: String(week.start),
+              label: date,
+              longLabel: week.current
+                ? t("dashboard.weeks.current")
+                : t("dashboard.weeks.week", { date: long }),
+              value: week.days,
+            };
+          })}
+          limit={7}
+          ticks={[0, 7]}
+          format={{ maximumFractionDigits: 0 }}
+          summary={{ label: t("dashboard.weeks.total"), value: total }}
+          empty={{ message: t("dashboard.weeks.empty") }}
+        />
+      )}
+    </Section>
+  );
+}
+
+/** The week's recap: the paragraph first, and what it was written from one step away (§6.5; D8). */
+function RecapSection({ recap }: { recap: Recap }) {
+  const t = useTranslate();
+  const intl = useIntl();
+  const facts = recap.facts;
+  const start = Date.parse(`${recap.week_start}T12:00:00Z`);
+  const end = facts === null ? null : Date.parse(`${facts.week_end}T12:00:00Z`);
+  const range =
+    end === null || Number.isNaN(end)
+      ? intl.formatDate(start, { day: "numeric", month: "long", timeZone: "UTC" })
+      : intl.formatDateTimeRange(start, end, { day: "numeric", month: "long", timeZone: "UTC" });
+  return (
+    <Section id="eulen-dashboard-recap" title={t("dashboard.recap")}>
+      <p className="eulen-dashboard-muted">{range}</p>
+      <p className="eulen-dashboard-recap-text" dir="auto" lang={recap.language ?? undefined}>
+        {recap.summary}
+      </p>
+      {facts === null ? null : (
+        <Disclosure label={t("dashboard.recap.facts")}>
+          <dl className="eulen-dashboard-facts">
+            <Fact term={t("dashboard.recap.daysStudied")}>
+              {t("dashboard.recap.daysStudied.value", { days: facts.days_studied, total: 7 })}
+            </Fact>
+            <Fact term={t("dashboard.recap.turns")}>{intl.formatNumber(facts.turns)}</Fact>
+            {facts.streak_days > 0 ? (
+              <Fact term={t("dashboard.recap.streak")}>
+                {t("dashboard.streak.days", { days: facts.streak_days })}
+              </Fact>
+            ) : null}
+            {facts.topics.length > 0 ? (
+              <Fact term={t("dashboard.recap.topics")}>
+                <Items items={facts.topics} />
+              </Fact>
+            ) : null}
+            {facts.task_results.length > 0 ? (
+              <Fact term={t("dashboard.recap.findings")}>
+                <Items items={facts.task_results} />
+              </Fact>
+            ) : null}
+            {facts.milestones.length > 0 ? (
+              <Fact term={t("dashboard.recap.milestones")}>
+                <Items
+                  items={facts.milestones.map((days) => t("dashboard.streak.days", { days }))}
+                />
+              </Fact>
+            ) : null}
+          </dl>
+        </Disclosure>
+      )}
+    </Section>
+  );
+}
+
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="eulen-dashboard-fact">
+      <dt className="eulen-dashboard-muted">{term}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+/** Names a person or Eulen wrote (a thread's title, a task's words), each in its own direction. */
+function Items({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="eulen-dashboard-items">
+      {items.map((item, index) => (
+        // The same title can appear twice in a week; its place keeps the two apart.
+        // oxlint-disable-next-line react/no-array-index-key
+        <li key={`${index}-${item}`} dir="auto">
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The allowance, from the same query and words as Plan and usage (D5). */
+function Allowance() {
+  const t = useTranslate();
+  const usage = useUsage();
+  const renderLink = useRouterAnchor();
+  return (
+    <Section id="eulen-dashboard-allowance" title={t("plan.allowance")}>
+      {usage.data !== undefined ? (
+        <AllowanceMeters usage={usage.data} />
+      ) : usage.isError ? (
+        <div className="eulen-dashboard-inline-failure" role="alert">
+          <p>{t("dashboard.allowance.failed")}</p>
+          <Button variant="outline" size="sm" onClick={() => void usage.refetch()}>
+            {t("chat.tryAgain")}
+          </Button>
+        </div>
+      ) : (
+        <Placeholder variant="lines" count={3} />
+      )}
+      <div>
+        <LinkButton href="/plan" render={renderLink} variant="secondary" size="sm">
+          {t("dashboard.allowance.open")}
+        </LinkButton>
+      </div>
+    </Section>
+  );
+}

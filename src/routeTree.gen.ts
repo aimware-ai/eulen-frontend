@@ -16,6 +16,7 @@ import { Route as KeyRouteImport } from './routes/key'
 import { Route as AppChatRouteImport } from './routes/_app._chat'
 import { Route as AppActivateRouteImport } from './routes/_app.activate'
 import { Route as AppArchivedRouteImport } from './routes/_app.archived'
+import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppInstitutionRouteImport } from './routes/_app.institution'
 import { Route as AppNotificationsRouteImport } from './routes/_app.notifications'
 import { Route as AppPlanRouteImport } from './routes/_app.plan'
@@ -87,6 +88,11 @@ const AppActivateRoute = AppActivateRouteImport.update({
 const AppArchivedRoute = AppArchivedRouteImport.update({
   id: '/archived',
   path: '/archived',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInstitutionRoute = AppInstitutionRouteImport.update({
@@ -298,6 +304,7 @@ export interface FileRoutesByFullPath {
   '/key': typeof KeyRoute
   '/activate': typeof AppActivateRoute
   '/archived': typeof AppArchivedRoute
+  '/dashboard': typeof AppDashboardRoute
   '/institution': typeof AppInstitutionRoute
   '/notifications': typeof AppNotificationsRoute
   '/plan': typeof AppPlanRoute
@@ -344,6 +351,7 @@ export interface FileRoutesByTo {
   '/key': typeof KeyRoute
   '/activate': typeof AppActivateRoute
   '/archived': typeof AppArchivedRoute
+  '/dashboard': typeof AppDashboardRoute
   '/institution': typeof AppInstitutionRoute
   '/notifications': typeof AppNotificationsRoute
   '/plan': typeof AppPlanRoute
@@ -393,6 +401,7 @@ export interface FileRoutesById {
   '/_app/_chat': typeof AppChatRouteWithChildren
   '/_app/activate': typeof AppActivateRoute
   '/_app/archived': typeof AppArchivedRoute
+  '/_app/dashboard': typeof AppDashboardRoute
   '/_app/institution': typeof AppInstitutionRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/plan': typeof AppPlanRoute
@@ -442,6 +451,7 @@ export interface FileRouteTypes {
     | '/key'
     | '/activate'
     | '/archived'
+    | '/dashboard'
     | '/institution'
     | '/notifications'
     | '/plan'
@@ -488,6 +498,7 @@ export interface FileRouteTypes {
     | '/key'
     | '/activate'
     | '/archived'
+    | '/dashboard'
     | '/institution'
     | '/notifications'
     | '/plan'
@@ -536,6 +547,7 @@ export interface FileRouteTypes {
     | '/_app/_chat'
     | '/_app/activate'
     | '/_app/archived'
+    | '/_app/dashboard'
     | '/_app/institution'
     | '/_app/notifications'
     | '/_app/plan'
@@ -639,6 +651,13 @@ declare module '@tanstack/react-router' {
       path: '/archived'
       fullPath: '/archived'
       preLoaderRoute: typeof AppArchivedRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/institution': {
@@ -941,6 +960,7 @@ interface AppRouteChildren {
   AppChatRoute: typeof AppChatRouteWithChildren
   AppActivateRoute: typeof AppActivateRoute
   AppArchivedRoute: typeof AppArchivedRoute
+  AppDashboardRoute: typeof AppDashboardRoute
   AppInstitutionRoute: typeof AppInstitutionRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppPlanRoute: typeof AppPlanRoute
@@ -974,6 +994,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRouteWithChildren,
   AppActivateRoute: AppActivateRoute,
   AppArchivedRoute: AppArchivedRoute,
+  AppDashboardRoute: AppDashboardRoute,
   AppInstitutionRoute: AppInstitutionRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppPlanRoute: AppPlanRoute,

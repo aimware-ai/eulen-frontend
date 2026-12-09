@@ -140,8 +140,8 @@ describe("NotificationsScreen", () => {
     expect(link).toHaveTextContent("Your task has a new result");
     expect(within(items[0]!).getByText("New")).toBeInTheDocument();
 
-    // A row that leads nowhere is text, not a link (N4), and a read one has no badge.
-    expect(within(items[1]!).queryByRole("link")).toBeNull();
+    // A streak leads to the Dashboard (N4, amended by 33-dashboard.md), and a read row has no badge.
+    expect(within(items[1]!).getByRole("link")).toHaveAttribute("href", "/dashboard");
     expect(within(items[1]!).getByText("7 days in a row")).toBeInTheDocument();
     expect(within(items[1]!).queryByText("New")).toBeNull();
 

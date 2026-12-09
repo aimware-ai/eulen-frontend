@@ -416,6 +416,24 @@ export function expectOnlyGrew(log: DrivenTurn[]): void {
 }
 
 /**
+ * Moves the student's study history `days` back, as if their turns so far had happened that many days
+ * ago (`e2e/backend-stack/backdate.py`): the next real turn is today's, and the streak, the weeks and
+ * the recap are still the backend's own reading of it.
+ */
+export async function backdate(session: Session, days: number): Promise<void> {
+  await inBackend("backdate.py", [session.accountId, String(days)]);
+}
+
+/**
+ * Has the backend's own weekly sweep make the student's recap for last week now, narrowed to them
+ * (`e2e/backend-stack/recap.py`). Resolves with the week it scheduled; the recap is stored once the
+ * scheduled-jobs worker has run it, so read until it is there.
+ */
+export async function scheduleRecap(session: Session): Promise<string> {
+  return inBackend("recap.py", [session.accountId]);
+}
+
+/**
  * Moves the student's flashcard schedules `hours` back, as if that much time had passed since every
  * review (`e2e/backend-stack/elapse.py`): which cards are then due is still the backend's own answer.
  */

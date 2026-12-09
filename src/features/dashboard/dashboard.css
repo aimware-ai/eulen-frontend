@@ -1,0 +1,223 @@
+/*
+ * The Dashboard (33-dashboard.md §7): one column on a narrow page; on a wide one, two, with what needs
+ * the student now and their conversations at the reading start, and their study days, recap and
+ * allowance beside them. The document's order is the reading order at every width. Sections are
+ * grouped by space and a heading, not boxed (CLAUDE.md §4.2, grouping).
+ */
+
+.eulen-dashboard-page {
+  position: relative;
+}
+
+.eulen-dashboard-body {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.eulen-dashboard-grid {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@container (inline-size >= 56rem) {
+  .eulen-dashboard-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-6);
+  }
+}
+
+.eulen-dashboard-column,
+.eulen-dashboard-section,
+.eulen-dashboard-group,
+.eulen-dashboard-streak {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.eulen-dashboard-column {
+  gap: var(--space-6);
+}
+
+.eulen-dashboard-section {
+  gap: var(--space-4);
+}
+
+.eulen-dashboard-streak {
+  gap: var(--space-1);
+}
+
+.eulen-dashboard-heading {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-dashboard-subheading {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-dashboard-muted,
+.eulen-dashboard-strong,
+.eulen-dashboard-figure,
+.eulen-dashboard-recap-text {
+  margin: 0;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.eulen-dashboard-muted {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-dashboard-strong {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-dashboard-figure {
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-dashboard-recap-text {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  max-inline-size: 65ch;
+}
+
+/* Cards due: the one emphasized action of the page when there is one (CLAUDE.md §4.2, emphasis). */
+.eulen-dashboard-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+}
+
+.eulen-dashboard-due-text {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.eulen-dashboard-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
+.eulen-dashboard-icon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.eulen-dashboard-list,
+.eulen-dashboard-items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-dashboard-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-dashboard-row:last-child {
+  border-block-end: 0;
+}
+
+.eulen-dashboard-row .eulen-dashboard-icon {
+  min-block-size: var(--type-body-leading);
+}
+
+.eulen-dashboard-row-link {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--target-min);
+  align-content: center;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-dashboard-row-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-dashboard-row-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-dashboard-row-link:hover .eulen-dashboard-row-title {
+    text-decoration: underline;
+  }
+}
+
+.eulen-dashboard-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-block-start: var(--space-2);
+}
+
+.eulen-dashboard-fact {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.eulen-dashboard-fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-dashboard-items {
+  gap: var(--space-1);
+}
+
+.eulen-dashboard-inline-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.eulen-dashboard-inline-failure p {
+  margin: 0;
+  color: var(--color-status-failure);
+}

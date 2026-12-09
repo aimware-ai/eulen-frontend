@@ -152,4 +152,28 @@ describe("WorkspaceRail", () => {
     renderRail(null, "ar");
     expect(await screen.findByRole("link", { name: "المؤسسة" })).toBeInTheDocument();
   });
+
+  it("lists the Dashboard right after Chat where the plan has one, and leaves it out otherwise", async () => {
+    plan = planOf({
+      tier: "plus",
+      held_tier: "plus",
+      capabilities: matrix({ dashboard: "basic" }),
+    });
+    renderRail("dashboard");
+    const dashboard = await screen.findByRole("link", { name: "Dashboard" });
+    expect(dashboard).toHaveAttribute("href", "/dashboard");
+    expect(dashboard).toHaveAttribute("aria-current", "page");
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(links.indexOf("/dashboard")).toBe(links.indexOf("/search") - 1);
+    cleanup();
+    // Idle, and a plan paused on one that has it: the backend has no dashboard to give, so no link.
+    plan = planOf({ held_tier: "plus", status: "paused", dormant: true });
+    renderRail(null);
+    await screen.findByRole("link", { name: "Library" });
+    expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
+    cleanup();
+    plan = planOf({ tier: "max", held_tier: "max", capabilities: matrix({ dashboard: "full" }) });
+    renderRail(null, "ar");
+    expect(await screen.findByRole("link", { name: "لوحة المتابعة" })).toBeInTheDocument();
+  });
 });
