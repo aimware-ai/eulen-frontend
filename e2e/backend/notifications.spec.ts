@@ -61,8 +61,11 @@ test("a notification arrives live, is counted, listed, and read by being seen", 
   });
 
   // Said once, where the student is: a toast with one action, and the count in the rail.
-  const toast = page.getByRole("region").getByText("You’re close to the end of your messages");
+  const toast = page.locator(".eulen-toast", {
+    hasText: "You’re close to the end of your messages",
+  });
   await expect(toast).toBeVisible();
+  await expect(toast.getByRole("button", { name: "Open" })).toBeVisible();
   await expect(railRow(page, "Notifications 1 new notification")).toBeVisible();
   expect(await unreadCount(student)).toBe(1);
 
@@ -83,7 +86,7 @@ test("a notification arrives live, is counted, listed, and read by being seen", 
   // On the page, an arrival is announced and drawn at the top, not toasted.
   await notify(student, "streak_milestone", { days: 7 });
   await expect(list.getByRole("listitem").first()).toContainText("7 days in a row");
-  await expect(page.getByRole("region").getByText("7 days in a row")).toHaveCount(0);
+  await expect(page.locator(".eulen-toast", { hasText: "7 days in a row" })).toHaveCount(0);
   await expect.poll(() => unreadCount(student)).toBe(0);
 
   // A later visit shows nothing as new.
@@ -146,4 +149,30 @@ test("the page and the rail in Arabic", async ({ page, browserName }) => {
   const row = page.getByRole("list", { name: "إشعاراتك" }).getByRole("listitem").first();
   await expect(row).toContainText("٣٠ يومًا على التوالي");
   expect(await wcagViolations(page)).toEqual([]);
+});
+
+test("in narrow space the content fills the width and the rail's button says what is new", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const student = await newStudent();
+  await notify(student, "billing", {
+    seat_ends_on: "2026-12-16",
+    institution: "Kingsbridge University",
+    charge: false,
+  });
+  await openApp(page, student, "/");
+  const railButton = page.getByRole("button", { name: "Conversations" });
+  await expect(railButton).toHaveAttribute("aria-description", "1 new notification");
+  // The content takes the whole width whatever it holds, the rail being a sheet outside the grid.
+  const contentWidth = () =>
+    page.locator(".eulen-workspace-content").evaluate((element) => element.clientWidth);
+  expect(await contentWidth()).toBe(390);
+  await railButton.click();
+  await page.getByRole("link", { name: "Notifications 1 new notification" }).click();
+  await expect(page.getByRole("list", { name: "Your notifications" })).toBeVisible();
+  expect(await contentWidth()).toBe(390);
+  await expect(railButton).not.toHaveAttribute("aria-description", /.+/u);
 });

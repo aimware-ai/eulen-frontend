@@ -28,7 +28,12 @@
 
 /* ---------- The content ---------- */
 
+/*
+ * The content always takes the middle column. Placed by order, it took the first, the rail's `auto`
+ * column, whenever the rail was a sheet outside the grid, and was then only as wide as its own words.
+ */
 .eulen-workspace-content {
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
@@ -115,6 +120,7 @@
 /* ---------- A source beside the conversation ---------- */
 
 .eulen-workspace-panel {
+  grid-column: 3;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
