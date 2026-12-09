@@ -39,6 +39,7 @@ const matrix = (overrides: Record<string, unknown> = {}) => ({
   study_group_membership: true,
   dashboard: "basic",
   writer: "structured",
+  card_sets: true,
   ...overrides,
 });
 
@@ -305,6 +306,7 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       "thinking",
       "deepResearch",
       "busy",
+      "cards",
     ]);
     const byId = Object.fromEntries(rows.map((row) => [row.id, row.values]));
     expect(byId["messages"]).toEqual({
@@ -318,6 +320,7 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       max: "Within your allowance",
     });
     expect(byId["busy"]?.["max"]).toBe("Your messages go first");
+    expect(byId["cards"]).toEqual({ plus: "Included", pro: "Included", max: "Included" });
     const arabic = comparisonRows(intlFor("ar"), caps, ["plus", "pro", "max"], "plus");
     expect(arabic[0]?.values["pro"]).toBe("ضعف رصيد خطة Plus");
     expect(arabic[0]?.values["max"]).toBe("٤ أضعاف رصيد خطة Plus");
@@ -328,12 +331,26 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
     const ids = comparisonRows(intlFor("en"), withoutRuns, ["plus", "pro", "max"], "plus").map(
       (row) => row.id,
     );
-    expect(ids).toEqual(["thinking", "busy"]);
+    expect(ids).toEqual(["thinking", "busy", "cards"]);
     const unknownLevel = capabilities({
       tiers: { ...capabilities().tiers, pro: matrix({ reasoning_levels: ["none", "ultra"] }) },
     });
     const rows = comparisonRows(intlFor("en"), unknownLevel, ["plus", "pro"], "plus");
     expect(rows.find((row) => row.id === "thinking")).toBeUndefined();
+    // A backend that has not published flashcards for every plan: unknown, so no row (P6).
+    const unpublished = capabilities({
+      tiers: { ...capabilities().tiers, pro: matrix({ card_sets: undefined }) },
+    });
+    expect(
+      comparisonRows(intlFor("en"), unpublished, ["plus", "pro", "max"], "plus").find(
+        (row) => row.id === "cards",
+      ),
+    ).toBeUndefined();
+    const arabic = comparisonRows(intlFor("ar"), capabilities(), ["plus", "pro", "max"], "plus");
+    expect(arabic.find((row) => row.id === "cards")).toMatchObject({
+      label: "البطاقات والاختبارات",
+      values: { plus: "مشمول", pro: "مشمول", max: "مشمول" },
+    });
   });
 });
 

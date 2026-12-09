@@ -69,7 +69,7 @@ const BUSY: Readonly<Record<string, MessageId>> = {
 };
 
 export interface ComparisonRow {
-  id: "messages" | "webSearches" | "thinking" | "deepResearch" | "busy";
+  id: "messages" | "webSearches" | "thinking" | "deepResearch" | "busy" | "cards";
   label: string;
   /** The value for each tier, in the tiers' order. */
   values: Record<string, string>;
@@ -185,6 +185,22 @@ export function comparisonRows(
       values[tier] = t(id, { base: planName(intl, "idle") });
     }
     if (complete) rows.push({ id: "busy", label: t("plans.row.busy"), values });
+  }
+
+  // Flashcards and quizzes (P6): what the backend's matrix says each plan has; left out while any
+  // plan's is unknown.
+  {
+    const values: Record<string, string> = {};
+    let complete = true;
+    for (const tier of tiers) {
+      const included = capabilities.tiers[tier]?.card_sets;
+      if (included === undefined) {
+        complete = false;
+        break;
+      }
+      values[tier] = t(included ? "plans.value.included" : "plans.value.research.none");
+    }
+    if (complete) rows.push({ id: "cards", label: t("plans.row.cards"), values });
   }
 
   return rows;

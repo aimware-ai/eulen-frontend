@@ -221,6 +221,7 @@ function matrix(overrides: Record<string, unknown> = {}) {
     export: true,
     reference_manager_import: true,
     grounded_retrieval: true,
+    card_sets: true,
     ...overrides,
   };
 }
