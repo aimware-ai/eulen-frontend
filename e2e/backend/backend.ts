@@ -94,6 +94,41 @@ export function onPlan(session: Session, tier: "plus" | "pro" | "max"): void {
   expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
 }
 
+/**
+ * Runs one of `e2e/backend-stack`'s scripts inside the backend's container with `args`, and resolves
+ * with the last line it printed. Run without blocking the test's event loop, unlike `spawnSync`: a
+ * connection `fetch` keeps open to the API would otherwise be closed by the server meanwhile,
+ * unnoticed, and fail when next used.
+ */
+async function inBackend(script: string, args: readonly string[]): Promise<string> {
+  const compose = fileURLToPath(new URL("../backend-stack/compose.yaml", import.meta.url));
+  const source = readFileSync(new URL(`../backend-stack/${script}`, import.meta.url));
+  const child = spawn(
+    "docker",
+    ["compose", "-f", compose, "exec", "-T", "backend-api", "python", "-", ...args],
+    { stdio: ["pipe", "pipe", "pipe"] },
+  );
+  let stdout = "";
+  let stderr = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+  child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+  child.stdin.end(source);
+  const status = await new Promise<number | null>((resolve, reject) => {
+    child.on("error", reject);
+    child.on("close", resolve);
+  });
+  expect(status, `${stdout}\n${stderr}`).toBe(0);
+  return stdout.trim().split("\n").at(-1) ?? "";
+}
+
+/**
+ * Gives the student `count` remembered facts ("Fact number 1" …) through eulen-backend's own writer
+ * (`e2e/backend-stack/remember.py`), which holds them to the limit as every fact is held.
+ */
+export async function remember(session: Session, count: number): Promise<void> {
+  await inBackend("remember.py", [session.accountId, String(count)]);
+}
+
 /** The notification kinds eulen-backend raises (`eulen/services/models.py`, `NotificationCategory`). */
 export type NotificationCategory =
   | "streak_milestone"
@@ -121,35 +156,19 @@ const DEFAULT_PAYLOADS: Record<NotificationCategory, () => Record<string, unknow
 /**
  * Raises one notification for the student through eulen-backend's own deliverer
  * (`e2e/backend-stack/notify.py`): their notification settings decide, as for every real one, whether
- * it is kept for the feed and streamed on `/v1/events`. Returns its id, or `null` where their settings
+ * it is kept for the feed and streamed on `/v1/events`. Resolves with its id, or `null` where their settings
  * switched the kind off on every channel.
  */
-export function notify(
+export async function notify(
   session: Session,
   category: NotificationCategory,
   payload: Record<string, unknown> = DEFAULT_PAYLOADS[category](),
-): string | null {
-  const compose = fileURLToPath(new URL("../backend-stack/compose.yaml", import.meta.url));
-  const script = readFileSync(new URL("../backend-stack/notify.py", import.meta.url));
-  const result = spawnSync(
-    "docker",
-    [
-      "compose",
-      "-f",
-      compose,
-      "exec",
-      "-T",
-      "backend-api",
-      "python",
-      "-",
-      session.accountId,
-      category,
-      JSON.stringify(payload),
-    ],
-    { input: script, encoding: "utf8" },
-  );
-  expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
-  const printed = result.stdout.trim().split("\n").at(-1) ?? "";
+): Promise<string | null> {
+  const printed = await inBackend("notify.py", [
+    session.accountId,
+    category,
+    JSON.stringify(payload),
+  ]);
   return z.uuid().nullable().parse(JSON.parse(printed));
 }
 
