@@ -425,7 +425,7 @@ Each is checked by the step named, or stays an assumption in this document.
 | P3 | How the difference in allowance is stated (needs G1) | relative to Plus, in whole multiples rounded down ("3× Plus's allowance") |
 | P4 | The unit extra credits are shown in | "credits", the same word the purchase uses, with the number |
 | P5 | Whether a student on an institution's seat is offered personal plans | only plans above the seat's, with the line that the seat resumes when the plan ends, **once G7 is fixed**; until then, none |
-| P6 | Whether the comparison lists capabilities the web app has not built yet (Council, the Dashboard, the Writer, tasks, the weekly recap) | list only what the student can use today; add each row when its surface ships |
+| P6 | Whether the comparison lists capabilities the web app has not built yet (Council, the Dashboard, the Writer, tasks, the weekly recap) | list only what the student can use today; add each row when its surface ships. Council and Tasks rows added 2026-12-09 with their surfaces (`28-council-and-tasks.md` §7.4) |
 | P7 | A yearly-savings line | none: the daily equivalent only, a unit conversion and not a discount framing (blueprint §10.1) |
 | P8 | Plan names in Arabic | Latin script, isolated (A6) |
 | P9 | Whether the deep research row ships with G1's runs per 5 days, or is left out until it can say something a student can picture | ship with G1 |
@@ -456,7 +456,7 @@ These are escalated, not fixed: the founders' instruction for this work is that 
 - A `plan_changed` event on the notification stream, as a speed-up once that stream exists (§9.1).
 - G3, the extra credits' price before leaving.
 - A usage history (a backend enhancement; `components/UsageMeter.md` line 133).
-- Comparison rows for surfaces not yet built (P6).
+- Comparison rows for surfaces not yet built (P6): the Dashboard, the Writer and the weekly recap. Council and Tasks have theirs (`28-council-and-tasks.md` §7.4).
 - Institutional purchasing, which is sales-led by the backend's decision (`billing/router.py:21-24`).
 
 ## 21. As built (2026-12-07)

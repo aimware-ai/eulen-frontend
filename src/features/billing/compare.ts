@@ -69,7 +69,15 @@ const BUSY: Readonly<Record<string, MessageId>> = {
 };
 
 export interface ComparisonRow {
-  id: "messages" | "webSearches" | "thinking" | "deepResearch" | "busy" | "cards";
+  id:
+    | "messages"
+    | "webSearches"
+    | "thinking"
+    | "deepResearch"
+    | "council"
+    | "tasks"
+    | "busy"
+    | "cards";
   label: string;
   /** The value for each tier, in the tiers' order. */
   values: Record<string, string>;
@@ -168,6 +176,20 @@ export function comparisonRows(
       }
     }
     if (complete) rows.push({ id: "deepResearch", label: t("plans.row.deepResearch"), values });
+  }
+
+  // Council and tasks, now that their surfaces exist (P6; 28-council-and-tasks.md §7.4): each plan's own
+  // entitlement, said as included or not.
+  for (const [id, entitlement, label] of [
+    ["council", "council", "plans.row.council"],
+    ["tasks", "agent_tasks", "plans.row.tasks"],
+  ] as const) {
+    const values: Record<string, string> = {};
+    for (const tier of tiers) {
+      const included = capabilities.tiers[tier]?.[entitlement] === true;
+      values[tier] = t(included ? "plans.value.included" : "plans.value.notIncluded");
+    }
+    rows.push({ id, label: t(label), values });
   }
 
   // When it's busy: where this plan's messages wait.

@@ -58,6 +58,10 @@ export interface ThreadListProps {
   onRename: (id: string, title: string) => void;
   /** Archives at once; the screen offers Undo (W6). */
   onArchive: (id: string) => void;
+  /** Asks Council about a thread, where the plan has Council (28-council-and-tasks.md §7.1). */
+  onAskCouncil?: ((id: string) => void) | undefined;
+  /** Sets up a task from a thread, where the plan has tasks. */
+  onMakeTask?: ((id: string) => void) | undefined;
   /** More threads exist past the last loaded page. */
   hasMore?: boolean | undefined;
   loadingMore?: boolean | undefined;
@@ -156,6 +160,8 @@ interface RowProps {
   onStartRename: () => void;
   onEndRename: (title: string | null, end: InlineRenameEnd) => void;
   onArchive: () => void;
+  onAskCouncil: (() => void) | undefined;
+  onMakeTask: (() => void) | undefined;
 }
 
 function ThreadRow({
@@ -170,6 +176,8 @@ function ThreadRow({
   onStartRename,
   onEndRename,
   onArchive,
+  onAskCouncil,
+  onMakeTask,
 }: RowProps) {
   const intl = useIntl();
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -251,13 +259,15 @@ ${renaming}`,
           <Tooltip label={shown} side="inline-end" disabled={!cut}>
             {link}
           </Tooltip>
-          {item.canManage ? (
+          {item.canManage || onAskCouncil !== undefined || onMakeTask !== undefined ? (
             <ThreadMenu
               title={shown}
               tabIndex={tabIndex}
               className="eulen-thread-more"
-              onRename={onStartRename}
-              onArchive={onArchive}
+              onRename={item.canManage ? onStartRename : undefined}
+              onArchive={item.canManage ? onArchive : undefined}
+              onAskCouncil={onAskCouncil}
+              onMakeTask={onMakeTask}
             />
           ) : null}
         </>
@@ -283,6 +293,8 @@ export function ThreadList({
   onNavigate,
   onRename,
   onArchive,
+  onAskCouncil,
+  onMakeTask,
   hasMore = false,
   loadingMore = false,
   onLoadMore,
@@ -489,6 +501,12 @@ export function ThreadList({
                       cue("close", { emphasis: "subtle" });
                       onArchive(entry.item.id);
                     }}
+                    onAskCouncil={
+                      onAskCouncil === undefined ? undefined : () => onAskCouncil(entry.item.id)
+                    }
+                    onMakeTask={
+                      onMakeTask === undefined ? undefined : () => onMakeTask(entry.item.id)
+                    }
                   />
                 )}
               </div>

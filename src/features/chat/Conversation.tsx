@@ -533,7 +533,8 @@ export function Conversation({
             {...(message.report === null
               ? {}
               : {
-                  onExport: (format: "docx" | "pdf") => exports.start(message.id, format),
+                  onExport: (format: "docx" | "pdf") =>
+                    exports.start({ kind: "message", id: message.id }, format),
                   exporting: exports.pending.has(message.id),
                 })}
           >

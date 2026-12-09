@@ -1,0 +1,335 @@
+import { useNavigate } from "@tanstack/react-router";
+import { BookOpenCheck, Globe, Plus, Telescope } from "lucide-react";
+import { type ReactNode, type RefObject, useRef } from "react";
+import { useIntl } from "react-intl";
+import { Badge } from "../../components/badge";
+import { Banner } from "../../components/banner";
+import { Button, ButtonLink } from "../../components/button";
+import { PagedList } from "../../components/paged-list";
+import { Placeholder } from "../../components/placeholder";
+import { StateMessage } from "../../components/state-message";
+import { ApiError } from "../../lib/api";
+import { isPlainClick } from "../../lib/layout/click";
+import { surfaceAccess, useCapabilities } from "../capabilities";
+import { useRouterAnchor } from "../chat/anchor";
+import { type Task, TASK_KINDS, type TaskKind, isTaskKind } from "./api";
+import type { MessageId } from "./messages";
+import { flattenPages, useEndedTasks, useStandingTasks, useTaskCapabilities } from "./queries";
+import { instantWords, scheduleWords } from "./schedule";
+import { TasksI18n } from "./TasksI18n";
+import { taskStatusOf } from "./words";
+import "./tasks.css";
+
+/** A row's height before it is measured: two lines of instruction and a line of details. */
+const ROW_ESTIMATE = 96;
+
+/** Each kind's icon: a globe for a page, a book for study, a telescope for research. */
+export function KindIcon({ kind }: { kind: string }) {
+  if (kind === "recurring_monitoring") return <Globe strokeWidth={2} />;
+  if (kind === "deadline_prep") return <BookOpenCheck strokeWidth={2} />;
+  return <Telescope strokeWidth={2} />;
+}
+
+/** The student's tasks (28-council-and-tasks.md §6.2). */
+export function TasksScreen() {
+  return (
+    <TasksI18n>
+      <TasksPage />
+    </TasksI18n>
+  );
+}
+
+function TasksPage() {
+  const intl = useIntl();
+  const t = (id: MessageId, values?: Record<string, string | number>) =>
+    intl.formatMessage({ id }, values);
+  const renderLink = useRouterAnchor();
+  const scroller = useRef<HTMLDivElement>(null);
+  const capabilities = useCapabilities();
+  const access = surfaceAccess(capabilities.data, "agent_tasks");
+  const known = access !== undefined;
+  const standing = useStandingTasks(known);
+  const ended = useEndedTasks(known);
+  const limits = useTaskCapabilities(access === "entitled");
+  const standingRows = flattenPages(standing.data);
+  const endedRows = flattenPages(ended.data);
+
+  if (capabilities.isPending || standing.isPending || ended.isPending) {
+    return (
+      <Page scroller={scroller}>
+        <Placeholder variant="lines" count={2} />
+        <Placeholder variant="rows" count={4} />
+      </Page>
+    );
+  }
+
+  if (standing.isError && standingRows.length === 0) {
+    return (
+      <Page scroller={scroller}>
+        <StateMessage
+          tone="failure"
+          title={t("tasks.failed")}
+          reference={standing.error instanceof ApiError ? standing.error.correlationId : null}
+          headingLevel={2}
+          action={
+            <Button variant="outline" onClick={() => void standing.refetch()}>
+              {t("tasks.tryAgain")}
+            </Button>
+          }
+        />
+      </Page>
+    );
+  }
+
+  const nothing = standingRows.length === 0 && endedRows.length === 0;
+
+  // Another plan, and nothing of the student's here: say so, rather than an empty page (C9).
+  if (access === "none" && nothing) {
+    return (
+      <Page scroller={scroller}>
+        <StateMessage
+          tone="unavailable"
+          title={t("tasks.notInPlan.title")}
+          description={t("tasks.notInPlan.body")}
+          headingLevel={2}
+          action={
+            <ButtonLink href="/plans" render={renderLink} variant="outline">
+              {t("composerControls.seePlans")}
+            </ButtonLink>
+          }
+        />
+      </Page>
+    );
+  }
+
+  const atLimit = limits.data !== undefined && limits.data.standing >= limits.data.max_standing;
+
+  return (
+    <Page scroller={scroller}>
+      {access === "entitled" ? (
+        <div className="eulen-tasks-toolbar">
+          {limits.data === undefined ? null : (
+            <p className="eulen-tasks-muted">
+              {t("tasks.count", {
+                standing: limits.data.standing,
+                max: limits.data.max_standing,
+              })}
+            </p>
+          )}
+          {atLimit ? (
+            <Button
+              variant="primary"
+              leadingIcon={<Plus strokeWidth={2} />}
+              className="eulen-tasks-new"
+              disabled
+              aria-describedby="eulen-tasks-limit"
+            >
+              {t("tasks.new")}
+            </Button>
+          ) : (
+            <ButtonLink
+              href="/tasks/new"
+              render={renderLink}
+              variant="primary"
+              leadingIcon={<Plus strokeWidth={2} />}
+              className="eulen-tasks-new"
+            >
+              {t("tasks.new")}
+            </ButtonLink>
+          )}
+          {atLimit ? (
+            <p className="eulen-tasks-muted" id="eulen-tasks-limit">
+              {t("tasks.atLimit")}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <Banner
+          tone="info"
+          action={
+            <ButtonLink href="/plans" render={renderLink} variant="outline" size="sm">
+              {t("composerControls.seePlans")}
+            </ButtonLink>
+          }
+        >
+          {t("tasks.dormant")}
+        </Banner>
+      )}
+      {nothing && access === "entitled" ? <Empty /> : null}
+      {standingRows.length > 0 ? (
+        <TaskSection
+          id="eulen-tasks-standing"
+          heading={t("tasks.standing")}
+          label={t("tasks.standing.label")}
+          rows={standingRows}
+          query={standing}
+          scroller={scroller}
+        />
+      ) : null}
+      {endedRows.length > 0 || ended.isError ? (
+        <TaskSection
+          id="eulen-tasks-ended"
+          heading={t("tasks.ended")}
+          label={t("tasks.ended.label")}
+          rows={endedRows}
+          query={ended}
+          scroller={scroller}
+        />
+      ) : null}
+    </Page>
+  );
+}
+
+function Page({
+  scroller,
+  children,
+}: {
+  scroller: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) {
+  return (
+    <div ref={scroller} className="eulen-settings-page eulen-tasks-page">
+      <div className="eulen-tasks-column">{children}</div>
+    </div>
+  );
+}
+
+/** No task yet: the three kinds, each with its own way in (§6.2). */
+function Empty() {
+  const intl = useIntl();
+  const t = (id: MessageId, values?: Record<string, string>) => intl.formatMessage({ id }, values);
+  const renderLink = useRouterAnchor();
+  return (
+    <section className="eulen-tasks-empty" aria-labelledby="eulen-tasks-empty">
+      <h2 className="eulen-tasks-heading" id="eulen-tasks-empty">
+        {t("tasks.empty.title")}
+      </h2>
+      <p className="eulen-tasks-muted">{t("tasks.empty.body")}</p>
+      <ul className="eulen-tasks-kinds">
+        {TASK_KINDS.map((kind) => (
+          <li key={kind} className="eulen-tasks-kind">
+            <span className="eulen-tasks-kind-icon" aria-hidden="true">
+              <KindIcon kind={kind} />
+            </span>
+            <span className="eulen-tasks-kind-text">
+              <span className="eulen-tasks-kind-name">{t(`tasks.kind.${kind}`)}</span>
+              <span className="eulen-tasks-muted">{t(`tasks.kind.${kind}.description`)}</span>
+            </span>
+            <ButtonLink
+              href={`/tasks/new?type=${kind}`}
+              render={renderLink}
+              variant="outline"
+              size="sm"
+              aria-label={t("tasks.setUp.kind", { kind: t(`tasks.kind.${kind}`) })}
+            >
+              {t("tasks.setUp")}
+            </ButtonLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TaskSection({
+  id,
+  heading,
+  label,
+  rows,
+  query,
+  scroller,
+}: {
+  id: string;
+  heading: string;
+  label: string;
+  rows: readonly Task[];
+  query: ReturnType<typeof useStandingTasks>;
+  scroller: RefObject<HTMLDivElement | null>;
+}) {
+  const intl = useIntl();
+  const t = (key: MessageId, values?: Record<string, string | number>) =>
+    intl.formatMessage({ id: key }, values);
+  return (
+    <section className="eulen-tasks-section" aria-labelledby={id}>
+      <h2 className="eulen-tasks-heading" id={id}>
+        {heading}
+      </h2>
+      {query.isError && rows.length === 0 ? (
+        <StateMessage
+          tone="failure"
+          title={t("tasks.failed")}
+          reference={query.error instanceof ApiError ? query.error.correlationId : null}
+          headingLevel={3}
+          action={
+            <Button variant="outline" onClick={() => void query.refetch()}>
+              {t("tasks.tryAgain")}
+            </Button>
+          }
+        />
+      ) : (
+        <PagedList
+          items={rows}
+          getKey={(task) => task.id}
+          label={label}
+          scroller={scroller}
+          estimate={ROW_ESTIMATE}
+          hasMore={query.hasNextPage}
+          loadingMore={query.isFetchingNextPage}
+          moreFailed={query.isFetchNextPageError}
+          onLoadMore={() => void query.fetchNextPage()}
+          words={{
+            loadingMore: t("tasks.loadingMore"),
+            moreFailed: t("tasks.moreFailed"),
+            tryAgain: t("tasks.tryAgain"),
+          }}
+          renderRow={(task) => <TaskRow task={task} />}
+        />
+      )}
+    </section>
+  );
+}
+
+/** One task: the row is its link; its kind, schedule, state and next run under the instruction. */
+function TaskRow({ task }: { task: Task }) {
+  const intl = useIntl();
+  const t = (key: MessageId, values?: Record<string, string | number>) =>
+    intl.formatMessage({ id: key }, values);
+  const navigate = useNavigate();
+  const status = taskStatusOf(task.status);
+  const kind: TaskKind | null = isTaskKind(task.kind) ? task.kind : null;
+  return (
+    <>
+      <span className="eulen-tasks-row-icon" aria-hidden="true">
+        <KindIcon kind={task.kind} />
+      </span>
+      <a
+        href={`/tasks/${encodeURIComponent(task.id)}`}
+        className="eulen-tasks-row"
+        onClick={(event) => {
+          if (!isPlainClick(event)) return;
+          event.preventDefault();
+          void navigate({ to: "/tasks/$taskId", params: { taskId: task.id } });
+        }}
+      >
+        <span className="eulen-tasks-row-title" dir="auto">
+          {task.instruction}
+        </span>
+        <span className="eulen-tasks-row-details">
+          <Badge variant={status.badge} size="sm">
+            {t(status.words)}
+          </Badge>
+          {kind === null ? null : <span>{t(`tasks.kind.${kind}`)}</span>}
+          <span>{scheduleWords(intl, t, task)}</span>
+          {task.status === "active" ? (
+            <span>
+              {t("tasks.next", { when: instantWords(intl, task.next_run_at, task.timezone) })}
+            </span>
+          ) : null}
+          {task.consecutive_failures > 0 ? (
+            <span className="eulen-tasks-row-warning">{t("tasks.struggling")}</span>
+          ) : null}
+        </span>
+      </a>
+    </>
+  );
+}

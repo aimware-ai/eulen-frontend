@@ -4,7 +4,8 @@ import type { ApiClient } from "../../lib/api";
 /**
  * Exports, as `eulen-backend` serves them (`eulen/workspace/export_router.py`, `exports.py`): a file
  * rendered from something the student may read, asked for, rendered by a worker, then downloadable from
- * a link that expires. Chat exports reports only (`MessageResponse.report`, 20-chat.md C16).
+ * a link that expires. Chat exports reports only (`MessageResponse.report`, 20-chat.md C16); Council
+ * exports a session's answer (28-council-and-tasks.md K8).
  */
 
 /** The formats a report is rendered in (`exports.SUBJECT_FORMATS`, subject `message`). */
@@ -25,16 +26,26 @@ export function isSettled(status: string): boolean {
   return status !== "pending" && status !== "processing";
 }
 
-/** Asks for a report's file. Refused at once, with its reason, when it could never be rendered. */
-export function createReportExport(
+/**
+ * What can be exported from the workspace: a report in a conversation (`message`, 20-chat.md C16) and a
+ * Council session's answer (`council_session`, 28-council-and-tasks.md K8), each as Word or PDF
+ * (`exports.SUBJECT_FORMATS`).
+ */
+export interface ExportSubject {
+  kind: "message" | "council_session";
+  id: string;
+}
+
+/** Asks for a file of the subject. Refused at once, with its reason, when it could never be rendered. */
+export function createExport(
   client: ApiClient,
-  messageId: string,
+  subject: ExportSubject,
   format: ReportFormat,
 ): Promise<Export> {
   return client.request({
     method: "POST",
     path: "/v1/exports",
-    body: { subject_kind: "message", subject_id: messageId, format },
+    body: { subject_kind: subject.kind, subject_id: subject.id, format },
     schema: exportSchema,
   });
 }

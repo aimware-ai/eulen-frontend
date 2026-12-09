@@ -1,0 +1,125 @@
+import type { Locale } from "../../lib/i18n/locales";
+import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
+
+/**
+ * Council's own words (28-council-and-tasks.md §9), in English and Arabic. Kept apart from the app's
+ * catalog, as the Library's are, so they load with Council's pages and not with the first page
+ * (FRONTEND_TECH_STACK.md §8.1 D). The words shown elsewhere (the rail's "Council", the run status card,
+ * the thread menu's "Ask Council about this", exports) stay in the app's catalog; Council's pages see
+ * both, merged at run time by `CouncilI18n`. Nothing here imports the app's catalog.
+ */
+const en = {
+  "council.ask.label": "Ask Council",
+  "council.ask.placeholder": "Ask a question worth weighing",
+  "council.how": "Four independent takes, each reviewed by the others, then one answer.",
+  "council.about": "About: {title}",
+  "council.about.untitled": "this conversation",
+  "council.about.remove": "Don’t send this conversation",
+  "council.start.failed": "Council couldn’t start",
+  "council.sending": "Asking Council…",
+  "council.past.title": "Past sessions",
+  "council.past.label": "Your Council sessions",
+  "council.past.empty": "Your sessions will appear here.",
+  "council.past.failed": "Your sessions couldn’t be loaded.",
+  "council.past.moreFailed": "More sessions couldn’t be loaded.",
+  "council.loadingMore": "Loading more",
+  "council.tryAgain": "Try again",
+  "council.status.queued": "Waiting",
+  "council.status.running": "Thinking",
+  "council.status.completed": "Finished",
+  "council.status.cancelled": "Stopped",
+  "council.status.failed": "Didn’t finish",
+  "council.asked": "Asked {date}",
+  "council.notInPlan.title": "Council isn’t in your plan",
+  "council.notInPlan.body":
+    "Council weighs a hard question from several sides before it answers. See which plans include it.",
+  "council.dormant":
+    "Your plan doesn’t include Council right now. Your past sessions are still here to read.",
+  "council.session.answer": "Answer",
+  "council.session.answerPending": "The answer comes once the takes are reviewed.",
+  "council.session.answerStopped": "This session stopped before its answer.",
+  "council.session.answerFailed":
+    "This session didn’t finish, so it has no answer. You weren’t charged for it.",
+  "council.session.takes": "Independent takes",
+  "council.session.reviews": "Reviews",
+  "council.session.takesPending": "The takes appear here as each is written.",
+  "council.session.reviewsPending": "The takes are reviewed once all of them are written.",
+  "council.session.takesLabel": "Takes",
+  "council.session.reviewsLabel": "Reviews",
+  "council.take.label": "Take {position, number}: {perspective}",
+  "council.take.plain": "Take {position, number}",
+  "council.review.label": "From take {position, number}: {perspective}",
+  "council.review.plain": "From take {position, number}",
+  "council.perspective.precision": "Precise",
+  "council.perspective.lateral": "Lateral",
+  "council.perspective.practical": "Practical",
+  "council.perspective.skeptic": "Skeptical",
+  "council.askAgain": "Ask again",
+  "council.askAnother": "Ask another question",
+  "council.back": "Council",
+  "council.notFound.title": "This session isn’t here",
+  "council.notFound.body": "It may belong to another account, or the link is wrong.",
+  "council.notFound.back": "Back to Council",
+  "council.failed": "This session couldn’t be loaded.",
+  "council.cancel.failed": "Council couldn’t be stopped",
+} as const;
+
+export type CouncilMessageId = keyof typeof en;
+/** Either catalog's key: Council's pages see both. */
+export type MessageId = CouncilMessageId | AppMessageId;
+
+const ar: Record<CouncilMessageId, string> = {
+  "council.ask.label": "اسأل المجلس",
+  "council.ask.placeholder": "اطرح سؤالًا يستحق التمحيص",
+  "council.how": "أربعة آراء مستقلة، يراجع كلٌّ منها الآراء الأخرى، ثم إجابة واحدة.",
+  "council.about": "حول: {title}",
+  "council.about.untitled": "هذه المحادثة",
+  "council.about.remove": "لا ترسل هذه المحادثة",
+  "council.start.failed": "تعذّر بدء المجلس",
+  "council.sending": "جارٍ سؤال المجلس…",
+  "council.past.title": "الجلسات السابقة",
+  "council.past.label": "جلساتك في المجلس",
+  "council.past.empty": "ستظهر جلساتك هنا.",
+  "council.past.failed": "تعذّر تحميل جلساتك.",
+  "council.past.moreFailed": "تعذّر تحميل مزيد من الجلسات.",
+  "council.loadingMore": "جارٍ تحميل المزيد",
+  "council.tryAgain": "حاول مرة أخرى",
+  "council.status.queued": "في الانتظار",
+  "council.status.running": "قيد التفكير",
+  "council.status.completed": "اكتملت",
+  "council.status.cancelled": "أُوقفت",
+  "council.status.failed": "لم تكتمل",
+  "council.asked": "طُرح في {date}",
+  "council.notInPlan.title": "المجلس غير مشمول في خطتك",
+  "council.notInPlan.body":
+    "يزن المجلس السؤال الصعب من عدة جوانب قبل أن يجيب. اطّلع على الخطط التي تشمله.",
+  "council.dormant": "خطتك لا تشمل المجلس حاليًا. جلساتك السابقة ما زالت هنا لتقرأها.",
+  "council.session.answer": "الإجابة",
+  "council.session.answerPending": "تأتي الإجابة بعد مراجعة الآراء.",
+  "council.session.answerStopped": "توقفت هذه الجلسة قبل إجابتها.",
+  "council.session.answerFailed": "لم تكتمل هذه الجلسة، لذا لا إجابة لها. لم يُخصم منك شيء مقابلها.",
+  "council.session.takes": "آراء مستقلة",
+  "council.session.reviews": "المراجعات",
+  "council.session.takesPending": "تظهر الآراء هنا مع كتابة كلٍّ منها.",
+  "council.session.reviewsPending": "تُراجَع الآراء بعد اكتمال كتابتها جميعًا.",
+  "council.session.takesLabel": "الآراء",
+  "council.session.reviewsLabel": "المراجعات",
+  "council.take.label": "الرأي {position, number}: {perspective}",
+  "council.take.plain": "الرأي {position, number}",
+  "council.review.label": "من الرأي {position, number}: {perspective}",
+  "council.review.plain": "من الرأي {position, number}",
+  "council.perspective.precision": "الدقيق",
+  "council.perspective.lateral": "غير المألوف",
+  "council.perspective.practical": "العملي",
+  "council.perspective.skeptic": "المتشكك",
+  "council.askAgain": "اسأل مرة أخرى",
+  "council.askAnother": "اطرح سؤالًا آخر",
+  "council.back": "المجلس",
+  "council.notFound.title": "هذه الجلسة غير موجودة",
+  "council.notFound.body": "ربما تخص حسابًا آخر، أو أن الرابط غير صحيح.",
+  "council.notFound.back": "العودة إلى المجلس",
+  "council.failed": "تعذّر تحميل هذه الجلسة.",
+  "council.cancel.failed": "تعذّر إيقاف المجلس",
+};
+
+export const COUNCIL_MESSAGES: Record<Locale, Record<CouncilMessageId, string>> = { en, ar };

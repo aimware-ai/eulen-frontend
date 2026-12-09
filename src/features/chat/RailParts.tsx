@@ -19,7 +19,7 @@ import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
 import { useRouterAnchor } from "./anchor";
 import type { WorkspacePlace } from "./routing";
-import { useThreadActions } from "./threadActions";
+import { useThreadActions, useThreadHandOffs } from "./threadActions";
 
 /*
  * The rail's parts that wait for data or open a menu: loaded just after the workspace paints, in their
@@ -57,6 +57,7 @@ export function Threads({ place, onNavigate }: { place: WorkspacePlace; onNaviga
   }, [threads.data, answering, me]);
 
   const { renameThread, archiveThread } = useThreadActions(place.threadId);
+  const { askCouncil, makeTask } = useThreadHandOffs();
 
   const failure =
     threads.isError && threads.data === undefined
@@ -82,6 +83,8 @@ export function Threads({ place, onNavigate }: { place: WorkspacePlace; onNaviga
       onNavigate={onNavigate}
       onRename={renameThread}
       onArchive={archiveThread}
+      onAskCouncil={askCouncil}
+      onMakeTask={makeTask}
       hasMore={threads.hasNextPage}
       loadingMore={threads.isFetchingNextPage}
       onLoadMore={() => {

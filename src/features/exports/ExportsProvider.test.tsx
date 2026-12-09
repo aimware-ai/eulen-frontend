@@ -73,7 +73,7 @@ function Probe() {
   const exports = useExportsInWorkspace();
   return (
     <>
-      <button type="button" onClick={() => exports.start(MESSAGE, "pdf")}>
+      <button type="button" onClick={() => exports.start({ kind: "message", id: MESSAGE }, "pdf")}>
         Export
       </button>
       <p>{exports.pending.has(MESSAGE) ? "exporting" : "idle"}</p>

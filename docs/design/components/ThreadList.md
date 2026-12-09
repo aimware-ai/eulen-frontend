@@ -16,12 +16,12 @@ unknowns: none
 | Group label | an `h3` in the secondary footnote: Today, Yesterday, Previous 7 days, Previous 30 days, then the month (with its year when not this year) |
 | Row | 44 px at least, 10 px corners: the title cut at one line; a group mark for a shared thread; the spinner while a turn answers; the More button |
 | Current row | the fill, SemiBold, `aria-current="page"` |
-| More (`ThreadMenu`) | an `xs` ghost icon button opening Rename and Archive, for the thread's creator only |
+| More (`ThreadMenu`) | an `xs` ghost icon button opening Rename and Archive for the thread's creator, and Ask Council about this and Make this a task where the plan includes them (`28-council-and-tasks.md` §7.1, added 2026-12-09); shown when it holds at least one item |
 | Loading more | a spinner row with "Loading more conversations" |
 
 ## API
 
-`ThreadList`: `items: { id, title, lastActivityAt, shared?, answering?, canManage? }[]`, `status: "loading" | "ready" | "failed"`, `currentId?`, `getHref(id)`, `renderLink?`, `onNavigate?`, `onRename(id, title)`, `onArchive(id)`, `hasMore?`, `loadingMore?`, `onLoadMore?`, `failure?: { reference?, onRetry }`, `moreFailure?: { onRetry }`, `offline?`, `now?`, `timeZone?`. `ThreadMenu`: `title`, `onRename?`, `onArchive?`, `onShare?`, `onUnshare?` (each item shown when given; the header passes the sharing ones, `24-study-groups.md` §4.6), `tabIndex?`, `size?`. `groupOf(moment, now, timeZone?)`.
+`ThreadList`: `items: { id, title, lastActivityAt, shared?, answering?, canManage? }[]`, `status: "loading" | "ready" | "failed"`, `currentId?`, `getHref(id)`, `renderLink?`, `onNavigate?`, `onRename(id, title)`, `onArchive(id)`, `hasMore?`, `loadingMore?`, `onLoadMore?`, `failure?: { reference?, onRetry }`, `moreFailure?: { onRetry }`, `offline?`, `now?`, `timeZone?`. `onAskCouncil?(id)`, `onMakeTask?(id)` (on the list, offered per row). `ThreadMenu`: `title`, `onRename?`, `onArchive?`, `onAskCouncil?`, `onMakeTask?`, `onShare?`, `onUnshare?` (each item shown when given; the header passes the sharing ones, `24-study-groups.md` §4.6), `tabIndex?`, `size?`. `groupOf(moment, now, timeZone?)`.
 
 ## States
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { createIntl, createIntlCache, useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
+import { publishAccountEvent } from "../../lib/api/account-events";
 import { useLocale } from "../../lib/i18n/preference";
 import { logger } from "../../lib/log/log";
 import { cue } from "../../lib/sound/sound";
@@ -110,8 +111,11 @@ export function NotificationsStream() {
     const stream = client.stream({
       path: EVENTS_PATH,
       onEvent: ({ event, data }) => {
-        // Council's stages travel on this stream too; they are not this module's (§7).
-        if (event !== "notification") return;
+        // Council's stages travel on this stream too: handed to whoever listens for them (28 §7.3).
+        if (event !== "notification") {
+          publishAccountEvent({ event, data });
+          return;
+        }
         let payload: unknown;
         try {
           payload = JSON.parse(data);

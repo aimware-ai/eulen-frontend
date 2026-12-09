@@ -53,9 +53,9 @@ The words mirror the backend's emails (`eulen/services/copy.py`), so a student r
 | Category | When | Title / line | Leads to |
 |---|---|---|---|
 | `agent_task_result`, with a result | a task finished with something new | "Your task has a new result" / "Your task “{task}” has finished and has something for you." | the thread the result is in (`thread_id`) |
-| `agent_task_result`, degraded | a run could not finish | "Your task couldn't finish its latest run" / "Your task “{task}” couldn't finish its latest run, so I can't tell you whether anything has changed." | the thread, when there is one |
-| `agent_task_result`, paused | a task paused | "Your task is paused" / "Your task “{task}” is paused, so it won't run again until you resume it." | — |
-| `council_ready` | a Council session finished | "Your Council session is ready" / "Your Council session has finished, and its answer is ready for you to read." | — (until Council's surface ships) |
+| `agent_task_result`, degraded | a run could not finish | "Your task couldn't finish its latest run" / "Your task “{task}” couldn't finish its latest run, so I can't tell you whether anything has changed." | the thread, when there is one; else the task's page (N4 amended) |
+| `agent_task_result`, paused | a task paused | "Your task is paused" / "Your task “{task}” is paused, so it won't run again until you resume it." | the task's page (N4 amended) |
+| `council_ready` | a Council session finished | "Your Council session is ready" / "Your Council session has finished, and its answer is ready for you to read." | the session (`/council/$sessionId`, N4 amended) |
 | `weekly_recap` | a week with something to report | "Your week, summed up" / "Your recap for the week of {date} is ready." | — (until the Dashboard ships) |
 | `streak_milestone` | a streak reached a milestone | "{days} days in a row" / "You've studied with me every day for the last {days} days." | — |
 | `usage_window`, approaching | a pool nearly spent | "You're close to the end of your messages" (or web searches) / the email's line | `/plan` |
@@ -122,7 +122,7 @@ Made by the lead on 2026-12-09 under the founders' advance approval of that day.
 | N1 | A page or a popover | a page at `/notifications`, entered from the rail | the rail is the workspace's one navigation; a page has an address, works the same in the narrow sheet, and holds a list of any length; a popover over the rail would be a second navigation layer (`CLAUDE.md` §4.2, conventions and parsimony) |
 | N2 | When a notification is read | when the page shows it; the "New" badge stays for the visit | the student came to see them; a per-row "mark read" is a chore that changes nothing they care about, and the badge keeps "what was new" visible |
 | N3 | Saying an arrival | a toast away from the page, an announcement on it, silence in a hidden tab | one perceivable response where the student is; never twice |
-| N4 | Rows without a destination | text, not a link, until their surface ships (Council, the Dashboard) | a link that leads nowhere is a broken promise; when Council and the Dashboard ship, their rows gain their links in the same change |
+| N4 | Rows without a destination | text, not a link, until their surface ships (the Dashboard). **Amended 2026-12-09 with Council and tasks** (`28-council-and-tasks.md` §7.2): `council_ready` leads to `/council/$sessionId`; a task's notification without a conversation (degraded, paused) leads to `/tasks/$taskId` | a link that leads nowhere is a broken promise; when a surface ships, its rows gain their links in the same change |
 | N5 | Unknown categories | left out, logged, covered by marking read | the backend may add one; inventing words for it would claim a meaning |
 | N6 | Words | the backend's email words, title and one line | one voice in both places; the backend's are reviewed for honesty and voice |
 | N7 | An illustration on the empty page | none | nothing in the illustration set fits, and the page is quiet by design; words carry it |

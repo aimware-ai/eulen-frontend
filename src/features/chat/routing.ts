@@ -41,7 +41,9 @@ export type WorkspacePage =
   | "cards"
   | "notifications"
   | "search"
-  | "archived";
+  | "archived"
+  | "council"
+  | "tasks";
 
 const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/settings": "settings",
@@ -55,13 +57,15 @@ const PAGES: Readonly<Record<string, WorkspacePage>> = {
 
 /**
  * The pages that own every address under their own: study groups (the list, a group, joining one), the
- * Library (its list, an item, the import), and Flashcards (the sets, a set, making one, studying, a past
- * session).
+ * Library (its list, an item, the import), Flashcards (the sets, a set, making one, studying, a past
+ * session), Council (asking, a session) and tasks (the list, a task, setting one up and changing it).
  */
 const SECTIONS: readonly (readonly [prefix: string, page: WorkspacePage])[] = [
   ["/groups", "groups"],
   ["/library", "library"],
   ["/cards", "cards"],
+  ["/council", "council"],
+  ["/tasks", "tasks"],
 ];
 
 /** The page an address belongs to: exactly one of `PAGES`, or under one of `SECTIONS`. */

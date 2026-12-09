@@ -33,16 +33,22 @@ import { Route as AppBillingReturnRouteImport } from './routes/_app.billing.retu
 import { Route as AppCardsIndexRouteImport } from './routes/_app.cards.index'
 import { Route as AppCardsNewRouteImport } from './routes/_app.cards.new'
 import { Route as AppCardsReviewRouteImport } from './routes/_app.cards.review'
+import { Route as AppCouncilIndexRouteImport } from './routes/_app.council.index'
+import { Route as AppCouncilSessionIdRouteImport } from './routes/_app.council.$sessionId'
 import { Route as AppGroupsIndexRouteImport } from './routes/_app.groups.index'
 import { Route as AppGroupsGroupIdRouteImport } from './routes/_app.groups.$groupId'
 import { Route as AppGroupsJoinRouteImport } from './routes/_app.groups.join'
 import { Route as AppLibraryIndexRouteImport } from './routes/_app.library.index'
 import { Route as AppLibraryItemIdRouteImport } from './routes/_app.library.$itemId'
 import { Route as AppLibraryImportRouteImport } from './routes/_app.library.import'
+import { Route as AppTasksIndexRouteImport } from './routes/_app.tasks.index'
+import { Route as AppTasksNewRouteImport } from './routes/_app.tasks.new'
 import { Route as PublicAuthCallbackRouteImport } from './routes/_public.auth.callback'
 import { Route as AppChatChatThreadIdRouteImport } from './routes/_app._chat.chat.$threadId'
 import { Route as AppCardsSetIdIndexRouteImport } from './routes/_app.cards.$setId.index'
 import { Route as AppCardsSetIdStudyRouteImport } from './routes/_app.cards.$setId.study'
+import { Route as AppTasksTaskIdIndexRouteImport } from './routes/_app.tasks.$taskId.index'
+import { Route as AppTasksTaskIdEditRouteImport } from './routes/_app.tasks.$taskId.edit'
 import { Route as AppCardsSetIdAttemptsAttemptIdRouteImport } from './routes/_app.cards.$setId.attempts.$attemptId'
 
 const AppRoute = AppRouteImport.update({
@@ -162,6 +168,16 @@ const AppCardsReviewRoute = AppCardsReviewRouteImport.update({
   path: '/cards/review',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCouncilIndexRoute = AppCouncilIndexRouteImport.update({
+  id: '/council/',
+  path: '/council/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCouncilSessionIdRoute = AppCouncilSessionIdRouteImport.update({
+  id: '/council/$sessionId',
+  path: '/council/$sessionId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGroupsIndexRoute = AppGroupsIndexRouteImport.update({
   id: '/groups/',
   path: '/groups/',
@@ -192,6 +208,16 @@ const AppLibraryImportRoute = AppLibraryImportRouteImport.update({
   path: '/library/import',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTasksIndexRoute = AppTasksIndexRouteImport.update({
+  id: '/tasks/',
+  path: '/tasks/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTasksNewRoute = AppTasksNewRouteImport.update({
+  id: '/tasks/new',
+  path: '/tasks/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const PublicAuthCallbackRoute = PublicAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -210,6 +236,16 @@ const AppCardsSetIdIndexRoute = AppCardsSetIdIndexRouteImport.update({
 const AppCardsSetIdStudyRoute = AppCardsSetIdStudyRouteImport.update({
   id: '/cards/$setId/study',
   path: '/cards/$setId/study',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTasksTaskIdIndexRoute = AppTasksTaskIdIndexRouteImport.update({
+  id: '/tasks/$taskId/',
+  path: '/tasks/$taskId/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTasksTaskIdEditRoute = AppTasksTaskIdEditRouteImport.update({
+  id: '/tasks/$taskId/edit',
+  path: '/tasks/$taskId/edit',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCardsSetIdAttemptsAttemptIdRoute =
@@ -240,17 +276,23 @@ export interface FileRoutesByFullPath {
   '/billing/return': typeof AppBillingReturnRoute
   '/cards/new': typeof AppCardsNewRoute
   '/cards/review': typeof AppCardsReviewRoute
+  '/council/$sessionId': typeof AppCouncilSessionIdRoute
   '/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/groups/join': typeof AppGroupsJoinRoute
   '/library/$itemId': typeof AppLibraryItemIdRoute
   '/library/import': typeof AppLibraryImportRoute
+  '/tasks/new': typeof AppTasksNewRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
   '/cards/': typeof AppCardsIndexRoute
+  '/council/': typeof AppCouncilIndexRoute
   '/groups/': typeof AppGroupsIndexRoute
   '/library/': typeof AppLibraryIndexRoute
+  '/tasks/': typeof AppTasksIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/cards/$setId/study': typeof AppCardsSetIdStudyRoute
+  '/tasks/$taskId/edit': typeof AppTasksTaskIdEditRoute
   '/cards/$setId/': typeof AppCardsSetIdIndexRoute
+  '/tasks/$taskId/': typeof AppTasksTaskIdIndexRoute
   '/cards/$setId/attempts/$attemptId': typeof AppCardsSetIdAttemptsAttemptIdRoute
 }
 export interface FileRoutesByTo {
@@ -274,17 +316,23 @@ export interface FileRoutesByTo {
   '/billing/return': typeof AppBillingReturnRoute
   '/cards/new': typeof AppCardsNewRoute
   '/cards/review': typeof AppCardsReviewRoute
+  '/council/$sessionId': typeof AppCouncilSessionIdRoute
   '/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/groups/join': typeof AppGroupsJoinRoute
   '/library/$itemId': typeof AppLibraryItemIdRoute
   '/library/import': typeof AppLibraryImportRoute
+  '/tasks/new': typeof AppTasksNewRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
   '/cards': typeof AppCardsIndexRoute
+  '/council': typeof AppCouncilIndexRoute
   '/groups': typeof AppGroupsIndexRoute
   '/library': typeof AppLibraryIndexRoute
+  '/tasks': typeof AppTasksIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/cards/$setId/study': typeof AppCardsSetIdStudyRoute
+  '/tasks/$taskId/edit': typeof AppTasksTaskIdEditRoute
   '/cards/$setId': typeof AppCardsSetIdIndexRoute
+  '/tasks/$taskId': typeof AppTasksTaskIdIndexRoute
   '/cards/$setId/attempts/$attemptId': typeof AppCardsSetIdAttemptsAttemptIdRoute
 }
 export interface FileRoutesById {
@@ -311,18 +359,24 @@ export interface FileRoutesById {
   '/_app/billing/return': typeof AppBillingReturnRoute
   '/_app/cards/new': typeof AppCardsNewRoute
   '/_app/cards/review': typeof AppCardsReviewRoute
+  '/_app/council/$sessionId': typeof AppCouncilSessionIdRoute
   '/_app/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/_app/groups/join': typeof AppGroupsJoinRoute
   '/_app/library/$itemId': typeof AppLibraryItemIdRoute
   '/_app/library/import': typeof AppLibraryImportRoute
+  '/_app/tasks/new': typeof AppTasksNewRoute
   '/_public/auth/callback': typeof PublicAuthCallbackRoute
   '/_app/_chat/': typeof AppChatIndexRoute
   '/_app/cards/': typeof AppCardsIndexRoute
+  '/_app/council/': typeof AppCouncilIndexRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
   '/_app/library/': typeof AppLibraryIndexRoute
+  '/_app/tasks/': typeof AppTasksIndexRoute
   '/_app/_chat/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/_app/cards/$setId/study': typeof AppCardsSetIdStudyRoute
+  '/_app/tasks/$taskId/edit': typeof AppTasksTaskIdEditRoute
   '/_app/cards/$setId/': typeof AppCardsSetIdIndexRoute
+  '/_app/tasks/$taskId/': typeof AppTasksTaskIdIndexRoute
   '/_app/cards/$setId/attempts/$attemptId': typeof AppCardsSetIdAttemptsAttemptIdRoute
 }
 export interface FileRouteTypes {
@@ -348,17 +402,23 @@ export interface FileRouteTypes {
     | '/billing/return'
     | '/cards/new'
     | '/cards/review'
+    | '/council/$sessionId'
     | '/groups/$groupId'
     | '/groups/join'
     | '/library/$itemId'
     | '/library/import'
+    | '/tasks/new'
     | '/auth/callback'
     | '/cards/'
+    | '/council/'
     | '/groups/'
     | '/library/'
+    | '/tasks/'
     | '/chat/$threadId'
     | '/cards/$setId/study'
+    | '/tasks/$taskId/edit'
     | '/cards/$setId/'
+    | '/tasks/$taskId/'
     | '/cards/$setId/attempts/$attemptId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -382,17 +442,23 @@ export interface FileRouteTypes {
     | '/billing/return'
     | '/cards/new'
     | '/cards/review'
+    | '/council/$sessionId'
     | '/groups/$groupId'
     | '/groups/join'
     | '/library/$itemId'
     | '/library/import'
+    | '/tasks/new'
     | '/auth/callback'
     | '/cards'
+    | '/council'
     | '/groups'
     | '/library'
+    | '/tasks'
     | '/chat/$threadId'
     | '/cards/$setId/study'
+    | '/tasks/$taskId/edit'
     | '/cards/$setId'
+    | '/tasks/$taskId'
     | '/cards/$setId/attempts/$attemptId'
   id:
     | '__root__'
@@ -418,18 +484,24 @@ export interface FileRouteTypes {
     | '/_app/billing/return'
     | '/_app/cards/new'
     | '/_app/cards/review'
+    | '/_app/council/$sessionId'
     | '/_app/groups/$groupId'
     | '/_app/groups/join'
     | '/_app/library/$itemId'
     | '/_app/library/import'
+    | '/_app/tasks/new'
     | '/_public/auth/callback'
     | '/_app/_chat/'
     | '/_app/cards/'
+    | '/_app/council/'
     | '/_app/groups/'
     | '/_app/library/'
+    | '/_app/tasks/'
     | '/_app/_chat/chat/$threadId'
     | '/_app/cards/$setId/study'
+    | '/_app/tasks/$taskId/edit'
     | '/_app/cards/$setId/'
+    | '/_app/tasks/$taskId/'
     | '/_app/cards/$setId/attempts/$attemptId'
   fileRoutesById: FileRoutesById
 }
@@ -613,6 +685,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCardsReviewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/council/': {
+      id: '/_app/council/'
+      path: '/council'
+      fullPath: '/council/'
+      preLoaderRoute: typeof AppCouncilIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/council/$sessionId': {
+      id: '/_app/council/$sessionId'
+      path: '/council/$sessionId'
+      fullPath: '/council/$sessionId'
+      preLoaderRoute: typeof AppCouncilSessionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/groups/': {
       id: '/_app/groups/'
       path: '/groups'
@@ -655,6 +741,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLibraryImportRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/tasks/': {
+      id: '/_app/tasks/'
+      path: '/tasks'
+      fullPath: '/tasks/'
+      preLoaderRoute: typeof AppTasksIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/tasks/new': {
+      id: '/_app/tasks/new'
+      path: '/tasks/new'
+      fullPath: '/tasks/new'
+      preLoaderRoute: typeof AppTasksNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_public/auth/callback': {
       id: '/_public/auth/callback'
       path: '/auth/callback'
@@ -681,6 +781,20 @@ declare module '@tanstack/react-router' {
       path: '/cards/$setId/study'
       fullPath: '/cards/$setId/study'
       preLoaderRoute: typeof AppCardsSetIdStudyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/tasks/$taskId/': {
+      id: '/_app/tasks/$taskId/'
+      path: '/tasks/$taskId'
+      fullPath: '/tasks/$taskId/'
+      preLoaderRoute: typeof AppTasksTaskIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/tasks/$taskId/edit': {
+      id: '/_app/tasks/$taskId/edit'
+      path: '/tasks/$taskId/edit'
+      fullPath: '/tasks/$taskId/edit'
+      preLoaderRoute: typeof AppTasksTaskIdEditRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/cards/$setId/attempts/$attemptId': {
@@ -717,15 +831,21 @@ interface AppRouteChildren {
   AppBillingReturnRoute: typeof AppBillingReturnRoute
   AppCardsNewRoute: typeof AppCardsNewRoute
   AppCardsReviewRoute: typeof AppCardsReviewRoute
+  AppCouncilSessionIdRoute: typeof AppCouncilSessionIdRoute
   AppGroupsGroupIdRoute: typeof AppGroupsGroupIdRoute
   AppGroupsJoinRoute: typeof AppGroupsJoinRoute
   AppLibraryItemIdRoute: typeof AppLibraryItemIdRoute
   AppLibraryImportRoute: typeof AppLibraryImportRoute
+  AppTasksNewRoute: typeof AppTasksNewRoute
   AppCardsIndexRoute: typeof AppCardsIndexRoute
+  AppCouncilIndexRoute: typeof AppCouncilIndexRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
   AppLibraryIndexRoute: typeof AppLibraryIndexRoute
+  AppTasksIndexRoute: typeof AppTasksIndexRoute
   AppCardsSetIdStudyRoute: typeof AppCardsSetIdStudyRoute
+  AppTasksTaskIdEditRoute: typeof AppTasksTaskIdEditRoute
   AppCardsSetIdIndexRoute: typeof AppCardsSetIdIndexRoute
+  AppTasksTaskIdIndexRoute: typeof AppTasksTaskIdIndexRoute
   AppCardsSetIdAttemptsAttemptIdRoute: typeof AppCardsSetIdAttemptsAttemptIdRoute
 }
 
@@ -740,15 +860,21 @@ const AppRouteChildren: AppRouteChildren = {
   AppBillingReturnRoute: AppBillingReturnRoute,
   AppCardsNewRoute: AppCardsNewRoute,
   AppCardsReviewRoute: AppCardsReviewRoute,
+  AppCouncilSessionIdRoute: AppCouncilSessionIdRoute,
   AppGroupsGroupIdRoute: AppGroupsGroupIdRoute,
   AppGroupsJoinRoute: AppGroupsJoinRoute,
   AppLibraryItemIdRoute: AppLibraryItemIdRoute,
   AppLibraryImportRoute: AppLibraryImportRoute,
+  AppTasksNewRoute: AppTasksNewRoute,
   AppCardsIndexRoute: AppCardsIndexRoute,
+  AppCouncilIndexRoute: AppCouncilIndexRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
   AppLibraryIndexRoute: AppLibraryIndexRoute,
+  AppTasksIndexRoute: AppTasksIndexRoute,
   AppCardsSetIdStudyRoute: AppCardsSetIdStudyRoute,
+  AppTasksTaskIdEditRoute: AppTasksTaskIdEditRoute,
   AppCardsSetIdIndexRoute: AppCardsSetIdIndexRoute,
+  AppTasksTaskIdIndexRoute: AppTasksTaskIdIndexRoute,
   AppCardsSetIdAttemptsAttemptIdRoute: AppCardsSetIdAttemptsAttemptIdRoute,
 }
 

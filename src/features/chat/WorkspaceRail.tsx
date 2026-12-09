@@ -1,9 +1,18 @@
-import { Bell, GalleryVerticalEnd, LibraryBig, MessageSquare, Search, Users } from "lucide-react";
+import {
+  Bell,
+  GalleryVerticalEnd,
+  LibraryBig,
+  ListChecks,
+  MessageSquare,
+  MessagesSquare,
+  Search,
+  Users,
+} from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useIntl } from "react-intl";
 import { Placeholder } from "../../components/placeholder";
 import { Rail, RailAccount } from "../../components/rail";
-import { useCapabilities } from "../capabilities";
+import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useUnreadCount } from "../notifications";
 import { useMe } from "../preferences/usePreferences";
 import { useStudyGroups } from "../study-groups/useStudyGroups";
@@ -54,9 +63,45 @@ function useGroupsSurface(place: WorkspacePlace) {
 }
 
 /**
- * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, the Library,
- * Flashcards, and Study groups by the plan's entitlements; the others join as each is), the threads, and
- * the account at the foot.
+ * Council and Tasks in the rail (28-council-and-tasks.md K1): where the plan includes them, and while the
+ * account is paused on a plan that does, so a student's sessions and tasks are still theirs to reach. On
+ * any other plan they are absent, not greyed out (blueprint §4.6).
+ */
+function useMaxSurfaces(place: WorkspacePlace) {
+  const intl = useIntl();
+  const capabilities = useCapabilities().data;
+  const council = surfaceAccess(capabilities, "council");
+  const tasks = surfaceAccess(capabilities, "agent_tasks");
+  return [
+    ...(council === "entitled" || council === "dormant"
+      ? [
+          {
+            id: "council",
+            label: intl.formatMessage({ id: "council.title" }),
+            icon: <MessagesSquare strokeWidth={2} />,
+            href: "/council",
+            current: place.page === "council",
+          },
+        ]
+      : []),
+    ...(tasks === "entitled" || tasks === "dormant"
+      ? [
+          {
+            id: "tasks",
+            label: intl.formatMessage({ id: "tasks.title" }),
+            icon: <ListChecks strokeWidth={2} />,
+            href: "/tasks",
+            current: place.page === "tasks",
+          },
+        ]
+      : []),
+  ];
+}
+
+/**
+ * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, Search, the
+ * Library, Flashcards, Council, Tasks and Study groups, the last three by the plan's entitlements, and
+ * Notifications; the others join as each is), the threads, and the account at the foot.
  */
 export function WorkspaceRail({
   place,
@@ -70,6 +115,7 @@ export function WorkspaceRail({
   const field = useComposerField();
   const renderLink = useRouterAnchor();
   const groupsSurface = useGroupsSurface(place);
+  const maxSurfaces = useMaxSurfaces(place);
   const unread = useUnreadCount().data ?? 0;
   const onNewChat = place.threadId === null && place.page === null;
   return (
@@ -117,6 +163,7 @@ export function WorkspaceRail({
           href: "/cards",
           current: place.page === "cards",
         },
+        ...maxSurfaces,
         ...groupsSurface,
         {
           // On every plan: every plan can be told about its usage and billing (27-notifications.md §3).

@@ -24,6 +24,10 @@ export interface ThreadHeaderProps {
   onShare?: (() => void) | undefined;
   /** Stops sharing it (its creator, or the group's owner). */
   onUnshare?: (() => void) | undefined;
+  /** Asks Council about it, on a plan with Council (28-council-and-tasks.md §7.1). */
+  onAskCouncil?: (() => void) | undefined;
+  /** Sets up a task whose results go to it, on a plan with tasks. */
+  onMakeTask?: (() => void) | undefined;
   /**
    * The title's heading level. Default 1: in the app it is the page's one `h1`. A page that shows the
    * header inside its own outline (the design playground) lowers it.
@@ -46,6 +50,8 @@ export function ThreadHeader({
   onArchive,
   onShare,
   onUnshare,
+  onAskCouncil,
+  onMakeTask,
   headingLevel = 1,
 }: ThreadHeaderProps) {
   const Heading = `h${headingLevel}` as const;
@@ -94,7 +100,13 @@ ${renaming}`,
         </Tooltip>
       )}
       {members ? <div className="eulen-thread-header-members">{members}</div> : null}
-      {!newChat && !renaming && ((canManage && onRename && onArchive) || onShare || onUnshare) ? (
+      {!newChat &&
+      !renaming &&
+      ((canManage && onRename && onArchive) ||
+        onShare ||
+        onUnshare ||
+        onAskCouncil ||
+        onMakeTask) ? (
         <ThreadMenu
           size="sm"
           title={shown}
@@ -102,6 +114,8 @@ ${renaming}`,
           onArchive={canManage ? onArchive : undefined}
           onShare={onShare}
           onUnshare={onUnshare}
+          onAskCouncil={onAskCouncil}
+          onMakeTask={onMakeTask}
         />
       ) : null}
     </div>

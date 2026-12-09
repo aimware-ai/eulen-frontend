@@ -1,0 +1,686 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { useIntl } from "react-intl";
+import { Button, ButtonLink } from "../../components/button";
+import { Checkbox, CheckboxGroup } from "../../components/checkbox";
+import { DatePicker, type IsoDate, type Weekday } from "../../components/date-picker";
+import { firstDayOfWeek } from "../../components/date-picker/calendar-date";
+import { Input } from "../../components/input";
+import { Placeholder } from "../../components/placeholder";
+import { Radio, RadioGroup } from "../../components/radio";
+import { Select } from "../../components/select";
+import { StateMessage } from "../../components/state-message";
+import { Textarea } from "../../components/textarea";
+import { toast } from "../../components/toast/toast";
+import { ApiError, useApiClient } from "../../lib/api";
+import { surfaceAccess, useCapabilities } from "../capabilities";
+import { useRouterAnchor } from "../chat/anchor";
+import { failureToast } from "../chat/failures";
+import { useThreadDetail } from "../conversation";
+import { deviceTimeZone, useMe } from "../preferences/usePreferences";
+import { useSkillLibrary } from "../skills";
+import {
+  createTask,
+  isStanding,
+  LEADS,
+  leadOf,
+  type PreparationLead,
+  type Task,
+  TASK_KINDS,
+  type TaskDefinition,
+  type TaskKind,
+  isTaskKind,
+  updateTask,
+} from "./api";
+import type { MessageId } from "./messages";
+import { refreshTask, useTask, useTaskCapabilities } from "./queries";
+import {
+  dayName,
+  definitionOf,
+  MODES,
+  type Repeat,
+  timeChoices,
+  timeWords,
+  type When,
+  wallClock,
+  WEEKDAYS,
+  weekdayOf,
+  whenOf,
+} from "./schedule";
+import { KindIcon } from "./TasksScreen";
+import { TasksI18n } from "./TasksI18n";
+import { refusalOf, type RefusalField } from "./words";
+import "./tasks.css";
+
+/** What `/tasks/new` may be opened with (28-council-and-tasks.md §3). */
+export interface NewTaskSearch {
+  /** The kind to start with: `type`, since `kind` is the Library's filter in the shared search. */
+  type?: TaskKind;
+  thread?: string;
+}
+
+const DEFAULT_TIME = "09:00";
+
+function defaultRepeat(): Repeat {
+  return { frequency: "daily", days: [], time: DEFAULT_TIME };
+}
+
+/** Where each kind starts (§6.1): watching every day, preparing ahead of a date, researching now. */
+function defaultWhen(kind: TaskKind, editing: boolean): When {
+  switch (kind) {
+    case "recurring_monitoring":
+      return { mode: "repeat", repeat: defaultRepeat() };
+    case "deadline_prep":
+      return { mode: "deadline", date: "", time: DEFAULT_TIME, lead: "one_day", repeat: null };
+    default:
+      return editing ? { mode: "at", date: "", time: DEFAULT_TIME } : { mode: "now" };
+  }
+}
+
+/** Set up a task (`/tasks/new`, §6.3). */
+export function NewTaskScreen({ search }: { search: NewTaskSearch }) {
+  return (
+    <TasksI18n>
+      <NewTask search={search} />
+    </TasksI18n>
+  );
+}
+
+/** Change a standing task (`/tasks/$taskId/edit`, §6.3). */
+export function EditTaskScreen({ taskId }: { taskId: string }) {
+  return (
+    <TasksI18n>
+      <EditTask taskId={taskId} />
+    </TasksI18n>
+  );
+}
+
+function Frame({ back, children }: { back: { href: string; label: string }; children: ReactNode }) {
+  const renderLink = useRouterAnchor();
+  return (
+    <div className="eulen-settings-page eulen-tasks-page">
+      <div className="eulen-tasks-column">
+        <ButtonLink
+          href={back.href}
+          render={renderLink}
+          variant="ghost"
+          size="sm"
+          leadingIcon={<ArrowLeft strokeWidth={2} className="eulen-icon-directional" />}
+          className="eulen-tasks-back"
+        >
+          {back.label}
+        </ButtonLink>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function NewTask({ search }: { search: NewTaskSearch }) {
+  const intl = useIntl();
+  const t = (id: MessageId) => intl.formatMessage({ id });
+  const renderLink = useRouterAnchor();
+  const capabilities = useCapabilities();
+  const access = surfaceAccess(capabilities.data, "agent_tasks");
+  const back = { href: "/tasks", label: t("tasks.page.back") };
+  if (capabilities.isPending) {
+    return (
+      <Frame back={back}>
+        <Placeholder variant="block" />
+      </Frame>
+    );
+  }
+  if (access !== "entitled") {
+    return (
+      <Frame back={back}>
+        <StateMessage
+          tone="unavailable"
+          title={t("tasks.notInPlan.title")}
+          description={t(access === "dormant" ? "tasks.dormant" : "tasks.notInPlan.body")}
+          headingLevel={2}
+          action={
+            <ButtonLink href="/plans" render={renderLink} variant="outline">
+              {t("composerControls.seePlans")}
+            </ButtonLink>
+          }
+        />
+      </Frame>
+    );
+  }
+  return (
+    <Frame back={back}>
+      <TaskForm task={null} initialKind={search.type ?? null} threadId={search.thread ?? null} />
+    </Frame>
+  );
+}
+
+function EditTask({ taskId }: { taskId: string }) {
+  const intl = useIntl();
+  const t = (id: MessageId) => intl.formatMessage({ id });
+  const renderLink = useRouterAnchor();
+  const query = useTask(taskId);
+  const back = { href: `/tasks/${encodeURIComponent(taskId)}`, label: t("tasks.page.back") };
+  if (query.isPending) {
+    return (
+      <Frame back={back}>
+        <Placeholder variant="block" />
+      </Frame>
+    );
+  }
+  if (query.isError) {
+    const missing = query.error instanceof ApiError && query.error.code === "not_found";
+    return (
+      <Frame back={back}>
+        <StateMessage
+          tone={missing ? "unavailable" : "failure"}
+          title={t(missing ? "tasks.page.notFound.title" : "tasks.page.failed")}
+          {...(missing ? { description: t("tasks.page.notFound.body") } : {})}
+          reference={query.error instanceof ApiError ? query.error.correlationId : null}
+          headingLevel={2}
+          action={
+            missing ? (
+              <ButtonLink href="/tasks" render={renderLink} variant="outline">
+                {t("tasks.page.notFound.back")}
+              </ButtonLink>
+            ) : (
+              <Button variant="outline" onClick={() => void query.refetch()}>
+                {t("tasks.tryAgain")}
+              </Button>
+            )
+          }
+        />
+      </Frame>
+    );
+  }
+  const task = query.data;
+  if (!isStanding(task.status) || !isTaskKind(task.kind)) {
+    return (
+      <Frame back={back}>
+        <StateMessage tone="unavailable" title={t("tasks.form.notEditable")} headingLevel={2} />
+      </Frame>
+    );
+  }
+  return (
+    <Frame back={back}>
+      <TaskForm task={task} initialKind={task.kind} threadId={task.thread_id} />
+    </Frame>
+  );
+}
+
+/** Today on the clock of `timeZone`, the earliest day a schedule can name. */
+function todayIn(timeZone: string): IsoDate {
+  return wallClock(new Date().toISOString(), timeZone).date;
+}
+
+type Errors = Partial<Record<RefusalField | "days" | "date", string>>;
+
+/** The form for both (K12): the kind and the conversation are fixed once a task exists. */
+function TaskForm({
+  task,
+  initialKind,
+  threadId,
+}: {
+  task: Task | null;
+  initialKind: TaskKind | null;
+  threadId: string | null;
+}) {
+  const intl = useIntl();
+  const t = (id: MessageId, values?: Record<string, string | number>) =>
+    intl.formatMessage({ id }, values);
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const renderLink = useRouterAnchor();
+  const me = useMe().data;
+  const limits = useTaskCapabilities();
+  const library = useSkillLibrary().data;
+  const thread = useThreadDetail(task === null ? threadId : null);
+  const editing = task !== null;
+
+  const timeZone = task?.timezone ?? me?.timezone ?? deviceTimeZone() ?? "UTC";
+  const existing = task === null ? null : whenOf(task);
+  const [kind, setKind] = useState<TaskKind>(initialKind ?? "recurring_monitoring");
+  const [instruction, setInstruction] = useState(task?.instruction ?? "");
+  const [url, setUrl] = useState(task?.monitoring_target_url ?? "");
+  const [when, setWhen] = useState<When>(
+    existing ?? defaultWhen(initialKind ?? "recurring_monitoring", editing),
+  );
+  /** A task whose schedule the form cannot show keeps it until the student chooses another. */
+  const [keepCustom, setKeepCustom] = useState(task !== null && existing === null);
+  /** The skill chosen in each category; a category not touched yet keeps the task's own. */
+  const [skills, setSkills] = useState<Record<string, string | null>>({});
+  const chosenIn = (category: { id: string; skills: readonly { id: string }[] }) => {
+    const chosen = skills[category.id];
+    if (chosen !== undefined) return chosen;
+    return category.skills.find((skill) => task?.skills.includes(skill.id))?.id ?? null;
+  };
+  const [errors, setErrors] = useState<Errors>({});
+  const [pending, setPending] = useState(false);
+  // One key for this form's life: a repeated press, or Try again, sets up one task (B9).
+  const key = useRef(crypto.randomUUID());
+
+  const modes = MODES[kind].filter((mode) => !(editing && mode === "now"));
+  const firstDay = firstDayOfWeek(intl.locale);
+  const weekdays = useMemo(
+    () => [...WEEKDAYS.slice(firstDay), ...WEEKDAYS.slice(0, firstDay)],
+    [firstDay],
+  );
+  const today = todayIn(timeZone);
+  const currentTime =
+    when.mode === "repeat" ? when.repeat.time : when.mode === "now" ? null : when.time;
+  const times = timeChoices(currentTime).map((time) => ({
+    value: time,
+    label: timeWords(intl, time),
+  }));
+
+  const chooseKind = (next: TaskKind) => {
+    setKind(next);
+    setWhen(defaultWhen(next, editing));
+    setErrors({});
+  };
+
+  const setRepeat = (change: (repeat: Repeat) => Repeat) =>
+    setWhen((current) => {
+      if (current.mode === "repeat") return { mode: "repeat", repeat: change(current.repeat) };
+      if (current.mode === "deadline" && current.repeat !== null) {
+        return { ...current, repeat: change(current.repeat) };
+      }
+      return current;
+    });
+
+  /** The required fields, checked before sending; the schedule's rules are the backend's. */
+  const check = (): Errors => {
+    const found: Errors = {};
+    if (instruction.trim() === "") found.instruction = t("tasks.form.instruction.missing");
+    if (kind === "recurring_monitoring" && url.trim() === "")
+      found.url = t("tasks.form.url.missing");
+    if (!keepCustom) {
+      const repeat =
+        when.mode === "repeat" ? when.repeat : when.mode === "deadline" ? when.repeat : null;
+      if (repeat !== null && repeat.frequency === "weekly" && repeat.days.length === 0) {
+        found.days = t("tasks.form.days.missing");
+      }
+      if ((when.mode === "at" || when.mode === "deadline") && when.date === "") {
+        found.date = t("tasks.form.date.missing");
+      }
+    }
+    return found;
+  };
+
+  const FIELD_IDS: Record<keyof Errors, string> = {
+    instruction: "eulen-task-instruction",
+    url: "eulen-task-url",
+    when: "eulen-task-when",
+    days: "eulen-task-when",
+    date: "eulen-task-date",
+    form: "eulen-task-form-error",
+  };
+
+  const focusFirst = (found: Errors) => {
+    const first = (["instruction", "url", "date", "days", "when", "form"] as const).find(
+      (field) => found[field] !== undefined,
+    );
+    if (first === undefined) return;
+    requestAnimationFrame(() => {
+      const element = document.getElementById(FIELD_IDS[first]);
+      const target =
+        element?.matches("input, textarea, button, select") === true
+          ? element
+          : element?.querySelector<HTMLElement>("input, textarea, button, [tabindex]");
+      (target ?? element)?.focus();
+    });
+  };
+
+  const definition = (): TaskDefinition & { run_now: boolean } => {
+    const chosen = (library?.categories ?? []).flatMap((category) => {
+      const skill = chosenIn(category);
+      return skill === null ? [] : [skill];
+    });
+    const base = {
+      instruction: instruction.trim(),
+      timezone: timeZone,
+      monitoring_target_url: kind === "recurring_monitoring" ? url.trim() : null,
+      skills: chosen,
+    };
+    if (keepCustom && task !== null) {
+      return {
+        ...base,
+        schedule_kind: task.schedule_kind === "recurring" ? "recurring" : "deadline",
+        rrule: task.rrule,
+        deadline_at: task.deadline_at,
+        prepare_before: leadOf(task.prepare_before_minutes) ?? "one_day",
+        run_now: false,
+      };
+    }
+    return { ...base, ...definitionOf(when) };
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (pending) return;
+    const found = check();
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      focusFirst(found);
+      return;
+    }
+    const { run_now: runNow, ...body } = definition();
+    setPending(true);
+    const saving =
+      task === null
+        ? createTask(client, { ...body, kind, thread_id: threadId, run_now: runNow }, key.current)
+        : updateTask(client, task.id, body);
+    saving.then(
+      (saved) => {
+        void refreshTask(queryClient, saved);
+        toast({ status: "success", title: t(editing ? "tasks.form.saved" : "tasks.form.created") });
+        void navigate({ to: "/tasks/$taskId", params: { taskId: saved.id }, replace: editing });
+      },
+      (error: unknown) => {
+        setPending(false);
+        const refusal = refusalOf(error);
+        if (refusal !== null) {
+          const said: Errors = { [refusal.field]: t(refusal.words) };
+          setErrors(said);
+          focusFirst(said);
+          return;
+        }
+        toast(failureToast(error, intl, t("tasks.form.failed"), null, "task-save"));
+      },
+    );
+  };
+
+  const threadTitle =
+    threadId === null
+      ? null
+      : ((task === null ? thread.data?.thread.title : null) ?? t("tasks.form.results.untitled"));
+  const checkCredits = limits.data?.monitoring_check_credits;
+
+  const repeatFields = (repeat: Repeat, prefix: string) => (
+    <>
+      <Select
+        label={t("tasks.form.frequency")}
+        value={repeat.frequency}
+        options={[
+          { value: "daily", label: t("tasks.form.frequency.daily") },
+          { value: "weekly", label: t("tasks.form.frequency.weekly") },
+        ]}
+        onValueChange={(value) => {
+          if (value === "daily" || value === "weekly") {
+            setRepeat((current) => ({ ...current, frequency: value }));
+          }
+        }}
+      />
+      {repeat.frequency === "weekly" ? (
+        <CheckboxGroup
+          legend={t("tasks.form.days")}
+          orientation="horizontal"
+          value={repeat.days.map(String)}
+          onValueChange={(values) =>
+            setRepeat((current) => ({
+              ...current,
+              days: values
+                .map((value) => weekdayOf(Number(value)))
+                .filter((day): day is Weekday => day !== null),
+            }))
+          }
+          {...(errors.days === undefined ? {} : { error: errors.days })}
+        >
+          {weekdays.map((day) => (
+            <Checkbox key={day} value={String(day)} label={dayName(intl, day, "short")} />
+          ))}
+        </CheckboxGroup>
+      ) : null}
+      <Select
+        label={t("tasks.form.time")}
+        id={`${prefix}-time`}
+        value={repeat.time}
+        options={times}
+        onValueChange={(value) => {
+          if (value !== null) setRepeat((current) => ({ ...current, time: value }));
+        }}
+      />
+    </>
+  );
+
+  let whenFields = null;
+  if (keepCustom) {
+    whenFields = (
+      <div className="eulen-tasks-custom">
+        <p className="eulen-tasks-muted">{t("tasks.when.custom")}</p>
+        <Button variant="outline" size="sm" onClick={() => setKeepCustom(false)}>
+          {t("tasks.page.change")}
+        </Button>
+      </div>
+    );
+  } else if (when.mode === "repeat") {
+    whenFields = repeatFields(when.repeat, "eulen-task-repeat");
+  } else if (when.mode === "at") {
+    whenFields = (
+      <>
+        <DatePicker
+          id="eulen-task-date"
+          label={t("tasks.form.date")}
+          value={when.date === "" ? null : when.date}
+          min={today}
+          weekStartsOn={firstDay}
+          onValueChange={(date) => setWhen({ ...when, date: date ?? "" })}
+          {...(errors.date === undefined ? {} : { error: errors.date })}
+        />
+        <Select
+          label={t("tasks.form.time")}
+          value={when.time}
+          options={times}
+          onValueChange={(value) => {
+            if (value !== null) setWhen({ ...when, time: value });
+          }}
+        />
+      </>
+    );
+  } else if (when.mode === "deadline") {
+    whenFields = (
+      <>
+        <DatePicker
+          id="eulen-task-date"
+          label={t("tasks.form.deadline")}
+          value={when.date === "" ? null : when.date}
+          min={today}
+          weekStartsOn={firstDay}
+          onValueChange={(date) => setWhen({ ...when, date: date ?? "" })}
+          {...(errors.date === undefined ? {} : { error: errors.date })}
+        />
+        <Select
+          label={t("tasks.form.deadlineTime")}
+          value={when.time}
+          options={times}
+          onValueChange={(value) => {
+            if (value !== null) setWhen({ ...when, time: value });
+          }}
+        />
+        <Checkbox
+          label={t("tasks.form.prepRepeat")}
+          description={t("tasks.form.prepRepeat.description")}
+          checked={when.repeat !== null}
+          onCheckedChange={(checked) =>
+            setWhen({ ...when, repeat: checked ? defaultRepeat() : null })
+          }
+        />
+        {when.repeat === null ? (
+          <Select
+            label={t("tasks.form.lead")}
+            value={when.lead}
+            options={LEADS.map((lead) => ({
+              value: lead,
+              label: t(`tasks.lead.option.${lead}`),
+            }))}
+            onValueChange={(value) => {
+              const lead = LEADS.find((each) => each === value);
+              if (lead !== undefined) setWhen({ ...when, lead: lead satisfies PreparationLead });
+            }}
+          />
+        ) : (
+          repeatFields(when.repeat, "eulen-task-prep")
+        )}
+      </>
+    );
+  }
+
+  return (
+    <form
+      className="eulen-tasks-form"
+      onSubmit={submit}
+      noValidate
+      aria-labelledby="eulen-task-form-title"
+    >
+      <h2 className="eulen-tasks-title" id="eulen-task-form-title">
+        {t(editing ? "tasks.form.editTitle" : "tasks.form.newTitle")}
+      </h2>
+
+      {editing ? null : (
+        <RadioGroup
+          legend={t("tasks.form.kind")}
+          variant="cards"
+          value={kind}
+          onValueChange={(value) => {
+            if (isTaskKind(value)) chooseKind(value);
+          }}
+        >
+          {TASK_KINDS.map((option) => (
+            <Radio
+              key={option}
+              value={option}
+              label={
+                <span className="eulen-tasks-kind-line">
+                  <span className="eulen-tasks-row-icon" aria-hidden="true">
+                    <KindIcon kind={option} />
+                  </span>
+                  {t(`tasks.kind.${option}`)}
+                </span>
+              }
+              description={t(`tasks.kind.${option}.description`)}
+            />
+          ))}
+        </RadioGroup>
+      )}
+
+      <Textarea
+        id="eulen-task-instruction"
+        label={t(`tasks.form.instruction.${kind}`)}
+        value={instruction}
+        onValueChange={setInstruction}
+        autoResize
+        rows={3}
+        maxRows={10}
+        dir="auto"
+        {...(errors.instruction === undefined ? {} : { error: errors.instruction })}
+      />
+
+      {kind === "recurring_monitoring" ? (
+        <Input
+          id="eulen-task-url"
+          type="url"
+          label={t("tasks.form.url")}
+          value={url}
+          onValueChange={setUrl}
+          dir="ltr"
+          autoComplete="url"
+          inputMode="url"
+          placeholder="https://"
+          {...(checkCredits === undefined
+            ? {}
+            : {
+                description:
+                  Number(checkCredits) === 0
+                    ? t("tasks.form.costFree")
+                    : t("tasks.form.cost", { credits: Number(checkCredits) }),
+              })}
+          {...(errors.url === undefined ? {} : { error: errors.url })}
+        />
+      ) : null}
+
+      <fieldset
+        className="eulen-tasks-when"
+        id="eulen-task-when"
+        aria-describedby="eulen-task-zone"
+      >
+        <legend className="eulen-tasks-legend">{t("tasks.form.when")}</legend>
+        {modes.length > 1 && !keepCustom ? (
+          <RadioGroup
+            aria-label={t("tasks.form.when")}
+            orientation="horizontal"
+            value={when.mode}
+            onValueChange={(value) => {
+              if (value === "now") setWhen({ mode: "now" });
+              else if (value === "at") setWhen({ mode: "at", date: "", time: DEFAULT_TIME });
+              else if (value === "repeat") setWhen({ mode: "repeat", repeat: defaultRepeat() });
+            }}
+          >
+            {modes.map((mode) => (
+              <Radio key={mode} value={mode} label={t(`tasks.form.mode.${mode}`)} />
+            ))}
+          </RadioGroup>
+        ) : null}
+        {whenFields}
+        {errors.when === undefined ? null : (
+          <p className="eulen-tasks-error" role="alert">
+            {errors.when}
+          </p>
+        )}
+        <p className="eulen-tasks-muted" id="eulen-task-zone">
+          {t("tasks.form.zone", { zone: `⁨${timeZone}⁩` })}
+        </p>
+      </fieldset>
+
+      {(library?.categories ?? []).map((category) => (
+        <Select
+          key={category.id}
+          label={t("tasks.form.style")}
+          value={chosenIn(category) ?? ""}
+          options={[
+            { value: "", label: t("tasks.form.style.none") },
+            ...category.skills.map((skill) => ({
+              value: skill.id,
+              label: skill.name,
+              description: skill.description,
+            })),
+          ]}
+          onValueChange={(value) =>
+            setSkills((current) => ({ ...current, [category.id]: value === "" ? null : value }))
+          }
+        />
+      ))}
+
+      <div className="eulen-tasks-results">
+        <span className="eulen-tasks-label">{t("tasks.form.results")}</span>
+        <span dir="auto">
+          {threadTitle === null
+            ? t("tasks.form.results.new")
+            : t("tasks.form.results.thread", { title: threadTitle })}
+        </span>
+      </div>
+
+      {errors.form === undefined ? null : (
+        <p className="eulen-tasks-error" id="eulen-task-form-error" role="alert" tabIndex={-1}>
+          {errors.form}
+        </p>
+      )}
+
+      <div className="eulen-tasks-actions">
+        <Button type="submit" variant="primary" loading={pending}>
+          {pending
+            ? t(editing ? "tasks.form.saving" : "tasks.form.creating")
+            : t(editing ? "tasks.form.save" : "tasks.form.create")}
+        </Button>
+        <ButtonLink
+          href={task === null ? "/tasks" : `/tasks/${encodeURIComponent(task.id)}`}
+          render={renderLink}
+          variant="ghost"
+        >
+          {t("tasks.form.cancel")}
+        </ButtonLink>
+      </div>
+    </form>
+  );
+}

@@ -66,6 +66,8 @@ const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
   notifications: "notifications.title",
   search: "history.search.title",
   archived: "history.archived.title",
+  council: "council.title",
+  tasks: "tasks.title",
 };
 
 /** The bar's header, by where the workspace is: a thread, a study group, another page, or the new chat. */

@@ -14,17 +14,20 @@ import { useApiClient } from "../../lib/api";
 import { cue } from "../../lib/sound/sound";
 import { pollDelay } from "../attachments/queries";
 import { failureToast } from "../chat/failures";
+import type { MessageId } from "../../lib/i18n/messages";
 import {
-  createReportExport,
+  createExport,
   type Export,
+  type ExportSubject,
   fetchExport,
   isSettled,
   regenerateExport,
   type ReportFormat,
 } from "./api";
 
-/** A report's export on its way: which file, and the backend's id once it has one. */
+/** A subject's export on its way: which file, and the backend's id once it has one. */
 interface Pending {
+  subject: ExportSubject;
   format: ReportFormat;
   exportId: string | null;
   /**
@@ -35,15 +38,26 @@ interface Pending {
 }
 
 interface ExportsContextValue {
-  /** The reports being exported, by message id. */
+  /** The subjects being exported, by `subjectKey`. */
   pending: ReadonlyMap<string, Pending>;
-  start: (messageId: string, format: ReportFormat) => void;
+  start: (subject: ExportSubject, format: ReportFormat) => void;
 }
 
 const ExportsContext = createContext<ExportsContextValue | null>(null);
 
-/** One toast per report: its failure, then the next attempt's outcome, in place. */
-const toastId = (messageId: string) => `export-${messageId}`;
+/** A subject's key in `pending`: a message and a Council session never share one. */
+export function subjectKey(subject: ExportSubject): string {
+  return subject.kind === "message" ? subject.id : `${subject.kind}:${subject.id}`;
+}
+
+/** What a finished or failed export of each kind is called in its toast. */
+const WORDS: Record<ExportSubject["kind"], { done: MessageId; failed: MessageId }> = {
+  message: { done: "chat.export.done", failed: "chat.export.failed" },
+  council_session: { done: "council.export.done", failed: "council.export.failed" },
+};
+
+/** One toast per subject: its failure, then the next attempt's outcome, in place. */
+const toastId = (key: string) => `export-${key}`;
 
 /** Hands a ready file to the browser: the link's own `Content-Disposition` names and saves it. */
 function download(url: string) {
@@ -100,7 +114,8 @@ function Follower({
 /**
  * Exports asked for in the workspace (20-chat.md C16, amended 2026-12-07): kept here rather than in the
  * message that asked, so a file still on its way arrives after the message scrolls out of the virtual
- * list or the student opens another thread. One file per report at a time, however it is asked for (the
+ * list or the student opens another thread (or a Council answer's, 28-council-and-tasks.md K8). One file
+ * per subject at a time, however it is asked for (the
  * menu, or a toast's Try again). A ready file downloads; a failure says so in a toast with Try again
  * (D9), and that toast follows the next attempt in place to its outcome.
  */
@@ -108,102 +123,109 @@ export function ExportsProvider({ children }: { children: ReactNode }) {
   const intl = useIntl();
   const client = useApiClient();
   const [pending, setPending] = useState<ReadonlyMap<string, Pending>>(new Map());
-  /** The reports with a file on its way, read and written in handlers only: the one guard. */
+  /** The subjects with a file on its way, read and written in handlers only: the one guard. */
   const onTheirWay = useRef(new Set<string>());
 
-  function put(messageId: string, entry: Pending | null) {
-    if (entry === null) onTheirWay.current.delete(messageId);
-    else onTheirWay.current.add(messageId);
+  function put(key: string, entry: Pending | null) {
+    if (entry === null) onTheirWay.current.delete(key);
+    else onTheirWay.current.add(key);
     setPending((all) => {
       const next = new Map(all);
-      if (entry === null) next.delete(messageId);
-      else next.set(messageId, entry);
+      if (entry === null) next.delete(key);
+      else next.set(key, entry);
       return next;
     });
   }
 
-  /** Claims the report for one attempt; false when a file of it is already on its way. */
-  function claim(messageId: string, format: ReportFormat, exportId: string | null): string | null {
-    if (onTheirWay.current.has(messageId)) return null;
+  /** Claims the subject for one attempt; null when a file of it is already on its way. */
+  function claim(
+    subject: ExportSubject,
+    format: ReportFormat,
+    exportId: string | null,
+  ): string | null {
+    const key = subjectKey(subject);
+    if (onTheirWay.current.has(key)) return null;
     const attempt = crypto.randomUUID();
-    put(messageId, { format, exportId, attempt });
+    put(key, { subject, format, exportId, attempt });
     return attempt;
   }
 
   /** A failure toast's Try again: the toast says the file is being made, then how that ended. */
-  function retrying(messageId: string) {
-    toast.update(toastId(messageId), {
+  function retrying(subject: ExportSubject) {
+    toast.update(toastId(subjectKey(subject)), {
       status: "pending",
       title: intl.formatMessage({ id: "message.exporting" }),
     });
   }
 
-  function failed(messageId: string, error: unknown, retry: () => void) {
-    put(messageId, null);
+  function failed(subject: ExportSubject, error: unknown, retry: () => void) {
+    const key = subjectKey(subject);
+    put(key, null);
     toast(
       failureToast(
         error,
         intl,
-        intl.formatMessage({ id: "chat.export.failed" }),
+        intl.formatMessage({ id: WORDS[subject.kind].failed }),
         retry,
-        toastId(messageId),
+        toastId(key),
       ),
     );
   }
 
-  function start(messageId: string, format: ReportFormat) {
-    const attempt = claim(messageId, format, null);
+  function start(subject: ExportSubject, format: ReportFormat) {
+    const attempt = claim(subject, format, null);
     if (attempt === null) return;
-    createReportExport(client, messageId, format).then(
-      (created) => put(messageId, { format, exportId: created.id, attempt }),
+    createExport(client, subject, format).then(
+      (created) => put(subjectKey(subject), { subject, format, exportId: created.id, attempt }),
       (error: unknown) =>
-        failed(messageId, error, () => {
-          if (onTheirWay.current.has(messageId)) return;
-          retrying(messageId);
-          start(messageId, format);
+        failed(subject, error, () => {
+          if (onTheirWay.current.has(subjectKey(subject))) return;
+          retrying(subject);
+          start(subject, format);
         }),
     );
   }
 
   /** Follows the same export again, after the looks at it failed: it may have finished meanwhile. */
-  function follow(messageId: string, format: ReportFormat, exportId: string) {
-    if (claim(messageId, format, exportId) !== null) retrying(messageId);
+  function follow(subject: ExportSubject, format: ReportFormat, exportId: string) {
+    if (claim(subject, format, exportId) !== null) retrying(subject);
   }
 
   /** A failed or expired export, made again under the same id, then followed afresh. */
-  function remake(messageId: string, format: ReportFormat, exportId: string) {
-    const attempt = claim(messageId, format, null);
+  function remake(subject: ExportSubject, format: ReportFormat, exportId: string) {
+    const attempt = claim(subject, format, null);
     if (attempt === null) return;
-    retrying(messageId);
+    retrying(subject);
     regenerateExport(client, exportId).then(
-      () => put(messageId, { format, exportId, attempt }),
-      (error: unknown) => failed(messageId, error, () => remake(messageId, format, exportId)),
+      () => put(subjectKey(subject), { subject, format, exportId, attempt }),
+      (error: unknown) => failed(subject, error, () => remake(subject, format, exportId)),
     );
   }
 
-  function settled(messageId: string, format: ReportFormat, done: Export) {
-    put(messageId, null);
+  function settled(subject: ExportSubject, format: ReportFormat, done: Export) {
+    const key = subjectKey(subject);
+    put(key, null);
     if (done.status === "ready" && done.url !== null) {
       download(done.url);
       cue("success", { emphasis: "subtle" });
       // A failure toast from an earlier attempt, if one is open, now says it worked.
-      toast.update(toastId(messageId), {
+      toast.update(toastId(key), {
         status: "success",
-        title: intl.formatMessage({ id: "chat.export.done" }),
+        title: intl.formatMessage({ id: WORDS[subject.kind].done }),
         sound: "silent",
       });
       return;
     }
     toast({
-      id: toastId(messageId),
+      id: toastId(key),
       status: "failure",
-      title: intl.formatMessage({ id: "chat.export.failed" }),
+      title: intl.formatMessage({ id: WORDS[subject.kind].failed }),
       description: intl.formatMessage({
         id: done.status === "expired" ? "chat.export.expired" : "chat.export.notMade",
       }),
       action: {
         label: intl.formatMessage({ id: "chat.tryAgain" }),
-        onAction: () => remake(messageId, format, done.id),
+        onAction: () => remake(subject, format, done.id),
       },
     });
   }
@@ -211,17 +233,17 @@ export function ExportsProvider({ children }: { children: ReactNode }) {
   return (
     <ExportsContext value={{ pending, start }}>
       {children}
-      {[...pending].flatMap(([messageId, { format, exportId, attempt }]) =>
+      {[...pending].flatMap(([key, { subject, format, exportId, attempt }]) =>
         exportId === null
           ? []
           : [
               <Follower
-                key={`${messageId}:${exportId}:${attempt}`}
+                key={`${key}:${exportId}:${attempt}`}
                 exportId={exportId}
                 attempt={attempt}
-                onSettled={(done) => settled(messageId, format, done)}
+                onSettled={(done) => settled(subject, format, done)}
                 onUnreachable={(error) =>
-                  failed(messageId, error, () => follow(messageId, format, exportId))
+                  failed(subject, error, () => follow(subject, format, exportId))
                 }
               />,
             ],
@@ -230,7 +252,7 @@ export function ExportsProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** The workspace's exports: which reports have a file on its way, and asking for one. */
+/** The workspace's exports: which subjects have a file on its way, and asking for one. */
 export function useExportsInWorkspace(): ExportsContextValue {
   const context = use(ExportsContext);
   if (context === null) throw new Error("useExportsInWorkspace needs an ExportsProvider");
