@@ -666,7 +666,7 @@ function NewSet({ search }: { search: NewSetSearch }) {
           {t("cards.set.back")}
         </ButtonLink>
         <h2 className="eulen-cards-title">{t("cards.make.title")}</h2>
-        <Tabs value={tab} onValueChange={(value) => setChosen(String(value))}>
+        <Tabs value={tab} onValueChange={(value) => setChosen(value)}>
           <TabsList aria-label={t("cards.make.tabs.label")}>
             <TabsTab value="material">{t("cards.make.tab.material")}</TabsTab>
             <TabsTab value="write">{t("cards.make.tab.write")}</TabsTab>

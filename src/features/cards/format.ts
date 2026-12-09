@@ -10,6 +10,23 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+/** The calendar day an instant falls on in `timeZone` (the device's when unknown), as a day count. */
+function calendarDay(at: number, timeZone: string | undefined): { day: number; year: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    ...(timeZone === undefined ? {} : { timeZone }),
+  }).formatToParts(at);
+  const part = (type: string) => Number(parts.find((each) => each.type === type)?.value ?? "0");
+  const year = part("year");
+  return { day: Date.UTC(year, part("month") - 1, part("day")) / DAY, year };
+}
+
+/**
+ * Within today, minutes or hours; then calendar days in the student's time zone ("tomorrow" is the next
+ * date on their calendar, not 24 hours on); beyond a week, the date.
+ */
 export function when(
   intl: IntlShape,
   iso: string,
@@ -17,23 +34,22 @@ export function when(
   timeZone: string | undefined,
 ): string {
   const at = Date.parse(iso);
-  const delta = at - now;
-  const ahead = Math.abs(delta);
-  const sign = delta < 0 ? -1 : 1;
   const relative = { numeric: "auto" } as const;
-  if (ahead < MINUTE) return intl.formatRelativeTime(0, "minute", relative);
-  if (ahead < HOUR)
-    return intl.formatRelativeTime(sign * Math.round(ahead / MINUTE), "minute", relative);
-  if (ahead < DAY)
-    return intl.formatRelativeTime(sign * Math.round(ahead / HOUR), "hour", relative);
-  if (ahead < 7 * DAY)
-    return intl.formatRelativeTime(sign * Math.round(ahead / DAY), "day", relative);
+  const target = calendarDay(at, timeZone);
+  const today = calendarDay(now, timeZone);
+  const days = target.day - today.day;
+  const delta = at - now;
+  if (Math.abs(delta) < MINUTE) return intl.formatRelativeTime(0, "minute", relative);
+  if (days === 0 || Math.abs(delta) < HOUR) {
+    return Math.abs(delta) < HOUR
+      ? intl.formatRelativeTime(Math.round(delta / MINUTE), "minute", relative)
+      : intl.formatRelativeTime(Math.round(delta / HOUR), "hour", relative);
+  }
+  if (Math.abs(days) < 7) return intl.formatRelativeTime(days, "day", relative);
   return intl.formatDate(at, {
     day: "numeric",
     month: "long",
-    ...(new Date(at).getUTCFullYear() === new Date(now).getUTCFullYear()
-      ? {}
-      : { year: "numeric" }),
+    ...(target.year === today.year ? {} : { year: "numeric" }),
     ...(timeZone === undefined ? {} : { timeZone }),
   });
 }

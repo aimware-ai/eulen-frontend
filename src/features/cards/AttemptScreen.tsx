@@ -14,18 +14,14 @@ import { scopeWords, useClock, useT } from "./words";
 import "./cards.css";
 
 /** One card as it went in the session: the verdict in words beside its icon, never color alone. */
-function ResultItem({ result, card }: { result: CardResult; card: Card | undefined }) {
+function ResultItem({ result, card }: { result: CardResult; card: Card }) {
   const t = useT();
   const verdict = result.correct
     ? t(result.self_graded ? "cards.attempt.byYou" : "cards.attempt.right")
     : t("cards.attempt.missed");
   return (
     <li className="eulen-cards-card">
-      {card === undefined ? (
-        <p className="eulen-cards-muted">{t("cards.attempt.removed")}</p>
-      ) : (
-        <CardText text={card.prompt} />
-      )}
+      <CardText text={card.prompt} />
       <p className="eulen-cards-verdict" data-tone={result.correct ? "right" : "missed"}>
         {result.correct ? (
           <Check strokeWidth={2} aria-hidden="true" />
@@ -143,9 +139,13 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
           </div>
         )}
         <ol className="eulen-cards-list">
-          {session.results.map((result) => (
-            <ResultItem key={result.card_id} result={result} card={byId.get(result.card_id)} />
-          ))}
+          {/* A set's cards are deleted only with its attempts, so every result has its card. */}
+          {session.results.flatMap((result) => {
+            const card = byId.get(result.card_id);
+            return card === undefined
+              ? []
+              : [<ResultItem key={result.card_id} result={result} card={card} />];
+          })}
         </ol>
       </article>
     );

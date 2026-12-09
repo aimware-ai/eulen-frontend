@@ -127,7 +127,7 @@ All answered: the session is saved (`attempts` or `card-reviews`), then the summ
 
 ### 8.4 Leaving early
 
-Leaving (Esc, the close control, or navigation) with answers not yet saved asks: "Save the {n} you've answered?" — Save and leave (`scope: "cards"`), Leave without saving, Keep studying. The browser's own prompt covers closing the tab.
+Leaving (Esc, the close control, Back, any link, or after a final save that failed) with answers not yet saved asks, through the router's blocker: "Save the {n} you've answered?" — Save and leave (`scope: "cards"`), Leave without saving, Keep studying. The browser's own prompt covers closing the tab.
 
 ### 8.5 Failure to save
 
@@ -171,6 +171,8 @@ The answers stay on screen; the summary waits; "Try again" resends the same requ
 | F15 | Keyboard | Space/Enter reveal and check, 1–9 choose, 1/2 grade, Enter next, Esc leave; shown on screen | Keyboard-first study, by physical key (`KeyboardEvent.code`), the same in either language. |
 | F16 | Previously reviewed cards | Start as new | Replaying history through FSRS in a migration would schedule from reviews made under other rules; past attempts remain in history. |
 | F17 | A plan without generation | The make screen opens on "Write your own" and says, before anything is filled in, that making sets from material isn't part of the plan, with See plans; the entry points stay | `card_generation` from the backend; a refusal discovered after filling a form is the dishonest order (`CLAUDE.md` §4.2 peak-end); hiding Make flashcards would hide a reachable path to writing a set and to the plans. |
+| F18 | A choice's words | Plain text, isolated in its own direction, inside the radio's label | A label holds nothing interactive (WCAG 4.1.2): rendered Markdown can carry links and a code block's Copy button; a choice is one short phrase. Prompts and answers keep the Answer renderer. |
+| F19 | Keys per save | One `Idempotency-Key` per distinct payload | A retry of the same save reuses its key; a part saved, then the whole, are two saves, so the backend never returns the first for the second (A §8.5). |
 
 ## 13. Every state
 

@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { Check, X } from "lucide-react";
 import {
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useId,
@@ -103,12 +104,15 @@ function Layer({
   position,
   onLeave,
   onKeyDown,
+  initialFocus,
   children,
   footer,
 }: {
   title: string;
   position: string | null;
   onLeave: () => void;
+  /** Where focus starts: the prompt or the score, never Leave, which Space or Enter would press. */
+  initialFocus?: RefObject<HTMLElement | null>;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -126,7 +130,10 @@ function Layer({
         backdrop="none"
         closeLabel={t("cards.study.leave")}
         className="eulen-study"
-        onKeyDown={onKeyDown}
+        // Capture: a choice's radio keeps its keys to itself, and the session's shortcuts must still
+        // see them (ownedByControl decides which belong to the focused control).
+        onKeyDownCapture={onKeyDown}
+        {...(initialFocus === undefined ? {} : { initialFocus })}
       >
         <ModalHeader>
           <ModalTitle>
@@ -172,8 +179,13 @@ function ownedByControl(target: EventTarget, code: string): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const typing = target.closest("input:not([type=checkbox]):not([type=radio]), textarea") !== null;
   if (typing) return code !== "Enter" && code !== "NumpadEnter";
-  if (code === "Space" || code === "Enter" || code === "NumpadEnter") {
+  if (code === "Space") {
     return target.closest("button, a, [role=radio], [role=checkbox], input") !== null;
+  }
+  if (code === "Enter" || code === "NumpadEnter") {
+    // A radio does nothing with Enter, so on a choice it checks the answer (F15).
+    if (target.closest("[role=radio]") !== null) return false;
+    return target.closest("button, a, [role=checkbox], input") !== null;
   }
   return false;
 }
@@ -197,14 +209,16 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
   const deck = state.cards;
   const [saving, setSaving] = useState<"idle" | "saving" | "failed">("idle");
   const [saved, setSaved] = useState<Attempt[] | null>(null);
-  const [leaving, setLeaving] = useState(false);
   const [discarded, setDiscarded] = useState(false);
   const [said, setSaid] = useState(() =>
     t("cards.study.positionSaid", { position: 1, total: given.length }),
   );
   // Each new card mounts its prompt anew (keyed by card): the prompt takes focus, so a screen reader
   // reads it and the shortcuts reach the layer.
+  const promptRef = useRef<HTMLHeadingElement | null>(null);
+  const scoreRef = useRef<HTMLHeadingElement | null>(null);
   const focusPrompt = useCallback((node: HTMLHeadingElement | null) => {
+    promptRef.current = node;
     if (node !== null) requestAnimationFrame(() => node.focus());
   }, []);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -215,14 +229,18 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
   const done = isDone(state);
   const unsaved = saved === null && !discarded && answeredCount(state) > 0;
 
-  // Closing the tab with answers not yet saved: the browser's own prompt (§8.4).
+  // Leaving with answers not yet saved, by any way out (Esc, Leave, Back, a link, closing the tab),
+  // asks first (§8.4, §8.5): the router's blocker holds the navigation until the student chooses.
+  const unsavedRef = useRef(false);
   useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (unsaved) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    unsavedRef.current = unsaved;
   }, [unsaved]);
+  const blocker = useBlocker({
+    shouldBlockFn: () => unsavedRef.current,
+    enableBeforeUnload: () => unsavedRef.current,
+    withResolver: true,
+  });
+  const leaving = blocker.status === "blocked";
 
   useEffect(() => () => checkAbort.current?.abort(), []);
 
@@ -310,17 +328,13 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
     if (state.phase === "answered") advance([{ type: "next" }]);
   };
 
-  const leave = () => {
-    if (unsaved && !done) {
-      setLeaving(true);
-      return;
-    }
-    void navigate({ to: exit.href });
-  };
+  const leave = () => void navigate({ to: exit.href });
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (entry === null || leaving || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    // A held key must not check an answer and then skip past its feedback.
+    if (event.repeat) return;
     const { code } = event;
     if (ownedByControl(event.target, code)) return;
     const card = entry.card;
@@ -346,24 +360,52 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
     event.preventDefault();
   };
 
+  const dialog = (
+    <LeaveDialog
+      open={leaving}
+      count={answeredCount(state)}
+      onStay={() => blocker.reset?.()}
+      onDiscard={() => {
+        unsavedRef.current = false;
+        setDiscarded(true);
+        blocker.proceed?.();
+      }}
+      onSave={async () => {
+        // Every card answered (a final save that failed) saves the whole session; else the part.
+        const ok = await runSave(state, !done);
+        if (ok) {
+          unsavedRef.current = false;
+          blocker.proceed?.();
+        }
+        return ok;
+      }}
+      failed={saving === "failed"}
+      saving={saving === "saving"}
+    />
+  );
+
   if (done) {
     return (
-      <Layer title={title} position={null} onLeave={leave}>
-        {saved === null ? (
-          <Saving failed={saving === "failed"} onRetry={() => void runSave(state, false)} />
-        ) : (
-          <Summary
-            outcome={outcomeOf(saved, deck)}
-            exit={exit}
-            retake={
-              retakeHref !== undefined && saved.length === 1 && saved[0] !== undefined
-                ? retakeHref(saved[0])
-                : null
-            }
-            next={next}
-          />
-        )}
-      </Layer>
+      <>
+        <Layer title={title} position={null} onLeave={leave} initialFocus={scoreRef}>
+          {saved === null ? (
+            <Saving failed={saving === "failed"} onRetry={() => void runSave(state, false)} />
+          ) : (
+            <Summary
+              headingRef={scoreRef}
+              outcome={outcomeOf(saved, deck)}
+              exit={exit}
+              retake={
+                retakeHref !== undefined && saved.length === 1 && saved[0] !== undefined
+                  ? retakeHref(saved[0])
+                  : null
+              }
+              next={next}
+            />
+          )}
+        </Layer>
+        {dialog}
+      </>
     );
   }
 
@@ -437,6 +479,7 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
         position={position}
         onLeave={leave}
         onKeyDown={onKeyDown}
+        initialFocus={promptRef}
         footer={controls}
       >
         <article className="eulen-study-card" key={card.id} data-kind={card.kind}>
@@ -471,26 +514,7 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
           {said}
         </output>
       </Layer>
-      <LeaveDialog
-        open={leaving}
-        count={answeredCount(state)}
-        onStay={() => setLeaving(false)}
-        onDiscard={() => {
-          setLeaving(false);
-          setDiscarded(true);
-          void navigate({ to: exit.href });
-        }}
-        onSave={async () => {
-          const ok = await runSave(state, true);
-          if (ok) {
-            setLeaving(false);
-            void navigate({ to: exit.href });
-          }
-          return ok;
-        }}
-        failed={saving === "failed"}
-        saving={saving === "saving"}
-      />
+      {dialog}
     </>
   );
 }
@@ -545,7 +569,8 @@ function Choices({ card, state, dispatch, t }: CardPartProps) {
             label={
               <span className="eulen-study-choice-label">
                 <Kbd>{intl.formatNumber(index + 1)}</Kbd>
-                <CardText text={choice} />
+                {/* Plain words in its own direction: a label holds nothing interactive (F18). */}
+                <bdi className="eulen-study-choice-text">{choice}</bdi>
                 {right ? (
                   <span className="eulen-study-choice-note" data-correct="">
                     <Check strokeWidth={2.5} aria-hidden="true" className="eulen-study-mark" />
@@ -622,11 +647,13 @@ function Saving({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
 
 /** The session's end (§4.5): what the backend saved, the misses with their answers, the guesses, what's next. */
 function Summary({
+  headingRef,
   outcome,
   exit,
   retake,
   next,
 }: {
+  headingRef: RefObject<HTMLHeadingElement | null>;
   outcome: Outcome;
   exit: { href: string; label: string };
   retake: string | null;
@@ -635,9 +662,9 @@ function Summary({
   const t = useT();
   const intl = useIntl();
   const renderLink = useRouterAnchor();
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
-  useEffect(() => headingRef.current?.focus(), []);
+  // The score takes focus when the summary replaces the saving notice in the same layer.
+  useEffect(() => headingRef.current?.focus(), [headingRef]);
   const missed = outcome.missed.length;
   const formatter = useMemo(() => new Intl.NumberFormat(intl.locale), [intl.locale]);
   return (
@@ -764,6 +791,23 @@ function LeaveDialog({
   );
 }
 
+/**
+ * One `Idempotency-Key` per distinct save (A §8.5): the same answers sent again reuse their key, so a
+ * retry after a lost response is the same save; different answers (a part saved, then the whole) get
+ * their own, so the backend never hands back the earlier save in place of the later one.
+ */
+function useKeys(): (payload: unknown) => string {
+  const [keys] = useState(() => new Map<string, string>());
+  return (payload) => {
+    const identity = JSON.stringify(payload);
+    const known = keys.get(identity);
+    if (known !== undefined) return known;
+    const key = crypto.randomUUID();
+    keys.set(identity, key);
+    return key;
+  };
+}
+
 // ---------- One set ----------
 
 export type StudyScope = "all" | "due" | "retake";
@@ -772,11 +816,13 @@ export type StudyScope = "all" | "due" | "retake";
 function NextReview({ setId }: { setId: string }) {
   const t = useT();
   const intl = useIntl();
-  const set = useSet(setId).data;
+  const query = useSet(setId);
+  const set = query.data;
   // The moment the summary opened: what "next review" is measured from.
   const [now] = useState(() => Date.now());
+  // Only the set as read after the save: the copy from before it would describe the old schedule.
   const timeZone = useMe().data?.timezone ?? undefined;
-  if (set === undefined) return null;
+  if (query.isFetching || set === undefined) return null;
   if (set.due_count > 0) return <p className="eulen-study-next">{t("cards.summary.dueNow")}</p>;
   if (set.next_due_at === null) return null;
   return (
@@ -806,8 +852,7 @@ function SetStudy({
     enabled: retaking,
     staleTime: Infinity,
   });
-  // One key per session: a retried save is the same save (A §8.5).
-  const [key] = useState(() => crypto.randomUUID());
+  const keyFor = useKeys();
 
   const setHref = `/cards/${setId}`;
   const exit = { href: setHref, label: t("cards.summary.backSet") };
@@ -851,7 +896,7 @@ function SetStudy({
     else if (scope === "retake" && attempt !== null && !partial)
       body = { results, retake_of: attempt };
     else body = { results, scope: "cards" };
-    return [await submitAttempt(client, setId, body, key)];
+    return [await submitAttempt(client, setId, body, keyFor(body))];
   };
 
   const setTitle = set.data.title;
@@ -946,7 +991,7 @@ function DueReview() {
   const t = useT();
   const client = useApiClient();
   const due = useDue();
-  const [key] = useState(() => crypto.randomUUID());
+  const keyFor = useKeys();
   const exit = { href: "/cards", label: t("cards.summary.backAll") };
   const title = t("cards.study.dueTitle");
 
@@ -971,7 +1016,7 @@ function DueReview() {
 
   const save: Save = (state) => {
     const results = [...submissions(state).values()].flat();
-    return submitReview(client, results, key);
+    return submitReview(client, results, keyFor(results));
   };
 
   return (

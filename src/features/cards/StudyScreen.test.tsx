@@ -318,6 +318,8 @@ describe("studying a set", () => {
       `/cards/${SET}/study`,
     );
     await screen.findByText("Prompt 1");
+    // The prompt has focus, not Leave, so Space shows the answer rather than pressing Leave.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Question" })).toHaveFocus());
     await user.keyboard(" ");
     await screen.findByText("Answer 1");
     await user.keyboard("2");
@@ -334,6 +336,30 @@ describe("studying a set", () => {
       results: [{ card_id: FLASH_1.id, correct: true }],
       scope: "cards",
     });
+  });
+
+  it("checks a focused choice with Enter, and asks before any navigation drops an answer", async () => {
+    keepOrder();
+    serveSet([CHOICE, FLASH_1]);
+    on("POST", `/v1/card-sets/${SET}/cards/${CHOICE.id}/check`, () =>
+      json(200, { correct: false, expected: "Chloroplast" }),
+    );
+    const user = userEvent.setup();
+    const { router } = setup(
+      () => <SetStudyScreen setId={SET} scope="all" attempt={null} />,
+      `/cards/${SET}/study`,
+    );
+    const choice = await screen.findByRole("radio", { name: /Mitochondrion/ });
+    await user.click(choice);
+    expect(choice).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Not quite")).toBeVisible();
+    // Answered and not saved: a navigation the session did not start is held for the student's choice.
+    void router.navigate({ to: "/cards" });
+    const dialog = await screen.findByRole("dialog", { name: "Save the 1 card you’ve answered?" });
+    await user.click(within(dialog).getByRole("button", { name: "Keep studying" }));
+    expect(router.state.location.pathname).toBe(`/cards/${SET}/study`);
+    expect(screen.getByText("Not quite")).toBeVisible();
   });
 
   it("says so when nothing in the set is due", async () => {
@@ -375,6 +401,7 @@ describe("reviewing what's due across sets", () => {
     const user = userEvent.setup();
     setup(() => <DueReviewScreen />, "/cards/review");
     expect(await screen.findByText("Prompt 1")).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Question" })).toHaveFocus());
     await user.keyboard(" ");
     await screen.findByText("Answer 1");
     await user.keyboard("2");

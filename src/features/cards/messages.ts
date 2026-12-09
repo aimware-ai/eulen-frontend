@@ -199,7 +199,6 @@ const en = {
   "cards.attempt.missed": "Missed",
   "cards.attempt.byYou": "Right, by your call",
   "cards.attempt.guessed": "Guessed",
-  "cards.attempt.removed": "This card is no longer in the set.",
 };
 
 type CardsMessageId = keyof typeof en;
@@ -397,7 +396,6 @@ const ar: Record<CardsMessageId, string> = {
   "cards.attempt.missed": "خطأ",
   "cards.attempt.byYou": "صحيح، بحكمك",
   "cards.attempt.guessed": "تخمين",
-  "cards.attempt.removed": "لم تعد هذه البطاقة في المجموعة.",
 };
 
 /** Every message id the cards' code can show: the app's and their own. */
