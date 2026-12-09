@@ -54,18 +54,18 @@
 .eulen-study-feedback {
   padding-block-start: var(--space-4);
   border-block-start: 1px solid var(--color-border-hairline);
-  outline-offset: 4px;
   animation: eulen-study-reveal var(--motion-feedback) var(--ease-out) both;
 }
 
+/*
+ * The answer and the verdict take focus when they appear, so a screen reader reads them next. They are
+ * not controls (nothing to press, and out of the tab order), so they draw no focus ring, as a heading
+ * focused the same way does not (settings.css): a ring around them, beside the hairline above, drew a
+ * doubled edge.
+ */
 .eulen-study-answer:focus,
 .eulen-study-feedback:focus {
   outline: none;
-}
-
-.eulen-study-answer:focus-visible,
-.eulen-study-feedback:focus-visible {
-  outline: 2px solid var(--color-focus);
 }
 
 /* Choices: the Radio group's bordered rows, each a full-width target with its key and its note. */

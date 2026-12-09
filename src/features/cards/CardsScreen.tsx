@@ -27,16 +27,23 @@ function SetRow({ set, clock }: { set: CardSet; clock: Clock }) {
           {set.title}
         </span>
         <span className="eulen-cards-row-details">
-          {kind === null ? null : <span>{kind}</span>}
-          <span>{t("cards.count", { count: set.card_count })}</span>
+          {/* One line of facts, parted as the set's page and the Library's rows part theirs, so they
+              read apart and not as one phrase. */}
+          <span>
+            {[
+              kind,
+              t("cards.count", { count: set.card_count }),
+              set.due_count > 0 ? null : setScheduleWords(t, intl, set, clock),
+            ]
+              .filter((part) => part !== null)
+              .join(" · ")}
+          </span>
           {set.due_count > 0 ? (
             // Words in the badge, never its color alone (29-flashcards.md §4.1).
             <Badge variant="info" size="sm">
               {t("cards.schedule.due", { count: set.due_count })}
             </Badge>
-          ) : (
-            <span>{setScheduleWords(t, intl, set, clock)}</span>
-          )}
+          ) : null}
         </span>
       </Link>
     </li>
