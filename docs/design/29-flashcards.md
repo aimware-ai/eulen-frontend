@@ -37,7 +37,7 @@ Borrowed, where it serves: from **aviation checklists**, one item in view, an ex
 
 ### 4.2 A set (`/cards/$setId`)
 
-- Bar heading: the set's title. Under it the meta line (kind · count · created date) and, when the set was made from something, "Made from {Library item title}" or "Made from an answer", linking there.
+- The bar's heading stays "Flashcards" (the workspace names the section, as the Library's items do); the set's title is the page's own heading. Under it the meta line (kind · count · created date) and, when the set was made from something, "Made from {Library item title}" or "Made from an answer", linking there.
 - **The primary action**: "Review {n} due" when some are due, with "Study all" beside it (secondary); otherwise "Study" (all). The set's menu (⋯): "Export as CSV", "Delete set".
 - **The schedule**, one line: "{due} due · {new} not studied yet · Next review {relative}" (only the parts that are true), and a Disclosure "How reviews are scheduled" holding the explanation (§10).
 - **Tabs:** "Cards" and "History" (Tabs with the sliding highlight, D31).
@@ -58,7 +58,7 @@ A focused layer over the workspace: the rail and bar step back; a thin top bar h
 - **Flashcard:** the prompt. **Show answer** (Space). Then the answer appears beneath a hairline, the prompt staying in view to compare, and two buttons: **Missed it** (1) and **Got it** (2).
 - **Multiple choice:** the prompt; the choices as large radio rows numbered 1–n; the **I'm guessing** checkbox; **Check** (Enter). Then: the student's choice marked "Your answer" with ✓ or ✗ and "Right" or "Not quite"; the right choice marked "Right answer". **Next** (Enter).
 - **Short answer:** the prompt; **Your answer** (a field whose direction follows what is typed); **I'm guessing**; **Check** (Enter). Then "Right", or "Not quite" with "Your answer" and "Expected" side by side and **I had it right**. **Next** (Enter).
-- Each shortcut is shown on its control as a `kbd`, from 40 rem up (hidden on touch-sized layouts, where it means nothing).
+- Each shortcut is shown on its control as a `kbd`, except on a touch screen with no hover (`(hover: none) and (pointer: coarse)`), where no key exists to press.
 
 ### 4.5 The end of a session
 
@@ -169,7 +169,7 @@ Each prompt, answer and choice is isolated (`dir="auto"` through the Answer rend
 | B2 | Rows, not cards, for sets | Rows with hairlines | 02-direction §6.3; titles of any length in two languages. |
 | B3 | No flip animation | Reveal beneath, prompt kept | Comparing prompt and answer is the point; motion purpose test. |
 | B4 | Focused layer | Over the workspace, not a new page frame | One card in view (the checklist principle); the workspace's place is kept behind it. |
-| B5 | Shortcuts shown | `kbd` on controls, from 40 rem | Visible accelerators, never required, no space taken from touch layouts (`CLAUDE.md` §4.3). |
+| B5 | Shortcuts shown | `kbd` on controls, except on touch-only screens | Visible accelerators, never required, no space taken from touch layouts (`CLAUDE.md` §4.3). |
 | B6 | "Not quite" | The words for a wrong answer | Information, not a judgment; approachable. |
 | B7 | Sound of a wrong answer | `warning` subtle | "Needs a look", not "something broke" (15-sound §2). |
 | B8 | No praise, no streaks, no confetti | — | Honesty and calm; the score and the next review are the reward. |

@@ -377,3 +377,11 @@ export function expectOnlyGrew(log: DrivenTurn[]): void {
     );
   }
 }
+
+/**
+ * Moves the student's flashcard schedules `hours` back, as if that much time had passed since every
+ * review (`e2e/backend-stack/elapse.py`): which cards are then due is still the backend's own answer.
+ */
+export async function elapse(session: Session, hours: number): Promise<void> {
+  await inBackend("elapse.py", [session.accountId, String(hours)]);
+}
