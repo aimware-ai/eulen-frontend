@@ -41,14 +41,15 @@ async def main(user_id: str, days: int) -> None:
         async with database.session() as session:
             await session.execute(
                 text(
-                    "UPDATE daily_activity SET local_day = local_day - :far "
+                    "UPDATE daily_activity SET local_day = local_day - CAST(:far AS integer) "
                     "WHERE user_id = :user_id"
                 ),
                 values,
             )
             await session.execute(
                 text(
-                    "UPDATE daily_activity SET local_day = local_day + :far - :days "
+                    "UPDATE daily_activity "
+                    "SET local_day = local_day + CAST(:far AS integer) - CAST(:days AS integer) "
                     "WHERE user_id = :user_id"
                 ),
                 values,

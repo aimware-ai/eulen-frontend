@@ -194,7 +194,7 @@ test.describe("The Dashboard", () => {
     const summary = recap.getByText("Scripted recap: you studied on 1 of 7 days this week.");
     await expect(summary).toHaveAttribute("lang", "en");
     await recap.getByRole("button", { name: "What this recap is drawn from" }).click();
-    await expect(recap.getByText("1 of 7")).toBeVisible();
+    await expect(recap.getByText("1 of 7", { exact: true })).toBeVisible();
     expect(await wcagViolations(page)).toEqual([]);
 
     await page.getByRole("link", { name: "Review due cards" }).click();
@@ -230,7 +230,10 @@ test.describe("The Dashboard", () => {
       }),
     );
     await page.reload();
-    const deadline = page.getByRole("link", { name: new RegExp(instruction) });
+    // The task's own conversation is named after it too: the deadline is the one coming up.
+    const deadline = page
+      .getByRole("list", { name: "Coming up" })
+      .getByRole("link", { name: new RegExp(instruction) });
     await expect(deadline).toHaveAttribute("href", `/tasks/${task.id}`);
     await expect(deadline).toContainText("Due in 3 days");
     await expect(page.getByText("Hand off work that keeps going")).toHaveCount(0);
