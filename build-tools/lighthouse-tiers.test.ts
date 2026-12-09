@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type LighthouseResult, report, summarize, tierOf } from "./lighthouse-tiers.ts";
+import {
+  isLighthouseResult,
+  type LighthouseResult,
+  median,
+  report,
+  summarize,
+  tierOf,
+} from "./lighthouse-tiers.ts";
 
 function result(page: string, tbt: number, benchmarkIndex: number): LighthouseResult {
   return {
@@ -10,46 +17,67 @@ function result(page: string, tbt: number, benchmarkIndex: number): LighthouseRe
 }
 
 describe("runner tiers", () => {
-  it("places a runner by its benchmark index, between the clusters measured", () => {
-    expect(tierOf(2441)).toBe("slow");
-    expect(tierOf(2549)).toBe("slow");
-    expect(tierOf(2550)).toBe("middle");
-    expect(tierOf(2922)).toBe("middle");
+  it("places a job by its benchmark index, in the gaps between the jobs measured", () => {
+    expect(tierOf(2436)).toBe("slow");
+    expect(tierOf(2499)).toBe("slow");
+    expect(tierOf(2500)).toBe("middle");
+    expect(tierOf(2569)).toBe("middle");
+    expect(tierOf(2919)).toBe("middle");
     expect(tierOf(3100)).toBe("fast");
-    expect(tierOf(4202)).toBe("fast");
+    expect(tierOf(3300)).toBe("fast");
   });
 
-  it("reads an over-budget median on a slow runner as inconclusive, and elsewhere as a regression", () => {
-    const slow = summarize([311, 191, 251, 267, 180].map((tbt) => result("/sign-in", tbt, 2374)));
-    expect(slow).toEqual([
-      expect.objectContaining({
-        page: "/sign-in",
-        median: 251,
-        tier: "slow",
-        verdict: "inconclusive",
-      }),
+  it("gives one job one tier, from every report's index, whatever each page's own index", () => {
+    // Job 48222182143: its pages' own medians fell either side of the edge (2549 and 2604).
+    const job = summarize([
+      ...[2549, 2549, 2540, 2560, 2549].map((index) => result("/sign-in", 105, index)),
+      ...[2604, 2604, 2610, 2600, 2604].map((index) => result("/verify", 99, index)),
     ]);
+    expect(job.tier).toBe("middle");
+    expect(job.pages.map((page) => page.verdict)).toEqual(["pass", "pass"]);
+  });
+
+  it("reads over the budget as inconclusive on a slow runner, and as a regression elsewhere", () => {
+    const slow = summarize([311, 191, 251, 267, 180].map((tbt) => result("/sign-in", tbt, 2374)));
+    expect(slow).toMatchObject({ tier: "slow", pages: [{ median: 251, verdict: "inconclusive" }] });
     const fast = summarize([230, 240, 260, 250, 210].map((tbt) => result("/sign-in", tbt, 4000)));
-    expect(fast[0]).toMatchObject({ tier: "fast", verdict: "regression" });
+    expect(fast).toMatchObject({ tier: "fast", pages: [{ verdict: "regression" }] });
+  });
+
+  it("flags a pass above what its tier has measured, so a rerun cannot hide a regression", () => {
+    const fast = summarize([140, 150, 160, 155, 145].map((tbt) => result("/sign-in", tbt, 4000)));
+    expect(fast.pages[0]).toMatchObject({ median: 150, verdict: "above-history" });
     const middle = summarize([120, 135, 140, 3000, 90].map((tbt) => result("/sign-in", tbt, 2900)));
-    expect(middle[0]).toMatchObject({ median: 135, tier: "middle", verdict: "pass" });
+    expect(middle.pages[0]).toMatchObject({ median: 135, verdict: "pass" });
   });
 
-  it("takes the tier from the median benchmark index, so one odd run does not move it", () => {
-    const runs = [2380, 816, 2390, 2400, 2370].map((index) => result("/verify", 150, index));
-    expect(summarize(runs)[0]).toMatchObject({ benchmarkIndex: 2380, tier: "slow" });
+  it("takes the median as Lighthouse CI does, averaging two middles", () => {
+    expect(median([10, 40, 20, 30])).toBe(25);
+    expect(median([5, 1, 3])).toBe(3);
+    expect(median([])).toBeNaN();
   });
 
-  it("writes one row per page, with what was measured before on that tier", () => {
+  it("writes the job's tier and one row per page", () => {
     const text = report(
       summarize([
         ...[311, 191, 251].map((tbt) => result("/sign-in", tbt, 2374)),
-        ...[60, 70, 80].map((tbt) => result("/verify", tbt, 4100)),
+        ...[60, 70, 80].map((tbt) => result("/verify", tbt, 2374)),
       ]),
     );
-    expect(text).toContain("| `/sign-in` | 311, 191, 251 | 251 | 2374 | slow | 176–251 |");
+    expect(text).toContain("benchmark index 2374, the **slow** tier");
+    expect(text).toContain("| `/sign-in` | 311, 191, 251 | 251 | 176–251 |");
     expect(text).toContain(
-      "| `/verify` | 60, 70, 80 | 70 | 4100 | fast | 16–76 | within the budget |",
+      "| `/verify` | 60, 70, 80 | 70 | 140–225 | within the budget and this tier's history |",
     );
+  });
+
+  it("says so when the job stopped before it measured", () => {
+    expect(report(summarize([]))).toContain("No Lighthouse reports were found");
+  });
+
+  it("reads only what has a Lighthouse result's parts", () => {
+    expect(isLighthouseResult(result("/sign-in", 1, 2))).toBe(true);
+    expect(isLighthouseResult({ requestedUrl: "https://x/" })).toBe(false);
+    expect(isLighthouseResult(null)).toBe(false);
   });
 });

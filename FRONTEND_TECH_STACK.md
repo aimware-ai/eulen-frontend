@@ -690,21 +690,21 @@ Measurable limits for production, checked automatically, so that a slow phone on
 
 **When the lab budget fails in CI (2026-12-09, founder instruction).** The budgets above stay the gate. This is how a failing Total Blocking Time is read, so a false failure can be passed by measuring again and a real one never is.
 
-*Why a CI failure can be the runner.* GitHub's hosted runners are not one machine. Lighthouse measures each runner's CPU as it starts (`environment.benchmarkIndex`), and its simulation multiplies what it observes by 4 whatever the runner. Over 36 CI runs on 2026-12-08 and 2026-12-09 (the `lighthouse` artifacts), the runners fell into three tiers, and the same code measured very differently on each:
+*Why a CI failure can be the runner.* GitHub's hosted runners are not one machine. Lighthouse measures each runner's CPU as it starts (`environment.benchmarkIndex`), and its simulation multiplies what it observes by 4 whatever the runner. Over 36 CI jobs on 2026-12-08 and 2026-12-09 (the `lighthouse` artifacts), the jobs fell into three tiers by the median benchmark index over all of a job's reports (one job is one machine: 2,218–2,436, 2,569–2,919 and 3,300–4,194), and the same code measured very differently on each:
 
-| Runner tier (median benchmark index) | Runs | `/sign-in` median TBT | `/verify` median TBT | Runs over 200 ms |
+| Runner tier (job's median benchmark index) | Jobs | `/sign-in` median TBT | `/verify` median TBT | Jobs over 200 ms |
 |---|---|---|---|---|
 | Fast (from 3,100) | 15 | 26–72 ms | 16–76 ms | 0 |
-| Middle (2,550 to 3,100) | 12 | 94–165 ms | 57–140 ms | 0 |
-| Slow (below 2,550) | 9 | 176–251 ms | 140–225 ms | 4, unchanged `main` among them |
+| Middle (2,500 to 3,100) | 12 | 94–165 ms | 57–140 ms | 0 |
+| Slow (below 2,500) | 9 | 176–251 ms | 140–225 ms | 4, unchanged `main` among them |
 
 Every failure was on the slow tier. There, the budget sits inside the runner's own spread, so a failure says nothing about the change. On the other tiers no run of the same code came near the budget, so a failure there is the change. The production image measured locally (`pnpm lighthouse`, on the developer machine of 2026-12-09) gives `/sign-in` 63–96 ms. A single quiet run cannot separate these cases: in the failing slow-tier jobs even the fastest of the five runs was slow (134–180 ms against a typical 53 ms), because the whole job ran on a slow machine.
 
-*The procedure.* The CI job writes a table to its summary (`build-tools/lighthouse-tiers.ts`, "Read the blocking time against the runner's tier"): each page's runs, median, benchmark index, tier, what the same page measured before on that tier, and a reading.
+*The procedure.* The CI job writes a table to its summary (`build-tools/lighthouse-tiers.ts`, "Read the blocking time against the runner's tier"): the job's benchmark index and tier, and for each page its runs, median (as Lighthouse CI computes it), what the same page measured before on that tier, and a reading.
 
-1. **"Regression"** (over the budget on a middle or fast runner) is a real failure. Never rerun it away. Reproduce it locally against `main` on the same machine (`pnpm lighthouse` on each), find the cause, and fix it.
-2. **"Inconclusive"** (over the budget on a slow runner) is no evidence either way. Rerun the failed job (`gh run rerun <run id> --failed`); a rerun usually lands on another runner. Read the new result by the same table. A pass on any tier is a pass.
-3. **Two inconclusive results in a row** call for evidence instead of more reruns. Measure `main` and the change locally on the production image, on the same machine, five runs each. Record both medians in the PR. The change passes only if its median is within 10% of `main`'s (or below the fast tier's ceiling of 72 ms) and under the budget.
+1. **"Regression"** (over the budget on a middle or fast runner) is a real failure. Never rerun it away. Reproduce it locally against `main` on the same machine (step 3), find the cause, and fix it.
+2. **"Inconclusive"** (over the budget on a slow runner) is no evidence either way. Rerun the failed job (`gh run rerun <run id> --failed`); a rerun usually lands on another runner. Read the new result by the same table: "within the budget and this tier's history" is a pass. **"Above this tier's history"** (within the budget, but above anything that tier measured before, for example 150 ms on a fast runner whose history is 26–72 ms) is not: a cost that a slow runner pushed over the budget shows there, so it takes step 3.
+3. **The local comparison**, for two inconclusive results in a row, any "above this tier's history", and step 4. On one machine, measure `main` and the change on the production image (`pnpm lighthouse`, its stack running), each from an empty `lighthouse/report/` (Lighthouse CI adds to that directory and never clears it), then read each with `node build-tools/lighthouse-tiers.ts lighthouse/report/mobile`. Record both medians in the PR. The change passes only if its median is within 10% of `main`'s, or below the fast tier's ceiling of 72 ms, and under the budget.
 4. **A change that touches the public pages' code** (the entry chunk, the `_public` routes, `src/main.tsx`, the boot script) never moves on from an inconclusive result by rerunning alone. It always takes step 3's local comparison, so a real cost cannot hide behind a slow runner.
 5. **The budget and the assertion are never changed to pass a run.** The tier table is evidence about the runners, not part of the gate. Refresh it from the `lighthouse` artifacts when GitHub's runners change (a cluster moves or a fourth appears), in the same change as `build-tools/lighthouse-tiers.ts`.
 
