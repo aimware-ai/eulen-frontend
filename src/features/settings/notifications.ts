@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "../../lib/api/zod";
 import { type ApiClient, useApiClient } from "../../lib/api";
+import { NOTIFICATIONS_KEY, UNREAD_KEY } from "../notifications/queries";
 
 /**
  * The account's notification settings, as eulen-backend serves them (`eulen/retention/router.py`,
@@ -64,10 +65,7 @@ export function useNotificationPreferences() {
  * from the in-Eulen switch whether each new notification is kept for the feed, so both are read again
  * after it changes, and never drift from what the backend holds.
  */
-const FEED_KEYS = [
-  ["notifications", "list"],
-  ["notifications", "unread"],
-] as const;
+const FEED_KEYS = [NOTIFICATIONS_KEY, UNREAD_KEY] as const;
 
 /**
  * Turns one kind of notification on or off on one channel, at once in the cache, and saved in the
