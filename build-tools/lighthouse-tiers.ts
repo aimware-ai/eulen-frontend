@@ -37,6 +37,25 @@ export function tierOf(benchmarkIndex: number): Tier {
 }
 
 /**
+ * How close to an edge a job may be and still be either tier. One job's reports spread about this much
+ * either side of their median (2,429–2,598 around 2,502 in run 48236520770, which measured like a slow
+ * runner), so a job this near an edge is read against the slower tier: a pass is then not flagged above
+ * a history it was never measured against, and a failure is never called a regression on a runner that
+ * may be slow.
+ */
+const EDGE_BAND = 100;
+
+/** The tier a job is read against: the slower of the tiers its benchmark index could belong to. */
+export function readingTier(benchmarkIndex: number): Tier {
+  return tierOf(benchmarkIndex - EDGE_BAND);
+}
+
+/** Whether a job's index is near enough an edge to be either tier. */
+export function nearEdge(benchmarkIndex: number): boolean {
+  return tierOf(benchmarkIndex - EDGE_BAND) !== tierOf(benchmarkIndex + EDGE_BAND);
+}
+
+/**
  * Each page's median Total Blocking Time on each tier over the 36 jobs (`main` and the changes on it),
  * in ms: what a result is read against.
  */
@@ -65,7 +84,10 @@ export interface PageSummary {
 
 export interface JobSummary {
   benchmarkIndex: number;
+  /** The tier the job is read against (`readingTier`). */
   tier: Tier;
+  /** Its index is near an edge, so it is read against the slower of two tiers. */
+  nearEdge: boolean;
   pages: PageSummary[];
 }
 
@@ -94,7 +116,7 @@ function verdictOf(page: string, value: number, tier: Tier): Verdict {
 /** One job's reports: its tier, from every report's benchmark index, and each page's reading on it. */
 export function summarize(results: readonly LighthouseResult[]): JobSummary {
   const benchmarkIndex = median(results.map((result) => result.environment.benchmarkIndex));
-  const tier = tierOf(benchmarkIndex);
+  const tier = readingTier(benchmarkIndex);
   const byPage = new Map<string, number[]>();
   for (const result of results) {
     const page = new URL(result.requestedUrl).pathname;
@@ -107,7 +129,7 @@ export function summarize(results: readonly LighthouseResult[]): JobSummary {
     const value = median(runs);
     return { page, runs, median: value, verdict: verdictOf(page, value, tier) };
   });
-  return { benchmarkIndex, tier, pages };
+  return { benchmarkIndex, tier, nearEdge: nearEdge(benchmarkIndex), pages };
 }
 
 const VERDICT_WORDS: Readonly<Record<Verdict, string>> = {
@@ -126,7 +148,9 @@ export function report(job: JobSummary): string {
     return `${lines.join("\n")}\n`;
   }
   lines.push(
-    `This job's runner: benchmark index ${Math.round(job.benchmarkIndex)}, the **${job.tier}** tier.`,
+    job.nearEdge
+      ? `This job's runner: benchmark index ${Math.round(job.benchmarkIndex)}, near a tier's edge, read against the slower: the **${job.tier}** tier.`
+      : `This job's runner: benchmark index ${Math.round(job.benchmarkIndex)}, the **${job.tier}** tier.`,
     "",
     "| Page | Runs (ms) | Median | Measured before on this tier | Reading |",
     "|---|---|---|---|---|",

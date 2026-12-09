@@ -33,7 +33,8 @@ describe("runner tiers", () => {
       ...[2549, 2549, 2540, 2560, 2549].map((index) => result("/sign-in", 105, index)),
       ...[2604, 2604, 2610, 2600, 2604].map((index) => result("/verify", 99, index)),
     ]);
-    expect(job.tier).toBe("middle");
+    // One index for the whole job, near the slow/middle edge: one tier, the slower, for both pages.
+    expect(job).toMatchObject({ benchmarkIndex: 2580, tier: "slow", nearEdge: true });
     expect(job.pages.map((page) => page.verdict)).toEqual(["pass", "pass"]);
   });
 
@@ -79,5 +80,29 @@ describe("runner tiers", () => {
     expect(isLighthouseResult(result("/sign-in", 1, 2))).toBe(true);
     expect(isLighthouseResult({ requestedUrl: "https://x/" })).toBe(false);
     expect(isLighthouseResult(null)).toBe(false);
+  });
+});
+
+describe("a job near a tier's edge", () => {
+  it("is read against the slower tier, so it is neither flagged above history nor called a regression", () => {
+    // Run 48236520770: index 2,502, measured like a slow runner.
+    const job = summarize([195, 188, 194, 226, 311].map((tbt) => result("/sign-in", tbt, 2502)));
+    expect(job).toMatchObject({ tier: "slow", nearEdge: true, pages: [{ verdict: "pass" }] });
+    const over = summarize([230, 240, 260].map((tbt) => result("/sign-in", tbt, 3150)));
+    expect(over).toMatchObject({
+      tier: "middle",
+      nearEdge: true,
+      pages: [{ verdict: "regression" }],
+    });
+    const overSlow = summarize([230, 240, 260].map((tbt) => result("/sign-in", tbt, 2580)));
+    expect(overSlow).toMatchObject({ tier: "slow", pages: [{ verdict: "inconclusive" }] });
+    expect(report(job)).toContain("near a tier's edge, read against the slower: the **slow** tier");
+  });
+
+  it("is not near an edge well inside a tier", () => {
+    expect(summarize([result("/sign-in", 50, 4000)])).toMatchObject({
+      tier: "fast",
+      nearEdge: false,
+    });
   });
 });
