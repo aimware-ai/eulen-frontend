@@ -30,6 +30,7 @@ vi.mock("../../lib/auth", () => ({
 const { WriterScreen } = await import("./WriterScreen");
 const { DocumentScreen } = await import("./DocumentScreen");
 const { ReviewView, outcome } = await import("./Review");
+type Decision = import("./Review").Decision;
 const { WriterI18n } = await import("./WriterI18n");
 const { compare } = await import("./diff");
 
@@ -192,13 +193,14 @@ describe("the documents", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Delete document" }));
     await waitFor(() => expect(calls("DELETE", `/v1/documents/${DOC}`)).toHaveLength(1));
     await waitFor(() => expect(toast).toHaveBeenCalled());
-    const deleted = toast.mock.calls.at(-1)?.[0] as {
-      title: string;
-      action: { label: string; onAction: () => void };
-    };
-    expect(deleted.title).toBe("“⁨Essay⁩” deleted");
-    expect(deleted.action.label).toBe("Undo");
-    deleted.action.onAction();
+    const deleted = toast.mock.calls.at(-1)?.[0];
+    expect(deleted?.["title"]).toBe("“⁨Essay⁩” deleted");
+    const action = deleted?.["action"];
+    if (typeof action !== "object" || action === null || !("onAction" in action)) {
+      throw new Error("expected an Undo action");
+    }
+    expect(action).toMatchObject({ label: "Undo" });
+    if (typeof action.onAction === "function") action.onAction();
     await waitFor(() => expect(calls("POST", `/v1/documents/${DOC}/restore`)).toHaveLength(1));
   });
 
@@ -209,7 +211,7 @@ describe("the documents", () => {
     await userEvent.click(await screen.findByRole("button", { name: "مستند جديد" }));
     await waitFor(() => expect(calls("POST", "/v1/documents")).toHaveLength(1));
     const [, init] = calls("POST", "/v1/documents")[0] ?? [];
-    expect(JSON.parse(String(init?.body))).toEqual({
+    expect(typeof init?.body === "string" ? JSON.parse(init.body) : null).toEqual({
       kind: "doc",
       title: "مستند بلا عنوان",
       content: { blocks: [] },
@@ -217,9 +219,11 @@ describe("the documents", () => {
   });
 });
 
-describe("a document", () => {
-  const Open = () => <DocumentScreen documentId={DOC} />;
+function Open() {
+  return <DocumentScreen documentId={DOC} />;
+}
 
+describe("a document", () => {
   it("says so in place when it is gone", async () => {
     setup(Open, `/writer/${DOC}`);
     expect(
@@ -313,7 +317,8 @@ describe("reviewing a suggestion", () => {
   };
 
   it("marks each change, and applies exactly the ones accepted", async () => {
-    const onFinish = vi.fn<(decisions: ReadonlyMap<number, string>, stretches: unknown) => void>();
+    const onFinish =
+      vi.fn<(decisions: ReadonlyMap<number, Decision>, stretches: unknown) => void>();
     setup(() => (
       <WriterI18n>
         <ReviewView
