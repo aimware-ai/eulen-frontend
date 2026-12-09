@@ -212,6 +212,8 @@ Every string is in `src/features/council/messages.ts` and `src/features/tasks/me
   | `target_removed` | "The page is gone" |
   | `not_attempted` | "The page couldn't be checked this time" |
   | `window_full` | "Skipped: your allowance couldn't cover it then" |
+  | `allowance_exhausted` | "Skipped: your allowance for checks was used up" |
+  | `schedule_invalid` | "Paused: its schedule can't continue safely. Change it to start again." |
   | `not_entitled` | "Skipped: your plan didn't include tasks then" |
   | `research_not_started` | "The research couldn't start then" |
   | `research_failed` | "The research didn't finish" |

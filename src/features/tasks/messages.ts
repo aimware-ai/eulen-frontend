@@ -178,6 +178,9 @@ const en = {
   "tasks.run.failure.target_removed": "The page is gone",
   "tasks.run.failure.not_attempted": "The page couldn’t be checked this time",
   "tasks.run.failure.window_full": "Skipped: your allowance couldn’t cover it then",
+  "tasks.run.failure.allowance_exhausted": "Skipped: your allowance for checks was used up",
+  "tasks.run.failure.schedule_invalid":
+    "Paused: its schedule can’t continue safely. Change it to start again.",
   "tasks.run.failure.not_entitled": "Skipped: your plan didn’t include tasks then",
   "tasks.run.failure.research_not_started": "The research couldn’t start then",
   "tasks.run.failure.research_failed": "The research didn’t finish",
@@ -362,6 +365,8 @@ const ar: Record<TasksMessageId, string> = {
   "tasks.run.failure.target_removed": "لم تعد الصفحة موجودة",
   "tasks.run.failure.not_attempted": "تعذّر التحقق من الصفحة هذه المرة",
   "tasks.run.failure.window_full": "تخطّت: لم يكفِ رصيدك حينها",
+  "tasks.run.failure.allowance_exhausted": "تخطّت: نفد رصيدك المخصص لعمليات التحقق",
+  "tasks.run.failure.schedule_invalid": "أُوقفت: لا يمكن أن يستمر جدولها بأمان. غيّره لتبدأ من جديد.",
   "tasks.run.failure.not_entitled": "تخطّت: لم تكن خطتك تشمل المهام حينها",
   "tasks.run.failure.research_not_started": "تعذّر بدء البحث حينها",
   "tasks.run.failure.research_failed": "لم يكتمل البحث",

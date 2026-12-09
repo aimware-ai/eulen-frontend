@@ -65,6 +65,8 @@ const FAILURES: Readonly<Record<string, TasksMessageId>> = {
   target_removed: "tasks.run.failure.target_removed",
   not_attempted: "tasks.run.failure.not_attempted",
   window_full: "tasks.run.failure.window_full",
+  allowance_exhausted: "tasks.run.failure.allowance_exhausted",
+  schedule_invalid: "tasks.run.failure.schedule_invalid",
   not_entitled: "tasks.run.failure.not_entitled",
   research_not_started: "tasks.run.failure.research_not_started",
   research_failed: "tasks.run.failure.research_failed",
