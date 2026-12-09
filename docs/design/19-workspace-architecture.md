@@ -14,7 +14,7 @@
 
 | Object | Tasks, most frequent first |
 |---|---|
-| Thread | continue one; start one; find one (by the most-recent-activity order and its day groups; search waits for the Library brief, `20-chat.md` D5); rename; archive (with undo) |
+| Thread | continue one; start one; find one (by the most-recent-activity order and its day groups, and by search, archived ones included, `20-chat.md` §15); rename; archive (with undo) |
 | Message (the student's) | send; attach files; narrow to a source; edit (forks); see its other branches; delete it with its answer, with undo (`20-chat.md` D35) |
 | Answer | read while it streams; open a source; stop; ask again (regenerate); copy; export a report (`20-chat.md` C16) |
 | Turn waiting in a queue | see it; reword it; withdraw it (no "send now": `PATCH /v1/turn-requests/{id}` takes `content` only, `20-chat.md` Q1) |
@@ -53,6 +53,8 @@ _app._chat.tsx                 Chat's layout: the conversation and the composer,
 _app._chat.index.tsx           "/"  — new chat
 _app._chat.chat.$threadId.tsx  "/chat/$threadId" — one thread; validates its search params (§5)
 _app.settings.tsx              Settings, inside the workspace frame
+_app.search.tsx                "/search" — searching conversations; validates `q` (20-chat.md §15)
+_app.archived.tsx              "/archived" — the archived conversations (20-chat.md §15)
 ```
 
 **Moving between them.**
@@ -83,6 +85,8 @@ _app.settings.tsx              Settings, inside the workspace frame
 | Which thread | path, `$threadId` | shareable, restorable |
 | Which branch is shown | search param `branch` = the id of a message on the chosen branch, absent for the thread's present | a reload or a shared link shows the same path; it is sent as `GET /v1/threads/{id}?through_message_id=`, and absent means the present the backend chooses (§12, gap 1) |
 | An open source | search param `source` = a citation id | the passage panel survives reload and Back closes it |
+| Where the conversation opens | search param `at` = the id of a message, absent for the latest | a search result opens at the message that matched, and a reload keeps it (`20-chat.md` §15) |
+| A search's words | search param `q` on `/search` | a search survives reload and Back (`20-chat.md` H3) |
 | Everything else (scroll position, an open menu, the composer's text) | component or store state | not a view anyone would share; restoring it from a URL would surprise |
 
 Search params are validated with Zod in the route (`validateSearch`), so a malformed or stale value is dropped rather than crashing the view. A `branch` that no longer resolves (a deleted message) falls back to the newest path, and the address is replaced.
@@ -94,6 +98,8 @@ One owner for each piece of state (`FRONTEND_TECH_STACK.md` §3.5). Server data 
 | State | Owner | Key / store | Written by |
 |---|---|---|---|
 | The thread list, most recent activity first | TanStack Query | `["conversation", "threads"]` (infinite, on the server's opaque cursor) | create, rename, archive, restore; invalidated when a turn finishes (a thread is titled by its first turn) |
+| The archived threads; a search's results | TanStack Query | `["conversation", "threads", "archived"]`, `["conversation", "threads", "search", q]` (infinite), under the list's key, so whatever invalidates the list reads them again | bringing a thread back; a turn finishing; renames and archives |
+| What a finished answer's stream suggested (deep research, the studies nudge) | the engine's Zustand store | `signals[answerId]` | the turn streams, as each turn finishes; kept for the tab's life, since the live turn leaves once the thread holds its answer (`20-chat.md` N4) |
 | A thread: its path and `turns` | TanStack Query | `["conversation", "thread", id]` (+ `branch`, §12) | `GET`, the activity stream's `turns` snapshots, re-read when a turn finishes |
 | Live turns: phase, streamed text, reasoning, status phrases, failure | the engine's Zustand store | `turns[key]` | the turn streams (`turn.ts` reducer) |
 | Drafts: the composer's text, attachments, scope, skills and mode per thread | a drafts Zustand store | `drafts[threadId \| "new"]` | the composer (§7) |
@@ -277,3 +283,13 @@ Built at the founders' instruction of 2026-12-06 to implement the complete Chat 
 **W9, status.** No Eulen bucket is hosted yet (no Eulen project on Railway), and the development bucket's only credential is object-scoped, which cannot set CORS. Applying the rule needs an R2 token with Admin Read & Write on the bucket, used for that one command (eulen-backend `OPERATIONS.md`, "The attachment bucket's CORS rule"). Until then a browser upload to a hosted environment is refused by its storage.
 
 **Verified against the real backend** (`e2e/backend/chat.spec.ts`, §13's stack with object storage and the ingestion worker): the first message making its thread and taking its address with no extra history step; a text file uploaded to storage and read to `ready`, a picture's bytes under a text name refused `type_rejected` in words, and the message sent with the file; rename, archive with Undo and restore; a waiting message reworded and withdrawn; an edit's versions, reading the older one at `?branch=` and continuing it; an Idle student's second message refused and put back in the composer.
+
+## 15. Finding conversations, memory, the studies nudge (2026-12-09)
+
+Built with `20-chat.md` §15–§17, founder-authorized in advance (2026-12-09 delivery assignment).
+
+- **Backend additions** (eulen-backend, this work's PR): `GET /v1/threads/search?q=&cursor=` (the student's own threads, archived ones included, by title or one visible message holding every word; substring, case-insensitive, Arabic-folded; highlights in UTF-16 units; the list's cursor), `GET /v1/threads?archived=true` (the archived threads, same order and cursor), and `MessageResponse.memories` (the facts an answer drew on, recorded as `messages.memory_ids`, migration 0073, resolved against the panel on each read, to the turn's author only).
+- **Where it lives.** The search and archive pages are `src/features/history/`, each route its own chunk, with their own words (`messages.ts`, merged by `HistoryI18n`, as the Library's are), so nothing of them reaches the first signed-in page. The archived thread's banner and the studies nudge are loaded only where shown (`ChatScreen.tsx`); memory under an answer is part of the conversation's chunk.
+- **A defect found and fixed:** deep research's suggestion under an answer was read from the live turn, which leaves the engine's store once its thread holds the answer, so the suggestion disappeared as soon as the answer was written. The engine now keeps each finished answer's signals (`useAnswerSignals`), which the studies nudge also reads.
+- **Verified against the real backend** (`e2e/backend/history.spec.ts`): a search found by a word in a message, and by an Arabic word typed without its hamza and vowel, marked where it is written; the result opening at its message with focus; nothing matching; archiving, finding the thread in the archive and in search marked "Archived", its banner, and bringing it back, for the backend too; an answer naming the one memory its question touched, with Manage memory, and naming none once that memory is deleted; the studies nudge on the new chat, skipped and not offered again, then once under a question the router judged about a course, saved in place to the profile; deep research's suggestion still under its answer after the thread is read again; the search and archive pages in Arabic, right to left; WCAG 2.2 AA with axe on each.
+

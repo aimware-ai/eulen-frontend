@@ -957,6 +957,24 @@ const en = {
   "chat.limit.exceeds":
     "This needs more than your plan’s allowance holds. Extra credits can cover it.",
   "settings.plan.description": "Your plan, what’s left of your allowance, and billing settings.",
+
+  // ---------- Chat: finding conversations, memory under an answer, the studies nudge (20-chat.md §15–§17) ----------
+  "rail.search": "Search",
+  "history.search.title": "Search conversations",
+  "history.archived.title": "Archived conversations",
+  "chat.archivedThread": "This conversation is archived.",
+  "chat.archivedThread.mine": "This conversation is archived, so it isn’t in your list.",
+  "chat.archivedThread.bringBack": "Bring back",
+  "message.memory.used": "{count, plural, one {Used # memory} other {Used # memories}}",
+  "message.memory.manage": "Manage memory",
+  "chat.studies.label": "Your studies",
+  "chat.studies.offer": "Tell me what you’re studying and I’ll get sharper about it.",
+  "chat.studies.add": "Add it",
+  "chat.studies.skip": "Skip for now",
+  "chat.studies.cancel": "Cancel",
+  "chat.studies.empty": "Add your university or your major, or cancel.",
+  "chat.studies.saved": "Saved. You can change it any time in Settings.",
+  "chat.studies.failed": "Couldn’t save your studies",
 } as const;
 
 export type MessageId = keyof typeof en;
@@ -1904,6 +1922,25 @@ const ar: Record<MessageId, string> = {
   "chat.limit.addCredits": "إضافة أرصدة",
   "chat.limit.exceeds": "يحتاج هذا إلى أكثر مما يتسع له رصيد خطتك. يمكن أن تغطيه الأرصدة الإضافية.",
   "settings.plan.description": "خطتك، وما تبقّى من رصيدك، وإعدادات الفوترة.",
+
+  // ---------- المحادثة: العثور على المحادثات، والذاكرة تحت الإجابة، وتلميح الدراسة (20-chat.md §15–§17) ----------
+  "rail.search": "البحث",
+  "history.search.title": "البحث في المحادثات",
+  "history.archived.title": "المحادثات المؤرشفة",
+  "chat.archivedThread": "هذه المحادثة مؤرشفة.",
+  "chat.archivedThread.mine": "هذه المحادثة مؤرشفة، لذا لا تظهر في قائمتك.",
+  "chat.archivedThread.bringBack": "إعادة",
+  "message.memory.used":
+    "{count, plural, zero {استُخدمت # ذكريات} one {استُخدمت ذكرى واحدة} two {استُخدمت ذكريان} few {استُخدمت # ذكريات} many {استُخدمت # ذكرى} other {استُخدمت # ذكرى}}",
+  "message.memory.manage": "إدارة الذاكرة",
+  "chat.studies.label": "دراستك",
+  "chat.studies.offer": "أخبرني بما تدرسه، وسأصبح أدقّ في مساعدتك.",
+  "chat.studies.add": "أضِفه",
+  "chat.studies.skip": "تخطَّ مؤقتًا",
+  "chat.studies.cancel": "إلغاء",
+  "chat.studies.empty": "أضف جامعتك أو تخصصك، أو ألغِ.",
+  "chat.studies.saved": "تم الحفظ. يمكنك تغييره في أي وقت من الإعدادات.",
+  "chat.studies.failed": "تعذّر حفظ معلومات دراستك",
 };
 
 export const MESSAGES: Record<Locale, Record<MessageId, string>> = { en, ar };

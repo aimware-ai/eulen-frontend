@@ -26,7 +26,11 @@
  * can assert what the backend asked for and how often. `POST /_double/hold` `{ match }` holds every
  * answer whose last user message contains `match` after its first `HELD_AFTER` tokens, until
  * `POST /_double/release` `{ match }`: so a test can act while an answer is still running, however
- * slow the browser, instead of racing its length. Nothing here persists.
+ * slow the browser, instead of racing its length. `POST /_double/route` `{ match, decision }` answers
+ * every `router` call whose messages contain `match` with `decision` merged over the
+ * default routing (only `is_course_specific` and `deep_research_score` may be set), so a test can
+ * have a turn judged about a course, or worth deeper research, as a real router would judge one.
+ * Nothing here persists.
  *
  * Usage: node server.mjs   (PORT, PROVIDER_API_KEY, PROVIDER_MODEL, TOKEN_DELAY_MS from the environment)
  */
@@ -79,6 +83,33 @@ const SCRIPTED = { router: ROUTING };
 /** @type {{ at: string, purpose: string, stream: boolean, effort: unknown, user: string, outcome: string }[]} */
 const calls = [];
 let sequence = 0;
+
+/** Routing a test asked for, by the text that names the turns it applies to. */
+const routes = new Map();
+
+/** The routing fields a test may set (`RoutingDecision`), with their types. */
+const ROUTABLE = { is_course_specific: "boolean", deep_research_score: "number" };
+
+/**
+ * The router's answer for a call whose messages hold `text`: the router is sent the student's message
+ * among its instructions, not as its last user message, so every message's text is searched.
+ */
+function routingFor(text) {
+  for (const [match, decision] of routes)
+    if (text.includes(match)) return { ...ROUTING, ...decision };
+  return ROUTING;
+}
+
+/** Every message's text in a request, joined: what a route's `match` is looked for in. */
+function allText(messages) {
+  return messages
+    .map((message) =>
+      typeof message?.content === "string"
+        ? message.content
+        : JSON.stringify(message?.content ?? ""),
+    )
+    .join(" ");
+}
 
 /** The held answers, by the text that names them: each a promise its release resolves. */
 const holds = new Map();
@@ -188,7 +219,8 @@ async function stream(request, response, body, call) {
 }
 
 function complete(response, body, purpose, call) {
-  const script = SCRIPTED[purpose];
+  const script =
+    purpose === "router" ? routingFor(allText(body.messages ?? [])) : SCRIPTED[purpose];
   if (script === undefined) {
     call.outcome = "refused: no script for this purpose";
     log("refused a call with no script", { purpose });
@@ -221,6 +253,20 @@ const server = createServer(async (request, response) => {
       return json(response, 200, { answer: ANSWER, tokens: TOKENS, tokenDelayMs: TOKEN_DELAY_MS });
     if (request.method === "GET" && url.pathname === "/_double/calls")
       return json(response, 200, { calls });
+    if (request.method === "POST" && url.pathname === "/_double/route") {
+      const { match, decision } = JSON.parse(await readBody(request));
+      if (typeof match !== "string" || match === "") return json(response, 400, { error: "match" });
+      if (typeof decision !== "object" || decision === null) {
+        return json(response, 400, { error: "decision" });
+      }
+      for (const [name, value] of Object.entries(decision)) {
+        if (ROUTABLE[name] === undefined || typeof value !== ROUTABLE[name]) {
+          return json(response, 400, { error: name });
+        }
+      }
+      routes.set(match, decision);
+      return json(response, 200, {});
+    }
     if (
       request.method === "POST" &&
       (url.pathname === "/_double/hold" || url.pathname === "/_double/release")

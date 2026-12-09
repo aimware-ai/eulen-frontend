@@ -15,6 +15,7 @@ import {
   ConversationProvider,
   endedRunsKey,
   threadViewKey,
+  useAnswerSignals,
   useArchiveThread,
   useConversation,
   useLiveTurns,
@@ -146,6 +147,7 @@ function setup({
         restore: useRestoreThread(),
         reword: useRewordTurn(),
         threads: useThreads(),
+        signals: useAnswerSignals(),
       };
     },
     { wrapper },
@@ -184,6 +186,39 @@ describe("the conversation's live turns", () => {
     await act(() => Promise.resolve());
     await expect.poll(() => view.result.current.turns).toEqual([]);
     expect(stream.closed).toBe(true);
+  });
+
+  it("keeps what an answer's stream suggested after the turn hands over to its thread", async () => {
+    // Regression: the deep research suggestion was read from the live turn, which leaves once the
+    // thread holds the answer, so the suggestion vanished as soon as the answer finished.
+    const { fake, view } = setup();
+    act(() => {
+      view.result.current.conversation.send(THREAD, { content: "Hi" });
+    });
+    const [stream] = fake.streams;
+    if (stream === undefined) throw new Error("No stream was opened.");
+    emit(stream.options, "course_context_missing", {});
+    emit(stream.options, "deep_research_suggested", {});
+    emit(stream.options, "delta", { text: "Hello" });
+    emit(stream.options, "done", { message_id: MESSAGE });
+
+    await expect.poll(() => view.result.current.turns).toEqual([]);
+    expect(view.result.current.signals).toEqual({
+      [MESSAGE]: { deepResearchSuggested: true, courseContextMissing: true },
+    });
+  });
+
+  it("keeps no signal for an answer whose stream suggested nothing", async () => {
+    const { fake, view } = setup();
+    act(() => {
+      view.result.current.conversation.send(THREAD, { content: "Hi" });
+    });
+    const [stream] = fake.streams;
+    if (stream === undefined) throw new Error("No stream was opened.");
+    emit(stream.options, "done", { message_id: MESSAGE });
+
+    await expect.poll(() => view.result.current.turns).toEqual([]);
+    expect(view.result.current.signals).toEqual({});
   });
 
   it("keeps a failed turn, with why, until it is dismissed", async () => {

@@ -31,6 +31,7 @@ function message(
     diagrams: [],
     skills: [],
     report: null,
+    memories: [],
     created_at: AT,
   };
 }

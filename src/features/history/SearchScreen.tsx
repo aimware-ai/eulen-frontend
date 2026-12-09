@@ -1,0 +1,251 @@
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Archive, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useIntl } from "react-intl";
+import { Banner } from "../../components/banner";
+import { Button, LinkButton } from "../../components/button";
+import { Input } from "../../components/input";
+import { Placeholder } from "../../components/placeholder";
+import { StateMessage } from "../../components/state-message";
+import { ApiError } from "../../lib/api";
+import { useOnline } from "../../lib/network/online";
+import { useRouterAnchor } from "../chat/anchor";
+import { MAX_SEARCH_LENGTH, MAX_SEARCH_WORDS, type ThreadSearchResult } from "./api";
+import { type ConversationRow, ConversationRows } from "./ConversationRows";
+import { HistoryI18n } from "./HistoryI18n";
+import type { HistorySearch } from "./search";
+import { useThreadSearch } from "./queries";
+import "./history.css";
+
+/** How long typing rests before the search is asked for, as the Library's does (26-library.md §5). */
+const SEARCH_DELAY_MS = 300;
+
+/** The distinct words of a search, as the backend counts them closely enough to refuse more first. */
+function wordCount(q: string): number {
+  return new Set(
+    q
+      .toLocaleLowerCase()
+      .split(/\s+/u)
+      .filter((word) => word !== ""),
+  ).size;
+}
+
+function SearchPage() {
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const renderLink = useRouterAnchor();
+  const online = useOnline();
+  const search: HistorySearch = useSearch({ from: "/_app/search" });
+  const q = search.q ?? "";
+  const tooMany = wordCount(q) > MAX_SEARCH_WORDS;
+  const results = useThreadSearch(tooMany ? "" : q);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(q);
+  /** The words this page last put into the address: their arrival is not a change to follow. */
+  const [sent, setSent] = useState(q);
+
+  // The field takes focus as the page opens: searching is the one thing this page is for.
+  useEffect(() => field.current?.focus(), []);
+
+  // Typing rests, then the search goes into the address (replaced, so Back leaves the page).
+  useEffect(() => {
+    const next = typed.trim();
+    if (next === q) return undefined;
+    const timer = setTimeout(() => {
+      setSent(next);
+      void navigate({
+        to: "/search",
+        search: next === "" ? {} : { q: next },
+        replace: true,
+      });
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [typed, q, navigate]);
+
+  // The address changed some other way (Back, a link): the field follows it, during this render. The
+  // words this page sent arriving are not followed, so a key typed meanwhile is never undone.
+  const [followed, setFollowed] = useState(q);
+  if (followed !== q) {
+    setFollowed(q);
+    if (q !== sent && q !== typed.trim()) setTyped(q);
+  }
+
+  const rows: ConversationRow[] = useMemo(() => {
+    const seen = new Set<string>();
+    const all: ConversationRow[] = [];
+    for (const page of results.data?.pages ?? []) {
+      for (const result of page.results) {
+        if (seen.has(result.thread.id)) continue;
+        seen.add(result.thread.id);
+        all.push(rowOf(result, navigate));
+      }
+    }
+    return all;
+  }, [results.data, navigate]);
+
+  const refused =
+    tooMany ||
+    (results.error instanceof ApiError &&
+      results.error.status === 422 &&
+      results.data === undefined);
+  const settled =
+    q !== "" && !refused && !results.isPending && !results.isFetching && !results.hasNextPage;
+
+  let body;
+  if (q === "") {
+    body = (
+      <StateMessage
+        tone="empty"
+        headingLevel={2}
+        title={intl.formatMessage({ id: "history.search.idle.title" })}
+        description={intl.formatMessage({ id: "history.search.idle.body" })}
+      />
+    );
+  } else if (refused) {
+    body = (
+      <p className="eulen-history-note" role="alert">
+        {intl.formatMessage({ id: "history.search.tooMany" }, { max: MAX_SEARCH_WORDS })}
+      </p>
+    );
+  } else if (results.isPending) {
+    body = <Placeholder variant="rows" count={5} />;
+  } else if (results.isError && results.data === undefined) {
+    body = (
+      <StateMessage
+        tone="failure"
+        headingLevel={2}
+        title={intl.formatMessage({ id: "history.search.failed" })}
+        reference={results.error instanceof ApiError ? results.error.correlationId : null}
+        action={
+          <Button variant="outline" onClick={() => void results.refetch()}>
+            {intl.formatMessage({ id: "history.tryAgain" })}
+          </Button>
+        }
+      />
+    );
+  } else if (rows.length === 0) {
+    body = (
+      <StateMessage
+        tone="empty"
+        headingLevel={2}
+        title={intl.formatMessage({ id: "history.search.none.title" })}
+        description={intl.formatMessage({ id: "history.search.none.body" })}
+      />
+    );
+  } else {
+    body = (
+      <ConversationRows
+        rows={rows}
+        label={intl.formatMessage({ id: "history.search.results" })}
+        scroller={scroller}
+        hasMore={results.hasNextPage}
+        loadingMore={results.isFetchingNextPage}
+        moreFailed={results.isFetchNextPageError}
+        onLoadMore={() => void results.fetchNextPage()}
+      />
+    );
+  }
+
+  return (
+    <div ref={setScroller} className="eulen-settings-page eulen-history-page">
+      <div className="eulen-history-column">
+        <div className="eulen-history-toolbar">
+          <Input
+            ref={field}
+            type="search"
+            className="eulen-history-search"
+            aria-label={intl.formatMessage({ id: "history.search.label" })}
+            placeholder={intl.formatMessage({ id: "history.search.label" })}
+            leadingIcon={<Search strokeWidth={2} />}
+            value={typed}
+            maxLength={MAX_SEARCH_LENGTH}
+            showCount={false}
+            onValueChange={setTyped}
+            dir="auto"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && typed !== "") {
+                event.preventDefault();
+                setTyped("");
+              }
+            }}
+          />
+          <LinkButton
+            href="/archived"
+            render={renderLink}
+            variant="secondary"
+            size="sm"
+            leadingIcon={<Archive strokeWidth={2} />}
+          >
+            {intl.formatMessage({ id: "history.search.archivedLink" })}
+          </LinkButton>
+        </div>
+
+        {online ? null : (
+          <Banner tone="warning">{intl.formatMessage({ id: "history.search.offline" })}</Banner>
+        )}
+
+        {/* Always there, so a change of its words is heard; it speaks once a search settles on its whole
+            answer (a count of only the loaded pages would claim what it has not seen). */}
+        <output className="eulen-visually-hidden">
+          {settled && !results.isError
+            ? intl.formatMessage({ id: "history.search.count" }, { count: rows.length })
+            : null}
+        </output>
+
+        {body}
+      </div>
+    </div>
+  );
+}
+
+/** A search result as a row: the thread, or the branch through the message that matched. */
+function rowOf(
+  result: ThreadSearchResult,
+  navigate: ReturnType<typeof useNavigate>,
+): ConversationRow {
+  const { thread, message } = result;
+  const threadId = thread.id;
+  const branch = message?.message_id;
+  const href =
+    `/chat/${encodeURIComponent(threadId)}` +
+    (branch === undefined
+      ? ""
+      : `?branch=${encodeURIComponent(branch)}&at=${encodeURIComponent(branch)}`);
+  return {
+    id: threadId,
+    href,
+    open: () =>
+      void navigate({
+        to: "/chat/$threadId",
+        params: { threadId },
+        search: branch === undefined ? {} : { branch, at: branch },
+      }),
+    title: thread.title,
+    titleHighlights: result.title_highlights,
+    archived: thread.archived_at !== null,
+    lastActiveAt: new Date(thread.last_activity_at),
+    excerpt:
+      message === null
+        ? undefined
+        : {
+            text: message.excerpt,
+            highlights: message.highlights,
+            truncatedStart: message.truncated_start,
+            truncatedEnd: message.truncated_end,
+          },
+  };
+}
+
+/**
+ * Searching conversations (20-chat.md §15): one field, the student's own threads found by title or by
+ * what was said in them, archived ones included, most recently active first; each opens at the branch
+ * holding the message that matched.
+ */
+export function SearchScreen() {
+  return (
+    <HistoryI18n>
+      <SearchPage />
+    </HistoryI18n>
+  );
+}

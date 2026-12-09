@@ -1,4 +1,4 @@
-import { Bell, LibraryBig, MessageSquare, Users } from "lucide-react";
+import { Bell, LibraryBig, MessageSquare, Search, Users } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useIntl } from "react-intl";
 import { Placeholder } from "../../components/placeholder";
@@ -91,6 +91,14 @@ export function WorkspaceRail({
           icon: <MessageSquare strokeWidth={2} />,
           href: "/",
           current: place.page === null,
+        },
+        {
+          // Finding a conversation again: search, and from there the archived ones (20-chat.md §15).
+          id: "search",
+          label: intl.formatMessage({ id: "rail.search" }),
+          icon: <Search strokeWidth={2} />,
+          href: "/search",
+          current: place.page === "search" || place.page === "archived",
         },
         {
           // On every plan: the backend gates nothing about the Library (25-library-architecture.md §3).

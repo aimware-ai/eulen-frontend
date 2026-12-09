@@ -11,6 +11,8 @@ import { type ThreadDetail, useThread } from "../conversation";
 import { useMe } from "../preferences/usePreferences";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
+import { useComposerField } from "./focus";
+import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 
 import { useWorkspacePlace } from "./routing";
 import { useRouterAnchor } from "./WorkspaceRail";
@@ -18,12 +20,45 @@ import "./chat.css";
 
 /** The conversation loads with the first thread opened, not with the new chat (§8.1 D). */
 const Conversation = lazy(async () => ({ default: (await import("./Conversation")).Conversation }));
+/** The studies nudge and the archived thread's banner load only where they are shown (§8.1 D). */
+const StudiesNudge = lazy(async () => ({ default: (await import("./StudiesNudge")).StudiesNudge }));
+const ArchivedBanner = lazy(async () => ({
+  default: (await import("./ArchivedBanner")).ArchivedBanner,
+}));
 
 /** Whether a thread could not be read because it is not there for this student (doc 19 §10). */
 function isUnavailable(error: unknown): boolean {
   return (
     error instanceof ApiError &&
     (error.code === "not_found" || error.status === 404 || error.status === 403)
+  );
+}
+
+/**
+ * The studies nudge on the new chat (20-chat.md §16): offered while the profile lacks the university or
+ * the major and the student has not answered it on this device. Decided once, when the profile is known,
+ * so the offer does not leave while it is being answered.
+ */
+function NewChatNudge() {
+  const me = useMe().data;
+  const field = useComposerField();
+  const [offered, setOffered] = useState<boolean | null>(null);
+  if (offered === null && me !== undefined) {
+    setOffered(missingStudies(me) && studiesNudgeState(me.id) === null);
+  }
+  if (!offered || me === undefined) return null;
+  return (
+    <Suspense fallback={null}>
+      <StudiesNudge
+        me={me}
+        onSkip={() => {
+          keepStudiesNudgeState(me.id, "skipped");
+          setOffered(false);
+          // The button that held focus is gone: the composer is where the student goes on.
+          field.current?.focus();
+        }}
+      />
+    </Suspense>
   );
 }
 
@@ -38,6 +73,7 @@ function NewChat() {
         title={intl.formatMessage({ id: "chat.newChat.title" })}
         illustration={<StartConversationIllustration fit="contain" />}
       />
+      <NewChatNudge />
     </div>
   );
 }
@@ -78,11 +114,13 @@ function Loading() {
 function Thread({
   threadId,
   branch,
+  at,
   onGoDeeper,
   onDetail,
 }: {
   threadId: string;
   branch: string | null;
+  at: string | null;
   onGoDeeper: (question: string) => void;
   onDetail: (detail: ThreadDetail | undefined) => void;
 }) {
@@ -141,6 +179,12 @@ function Thread({
   return (
     <Suspense fallback={<Loading />}>
       <SnapshotBanner detail={thread.data} />
+      {thread.data.thread.archived_at === null ? null : (
+        // Its own boundary: loading it never takes the conversation back to its placeholder.
+        <Suspense fallback={null}>
+          <ArchivedBanner thread={thread.data.thread} />
+        </Suspense>
+      )}
       <Conversation
         threadId={threadId}
         detail={thread.data}
@@ -148,6 +192,7 @@ function Thread({
         group={group}
         members={members.data ?? []}
         onGoDeeper={onGoDeeper}
+        openAt={at}
       />
     </Suspense>
   );
@@ -188,6 +233,7 @@ export function ChatScreen() {
           <Thread
             threadId={place.threadId}
             branch={place.branch}
+            at={place.at}
             onGoDeeper={(question) => setResearch({ open: true, question })}
             onDetail={setDetail}
           />

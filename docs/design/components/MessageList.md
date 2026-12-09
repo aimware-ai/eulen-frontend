@@ -31,10 +31,11 @@ unknowns: the thread's paging client (the screen's architecture); the chat scree
 | `hasOlder`, `loadingOlder`, `onLoadOlder` | boolean, boolean, `() => void` | cursor paging upward |
 | `announcement` | string | said once whenever it changes to new words |
 | `label` | string | default "Conversation" |
+| `openAt` | string | the key of a message to open at instead of the latest (2026-12-09: where a search found it, `20-chat.md` §15); a key not in the list opens at the latest |
 
 ## Behavior
 
-- **Opens at the latest message.**
+- **Opens at the latest message**, or at `openAt`'s: that message is scrolled to the top of the view, holds the feed's tab stop and takes focus, once, when the list opens.
 - **Follows the end:** while the reader is within 8 px of the end, an answer that grows keeps its end in view, in the frame it grows (`anchorTo: "end"`, `directDomUpdates`); a message appended while there is followed. A reader who has scrolled up stays where they are.
 - **Jump to latest** shows while the reader is more than 160 px from the end; it brings the view to the end and focus to the latest message.
 - **Earlier messages** are asked for once each time the reader comes within 480 px of the top, or at once while the messages do not fill the view, or when Page Up passes the first message. Prepending them keeps the message the reader is looking at where it was.

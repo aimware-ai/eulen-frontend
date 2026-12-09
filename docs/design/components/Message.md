@@ -25,6 +25,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 | "Answer for" | in shared threads, above an answer: "Answer for Omar", footnote, secondary |
 | Thinking | above the answer: the Disclosure (`Disclosure.md`) with a brain; open, the thinking at the reading size in the secondary color behind a 2 px hairline rule |
 | Skills | under an answer: "Skills: APA 7" in the secondary footnote with the shapes icon; under the student's message: small outline chips |
+| Memory (§Memory) | in the answer's footer, after its sources: the Disclosure with a notebook, "Used 2 memories", closed by default; open, each fact in the callout size, secondary, in its own direction, behind a 2 px hairline rule, then "Manage memory" (a secondary LinkButton) |
 
 ## API
 
@@ -32,6 +33,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 |---|---|
 | `UserMessage` | `content`, `attachments?` (a node: an `AttachmentList` without remove), `onEdit?(content, mode)`, `running?`, `branch?`, `author?`, `skills?`, `onDelete?` (Delete; the screen offers Undo, `20-chat.md` D35), `onReport?` (Report to the group's owner, `24-study-groups.md` §4.6) |
 | `AssistantMessage` | `children` (the Answer), `running?`, `status?` (the phrase), `notice?`, `copyText?`, `onRegenerate?`, `branch?`, `footer?`, `reasoning?: { text, streaming? }`, `skills?`, `answeredFor?`, `after?` (a `ResearchSuggestion`), `onExport?(format)` with `exporting?` (a report's Export menu, `20-chat.md` C16) |
+| `MemoryReferences` | `facts: { id, content }[]` (nothing is drawn for none), `manageHref` (Settings' Memory section), `renderLink?` (the router's link). Passed in `AssistantMessage`'s `footer` (2026-12-09, `20-chat.md` §17) |
 | `QueuedMessage` | `content`, `position`, `author?`, `onReword?(content)`, `onWithdraw?`, `withdrawing?` |
 | `MessageEditor` | `value`, `label`, `submitLabel`, `onSubmit(content, mode)`, `onCancel`, `running?` |
 | `TurnStatus` | `label` |
@@ -111,11 +113,15 @@ The student's bubble sits at the inline end (left in Arabic). The version arrows
 
 ## Copy keys
 
-`message.mine`, `message.answer`, `message.edit`, `message.copy`, `message.copied`, `message.regenerate`, `message.delete`, `message.export`, `message.exporting`, `message.export.docx`, `message.export.pdf`, `message.branch`, `message.branch.short`, `message.branch.previous`, `message.branch.next`, `message.notice.retry`, `message.notice.dismiss`, `message.editor.label`, `.editor.send`, `.editor.cancel`, `message.author.you`, `message.answeredFor`, `message.answeredForYou`, `message.skills.label`, `message.skills.followed`, `message.reasoning.streaming`, `.reasoning.show`, `.reasoning.hide`, `message.queued.status`, `.queued.editLabel`, `.queued.save`, `.queued.reword`, `.queued.withdraw`.
+`message.mine`, `message.answer`, `message.edit`, `message.copy`, `message.copied`, `message.regenerate`, `message.delete`, `message.export`, `message.exporting`, `message.export.docx`, `message.export.pdf`, `message.branch`, `message.branch.short`, `message.branch.previous`, `message.branch.next`, `message.notice.retry`, `message.notice.dismiss`, `message.editor.label`, `.editor.send`, `.editor.cancel`, `message.author.you`, `message.answeredFor`, `message.answeredForYou`, `message.skills.label`, `message.skills.followed`, `message.reasoning.streaming`, `.reasoning.show`, `.reasoning.hide`, `message.queued.status`, `.queued.editLabel`, `.queued.save`, `.queued.reword`, `.queued.withdraw`, `message.memory.used` (ICU plural), `message.memory.manage`.
+
+## Memory
+
+Added 2026-12-09 (`20-chat.md` §17). The facts the backend names on an answer (`MessageResponse.memories`: in its context and touched by its question, as the panel holds them now). The trigger names the count, "Used 2 memories", in the interface's plural and digits; the disclosure is the WAI-ARIA disclosure pattern of `Disclosure.md`, so it opens with Enter or Space and sounds `toggle`, subtle. Each fact is a list item with `dir="auto"`, since a fact is the student's or Eulen's words in any language; the link leads to where memory is managed. Nothing is drawn while an answer streams (the footer waits for the finish), nor for an answer that names none.
 
 ## Tests
 
-`Message.test.tsx` (Edit and versions, digits in Arabic, actions after the finish, `ready` only for a finish seen here, a failure's alert, reference and retry, Copy, Dismiss; editing in place with Enter, Escape, unchanged words and the send mode; author and skills; the waiting message in both languages, reworded and withdrawn; thinking closed by default and streaming; "Answer for" isolated). `e2e/chat.spec.ts` (the status line morphing through three phrases, the stream, the actions and sources after it; mirrored arrows in Arabic).
+`Message.test.tsx` (Edit and versions, digits in Arabic, actions after the finish, `ready` only for a finish seen here, a failure's alert, reference and retry, Copy, Dismiss; editing in place with Enter, Escape, unchanged words and the send mode; author and skills; the waiting message in both languages, reworded and withdrawn; thinking closed by default and streaming; "Answer for" isolated). `MemoryReferences.test.tsx` (the count, closed by default, the facts in their own direction, the link; Arabic's plural forms and digits; nothing for none). `e2e/chat.spec.ts` (the status line morphing through three phrases, the stream, the actions and sources after it; mirrored arrows in Arabic).
 
 ## Open items
 
