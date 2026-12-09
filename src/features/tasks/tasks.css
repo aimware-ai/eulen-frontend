@@ -1,0 +1,275 @@
+/*
+ * Tasks (30-council-and-tasks.md §6): one column wider than the reading measure, centered in the
+ * workspace's scrolling page; rows divided by hairlines; facts as a quiet description list.
+ */
+
+.eulen-tasks-page {
+  position: relative;
+}
+
+.eulen-tasks-column {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.eulen-tasks-back {
+  justify-self: start;
+}
+
+.eulen-tasks-toolbar,
+.eulen-tasks-actions,
+.eulen-tasks-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-tasks-new {
+  margin-inline-start: auto;
+}
+
+.eulen-tasks-section,
+.eulen-tasks-empty,
+.eulen-tasks-task,
+.eulen-tasks-task-header,
+.eulen-tasks-form,
+.eulen-tasks-when {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.eulen-tasks-task,
+.eulen-tasks-form {
+  gap: var(--space-6);
+}
+
+.eulen-tasks-when {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.eulen-tasks-legend,
+.eulen-tasks-label {
+  padding: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-tasks-heading {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-tasks-title {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.eulen-tasks-muted {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-tasks-error {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-status-failure);
+}
+
+.eulen-tasks-kinds {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-tasks-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-tasks-kind-text {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.eulen-tasks-kind-name {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-tasks-kind-icon,
+.eulen-tasks-row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.eulen-tasks-kind-icon svg,
+.eulen-tasks-row-icon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.eulen-tasks-kind-icon {
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+}
+
+.eulen-tasks-kind-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A task: the row is its link; the instruction on up to two lines, then its details. */
+.eulen-tasks-row {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-tasks-row:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-tasks-row-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-tasks-row:hover .eulen-tasks-row-title {
+    text-decoration: underline;
+  }
+}
+
+.eulen-tasks-row-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-tasks-row-warning {
+  color: var(--color-status-warning);
+}
+
+.eulen-tasks-end {
+  margin-inline-start: auto;
+}
+
+.eulen-tasks-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.eulen-tasks-facts > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) 1fr;
+  gap: var(--space-2);
+}
+
+@container (inline-size < 30rem) {
+  .eulen-tasks-facts > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+.eulen-tasks-facts dt {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-tasks-facts dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-tasks-url {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.eulen-tasks-url:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-tasks-run {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+}
+
+.eulen-tasks-run-outcome {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-tasks-run[data-tone="failure"] .eulen-tasks-run-outcome {
+  color: var(--color-status-failure);
+}
+
+.eulen-tasks-run-link {
+  justify-self: start;
+}
+
+.eulen-tasks-excerpt {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-tasks-results {
+  display: grid;
+  gap: var(--space-1);
+}

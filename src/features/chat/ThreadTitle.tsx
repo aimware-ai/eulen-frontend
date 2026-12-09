@@ -8,7 +8,7 @@ import { useMe } from "../preferences/usePreferences";
 import { ShareModal, UnshareModal } from "../study-groups/ShareDialogs";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import type { WorkspacePlace } from "./routing";
-import { useThreadActions } from "./threadActions";
+import { useThreadActions, useThreadHandOffs } from "./threadActions";
 
 /** A shared thread's group, as an avatar group named by the group (20-chat.md §5.3). */
 function Members({ groupId }: { groupId: string }) {
@@ -40,6 +40,7 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
   const detail = useThreadDetail(place.threadId, place.branch);
   const me = useMe().data;
   const actions = useThreadActions(place.threadId);
+  const handOffs = useThreadHandOffs();
   const groups = useStudyGroups().data;
   const [sharing, setSharing] = useState<"share" | "unshare" | null>(null);
   const thread = detail.data?.thread;
@@ -77,6 +78,15 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
         onArchive={() => actions.archiveThread(thread.id)}
         onShare={mayShare ? () => setSharing("share") : undefined}
         onUnshare={mayUnshare ? () => setSharing("unshare") : undefined}
+        onAskCouncil={
+          handOffs.askCouncil === undefined ? undefined : () => handOffs.askCouncil?.(thread.id)
+        }
+        // A task's results go to its conversation, which must be the student's own (POST /v1/tasks).
+        onMakeTask={
+          handOffs.makeTask === undefined || !creator
+            ? undefined
+            : () => handOffs.makeTask?.(thread.id)
+        }
       />
       {mayShare && groups !== undefined ? (
         <ShareModal

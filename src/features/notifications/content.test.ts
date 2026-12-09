@@ -72,12 +72,28 @@ suite("what a notification says", () => {
     );
   });
 
-  it("says Council and the recap without a destination until their surfaces ship", () => {
+  it("leads a degraded or paused task without a conversation to the task's page", () => {
+    const task = "6c1f0f0e-2b8a-4d0c-9a4f-2f6d3c1b9e70";
+    const content = describe(
+      row("agent_task_result", {
+        task: "Prep",
+        task_id: task,
+        result_ref: null,
+        degraded: true,
+        paused: true,
+      }),
+      en,
+    );
+    expect(content?.destination).toEqual({ kind: "task", taskId: task });
+  });
+
+  it("leads Council to its session, and says the recap without a destination until it ships", () => {
     expect(describe(row("council_ready", { council_session_id: THREAD }), en)).toEqual({
       title: "Your Council session is ready",
       body: "Your Council session has finished, and its answer is ready for you to read.",
-      destination: null,
+      destination: { kind: "council", sessionId: THREAD },
     });
+    expect(describe(row("council_ready", {}), en)?.destination).toBeNull();
     const recap = describe(row("weekly_recap", { recap_id: THREAD, week_start: "2026-11-30" }), en);
     expect(recap?.body).toBe("Your recap for the week of November 30, 2026 is ready.");
     expect(recap?.destination).toBeNull();

@@ -36,13 +36,14 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/library`, `/library/$itemId`, `/library/import` | Library | `25-library-architecture.md`, `26-library.md` (built 2026-12-08) | signed in |
 | `/writer`, `/writer/$documentId` | the Writer | its own brief | signed in |
 | `/dashboard` | the Dashboard | its own brief | signed in; absent from the rail where the plan's `dashboard` entitlement is none |
-| `/council`, `/council/$sessionId` | Council | its own brief | signed in; absent from the rail where the plan's `council` entitlement is false |
+| `/council`, `/council/$sessionId` | Council | `30-council-and-tasks.md` (built 2026-12-09) | signed in; in the rail where the plan's `council` entitlement is true, or while the account is paused on a plan where it is (K1) |
+| `/tasks`, `/tasks/new`, `/tasks/$taskId`, `/tasks/$taskId/edit` | Tasks: the student's agent tasks, their history and controls | `30-council-and-tasks.md` (built 2026-12-09; K2 gives tasks their own surface, which the Dashboard will link to) | signed in; in the rail as Council is, by `agent_tasks` |
 | `/groups`, `/groups/$groupId`, `/groups/join` | the student's study groups, a group, an invite before it is used | `24-study-groups.md` | signed in; Study groups in the rail for a plan that joins groups, or anyone in one |
 | `/notifications` | the student's notifications, newest first | `27-notifications.md` (built 2026-12-09) | signed in; Notifications in the rail on every plan, with the count of new ones |
 | `/cards`, `/cards/new`, `/cards/review`, `/cards/$setId`, `/cards/$setId/study`, `/cards/$setId/attempts/$attemptId` | Flashcards: the sets, making one, a review across sets, a set, a session, a past session | `28-flashcards-architecture.md`, `29-flashcards.md` (built 2026-12-09) | signed in; Flashcards in the rail after the Library on every plan, with no count (F1, F8) |
 | `/join#<token>` | an invite link: the token is kept in this browser and the student taken to `/groups/join` | `24-study-groups.md` G1 | anyone (sign-in follows when needed) |
 
-The Writer, Dashboard and Council addresses are **reserved, not built**: they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`, as the Library and study groups have.
+The Writer and Dashboard addresses are **reserved, not built** (Council's was, until 2026-12-09): they fix the tree so the rail and deep links are stable. Each surface gets its own brief and its own rows in `03-ia-map.md`, as the Library and study groups have.
 
 **Route files** (TanStack Router, file-based, each route its own chunk, `FRONTEND_TECH_STACK.md` §3.2), as built (§14):
 
@@ -76,7 +77,7 @@ _app.cards.*.tsx               "/cards" and below — Flashcards (28-flashcards-
 | Thread-list query (`useThreads`) | the rail | Query only; no engine needed. |
 | Thread query and activity stream (`useThread`) | `/chat/$threadId` only | The activity stream is per thread and is held only while that thread is shown. |
 | Capabilities and usage queries (§9.4) | the rail and the composer, from one query key each | Read by several places; fetched once. |
-| The notification stream (`GET /v1/events`) | `SignedInScope`, loaded when the page is idle (as Sentry is, `FRONTEND_TECH_STACK.md` §2.3) | One long-lived stream per signed-in tab: usage warnings, research and Council progress, recap. It updates query caches; it renders nothing itself. Built with the first surface that shows one of its events. |
+| The notification stream (`GET /v1/events`) | `SignedInScope`, loaded when the page is idle (as Sentry is, `FRONTEND_TECH_STACK.md` §2.3) | One long-lived stream per signed-in tab: usage warnings, research and Council progress, recap. It updates query caches; it renders nothing itself. Built with Notifications (`27-notifications.md` §7), which owns the connection; every event it does not handle itself is handed to the tab's listeners (`src/lib/api/account-events.ts`), where Council's page hears its stages (`30-council-and-tasks.md` §7.3). |
 
 **The constraint this placement must meet, measured:** the engine's code and schema construction must not reach the public routes' first paint. The 2026-12-05 measurement that moved the provider out of `SignedInScope` (205 ms Total Blocking Time on `/sign-in`, `FRONTEND_TECH_STACK.md` §4.5) applies: `_app.tsx`'s component is its own chunk, loaded only for a signed-in address, and the slice (§13) must show `/sign-in`'s initial JavaScript (`pnpm size`) and Lighthouse budgets unchanged. If they move, the provider goes into a pathless `_app/_workspace` layout instead, and this section is corrected.
 

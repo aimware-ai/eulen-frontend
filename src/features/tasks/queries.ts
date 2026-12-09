@@ -1,0 +1,92 @@
+import {
+  type InfiniteData,
+  type QueryClient,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
+import { type Page, useApiClient } from "../../lib/api";
+import {
+  ENDED,
+  fetchTask,
+  fetchTaskCapabilities,
+  listRuns,
+  listTasks,
+  STANDING,
+  type Task,
+  type TaskRun,
+  type TaskStatus,
+} from "./api";
+
+/** The tasks' server state: every key under `["tasks"]`. */
+export const TASKS_KEY = ["tasks"] as const;
+const listKey = (statuses: readonly TaskStatus[]) => ["tasks", "list", ...statuses] as const;
+export const taskKey = (taskId: string) => ["tasks", "task", taskId] as const;
+const runsKey = (taskId: string) => ["tasks", "runs", taskId] as const;
+const CAPABILITIES_KEY = ["tasks", "capabilities"] as const;
+
+export type TaskPages = InfiniteData<Page<Task[]>>;
+export type RunPages = InfiniteData<Page<TaskRun[]>>;
+
+function useTaskList(statuses: readonly TaskStatus[], enabled: boolean) {
+  const client = useApiClient();
+  return useInfiniteQuery({
+    queryKey: listKey(statuses),
+    queryFn: ({ pageParam, signal }) => listTasks(client, statuses, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    enabled,
+  });
+}
+
+/** Active and paused tasks, newest first. */
+export function useStandingTasks(enabled = true) {
+  return useTaskList(STANDING, enabled);
+}
+
+/** Finished and cancelled tasks, newest first. */
+export function useEndedTasks(enabled = true) {
+  return useTaskList(ENDED, enabled);
+}
+
+/** One task, read again when the tab returns: a run may have changed its next one. */
+export function useTask(taskId: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: taskKey(taskId),
+    queryFn: ({ signal }) => fetchTask(client, taskId, signal),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** A task's runs, newest first, a page at a time. */
+export function useRuns(taskId: string) {
+  const client = useApiClient();
+  return useInfiniteQuery({
+    queryKey: runsKey(taskId),
+    queryFn: ({ pageParam, signal }) => listRuns(client, taskId, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** The limit, how many stand now, and a check's most cost (B7). */
+export function useTaskCapabilities(enabled = true) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: CAPABILITIES_KEY,
+    queryFn: ({ signal }) => fetchTaskCapabilities(client, signal),
+    enabled,
+  });
+}
+
+/** Every row a paged query holds, in its order. */
+export function flattenPages<T>(data: InfiniteData<Page<T[]>> | undefined): T[] {
+  return data === undefined ? [] : data.pages.flatMap((page) => page.body);
+}
+
+/** A task changed: its page, its runs, the lists and the count read it again; the task is kept as known. */
+export function refreshTask(queryClient: QueryClient, task: Task): Promise<void> {
+  queryClient.setQueryData(taskKey(task.id), task);
+  return queryClient.invalidateQueries({ queryKey: TASKS_KEY });
+}

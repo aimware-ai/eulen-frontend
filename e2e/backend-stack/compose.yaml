@@ -341,3 +341,30 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  # `Procfile` `scheduler`: the due-work dispatcher (`eulen/scheduler.py`, §14.2). It finds every agent
+  # task's occurrence that has come due and hands it to the scheduled queue: the tasks tests'
+  # (`e2e/backend/tasks.spec.ts`) runs start here.
+  backend-scheduler:
+    <<: *backend-image
+    command: ["python", "-m", "eulen.scheduler"]
+    environment: *backend-env
+    depends_on:
+      backend-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  # `Procfile` `worker-scheduled`: runs what the scheduler dispatched, every agent task's occurrence
+  # (`run_scheduled_task`). A preparation's material is written by the scripted provider (`agent_task`).
+  backend-worker-scheduled:
+    <<: *backend-image
+    command: ["python", "-m", "eulen.worker", "scheduled"]
+    environment: *backend-env
+    depends_on:
+      backend-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      provider:
+        condition: service_healthy

@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
+import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useArchiveThread, useRenameThread, useRestoreThread } from "../conversation";
 import { failureToast, inToast } from "./failures";
 
@@ -105,4 +106,26 @@ export function useThreadActions(openThreadId: string | null) {
     );
 
   return { renameThread, archiveThread, bringBack };
+}
+
+/**
+ * Handing a thread to Council or to a task (30-council-and-tasks.md §7.1), from the same menu: each is
+ * offered only where the plan in force includes it, and leads to its page with the thread named there.
+ */
+export function useThreadHandOffs(): {
+  askCouncil: ((threadId: string) => void) | undefined;
+  makeTask: ((threadId: string) => void) | undefined;
+} {
+  const navigate = useNavigate();
+  const capabilities = useCapabilities().data;
+  return {
+    askCouncil:
+      surfaceAccess(capabilities, "council") === "entitled"
+        ? (threadId) => void navigate({ to: "/council", search: { thread: threadId } })
+        : undefined,
+    makeTask:
+      surfaceAccess(capabilities, "agent_tasks") === "entitled"
+        ? (threadId) => void navigate({ to: "/tasks/new", search: { thread: threadId } })
+        : undefined,
+  };
 }

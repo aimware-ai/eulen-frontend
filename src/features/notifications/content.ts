@@ -11,7 +11,11 @@ import type { MessageId } from "./messages";
  */
 
 /** Where a notification leads, when that place exists in the app (N4). */
-export type Destination = { kind: "thread"; threadId: string } | { kind: "plan" };
+export type Destination =
+  | { kind: "thread"; threadId: string }
+  | { kind: "plan" }
+  | { kind: "council"; sessionId: string }
+  | { kind: "task"; taskId: string };
 
 export interface NotificationContent {
   title: string;
@@ -32,11 +36,17 @@ const isoDate = z.iso.date();
 
 const taskSchema = z.object({
   task: z.string(),
+  /**
+   * The task, for its page when the result has no conversation (30-council-and-tasks.md §7.2). Read
+   * leniently: a malformed one loses the link, never the notification.
+   */
+  task_id: z.string().optional(),
   result_ref: z.string().nullable().optional(),
   degraded: z.boolean().optional(),
   paused: z.boolean().optional(),
 });
 const recapSchema = z.object({ week_start: isoDate });
+const councilSchema = z.object({ council_session_id: z.uuid() });
 const streakSchema = z.object({ days: z.number().int().positive() });
 const usageSchema = z.object({
   pool: z.enum(["general", "web_search"]),
@@ -72,7 +82,13 @@ function describeTask(
   threadId: string | null,
 ): NotificationContent {
   const values = { task: isolate(payload.task) };
-  const destination: Destination | null = threadId === null ? null : { kind: "thread", threadId };
+  // The result's conversation when it has one; else the task's page, where the reason and Resume are.
+  const destination: Destination | null =
+    threadId !== null
+      ? { kind: "thread", threadId }
+      : z.uuid().safeParse(payload.task_id).success && payload.task_id !== undefined
+        ? { kind: "task", taskId: payload.task_id }
+        : null;
   // As the email (`services/copy.py`, `_task`): a result is the news when there is one; otherwise a
   // run that could not finish; otherwise the pause. A pause that came with either is said after it.
   if (payload.result_ref !== null && payload.result_ref !== undefined) {
@@ -112,12 +128,17 @@ export function describe(
       const parsed = taskSchema.safeParse(payload);
       return parsed.success ? describeTask(format, parsed.data, notification.thread_id) : null;
     }
-    case "council_ready":
+    case "council_ready": {
+      // The session's page (30-council-and-tasks.md §7.2); a payload without its id still says it.
+      const parsed = councilSchema.safeParse(payload);
       return {
         title: format("notifications.council.title"),
         body: format("notifications.council.body"),
-        destination: null,
+        destination: parsed.success
+          ? { kind: "council", sessionId: parsed.data.council_session_id }
+          : null,
       };
+    }
     case "weekly_recap": {
       const parsed = recapSchema.safeParse(payload);
       if (!parsed.success) return null;
@@ -174,17 +195,35 @@ export function describe(
 /** Router options for a destination. */
 export function linkTo(
   destination: Destination,
-): { to: "/chat/$threadId"; params: { threadId: string } } | { to: "/plan" } {
-  return destination.kind === "thread"
-    ? { to: "/chat/$threadId", params: { threadId: destination.threadId } }
-    : { to: "/plan" };
+):
+  | { to: "/chat/$threadId"; params: { threadId: string } }
+  | { to: "/council/$sessionId"; params: { sessionId: string } }
+  | { to: "/tasks/$taskId"; params: { taskId: string } }
+  | { to: "/plan" } {
+  switch (destination.kind) {
+    case "thread":
+      return { to: "/chat/$threadId", params: { threadId: destination.threadId } };
+    case "council":
+      return { to: "/council/$sessionId", params: { sessionId: destination.sessionId } };
+    case "task":
+      return { to: "/tasks/$taskId", params: { taskId: destination.taskId } };
+    default:
+      return { to: "/plan" };
+  }
 }
 
 /** A destination's address, for a link's `href`. */
 export function hrefOf(destination: Destination): string {
-  return destination.kind === "thread"
-    ? `/chat/${encodeURIComponent(destination.threadId)}`
-    : "/plan";
+  switch (destination.kind) {
+    case "thread":
+      return `/chat/${encodeURIComponent(destination.threadId)}`;
+    case "council":
+      return `/council/${encodeURIComponent(destination.sessionId)}`;
+    case "task":
+      return `/tasks/${encodeURIComponent(destination.taskId)}`;
+    default:
+      return "/plan";
+  }
 }
 
 /**

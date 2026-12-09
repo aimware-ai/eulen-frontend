@@ -4,13 +4,19 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { type Capabilities, capabilitiesSchema } from "../capabilities/api";
 import type { WorkspacePlace } from "./routing";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
-vi.mock("../capabilities", () => ({ useCapabilities: () => ({ data: undefined }) }));
+/** The plan the rail reads; `undefined` until a test sets one, as before the first read. */
+let plan: Capabilities | undefined;
+vi.mock("../capabilities", async () => ({
+  useCapabilities: () => ({ data: plan }),
+  surfaceAccess: (await import("../capabilities/surfaces")).surfaceAccess,
+}));
 vi.mock("../notifications", () => ({ useUnreadCount: () => ({ data: 0 }) }));
 vi.mock("../preferences/usePreferences", () => ({ useMe: () => ({ data: undefined }) }));
 vi.mock("../study-groups/useStudyGroups", () => ({ useStudyGroups: () => ({ data: [] }) }));
@@ -41,7 +47,64 @@ function renderRail(page: WorkspacePlace["page"], locale: "en" | "ar" = "en") {
   );
 }
 
+const matrix = (overrides: Record<string, unknown> = {}) => ({
+  reasoning_levels: ["low"],
+  deep_research: "none",
+  council: false,
+  agent_tasks: false,
+  study_groups: false,
+  study_group_membership: false,
+  dashboard: "none",
+  writer: "document",
+  ...overrides,
+});
+
+function planOf(overrides: Record<string, unknown>): Capabilities {
+  return capabilitiesSchema.parse({
+    tier: "idle",
+    held_tier: "idle",
+    status: "active",
+    dormant: false,
+    capabilities: matrix(),
+    reasoning: { levels: ["low"], default: "low" },
+    tiers: { idle: matrix(), max: matrix({ council: true, agent_tasks: true }) },
+    plans: [],
+    default_interval: "year",
+    ...overrides,
+  });
+}
+
+beforeEach(() => {
+  plan = undefined;
+});
+
 describe("WorkspaceRail", () => {
+  it("lists Council and Tasks after Flashcards on a plan with them, and while it is paused", async () => {
+    plan = planOf({
+      tier: "max",
+      held_tier: "max",
+      capabilities: matrix({ council: true, agent_tasks: true }),
+    });
+    renderRail("council");
+    const council = await screen.findByRole("link", { name: "Council" });
+    expect(council).toHaveAttribute("aria-current", "page");
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(links.indexOf("/council")).toBe(links.indexOf("/cards") + 1);
+    expect(links.indexOf("/tasks")).toBe(links.indexOf("/council") + 1);
+  });
+
+  it("keeps Council and Tasks while the plan that has them is paused, and leaves them out otherwise", async () => {
+    plan = planOf({ held_tier: "max", status: "paused", dormant: true });
+    renderRail(null);
+    expect(await screen.findByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/tasks");
+    cleanup();
+    plan = planOf({});
+    renderRail(null);
+    await screen.findByRole("link", { name: "Library" });
+    expect(screen.queryByRole("link", { name: "Council" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Tasks" })).toBeNull();
+  });
+
   it("lists Flashcards right after the Library, on any plan, with no count", async () => {
     renderRail(null);
     const library = await screen.findByRole("link", { name: "Library" });

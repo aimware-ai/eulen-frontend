@@ -118,6 +118,8 @@ const up = spawnSync(
     "backend-worker",
     "backend-worker-post-turn",
     "backend-worker-ingest",
+    "backend-scheduler",
+    "backend-worker-scheduled",
     "storage",
     "provider",
     "stripe",

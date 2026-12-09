@@ -1,0 +1,125 @@
+/*
+ * Council (30-council-and-tasks.md §5): one column at the reading measure, centered in the workspace's
+ * scrolling page. The question leads; sections are grouped by space, divided only where rows are.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-council-page {
+  position: relative;
+}
+
+.eulen-council-column {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+
+.eulen-council-back {
+  justify-self: start;
+}
+
+.eulen-council-ask,
+.eulen-council-past,
+.eulen-council-section,
+.eulen-council-session,
+.eulen-council-session-header {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.eulen-council-session {
+  gap: var(--space-6);
+}
+
+.eulen-council-heading {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-council-question {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.eulen-council-muted {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-council-take-name {
+  margin-block: var(--space-3) var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-council-take {
+  min-inline-size: 0;
+}
+
+.eulen-council-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A past session: the row is its link; the question on up to two lines, then its state and day. */
+.eulen-council-row {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-council-row:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-council-row-question {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-council-row:hover .eulen-council-row-question {
+    text-decoration: underline;
+  }
+}
+
+.eulen-council-row-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}

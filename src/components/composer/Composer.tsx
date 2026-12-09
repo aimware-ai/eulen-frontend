@@ -1,4 +1,14 @@
-import { ArrowUp, BookOpen, Info, Paperclip, Shapes, Square, WifiOff, X } from "lucide-react";
+import {
+  ArrowUp,
+  BookOpen,
+  Info,
+  MessageSquare,
+  Paperclip,
+  Shapes,
+  Square,
+  WifiOff,
+  X,
+} from "lucide-react";
 import {
   type DragEvent,
   type KeyboardEvent,
@@ -31,8 +41,11 @@ import "./composer.css";
 export interface ComposerScope {
   /** What the student sees: the Library item's or the file's name. */
   label: string;
-  /** Decides the chip's icon. */
-  kind: "library_item" | "attachment";
+  /**
+   * Decides the chip's icon and the group's name: a file or a Library item narrows the answer to it; a
+   * conversation goes with a question as its context (Council, 30-council-and-tasks.md K4).
+   */
+  kind: "library_item" | "attachment" | "conversation";
   /** Goes back to automatic scope. */
   onRemove: () => void;
 }
@@ -453,12 +466,18 @@ export function Composer({
           {chipsShown ? (
             <div className="eulen-composer-scope">
               {scope ? (
-                <ChipGroup aria-label={intl.formatMessage({ id: "composer.scope" })}>
+                <ChipGroup
+                  aria-label={intl.formatMessage({
+                    id: scope.kind === "conversation" ? "composer.scope.context" : "composer.scope",
+                  })}
+                >
                   <Chip
                     variant="outline"
                     leadingIcon={
                       scope.kind === "attachment" ? (
                         <Paperclip strokeWidth={2} />
+                      ) : scope.kind === "conversation" ? (
+                        <MessageSquare strokeWidth={2} />
                       ) : (
                         <BookOpen strokeWidth={2} />
                       )

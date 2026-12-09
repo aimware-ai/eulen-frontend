@@ -1,1 +1,2 @@
-export { ExportsProvider, useExportsInWorkspace } from "./ExportsProvider";
+export { type ExportSubject } from "./api";
+export { ExportsProvider, subjectKey, useExportsInWorkspace } from "./ExportsProvider";

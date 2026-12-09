@@ -70,6 +70,7 @@ function capabilities(overrides: Record<string, unknown> = {}): Capabilities {
         queue_priority: "highest",
         deep_research: "full",
         council: true,
+        agent_tasks: true,
         study_groups: true,
       }),
     },
@@ -306,6 +307,8 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       "webSearches",
       "thinking",
       "deepResearch",
+      "council",
+      "tasks",
       "busy",
       "cards",
     ]);
@@ -320,6 +323,8 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       pro: "2 runs every 5 days",
       max: "Within your allowance",
     });
+    expect(byId["council"]).toEqual({ plus: "Not included", pro: "Not included", max: "Included" });
+    expect(byId["tasks"]).toEqual({ plus: "Not included", pro: "Not included", max: "Included" });
     expect(byId["busy"]?.["max"]).toBe("Your messages go first");
     expect(byId["cards"]).toEqual({
       plus: "Made from your material, or written by you",
@@ -345,7 +350,7 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
     const ids = comparisonRows(intlFor("en"), withoutRuns, ["plus", "pro", "max"], "plus").map(
       (row) => row.id,
     );
-    expect(ids).toEqual(["thinking", "busy", "cards"]);
+    expect(ids).toEqual(["thinking", "council", "tasks", "busy", "cards"]);
     const unknownLevel = capabilities({
       tiers: { ...capabilities().tiers, pro: matrix({ reasoning_levels: ["none", "ultra"] }) },
     });
