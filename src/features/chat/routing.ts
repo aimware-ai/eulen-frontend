@@ -27,13 +27,15 @@ export function validateThreadSearch(search: Record<string, unknown>): ThreadSea
 }
 
 /** A page of the workspace that is not Chat, by its address. */
-export type WorkspacePage = "settings" | "plans" | "plan" | "billing" | "groups" | "library";
+export type WorkspacePage =
+  "settings" | "plans" | "plan" | "billing" | "groups" | "library" | "notifications";
 
 const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/settings": "settings",
   "/plans": "plans",
   "/plan": "plan",
   "/billing/return": "billing",
+  "/notifications": "notifications",
 };
 
 /**

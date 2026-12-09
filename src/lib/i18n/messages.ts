@@ -650,6 +650,8 @@ const en = {
   "rail.threads": "Conversations",
   "rail.open": "Conversations",
   "groups.title": "Study groups",
+  "notifications.title": "Notifications",
+  "notifications.newCount": "{count, plural, one {# new notification} other {# new notifications}}",
   "groups.list.heading": "Your groups",
   "groups.list.failed": "Your study groups didn't load",
   "groups.list.empty": "No study groups yet",
@@ -1544,6 +1546,9 @@ const ar: Record<MessageId, string> = {
   "rail.threads": "المحادثات",
   "rail.open": "المحادثات",
   "groups.title": "مجموعات الدراسة",
+  "notifications.title": "الإشعارات",
+  "notifications.newCount":
+    "{count, plural, zero {لا إشعارات جديدة} one {إشعار جديد واحد} two {إشعاران جديدان} few {# إشعارات جديدة} many {# إشعارًا جديدًا} other {# إشعار جديد}}",
   "groups.list.heading": "مجموعاتك",
   "groups.list.failed": "تعذّر تحميل مجموعات الدراسة",
   "groups.list.empty": "لا توجد مجموعات دراسة بعد",

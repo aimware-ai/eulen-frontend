@@ -20,6 +20,7 @@ import { WorkspaceFrame } from "../../components/workspace-frame";
 import { AnnouncementSlot } from "../announcements";
 import { useThreadDetail } from "../conversation";
 import { ExportsProvider } from "../exports";
+import { useUnreadCount } from "../notifications";
 import { SkipLink } from "../shell/FrameParts";
 import { ComposerFieldProvider, useComposerField } from "./focus";
 import type { MessageId } from "../../lib/i18n/messages";
@@ -61,6 +62,7 @@ const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
   billing: "billing.returning",
   groups: "groups.title",
   library: "library.title",
+  notifications: "notifications.title",
 };
 
 /** The bar's header, by where the workspace is: a thread, a study group, another page, or the new chat. */
@@ -209,8 +211,15 @@ function Frame({ children }: { children: ReactNode }) {
   const [railOpen, setRailOpen] = useState(false);
   const closeRail = useCallback(() => setRailOpen(false), []);
   const panel = useSourcePanel(place);
+  const intl = useIntl();
+  const unread = useUnreadCount().data ?? 0;
   return (
     <WorkspaceFrame
+      railNotice={
+        unread > 0
+          ? intl.formatMessage({ id: "notifications.newCount" }, { count: unread })
+          : undefined
+      }
       skipLink={<SkipLink />}
       rail={<WorkspaceRail place={place} onNavigate={closeRail} />}
       railOpen={railOpen}

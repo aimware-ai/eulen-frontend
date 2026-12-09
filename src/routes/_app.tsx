@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { BillingSlot } from "../features/billing/BillingSlot";
+import { NotificationsSlot } from "../features/notifications";
 import { Workspace } from "../features/chat/Workspace";
 import { ConversationProvider } from "../features/conversation";
 import { DraftsProvider } from "../features/drafts";
@@ -45,6 +46,7 @@ function SignedIn() {
       <DraftsProvider userId={session.userId}>
         <ConversationProvider>
           <BillingSlot userId={session.userId} />
+          <NotificationsSlot />
           <Workspace>
             <Outlet />
           </Workspace>

@@ -28,7 +28,12 @@
 
 /* ---------- The content ---------- */
 
+/*
+ * The content always takes the middle column. Placed by order, it took the first, the rail's `auto`
+ * column, whenever the rail was a sheet outside the grid, and was then only as wide as its own words.
+ */
 .eulen-workspace-content {
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
@@ -54,6 +59,32 @@
 /* The panel icon points at the rail's edge, so it mirrors with the layout. */
 .eulen-workspace-rail-button svg:dir(rtl) {
   scale: -1 1;
+}
+
+/*
+ * Something in the rail wants attention (`railNotice`): a dot at the icon's top inline-end corner, ringed
+ * in the bar's ground so it reads against the icon. Decorative: the button's description says it.
+ */
+.eulen-workspace-rail-button .eulen-button-icon {
+  position: relative;
+}
+
+.eulen-workspace-rail-dot {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -3px;
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--color-text-primary);
+  border: 2px solid var(--color-background);
+  border-radius: var(--radius-pill);
+}
+
+@media (forced-colors: active) {
+  .eulen-workspace-rail-dot {
+    background: CanvasText;
+    border-color: Canvas;
+  }
 }
 
 .eulen-workspace-new {
@@ -89,6 +120,7 @@
 /* ---------- A source beside the conversation ---------- */
 
 .eulen-workspace-panel {
+  grid-column: 3;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

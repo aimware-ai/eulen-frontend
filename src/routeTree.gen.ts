@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as AppChatRouteImport } from './routes/_app._chat'
+import { Route as AppNotificationsRouteImport } from './routes/_app.notifications'
 import { Route as AppPlanRouteImport } from './routes/_app.plan'
 import { Route as AppPlansRouteImport } from './routes/_app.plans'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
@@ -51,6 +52,11 @@ const JoinRoute = JoinRouteImport.update({
 } as any)
 const AppChatRoute = AppChatRouteImport.update({
   id: '/_chat',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlanRoute = AppPlanRouteImport.update({
@@ -167,6 +173,7 @@ const AppChatChatThreadIdRoute = AppChatChatThreadIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
+  '/notifications': typeof AppNotificationsRoute
   '/plan': typeof AppPlanRoute
   '/plans': typeof AppPlansRoute
   '/settings': typeof AppSettingsRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
+  '/notifications': typeof AppNotificationsRoute
   '/plan': typeof AppPlanRoute
   '/plans': typeof AppPlansRoute
   '/settings': typeof AppSettingsRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/join': typeof JoinRoute
   '/_app/_chat': typeof AppChatRouteWithChildren
+  '/_app/notifications': typeof AppNotificationsRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/plans': typeof AppPlansRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -248,6 +257,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/join'
+    | '/notifications'
     | '/plan'
     | '/plans'
     | '/settings'
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/join'
+    | '/notifications'
     | '/plan'
     | '/plans'
     | '/settings'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/_public'
     | '/join'
     | '/_app/_chat'
+    | '/_app/notifications'
     | '/_app/plan'
     | '/_app/plans'
     | '/_app/settings'
@@ -362,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppChatRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plan': {
@@ -536,6 +555,7 @@ const AppChatRouteWithChildren =
 
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRouteWithChildren
+  AppNotificationsRoute: typeof AppNotificationsRoute
   AppPlanRoute: typeof AppPlanRoute
   AppPlansRoute: typeof AppPlansRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -550,6 +570,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRouteWithChildren,
+  AppNotificationsRoute: AppNotificationsRoute,
   AppPlanRoute: AppPlanRoute,
   AppPlansRoute: AppPlansRoute,
   AppSettingsRoute: AppSettingsRoute,

@@ -48,6 +48,11 @@ export interface WorkspaceFrameProps {
   panel?: WorkspacePanel | null | undefined;
   /** What floats in the bottom inline-end corner: announcements. */
   corner?: ReactNode;
+  /**
+   * Something in the rail wants attention ("3 new notifications"): in narrow space, where the rail is a
+   * sheet, its button carries a dot and this as its description. Undefined when nothing does.
+   */
+  railNotice?: string | undefined;
   /** The conversation and its dock (`WorkspaceDock`). */
   children: ReactNode;
 }
@@ -69,6 +74,7 @@ export function WorkspaceFrame({
   newChat,
   panel,
   corner,
+  railNotice,
   children,
 }: WorkspaceFrameProps) {
   const intl = useIntl();
@@ -165,6 +171,7 @@ export function WorkspaceFrame({
                 label={railLabel}
                 aria-haspopup="dialog"
                 aria-expanded={railOpen}
+                aria-description={railNotice}
                 className="eulen-workspace-rail-button"
                 onClick={(event) => {
                   // The sheet's own `open` cue stands for this press.
@@ -173,6 +180,7 @@ export function WorkspaceFrame({
                 }}
               >
                 <PanelLeft strokeWidth={2} />
+                {railNotice === undefined ? null : <span className="eulen-workspace-rail-dot" />}
               </IconButton>
             </Tooltip>
           )}
