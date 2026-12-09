@@ -209,10 +209,15 @@ function Ask({ threadId, onRemoveThread }: CouncilScreenProps) {
     );
   };
 
+  // The conversation's title once read; "this conversation" when it has none yet or cannot be read.
   const threadTitle =
     threadId === null
       ? null
-      : (thread.data?.thread.title ?? (thread.isError ? t("council.about.untitled") : null));
+      : thread.data !== undefined
+        ? (thread.data.thread.title ?? t("council.about.untitled"))
+        : thread.isError
+          ? t("council.about.untitled")
+          : null;
   const unverified = me !== undefined && !me.email_verified;
   const level = me?.council_reasoning_default ?? capabilities?.reasoning.default ?? "";
 
