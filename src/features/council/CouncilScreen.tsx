@@ -64,6 +64,29 @@ function CouncilPage({ threadId, onRemoveThread }: CouncilScreenProps) {
   const sessions = useSessions(access !== undefined);
   const rows = flattenSessions(sessions.data);
 
+  // The plan could not be read: say so, never guess that Council is not the student's.
+  if (capabilities.isError && access === undefined) {
+    return (
+      <div className="eulen-settings-page eulen-council-page">
+        <div className="eulen-council-column">
+          <StateMessage
+            tone="failure"
+            title={t("council.planFailed")}
+            reference={
+              capabilities.error instanceof ApiError ? capabilities.error.correlationId : null
+            }
+            headingLevel={2}
+            action={
+              <Button variant="outline" onClick={() => void capabilities.refetch()}>
+                {t("council.tryAgain")}
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (capabilities.isPending || (access !== "entitled" && sessions.isPending)) {
     return (
       <div className="eulen-settings-page eulen-council-page">

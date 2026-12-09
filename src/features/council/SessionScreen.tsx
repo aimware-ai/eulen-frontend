@@ -123,6 +123,10 @@ function SessionPage({ sessionId }: { sessionId: string }) {
   const session = query.data;
   const announced = useFollowSession(session);
   const [cancelling, setCancelling] = useState(false);
+  // The run status card shows while the session runs, and stays once it ends in front of the student
+  // so its end is said; a session opened after it ended needs no card: the page says how it ended.
+  const [followed, setFollowed] = useState(false);
+  if (!followed && session !== undefined && isActive(session.status)) setFollowed(true);
 
   const back = (
     <ButtonLink
@@ -197,50 +201,40 @@ function SessionPage({ sessionId }: { sessionId: string }) {
             </p>
           )}
         </header>
-        <RunStatusCard
-          kind="council"
-          status={status}
-          question={current.question}
-          completedStage={completedStage(current, announced)}
-          cancelling={current.cancel_requested || cancelling}
-          away={typeof document !== "undefined" && document.visibilityState === "hidden"}
-          onCancel={
-            active
-              ? () => {
-                  setCancelling(true);
-                  cancelSession(client, current.id).then(
-                    (updated) => {
-                      queryClient.setQueryData(["council", "session", current.id], updated);
-                    },
-                    (error: unknown) => {
-                      setCancelling(false);
-                      toast(
-                        failureToast(
-                          error,
-                          intl,
-                          t("council.cancel.failed"),
-                          null,
-                          "council-cancel",
-                        ),
-                      );
-                    },
-                  );
-                }
-              : undefined
-          }
-          action={
-            active ? undefined : (
-              <Button
-                variant="outline"
-                size="sm"
-                leadingIcon={<RotateCcw strokeWidth={2} />}
-                onClick={askAgain}
-              >
-                {t("council.askAgain")}
-              </Button>
-            )
-          }
-        />
+        {followed ? (
+          <RunStatusCard
+            kind="council"
+            status={status}
+            question={current.question}
+            completedStage={completedStage(current, announced)}
+            cancelling={current.cancel_requested || cancelling}
+            away={typeof document !== "undefined" && document.visibilityState === "hidden"}
+            onCancel={
+              active
+                ? () => {
+                    setCancelling(true);
+                    cancelSession(client, current.id).then(
+                      (updated) => {
+                        queryClient.setQueryData(["council", "session", current.id], updated);
+                      },
+                      (error: unknown) => {
+                        setCancelling(false);
+                        toast(
+                          failureToast(
+                            error,
+                            intl,
+                            t("council.cancel.failed"),
+                            null,
+                            "council-cancel",
+                          ),
+                        );
+                      },
+                    );
+                  }
+                : undefined
+            }
+          />
+        ) : null}
         <AnswerSection session={current} />
         <StageSection
           session={current}
@@ -258,7 +252,14 @@ function SessionPage({ sessionId }: { sessionId: string }) {
         />
         {active ? null : (
           <div className="eulen-council-actions">
-            <ButtonLink href="/council" render={renderLink} variant="outline">
+            <Button
+              variant="outline"
+              leadingIcon={<RotateCcw strokeWidth={2} />}
+              onClick={askAgain}
+            >
+              {t("council.askAgain")}
+            </Button>
+            <ButtonLink href="/council" render={renderLink} variant="ghost">
               {t("council.askAnother")}
             </ButtonLink>
           </div>

@@ -61,6 +61,7 @@ const en = {
   "council.notFound.body": "It may belong to another account, or the link is wrong.",
   "council.notFound.back": "Back to Council",
   "council.failed": "This session couldn’t be loaded.",
+  "council.planFailed": "Council couldn’t be opened just now.",
   "council.cancel.failed": "Council couldn’t be stopped",
 } as const;
 
@@ -119,6 +120,7 @@ const ar: Record<CouncilMessageId, string> = {
   "council.notFound.body": "ربما تخص حسابًا آخر، أو أن الرابط غير صحيح.",
   "council.notFound.back": "العودة إلى المجلس",
   "council.failed": "تعذّر تحميل هذه الجلسة.",
+  "council.planFailed": "تعذّر فتح المجلس الآن.",
   "council.cancel.failed": "تعذّر إيقاف المجلس",
 };
 

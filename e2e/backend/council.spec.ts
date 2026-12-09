@@ -39,8 +39,12 @@ async function openAs(browser: Browser, session: Session, path: string): Promise
   return page;
 }
 
+/**
+ * Writes to the API as `session`'s student, outside the page. Every write carries an Idempotency-Key, so
+ * one sent again after the server closed an idle kept-alive connection under it is the same write.
+ */
 async function apiSend(session: Session, method: string, path: string, body?: unknown) {
-  const response = await fetch(`${API}${path}`, {
+  const init = {
     method,
     headers: {
       Authorization: `Bearer ${session.accessToken}`,
@@ -48,7 +52,14 @@ async function apiSend(session: Session, method: string, path: string, body?: un
       "Idempotency-Key": randomUUID(),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  };
+  let response: Response;
+  try {
+    response = await fetch(`${API}${path}`, init);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    response = await fetch(`${API}${path}`, init);
+  }
   expect(response.ok, await response.clone().text()).toBe(true);
   return response.status === 204 ? null : ((await response.json()) as unknown);
 }
@@ -102,7 +113,9 @@ test.describe("Council", () => {
     await expect(past.getByRole("link").first()).toContainText(question);
   });
 
-  test("stops a session that is still deliberating", async ({ browser }) => {
+  test("stops a session that is still deliberating, once its call under way has ended", async ({
+    browser,
+  }) => {
     const student = await newStudent();
     onPlan(student, "max");
     const nonce = randomUUID();
@@ -113,6 +126,9 @@ test.describe("Council", () => {
       await page.getByRole("button", { name: "Send" }).click();
       await expect(page).toHaveURL(/\/council\/[0-9a-f-]{36}$/u);
       await page.getByRole("button", { name: "Cancel" }).click();
+      // The worker stops before its next call; the call under way (held here) ends first.
+      await expect(page.getByRole("button", { name: "Cancelling…" })).toBeVisible();
+      await release();
       await expect(page.getByText("This session stopped before its answer.")).toBeVisible({
         timeout: 60_000,
       });

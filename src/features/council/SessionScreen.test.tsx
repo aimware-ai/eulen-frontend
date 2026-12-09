@@ -171,7 +171,8 @@ describe("a Council session", () => {
       );
     setup();
     expect(await screen.findByText("Yes, in the sense that matters.")).toBeInTheDocument();
-    expect(screen.getAllByText("Finished").length).toBeGreaterThan(0);
+    // Opened after it ended: the page says how it ended, with no progress card.
+    expect(screen.queryByText("Finished")).toBeNull();
     expect(screen.getByRole("button", { name: "Copy answer" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Export report" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ask again" })).toBeInTheDocument();

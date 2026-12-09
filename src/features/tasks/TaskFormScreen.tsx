@@ -49,7 +49,7 @@ import {
   weekdayOf,
   whenOf,
 } from "./schedule";
-import { KindIcon } from "./TasksScreen";
+import { KindIcon, PlanFailed } from "./TasksScreen";
 import { TasksI18n } from "./TasksI18n";
 import { refusalOf, type RefusalField } from "./words";
 import "./tasks.css";
@@ -125,6 +125,13 @@ function NewTask({ search }: { search: NewTaskSearch }) {
   const capabilities = useCapabilities();
   const access = surfaceAccess(capabilities.data, "agent_tasks");
   const back = { href: "/tasks", label: t("tasks.page.back") };
+  if (capabilities.isError && access === undefined) {
+    return (
+      <Frame back={back}>
+        <PlanFailed retry={() => void capabilities.refetch()} error={capabilities.error} />
+      </Frame>
+    );
+  }
   if (capabilities.isPending) {
     return (
       <Frame back={back}>

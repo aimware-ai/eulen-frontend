@@ -54,6 +54,15 @@ function TasksPage() {
   const standingRows = flattenPages(standing.data);
   const endedRows = flattenPages(ended.data);
 
+  // The plan could not be read: say so, never guess that tasks are not the student's.
+  if (capabilities.isError && access === undefined) {
+    return (
+      <Page scroller={scroller}>
+        <PlanFailed retry={() => void capabilities.refetch()} error={capabilities.error} />
+      </Page>
+    );
+  }
+
   if (capabilities.isPending || standing.isPending || ended.isPending) {
     return (
       <Page scroller={scroller}>
@@ -177,6 +186,24 @@ function TasksPage() {
         />
       ) : null}
     </Page>
+  );
+}
+
+/** The plan could not be read (a connection, the server): in place, with Try again and the reference. */
+export function PlanFailed({ retry, error }: { retry: () => void; error: unknown }) {
+  const intl = useIntl();
+  return (
+    <StateMessage
+      tone="failure"
+      title={intl.formatMessage({ id: "tasks.planFailed" })}
+      reference={error instanceof ApiError ? error.correlationId : null}
+      headingLevel={2}
+      action={
+        <Button variant="outline" onClick={retry}>
+          {intl.formatMessage({ id: "tasks.tryAgain" })}
+        </Button>
+      }
+    />
   );
 }
 

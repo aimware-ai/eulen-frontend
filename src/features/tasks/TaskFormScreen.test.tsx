@@ -140,7 +140,10 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-function setup(search: { type?: "recurring_monitoring" | "parallel_research" } = {}) {
+function setup(
+  search: { type?: "recurring_monitoring" | "parallel_research" } = {},
+  { planKnown = true }: { planKnown?: boolean } = {},
+) {
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -151,7 +154,7 @@ function setup(search: { type?: "recurring_monitoring" | "parallel_research" } =
   });
   const queryClient = createQueryClient();
   queryClient.setQueryData(ME_KEY, ME);
-  queryClient.setQueryData(CAPABILITIES_KEY, CAPABILITIES);
+  if (planKnown) queryClient.setQueryData(CAPABILITIES_KEY, CAPABILITIES);
   const router = createRouter({
     routeTree: createRootRoute({ component: () => <NewTaskScreen search={search} /> }),
     history: createMemoryHistory({ initialEntries: ["/tasks/new"] }),
@@ -265,5 +268,15 @@ describe("setting up a task", () => {
       monitoring_target_url: null,
     });
     expect(body).not.toHaveProperty("thread_id");
+  });
+
+  it("says the page could not open when the plan cannot be read, never that tasks are not in it", async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(json({ error: { code: "not_found", message: null } }, 404)),
+    );
+    setup({}, { planKnown: false });
+    expect(await screen.findByText("Tasks couldn’t be opened just now.")).toBeInTheDocument();
+    expect(screen.queryByText("Tasks aren’t in your plan")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
