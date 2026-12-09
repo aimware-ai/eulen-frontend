@@ -100,6 +100,11 @@ function urlOf(input: Parameters<typeof fetch>[0]): string {
   return typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
 }
 
+/** A request's JSON body, as the client sent it. */
+function bodyOf(init: RequestInit | undefined): unknown {
+  return typeof init?.body === "string" ? JSON.parse(init.body) : null;
+}
+
 function posts() {
   return fetchMock.mock.calls.filter(
     ([input, init]) => init?.method === "POST" && urlOf(input).endsWith("/v1/tasks"),
@@ -195,7 +200,7 @@ describe("setting up a task", () => {
 
     await waitFor(() => expect(posts()).toHaveLength(1));
     const [, init] = posts()[0]!;
-    expect(JSON.parse(String(init?.body))).toEqual({
+    expect(bodyOf(init)).toEqual({
       instruction: "Tell me when week 5 is posted",
       timezone: "Asia/Amman",
       monitoring_target_url: "https://course.example.edu/bio101",
@@ -250,7 +255,7 @@ describe("setting up a task", () => {
     );
     await user.click(screen.getByRole("button", { name: "Set up task" }));
     await waitFor(() => expect(posts()).toHaveLength(1));
-    const body = JSON.parse(String(posts()[0]![1]?.body)) as Record<string, unknown>;
+    const body = bodyOf(posts()[0]![1]);
     expect(body).toMatchObject({
       kind: "parallel_research",
       schedule_kind: "deadline",
