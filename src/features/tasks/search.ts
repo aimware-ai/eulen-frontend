@@ -1,5 +1,5 @@
 import { z } from "../../lib/api/zod";
-import { isTaskKind } from "./api";
+import { isTaskKind } from "./kinds";
 import type { NewTaskSearch } from "./TaskFormScreen";
 
 const id = z.uuid();

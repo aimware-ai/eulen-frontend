@@ -1,5 +1,6 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient, Page } from "../../lib/api";
+import type { TaskKind } from "./kinds";
 
 /**
  * Agent tasks, as `eulen-backend` serves them (`eulen/agent/router.py`, `schemas.py`, `tasks.py`;
@@ -12,13 +13,7 @@ const timestamp = z.iso.datetime({ offset: true });
 /** A decimal the backend sends as a string or a number; kept as written, never recalculated. */
 const decimal = z.union([z.string(), z.number()]).transform((value) => String(value));
 
-/** `TaskKind`. */
-export const TASK_KINDS = ["recurring_monitoring", "deadline_prep", "parallel_research"] as const;
-export type TaskKind = (typeof TASK_KINDS)[number];
-
-export function isTaskKind(value: string): value is TaskKind {
-  return (TASK_KINDS as readonly string[]).includes(value);
-}
+export { isTaskKind, TASK_KINDS, type TaskKind } from "./kinds";
 
 /** `TaskStatus`. Read as a string: the backend may add one. */
 export type TaskStatus = "active" | "paused" | "completed" | "cancelled";
