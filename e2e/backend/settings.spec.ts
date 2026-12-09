@@ -206,7 +206,7 @@ test("adds, corrects and forgets what Eulen remembers, as the backend stores it"
   await page.addInitScript((raw) => {
     window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
   }, student.raw);
-  // Where Chat's references to a remembered fact lead: the section, in view, its heading focused.
+  // Its stable address: the section, in view, its heading focused.
   await page.goto("/settings#memory");
   const heading = page.getByRole("heading", { name: "Memory", level: 2 });
   await expect(heading).toBeFocused({ timeout: 30_000 });

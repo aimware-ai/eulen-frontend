@@ -49,13 +49,14 @@ function AddMemory({ full, limit }: { full: boolean; limit: number }) {
   const [everyAnswer, setEveryAnswer] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const text = content.trim();
-  // When the fact just added fills memory, the form gives way to the reason: focus goes there rather
-  // than to the page, which is where it would fall with the button gone.
+  // When this form's own add fills memory, the form gives way to the reason: focus goes there rather
+  // than to the page, where it would fall with the button gone. Memory filled from elsewhere (another
+  // tab, read again on return) moves nothing.
   const fullRef = useRef<HTMLOutputElement>(null);
-  const wasFull = useRef(full);
+  const justAdded = useRef(false);
   useEffect(() => {
-    if (full && !wasFull.current) fullRef.current?.focus();
-    wasFull.current = full;
+    if (full && justAdded.current) fullRef.current?.focus();
+    justAdded.current = false;
   }, [full]);
 
   if (full) {
@@ -74,6 +75,7 @@ function AddMemory({ full, limit }: { full: boolean; limit: number }) {
       { content: text, applies_to_every_answer: everyAnswer },
       {
         onSuccess: () => {
+          justAdded.current = true;
           setContent("");
           setEveryAnswer(false);
           toast({ id: "settings-memory", status: "success", title: t("settings.memory.added") });

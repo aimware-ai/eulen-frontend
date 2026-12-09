@@ -6,8 +6,8 @@ import { ApiError, type ApiClient } from "../../lib/api";
  * (`general`), the student's university, their major, or both. Stated on a fact the student writes or
  * corrects, it ties the fact to the university and major their profile holds now.
  */
-export const MEMORY_ANCHORS = ["general", "university", "major", "university_and_major"] as const;
-export const memoryAnchorSchema = z.enum(MEMORY_ANCHORS);
+const MEMORY_ANCHORS = ["general", "university", "major", "university_and_major"] as const;
+const memoryAnchorSchema = z.enum(MEMORY_ANCHORS);
 export type MemoryAnchor = z.output<typeof memoryAnchorSchema>;
 
 /**

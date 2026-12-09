@@ -135,7 +135,7 @@ The page keeps its single column at the reading width, with an `h2` per section.
 
 ### 4.7 Memory
 
-What Eulen remembers about the student (blueprint §6.6): every fact it holds, in the words it is shown, each correctable and forgettable. Reached at `/settings#memory`, the address Chat's references to a remembered fact lead to; the section is brought into view once it has loaded, and its heading is focused.
+What Eulen remembers about the student (blueprint §6.6): every fact it holds, in the words it is shown, each correctable and forgettable. Reached at `/settings#memory`, a stable address for any screen that mentions what Eulen remembers; the section is brought into view once it has loaded, and its heading is focused.
 
 - **Add.** "Tell Eulen something to remember" (a Textarea, up to `MAX_FACT_LENGTH`, 500 characters, counted), with "Use in every answer" (`applies_to_every_answer`, for how every answer should be shaped), then Add. What it depends on is left to the backend, which ties a new fact to the university or major its words name (S13). Success clears the field and says "Eulen will remember this". The add is never repeated on the student's behalf: a lost answer may have stored it, and a second would store it twice; the words stay in the field.
 - **Full** (`limit`, the same on every plan, 200). At the limit the form is replaced by "Memory is full. Eulen keeps up to 200 things about you. Forget one you no longer need to add another." No upgrade is offered, because none raises it. If the backend refuses an add anyway (`409 memory_full`, another tab filled it), its own words show under the field, with the text kept.
