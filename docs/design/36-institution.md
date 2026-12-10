@@ -77,7 +77,7 @@ The four causes behind `activation_key_invalid` are **not** told apart, although
 
 Composed top to bottom, one column at the workspace's reading width:
 
-1. **Heading.** The workspace bar's `h1` is "Institution", as every page's is; the institution's name heads the content as an `h2` (`dir="auto"`), in the page's largest type, with one line under it: "{plan} for {N} seats, paid through {date}."
+1. **Heading.** The workspace bar's `h1` is "Institution", as every page's is; the institution's name heads the content as an `h2` that keeps the page's direction, the name isolated in it (`<bdi>`), in the page's largest type, with one line under it: "{plan} for {N} seats, paid through {date}."
 2. **Standing,** only when it needs saying, as a Banner (warning):
    - **lapsed** (`status: lapsed`, term not yet over): unused keys won't work until renewal; students who joined keep the plan until the term's end (`institutions.py` `lapse`: a lapse stops new redemptions and nothing else).
    - **ended** (`paid_through` passed): the plan and the students' seats ended on that date.

@@ -365,8 +365,9 @@ function Institution() {
     <Page>
       {online ? null : <Banner tone="info">{t("institution.offline")}</Banner>}
       <div className="eulen-institution-head">
-        <h2 className="eulen-institution-name" dir="auto">
-          {data.institution_name}
+        {/* The heading keeps the page's direction; the name, in its own script, is isolated. */}
+        <h2 className="eulen-institution-name">
+          <bdi>{data.institution_name}</bdi>
         </h2>
         <p className="eulen-page-lead">
           {date === null

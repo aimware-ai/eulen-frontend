@@ -27,7 +27,7 @@ export function SignUpKey({
   const readAs = key !== "" && key !== value.trim() ? t("key.readAs", { key }) : null;
   return (
     <Disclosure label={t("key.disclosure")} defaultOpen={fromLink}>
-      <div className="eulen-key-form">
+      <div className="eulen-key-form" data-place="sign-up">
         {fromLink ? <p className="eulen-key-note">{t("key.signUpReady")}</p> : null}
         <Input
           label={t("key.label")}

@@ -14,6 +14,11 @@
   max-inline-size: 24rem;
 }
 
+/* In sign-up's column every field takes its width, and a whole key fits on one line there. */
+.eulen-key-form[data-place="sign-up"] .eulen-field {
+  max-inline-size: none;
+}
+
 .eulen-key-actions {
   display: flex;
   flex-wrap: wrap;
