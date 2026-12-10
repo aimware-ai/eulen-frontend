@@ -161,15 +161,17 @@ function ConfirmationBanner({ t, credits }: { t: Translate; credits: boolean }) 
  * (36-institution.md §6.3), open and filled in when a key is waiting in this browser.
  */
 function ActivationKey({ t }: { t: Translate }) {
-  const intl = useIntl();
   const session = useSession();
   const me = useMe().data;
-  // Only a key waiting for this account, once the account is known (36-institution.md I17).
-  const [waiting] = useState(() =>
-    session.status === "signed_in" && me !== undefined
-      ? keyFor({ userId: session.userId, email: me.email })
-      : null,
-  );
+  // Drawn once the account is known, so a key waiting for it is filled in from the first paint, and
+  // only a key that is this account's (36-institution.md I17).
+  if (session.status !== "signed_in" || me === undefined) return null;
+  return <ActivationKeyForm t={t} userId={session.userId} email={me.email} />;
+}
+
+function ActivationKeyForm({ t, userId, email }: { t: Translate; userId: string; email: string }) {
+  const intl = useIntl();
+  const [waiting] = useState(() => keyFor({ userId, email }));
   const [open, setOpen] = useState(
     () => waiting !== null || window.location.hash === "#activation-key",
   );

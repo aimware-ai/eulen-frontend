@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { cue } from "../../lib/sound/sound";
@@ -62,7 +62,8 @@ function Activate({ next, userId, email }: { next: string; userId: string; email
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Offered now: the signed-in guard never sends the student here again for this key (I5).
-  useEffect(() => markKeyOffered(userId), [userId]);
+  // Before the first paint, so no move made the moment it shows can be sent back here.
+  useLayoutEffect(() => markKeyOffered(userId), [userId]);
 
   useEffect(() => {
     if (activated !== null) heading.current?.focus();

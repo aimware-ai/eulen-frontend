@@ -204,7 +204,10 @@ test("a key waiting for this account also fills in Plan and usage's form", async
   const key = institution.keys[0] ?? "";
   await openApp(page, student, `/key#${key}`);
   await expect(page).toHaveURL(`${WEB}/activate`);
+  // Offered once /activate shows it: from then on the guard leaves other pages alone.
+  await expect(page.getByRole("textbox", { name: "Activation key" })).toHaveValue(key);
   await page.goto("/plan");
+  await expect(page).toHaveURL(`${WEB}/plan`);
   await expect(page.getByRole("textbox", { name: "Activation key" })).toHaveValue(key);
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(
