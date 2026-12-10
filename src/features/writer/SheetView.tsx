@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Added, Removed } from "./BlocksView";
 import { readingOrder, type SheetCell, type SheetUnit, shownText } from "./sheet";
+import { stableJson, unset } from "./kinds";
 import type { KindViews } from "./views";
 import { isolate, useT } from "./words";
 
@@ -10,8 +11,10 @@ import { isolate, useT } from "./words";
  * cell by cell in reading order, so a change is a run of cells, listed by address with the value before
  * struck through and the value after underlined (`Removed`, `Added`, each also said in words). Addresses
  * are the references formulas use: left to right, in Western digits (W21). Each table draws at most
- * `MOST_ROWS` cells and says how many more there are, so a whole tab stays inside the page's element
- * budget (FRONTEND_TECH_STACK.md §8.1 C).
+ * `MOST_ROWS` cells and says how many more there are; and cells changed in neighbouring rows are one
+ * change (`regroupSheet`), so editing a column of a table is one table, not one a row. Together they
+ * keep a review of a table's edit inside the page's element budget (FRONTEND_TECH_STACK.md §8.1 C); a
+ * comparison of many separate, distant edits draws one bounded table for each.
  */
 
 /** The most cells one view draws as table rows. */
@@ -224,11 +227,12 @@ function SheetChange({ removed, added }: { removed: SheetUnit[]; added: SheetUni
             {drawn.map((address) => {
               const earlier = was.get(address);
               const later = now.get(address);
+              // Compared by value, as the backend compares cells: the number 5 and the text "5" differ,
+              // and a cell carried unchanged inside a change (`regroupSheet`) reads as context.
               const same =
                 earlier !== undefined &&
                 later !== undefined &&
-                shownText(earlier) === shownText(later) &&
-                (earlier.formula != null) === (later.formula != null);
+                stableJson(earlier, unset) === stableJson(later, unset);
               return (
                 <tr key={address}>
                   <th scope="row" className="eulen-sheet-view-address" dir="ltr">

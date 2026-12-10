@@ -66,7 +66,7 @@ const en = {
   "writer.refused.invalid":
     "Part of this document can’t be saved as it is. Undo your last change, or check any diagram you edited.",
   "writer.refused.invalidSheet":
-    "A formula you changed can’t be saved. Formulas that reach the internet, another program or another file aren’t allowed.",
+    "A formula you changed can’t be saved: it can’t be read as a formula, or it reaches the internet, another program or another file, which isn’t allowed. Check the formulas you changed.",
   "writer.refused.notEntitled": "Editing this kind of document isn’t part of your plan.",
   "writer.refused.tooManySlides":
     "Slides can hold up to {max, number} slides. Delete some to keep saving.",
@@ -79,12 +79,14 @@ const en = {
   "writer.refused.tooManyTabs":
     "A spreadsheet can have up to {max, number} sheets. Delete one to keep saving.",
   "writer.refused.tabNameInvalid":
-    "“{name}” can’t be a sheet name. Use up to 31 characters, none of [ ] : * ? / \\, no apostrophe at the start or end, and not “History”.",
+    "“{name}” can’t be a sheet name. Use up to {max, number} characters, none of [ ] : * ? / \\, no apostrophe at the start or end, and not “History”.",
   "writer.refused.tabNameTaken": "Two sheets are called “{name}”. Rename one of them.",
   "writer.refused.tooManyCells":
     "The sheet “{name}” has more than {max, number} filled cells. Move some to another sheet.",
   "writer.refused.cellTooLong":
     "Cell {cell} on “{name}” holds more than {max, number} characters. Shorten it.",
+  "writer.refused.cellUnsaveable":
+    "Cell {cell} on “{name}” holds a character a spreadsheet file can’t carry, often pasted from elsewhere. Type its content again.",
   "writer.refused.formulaTooLong":
     "The formula in cell {cell} on “{name}” is longer than {max, number} characters. Shorten it.",
   "writer.refused.sheetTooWide":
@@ -192,6 +194,9 @@ const en = {
   "writer.review.added": "Added",
   "writer.review.removed": "Removed",
   "writer.review.formatting": "Formatting changed",
+  "writer.review.locked.title": "This suggestion can’t be applied on your plan.",
+  "writer.review.locked.body":
+    "Eulen suggested it before your plan changed, and editing this kind of document isn’t part of your plan now. Discard it to close it.",
   "writer.review.stale.title": "This suggestion was made for an earlier version",
   "writer.review.stale.body":
     "The document has changed since. Discard it, and ask again if you still want the change.",
@@ -284,7 +289,8 @@ const ar: Record<OwnMessageId, string> = {
   "writer.status.offline": "غير متصل. تغييراتك محتفَظ بها في هذه النافذة، وتُحفظ عند عودة الاتصال.",
   "writer.status.retry": "حاول الآن",
   "writer.status.refused": "آخر تغييراتك غير محفوظة.",
-  "writer.refused.headingTooLong": "أحد العناوين أطول من {max, number} حرف. اختصره، أو اجعله فقرة.",
+  "writer.refused.headingTooLong":
+    "أحد العناوين أطول من {max, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}. اختصره، أو اجعله فقرة.",
   "writer.refused.paragraphTooComplex":
     "في إحدى الفقرات تبديلات في التنسيق أكثر مما يمكن حفظه. أزل منها بعض الخط العريض أو المائل أو الروابط.",
   "writer.refused.tooManyBlocks":
@@ -293,27 +299,29 @@ const ar: Record<OwnMessageId, string> = {
   "writer.refused.invalid":
     "تعذّر حفظ جزء من هذا المستند كما هو. تراجع عن آخر تغيير، أو راجع أي مخطط عدّلته.",
   "writer.refused.invalidSheet":
-    "تعذّر حفظ صيغة غيّرتها. لا يُسمح بالصيغ التي تتصل بالإنترنت أو ببرنامج آخر أو بملف آخر.",
+    "تعذّر حفظ صيغة غيّرتها: إما أنها لا تُقرأ صيغةً، وإما أنها تتصل بالإنترنت أو ببرنامج آخر أو بملف آخر، وهذا غير مسموح. راجع الصيغ التي غيّرتها.",
   "writer.refused.notEntitled": "تحرير هذا النوع من المستندات ليس ضمن خطتك.",
   "writer.refused.tooManySlides":
-    "يمكن أن تضم الشرائح {max, number} شريحة على الأكثر. احذف بعضها لمواصلة الحفظ.",
+    "يمكن أن تضم الشرائح {max, plural, one {شريحة واحدة} two {شريحتان} few {# شرائح} many {# شريحة} other {# شريحة}} على الأكثر. احذف بعضها لمواصلة الحفظ.",
   "writer.refused.slideTitleTooLong":
-    "عنوان الشريحة {n, number} أطول من {max, number} حرف. اختصره.",
+    "عنوان الشريحة {n, number} أطول من {max, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}. اختصره.",
   "writer.refused.tooManyBullets":
-    "تضم الشريحة {n, number} أكثر من {max, number} نقطة. انقل بعضها إلى شريحة أخرى.",
+    "تضم الشريحة {n, number} أكثر من {max, plural, one {نقطة واحدة} two {نقطتان} few {# نقاط} many {# نقطة} other {# نقطة}}. انقل بعضها إلى شريحة أخرى.",
   "writer.refused.notesTooLong":
-    "ملاحظات المتحدث في الشريحة {n, number} أطول من {max, number} حرف. اختصرها.",
+    "ملاحظات المتحدث في الشريحة {n, number} أطول من {max, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}. اختصرها.",
   "writer.refused.tooManyTabs":
-    "يمكن أن يضم جدول البيانات {max, number} ورقة على الأكثر. احذف إحداها لمواصلة الحفظ.",
+    "يمكن أن يضم جدول البيانات {max, plural, one {ورقة واحدة} two {ورقتان} few {# أوراق} many {# ورقة} other {# ورقة}} على الأكثر. احذف إحداها لمواصلة الحفظ.",
   "writer.refused.tabNameInvalid":
-    "لا يمكن أن يكون «{name}» اسمًا لورقة. استخدم ٣١ حرفًا على الأكثر، دون أيٍّ من [ ] : * ? / \\، ودون فاصلة عليا في أوله أو آخره، وألّا يكون «History».",
+    "لا يمكن أن يكون «{name}» اسمًا لورقة. استخدم {max, plural, one {حرفًا واحدًا} two {حرفين} few {# أحرف} many {# حرفًا} other {# حرف}} على الأكثر، دون أيٍّ من [ ] : * ? / \\، ودون فاصلة عليا في أوله أو آخره، وألّا يكون «History».",
   "writer.refused.tabNameTaken": "هناك ورقتان باسم «{name}». أعد تسمية إحداهما.",
   "writer.refused.tooManyCells":
-    "تضم الورقة «{name}» أكثر من {max, number} خلية مملوءة. انقل بعضها إلى ورقة أخرى.",
+    "تضم الورقة «{name}» أكثر من {max, plural, one {خلية واحدة} two {خليتان} few {# خلايا} many {# خلية} other {# خلية}} مملوءة. انقل بعضها إلى ورقة أخرى.",
   "writer.refused.cellTooLong":
-    "تحتوي الخلية {cell} في «{name}» على أكثر من {max, number} حرف. اختصرها.",
+    "تحتوي الخلية {cell} في «{name}» على أكثر من {max, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}. اختصرها.",
+  "writer.refused.cellUnsaveable":
+    "تحتوي الخلية {cell} في «{name}» على محرف لا يمكن لملف جدول البيانات حمله، وغالبًا ما يأتي من نص منسوخ. اكتب محتواها من جديد.",
   "writer.refused.formulaTooLong":
-    "الصيغة في الخلية {cell} في «{name}» أطول من {max, number} حرف. اختصرها.",
+    "الصيغة في الخلية {cell} في «{name}» أطول من {max, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}. اختصرها.",
   "writer.refused.sheetTooWide":
     "تمتد الورقة «{name}» على صفوف وأعمدة أكثر مما يمكن حفظه. قرّب الخلايا الأبعد من بقية البيانات.",
   "writer.locked.title": "ليس ضمن خطتك.",
@@ -417,6 +425,9 @@ const ar: Record<OwnMessageId, string> = {
   "writer.review.added": "مُضاف",
   "writer.review.removed": "محذوف",
   "writer.review.formatting": "تغيّر التنسيق",
+  "writer.review.locked.title": "لا يمكن تطبيق هذا الاقتراح على خطتك.",
+  "writer.review.locked.body":
+    "اقترحه Eulen قبل أن تتغيّر خطتك، وتحرير هذا النوع من المستندات ليس ضمن خطتك الآن. تجاهَله لإغلاقه.",
   "writer.review.stale.title": "أُعدّ هذا الاقتراح لنسخة سابقة",
   "writer.review.stale.body":
     "تغيّر المستند منذ ذلك الحين. تجاهَله، واطلب مجددًا إن كنت ما زلت تريد التعديل.",

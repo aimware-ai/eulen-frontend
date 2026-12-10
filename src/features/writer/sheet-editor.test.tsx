@@ -282,7 +282,10 @@ describe("the spreadsheet editor", () => {
     }
     expect(cell("C1")).toHaveAttribute("aria-selected", "false");
     await userEvent.keyboard("{Escape}");
-    expect(cell("A1")).not.toHaveAttribute("aria-selected");
+    // Escape collapses the selection to the active cell; every cell still says whether it is selected,
+    // as a multi-selectable grid's cells must.
+    expect(cell("A1")).toHaveAttribute("aria-selected", "true");
+    expect(cell("B2")).toHaveAttribute("aria-selected", "false");
     await userEvent.keyboard("{Control>}{End}{/Control}");
     expect(cell("B3")).toHaveFocus();
     await userEvent.keyboard("{Home}");

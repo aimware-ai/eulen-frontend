@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
-import { docContentOf, type WriterDocument } from "./api";
+import type { WriterDocument } from "./api";
 import { Autosave, MAX_WAIT_MS, PAUSE_MS, readKept } from "./autosave";
 import { type DocContent, DOC_KIND } from "./content";
 
@@ -66,7 +66,7 @@ function setup(
       kind: DOC_KIND,
       save,
       fetch,
-      contentOf: docContentOf,
+      contentOf: (stored) => DOC_KIND.parse(stored.content),
       storage,
       storageKey: KEY,
       online: () => true,

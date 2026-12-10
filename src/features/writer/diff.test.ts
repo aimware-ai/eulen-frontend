@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Block } from "./content";
-import { compare, compose, hunks, wordChanges } from "./diff";
+import { blockKey, type Block } from "./content";
+import { compareUnits, compose, hunks, wordChanges } from "./diff";
+
+const compare = (before: readonly Block[], after: readonly Block[]) =>
+  compareUnits(before, after, blockKey);
 
 const p = (text: string): Block => ({ type: "paragraph", runs: [{ text }] });
 const h = (text: string): Block => ({ type: "heading", level: 2, text });

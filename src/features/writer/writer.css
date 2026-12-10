@@ -179,6 +179,11 @@
   min-inline-size: 0;
 }
 
+/* The kind's editing surface: a grid item that may be narrower than its content (a wide spreadsheet). */
+.eulen-writer-surface-slot {
+  min-inline-size: 0;
+}
+
 .eulen-writer-aside {
   display: grid;
   gap: var(--space-3);
@@ -299,10 +304,6 @@
 .eulen-writer-surface {
   inline-size: 100%;
   max-inline-size: var(--reading-measure);
-}
-
-.eulen-writer-surface[hidden] {
-  display: none;
 }
 
 .eulen-writer-editor {

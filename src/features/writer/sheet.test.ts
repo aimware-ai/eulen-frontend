@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compareUnits, compose, hunks } from "./diff";
+import { compareContent, compareUnits, compose, hunks } from "./diff";
+import { foldName, SHEET_KIND as SHEET, sheetProblem as problemOf } from "./sheet";
 import {
   addressOf,
   addTab,
@@ -405,5 +406,87 @@ describe("comparing and composing", () => {
         { type: "tab", name: "Kept" },
       ]),
     ).toEqual({ sheets: [{ name: "Kept", cells: { B2: { value: 2 } } }] });
+  });
+});
+
+/** A two-column table: each row's label in A, `values` down B. */
+const table = (values: readonly (string | number)[]) => ({
+  sheets: [
+    {
+      name: "Data",
+      cells: Object.fromEntries(
+        values.flatMap((value, index) => [
+          [`A${index + 1}`, { value: `Row ${index + 1}` }],
+          [`B${index + 1}`, { value }],
+        ]),
+      ),
+    },
+  ],
+});
+
+describe("a spreadsheet's changes, as a student reads them", () => {
+  it("makes a column edited down a table one change, and composes either side to a version", () => {
+    const before = table([1, 2, 3, 4]);
+    const after = table([10, 20, 30, 40]);
+    // Cell by cell, each row's B is a change of its own, between unchanged As.
+    expect(hunks(compareUnits(SHEET.units(before), SHEET.units(after), SHEET.key))).toHaveLength(4);
+    const stretches = compareContent(SHEET, before, after);
+    expect(hunks(stretches)).toHaveLength(1);
+    expect(SHEET.fromUnits(compose(stretches, new Set([0])))).toEqual(after);
+    expect(SHEET.fromUnits(compose(stretches, new Set()))).toEqual(before);
+  });
+
+  it("keeps changes in distant rows apart, each to accept or reject", () => {
+    const before = table([1, 2, 3, 4, 5]);
+    const after = table([10, 2, 3, 4, 50]);
+    const stretches = compareContent(SHEET, before, after);
+    expect(hunks(stretches)).toHaveLength(2);
+    expect(stretches.flatMap((each) => (each.kind === "change" ? [each.index] : []))).toEqual([
+      0, 1,
+    ]);
+    const firstOnly = SHEET.fromUnits(compose(stretches, new Set([0])));
+    expect(firstOnly).toEqual(table([10, 2, 3, 4, 5]));
+  });
+
+  it("never joins changes on two sheets", () => {
+    const before = {
+      sheets: [
+        { name: "One", cells: { A1: { value: 1 } } },
+        { name: "Two", cells: { A1: { value: 1 } } },
+      ],
+    };
+    const after = {
+      sheets: [
+        { name: "One", cells: { A1: { value: 2 } } },
+        { name: "Two", cells: { A1: { value: 2 } } },
+      ],
+    };
+    expect(hunks(compareContent(SHEET, before, after))).toHaveLength(2);
+  });
+});
+
+describe("what the backend would refuse in a sheet, found before sending", () => {
+  it("compares sheet names as case-folded, as the backend does", () => {
+    expect(foldName("Straße")).toBe(foldName("STRASSE"));
+    expect(
+      problemOf({
+        sheets: [
+          { name: "Straße", cells: {} },
+          { name: "STRASSE", cells: {} },
+        ],
+      }),
+    ).toEqual({ kind: "tabNameTaken", position: 2, name: "STRASSE" });
+  });
+
+  it("names a cell holding a character a spreadsheet file cannot carry", () => {
+    expect(problemOf({ sheets: [{ name: "Data", cells: { C4: { value: "a\u000bb" } } }] })).toEqual(
+      { kind: "cellUnsaveable", name: "Data", where: "C4" },
+    );
+    expect(
+      problemOf({ sheets: [{ name: "Data", cells: { C4: { formula: "SUM(A1)\u0001" } } }] }),
+    ).toEqual({ kind: "cellUnsaveable", name: "Data", where: "C4" });
+    expect(
+      problemOf({ sheets: [{ name: "Data", cells: { C4: { value: "a\tb\nc" } } }] }),
+    ).toBeNull();
   });
 });

@@ -11,6 +11,8 @@
  * the document's saved units and Eulen's.
  */
 
+import type { Stretch } from "./diff";
+
 export type EditorKind = "doc" | "sheet" | "slides";
 
 /**
@@ -32,6 +34,7 @@ export type ContentProblem =
   | { kind: "tooManyCells"; position: number; name: string }
   | { kind: "cellTooLong"; name: string; where: string }
   | { kind: "formulaTooLong"; name: string; where: string }
+  | { kind: "cellUnsaveable"; name: string; where: string }
   | { kind: "sheetTooWide"; name: string };
 
 export interface Kind<C, U> {
@@ -48,6 +51,12 @@ export interface Kind<C, U> {
   key: (unit: U) => string;
   /** Content made of these units, in this order. */
   fromUnits: (units: readonly U[]) => C;
+  /**
+   * The comparison's changes regrouped for reading, where a kind's unit is smaller than what a student
+   * reads as one change (a spreadsheet's cell, within a run of rows). Optional: by default each run of
+   * changed units between unchanged ones is a change.
+   */
+  regroup?: (stretches: Stretch<U>[]) => Stretch<U>[];
 }
 
 /**

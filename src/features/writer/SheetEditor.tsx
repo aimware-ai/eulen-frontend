@@ -38,6 +38,7 @@ import {
   deleteTab,
   editingText,
   extent,
+  foldName,
   freshTabName,
   inRange,
   insertTab,
@@ -297,11 +298,6 @@ function SheetArea(props: AreaProps<SheetContent>) {
     field.setSelectionRange(field.value.length, field.value.length);
   }, [writingInCell]);
 
-  // Editing stops (asking Eulen, a review, a conflict): what was being typed is kept as written.
-  useEffect(() => {
-    if (readOnly && writingRef.current !== null) setWriting(null);
-  }, [readOnly, setWriting]);
-
   // ------------------------------------------------------------------ Writing ---
 
   const write = useCallback(
@@ -326,6 +322,17 @@ function SheetArea(props: AreaProps<SheetContent>) {
       write(current.tab, current.point, current.text);
     return current;
   }, [setWriting, write]);
+
+  // Editing stops under the student (a change saved elsewhere meets theirs as a conflict): what was being
+  // typed is written, not dropped. The autosave keeps it through the conflict, and Keep my version
+  // saves it (A §7.4). Asking Eulen or opening the history moved focus first, which wrote it already.
+  useEffect(() => {
+    if (!readOnly) return;
+    const current = writingRef.current;
+    if (current === null) return;
+    setWriting(null);
+    if (current.text !== null) write(current.tab, current.point, current.text);
+  }, [readOnly, setWriting, write]);
 
   const grow = (point: Point) => {
     setReach((previous) => ({
@@ -571,9 +578,9 @@ function SheetArea(props: AreaProps<SheetContent>) {
     if (tabNameProblem(name) !== null) {
       return t("writer.sheet.tab.invalid", { max: SHEET_LIMITS.tabName });
     }
-    const folded = name.toLowerCase();
+    const folded = foldName(name);
     const taken = latest.current.sheets.some(
-      (each, at) => at !== index && each.name.toLowerCase() === folded,
+      (each, at) => at !== index && foldName(each.name) === folded,
     );
     return taken ? t("writer.sheet.tab.taken", { name: isolate(name) }) : null;
   };
@@ -625,9 +632,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
           const now = latest.current;
           if (now.sheets.length >= SHEET_LIMITS.tabs) return;
           // A sheet added meanwhile may have taken its name: it comes back under a fresh one.
-          const taken = now.sheets.some(
-            (each) => each.name.toLowerCase() === gone.name.toLowerCase(),
-          );
+          const taken = now.sheets.some((each) => foldName(each.name) === foldName(gone.name));
           const name = taken
             ? freshTabName(now, (n) => t("writer.sheet.tabName", { n }))
             : gone.name;
@@ -854,7 +859,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
                     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- placed by the virtualizer; table layout would fight it
                     role="gridcell"
                     aria-colindex={column.index + 2}
-                    aria-selected={multiple ? selected : undefined}
+                    aria-selected={selected}
                     tabIndex={isActive ? 0 : -1}
                     className="eulen-sheet-cell"
                     data-cell={address}

@@ -1,6 +1,5 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient, Page } from "../../lib/api";
-import { type DocContent, docContentSchema } from "./content";
 import type { EditorKind } from "./kinds";
 
 /**
@@ -36,13 +35,6 @@ export const documentSchema = z.object({
   updated_at: timestamp,
 });
 export type WriterDocument = z.output<typeof documentSchema>;
-
-/** A document's content as a `doc`, or null when it is not one this editor can read. */
-export function docContentOf(document: WriterDocument): DocContent | null {
-  if (document.kind !== "doc") return null;
-  const parsed = docContentSchema.safeParse(document.content);
-  return parsed.success ? parsed.data : null;
-}
 
 /** `RevisionResponse`: who made it, when, its place in the history, and what it was. */
 export const revisionSchema = z.object({

@@ -5,7 +5,7 @@ import { Button } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
-import { compareUnits, hunks } from "./diff";
+import { compareContent, hunks } from "./diff";
 import { entriesOf, type EntryKind, type HistoryEntry } from "./history";
 import type { Kind } from "./kinds";
 import { flatten, useRevision, useRevisions } from "./queries";
@@ -176,7 +176,7 @@ export function HistoryPreview<C, U>({
   const stretches = useMemo(
     () =>
       afterContent !== null && beforeContent !== null
-        ? compareUnits(kind.units(beforeContent), kind.units(afterContent), kind.key)
+        ? compareContent(kind, beforeContent, afterContent)
         : null,
     [kind, afterContent, beforeContent],
   );

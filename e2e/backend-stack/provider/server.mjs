@@ -207,7 +207,7 @@ function draftFor(text) {
       const range = /"range":\s*"([^"]+)"/.exec(text)?.[1] ?? "A1";
       const [first = "A1", last] = range.split(":");
       const cells = { [first]: { value: DRAFT_CELL } };
-      const second = last === undefined ? null : nextColumn(first);
+      const second = last === undefined ? null : secondCell(first, last);
       const body = JSON.stringify({ cells });
       return second === null ? body : body.replace(/\}\}\}$/, `},"${second}":{"value":2.0}}}`);
     }
@@ -231,10 +231,18 @@ function draftFor(text) {
   return { blocks };
 }
 
-/** The address one column after `address` on its row (`A1` → `B1`), for columns A to Y. */
-function nextColumn(address) {
-  const match = /^([A-Y])(\d+)$/.exec(address);
-  return match === null ? null : `${String.fromCharCode(match[1].charCodeAt(0) + 1)}${match[2]}`;
+/**
+ * The second cell of a range, in reading order, inside it: the next column on the first row where the
+ * range is wider than one column, else the next row (`A1:A3` → `A2`); for columns A to Y. The backend
+ * refuses an answer naming a cell outside the range (`merge_region`).
+ */
+function secondCell(first, last) {
+  const from = /^([A-Y])(\d+)$/.exec(first);
+  const to = /^([A-Z])(\d+)$/.exec(last);
+  if (from === null || to === null) return null;
+  if (to[1] !== from[1]) return `${String.fromCharCode(from[1].charCodeAt(0) + 1)}${from[2]}`;
+  if (to[2] !== from[2]) return `${from[1]}${Number(from[2]) + 1}`;
+  return null;
 }
 
 /** Whether a structured `agent_task` call is a Writer suggestion rather than a set of cards. */

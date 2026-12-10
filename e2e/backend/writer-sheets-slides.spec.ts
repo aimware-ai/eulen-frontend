@@ -133,6 +133,28 @@ test("a spreadsheet is written in both digit systems, saved as typed, and a sugg
     .parse(await apiGet(student, `/v1/documents/${id}/revisions`));
   expect(revisions[0]?.origin).toBe("assistant");
 
+  // An ask about the selected cells: A1:B1, chosen with the keyboard, is the part Eulen rewrites, and
+  // nothing outside it changes.
+  await cell(page, "A1").click();
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.getByRole("button", { name: "Ask Eulen" }).click();
+  await page.getByRole("textbox", { name: "What should change?" }).fill("Clearer header");
+  await page.getByRole("radio", { name: /^The selected cells, .*A1:B1/ }).check();
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  const only = page.getByRole("group", { name: "Change 1 of 1" });
+  await expect(only).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Accept all" }).click();
+  await page.getByRole("button", { name: "Finish review" }).click();
+  await expect(page.getByRole("grid", { name: /Sheet 1/ })).toBeVisible();
+  stored = sheetSchema.parse(await apiGet(student, `/v1/documents/${id}`));
+  expect(stored.content.sheets[0]?.cells).toMatchObject({
+    A1: { value: DRAFT_CELL },
+    B1: { value: 2 },
+    A2: { value: "الماء" },
+    B2: { formula: "B1*2" },
+    B3: { value: 2 },
+  });
+
   // A spreadsheet downloads as a workbook or as CSV.
   await page.getByRole("button", { name: "Download" }).click();
   await expect(page.getByRole("menuitem", { name: "Excel workbook (.xlsx)" })).toBeVisible();
@@ -194,6 +216,28 @@ test("slides are written in both languages, and a suggestion reviewed slide by s
   // The history says whose change it was.
   await page.getByRole("button", { name: "History" }).click();
   await expect(page.getByRole("list", { name: "Versions" })).toContainText("Eulen’s change");
+  await page.getByRole("button", { name: "Close history" }).click();
+
+  // An ask about one slide: the second, chosen in the outline, is the part Eulen rewrites.
+  await page
+    .getByRole("region", { name: "Slides" })
+    .getByRole("button", { name: /عملية البناء الضوئي/ })
+    .click();
+  await page.getByRole("button", { name: "Ask Eulen" }).click();
+  await page.getByRole("textbox", { name: "What should change?" }).fill("Plainer, please");
+  await page.getByRole("radio", { name: /^This slide/ }).check();
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Change 1 of 1" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole("button", { name: "Accept all" }).click();
+  await page.getByRole("button", { name: "Finish review" }).click();
+  await expect(page.getByRole("textbox", { name: "Slide title" })).toBeVisible();
+  stored = slidesSchema.parse(await apiGet(student, `/v1/documents/${id}`));
+  expect(stored.content.slides.map((slide) => slide.title)).toEqual([
+    DRAFT_SLIDE_TITLE,
+    DRAFT_SLIDE_TITLE,
+  ]);
 });
 
 test("after a plan ends, spreadsheets and slides are shown locked, and an existing one read-only", async ({
@@ -234,11 +278,20 @@ test("after a plan ends, spreadsheets and slides are shown locked, and an existi
     page.getByText("Editing spreadsheets isn’t part of your plan.", { exact: false }),
   ).toBeVisible();
   await expect(cell(page, "A1")).toHaveText("Mass");
-  // Read, not written: typing on a cell changes nothing, and nothing is saved.
+  // Read, not written: typing on a cell changes nothing, and nothing is sent, even after the pause a
+  // save waits for (1.5 s).
+  const saves: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PATCH" && request.url().includes(`/v1/documents/${id}`)) {
+      saves.push(request.url());
+    }
+  });
   await cell(page, "A1").click();
   await page.keyboard.type("x");
   await page.keyboard.press("Enter");
   await expect(cell(page, "A1")).toHaveText("Mass");
+  await page.waitForTimeout(2_500);
+  expect(saves).toEqual([]);
   const stored = sheetSchema.parse(await apiGet(student, `/v1/documents/${id}`));
   expect(stored.version).toBe(1);
   await expect(page.getByRole("button", { name: "Ask Eulen" })).toBeDisabled();

@@ -1,4 +1,5 @@
 import { z } from "../../lib/api/zod";
+import type { Stretch } from "./diff";
 import { type ContentProblem, type Kind, stableJson, unset } from "./kinds";
 
 /**
@@ -355,23 +356,31 @@ function xmlCarries(text: string): boolean {
   return true;
 }
 
+/**
+ * A sheet's name as two names are compared: case folded, as the backend's `str.casefold` does, so
+ * "Straße" and "STRASSE" are one name. Upper case first, then lower, is the fold `String` offers: it
+ * expands "ß" to "ss" as `casefold` does, where lower case alone would not.
+ */
+export function foldName(name: string): string {
+  return name.toUpperCase().toLowerCase();
+}
+
 /** Whether a tab name is one the backend accepts (`_check_tab_name`). */
 export function tabNameProblem(name: string): "invalid" | null {
   if (name.trim() === "" || name !== name.trim()) return "invalid";
   if (Array.from(name).length > SHEET_LIMITS.tabName) return "invalid";
   if (/[[\]:*?/\\]/.test(name)) return "invalid";
   if (!xmlCarries(name)) return "invalid";
-  if (name.startsWith("'") || name.endsWith("'") || name.toLowerCase() === "history")
-    return "invalid";
+  if (name.startsWith("'") || name.endsWith("'") || foldName(name) === "history") return "invalid";
   return null;
 }
 
 /** The first "Sheet {n}" (in the interface's words) no tab is already called. */
 export function freshTabName(content: SheetContent, nameFor: (n: number) => string): string {
-  const taken = new Set(content.sheets.map((tab) => tab.name.toLowerCase()));
+  const taken = new Set(content.sheets.map((tab) => foldName(tab.name)));
   for (let n = content.sheets.length + 1; ; n += 1) {
     const name = nameFor(n);
-    if (!taken.has(name.toLowerCase())) return name;
+    if (!taken.has(foldName(name))) return name;
   }
 }
 
@@ -417,7 +426,7 @@ export function sheetProblem(content: SheetContent): ContentProblem | null {
     if (tabNameProblem(tab.name) !== null) {
       return { kind: "tabNameInvalid", position, name: tab.name };
     }
-    const folded = tab.name.toLowerCase();
+    const folded = foldName(tab.name);
     if (seen.has(folded)) return { kind: "tabNameTaken", position, name: tab.name };
     seen.add(folded);
     const addresses = Object.keys(tab.cells);
@@ -431,6 +440,14 @@ export function sheetProblem(content: SheetContent): ContentProblem | null {
       }
       if (cell?.formula != null && characters(cell.formula) > SHEET_LIMITS.formula) {
         return { kind: "formulaTooLong", name: tab.name, where: address };
+      }
+      // A character the file cannot carry (a control character, a lone surrogate): the backend refuses
+      // the cell (`_check_cell`, `validate_formula`), so it is named here, by its address.
+      if (
+        (typeof cell?.value === "string" && !xmlCarries(cell.value)) ||
+        (cell?.formula != null && !xmlCarries(cell.formula))
+      ) {
+        return { kind: "cellUnsaveable", name: tab.name, where: address };
       }
     }
     const rows = new Set(addresses.map((address) => pointOf(address)?.row ?? 0)).size;
@@ -497,6 +514,66 @@ function sheetFromUnits(units: readonly SheetUnit[]): SheetContent {
   return { sheets: [...tabs.values()] };
 }
 
+/** The rows a run of units touches, or null where it holds no cell. */
+function rowsOf(units: readonly SheetUnit[]): { first: number; last: number } | null {
+  let first = Number.POSITIVE_INFINITY;
+  let last = 0;
+  for (const unit of units) {
+    if (unit.type !== "cell") continue;
+    const row = pointOf(unit.address)?.row ?? 0;
+    first = Math.min(first, row);
+    last = Math.max(last, row);
+  }
+  return last === 0 ? null : { first, last };
+}
+
+/**
+ * A spreadsheet's changes as a student reads them (A W24): cells changed in the same or neighbouring
+ * rows of one sheet are one change, with the unchanged cells between them carried inside it on both
+ * sides. Editing a column of a table is then one change, not one a row, and a review stays readable
+ * and inside the page's element budget. Taking either side of a merged change still yields only the
+ * two versions' own units, since the cells carried between are the same on both.
+ */
+export function regroupSheet(stretches: Stretch<SheetUnit>[]): Stretch<SheetUnit>[] {
+  const merged: Stretch<SheetUnit>[] = [];
+  for (const stretch of stretches) {
+    const previous = merged.at(-1);
+    const between = merged.at(-2);
+    if (
+      stretch.kind === "change" &&
+      previous?.kind === "same" &&
+      between?.kind === "change" &&
+      previous.units.every((unit) => unit.type === "cell")
+    ) {
+      const before = rowsOf([...between.hunk.removed, ...between.hunk.added]);
+      const after = rowsOf([...stretch.hunk.removed, ...stretch.hunk.added]);
+      const tabOf = (units: readonly SheetUnit[]) =>
+        units.find((unit) => unit.type === "cell")?.tab ?? null;
+      const sameTab =
+        tabOf([...between.hunk.added, ...between.hunk.removed]) ===
+        tabOf([...stretch.hunk.added, ...stretch.hunk.removed]);
+      if (before !== null && after !== null && sameTab && after.first <= before.last + 1) {
+        merged.splice(-2, 2, {
+          kind: "change",
+          index: between.index,
+          hunk: {
+            at: between.hunk.at,
+            removed: [...between.hunk.removed, ...previous.units, ...stretch.hunk.removed],
+            added: [...between.hunk.added, ...previous.units, ...stretch.hunk.added],
+          },
+        });
+        continue;
+      }
+    }
+    merged.push(stretch);
+  }
+  // Changes numbered again in reading order, from 0.
+  let index = 0;
+  return merged.map((stretch) =>
+    stretch.kind === "change" ? { ...stretch, index: index++ } : stretch,
+  );
+}
+
 export const SHEET_KIND: Kind<SheetContent, SheetUnit> = {
   kind: "sheet",
   parse: (raw) => {
@@ -512,6 +589,7 @@ export const SHEET_KIND: Kind<SheetContent, SheetUnit> = {
   units: sheetUnits,
   key: sheetUnitKey,
   fromUnits: sheetFromUnits,
+  regroup: regroupSheet,
 };
 
 /** A new spreadsheet: one empty tab. */

@@ -79,7 +79,10 @@ function refusalWords(t: T, state: Extract<SaveState, { kind: "refused" }>, kind
       case "tooManyTabs":
         return t("writer.refused.tooManyTabs", { max: SHEET_LIMITS.tabs });
       case "tabNameInvalid":
-        return t("writer.refused.tabNameInvalid", { name: isolate(problem.name) });
+        return t("writer.refused.tabNameInvalid", {
+          name: isolate(problem.name),
+          max: SHEET_LIMITS.tabName,
+        });
       case "tabNameTaken":
         return t("writer.refused.tabNameTaken", { name: isolate(problem.name) });
       case "tooManyCells":
@@ -99,6 +102,11 @@ function refusalWords(t: T, state: Extract<SaveState, { kind: "refused" }>, kind
           cell: isolate(problem.where),
           max: SHEET_LIMITS.formula,
         });
+      case "cellUnsaveable":
+        return t("writer.refused.cellUnsaveable", {
+          name: isolate(problem.name),
+          cell: isolate(problem.where),
+        });
       case "sheetTooWide":
         return t("writer.refused.sheetTooWide", { name: isolate(problem.name) });
     }
@@ -106,8 +114,8 @@ function refusalWords(t: T, state: Extract<SaveState, { kind: "refused" }>, kind
   const error = state.error;
   if (error?.code === "not_entitled") return t("writer.refused.notEntitled");
   if (error?.status === 413) return t("writer.refused.tooLarge");
-  // A spreadsheet's content the backend refuses is a formula it does not accept (`validate_formula`):
-  // every other rule it holds a sheet to is checked before sending (A §17.2).
+  // A spreadsheet's content the backend refuses after the checks above is a formula it cannot read or
+  // does not accept (`validate_formula`), the one rule the client leaves to it (A §17.2).
   if (error?.status === 422) {
     return t(kind === "sheet" ? "writer.refused.invalidSheet" : "writer.refused.invalid");
   }
@@ -338,12 +346,19 @@ function OpenDocument<C, U>({
   const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
   const waiting = open.data?.find((each) => !handled.has(each.id)) ?? null;
   const waitingReadable = waiting !== null && kind.parse(waiting.content) !== null;
-  const waitingFits = waitingReadable && waiting.base_version === autosave.currentVersion();
+  // On a plan that cannot edit this kind, a suggestion cannot be applied (the backend refuses it), so it
+  // is offered only to discard, never to review (A §17.1).
+  const waitingFits =
+    !locked && waitingReadable && waiting.base_version === autosave.currentVersion();
   const proposal = made ?? (waitingFits ? waiting : null);
   const stale = staleMade ?? (made === null && waiting !== null && !waitingFits ? waiting : null);
   // A suggestion this page cannot read is said to be so, not to be out of date.
-  const staleReason: "version" | "unreadable" =
-    stale !== null && kind.parse(stale.content) === null ? "unreadable" : "version";
+  const staleReason: "version" | "unreadable" | "locked" =
+    stale !== null && kind.parse(stale.content) === null
+      ? "unreadable"
+      : locked
+        ? "locked"
+        : "version";
   const onProposal = (event: ProposalEvent) => {
     if (event.kind === "made") {
       setMade(event.proposal);

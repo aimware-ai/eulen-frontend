@@ -59,12 +59,12 @@ const ar: Record<SheetMessageId, string> = {
   "writer.sheet.tab.deleted": "حُذفت «{name}»",
   "writer.sheet.tab.restored": "عادت «{name}»",
   "writer.sheet.tab.invalid":
-    "يمكن أن يضم اسم الورقة {max, number} حرفًا على الأكثر، دون أيٍّ من [ ] : * ? / \\، ودون فاصلة عليا في أوله أو آخره، وألّا يكون «History».",
+    "يمكن أن يضم اسم الورقة {max, plural, one {حرفًا واحدًا} two {حرفين} few {# أحرف} many {# حرفًا} other {# حرف}} على الأكثر، دون أيٍّ من [ ] : * ? / \\، ودون فاصلة عليا في أوله أو آخره، وألّا يكون «History».",
   "writer.sheet.tab.taken": "هناك ورقة أخرى باسم «{name}». اختر اسمًا آخر.",
   "writer.sheet.ask.part": "الخلايا المحددة، {range}، في «{name}»",
   "writer.sheet.ask.partNone": "الخلايا المحددة فقط",
   "writer.sheet.ask.partHelp":
-    "يضم تحديدك أكثر من {max, number} خلية. حدّد عددًا أقل لتغييرها وحدها.",
+    "يضم تحديدك أكثر من {max, plural, one {خلية واحدة} two {خليتان} few {# خلايا} many {# خلية} other {# خلية}}. حدّد عددًا أقل لتغييرها وحدها.",
   "writer.sheet.ask.whole": "جدول البيانات كله",
   "writer.sheet.view.cell": "الخلية",
   "writer.sheet.view.content": "المحتوى",

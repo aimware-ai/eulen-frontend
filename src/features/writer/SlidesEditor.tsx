@@ -678,8 +678,6 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
               ? t("writer.slides.ask.partUntitled", { n: index + 1 })
               : t("writer.slides.ask.part", { start: opening(slide.title) }),
         },
-        partNone: t("writer.slides.ask.partNone"),
-        partHelp: t("writer.slides.ask.partHelp"),
         whole: t("writer.slides.ask.whole"),
       }}
       onAskClosed={() => titleRef.current?.focus()}

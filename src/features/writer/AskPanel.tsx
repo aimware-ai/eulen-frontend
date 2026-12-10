@@ -25,14 +25,27 @@ export function opening(text: string): string {
  * What an ask may be about, in this kind's words (31-writer-architecture.md §8.1, §17.6): the part the
  * student is in (a document's block, a deck's slide, a spreadsheet's selected cells), or the whole.
  */
-export interface AskScope {
-  /** The part, its target and its name; null when there is none to ask about. */
-  part: { target: Exclude<EditTarget, null>; label: string } | null;
-  /** The part's option when there is none, and why. */
-  partNone: string;
-  partHelp: string;
+export type AskScope = {
   /** The whole document's option. */
   whole: string;
+} & (
+  | {
+      /** The part, its target and its name; always present for a kind that always has one (a deck). */
+      part: AskPart;
+    }
+  | {
+      /** The part, or null when there is none to ask about. */
+      part: AskPart | null;
+      /** The part's option when there is none, and why. */
+      partNone: string;
+      partHelp: string;
+    }
+);
+
+/** The part an ask may be about: its target, and its name in the option. */
+export interface AskPart {
+  target: Exclude<EditTarget, null>;
+  label: string;
 }
 
 export type AskFailure =
@@ -147,8 +160,8 @@ export function AskPanel({
           <Radio
             value="part"
             disabled={part === null}
-            label={part === null ? asked.partNone : part.label}
-            {...(part === null ? { description: asked.partHelp } : {})}
+            label={part === null && "partNone" in asked ? asked.partNone : (part?.label ?? "")}
+            {...(part === null && "partHelp" in asked ? { description: asked.partHelp } : {})}
           />
           <Radio value="whole" label={asked.whole} />
         </RadioGroup>

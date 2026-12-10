@@ -1,5 +1,6 @@
 import { diffArrays, diffWords } from "diff";
-import { type Block, blockKey, blockText } from "./content";
+import { type Block, blockText } from "./content";
+import type { Kind } from "./kinds";
 
 /**
  * What changed between two versions of a document, as tracked changes (31-writer-architecture.md §8):
@@ -63,9 +64,10 @@ export function compareUnits<U>(
   return stretches;
 }
 
-/** A document's two versions compared block by block. */
-export function compare(before: readonly Block[], after: readonly Block[]): Stretch[] {
-  return compareUnits(before, after, blockKey);
+/** Two versions of a kind's content compared as the student reads them (`Kind.regroup`). */
+export function compareContent<C, U>(kind: Kind<C, U>, before: C, after: C): Stretch<U>[] {
+  const stretches = compareUnits(kind.units(before), kind.units(after), kind.key);
+  return kind.regroup === undefined ? stretches : kind.regroup(stretches);
 }
 
 /** The changes alone. */

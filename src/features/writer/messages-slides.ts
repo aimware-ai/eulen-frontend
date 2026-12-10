@@ -30,8 +30,6 @@ const en = {
   "writer.slides.diagramRemoved": "Diagram removed",
   "writer.slides.ask.part": "This slide: “{start}”",
   "writer.slides.ask.partUntitled": "This slide (slide {n, number})",
-  "writer.slides.ask.partNone": "Only this slide",
-  "writer.slides.ask.partHelp": "Choose a slide in the list first.",
   "writer.slides.ask.whole": "All the slides",
 };
 
@@ -40,7 +38,8 @@ export type SlidesMessageId = keyof typeof en;
 const ar: Record<SlidesMessageId, string> = {
   "writer.slides.outline": "الشرائح",
   "writer.slides.add": "أضف شريحة",
-  "writer.slides.limit": "يمكن أن تضم الشرائح {max, number} شريحة على الأكثر.",
+  "writer.slides.limit":
+    "يمكن أن تضم الشرائح {max, plural, one {شريحة واحدة} two {شريحتان} few {# شرائح} many {# شريحة} other {# شريحة}} على الأكثر.",
   "writer.slides.untitled": "شريحة بلا عنوان",
   "writer.slides.menu": "المزيد للشريحة {n, number}",
   "writer.slides.moveUp": "انقلها لأعلى",
@@ -51,20 +50,19 @@ const ar: Record<SlidesMessageId, string> = {
   "writer.slides.position": "الشريحة {n, number} من {total, number}",
   "writer.slides.title": "عنوان الشريحة",
   "writer.slides.titleTooLong":
-    "يمكن أن يصل عنوان الشريحة إلى {max, number} حرف. في هذا العنوان {count, number} حرف، فلن يُحفظ حتى يصبح أقصر.",
+    "يمكن أن يصل عنوان الشريحة إلى {max, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}. في هذا العنوان {count, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}، فلن يُحفظ حتى يصبح أقصر.",
   "writer.slides.points": "النقاط",
   "writer.slides.point": "النقطة {n, number}",
   "writer.slides.addPoint": "أضف نقطة",
-  "writer.slides.pointsLimit": "يمكن أن تضم الشريحة {max, number} نقطة على الأكثر.",
+  "writer.slides.pointsLimit":
+    "يمكن أن تضم الشريحة {max, plural, one {نقطة واحدة} two {نقطتان} few {# نقاط} many {# نقطة} other {# نقطة}} على الأكثر.",
   "writer.slides.notes": "ملاحظات المتحدث",
   "writer.slides.notesTooLong":
-    "يمكن أن تصل ملاحظات المتحدث إلى {max, number} حرف. في هذه الملاحظات {count, number} حرف، فلن تُحفظ حتى تصبح أقصر.",
+    "يمكن أن تصل ملاحظات المتحدث إلى {max, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}. في هذه الملاحظات {count, plural, one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}، فلن تُحفظ حتى تصبح أقصر.",
   "writer.slides.removeDiagram": "أزل المخطط",
   "writer.slides.diagramRemoved": "أُزيل المخطط",
   "writer.slides.ask.part": "هذه الشريحة: «{start}»",
   "writer.slides.ask.partUntitled": "هذه الشريحة (الشريحة {n, number})",
-  "writer.slides.ask.partNone": "هذه الشريحة فقط",
-  "writer.slides.ask.partHelp": "اختر شريحة من القائمة أولًا.",
   "writer.slides.ask.whole": "الشرائح كلها",
 };
 

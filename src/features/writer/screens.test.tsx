@@ -32,7 +32,11 @@ const { DocumentScreen } = await import("./DocumentScreen");
 const { ReviewView, outcome } = await import("./Review");
 type Decision = import("./Review").Decision;
 const { WriterI18n } = await import("./WriterI18n");
-const { compare } = await import("./diff");
+const { compareUnits } = await import("./diff");
+const { blockKey } = await import("./content");
+type Block = import("./content").Block;
+const compare = (before: readonly Block[], after: readonly Block[]) =>
+  compareUnits(before, after, blockKey);
 const { DOC_VIEWS } = await import("./BlocksView");
 
 const DOC = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e01";
@@ -351,6 +355,47 @@ describe("a document", () => {
     expect(within(review).getByRole("group", { name: "Change 1 of 1" })).toBeInTheDocument();
     expect(within(review).getByRole("button", { name: "Finish review" })).toBeDisabled();
     expect(calls("PATCH", `/v1/documents/${DOC}`)).toHaveLength(0);
+  });
+
+  it("offers a spreadsheet's waiting suggestion only to discard, once the plan cannot edit spreadsheets", async () => {
+    const sheet = { sheets: [{ name: "Data", cells: { A1: { value: "Mass" } } }] };
+    on("GET", `/v1/documents/${DOC}`, () => json(200, document({ kind: "sheet", content: sheet })));
+    on("GET", `/v1/documents/${DOC}/proposals`, () =>
+      json(200, [
+        {
+          id: PROPOSAL,
+          document_id: DOC,
+          status: "proposed",
+          instruction: "Label it",
+          target: null,
+          base_version: 3,
+          content: { sheets: [{ name: "Data", cells: { A1: { value: "Mass (g)" } } }] },
+          created_at: "2026-12-10T09:05:00Z",
+        },
+      ]),
+    );
+    on(
+      "POST",
+      `/v1/documents/${DOC}/proposals/${PROPOSAL}/discard`,
+      () => new Response(null, { status: 204 }),
+    );
+    serveCapabilities(false, "document");
+    setup(Open, `/writer/${DOC}`);
+    expect(
+      // The document, its suggestions and the plan arrive in any order: the suggestion is offered for
+      // review only once the plan is known to edit spreadsheets, so this waits for all three.
+      await screen.findByText(
+        "This suggestion can’t be applied on your plan.",
+        {},
+        { timeout: 5_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Eulen’s suggestion" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() =>
+      expect(calls("POST", `/v1/documents/${DOC}/proposals/${PROPOSAL}/discard`)).toHaveLength(1),
+    );
   });
 });
 

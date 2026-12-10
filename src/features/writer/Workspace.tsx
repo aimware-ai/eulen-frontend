@@ -20,7 +20,7 @@ import {
 } from "./api";
 import { type AskFailure, AskPanel, type AskScope } from "./AskPanel";
 import type { Autosave, SaveState } from "./autosave";
-import { compareUnits } from "./diff";
+import { compareContent } from "./diff";
 import { HistoryList, HistoryPreview, useHistory } from "./HistoryPanel";
 import type { HistoryEntry } from "./history";
 import type { Kind } from "./kinds";
@@ -63,8 +63,8 @@ export interface AreaProps<C> {
   proposal: Proposal | null;
   /** A suggestion written for a version the document has moved past, if any. */
   stale: Proposal | null;
-  /** Why it cannot be reviewed: written for an earlier version, or not readable here. */
-  staleReason: "version" | "unreadable";
+  /** Why it cannot be reviewed: written for an earlier version, not readable here, or the plan's. */
+  staleReason: "version" | "unreadable" | "locked";
   onProposal: (event: ProposalEvent) => void;
   /** A conflict is being settled: the content is not edited meanwhile, as `reset` would drop it. */
   settling: boolean;
@@ -224,10 +224,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
   // stored, so the backend finds every kept unit in the document (A §8.3).
   const stored = proposal === null ? null : autosave.storedContent();
   const stretches = useMemo(
-    () =>
-      stored === null || proposed === null
-        ? null
-        : compareUnits(kind.units(stored), kind.units(proposed), kind.key),
+    () => (stored === null || proposed === null ? null : compareContent(kind, stored, proposed)),
     [kind, stored, proposed],
   );
 
@@ -397,7 +394,9 @@ export function Workspace<C, U>({
   const staleWords =
     staleReason === "unreadable"
       ? { title: t("writer.review.unreadable.title"), body: t("writer.review.unreadable.body") }
-      : { title: t("writer.review.stale.title"), body: t("writer.review.stale.body") };
+      : staleReason === "locked"
+        ? { title: t("writer.review.locked.title"), body: t("writer.review.locked.body") }
+        : { title: t("writer.review.stale.title"), body: t("writer.review.stale.body") };
   const { history, shownEntry } = work;
 
   return (
