@@ -97,7 +97,8 @@ test("a spreadsheet is written in both digit systems, saved as typed, and a sugg
     B2: { formula: "B1*2" },
   });
   // A formula is shown as written, never as a number the app did not compute.
-  await expect(cell(page, "B2")).toHaveText("=B1*2");
+  // Said to be a formula ("Formula", for assistive technology), and shown as written.
+  await expect(cell(page, "B2")).toHaveText("Formula =B1*2");
   await cell(page, "B2").click();
   await expect(
     page.getByText("Calculated when the file is opened in a spreadsheet app."),

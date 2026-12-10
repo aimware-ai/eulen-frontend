@@ -4,7 +4,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
@@ -29,7 +29,7 @@ vi.mock("../../lib/auth", () => ({
 const { DocumentScreen } = await import("./DocumentScreen");
 const { ComparisonView } = await import("./views");
 const { WriterI18n } = await import("./WriterI18n");
-const { compareUnits } = await import("./diff");
+const { compareContent } = await import("./diff");
 const { SHEET_VIEWS } = await import("./SheetView");
 const { SHEET_KIND } = await import("./sheet");
 type SheetContent = import("./sheet").SheetContent;
@@ -202,13 +202,27 @@ function cell(address: string): HTMLElement {
   return found;
 }
 
+/**
+ * Focus is on a cell: on its typing field where it can be written (the field stands for the cell), or
+ * on the cell itself where it cannot.
+ */
+function expectFocusOn(address: string) {
+  const target = cell(address);
+  const sink = target.querySelector("[data-sink]");
+  expect(sink ?? target).toHaveFocus();
+}
+
 const bar = () => screen.getByRole("textbox", { name: /^Content of cell/ });
 
 /** The one cell in the tab order. */
+/** The one cell in the tab order: by its own tab index, or by its typing field's, where it has one. */
 function tabStop(): string | undefined {
-  const stops = [...document.querySelectorAll<HTMLElement>('[role="gridcell"][tabindex="0"]')];
+  const grid = screen.getByRole("grid");
+  const stops = [
+    ...grid.querySelectorAll<HTMLElement>('[role="gridcell"][tabindex="0"], [data-sink]'),
+  ];
   expect(stops).toHaveLength(1);
-  return stops[0]?.dataset["cell"];
+  return stops[0]?.closest<HTMLElement>("[data-cell]")?.dataset["cell"];
 }
 
 /** The tab buttons that choose a sheet, by name. */
@@ -267,15 +281,15 @@ describe("the spreadsheet editor", () => {
     open();
     await screen.findByRole("grid");
     await userEvent.click(cell("A1"));
-    expect(cell("A1")).toHaveFocus();
+    expectFocusOn("A1");
     await userEvent.keyboard("{ArrowRight}");
-    expect(cell("B1")).toHaveFocus();
+    expectFocusOn("B1");
     expect(tabStop()).toBe("B1");
     await userEvent.keyboard("{ArrowDown}");
-    expect(cell("B2")).toHaveFocus();
+    expectFocusOn("B2");
     expect(bar()).toHaveValue("91.5");
     await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowUp}{/Shift}");
-    expect(cell("A1")).toHaveFocus();
+    expectFocusOn("A1");
     expect(screen.getByText("A1:B2")).toHaveAttribute("dir", "ltr");
     for (const address of ["A1", "B1", "A2", "B2"]) {
       expect(cell(address)).toHaveAttribute("aria-selected", "true");
@@ -287,15 +301,17 @@ describe("the spreadsheet editor", () => {
     expect(cell("A1")).toHaveAttribute("aria-selected", "true");
     expect(cell("B2")).toHaveAttribute("aria-selected", "false");
     await userEvent.keyboard("{Control>}{End}{/Control}");
-    expect(cell("B3")).toHaveFocus();
+    expectFocusOn("B3");
     await userEvent.keyboard("{Home}");
-    expect(cell("A3")).toHaveFocus();
+    expectFocusOn("A3");
     await userEvent.keyboard("{End}");
-    expect(cell("B3")).toHaveFocus();
+    expectFocusOn("B3");
     await userEvent.keyboard("{Control>}{Home}{/Control}");
-    expect(cell("A1")).toHaveFocus();
+    expectFocusOn("A1");
     await userEvent.keyboard("{PageDown}");
-    expect(Number(document.activeElement?.getAttribute("data-row"))).toBeGreaterThan(1);
+    expect(
+      Number(document.activeElement?.closest("[data-cell]")?.getAttribute("data-row")),
+    ).toBeGreaterThan(1);
     // Tab leaves the grid while moving about: no trap.
     await userEvent.click(cell("A1"));
     await userEvent.tab();
@@ -308,13 +324,80 @@ describe("the spreadsheet editor", () => {
     await screen.findByRole("grid");
     await userEvent.click(cell("A1"));
     await userEvent.keyboard("{ArrowLeft}");
-    expect(cell("B1")).toHaveFocus();
+    expectFocusOn("B1");
     await userEvent.keyboard("{ArrowRight}");
-    expect(cell("A1")).toHaveFocus();
+    expectFocusOn("A1");
     // References keep their own digits and direction (W21).
     expect(screen.getByText("A1", { selector: ".eulen-sheet-bar-address" })).toHaveAttribute(
       "dir",
       "ltr",
+    );
+  });
+
+  it("follows a change of text size while it is open", async () => {
+    const watched: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe() {
+          watched.push(this.callback);
+        }
+        disconnect() {}
+        unobserve() {}
+      },
+    );
+    serve(MARKS, "structured");
+    open();
+    await screen.findByRole("grid");
+    const rowOf = (address: string) => cell(address).closest<HTMLElement>('[role="row"]');
+    expect(rowOf("A1")?.style.blockSize).toBe("44px");
+    // The reader doubles their text size: every row is drawn at the larger size.
+    document.documentElement.style.fontSize = "32px";
+    try {
+      for (const callback of watched) act(() => callback());
+      await waitFor(() => expect(rowOf("A1")?.style.blockSize).toBe("88px"));
+    } finally {
+      document.documentElement.style.fontSize = "";
+    }
+  });
+
+  it("writes text that arrives without a key naming it: inserted, dictated, or composed", async () => {
+    serve(MARKS, "structured");
+    open();
+    await screen.findByRole("grid");
+    await userEvent.click(cell("C1"));
+    const sink = () => {
+      const field = cell("C1").querySelector<HTMLInputElement>("[data-sink]");
+      if (field === null) throw new Error("the active cell has no typing field");
+      return field;
+    };
+    // A mobile keyboard, dictation or an automation inserts text with no key event that names it.
+    sink().value = "الماء";
+    fireEvent.input(sink());
+    const field = screen.getByRole("textbox", { name: "Cell ⁦C1⁩" });
+    expect(field).toHaveValue("الماء");
+    expect(field).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(cell("C1")).toHaveTextContent("الماء");
+    // An input method composes in the field; writing starts once the composition ends, with its text.
+    expectFocusOn("C2");
+    const composed = cell("C2").querySelector<HTMLInputElement>("[data-sink]");
+    if (composed === null) throw new Error("the active cell has no typing field");
+    fireEvent.compositionStart(composed);
+    composed.value = "漢";
+    fireEvent.input(composed);
+    // Still composing: nothing has been written, and the field is the one being composed in.
+    expect(screen.queryByRole("textbox", { name: "Cell ⁦C2⁩" })).toBe(composed);
+    fireEvent.compositionEnd(composed);
+    expect(screen.getByRole("textbox", { name: "Cell ⁦C2⁩" })).toHaveValue("漢");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("{Control>}s{/Control}");
+    await waitFor(() =>
+      expect(saves().at(-1)?.sheets[0]?.cells).toMatchObject({
+        C1: { value: "الماء" },
+        C2: { value: "漢" },
+      }),
     );
   });
 
@@ -330,15 +413,15 @@ describe("the spreadsheet editor", () => {
     await userEvent.keyboard("2{Enter}");
     expect(cell("A3")).toHaveTextContent("42");
     expect(cell("A3")).toHaveAttribute("data-align", "end");
-    expect(cell("A4")).toHaveFocus();
+    expectFocusOn("A4");
     // Tab writes and moves to the next column; Arabic-Indic digits are a number.
     await userEvent.keyboard("٣٫٥{Tab}");
-    expect(cell("B4")).toHaveFocus();
+    expectFocusOn("B4");
     // Choosing another cell writes what was being typed.
     await userEvent.keyboard("abc");
     await userEvent.click(cell("A1"));
     expect(cell("B4")).toHaveTextContent("abc");
-    expect(cell("A1")).toHaveFocus();
+    expectFocusOn("A1");
     await userEvent.keyboard("{Control>}s{/Control}");
     await waitFor(() => expect(saves().length).toBeGreaterThan(0));
     expect(saves().at(-1)?.sheets[0]?.cells).toMatchObject({
@@ -357,12 +440,12 @@ describe("the spreadsheet editor", () => {
     expect(within(cell("B1")).getByRole("textbox")).toHaveValue("Score");
     await userEvent.keyboard("s{Escape}");
     expect(cell("B1")).toHaveTextContent("Score");
-    expect(cell("B1")).toHaveFocus();
+    expectFocusOn("B1");
     await userEvent.keyboard(
       "{F2}{Backspace}{Backspace}{Backspace}{Backspace}{Backspace}Total{Enter}",
     );
     expect(cell("B1")).toHaveTextContent("Total");
-    expect(cell("B2")).toHaveFocus();
+    expectFocusOn("B2");
     await userEvent.keyboard("{Delete}");
     expect(cell("B2")).toHaveTextContent("");
   });
@@ -381,13 +464,13 @@ describe("the spreadsheet editor", () => {
     await userEvent.clear(bar());
     await userEvent.type(bar(), "=B2*2{Enter}");
     expect(cell("B3")).toHaveTextContent("=B2*2");
-    expect(cell("B4")).toHaveFocus();
+    expectFocusOn("B4");
     // Escape in the bar puts back what the cell holds.
     await userEvent.click(cell("A1"));
     await userEvent.clear(bar());
     await userEvent.type(bar(), "Changed{Escape}");
     expect(bar()).toHaveValue("Name");
-    expect(cell("A1")).toHaveFocus();
+    expectFocusOn("A1");
     expect(cell("A1")).toHaveTextContent("Name");
   });
 
@@ -451,7 +534,7 @@ describe("the spreadsheet editor", () => {
       "Sheet 3",
     ]);
     expect(sheetButtons()[2]).toHaveAttribute("aria-current", "true");
-    expect(cell("A1")).toHaveFocus();
+    expectFocusOn("A1");
 
     // Renamed in place; a name the backend refuses is said, and the field stays.
     await userEvent.dblClick(sheetButtons()[2] ?? document.body);
@@ -546,11 +629,7 @@ function compare(before: SheetContent, after: SheetContent) {
     <I18nProvider locale="en">
       <WriterI18n>
         <ComparisonView
-          stretches={compareUnits(
-            SHEET_KIND.units(before),
-            SHEET_KIND.units(after),
-            SHEET_KIND.key,
-          )}
+          stretches={compareContent(SHEET_KIND, before, after)}
           views={SHEET_VIEWS}
         />
       </WriterI18n>
@@ -559,6 +638,25 @@ function compare(before: SheetContent, after: SheetContent) {
 }
 
 describe("a spreadsheet drawn to read", () => {
+  it("keeps a scattered edit's comparison within the page's element budget", () => {
+    // 2,000 rows, every other one changed: a thousand separate edits.
+    const rowsOf = (changed: boolean) => ({
+      sheets: [
+        {
+          name: "Data",
+          cells: Object.fromEntries(
+            Array.from({ length: 2_000 }, (_, index) => [
+              `A${index + 1}`,
+              { value: changed && index % 2 === 0 ? -(index + 1) : index },
+            ]),
+          ),
+        },
+      ],
+    });
+    compare(rowsOf(false), rowsOf(true));
+    expect(document.body.querySelectorAll("*").length).toBeLessThan(2_500);
+  });
+
   it("lists changed cells by address, before struck through and after underlined", () => {
     compare(MARKS, {
       sheets: [
@@ -579,7 +677,7 @@ describe("a spreadsheet drawn to read", () => {
     expect(screen.getByText("3 unchanged cells")).toBeInTheDocument();
   });
 
-  it("says a removed sheet, and draws at most 200 cells of a change", () => {
+  it("says a removed sheet, and draws at most 40 cells of a change", () => {
     const cells = Object.fromEntries(
       Array.from({ length: 250 }, (_, index) => [`A${index + 1}`, { value: index }]),
     );
@@ -595,7 +693,7 @@ describe("a spreadsheet drawn to read", () => {
       },
     );
     expect(screen.getByText("Sheet “⁨Big⁩” removed")).toBeInTheDocument();
-    expect(screen.getAllByRole("row")).toHaveLength(201);
-    expect(screen.getByText("And 50 more cells")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(41);
+    expect(screen.getByText("And 210 more cells")).toBeInTheDocument();
   });
 });

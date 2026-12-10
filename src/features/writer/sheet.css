@@ -157,9 +157,41 @@
   outline-offset: -2px;
 }
 
-.eulen-sheet-cell:focus-visible {
+.eulen-sheet-cell:focus-visible,
+.eulen-sheet-cell:has(> .eulen-sheet-sink:focus-visible) {
   outline: 3px solid var(--color-focus);
   outline-offset: -3px;
+}
+
+/* One rem, unseen: the grid watches its size to follow a change of text size (`SheetEditor.tsx`). */
+.eulen-sheet-rem-probe {
+  position: absolute;
+  inline-size: 1rem;
+  block-size: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/*
+ * The active cell's typing field: over the cell, unseen, so the cell's own text shows through and its
+ * outline marks the focus. It only catches text entered without a key that names it (an input method,
+ * a mobile keyboard, dictation), which then starts writing the cell. Its colours are its own in forced
+ * colours too, or the system would paint a field over the cell's text.
+ */
+.eulen-sheet-sink {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font: inherit;
+  outline: none;
+  forced-color-adjust: none;
 }
 
 /* Writing in place: the field fills the cell, whose outline already marks it. */
@@ -318,7 +350,8 @@
   }
 
   .eulen-sheet-cell[data-active],
-  .eulen-sheet-cell:focus-visible {
+  .eulen-sheet-cell:focus-visible,
+  .eulen-sheet-cell:has(> .eulen-sheet-sink:focus-visible) {
     outline-color: CanvasText;
   }
 

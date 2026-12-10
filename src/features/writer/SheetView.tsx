@@ -12,13 +12,13 @@ import { isolate, useT } from "./words";
  * struck through and the value after underlined (`Removed`, `Added`, each also said in words). Addresses
  * are the references formulas use: left to right, in Western digits (W21). Each table draws at most
  * `MOST_ROWS` cells and says how many more there are; and cells changed in neighbouring rows are one
- * change (`regroupSheet`), so editing a column of a table is one table, not one a row. Together they
- * keep a review of a table's edit inside the page's element budget (FRONTEND_TECH_STACK.md §8.1 C); a
- * comparison of many separate, distant edits draws one bounded table for each.
+ * change (`regroupSheet`), so editing a column of a table is one table, not one a row; and a comparison
+ * shows at most `MOST_SHEET_CHANGES` changes. Together they bound any review of a spreadsheet within
+ * the page's element budget (FRONTEND_TECH_STACK.md §8.1 C), however scattered the edit.
  */
 
 /** The most cells one view draws as table rows. */
-const MOST_ROWS = 200;
+const MOST_ROWS = 40;
 
 /** A cell's content as the grid shows it: a formula as written, left to right and named; a value as stored. */
 export function CellText({ cell }: { cell: SheetCell | undefined }) {

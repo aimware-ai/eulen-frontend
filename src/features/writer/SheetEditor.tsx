@@ -11,6 +11,7 @@ import {
   type PointerEvent,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -134,10 +135,16 @@ function typesCharacter(event: KeyboardEvent): boolean {
   return Array.from(event.key).length === 1;
 }
 
+/**
+ * A field a cell is being written in (the cell's own or the bar's), as opposed to the active cell's
+ * typing field (`data-sink`), which stands for the cell itself.
+ */
+const WRITING_FIELD = "input:not([data-sink])";
+
 /** The cell a pointer is on, unless it is on the field a cell is being written in. */
 function pointIn(target: EventTarget): Point | null {
   if (!(target instanceof Element)) return null;
-  if (target.closest("input") !== null) return null;
+  if (target.closest(WRITING_FIELD) !== null) return null;
   const cell = target.closest<HTMLElement>("[data-cell]");
   if (cell === null) return null;
   return { column: Number(cell.dataset["column"]), row: Number(cell.dataset["row"]) };
@@ -145,7 +152,7 @@ function pointIn(target: EventTarget): Point | null {
 
 /** Whether a clipboard event is the grid's: from a cell, not from a field a cell is being written in. */
 function fromCell(event: ClipboardEvent<HTMLDivElement>): boolean {
-  return event.target instanceof HTMLElement && event.target.closest("input") === null;
+  return event.target instanceof HTMLElement && event.target.closest(WRITING_FIELD) === null;
 }
 
 /** A cell being written: where, what has been typed (null while untouched), and in which field. */
@@ -221,6 +228,11 @@ function SheetArea(props: AreaProps<SheetContent>) {
   const dragging = useRef(false);
 
   const pendingFocus = useRef(false);
+  // The typing field: whether an input method is composing in it, and whether the last pointer was a
+  // touch (then a tap navigates without raising the on-screen keyboard).
+  const composing = useRef(false);
+  const [touchNavigating, setTouchNavigating] = useState(false);
+  const ids = useId();
   const [focusTick, setFocusTick] = useState(0);
   const focusCell = useCallback(() => {
     pendingFocus.current = true;
@@ -229,7 +241,22 @@ function SheetArea(props: AreaProps<SheetContent>) {
 
   const direction = useDirection();
   const rtl = direction === "rtl";
-  const [rem] = useState(remPixels);
+  // The grid's measures follow the reader's text size, also when it changes while the grid is open
+  // (the browser's text size or zoom): a probe one rem wide is watched, and a change measures again.
+  const [rem, setRem] = useState(remPixels);
+  const probe = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const element = probe.current;
+    const observer =
+      element === null || typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            const next = remPixels();
+            setRem((previous) => (previous === next ? previous : next));
+          });
+    if (element !== null) observer?.observe(element);
+    return () => observer?.disconnect();
+  }, []);
   const sizes = {
     row: SIZE_REM.row * rem,
     column: SIZE_REM.column * rem,
@@ -273,19 +300,27 @@ function SheetArea(props: AreaProps<SheetContent>) {
     rangeExtractor: keeping(active.column - 1),
   });
 
+  // New measures for a new text size: the virtualizers place every row and column again.
+  useEffect(() => {
+    rows.measure();
+    columns.measure();
+  }, [rem, rows, columns]);
+
   // The active cell is brought into view as it moves, below the sticky letters and beside the numbers.
   useEffect(() => {
     rows.scrollToIndex(active.row - 1, { align: "auto" });
     columns.scrollToIndex(active.column - 1, { align: "auto" });
   }, [rows, columns, active.row, active.column, tabIndex]);
 
-  // Focus goes to the active cell once it is drawn, when asked for (a move, a write, Escape).
+  // Focus goes to the active cell once it is drawn, when asked for (a move, a write, Escape): to its
+  // typing field where it has one, else to the cell.
   useLayoutEffect(() => {
     if (!pendingFocus.current) return;
     pendingFocus.current = false;
-    scroller.current
-      ?.querySelector<HTMLElement>(`[data-cell="${addressOf(active)}"]`)
-      ?.focus({ preventScroll: true });
+    const target = scroller.current?.querySelector<HTMLElement>(
+      `[data-cell="${addressOf(active)}"]`,
+    );
+    (target?.querySelector<HTMLElement>("[data-sink]") ?? target)?.focus({ preventScroll: true });
   }, [focusTick, active]);
 
   // Writing in the cell: its field takes focus, with the caret after what is there.
@@ -361,6 +396,17 @@ function SheetArea(props: AreaProps<SheetContent>) {
     });
   };
 
+  /**
+   * Text that reached the active cell's typing field without a key that names it: inserted by a mobile
+   * keyboard, dictation, an input method's composition, or an automation's text insertion. Writing the
+   * cell starts from it, as a typed character would (`typesCharacter`), so no way of entering text is lost.
+   */
+  const beginFromSink = (field: HTMLInputElement) => {
+    const text = field.value;
+    field.value = "";
+    if (text !== "" && !readOnly) startWriting(text);
+  };
+
   const cancelWriting = () => {
     setWriting(null);
     focusCell();
@@ -398,9 +444,15 @@ function SheetArea(props: AreaProps<SheetContent>) {
   };
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    // Keys typed in a cell's field are the field's.
-    if (!(event.target instanceof HTMLElement) || event.target.dataset["cell"] === undefined)
+    // Keys typed in a cell's field are the field's; the active cell's typing field is the cell.
+    if (
+      !(event.target instanceof HTMLElement) ||
+      (event.target.dataset["cell"] === undefined && event.target.dataset["sink"] === undefined)
+    )
       return;
+    // A key that is part of composing text (an input method's "Process") is the composition's: what it
+    // composes arrives in the typing field, and writing starts from it (`beginFromSink`).
+    if (event.nativeEvent.isComposing || event.key === "Process") return;
     const mod = event.ctrlKey || event.metaKey;
     const extend = event.shiftKey;
     const run = (action: () => void) => {
@@ -487,8 +539,12 @@ function SheetArea(props: AreaProps<SheetContent>) {
 
   const onGridPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    setTouchNavigating(event.pointerType === "touch");
     const point = pointIn(event.target);
     if (point === null) return;
+    // The grid moves focus itself (to the chosen cell's typing field); the press's own focusing would
+    // move it back to the cell, where text entered without a key would be lost.
+    event.preventDefault();
     // The grid's own selection is the selection: no text is selected under it, so the clipboard's
     // events reach the focused cell.
     window.getSelection()?.removeAllRanges();
@@ -785,6 +841,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
       onCut={onCut}
       onPaste={onPaste}
     >
+      <span ref={probe} className="eulen-sheet-rem-probe" aria-hidden="true" />
       <div
         className="eulen-sheet-canvas"
         style={{ blockSize: rows.getTotalSize(), inlineSize: width }}
@@ -853,6 +910,9 @@ function SheetArea(props: AreaProps<SheetContent>) {
                 const isActive = samePoint(point, active);
                 const selected = inRange(selection, point);
                 const inPlace = isActive && writingHere !== null && writingHere.place === "cell";
+                // The active cell, when it can be written and is not being written: its typing field
+                // holds the tab stop and receives text however it is entered.
+                const sinkHere = isActive && !readOnly && !inPlace;
                 return (
                   <div
                     key={column.key}
@@ -860,7 +920,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
                     role="gridcell"
                     aria-colindex={column.index + 2}
                     aria-selected={selected}
-                    tabIndex={isActive ? 0 : -1}
+                    tabIndex={isActive && !sinkHere ? 0 : -1}
                     className="eulen-sheet-cell"
                     data-cell={address}
                     data-column={point.column}
@@ -889,9 +949,40 @@ function SheetArea(props: AreaProps<SheetContent>) {
                         }}
                       />
                     ) : (
-                      <span className="eulen-sheet-cell-text">
-                        <CellText cell={cell} />
-                      </span>
+                      <>
+                        <span
+                          className="eulen-sheet-cell-text"
+                          id={sinkHere ? `${ids}-text` : undefined}
+                        >
+                          <CellText cell={cell} />
+                        </span>
+                        {sinkHere ? (
+                          <input
+                            data-sink=""
+                            className="eulen-sheet-sink"
+                            aria-label={t("writer.sheet.cell.label", {
+                              address: reference(address),
+                            })}
+                            aria-describedby={`${ids}-text`}
+                            // A tap moves about without raising the keyboard; double-tapping writes.
+                            inputMode={touchNavigating ? "none" : undefined}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            dir="auto"
+                            onCompositionStart={() => {
+                              composing.current = true;
+                            }}
+                            onCompositionEnd={(event) => {
+                              composing.current = false;
+                              beginFromSink(event.currentTarget);
+                            }}
+                            onInput={(event) => {
+                              if (!composing.current) beginFromSink(event.currentTarget);
+                            }}
+                          />
+                        ) : null}
+                      </>
                     )}
                   </div>
                 );

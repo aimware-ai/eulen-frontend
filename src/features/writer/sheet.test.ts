@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { compareContent, compareUnits, compose, hunks } from "./diff";
-import { foldName, SHEET_KIND as SHEET, sheetProblem as problemOf } from "./sheet";
+import {
+  foldName,
+  MOST_SHEET_CHANGES,
+  SHEET_KIND as SHEET,
+  sheetProblem as problemOf,
+} from "./sheet";
 import {
   addressOf,
   addTab,
@@ -488,5 +493,22 @@ describe("what the backend would refuse in a sheet, found before sending", () =>
     expect(
       problemOf({ sheets: [{ name: "Data", cells: { C4: { value: "a\tb\nc" } } }] }),
     ).toBeNull();
+  });
+});
+
+describe("a scattered edit, compared", () => {
+  it("shows at most a bounded number of changes, each still the student's to take or leave", () => {
+    // Every other row changed: 250 separate edits.
+    const before = table(Array.from({ length: 500 }, (_, index) => index));
+    const after = table(Array.from({ length: 500 }, (_, index) => (index % 2 === 0 ? -(index + 1) : index)));
+    const stretches = compareContent(SHEET, before, after);
+    expect(hunks(stretches)).toHaveLength(MOST_SHEET_CHANGES);
+    const every = new Set(Array.from({ length: MOST_SHEET_CHANGES }, (_, index) => index));
+    expect(SHEET.fromUnits(compose(stretches, every))).toEqual(after);
+    expect(SHEET.fromUnits(compose(stretches, new Set()))).toEqual(before);
+    // Taking only the first change: its row from the suggestion, every other from the document.
+    const first = SHEET.fromUnits(compose(stretches, new Set([0])));
+    expect(first.sheets[0]?.cells["B1"]).toEqual({ value: -1 });
+    expect(first.sheets[0]?.cells["B499"]).toEqual({ value: 498 });
   });
 });

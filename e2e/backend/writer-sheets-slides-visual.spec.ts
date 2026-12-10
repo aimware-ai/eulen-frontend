@@ -102,7 +102,10 @@ for (const at of LOOKS) {
     await shoot(page, `${at.name}-list-kinds`, big, forced);
 
     await page.goto(`/writer/${sheet}`);
-    await expect(page.locator('[data-cell="B4"]')).toHaveText("=SUM(B2:B3)");
+    // A formula is shown as written and said to be one ("Formula", for assistive technology).
+    await expect(page.locator('[data-cell="B4"]')).toHaveText(
+      `${ar ? "صيغة" : "Formula"} =SUM(B2:B3)`,
+    );
     await page.locator('[data-cell="B4"]').click();
     await shoot(page, `${at.name}-sheet`, big, forced);
     await askAboutTheWhole(page, at, ar ? "جدول البيانات كله" : "The whole spreadsheet");

@@ -567,9 +567,50 @@ export function regroupSheet(stretches: Stretch<SheetUnit>[]): Stretch<SheetUnit
     }
     merged.push(stretch);
   }
-  // Changes numbered again in reading order, from 0.
+  return renumbered(boundChanges(merged));
+}
+
+/**
+ * The most changes one comparison of a spreadsheet shows. Past it, the remaining changes are one last
+ * change, with the unchanged cells between them carried on both sides, so however scattered an edit is,
+ * a review stays within the page's element budget (FRONTEND_TECH_STACK.md §8.1 C) and every change is
+ * still the student's to accept or reject.
+ */
+export const MOST_SHEET_CHANGES = 12;
+
+function boundChanges(stretches: Stretch<SheetUnit>[]): Stretch<SheetUnit>[] {
+  let seen = 0;
+  const cut = stretches.findIndex(
+    (stretch) => stretch.kind === "change" && ++seen === MOST_SHEET_CHANGES,
+  );
+  const first = stretches[cut];
+  if (cut < 0 || first?.kind !== "change") return stretches;
+  const rest = stretches.slice(cut + 1);
+  // Unchanged units after the last change stay outside it.
+  const lastChange = rest.findLastIndex((stretch) => stretch.kind === "change");
+  if (lastChange < 0) return stretches;
+  const removed = [...first.hunk.removed];
+  const added = [...first.hunk.added];
+  for (const stretch of rest.slice(0, lastChange + 1)) {
+    if (stretch.kind === "same") {
+      removed.push(...stretch.units);
+      added.push(...stretch.units);
+    } else {
+      removed.push(...stretch.hunk.removed);
+      added.push(...stretch.hunk.added);
+    }
+  }
+  return [
+    ...stretches.slice(0, cut),
+    { kind: "change", index: first.index, hunk: { at: first.hunk.at, removed, added } },
+    ...rest.slice(lastChange + 1),
+  ];
+}
+
+/** Changes numbered again in reading order, from 0. */
+function renumbered(stretches: Stretch<SheetUnit>[]): Stretch<SheetUnit>[] {
   let index = 0;
-  return merged.map((stretch) =>
+  return stretches.map((stretch) =>
     stretch.kind === "change" ? { ...stretch, index: index++ } : stretch,
   );
 }
