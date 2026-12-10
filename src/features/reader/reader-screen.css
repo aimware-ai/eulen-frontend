@@ -1,0 +1,18 @@
+/*
+ * The reader's own address (35-reader.md §4.1): the reader fills the workspace's content, below its bar;
+ * a state stands in the same place, centered in the reading column.
+ */
+
+.eulen-reader-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.eulen-reader-screen > .eulen-reader-root,
+.eulen-reader-screen > .eulen-reader-arriving,
+.eulen-reader-screen > .eulen-reader-state {
+  flex: 1;
+  min-block-size: 0;
+}

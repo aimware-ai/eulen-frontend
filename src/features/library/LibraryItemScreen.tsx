@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  BookOpen,
   Download,
   GalleryVerticalEnd,
   MessageSquareText,
@@ -366,7 +367,18 @@ function ItemPage() {
               {intl.formatMessage({ id: "library.cards.make" })}
             </ButtonLink>
           ) : null}
-          {item.url === null ? null : (
+          {item.url !== null && item.mime === "application/pdf" ? (
+            // A PDF opens in Eulen's reader (35-reader.md §4.1, which resolves A L5).
+            <ButtonLink
+              href={`/read/library/${encodeURIComponent(item.id)}`}
+              render={renderLink}
+              variant="outline"
+              leadingIcon={<BookOpen strokeWidth={2} />}
+            >
+              {intl.formatMessage({ id: "library.read" })}
+            </ButtonLink>
+          ) : null}
+          {item.url === null || item.mime === "application/pdf" ? null : (
             <ButtonLink
               href={item.url}
               target="_blank"

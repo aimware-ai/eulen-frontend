@@ -1,3 +1,4 @@
+import type { useRender } from "@base-ui/react/use-render";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentChip, type AttachmentItem, type AttachmentStatus } from "./AttachmentChip";
@@ -16,6 +17,8 @@ export interface AttachmentListProps {
   /** Names the list. Default "Attachments". */
   label?: string | undefined;
   className?: string;
+  /** How a ready file's `href` is rendered (the app's router anchor). */
+  renderLink?: useRender.RenderProp | undefined;
 }
 
 /**
@@ -50,6 +53,7 @@ export function AttachmentList({
   onEmptied,
   label,
   className,
+  renderLink,
 }: AttachmentListProps) {
   const intl = useIntl();
   const list = useRef<HTMLUListElement>(null);
@@ -117,6 +121,7 @@ export function AttachmentList({
               attachment={item}
               onRemove={onRemove ? () => remove(item.id) : undefined}
               onRetry={onRetry ? () => onRetry(item.id) : undefined}
+              renderLink={renderLink}
             />
           ))}
         </ul>

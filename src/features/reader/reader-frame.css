@@ -1,0 +1,92 @@
+/*
+ * The reader's states before a file is on screen (35-reader.md §8): getting the file with its share, the
+ * file still being read, and every refusal, in place of the pages. Loaded with the reader's route and
+ * with a source beside a conversation, before the viewer itself.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-reader-arriving {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.eulen-reader-arriving > * {
+  inline-size: min(100%, 40rem);
+}
+
+.eulen-reader-arriving-status {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-variant-numeric: tabular-nums;
+}
+
+.eulen-reader-arriving-status p {
+  margin: 0;
+}
+
+.eulen-reader-progress {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  color: var(--color-text-primary);
+  overflow: hidden;
+}
+
+.eulen-reader-progress::-webkit-progress-bar {
+  background: var(--color-fill);
+}
+
+.eulen-reader-progress::-webkit-progress-value {
+  background: var(--color-text-primary);
+  transition: inline-size var(--motion-resize) var(--ease-standard);
+}
+
+.eulen-reader-progress::-moz-progress-bar {
+  background: var(--color-text-primary);
+}
+
+@media (forced-colors: active) {
+  .eulen-reader-progress {
+    border: 1px solid CanvasText;
+  }
+
+  .eulen-reader-progress::-webkit-progress-value {
+    background: Highlight;
+  }
+
+  .eulen-reader-progress::-moz-progress-bar {
+    background: Highlight;
+  }
+}
+
+.eulen-reader-state {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.eulen-reader-reading {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-inline-size: 32rem;
+  color: var(--color-text-secondary);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+.eulen-reader-reading strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}

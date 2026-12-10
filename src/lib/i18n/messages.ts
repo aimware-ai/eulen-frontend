@@ -715,6 +715,7 @@ const en = {
   "notifications.title": "Notifications",
   "council.title": "Council",
   "tasks.title": "Tasks",
+  "reader.title": "Reading",
   "notifications.newCount": "{count, plural, one {# new notification} other {# new notifications}}",
   "groups.list.heading": "Your groups",
   "groups.list.failed": "Your study groups didn't load",
@@ -1692,6 +1693,7 @@ const ar: Record<MessageId, string> = {
   "notifications.title": "الإشعارات",
   "council.title": "المجلس",
   "tasks.title": "المهام",
+  "reader.title": "القراءة",
   "notifications.newCount":
     "{count, plural, zero {لا إشعارات جديدة} one {إشعار جديد واحد} two {إشعاران جديدان} few {# إشعارات جديدة} many {# إشعارًا جديدًا} other {# إشعار جديد}}",
   "groups.list.heading": "مجموعاتك",

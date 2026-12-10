@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
@@ -15,9 +16,11 @@ const require = createRequire(import.meta.url);
 /**
  * Third-party notices that must ship with what the app delivers: the MIT notice of Cuelume, which
  * synthesizes the interface sounds (docs/design/15-sound.md §7), the SIL Open Font License texts of the fonts
- * (docs/design/04-type.md §5), and the Apache License of Streamdown, which renders model output
- * (FRONTEND_TECH_STACK.md §3.6) and ships no NOTICE file. Each is read from its source at build time, so
- * there is one copy.
+ * (docs/design/04-type.md §5), the Apache License of Streamdown, which renders model output
+ * (FRONTEND_TECH_STACK.md §3.6) and ships no NOTICE file, and the reader's (§3.8): Lector's MIT licence,
+ * PDF.js's Apache License, and the licences of the standard fonts and the JPEG 2000 decoder PDF.js
+ * fetches as a document needs them (`pdfjsAssets`). Each is read from its source at build time, so there
+ * is one copy.
  */
 const THIRD_PARTY_NOTICES: Record<string, string> = {
   "third-party/cuelume-NOTICE.txt": fileURLToPath(
@@ -28,7 +31,83 @@ const THIRD_PARTY_NOTICES: Record<string, string> = {
   "third-party/streamdown-LICENSE.txt": fileURLToPath(
     new URL("./node_modules/streamdown/LICENSE", import.meta.url),
   ),
+  "third-party/lector-LICENSE.txt": fileURLToPath(
+    new URL("./node_modules/@anaralabs/lector/LICENSE", import.meta.url),
+  ),
+  "third-party/pdfjs-LICENSE.txt": join(pdfjsRoot(), "LICENSE"),
+  "third-party/pdfjs-LICENSE_FOXIT.txt": join(pdfjsRoot(), "standard_fonts", "LICENSE_FOXIT"),
+  "third-party/pdfjs-LICENSE_LIBERATION.txt": join(
+    pdfjsRoot(),
+    "standard_fonts",
+    "LICENSE_LIBERATION",
+  ),
+  "third-party/pdfjs-LICENSE_OPENJPEG.txt": join(pdfjsRoot(), "wasm", "LICENSE_OPENJPEG"),
 };
+
+/** Where `pdfjs-dist` is installed. */
+function pdfjsRoot(): string {
+  return dirname(require.resolve("pdfjs-dist/package.json"));
+}
+
+/**
+ * The files PDF.js fetches only when a document needs them (FRONTEND_TECH_STACK.md §3.8): the CMaps of
+ * fonts in Chinese, Japanese and Korean encodings, the standard fonts a PDF names without embedding them,
+ * and the JPEG 2000 decoder written in JavaScript. They are served from this origin, which is the only
+ * one the content policy admits for them, under a path named by PDF.js's version, so a new version
+ * never meets an old file in a cache (`src/features/reader/pdfjs.ts` builds the same path). WebAssembly
+ * is not used: the policy does not allow compiling it, and PDF.js decodes the same images in JavaScript
+ * instead (`useWasm: false`).
+ */
+const PDFJS_PARTS: readonly (readonly [directory: string, files: RegExp])[] = [
+  ["cmaps", /\.bcmap$/],
+  ["standard_fonts", /\.(?:pfb|ttf)$/],
+  ["wasm", /^openjpeg_nowasm_fallback\.js$/],
+];
+
+/** Whether `directory/file` is one of the files PDF.js may fetch. */
+function isPdfjsPart(directory: string, file: string): boolean {
+  return PDFJS_PARTS.some(([part, files]) => part === directory && files.test(file));
+}
+
+function pdfjsAssets(): Plugin {
+  const root = pdfjsRoot();
+  const parsed: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const version =
+    typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "version") : null;
+  if (typeof version !== "string") throw new Error("pdfjs-dist has no version");
+  const base = `assets/pdfjs-${version}/`;
+  return {
+    name: "eulen-pdfjs-assets",
+    // The development server serves the same paths from the package.
+    configureServer(server) {
+      server.middlewares.use(`/${base}`, (request, response, next) => {
+        const path = (request.url ?? "").split("?")[0] ?? "";
+        const [directory = "", file = "", ...rest] = path.split("/").filter(Boolean);
+        if (rest.length > 0 || !isPdfjsPart(directory, file)) {
+          next();
+          return;
+        }
+        response.setHeader(
+          "Content-Type",
+          file.endsWith(".js") ? "text/javascript" : "application/octet-stream",
+        );
+        createReadStream(join(root, directory, file)).pipe(response);
+      });
+    },
+    generateBundle() {
+      for (const [directory, files] of PDFJS_PARTS) {
+        for (const file of readdirSync(join(root, directory))) {
+          if (!files.test(file)) continue;
+          this.emitFile({
+            type: "asset",
+            fileName: `${base}${directory}/${file}`,
+            source: readFileSync(join(root, directory, file)),
+          });
+        }
+      }
+    },
+  };
+}
 
 function thirdPartyNotices(): Plugin {
   return {
@@ -104,18 +183,27 @@ const ANSWER_ON_DEMAND =
   /[\\/]src[\\/]features[\\/]answer[\\/](?:highlight|math)\.ts$|[\\/]@shikijs[\\/]langs[\\/]|[\\/]streamdown[\\/]dist[\\/]/;
 
 /**
+ * The module that loads the PDF viewer on demand (`src/features/reader/ReaderView.tsx`: Lector and PDF.js's
+ * main-thread code, FRONTEND_TECH_STACK.md §3.8, §8.1 D). PDF.js's worker is its own file, outside it.
+ */
+const READER_VIEWER =
+  /[\\/]src[\\/]features[\\/]reader[\\/]ReaderView\.tsx$|[\\/]pdfjs-dist[\\/]legacy[\\/]build[\\/]pdf\.mjs$/;
+
+/**
  * Sorts the build's JavaScript and CSS by budget: what the first signed-in route needs (the entry,
  * everything it imports statically, and the workspace and new chat's route chunks with theirs); message
  * rendering, loaded on demand (the renderer's chunk and the chunks it imports statically that
  * nothing else in the app reaches, so code it shares with a screen counts there); the chunks the
- * renderer loads only when an answer needs them (highlighting, formulas, a language's grammar); and
- * every other chunk on its own.
+ * renderer loads only when an answer needs them (highlighting, formulas, a language's grammar); the PDF
+ * viewer, loaded on demand (its chunk, PDF.js's main-thread code, and what they import that nothing
+ * else reaches); and every other chunk on its own.
  */
 function initialAssets(bundle: Rollup.OutputBundle): {
   initialJs: string[];
   initialCss: string[];
   answerJs: string[];
   answerOnDemandJs: string[];
+  readerJs: string[];
   otherJs: string[];
 } {
   const chunks = Object.values(bundle).filter(
@@ -140,19 +228,24 @@ function initialAssets(bundle: Rollup.OutputBundle): {
   );
   const renderer = chunks.filter((chunk) => ANSWER_RENDERER.test(facade(chunk)));
   const onDemandRoots = chunks.filter((chunk) => ANSWER_ON_DEMAND.test(facade(chunk)));
+  const viewer = chunks.filter((chunk) => READER_VIEWER.test(facade(chunk)));
   // What the rest of the app reaches: the first route, and every chunk loaded on demand that is not
-  // the renderer or one of its own on-demand parts.
+  // the renderer, one of its own on-demand parts, or the PDF viewer.
   const elsewhere = closure(
     chunks.filter(
       (chunk) =>
         chunk.isEntry ||
         FIRST_SIGNED_IN_ROUTE.test(facade(chunk)) ||
-        (chunk.isDynamicEntry && !renderer.includes(chunk) && !onDemandRoots.includes(chunk)),
+        (chunk.isDynamicEntry &&
+          !renderer.includes(chunk) &&
+          !onDemandRoots.includes(chunk) &&
+          !viewer.includes(chunk)),
     ),
     new Set(),
   );
   const answer = closure(renderer, elsewhere);
   const answerOnDemand = closure(onDemandRoots, new Set([...elsewhere, ...answer]));
+  const reader = closure(viewer, elsewhere);
   const css = new Set<string>();
   for (const chunk of initial)
     for (const file of chunk.viteMetadata?.importedCss ?? []) css.add(file);
@@ -161,7 +254,10 @@ function initialAssets(bundle: Rollup.OutputBundle): {
     initialCss: [...css].toSorted(),
     answerJs: names(answer),
     answerOnDemandJs: names(answerOnDemand),
-    otherJs: names(chunks.filter((chunk) => !initial.has(chunk) && !answer.has(chunk))),
+    readerJs: names(reader),
+    otherJs: names(
+      chunks.filter((chunk) => !initial.has(chunk) && !answer.has(chunk) && !reader.has(chunk)),
+    ),
   };
 }
 
@@ -231,6 +327,7 @@ export default defineConfig(({ command, mode }) => {
       withoutHtmlSinks(),
       react(),
       thirdPartyNotices(),
+      pdfjsAssets(),
       serverArtifacts(config),
       ...uploading,
     ],

@@ -279,6 +279,54 @@ div.eulen-source-panel-picture {
   color: var(--color-text-primary);
 }
 
+/* The picture's plate: the passage's area drawn over the page, in the evidence color (06-color.md §1). */
+.eulen-source-panel-plate {
+  position: relative;
+}
+
+.eulen-source-panel-area {
+  position: absolute;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-brand) 16%, transparent);
+  box-shadow: 0 0 0 2px var(--color-brand);
+  pointer-events: none;
+}
+
+/*
+ * The student's own file in place of the picture (35-reader.md §4.2): the panel becomes a column and
+ * the reader takes the height left under the quote; a long quote shows its first lines, as the reader
+ * highlights the whole of it.
+ */
+.eulen-source-panel[data-document] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-block-size: 100%;
+  padding-block-end: 0;
+  padding-inline: 0;
+}
+
+.eulen-source-panel[data-document] > :not(.eulen-source-panel-document) {
+  margin-inline: var(--space-4);
+}
+
+.eulen-source-panel[data-document] .eulen-source-panel-quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.eulen-source-panel-document {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 24rem;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
 /* One action under the quote (Save to Library), at its own width. */
 .eulen-source-panel-action {
   display: flex;
@@ -288,6 +336,16 @@ div.eulen-source-panel-picture {
 @media (forced-colors: active) {
   .eulen-source-panel-picture {
     border-color: CanvasText;
+  }
+
+  .eulen-source-panel-plate {
+    forced-color-adjust: none;
+  }
+
+  .eulen-source-panel-area {
+    background: transparent;
+    box-shadow: none;
+    outline: 2px solid Highlight;
   }
 
   .eulen-source-number,
@@ -308,4 +366,9 @@ div.eulen-source-panel-picture {
   .eulen-source-quote {
     border-inline-start-color: CanvasText;
   }
+}
+
+.eulen-source-panel-document > * {
+  flex: 1 1 auto;
+  min-block-size: 0;
 }

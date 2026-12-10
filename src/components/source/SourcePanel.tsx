@@ -11,8 +11,23 @@ import "./source.css";
 export type SourcePagePicture =
   | { status: "none" }
   | { status: "loading" }
-  | { status: "ready"; src: string; width?: number | undefined; height?: number | undefined }
+  | {
+      status: "ready";
+      src: string;
+      width?: number | undefined;
+      height?: number | undefined;
+      /** The passage's rectangle on the page, as fractions of it (top-left origin), drawn over it. */
+      highlight?: SourcePassageArea | null | undefined;
+    }
   | { status: "failed"; onRetry?: (() => void) | undefined };
+
+/** A rectangle on a page as fractions of the page, top-left origin (eulen-backend `bbox`). */
+export interface SourcePassageArea {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
 
 export interface SourcePanelProps {
   /** The document's title: names the picture. The frame heads the panel with it. */
@@ -24,6 +39,15 @@ export interface SourcePanelProps {
   picture: SourcePagePicture;
   /** One action under the quote: Save to Library (26-library.md §4.5). */
   action?: ReactNode;
+  /**
+   * The student's own file, open at the passage, in place of the page's picture (the reader in the
+   * panel, 35-reader.md §4.2): it fills the panel below the quote.
+   */
+  document?: ReactNode;
+}
+
+function clampFraction(value: number): number {
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
 }
 
 /**
@@ -31,14 +55,14 @@ export interface SourcePanelProps {
  * picture where the backend has one, and the cited words beside the evidence rule. The workspace frame
  * supplies its heading (the title) and its close, beside the conversation or in a sheet.
  */
-export function SourcePanel({ title, page, quote, picture, action }: SourcePanelProps) {
+export function SourcePanel({ title, page, quote, picture, action, document }: SourcePanelProps) {
   const intl = useIntl();
   const pageText =
     page === undefined || page === null
       ? null
       : intl.formatMessage({ id: "source.page" }, { page: String(page) });
   return (
-    <div className="eulen-source-panel">
+    <div className="eulen-source-panel" data-document={document === undefined ? undefined : ""}>
       {pageText ? <p className="eulen-source-panel-page">{pageText}</p> : null}
       {picture.status === "loading" ? (
         <div className="eulen-source-panel-picture">
@@ -49,18 +73,35 @@ export function SourcePanel({ title, page, quote, picture, action }: SourcePanel
         </div>
       ) : null}
       {picture.status === "ready" ? (
-        <img
-          className="eulen-source-panel-picture"
-          src={picture.src}
-          width={picture.width}
-          height={picture.height}
-          alt={
-            pageText
-              ? intl.formatMessage({ id: "sourcePanel.pictureAlt" }, { title, page: String(page) })
-              : intl.formatMessage({ id: "sourcePanel.pictureAltNoPage" }, { title })
-          }
-          decoding="async"
-        />
+        <div className="eulen-source-panel-plate">
+          <img
+            className="eulen-source-panel-picture"
+            src={picture.src}
+            width={picture.width}
+            height={picture.height}
+            alt={
+              pageText
+                ? intl.formatMessage(
+                    { id: "sourcePanel.pictureAlt" },
+                    { title, page: String(page) },
+                  )
+                : intl.formatMessage({ id: "sourcePanel.pictureAltNoPage" }, { title })
+            }
+            decoding="async"
+          />
+          {picture.highlight === null || picture.highlight === undefined ? null : (
+            <span
+              className="eulen-source-panel-area"
+              aria-hidden="true"
+              style={{
+                insetBlockStart: `${clampFraction(picture.highlight.top) * 100}%`,
+                insetInlineStart: `${clampFraction(picture.highlight.left) * 100}%`,
+                inlineSize: `${clampFraction(picture.highlight.width) * 100}%`,
+                blockSize: `${clampFraction(picture.highlight.height) * 100}%`,
+              }}
+            />
+          )}
+        </div>
       ) : null}
       {picture.status === "failed" ? (
         <div className="eulen-source-panel-failed" role="alert">
@@ -79,6 +120,9 @@ export function SourcePanel({ title, page, quote, picture, action }: SourcePanel
       ) : null}
       {action === undefined || action === null ? null : (
         <div className="eulen-source-panel-action">{action}</div>
+      )}
+      {document === undefined ? null : (
+        <div className="eulen-source-panel-document">{document}</div>
       )}
     </div>
   );

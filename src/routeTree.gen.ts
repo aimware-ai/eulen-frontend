@@ -27,6 +27,7 @@ import { Route as PublicVerifyRouteImport } from './routes/_public.verify'
 import { Route as PreviewIndexRouteImport } from './routes/preview.index'
 import { Route as PreviewAnswerStreamRouteImport } from './routes/preview.answer-stream'
 import { Route as PreviewEngineRouteImport } from './routes/preview.engine'
+import { Route as PreviewReaderRouteImport } from './routes/preview.reader'
 import { Route as PreviewToastRouteImport } from './routes/preview.toast'
 import { Route as AppChatIndexRouteImport } from './routes/_app._chat.index'
 import { Route as AppBillingReturnRouteImport } from './routes/_app.billing.return'
@@ -47,6 +48,8 @@ import { Route as PublicAuthCallbackRouteImport } from './routes/_public.auth.ca
 import { Route as AppChatChatThreadIdRouteImport } from './routes/_app._chat.chat.$threadId'
 import { Route as AppCardsSetIdIndexRouteImport } from './routes/_app.cards.$setId.index'
 import { Route as AppCardsSetIdStudyRouteImport } from './routes/_app.cards.$setId.study'
+import { Route as AppReadAttachmentAttachmentIdRouteImport } from './routes/_app.read.attachment.$attachmentId'
+import { Route as AppReadLibraryItemIdRouteImport } from './routes/_app.read.library.$itemId'
 import { Route as AppTasksTaskIdIndexRouteImport } from './routes/_app.tasks.$taskId.index'
 import { Route as AppTasksTaskIdEditRouteImport } from './routes/_app.tasks.$taskId.edit'
 import { Route as AppCardsSetIdAttemptsAttemptIdRouteImport } from './routes/_app.cards.$setId.attempts.$attemptId'
@@ -136,6 +139,11 @@ const PreviewAnswerStreamRoute = PreviewAnswerStreamRouteImport.update({
 const PreviewEngineRoute = PreviewEngineRouteImport.update({
   id: '/preview/engine',
   path: '/preview/engine',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreviewReaderRoute = PreviewReaderRouteImport.update({
+  id: '/preview/reader',
+  path: '/preview/reader',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreviewToastRoute = PreviewToastRouteImport.update({
@@ -238,6 +246,17 @@ const AppCardsSetIdStudyRoute = AppCardsSetIdStudyRouteImport.update({
   path: '/cards/$setId/study',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReadAttachmentAttachmentIdRoute =
+  AppReadAttachmentAttachmentIdRouteImport.update({
+    id: '/read/attachment/$attachmentId',
+    path: '/read/attachment/$attachmentId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppReadLibraryItemIdRoute = AppReadLibraryItemIdRouteImport.update({
+  id: '/read/library/$itemId',
+  path: '/read/library/$itemId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTasksTaskIdIndexRoute = AppTasksTaskIdIndexRouteImport.update({
   id: '/tasks/$taskId/',
   path: '/tasks/$taskId/',
@@ -271,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/verify': typeof PublicVerifyRoute
   '/preview/answer-stream': typeof PreviewAnswerStreamRoute
   '/preview/engine': typeof PreviewEngineRoute
+  '/preview/reader': typeof PreviewReaderRoute
   '/preview/toast': typeof PreviewToastRoute
   '/preview/': typeof PreviewIndexRoute
   '/billing/return': typeof AppBillingReturnRoute
@@ -290,6 +310,8 @@ export interface FileRoutesByFullPath {
   '/tasks/': typeof AppTasksIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/cards/$setId/study': typeof AppCardsSetIdStudyRoute
+  '/read/attachment/$attachmentId': typeof AppReadAttachmentAttachmentIdRoute
+  '/read/library/$itemId': typeof AppReadLibraryItemIdRoute
   '/tasks/$taskId/edit': typeof AppTasksTaskIdEditRoute
   '/cards/$setId/': typeof AppCardsSetIdIndexRoute
   '/tasks/$taskId/': typeof AppTasksTaskIdIndexRoute
@@ -311,6 +333,7 @@ export interface FileRoutesByTo {
   '/verify': typeof PublicVerifyRoute
   '/preview/answer-stream': typeof PreviewAnswerStreamRoute
   '/preview/engine': typeof PreviewEngineRoute
+  '/preview/reader': typeof PreviewReaderRoute
   '/preview/toast': typeof PreviewToastRoute
   '/preview': typeof PreviewIndexRoute
   '/billing/return': typeof AppBillingReturnRoute
@@ -330,6 +353,8 @@ export interface FileRoutesByTo {
   '/tasks': typeof AppTasksIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/cards/$setId/study': typeof AppCardsSetIdStudyRoute
+  '/read/attachment/$attachmentId': typeof AppReadAttachmentAttachmentIdRoute
+  '/read/library/$itemId': typeof AppReadLibraryItemIdRoute
   '/tasks/$taskId/edit': typeof AppTasksTaskIdEditRoute
   '/cards/$setId': typeof AppCardsSetIdIndexRoute
   '/tasks/$taskId': typeof AppTasksTaskIdIndexRoute
@@ -354,6 +379,7 @@ export interface FileRoutesById {
   '/_public/verify': typeof PublicVerifyRoute
   '/preview/answer-stream': typeof PreviewAnswerStreamRoute
   '/preview/engine': typeof PreviewEngineRoute
+  '/preview/reader': typeof PreviewReaderRoute
   '/preview/toast': typeof PreviewToastRoute
   '/preview/': typeof PreviewIndexRoute
   '/_app/billing/return': typeof AppBillingReturnRoute
@@ -374,6 +400,8 @@ export interface FileRoutesById {
   '/_app/tasks/': typeof AppTasksIndexRoute
   '/_app/_chat/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/_app/cards/$setId/study': typeof AppCardsSetIdStudyRoute
+  '/_app/read/attachment/$attachmentId': typeof AppReadAttachmentAttachmentIdRoute
+  '/_app/read/library/$itemId': typeof AppReadLibraryItemIdRoute
   '/_app/tasks/$taskId/edit': typeof AppTasksTaskIdEditRoute
   '/_app/cards/$setId/': typeof AppCardsSetIdIndexRoute
   '/_app/tasks/$taskId/': typeof AppTasksTaskIdIndexRoute
@@ -397,6 +425,7 @@ export interface FileRouteTypes {
     | '/verify'
     | '/preview/answer-stream'
     | '/preview/engine'
+    | '/preview/reader'
     | '/preview/toast'
     | '/preview/'
     | '/billing/return'
@@ -416,6 +445,8 @@ export interface FileRouteTypes {
     | '/tasks/'
     | '/chat/$threadId'
     | '/cards/$setId/study'
+    | '/read/attachment/$attachmentId'
+    | '/read/library/$itemId'
     | '/tasks/$taskId/edit'
     | '/cards/$setId/'
     | '/tasks/$taskId/'
@@ -437,6 +468,7 @@ export interface FileRouteTypes {
     | '/verify'
     | '/preview/answer-stream'
     | '/preview/engine'
+    | '/preview/reader'
     | '/preview/toast'
     | '/preview'
     | '/billing/return'
@@ -456,6 +488,8 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/chat/$threadId'
     | '/cards/$setId/study'
+    | '/read/attachment/$attachmentId'
+    | '/read/library/$itemId'
     | '/tasks/$taskId/edit'
     | '/cards/$setId'
     | '/tasks/$taskId'
@@ -479,6 +513,7 @@ export interface FileRouteTypes {
     | '/_public/verify'
     | '/preview/answer-stream'
     | '/preview/engine'
+    | '/preview/reader'
     | '/preview/toast'
     | '/preview/'
     | '/_app/billing/return'
@@ -499,6 +534,8 @@ export interface FileRouteTypes {
     | '/_app/tasks/'
     | '/_app/_chat/chat/$threadId'
     | '/_app/cards/$setId/study'
+    | '/_app/read/attachment/$attachmentId'
+    | '/_app/read/library/$itemId'
     | '/_app/tasks/$taskId/edit'
     | '/_app/cards/$setId/'
     | '/_app/tasks/$taskId/'
@@ -511,6 +548,7 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   PreviewAnswerStreamRoute: typeof PreviewAnswerStreamRoute
   PreviewEngineRoute: typeof PreviewEngineRoute
+  PreviewReaderRoute: typeof PreviewReaderRoute
   PreviewToastRoute: typeof PreviewToastRoute
   PreviewIndexRoute: typeof PreviewIndexRoute
 }
@@ -641,6 +679,13 @@ declare module '@tanstack/react-router' {
       path: '/preview/engine'
       fullPath: '/preview/engine'
       preLoaderRoute: typeof PreviewEngineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preview/reader': {
+      id: '/preview/reader'
+      path: '/preview/reader'
+      fullPath: '/preview/reader'
+      preLoaderRoute: typeof PreviewReaderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/preview/toast': {
@@ -783,6 +828,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCardsSetIdStudyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/read/attachment/$attachmentId': {
+      id: '/_app/read/attachment/$attachmentId'
+      path: '/read/attachment/$attachmentId'
+      fullPath: '/read/attachment/$attachmentId'
+      preLoaderRoute: typeof AppReadAttachmentAttachmentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/read/library/$itemId': {
+      id: '/_app/read/library/$itemId'
+      path: '/read/library/$itemId'
+      fullPath: '/read/library/$itemId'
+      preLoaderRoute: typeof AppReadLibraryItemIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/tasks/$taskId/': {
       id: '/_app/tasks/$taskId/'
       path: '/tasks/$taskId'
@@ -843,6 +902,8 @@ interface AppRouteChildren {
   AppLibraryIndexRoute: typeof AppLibraryIndexRoute
   AppTasksIndexRoute: typeof AppTasksIndexRoute
   AppCardsSetIdStudyRoute: typeof AppCardsSetIdStudyRoute
+  AppReadAttachmentAttachmentIdRoute: typeof AppReadAttachmentAttachmentIdRoute
+  AppReadLibraryItemIdRoute: typeof AppReadLibraryItemIdRoute
   AppTasksTaskIdEditRoute: typeof AppTasksTaskIdEditRoute
   AppCardsSetIdIndexRoute: typeof AppCardsSetIdIndexRoute
   AppTasksTaskIdIndexRoute: typeof AppTasksTaskIdIndexRoute
@@ -872,6 +933,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppLibraryIndexRoute: AppLibraryIndexRoute,
   AppTasksIndexRoute: AppTasksIndexRoute,
   AppCardsSetIdStudyRoute: AppCardsSetIdStudyRoute,
+  AppReadAttachmentAttachmentIdRoute: AppReadAttachmentAttachmentIdRoute,
+  AppReadLibraryItemIdRoute: AppReadLibraryItemIdRoute,
   AppTasksTaskIdEditRoute: AppTasksTaskIdEditRoute,
   AppCardsSetIdIndexRoute: AppCardsSetIdIndexRoute,
   AppTasksTaskIdIndexRoute: AppTasksTaskIdIndexRoute,
@@ -907,6 +970,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   PreviewAnswerStreamRoute: PreviewAnswerStreamRoute,
   PreviewEngineRoute: PreviewEngineRoute,
+  PreviewReaderRoute: PreviewReaderRoute,
   PreviewToastRoute: PreviewToastRoute,
   PreviewIndexRoute: PreviewIndexRoute,
 }

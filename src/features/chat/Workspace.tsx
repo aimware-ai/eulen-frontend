@@ -25,7 +25,7 @@ import { SkipLink } from "../shell/FrameParts";
 import { ComposerFieldProvider, useComposerField } from "./focus";
 import type { MessageId } from "../../lib/i18n/messages";
 import { type WorkspacePage, type WorkspacePlace, useWorkspacePlace } from "./routing";
-import { findCitation, usePagePicture } from "./source";
+import { findCitation, passageArea, useCitedSource, usePagePicture } from "./source";
 import { useRouterAnchor, WorkspaceRail } from "./WorkspaceRail";
 
 const GroupTitle = lazy(async () => ({
@@ -37,6 +37,9 @@ const SourcePanel = lazy(async () => ({
 }));
 const SaveToLibrary = lazy(async () => ({
   default: (await import("../library/SaveToLibrary")).SaveToLibrary,
+}));
+const ReaderPanel = lazy(async () => ({
+  default: (await import("../reader/ReaderPanel")).ReaderPanel,
 }));
 
 /**
@@ -68,6 +71,7 @@ const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
   archived: "history.archived.title",
   council: "council.title",
   tasks: "tasks.title",
+  reader: "reader.title",
 };
 
 /** The bar's header, by where the workspace is: a thread, a study group, another page, or the new chat. */
@@ -129,6 +133,9 @@ function useSourcePanel(place: WorkspacePlace) {
     place.threadId === null || place.source === null
       ? undefined
       : findCitation(detail.data, place.source);
+  // Whether the source is the student's own file, which then opens beside the conversation at the
+  // passage (35-reader.md §4.2); the page's picture is read meanwhile, and shown for any other source.
+  const own = useCitedSource(citation?.id ?? null);
   const picture = usePagePicture(citation?.id ?? null);
   // Closed some other way (Back, another thread): the next one may come from a link, not from here.
   useEffect(() => {
@@ -164,19 +171,34 @@ function useSourcePanel(place: WorkspacePlace) {
           quote={citation.quote}
           // Keyed by the citation: another source opens unsaved.
           action={<SaveToLibrary key={citation.id} citationId={citation.id} />}
+          {...(own.data !== null && own.data !== undefined && place.threadId !== null
+            ? {
+                document: (
+                  <ReaderPanel
+                    key={citation.id}
+                    citationId={citation.id}
+                    source={own.data}
+                    threadId={place.threadId}
+                  />
+                ),
+              }
+            : {})}
           picture={
-            picture.isPending
-              ? { status: "loading" }
-              : picture.isError
-                ? { status: "failed", onRetry: () => void picture.refetch() }
-                : picture.data.kind === "none"
-                  ? { status: "none" }
-                  : {
-                      status: "ready",
-                      src: picture.data.src,
-                      width: picture.data.width,
-                      height: picture.data.height,
-                    }
+            own.data !== null && own.data !== undefined
+              ? { status: "none" }
+              : picture.isPending
+                ? { status: "loading" }
+                : picture.isError
+                  ? { status: "failed", onRetry: () => void picture.refetch() }
+                  : picture.data.kind === "none"
+                    ? { status: "none" }
+                    : {
+                        status: "ready",
+                        src: picture.data.src,
+                        width: picture.data.width,
+                        height: picture.data.height,
+                        highlight: passageArea(citation),
+                      }
           }
         />
       </Suspense>

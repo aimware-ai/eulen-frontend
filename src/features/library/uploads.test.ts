@@ -66,6 +66,7 @@ function setup(
     requestBytes: () => Promise.reject(new Error("unused")),
     upload: () => Promise.reject(new Error("unused")),
     readFromStorage: () => Promise.reject(new Error("unused")),
+    readFileFromStorage: () => Promise.reject(new Error("unused")),
     stream: () => {
       throw new Error("unused");
     },

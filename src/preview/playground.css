@@ -1142,3 +1142,21 @@ body:has(.pg) {
 .pg-workspace-full .eulen-workspace {
   block-size: 100%;
 }
+
+/* The reader on a page of its own (ReaderPage). */
+.pg-reader-page {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+}
+
+.pg-reader-page[data-mode="panel"] {
+  inline-size: 26rem;
+  max-inline-size: 100%;
+  border-inline-end: 1px solid var(--color-border-hairline);
+}
+
+.pg-reader-page > .eulen-reader-root {
+  flex: 1;
+  min-block-size: 0;
+}
