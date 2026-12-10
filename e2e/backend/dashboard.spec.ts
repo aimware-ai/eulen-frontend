@@ -31,8 +31,13 @@ test.afterEach(async () => {
   await Promise.all(opened.splice(0).map((context) => context.close()));
 });
 
-async function openAs(browser: Browser, session: Session, path: string): Promise<Page> {
-  const context = await browser.newContext({ timezoneId: "Asia/Amman" });
+async function openAs(
+  browser: Browser,
+  session: Session,
+  path: string,
+  options: { reducedMotion?: "reduce" } = {},
+): Promise<Page> {
+  const context = await browser.newContext({ timezoneId: "Asia/Amman", ...options });
   opened.push(context);
   const page = await context.newPage();
   await guardFirefoxAriaReflection(page, browser.browserType().name());
@@ -41,6 +46,47 @@ async function openAs(browser: Browser, session: Session, path: string): Promise
   }, session.raw);
   await page.goto(path);
   return page;
+}
+
+/**
+ * What still moves in the page's main region: each element's transitions of anything but opacity
+ * and color with a duration above zero, and each animation still running. Reduced motion
+ * (09-motion.md §5) keeps fades and color changes only, so under it this is empty.
+ */
+async function movingTransitions(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const still =
+      /^(opacity|color|background-color|border-color|outline-color|text-decoration-color|fill|stroke)$/;
+    const found: string[] = [];
+    const main = document.querySelector("main");
+    if (!main) throw new Error("no main region");
+    for (const element of [main, ...main.querySelectorAll("*")]) {
+      const style = getComputedStyle(element);
+      const properties = style.transitionProperty.split(",").map((value) => value.trim());
+      const durations = style.transitionDuration.split(",").map((value) => value.trim());
+      properties.forEach((property, index) => {
+        const duration = durations[index % durations.length] ?? "0s";
+        if (parseFloat(duration) > 0 && !still.test(property)) {
+          found.push(`${element.className || element.tagName}: ${property} ${duration}`);
+        }
+      });
+    }
+    for (const animation of main.getAnimations({ subtree: true })) {
+      if (animation.playState !== "running" || !(animation.effect instanceof KeyframeEffect))
+        continue;
+      const animated = animation.effect
+        .getKeyframes()
+        .flatMap((frame) => Object.keys(frame))
+        .filter((key) => !["offset", "easing", "composite", "computedOffset"].includes(key))
+        .map((key) => key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`));
+      const moving = [...new Set(animated)].filter((property) => !still.test(property));
+      if (moving.length > 0) {
+        const target = animation.effect.target;
+        found.push(`${target?.className || target?.tagName || "?"}: animates ${moving.join(" ")}`);
+      }
+    }
+    return found;
+  });
 }
 
 /**
@@ -179,6 +225,8 @@ test.describe("The Dashboard", () => {
     // Nothing due and no tasks on Plus: no "Up next" at all.
     await expect(page.getByRole("heading", { name: "Up next" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Allowance" })).toBeVisible();
+    // Full motion here, so the reduced-motion check below has something it would catch.
+    expect(await movingTransitions(page)).not.toEqual([]);
     expect(await wcagViolations(page)).toEqual([]);
 
     await links.nth(0).click();
@@ -218,7 +266,8 @@ test.describe("The Dashboard", () => {
     await elapse(student, 24 * 60);
     expect((await dashboardOf(student)).cards_due).toBe(2);
 
-    const page = await openAs(browser, student, "/dashboard");
+    // A device that asks for less motion (09-motion.md): the page and what opens on it move nothing.
+    const page = await openAs(browser, student, "/dashboard", { reducedMotion: "reduce" });
     await expect(page.getByRole("heading", { name: "Up next" })).toBeVisible();
     await expect(page.getByText("2 cards are due for review")).toBeVisible();
 
@@ -227,6 +276,7 @@ test.describe("The Dashboard", () => {
     await expect(summary).toHaveAttribute("lang", "en");
     await recap.getByRole("button", { name: "What this recap is drawn from" }).click();
     await expect(recap.getByText("1 of 7", { exact: true })).toBeVisible();
+    expect(await movingTransitions(page)).toEqual([]);
     expect(await wcagViolations(page)).toEqual([]);
 
     await page.getByRole("link", { name: "Review due cards" }).click();
