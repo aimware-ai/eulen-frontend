@@ -12,8 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as JoinRouteImport } from './routes/join'
+import { Route as KeyRouteImport } from './routes/key'
 import { Route as AppChatRouteImport } from './routes/_app._chat'
+import { Route as AppActivateRouteImport } from './routes/_app.activate'
 import { Route as AppArchivedRouteImport } from './routes/_app.archived'
+import { Route as AppInstitutionRouteImport } from './routes/_app.institution'
 import { Route as AppNotificationsRouteImport } from './routes/_app.notifications'
 import { Route as AppPlanRouteImport } from './routes/_app.plan'
 import { Route as AppPlansRouteImport } from './routes/_app.plans'
@@ -64,13 +67,28 @@ const JoinRoute = JoinRouteImport.update({
   path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KeyRoute = KeyRouteImport.update({
+  id: '/key',
+  path: '/key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppChatRoute = AppChatRouteImport.update({
   id: '/_chat',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppActivateRoute = AppActivateRouteImport.update({
+  id: '/activate',
+  path: '/activate',
   getParentRoute: () => AppRoute,
 } as any)
 const AppArchivedRoute = AppArchivedRouteImport.update({
   id: '/archived',
   path: '/archived',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInstitutionRoute = AppInstitutionRouteImport.update({
+  id: '/institution',
+  path: '/institution',
   getParentRoute: () => AppRoute,
 } as any)
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
@@ -258,7 +276,10 @@ const AppCardsSetIdAttemptsAttemptIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
+  '/key': typeof KeyRoute
+  '/activate': typeof AppActivateRoute
   '/archived': typeof AppArchivedRoute
+  '/institution': typeof AppInstitutionRoute
   '/notifications': typeof AppNotificationsRoute
   '/plan': typeof AppPlanRoute
   '/plans': typeof AppPlansRoute
@@ -298,7 +319,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppChatIndexRoute
   '/join': typeof JoinRoute
+  '/key': typeof KeyRoute
+  '/activate': typeof AppActivateRoute
   '/archived': typeof AppArchivedRoute
+  '/institution': typeof AppInstitutionRoute
   '/notifications': typeof AppNotificationsRoute
   '/plan': typeof AppPlanRoute
   '/plans': typeof AppPlansRoute
@@ -340,8 +364,11 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
   '/join': typeof JoinRoute
+  '/key': typeof KeyRoute
   '/_app/_chat': typeof AppChatRouteWithChildren
+  '/_app/activate': typeof AppActivateRoute
   '/_app/archived': typeof AppArchivedRoute
+  '/_app/institution': typeof AppInstitutionRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/plan': typeof AppPlanRoute
   '/_app/plans': typeof AppPlansRoute
@@ -384,7 +411,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/join'
+    | '/key'
+    | '/activate'
     | '/archived'
+    | '/institution'
     | '/notifications'
     | '/plan'
     | '/plans'
@@ -424,7 +454,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/join'
+    | '/key'
+    | '/activate'
     | '/archived'
+    | '/institution'
     | '/notifications'
     | '/plan'
     | '/plans'
@@ -465,8 +498,11 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_public'
     | '/join'
+    | '/key'
     | '/_app/_chat'
+    | '/_app/activate'
     | '/_app/archived'
+    | '/_app/institution'
     | '/_app/notifications'
     | '/_app/plan'
     | '/_app/plans'
@@ -509,6 +545,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   PublicRoute: typeof PublicRouteWithChildren
   JoinRoute: typeof JoinRoute
+  KeyRoute: typeof KeyRoute
   PreviewAnswerStreamRoute: typeof PreviewAnswerStreamRoute
   PreviewEngineRoute: typeof PreviewEngineRoute
   PreviewToastRoute: typeof PreviewToastRoute
@@ -538,6 +575,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/key': {
+      id: '/key'
+      path: '/key'
+      fullPath: '/key'
+      preLoaderRoute: typeof KeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/_chat': {
       id: '/_app/_chat'
       path: ''
@@ -545,11 +589,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/activate': {
+      id: '/_app/activate'
+      path: '/activate'
+      fullPath: '/activate'
+      preLoaderRoute: typeof AppActivateRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/archived': {
       id: '/_app/archived'
       path: '/archived'
       fullPath: '/archived'
       preLoaderRoute: typeof AppArchivedRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/institution': {
+      id: '/_app/institution'
+      path: '/institution'
+      fullPath: '/institution'
+      preLoaderRoute: typeof AppInstitutionRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/notifications': {
@@ -822,7 +880,9 @@ const AppChatRouteWithChildren =
 
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRouteWithChildren
+  AppActivateRoute: typeof AppActivateRoute
   AppArchivedRoute: typeof AppArchivedRoute
+  AppInstitutionRoute: typeof AppInstitutionRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppPlanRoute: typeof AppPlanRoute
   AppPlansRoute: typeof AppPlansRoute
@@ -851,7 +911,9 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRouteWithChildren,
+  AppActivateRoute: AppActivateRoute,
   AppArchivedRoute: AppArchivedRoute,
+  AppInstitutionRoute: AppInstitutionRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppPlanRoute: AppPlanRoute,
   AppPlansRoute: AppPlansRoute,
@@ -905,6 +967,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
   JoinRoute: JoinRoute,
+  KeyRoute: KeyRoute,
   PreviewAnswerStreamRoute: PreviewAnswerStreamRoute,
   PreviewEngineRoute: PreviewEngineRoute,
   PreviewToastRoute: PreviewToastRoute,

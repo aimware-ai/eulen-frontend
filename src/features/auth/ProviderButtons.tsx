@@ -21,7 +21,14 @@ const PROVIDERS: readonly {
  * pressed button says so and the other waits; if the sign-in server cannot start it, the reason shows
  * here and both work again.
  */
-export function ProviderButtons({ returnTo }: { returnTo: string | null }) {
+export function ProviderButtons({
+  returnTo,
+  onLeave,
+}: {
+  returnTo: string | null;
+  /** Called as the student leaves for a provider: sign-up keeps an activation key here then. */
+  onLeave?: () => void;
+}) {
   const auth = useAuth();
   const t = useT();
   const [leaving, setLeaving] = useState<OAuthProvider | null>(null);
@@ -30,6 +37,7 @@ export function ProviderButtons({ returnTo }: { returnTo: string | null }) {
   const start = async (provider: OAuthProvider) => {
     setFailure(null);
     setLeaving(provider);
+    onLeave?.();
     const outcome = await auth.signInWith(provider, returnTo);
     if (!outcome.ok) {
       setLeaving(null);

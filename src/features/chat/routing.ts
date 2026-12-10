@@ -43,7 +43,9 @@ export type WorkspacePage =
   | "search"
   | "archived"
   | "council"
-  | "tasks";
+  | "tasks"
+  | "institution"
+  | "activate";
 
 const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/settings": "settings",
@@ -53,6 +55,8 @@ const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/notifications": "notifications",
   "/search": "search",
   "/archived": "archived",
+  "/institution": "institution",
+  "/activate": "activate",
 };
 
 /**

@@ -713,6 +713,8 @@ const en = {
   "rail.open": "Conversations",
   "groups.title": "Study groups",
   "notifications.title": "Notifications",
+  "institution.title": "Institution",
+  "activate.title": "Activation key",
   "council.title": "Council",
   "tasks.title": "Tasks",
   "notifications.newCount": "{count, plural, one {# new notification} other {# new notifications}}",
@@ -1690,6 +1692,8 @@ const ar: Record<MessageId, string> = {
   "rail.open": "المحادثات",
   "groups.title": "مجموعات الدراسة",
   "notifications.title": "الإشعارات",
+  "institution.title": "المؤسسة",
+  "activate.title": "مفتاح التفعيل",
   "council.title": "المجلس",
   "tasks.title": "المهام",
   "notifications.newCount":

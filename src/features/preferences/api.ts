@@ -31,6 +31,11 @@ export const meSchema = z.object({
   council_reasoning_default: z.string(),
   timezone: z.string().nullable(),
   created_at: z.iso.datetime({ offset: true }),
+  /**
+   * Whether this account is its institution's one designated admin (36-institution.md B1): the rail
+   * shows Institution only then. Absent from a backend that has not published it: not the admin.
+   */
+  institution_admin: z.boolean().default(false),
 });
 
 export type Me = z.output<typeof meSchema>;

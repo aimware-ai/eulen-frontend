@@ -17,7 +17,8 @@
 4. **Fields are checked for presence only.** What makes a password strong enough is the server's rule; its refusal is shown as it gives it (`CLAUDE.md` §1.1).
 5. **Addresses read left to right** in both languages: the email fields are `dir="ltr"`, and an address inside a sentence is isolated.
 6. **One language control before sign-in:** the other language, named in itself, so someone who cannot read the current one still finds it.
-7. **No motion of its own.** The components' own motion and sound apply (`09-motion.md`, `15-sound.md`); the pages do not animate in.
+7. **An activation key is optional at sign-up** (2026-12-10, `36-institution.md` §6.1): one closed "Have an activation key?" above the three ways, kept in this browser when any of them is pressed, and offered once the account exists. It never gates creating an account.
+8. **No motion of its own.** The components' own motion and sound apply (`09-motion.md`, `15-sound.md`); the pages do not animate in.
 
 ## Accessibility
 

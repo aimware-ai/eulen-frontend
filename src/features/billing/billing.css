@@ -115,14 +115,3 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-
-.eulen-plan-key {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: start;
-}
-
-.eulen-plan-key .eulen-field {
-  inline-size: 100%;
-  max-inline-size: 24rem;
-}

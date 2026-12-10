@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { whenIdle } from "../lib/idle";
+import { forgetKey } from "../features/institution/key";
 import { ErrorScreen, NotFoundScreen } from "../features/shell/fallbacks";
 import type { ApiClient } from "../lib/api";
 import { type Auth, type SignOutCause, useAuth } from "../lib/auth";
@@ -59,6 +60,8 @@ function useSessionNavigation() {
       if (!changed) return;
       if (state.status === "signed_out" && cause === "requested") {
         cause = null;
+        // A key waiting here belongs to whoever brought it, not to the next person to sign in.
+        forgetKey();
         void router.navigate({ to: "/sign-in", replace: true });
         return;
       }

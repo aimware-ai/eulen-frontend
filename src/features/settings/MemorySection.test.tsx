@@ -39,6 +39,7 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: "Africa/Cairo",
   created_at: "2026-12-03T09:00:00+00:00",
+  institution_admin: false,
 };
 
 function fact(id: string, content: string, extra: Record<string, unknown> = {}) {

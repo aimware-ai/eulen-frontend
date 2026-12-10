@@ -1,9 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
+import { useIntl } from "react-intl";
 import { Button, LinkButton } from "../../components/button";
 import { Input } from "../../components/input";
 import { type AuthFailure, useAuth } from "../../lib/auth";
 import { useLocale } from "../../lib/i18n/preference";
+import { forgetKey, keepKey, normalizeKey, waitingKey } from "../institution/key";
+import type { KeyMessageId } from "../institution/key-messages";
+import { KeyI18n } from "../institution/KeyI18n";
+import { SignUpKey } from "../institution/SignUpKey";
 import { AuthNotice, AuthPanel } from "./AuthPanel";
 import { failureMessageId, normalizeEmail, useT } from "./copy";
 import { type FieldErrors, firstInvalid, requireFilled } from "./fields";
@@ -19,8 +24,18 @@ const ORDER: readonly Field[] = ["email", "password"];
  * email before the account can sign in with a password, so success leads to "Check your email", worded
  * so it stays true for an address that already has an account (the server answers both alike).
  * The interface language goes with the request, for the emails sent before the account exists (D23).
+ * An activation key, typed here or brought by a key link, waits in this browser through the
+ * confirmation and is offered on the first signed-in screen (36-institution.md §6).
  */
 export function SignUpForm({ returnTo }: { returnTo: string | null }) {
+  return (
+    <KeyI18n>
+      <SignUp returnTo={returnTo} />
+    </KeyI18n>
+  );
+}
+
+function SignUp({ returnTo }: { returnTo: string | null }) {
   const auth = useAuth();
   const t = useT();
   const locale = useLocale();
@@ -31,7 +46,20 @@ export function SignUpForm({ returnTo }: { returnTo: string | null }) {
   const [failure, setFailure] = useState<AuthFailure | "captcha_unavailable" | null>(null);
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [waiting] = useState(() => waitingKey());
+  const [key, setKey] = useState(waiting?.key ?? "");
+  const [keyKept, setKeyKept] = useState(false);
+  const intl = useIntl();
+  const tk = (id: KeyMessageId) => intl.formatMessage({ id });
   const emailField = useRef<HTMLInputElement>(null);
+
+  /** Keeps the key typed here for after the account exists, or nothing if the field is empty. */
+  const keepTypedKey = () => {
+    const kept = normalizeKey(key) !== "";
+    if (kept) keepKey(key);
+    else forgetKey();
+    setKeyKept(kept);
+  };
   const passwordField = useRef<HTMLInputElement>(null);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -51,6 +79,8 @@ export function SignUpForm({ returnTo }: { returnTo: string | null }) {
       return;
     }
     setPending(true);
+    // Before the request: a server that signs in at once moves the router on by itself.
+    keepTypedKey();
     let captchaToken: string;
     try {
       captchaToken = await captcha.token();
@@ -79,7 +109,12 @@ export function SignUpForm({ returnTo }: { returnTo: string | null }) {
     return (
       <AuthPanel
         title={t("auth.checkEmail.title")}
-        lead={<p>{t("auth.checkEmail.body", { email: sentTo })}</p>}
+        lead={
+          <>
+            <p>{t("auth.checkEmail.body", { email: sentTo })}</p>
+            {keyKept ? <p>{tk("key.checkEmail")}</p> : null}
+          </>
+        }
       >
         {captcha.widget}
         <ResendLink email={sentTo} captcha={captcha} />
@@ -97,7 +132,8 @@ export function SignUpForm({ returnTo }: { returnTo: string | null }) {
 
   return (
     <AuthPanel title={t("auth.signUp.title")}>
-      <ProviderButtons returnTo={returnTo} />
+      <SignUpKey value={key} onValueChange={setKey} fromLink={waiting !== null} />
+      <ProviderButtons returnTo={returnTo} onLeave={keepTypedKey} />
       <p className="eulen-auth-divider">
         <span>{t("auth.or")}</span>
       </p>

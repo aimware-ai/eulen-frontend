@@ -41,6 +41,7 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: "Asia/Amman",
   created_at: "2026-12-03T09:00:00+00:00",
+  institution_admin: false,
 };
 
 const matrix = {

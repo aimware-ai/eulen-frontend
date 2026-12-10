@@ -4,7 +4,6 @@ import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
 import { Disclosure } from "../../components/disclosure";
-import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
 import { ReferenceId } from "../../components/reference-id";
 import { StateMessage } from "../../components/state-message";
@@ -14,11 +13,13 @@ import { ApiError, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
 import type { MessageId } from "./messages";
 import { useOnline } from "../../lib/network/online";
-import { CAPABILITIES_KEY, USAGE_KEY, useCapabilities, useUsage } from "../capabilities";
-import { type Capabilities, fetchCapabilities, type Usage } from "../capabilities/api";
+import { useCapabilities, useUsage } from "../capabilities";
+import type { Capabilities, Usage } from "../capabilities/api";
 import { useRouterAnchor } from "../chat/anchor";
 import "../shell/shell.css";
-import { consentToSeatFallback, redeemKey, withdrawSeatFallback } from "./api";
+import { KeyForm } from "../institution/KeyForm";
+import { waitingKey } from "../institution/key";
+import { consentToSeatFallback, withdrawSeatFallback } from "./api";
 import "./billing.css";
 import { BillingI18n } from "./BillingI18n";
 import {
@@ -28,7 +29,7 @@ import {
   usePendingPurchase,
   useReturnNotice,
 } from "./state";
-import { refusalOf, STALE_PLAN_CODES } from "./failures";
+import { refusalOf } from "./failures";
 import { leaveForCardSetup, useLeaveForPayment } from "./leave";
 import { SEAT_FALLBACK_KEY, useSeatFallback } from "./queries";
 import { standingOf } from "./standing";
@@ -154,143 +155,34 @@ function ConfirmationBanner({ t, credits }: { t: Translate; credits: boolean }) 
   );
 }
 
-/** The activation key (doc 21 §11.4): trimmed, never logged, never retried on an unknown outcome. */
-function ActivationKey({ t, capabilities }: { t: Translate; capabilities: Capabilities }) {
+/**
+ * The activation key (doc 21 §11.4), behind one level of disclosure: the shared form
+ * (36-institution.md §6.3), open and filled in when a key is waiting in this browser.
+ */
+function ActivationKey({ t }: { t: Translate }) {
   const intl = useIntl();
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  const [key, setKey] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(() => window.location.hash === "#activation-key");
-  // Whether an earlier attempt from this page went unanswered: only then can a seat already held be
-  // that attempt's own success (doc 21 §11.4).
-  const [unanswered, setUnanswered] = useState(false);
-
-  const succeeded = (plan: string, institution: string, date: string | null) => {
-    setUnanswered(false);
-    setKey("");
-    setError(null);
-    setOpen(false);
-    toast({
-      status: "success",
-      title:
-        date === null
-          ? t("plan.institution", { plan, institution })
-          : t("plan.key.success", { plan, institution, date }),
-    });
-  };
-
-  /** Whether the account is now on an institution's plan it was not on before sending (§11.4). */
-  const redeemedMeanwhile = async (before: Capabilities["account"]) => {
-    const now = await queryClient.fetchQuery({
-      queryKey: CAPABILITIES_KEY,
-      queryFn: ({ signal }) => fetchCapabilities(client, signal),
-      staleTime: 0,
-    });
-    const account = now.account;
-    const changed =
-      now.status === "institutional" &&
-      account !== null &&
-      account.payer === "institution" &&
-      (before === null ||
-        before.payer !== "institution" ||
-        account.institution_name !== before.institution_name ||
-        account.current_period_end !== before.current_period_end);
-    return changed ? now : null;
-  };
-
-  const submit = async () => {
-    const trimmed = key.trim();
-    if (trimmed === "") {
-      setError(t("plan.key.empty"));
-      return;
-    }
-    const before = capabilities.account;
-    setBusy(true);
-    setError(null);
-    try {
-      const redemption = await redeemKey(client, trimmed);
-      void queryClient.invalidateQueries({ queryKey: CAPABILITIES_KEY });
-      void queryClient.invalidateQueries({ queryKey: USAGE_KEY });
-      succeeded(
-        planName(intl, redemption.tier),
-        redemption.institution_name,
-        longDate(intl, redemption.paid_through),
-      );
-    } catch (failure) {
-      const unknownOutcome =
-        failure instanceof ApiError && (failure.kind === "network" || failure.kind === "timeout");
-      const maybeOurs =
-        unknownOutcome ||
-        (unanswered && failure instanceof ApiError && failure.code === "seat_already_held");
-      if (maybeOurs) {
-        try {
-          const now = await redeemedMeanwhile(before);
-          if (now !== null) {
-            succeeded(
-              planName(intl, now.tier),
-              now.account?.institution_name ?? "",
-              longDate(intl, now.account?.current_period_end ?? null),
-            );
-            return;
-          }
-        } catch {
-          // The plan could not be read either: say what is known about the key below.
-        }
-      }
-      if (
-        failure instanceof ApiError &&
-        failure.code !== null &&
-        STALE_PLAN_CODES.has(failure.code)
-      ) {
-        void queryClient.invalidateQueries({ queryKey: CAPABILITIES_KEY });
-      }
-      if (failure instanceof ApiError && failure.code === "rate_limited") {
-        const minutes = Math.max(1, Math.ceil((failure.retryAfterMs ?? 60_000) / 60_000));
-        setError(t("plan.key.rateLimited", { minutes }));
-      } else if (unknownOutcome) {
-        setUnanswered(true);
-        setError(t("plan.key.cantConnect"));
-      } else {
-        setError(refusalOf(failure, intl).message);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  const [waiting] = useState(() => waitingKey());
+  const [open, setOpen] = useState(
+    () => waiting !== null || window.location.hash === "#activation-key",
+  );
   return (
     <div id="activation-key">
       <Disclosure label={t("plan.key.disclosure")} open={open} onOpenChange={setOpen}>
-        <form
-          className="eulen-plan-key"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit();
+        <KeyForm
+          initialKey={waiting?.key ?? ""}
+          onActivated={({ tier, institution, paidThrough }) => {
+            setOpen(false);
+            const plan = planName(intl, tier);
+            const date = longDate(intl, paidThrough);
+            toast({
+              status: "success",
+              title:
+                date === null
+                  ? t("plan.institution", { plan, institution })
+                  : t("plan.key.success", { plan, institution, date }),
+            });
           }}
-        >
-          <Input
-            label={t("plan.key.label")}
-            description={t("plan.key.hint")}
-            value={key}
-            onValueChange={(value) => setKey(value)}
-            dir="ltr"
-            autoComplete="off"
-            spellCheck={false}
-            autoCapitalize="characters"
-            {...(error === null ? {} : { error })}
-          />
-          <Button
-            type="submit"
-            variant="outline"
-            loading={busy}
-            loadingLabel={t("plan.key.activating")}
-          >
-            {t("plan.key.activate")}
-          </Button>
-        </form>
+        />
       </Disclosure>
     </div>
   );
@@ -595,7 +487,7 @@ function Plan() {
           </Section>
         ) : null}
 
-        <ActivationKey t={t} capabilities={capabilities} />
+        <ActivationKey t={t} />
       </div>
     </div>
   );

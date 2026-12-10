@@ -1,5 +1,6 @@
 import {
   Bell,
+  Building2,
   GalleryVerticalEnd,
   LibraryBig,
   ListChecks,
@@ -99,9 +100,28 @@ function useMaxSurfaces(place: WorkspacePlace) {
 }
 
 /**
+ * Institution in the rail (36-institution.md §3): only for the account the backend names its
+ * institution's admin, absent for everyone else (blueprint §4.6); last, after Notifications.
+ */
+function useInstitutionSurface(place: WorkspacePlace) {
+  const intl = useIntl();
+  if (useMe().data?.institution_admin !== true) return [];
+  return [
+    {
+      id: "institution",
+      label: intl.formatMessage({ id: "institution.title" }),
+      icon: <Building2 strokeWidth={2} />,
+      href: "/institution",
+      current: place.page === "institution",
+    },
+  ];
+}
+
+/**
  * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, Search, the
- * Library, Flashcards, Council, Tasks and Study groups, the last three by the plan's entitlements, and
- * Notifications; the others join as each is), the threads, and the account at the foot.
+ * Library, Flashcards, Council, Tasks and Study groups, the last three by the plan's entitlements,
+ * Notifications, and Institution for its admin; the others join as each is), the threads, and the
+ * account at the foot.
  */
 export function WorkspaceRail({
   place,
@@ -116,6 +136,7 @@ export function WorkspaceRail({
   const renderLink = useRouterAnchor();
   const groupsSurface = useGroupsSurface(place);
   const maxSurfaces = useMaxSurfaces(place);
+  const institutionSurface = useInstitutionSurface(place);
   const unread = useUnreadCount().data ?? 0;
   const onNewChat = place.threadId === null && place.page === null;
   return (
@@ -177,6 +198,7 @@ export function WorkspaceRail({
             label: intl.formatMessage({ id: "notifications.newCount" }, { count: unread }),
           },
         },
+        ...institutionSurface,
       ]}
       renderLink={renderLink}
       onNavigate={onNavigate}
