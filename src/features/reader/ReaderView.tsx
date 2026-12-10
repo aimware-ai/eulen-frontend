@@ -1115,7 +1115,7 @@ function SelectionBar({
           focusableWhenDisabled
           onClick={() => {
             const words = text();
-            if (words === "" || saving !== null || saved === key) return;
+            if (words === "" || saving === key || saved === key) return;
             setSaving(key);
             void onSave({ text: words, page }).then((done) => {
               setSaving(null);

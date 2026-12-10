@@ -11,7 +11,7 @@ import { useAskAboutPassage } from "./ask";
 import { useCitedSource } from "../chat/source";
 import { type FileKind, fileKindOf } from "./file";
 import { useKeepPlace, useOpeningPlace } from "./place";
-import { ReaderFrame } from "./ReaderFrame";
+import { Arriving, ReaderFrame } from "./ReaderFrame";
 import { ReaderI18n } from "./ReaderI18n";
 import type { ReaderSearch } from "./search";
 import type { PassageTarget } from "./ReaderView";
@@ -54,7 +54,8 @@ function ReaderPage({ kind }: { kind: FileKind }) {
   // Where to open: the address's page, the citation's, the student's last place (the later of the
   // server's and this device's, F4), or the start. Decided once per file, so the page following the
   // reader does not reopen it.
-  const named = search.page !== undefined || search.citation !== undefined;
+  // Whether the address named where to open, as the reader opened (the address names the page after).
+  const [named] = useState(() => search.page !== undefined || search.citation !== undefined);
   const remembered = useOpeningPlace(kind, id, userId, !named);
   const [chosen, setOpening] = useState<{ page: number; restored: boolean } | null>(() =>
     search.page === undefined ? null : { page: search.page, restored: false },
@@ -81,6 +82,10 @@ function ReaderPage({ kind }: { kind: FileKind }) {
   // The address follows the page in place (`replace`): Back leaves the reader, it does not page back.
   const goToPage = useCallback(
     (page: number) => {
+      // Only while the reader is still the page on screen: a page that settles just as the student
+      // goes Back must not put the reader back over where they went.
+      const here = `/read/${kind}/${encodeURIComponent(id)}`;
+      if (!window.location.pathname.endsWith(here)) return;
       // The citation stays in the address while its page is on screen; paging away leaves it, so a
       // reload opens where the student is, not back at the passage.
       const keep = citation !== undefined && target !== null && target.page === page;
@@ -109,6 +114,7 @@ function ReaderPage({ kind }: { kind: FileKind }) {
   // Opened where the student left off: said once the file is on screen at that page, never before (a
   // file that fails to open was not opened anywhere), with the way back to the start.
   const told = useRef(false);
+  const moved = useRef(false);
   const tellRestored = useCallback(() => {
     told.current = true;
     toast({
@@ -118,6 +124,7 @@ function ReaderPage({ kind }: { kind: FileKind }) {
       action: {
         label: intl.formatMessage({ id: "reader.restored.start" }, { page: 1 }),
         onAction: () => {
+          moved.current = true;
           keepPlace(1);
           setOpening({ page: 1, restored: false });
           setRestart((count) => count + 1);
@@ -140,11 +147,14 @@ function ReaderPage({ kind }: { kind: FileKind }) {
       }
       clearTimeout(settle.current);
       settle.current = setTimeout(() => {
-        keepPlace(page);
+        // The page the file merely opened at is not a place the student read to: keeping it would put
+        // an older place over a newer one from another device the server could not say in time.
+        if (page !== initialPage) moved.current = true;
+        if (moved.current) keepPlace(page);
         goToPage(page);
       }, PAGE_SETTLE_MS);
     },
-    [keepPlace, goToPage, opening, target, tellRestored],
+    [keepPlace, goToPage, opening, target, tellRestored, initialPage],
   );
 
   // Back: where the student came from in this tab, or else the file's own page (a Library file) or
@@ -172,7 +182,9 @@ function ReaderPage({ kind }: { kind: FileKind }) {
 
   return (
     <div className="eulen-reader-screen">
-      {waitingForCitation || waitingForPlace ? null : (
+      {waitingForCitation || waitingForPlace ? (
+        <Arriving received={0} total={null} />
+      ) : (
         <ReaderFrame
           key={restart}
           kind={kind}

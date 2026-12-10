@@ -90,7 +90,9 @@ test("a passage selected in the file is saved to the Library, from the file's ow
   await expect(words).toBeAttached({ timeout: 20_000 });
   await words.selectText();
   await page.getByRole("button", { name: "Save to Library" }).click();
-  await expect(page.getByText("Saved to Library")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Saved to Library" })).toBeVisible({
+    timeout: 15_000,
+  });
 
   const items = z
     .array(
@@ -136,7 +138,9 @@ test("the place in a file follows the student to another device: last read wins"
   const phone = await second.newPage();
   await openApp(phone, student, `/read/library/${seeded.item_id}`);
   await expect(pageField(phone)).toHaveValue("4", { timeout: 30_000 });
-  await expect(phone.getByText("Opened where you left off, page 4")).toBeVisible();
+  await expect(
+    phone.getByRole("heading", { name: "Opened where you left off, page 4" }),
+  ).toBeVisible();
   await second.close();
 });
 

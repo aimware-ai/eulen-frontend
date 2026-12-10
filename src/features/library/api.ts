@@ -212,6 +212,8 @@ const capabilitiesSchema = z.object({
   max_note_length: z.number().int().positive(),
   max_title_length: z.number().int().positive(),
   max_query_length: z.number().int().positive(),
+  /** The longest passage saved from the reader, in characters (F2); absent from an older backend. */
+  max_passage_length: z.number().int().positive().optional(),
   endnote: z.object({ max_bytes: z.number().int().positive(), extensions: z.array(z.string()) }),
   storage: z.object({
     allowance_bytes: z.number().int().nonnegative(),

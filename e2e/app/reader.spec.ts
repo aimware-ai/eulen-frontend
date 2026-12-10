@@ -325,7 +325,36 @@ test("saving a selected passage: saved, already there, or not in the file's own 
   // A failure is announced at once (an alert), with what happened and what to do.
   await expect(
     page.getByRole("alert").filter({ hasText: "Couldn’t save this passage" }),
-  ).toContainText("Eulen couldn’t find these words in the file’s own text, so they weren’t saved.");
+  ).toContainText("Try selecting fewer words.");
+});
+
+test("a server that cannot answer leaves this device's place, and never overwrites the server's", async ({
+  page,
+  context,
+}) => {
+  const file = upload();
+  const puts: unknown[] = [];
+  await useApi(
+    context,
+    {},
+    {
+      ...answersFor([file]),
+      [`GET /v1/library/items/${file.id}/position`]: {
+        status: 503,
+        body: { error: { code: "service_unavailable", message: "Unavailable" } },
+      },
+      [`PUT /v1/library/items/${file.id}/position`]: ({ body }) => {
+        puts.push(body);
+        return { body: { page: 40, read_at: new Date().toISOString() } };
+      },
+    },
+  );
+  await useStorage(context, { [file.id]: fixture("lecture.pdf") });
+  await signIn(page, await confirmedAccount());
+  await page.goto(`/read/library/${file.id}`);
+  await expect(pageField(page)).toHaveValue("1", { timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  expect(puts).toHaveLength(0);
 });
 
 test("opens at the later of the server's place and this device's", async ({ page, context }) => {
@@ -363,9 +392,15 @@ test("opens at the later of the server's place and this device's", async ({ page
   );
   await page.goto(`/read/library/${file.id}`);
   await expect(pageField(page)).toHaveValue("5", { timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Opened where you left off, page 5" })).toBeVisible();
-  // The place it settles on is kept on the server too.
+  await expect(
+    page.getByRole("heading", { name: "Opened where you left off, page 5" }),
+  ).toBeVisible();
+  // The page it merely opened at is not written back; a page the student moves to is.
+  await page.waitForTimeout(1500);
+  expect(puts).toHaveLength(0);
+  await page.getByRole("button", { name: "Next page" }).click();
   await expect.poll(() => puts.length, { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(puts.at(-1)).toMatchObject({ page: 6 });
 
   // This device read later (offline, say): its place wins.
   server = { page: 5, read_at: new Date(now - 3_600_000).toISOString() };

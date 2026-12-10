@@ -7,11 +7,8 @@ import { ApiError, useApiClient } from "../../lib/api";
 import { cue } from "../../lib/sound/sound";
 import { failureToast } from "../chat/failures";
 import { savePassage } from "../library/api";
-import { refreshLibrary, writeItem } from "../library/queries";
+import { refreshLibrary, useLibraryCapabilities, writeItem } from "../library/queries";
 import type { ReadableFile } from "./file";
-
-/** eulen-backend `library.MAX_PASSAGE_CHARACTERS`, published as `max_passage_length`. */
-const MOST_CHARACTERS = 2000;
 
 /**
  * Saving a passage the student selected to the Library (35-reader.md §5.4, F2): a `pinned_passage` with
@@ -23,15 +20,18 @@ export function useSavePassage() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const capabilities = useLibraryCapabilities().data;
   return useCallback(
     (file: ReadableFile, passage: { text: string; page: number }): Promise<boolean> => {
-      // The backend keeps a passage of at most this many characters (`max_passage_length`).
-      if (passage.text.length > MOST_CHARACTERS) {
+      // The backend's own limit, as it publishes it (`max_passage_length`), in characters (code points,
+      // as the backend counts them).
+      const most = capabilities?.max_passage_length;
+      if (most !== undefined && Array.from(passage.text).length > most) {
         toast({
           id: "reader-save-failed",
           status: "failure",
           title: intl.formatMessage({ id: "reader.save.failed" }),
-          description: intl.formatMessage({ id: "reader.save.tooLong" }, { most: MOST_CHARACTERS }),
+          description: intl.formatMessage({ id: "reader.save.tooLong" }, { most }),
         });
         return Promise.resolve(false);
       }
@@ -73,7 +73,8 @@ export function useSavePassage() {
                   error,
                   intl,
                   intl.formatMessage({ id: "reader.save.failed" }),
-                  () => void run(),
+                  // The button stands ready again: pressing it is how the student tries again.
+                  null,
                   "reader-save-failed",
                 ),
               );
@@ -83,6 +84,6 @@ export function useSavePassage() {
         );
       return run();
     },
-    [client, queryClient, intl, navigate],
+    [client, queryClient, intl, navigate, capabilities],
   );
 }

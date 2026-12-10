@@ -52,7 +52,7 @@ function NewTab({ href }: { href: string | null }) {
 }
 
 /** Getting the file: its share once the storage has said how big it is. */
-function Arriving({ received, total }: { received: number; total: number | null }) {
+export function Arriving({ received, total }: { received: number; total: number | null }) {
   const intl = useIntl();
   const share = total === null || total === 0 ? null : Math.min(1, received / total);
   return (
