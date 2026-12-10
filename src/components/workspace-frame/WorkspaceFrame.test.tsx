@@ -253,7 +253,10 @@ describe("SourcePanel", () => {
     const area = container.querySelector<HTMLElement>(".eulen-source-panel-area");
     expect(area).toHaveAttribute("aria-hidden", "true");
     expect(area?.style.insetBlockStart).toBe("25%");
+    expect(area?.style.insetInlineStart).toBe("10%");
     expect(area?.style.inlineSize).toBe("50%");
+    // Placed from the page's own left edge, in Arabic too: the picture's plate does not mirror.
+    expect(area?.parentElement).toHaveAttribute("dir", "ltr");
   });
 
   it("shows the student's own file in the picture's place, after the quote and its action", () => {

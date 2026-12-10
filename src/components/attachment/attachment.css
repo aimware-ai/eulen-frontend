@@ -230,9 +230,9 @@
   animation: none;
 }
 
-/* ---------- Forced colors ---------- */
+/* ---------- A ready file that opens ---------- */
 
-/* A ready file that opens in the reader: the name and details are one link whose reach is the chip. */
+/* In the reader: the name and details are one link whose reach is the chip. */
 .eulen-attachment:has(.eulen-attachment-link) {
   position: relative;
 }
@@ -269,6 +269,8 @@
   position: relative;
   z-index: 1;
 }
+
+/* ---------- Forced colors ---------- */
 
 @media (forced-colors: active) {
   .eulen-attachment {

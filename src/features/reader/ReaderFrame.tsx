@@ -114,7 +114,10 @@ export function ReaderFrame({
 
   if (file.isPending) return <Arriving received={0} total={null} />;
 
-  if (file.isError) {
+  // A failed refresh of a file already open keeps it open (its next refresh, or the bytes' own renewal,
+  // recovers); only a file never read, or one the backend says is gone, shows the failure.
+  const gone = file.isError && file.error instanceof ApiError && file.error.code === "not_found";
+  if (file.isError && (file.data === undefined || gone)) {
     const error = file.error;
     if (error instanceof ApiError && error.code === "not_found") {
       return message({
@@ -141,6 +144,7 @@ export function ReaderFrame({
   }
 
   const readable = file.data;
+  if (readable === undefined) return <Arriving received={0} total={null} />;
   if (readable.status === "reading") {
     return (
       <div className="eulen-reader-state">

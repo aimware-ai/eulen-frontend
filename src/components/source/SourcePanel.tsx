@@ -72,8 +72,9 @@ export function SourcePanel({ title, page, quote, picture, action, document }: S
           </output>
         </div>
       ) : null}
+      {/* The page keeps its own geometry: its passage is placed from the page's left edge, unmirrored. */}
       {picture.status === "ready" ? (
-        <div className="eulen-source-panel-plate">
+        <div className="eulen-source-panel-plate" dir="ltr">
           <img
             className="eulen-source-panel-picture"
             src={picture.src}

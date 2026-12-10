@@ -1,7 +1,7 @@
 import { LinkService } from "@anaralabs/lector";
 
 /**
- * Links inside a student's PDF (34-reader-architecture.md §8). The file is untrusted, so a link leaves
+ * Links inside a student's PDF (34-reader-architecture.md §9). The file is untrusted, so a link leaves
  * Eulen only to a web or mail address, always in a new tab that cannot reach back to this one
  * (`noopener noreferrer`). Any other scheme (`javascript:`, `file:`, `data:`, an app's own) is drawn as
  * text that goes nowhere. PDF.js already refuses most of them; this is the rule Eulen states itself.

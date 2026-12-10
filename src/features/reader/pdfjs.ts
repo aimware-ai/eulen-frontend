@@ -3,7 +3,7 @@ import type { DocumentInitParameters } from "pdfjs-dist/types/src/display/api";
 import { trustedWorkerUrl } from "../../lib/security/trusted-types";
 
 /**
- * How PDF.js runs in Eulen (FRONTEND_TECH_STACK.md §3.8; 34-reader-architecture.md §8). A student's PDF is
+ * How PDF.js runs in Eulen (FRONTEND_TECH_STACK.md §3.8; 34-reader-architecture.md §9). A student's PDF is
  * untrusted content, so PDF.js is configured to execute nothing it carries and to load nothing from
  * anywhere but this origin:
  *
@@ -16,8 +16,8 @@ import { trustedWorkerUrl } from "../../lib/security/trusted-types";
  *   trying.
  * - **No scripts and no forms.** Lector's reader draws pages, text and links only: no scripting sandbox
  *   is ever created (the condition of GHSA-hq66-cqwq-w95j), XFA forms are not rendered
- *   (`enableXfa: false`), and the annotation layer is not mounted at all (links are read and opened by
- *   `links.ts`, through an allowlist of schemes).
+ *   (`enableXfa: false`), and the annotation layer draws links only, never forms (`renderForms`
+ *   false); a link leaves the file only through `links.ts`'s allowlist of schemes.
  * - **No WebAssembly.** The content policy does not allow compiling it (`build-tools/csp.ts`), so PDF.js
  *   decodes JPEG 2000, JBIG2 and CCITT images with its JavaScript decoders (`useWasm: false`); colour
  *   profiles are then approximated as PDF.js did before 5.x.

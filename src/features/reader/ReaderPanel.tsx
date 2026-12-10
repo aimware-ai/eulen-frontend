@@ -12,14 +12,19 @@ export interface ReaderPanelProps {
   source: CitedSource;
   /** The conversation beside it: asking about a passage goes to its composer. */
   threadId: string;
+  /** Closes the panel: after asking, where the panel is a sheet over the composer. */
+  onClose: () => void;
 }
+
+/** The width from which the source sits beside the conversation rather than in a sheet over it. */
+const BESIDE = "(min-width: 88rem)";
 
 /**
  * A cited passage of the student's own file, read beside the conversation (35-reader.md §4.2, R2): the
  * file opens at the passage, highlighted, and the conversation stays where the student was in it. The
  * full reader is one press away, at the same page.
  */
-export function ReaderPanel({ citationId, source, threadId }: ReaderPanelProps) {
+export function ReaderPanel({ citationId, source, threadId, onClose }: ReaderPanelProps) {
   const renderLink = useRouterAnchor();
   const askAbout = useAskAboutPassage();
   const kind = fileKindOf(source);
@@ -32,7 +37,11 @@ export function ReaderPanel({ citationId, source, threadId }: ReaderPanelProps) 
         mode="panel"
         initialPage={page}
         target={source.page === null ? null : { page, quote: source.quote, bbox: source.bbox }}
-        onAsk={(file, passage) => askAbout(file, passage, threadId)}
+        onAsk={(file, passage) => {
+          // In a sheet the composer is behind it and cannot take focus: the sheet closes first.
+          if (!window.matchMedia(BESIDE).matches) onClose();
+          askAbout(file, passage, threadId);
+        }}
         fullHref={(at) =>
           readerHref(kind, source.id, at === page ? { citation: citationId } : { page: at })
         }

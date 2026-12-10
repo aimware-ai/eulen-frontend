@@ -70,7 +70,10 @@ function ReaderPage({ kind }: { kind: FileKind }) {
   // The address follows the page in place (`replace`): Back leaves the reader, it does not page back.
   const goToPage = useCallback(
     (page: number) => {
-      const next: ReaderSearch = { ...(citation === undefined ? {} : { citation }), page };
+      // The citation stays in the address while its page is on screen; paging away leaves it, so a
+      // reload opens where the student is, not back at the passage.
+      const keep = citation !== undefined && target !== null && target.page === page;
+      const next: ReaderSearch = { ...(keep ? { citation } : {}), page };
       if (kind === "library") {
         void navigate({
           to: "/read/library/$itemId",
@@ -87,26 +90,15 @@ function ReaderPage({ kind }: { kind: FileKind }) {
         });
       }
     },
-    [navigate, kind, id, citation],
+    [navigate, kind, id, citation, target],
   );
 
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(settle.current), []);
-  const onPageChange = useCallback(
-    (page: number) => {
-      clearTimeout(settle.current);
-      settle.current = setTimeout(() => {
-        if (userId !== null) keepPage(userId, id, page);
-        goToPage(page);
-      }, PAGE_SETTLE_MS);
-    },
-    [userId, id, goToPage],
-  );
-
-  // Opened where the student left off: said once, with the way back to the start.
+  // Opened where the student left off: said once the file is on screen at that page, never before (a
+  // file that fails to open was not opened anywhere), with the way back to the start.
   const told = useRef(false);
-  useEffect(() => {
-    if (told.current || !opening.restored || opening.page <= 1 || target !== null) return;
+  const tellRestored = useCallback(() => {
     told.current = true;
     toast({
       id: `reader-restored-${id}`,
@@ -122,7 +114,27 @@ function ReaderPage({ kind }: { kind: FileKind }) {
         },
       },
     });
-  }, [opening, target, id, intl, goToPage, userId]);
+  }, [id, intl, opening.page, userId, goToPage]);
+
+  const onPageChange = useCallback(
+    (page: number) => {
+      if (
+        !told.current &&
+        opening.restored &&
+        opening.page > 1 &&
+        target === null &&
+        page === opening.page
+      ) {
+        tellRestored();
+      }
+      clearTimeout(settle.current);
+      settle.current = setTimeout(() => {
+        if (userId !== null) keepPage(userId, id, page);
+        goToPage(page);
+      }, PAGE_SETTLE_MS);
+    },
+    [userId, id, goToPage, opening, target, tellRestored],
+  );
 
   // Back: where the student came from in this tab, or else the file's own page (a Library file) or
   // the new chat (an attachment, whose conversation the reader does not know).

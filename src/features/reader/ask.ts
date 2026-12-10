@@ -6,7 +6,7 @@ import { NEW_DRAFT, useDraftActions } from "../drafts";
 import type { FileKind } from "./file";
 
 /**
- * Asking about a passage the student selected (34-reader-architecture.md §9, R8): the passage goes into
+ * Asking about a passage the student selected (34-reader-architecture.md §10, R9): the passage goes into
  * the composer's draft as a quotation headed by where it came from, and the turn is narrowed to the file
  * (`ScopeRequest`, `library_item` or `attachment`), replacing any narrowing the draft had. From the
  * reader's own address it goes to a new chat; beside a conversation, to that conversation's composer, so

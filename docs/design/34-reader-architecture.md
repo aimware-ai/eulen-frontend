@@ -37,7 +37,7 @@ Route files `_app.read.library.$itemId.tsx` and `_app.read.attachment.$attachmen
 | State | Where | Why |
 |---|---|---|
 | The page on screen | `?page=`, followed with `replace` 600 ms after the page settles | a reload or a link opens there; Back leaves the reader instead of paging back through it |
-| A citation's passage | `?citation=` | the passage is shown and highlighted, only if the backend confirms the citation quotes this very file (§6) |
+| A citation's passage | `?citation=`, kept while its page is on screen and dropped as the student pages away | the passage is shown and highlighted, only if the backend confirms the citation quotes this very file (§6); a reload after reading on opens where the student is |
 | Zoom, fit, Find, selection, the contents sheet | component state | not a view anyone restores |
 | The reader beside a conversation | `?source=` (unchanged) | the panel's own state is the passage; its page is not in the address |
 
@@ -47,7 +47,7 @@ Both parameters are validated with Zod (`search.ts`) and a bad value is dropped.
 
 | State | Owner | Key |
 |---|---|---|
-| The file (title, type, status, its live read address) | TanStack Query, polled 1 s → 5 s while Eulen reads it; refetched every 240 s while ready, so its 300 s address never lapses | `["library", "item", id, "readable"]` or `["attachments", id, "readable"]` |
+| The file (title, type, status, its live read address) | TanStack Query, polled 1 s → 5 s while Eulen reads it; refetched every 240 s while ready, so its 300 s address never lapses; a failed refresh keeps an open file open | `["library", "item", id, "readable"]` or `["attachments", id, "readable"]` |
 | The file's bytes | TanStack Query, fetched once with progress, kept 120 s after the reader closes (so the panel's "Open in the reader" does not fetch again) | `["reader", "bytes", kind, id]` |
 | Whether a citation quotes the student's own file | TanStack Query, 60 s fresh | `["citations", "source", id]` |
 | The page picture (other sources) | as before (`usePagePicture`) | `["citations", "page", id]` |
@@ -87,7 +87,7 @@ Every refusal the reader can meet is said in place (B §8): `not_found` on the f
 A citation carries its quote and the passage's chunk rectangle (`bbox`, fractions of the visible, rotated page, top-left origin: `geometry.py`). The reader:
 
 1. loads the cited page's text from PDF.js and looks for the quote in a folded form of both (no white space, no soft or line-end hyphens, compatibility forms such as ligatures, one case, one kind of quote and dash, no tatweel or direction marks), mapping the match back to the page's own characters (`locate.ts`);
-2. if the whole quote is not on the page (it runs on to the next, or the two readings differ), looks for its first 48 folded characters, once and only once;
+2. if the whole quote is not on the page (it runs on to the next, or the two readings differ), looks for its first 48 folded characters, once and only once, and marks only those: the rest of the quote is not claimed to be there;
 3. draws the match's rectangles (Lector's `calculateHighlightRects`) in the evidence colour, and scrolls to centre the first;
 4. failing that, marks the passage's rectangle from the backend; failing that, opens at the page. What was found is said to assistive technology ("highlighted on page 3", "marked on page 3", "on page 3"). Nothing is claimed that was not found.
 
@@ -108,7 +108,7 @@ The PDF is untrusted (`CLAUDE.md` §7.4). The policy does not loosen; PDF.js is 
 
 Selecting text in the reader shows its actions at the reader's foot (B §5.4): **Ask about this** and **Copy with citation**.
 
-- **Ask about this** adds to the composer's draft a quotation headed by its source ("From Lecture 4.pdf, p. 3:" then `> the passage`) and narrows the turn to the file (`ScopeRequest` `library_item` or `attachment`, replacing any narrowing the draft had). On the reader's own address it goes to the new chat (`/`); beside a conversation, to that conversation's composer, which takes focus. Nothing is sent. The page in the heading is a locator and keeps its digits.
+- **Ask about this** adds to the composer's draft a quotation headed by its source ("From Lecture 4.pdf, p. 3:" then `> the passage`) and narrows the turn to the file (`ScopeRequest` `library_item` or `attachment`, replacing any narrowing the draft had). On the reader's own address it goes to the new chat (`/`); beside a conversation, to that conversation's composer, which takes focus (below 88 rem, where the panel is a sheet over the composer, the sheet closes first). Nothing is sent. The page in the heading is a locator and keeps its digits.
 - **Copy with citation** writes `“passage” (Title, p. 3)` to the clipboard (Arabic: `«…» (العنوان، ص. 3)`).
 - **Saving a selection to the Library is not offered**: the backend saves a passage only from a verified citation (`POST /v1/library/items/pin`). A selection is not one (§12, F2).
 

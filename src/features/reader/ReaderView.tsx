@@ -94,7 +94,7 @@ export interface ReaderViewProps {
   target?: PassageTarget | null | undefined;
   /** The page on screen changed (from 1), with the file's page count. */
   onPageChange?: ((page: number, pages: number) => void) | undefined;
-  /** Hands a selected passage to the composer (34-reader-architecture.md §9). */
+  /** Hands a selected passage to the composer (34-reader-architecture.md §10). */
   onAsk?: ((passage: { text: string; page: number }) => void) | undefined;
   /** In the panel: the full reader's address for this file at this place. */
   fullHref?: ((page: number) => string) | undefined;
@@ -131,9 +131,7 @@ function failureOf(error: unknown, phase: string): ReaderFailure {
   const name = error instanceof Error ? error.name : "";
   if (name === "PasswordException") return "password";
   if (phase === "pdfjs-load") return "failed";
-  if (name === "InvalidPDFException" || name === "FormatError" || phase === "viewport-generation") {
-    return "damaged";
-  }
+  // Anything else PDF.js could not read (`InvalidPDFException`, `FormatError`, a page it cannot lay out).
   return "damaged";
 }
 
@@ -178,15 +176,21 @@ function markStyle(rect: Rect) {
   };
 }
 
+/** Where a page begins, said to assistive technology before its text (the canvas is hidden). */
+function PageLabel({ page }: { page: number }) {
+  const intl = useIntl();
+  return (
+    <p className="eulen-visually-hidden">
+      {intl.formatMessage({ id: "reader.pageRegion" }, { page })}
+    </p>
+  );
+}
+
 /** The marks drawn over one page: the cited passage, the current match, the page's other matches. */
 function PageMarks({ page }: { page: number }) {
   const marks = use(MarksContext);
-  const intl = useIntl();
   return (
     <div className="eulen-reader-marks" aria-hidden="true">
-      <p className="eulen-visually-hidden">
-        {intl.formatMessage({ id: "reader.pageRegion" }, { page })}
-      </p>
       {marks.others
         .filter((rect) => rect.page === page)
         .map((rect, index) => (
@@ -527,7 +531,6 @@ function ContentsButton() {
   );
 }
 
-/** Zoom by step, fit to width, or fit the whole page in view. */
 /** How the pages are sized: to the reader's width (capped), whole in view, or as the student zoomed. */
 type Fit = "width" | "page" | null;
 
@@ -972,6 +975,25 @@ function FindBar({
   );
 }
 
+/** Find could not read the file's text: said in the reader's words, with Try again. */
+function FindFailure({ retry }: { retry: () => void }) {
+  const intl = useIntl();
+  return (
+    <div className="eulen-reader-find" role="alert">
+      <span className="eulen-reader-find-status">
+        {intl.formatMessage({ id: "reader.find.failed" })}
+      </span>
+      <Button variant="outline" size="sm" onClick={retry}>
+        {intl.formatMessage({ id: "reader.tryAgain" })}
+      </Button>
+    </div>
+  );
+}
+
+function findFailure({ retry }: { retry: () => void }) {
+  return <FindFailure retry={retry} />;
+}
+
 /** What can be done with selected text: ask about it, or copy it with where it came from. */
 function SelectionBar({ title, onAsk }: { title: string; onAsk?: ReaderViewProps["onAsk"] }) {
   const intl = useIntl();
@@ -1111,6 +1133,7 @@ function ReaderBody({
         />
         {findOpen ? (
           <Search
+            errorFallback={findFailure}
             loading={
               <output className="eulen-reader-find">
                 <span className="eulen-reader-find-status">
@@ -1137,6 +1160,7 @@ function ReaderBody({
               virtualizerOptions={{ overscan: 2 }}
             >
               <Page className="eulen-reader-page">
+                <CustomLayer>{(pageNumber) => <PageLabel page={pageNumber} />}</CustomLayer>
                 <CanvasLayer className="eulen-reader-canvas" aria-hidden="true" />
                 <TextLayer className="eulen-reader-text textLayer" />
                 <AnnotationLayer

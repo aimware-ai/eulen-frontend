@@ -125,7 +125,7 @@ const citedSourceSchema = z.object({
 export type CitedSource = z.output<typeof citedSourceSchema>;
 
 /**
- * The student's own file a citation quotes, where it is one (34-reader-architecture.md §5.3): its kind and
+ * The student's own file a citation quotes, where it is one (34-reader-architecture.md §6.2): its kind and
  * id, the page and the passage's rectangle. Null when the source is not the student's own readable file
  * (a book, someone else's file in a shared conversation, a removed one): the backend says `not_found`
  * for all of them alike, and that is not a failure.

@@ -179,6 +179,7 @@ function useSourcePanel(place: WorkspacePlace) {
                     citationId={citation.id}
                     source={own.data}
                     threadId={place.threadId}
+                    onClose={close}
                   />
                 ),
               }

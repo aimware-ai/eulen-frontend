@@ -1,5 +1,5 @@
 /**
- * Finding a cited sentence in a page's text (34-reader-architecture.md §7, R4). The quote comes from the
+ * Finding a cited sentence in a page's text (34-reader-architecture.md §8, R4). The quote comes from the
  * backend's reading of the file and the page's text from PDF.js's, and the two rarely agree character for
  * character: PDF.js often leaves out the spaces between words (it places words, it does not always write
  * the space), splits a word across lines with a hyphen, writes ligatures as one character ("ﬁ"), and the
@@ -110,6 +110,6 @@ export function locateQuote(pageText: string, quote: string): TextMatch | null {
   const at = page.folded.indexOf(opening);
   // An opening that occurs twice could be either: nothing is claimed.
   if (at === -1 || page.folded.indexOf(opening, at + 1) !== -1) return null;
-  const end = Math.min(page.folded.length, at + wanted.length);
-  return toSource(at, end, false);
+  // Only what was matched is marked: the rest of the quote is not claimed to be here.
+  return toSource(at, at + OPENING, false);
 }

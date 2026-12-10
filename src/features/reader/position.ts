@@ -1,5 +1,5 @@
 /**
- * Where the student was in each file, on this device (34-reader-architecture.md §6, R6): the page last on
+ * Where the student was in each file, on this device (34-reader-architecture.md §5, R6): the page last on
  * screen, per account, so opening a file again from the Library goes back to it. Only a file's id and a
  * page number are kept, never a title or any of its words, and only the most recently read files.
  * Another device opens at the start; an address with `?page=` or a citation always wins.
