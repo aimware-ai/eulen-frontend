@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { type Block, isDiagram, isHeading, isList, isParagraph, type Run } from "./content";
-import { type Stretch, type WordPiece, wordChanges } from "./diff";
+import { type WordPiece, wordChanges } from "./diff";
+import type { KindViews } from "./views";
 import { isolate, useT } from "./words";
 
 /**
@@ -106,7 +107,7 @@ export function Added({ children }: { children: ReactNode }) {
   );
 }
 
-function Words({ pieces }: { pieces: readonly WordPiece[] }) {
+export function Words({ pieces }: { pieces: readonly WordPiece[] }) {
   return pieces.map((piece, index) =>
     piece.kind === "same" ? (
       <span key={index}>{piece.text}</span>
@@ -174,17 +175,14 @@ export function ChangeView({ removed, added }: { removed: Block[]; added: Block[
   );
 }
 
-/** A comparison of two versions with no decisions to make: a past version against the one before it. */
-export function ComparisonView({ stretches }: { stretches: readonly Stretch[] }) {
-  return (
-    <div className="eulen-writer-surface eulen-writer-readonly" data-reading-text="">
-      {stretches.map((stretch, index) =>
-        stretch.kind === "same" ? (
-          stretch.blocks.map((block, at) => <BlockView key={`${index}-${at}`} block={block} />)
-        ) : (
-          <ChangeView key={index} removed={stretch.hunk.removed} added={stretch.hunk.added} />
-        ),
-      )}
-    </div>
-  );
+function Blocks({ units }: { units: Block[] }) {
+  return units.map((block, index) => <BlockView key={index} block={block} />);
 }
+
+/** A document's blocks, drawn to read (`views.tsx`). */
+export const DOC_VIEWS: KindViews<Block> = {
+  reading: true,
+  Same: Blocks,
+  Units: Blocks,
+  Change: ChangeView,
+};

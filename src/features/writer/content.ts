@@ -1,4 +1,5 @@
 import { z } from "../../lib/api/zod";
+import { type ContentProblem, type Kind, stableJson, unsetOrFalse } from "./kinds";
 
 /**
  * A Writer document's content, as `eulen-backend` stores and validates it
@@ -304,11 +305,7 @@ export function fromEditor(value: EditorValue): DocContent {
   return { blocks };
 }
 
-/** What would stop the backend storing this content, said by where it is (1-based), before it is sent. */
-export type ContentProblem =
-  | { kind: "tooManyBlocks"; count: number }
-  | { kind: "headingTooLong"; position: number }
-  | { kind: "paragraphTooComplex"; position: number };
+export type { ContentProblem } from "./kinds";
 
 export function contentProblem(content: DocContent): ContentProblem | null {
   if (content.blocks.length > LIMITS.blocks) {
@@ -347,21 +344,9 @@ export function blockKey(block: Block): string {
   // A list's `start` of 1 is the default: a list that states it is the same list as one that does not.
   if (isList(block) && block.start === 1) {
     const { start: _default, ...rest } = block;
-    return JSON.stringify(canonical(rest));
+    return stableJson(rest, unsetOrFalse);
   }
-  return JSON.stringify(canonical(block));
-}
-
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value)
-      .filter(([, entry]) => entry !== null && entry !== undefined && entry !== false)
-      .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([key, entry]) => [key, canonical(entry)] as const);
-    return Object.fromEntries(entries);
-  }
-  return value;
+  return stableJson(block, unsetOrFalse);
 }
 
 /** Whether two contents are the same document, by value. */
@@ -374,3 +359,17 @@ export function sameContent(a: DocContent, b: DocContent): boolean {
     })
   );
 }
+
+/** A `doc` as the screens the three kinds share see it (`kinds.ts`): its units are its blocks. */
+export const DOC_KIND: Kind<DocContent, Block> = {
+  kind: "doc",
+  parse: (raw) => {
+    const parsed = docContentSchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  },
+  problem: contentProblem,
+  same: sameContent,
+  units: (content) => content.blocks,
+  key: blockKey,
+  fromUnits: (units) => ({ blocks: [...units] }),
+};

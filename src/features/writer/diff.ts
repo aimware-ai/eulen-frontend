@@ -8,31 +8,35 @@ import { type Block, blockKey, blockText } from "./content";
  * that changed, so a one-word edit to a long paragraph reads as one word.
  */
 
-/** One change: `removed` blocks of the earlier version replaced by `added` blocks of the later one. */
-export interface Hunk {
-  /** Where the change starts in the earlier version's blocks. */
+/** One change: `removed` units of the earlier version replaced by `added` units of the later one. */
+export interface Hunk<U = Block> {
+  /** Where the change starts in the earlier version's units. */
   at: number;
-  removed: Block[];
-  added: Block[];
+  removed: U[];
+  added: U[];
 }
 
-/** A stretch of the comparison: blocks both versions share, or a change. */
-export type Stretch =
-  { kind: "same"; blocks: Block[] } | { kind: "change"; hunk: Hunk; index: number };
+/** A stretch of the comparison: units both versions share, or a change. */
+export type Stretch<U = Block> =
+  { kind: "same"; units: U[] } | { kind: "change"; hunk: Hunk<U>; index: number };
 
-/** The two versions compared block by block, in reading order, with each change numbered from 0. */
-function keyed(blocks: readonly Block[]) {
-  return blocks.map((block) => ({ block, key: blockKey(block) }));
-}
-
-export function compare(before: readonly Block[], after: readonly Block[]): Stretch[] {
+/**
+ * The two versions compared unit by unit (a document's blocks, a deck's slides, a spreadsheet's cells),
+ * in reading order, with each change numbered from 0. Units are equal when their `key`s are.
+ */
+export function compareUnits<U>(
+  before: readonly U[],
+  after: readonly U[],
+  key: (unit: U) => string,
+): Stretch<U>[] {
+  const keyed = (units: readonly U[]) => units.map((unit) => ({ unit, key: key(unit) }));
   const parts = diffArrays(keyed(before), keyed(after), {
     comparator: (a, b) => a.key === b.key,
   });
-  const stretches: Stretch[] = [];
+  const stretches: Stretch<U>[] = [];
   let at = 0;
   let index = 0;
-  let pending: Hunk | null = null;
+  let pending: Hunk<U> | null = null;
   const close = () => {
     if (pending === null) return;
     stretches.push({ kind: "change", hunk: pending, index });
@@ -40,38 +44,43 @@ export function compare(before: readonly Block[], after: readonly Block[]): Stre
     pending = null;
   };
   for (const part of parts) {
-    const blocks = part.value.map((entry) => entry.block);
+    const units = part.value.map((entry) => entry.unit);
     if (!part.added && !part.removed) {
       close();
-      stretches.push({ kind: "same", blocks });
-      at += blocks.length;
+      stretches.push({ kind: "same", units });
+      at += units.length;
       continue;
     }
     pending ??= { at, removed: [], added: [] };
     if (part.removed) {
-      pending.removed.push(...blocks);
-      at += blocks.length;
+      pending.removed.push(...units);
+      at += units.length;
     } else {
-      pending.added.push(...blocks);
+      pending.added.push(...units);
     }
   }
   close();
   return stretches;
 }
 
+/** A document's two versions compared block by block. */
+export function compare(before: readonly Block[], after: readonly Block[]): Stretch[] {
+  return compareUnits(before, after, blockKey);
+}
+
 /** The changes alone. */
-export function hunks(stretches: readonly Stretch[]): Hunk[] {
+export function hunks<U>(stretches: readonly Stretch<U>[]): Hunk<U>[] {
   return stretches.flatMap((stretch) => (stretch.kind === "change" ? [stretch.hunk] : []));
 }
 
 /**
- * The document after the student's decisions: each change taken (its added blocks) or left (its removed
- * blocks), every shared block as it was. With every change taken it is the later version; with none,
- * the earlier one.
+ * The units after the student's decisions: each change taken (its added units) or left (its removed
+ * units), every shared unit as it was. With every change taken it is the later version; with none, the
+ * earlier one.
  */
-export function compose(stretches: readonly Stretch[], taken: ReadonlySet<number>): Block[] {
+export function compose<U>(stretches: readonly Stretch<U>[], taken: ReadonlySet<number>): U[] {
   return stretches.flatMap((stretch) => {
-    if (stretch.kind === "same") return stretch.blocks;
+    if (stretch.kind === "same") return stretch.units;
     return taken.has(stretch.index) ? stretch.hunk.added : stretch.hunk.removed;
   });
 }
@@ -94,15 +103,15 @@ const segmenter =
     : undefined;
 
 /**
- * The words that changed between two blocks of the same kind, or null when a word comparison would not
- * help: different kinds of block, or so many changes that the block reads better replaced whole. Words
- * are found by the platform's word segmenter, which knows Arabic as well as English.
+ * The words that changed between two texts, or null when a word comparison would not help: no
+ * segmenter, or so many changes that the text reads better replaced whole. Words are found by the
+ * platform's word segmenter, which knows Arabic as well as English.
  */
-export function wordChanges(before: Block, after: Block): WordPiece[] | null {
+export function textChanges(before: string, after: string): WordPiece[] | null {
   // Without the segmenter, words are found by a pattern that reads each Arabic letter as a word of its
-  // own, which would mark changes inside words and break their joining: the block is shown whole.
-  if (before.type !== after.type || segmenter === undefined) return null;
-  const parts = diffWords(blockText(before), blockText(after), {
+  // own, which would mark changes inside words and break their joining: the text is shown whole.
+  if (segmenter === undefined) return null;
+  const parts = diffWords(before, after, {
     intlSegmenter: segmenter,
     maxEditLength: MAX_WORD_EDITS,
   });
@@ -113,4 +122,10 @@ export function wordChanges(before: Block, after: Block): WordPiece[] | null {
   }));
   const kept = pieces.filter((piece) => piece.kind === "same" && piece.text.trim() !== "").length;
   return kept === 0 ? null : pieces;
+}
+
+/** The words that changed between two blocks of the same kind, or null (`textChanges`). */
+export function wordChanges(before: Block, after: Block): WordPiece[] | null {
+  if (before.type !== after.type) return null;
+  return textChanges(blockText(before), blockText(after));
 }

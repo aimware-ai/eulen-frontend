@@ -661,3 +661,31 @@
     outline: 2px solid Highlight;
   }
 }
+
+/* A kind the plan does not include (31-writer-architecture.md W17, 20-chat.md C9). */
+.eulen-writer-lock {
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--color-text-secondary);
+}
+
+.eulen-writer-locked-pop {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  inline-size: 18rem;
+  padding: var(--space-3);
+}
+
+.eulen-writer-locked-pop-title {
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-writer-locked-pop-text {
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+}

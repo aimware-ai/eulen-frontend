@@ -8,7 +8,7 @@
 
 - **Why.** Writing is where a student's coursework becomes theirs, and where the temptation to let a tool write it for them is strongest. Every general-purpose assistant answers "write my essay" with a finished essay in a chat window. Eulen's founders ruled that out (blueprint §1.4): Eulen drafts *with* the student, visibly, and never hands over a finished paper. The backend already stores documents as structured content, keeps every revision, and lets Eulen draft a change, but nothing in the app showed any of it, and the drafting route wrote Eulen's change straight into the document, which is exactly the "silent replacement" the blueprint forbids.
 - **How.** A document editor whose every word is saved as it is typed, against a version, so nothing is ever overwritten; Eulen's help arrives as a **suggestion the student reviews as tracked changes**, the way a lawyer reviews a counterparty's redline, accepting or rejecting each change; a history that tells who changed what, with what was asked, and brings any version back; and the student's work downloadable on every plan.
-- **What.** Addresses (§3), what the URL holds (§4), who owns what (§5), the backend contract and the changes it needed (§6), saving (§7), suggestions (§8), history (§9), the editor (§10), export and delete (§11), entry points and plans (§12), decisions (§13), every state (§14), verification (§15), what is not built (§16).
+- **What.** Addresses (§3), what the URL holds (§4), who owns what (§5), the backend contract and the changes it needed (§6), saving (§7), suggestions (§8), history (§9), the editor (§10), export and delete (§11), entry points and plans (§12), decisions (§13), every state (§14), verification (§15), what is not built (§16), the spreadsheet and slide editors (§17).
 
 ## 2. Objects and tasks
 
@@ -169,7 +169,8 @@ Every block is `dir="auto"`, so each paragraph, heading and list item reads in i
 ## 12. Entry points and plans
 
 - **The rail:** "Writer" (`PenLine`), after the Library, on every plan (every plan has the document canvas).
-- **The plans comparison:** a "Writer" row (P6): "Your documents, with changes Eulen suggests for you to accept" where `writer_drafting`, else "Your documents"; left out while any plan's is unknown. Spreadsheets and slides are not mentioned while their editors are not in the web app (P6: list only what can be used today).
+- **From Chat and the Library: none, by decision (W27).** `eulen-backend` serves no way to start a document from a conversation or a Library item, and the obvious one, an answer of Eulen's copied into a new document, is the finished paper in one click that blueprint §1.4 rules out: the words would be Eulen's and the history would call them the student's. A source the student is reading is cited from the document instead, as the backend's citation model already holds. A way in worth having (for example a document started from the student's own notes in a conversation, attributed as Eulen's suggestion for review) is a product decision, listed for the founders (§17.9, E2).
+- **The plans comparison:** a "Writer" row (P6): "Your documents", or "Your documents, spreadsheets and slides" where the plan's `writer` is past `document`, each followed by ", with changes Eulen suggests for you to accept" where `writer_drafting`; left out while any plan's is unknown. `high_throughput` is not said apart from `structured`: nothing about it can be pictured or checked today (P9).
 
 ## 13. Decisions
 
@@ -183,13 +184,13 @@ Every block is `dir="auto"`, so each paragraph, heading and list item reads in i
 | W6 | Delete | Immediate, with Undo | The backend keeps a deleted document; prefer undo (`CLAUDE.md` §4.3). |
 | W7 | Saving | Automatic, against a version, kept in the tab until saved | No Save button to forget; no silent overwrite; nothing lost to a dropped connection. |
 | W8 | Conflicts | Keep mine or use the other, both kept in the history | The version-control rule: nothing is lost by choosing. |
-| W9 | Plans row | Documents for every plan; suggestions where `writer_drafting` | P6, P9: only what can be used and pictured today. |
+| W9 | Plans row | Documents for every plan; spreadsheets and slides where `writer` allows; suggestions where `writer_drafting` | P6, P9: only what can be used and pictured today. |
 | W10 | Title of a new document | "Untitled document", in the interface's language, renamed in place | A title is required by the backend; inventing one from the student's text would be fabricated. |
 | W11 | Plate's footprint | Core only (`platejs`), own nodes | The model is small and flat; the plugin packages would each need translating. |
 | W12 | Word comparison | jsdiff with `Intl.Segmenter` | Maintained, small, Arabic-aware with the segmenter; a hand-written diff would be a second, untested one. **Approved by the founder, 2026-12-10.** |
 | W13 | Unsaved writing | In the tab, not the device | The composer's rule for shared computers (19-workspace §7). |
 | W14 | History | Sittings of the student's saves grouped; Eulen's changes and restores apart | A history of every save is unreadable; one of only named versions loses the trail. |
-| W15 | Spreadsheets and slides | Not built in this delivery (§16); **the next delivery, before launch** (founder decision, 2026-12-10) | Finishing the document editor to the full bar came first; no half-built editor ships. |
+| W15 | Spreadsheets and slides | Built in the second delivery (§17), after the document editor; set by the founder as the next delivery, before launch (2026-12-10) | Finishing the document editor to the full bar came first; no half-built editor ships. |
 | W16 | Idle and suggestions | Ask Eulen shown locked, with See plans | Idle may not make a model call outside its free session (§32.110); the control is shown, never hidden. **Confirmed by the founder, 2026-12-10:** Idle has the document canvas and no Eulen drafting; the blueprint's wording was corrected to match (eulen-backend #176). |
 
 ## 14. Every state
@@ -204,4 +205,82 @@ B §9 lists each with its words. The list: loading, empty, failed, offline, more
 
 ## 16. What is not built, and why
 
-The spreadsheet and slide sub-editors (blueprint §4.3, Plus and above) are not in this delivery; the founder set them as the next delivery, before launch (2026-12-10). The backend serves both; the document editor, its saving, suggestions and history were built first and to the full bar, and a second and third editor (a grid with formulas the client cannot evaluate, a slide editor with diagrams) are each a surface of their own. Until they are built: nothing creates a sheet or deck from the web app; one created another way is listed and opens to "This document can't be edited here", with its download; the plans comparison does not mention them (W9); and their entitlement gate (shown locked, with See plans, where `writer` is `document`) ships with the editors, not before.
+- **A formula's result.** A spreadsheet stores each formula as written (`SheetCell.formula`) and nothing in the system computes it: the XLSX export writes it live for the spreadsheet application to calculate when the file is opened, the CSV export writes its text, and the backend keeps no result. The grid therefore shows a formula as a formula, never a number it did not compute (W19). Computing results in the browser needs a formula engine, which is a stack decision with a licence question: escalated to the founders (§17.9).
+- **Slide layouts, themes and pictures.** The backend's deck is titles, bullets, speaker notes and one diagram a slide (`writer_content.Slide`), exactly what its PPTX and PDF exports draw; the editor offers nothing the model would not save (B9).
+
+## 17. Spreadsheets and slides
+
+The second and third sub-editors of blueprint §4.3, on the same route, saving, suggestions, history, export and delete as a `doc` (§3–§12). Only the editing surface, the comparison and the scope of an ask differ by kind. Each kind's contract is one module (`content.ts` for `doc`, `sheet.ts`, `slides.ts`) behind one interface (`kinds.ts`): its Zod schema, what the backend would refuse it for, equality by value, an empty document, and how two versions compare and compose.
+
+### 17.1 Who may use them
+
+`writer` in `GET /v1/capabilities` is the ladder `document` → `structured` → `high_throughput` (eulen-backend `accounts/entitlements.py` `WriterAccess`). Where it is `document`, the backend refuses creating or saving a `sheet` or `slides` with `not_entitled` (`writer_router._require_editor_entitlement`); reading and exporting are every plan's. So:
+
+- **New spreadsheet** and **New slides** sit beside New document on every plan. Where `writer` is `document`, each carries a lock, and choosing it explains in place, "Not in your plan", with **See plans** (C9). Never hidden.
+- A spreadsheet or deck the plan cannot edit (made before a change of plan) opens **read-only**, with a banner that says why, **See plans**, its history and its download.
+- Asking Eulen follows `writer_drafting`, as for a document (W16).
+
+### 17.2 Content
+
+| Kind | Model (`writer_content.py`) | Bounds checked before sending |
+|---|---|---|
+| `sheet` | `sheets`: 1–50 tabs, each a `name` (1–31 characters; none of `[ ] : * ? / \`; not padded; not `History`; not starting or ending with `'`; unique ignoring case) and `cells`, a sparse map of `A1` addresses to `{value: text, number, boolean or null; formula: text or null}` | 50,000 cells a tab; 32,767 characters a cell; 1,000 a formula; 1,000,000 cells of CSV layout (rows used × widest column) |
+| `slides` | `slides`: 1–300, each a `title` (≤ 200), `bullets` (≤ 50), an optional `diagram` (a document's diagram block) and optional `notes` (≤ 5,000) | each of them, named |
+
+A formula is stored without its `=`, as the exports expect (`xlsx_export.py`). One the backend refuses (it reaches the network or another program, or reads another workbook: `validate_formula`) comes back `422`, and the save banner says so in words; the client does not re-implement that rule (`CLAUDE.md` §1.1).
+
+### 17.3 The spreadsheet editor (`SheetEditor.tsx`, `sheet.ts`)
+
+- **A grid** in ARIA's grid pattern: column headers `A, B, …`, row headers `1, 2, …`, one cell in the tab order (roving). Arrow keys move; Home/End and Ctrl+Home/End jump; Page Up/Down page; Shift with any of them extends the selection. Tab leaves the grid while moving about (no keyboard trap) and moves to the next cell while a cell is being written, as every spreadsheet does.
+- **Rows and columns virtualized** (TanStack Virtual, in the stack since the chat, §3.7), so a large tab stays inside the 3,000-element budget (FRONTEND_TECH_STACK.md §8.1 C). The grid shows the used extent and a margin to grow into, and grows as the student moves past it.
+- **The formula bar** above the grid names the active cell (`B4`) and holds its content to edit at full width; typing on a cell edits it in place. Enter or Tab writes it; Escape abandons it.
+- **Input is understood, and what was understood is shown** (`CLAUDE.md` §4.2): `=…` is a formula; a number in Western or Arabic-Indic digits, with `.` or `٫` as the decimal mark and optional grouping, is a number; `TRUE`/`FALSE` a boolean; a leading `'` keeps the rest as text; anything else is text. Numbers align to the end and text to the start.
+- **Clipboard:** a selection copies and cuts as tab-separated text; pasting tab-separated text (from any spreadsheet) fills from the active cell, each value understood as if typed.
+- **Tabs** under the grid: choose, add, rename in place, delete (with Undo), each a real button.
+- **Undo and redo** (Ctrl/⌘+Z; Shift+Ctrl/⌘+Z or Ctrl+Y) over the editor's own history of the visit; the document's history (§9) keeps every saved version.
+
+### 17.4 The slides editor (`SlidesEditor.tsx`, `slides.ts`)
+
+- **An outline beside the slide**, as every presentation tool has: the slides in order, each with its number and title; choosing one shows it. **Add slide** puts a new one after the current one; each slide's menu has Move up, Move down and Delete slide (with Undo). Below 56 rem the outline sits above the slide.
+- **The slide**, at 16:9: its title, its bullets (one field each: Enter starts the next, Backspace in an empty one removes it), and its diagram (the server's picture and its source, editable, as in a document, §10.4, with Remove diagram). **Speaker notes** sit under the slide.
+- **Undo and redo** as in the grid.
+
+### 17.5 Comparing and reviewing
+
+- **Slides** are compared slide by slide (`diffArrays` over each slide's canonical value), as a document's blocks are: a change is a run of slides removed and added, and a slide rewritten in place shows the words that changed in its title, bullets and notes.
+- **A spreadsheet** is compared tab by tab, matched by name, and inside a tab cell by cell in reading order (row, then column): each run of changed cells between unchanged ones is one change, listed by address with the value before struck through and the value after underlined. A tab added or removed whole is one change.
+- **A partial acceptance** takes each change's later or earlier units, so it holds only the document's saved units and the suggestion's, which is what the backend checks (§6.4). Numbers are compared by value (`5` and `5.0` are one cell), since the browser cannot keep JSON's difference between them (eulen-backend `feat/writer`, §17.10).
+
+### 17.6 Asking
+
+A deck's ask is about **this slide** (`{type: "slide", index}`) or the whole deck; a spreadsheet's, **the selected cells** (`{type: "sheet_range", tab, range}`, at most 400 cells, the backend's `REGION_LIMIT`) or the whole spreadsheet. A larger selection says so and offers the whole spreadsheet.
+
+### 17.7 Direction
+
+The grid and the deck mirror in Arabic: column A at the inline start, the outline on the inline start, the tabs reading from the start. Cell addresses, column letters and row numbers are the references formulas use, so they keep Western digits, isolated left to right (FRONTEND_TECH_STACK.md §5.4: reference identifiers keep their own digits); a cell's number is content and is shown as stored. Every cell, title, bullet and note resolves its own direction (`dir="auto"`); a formula reads left to right.
+
+### 17.8 Decisions
+
+| # | Decision | Choice | Why |
+|---|---|---|---|
+| W17 | A kind the plan cannot edit | Offered with a lock and See plans; an existing one opens read-only, with its history and download | C9: disclose limits, never hide them; the student's file stays theirs (exports are every plan's). |
+| W18 | The grid | ARIA grid, virtualized, formula bar, tabs under it | The convention every student already knows (Jakob); the DOM budget (§8.1 C). |
+| W19 | Formulas | Stored and shown as written, marked as formulas, "Calculated when the file is opened in a spreadsheet app" | Nothing computes them today; a number the app did not compute would be fabricated (`CLAUDE.md` §6.3). Escalated (§17.9). |
+| W20 | Typed input | Understood as formula, number (both digit systems), boolean or text, and aligned to show it | Input tolerance, with what was understood visible (`CLAUDE.md` §4.2). |
+| W21 | Addresses in Arabic | Western digits, isolated left to right | References formulas use keep their own digits (FRONTEND_TECH_STACK.md §5.4). |
+| W22 | Slides | Outline beside a 16:9 slide; one field a bullet; notes under the slide | The presentation tools' convention, bounded to what the model saves (B9). |
+| W23 | Undo in a sheet or deck | The editor's own history of the visit; the document's history for saved versions | A grid and a set of fields have no single text undo; the browser's per-field undo mixed with structural changes would undo the wrong thing. |
+| W24 | Reviewing a sheet | Cell by cell in reading order, grouped between unchanged cells | The backend's unit is the cell (§6.4); a run of cells is how a change to a table reads. |
+| W25 | Ask scope | A slide; a selection of up to 400 cells | The backend's targets (`SlideTarget`, `SheetTarget`) and `REGION_LIMIT`. |
+| W26 | A new tab, a new slide | "Sheet {n}" in the interface's language; an empty title, shown with the hint "Slide title" | A tab needs a name (W10's rule); a slide may have none, and a hint is not content. |
+| W27 | Ways in from Chat and the Library | None in this delivery; the rail is the way in | The backend serves none, and copying an answer into a document is the one-click finished paper blueprint §1.4 forbids. Escalated (E2). |
+
+### 17.9 Escalated to the founders
+
+**E1. Computing formula results.** (a) As built: formulas shown as written, calculated by the spreadsheet application the file is opened in. (b) A client formula engine: the one complete, maintained engine (HyperFormula) is GPL-3.0 or commercial, and the MIT ones are unmaintained or provide functions without a parser, so this is a stack decision and a licence purchase. (c) The backend computes results when a sheet is saved (for example `xlcalculator`, MIT), a backend change larger than medium scope, with its own security review, since formulas are untrusted. Recommendation: (a) for launch; (c) if students show they need results inside the app.
+
+**E2. A way into the Writer from Chat or the Library.** (a) As built: none; the rail is the way in. (b) Start a document from a conversation as a suggestion: the backend makes a proposal for a new document from the student's own messages (not Eulen's answers), which the student reviews like any suggestion, so nothing arrives as theirs unreviewed; a backend change of medium scope. (c) Copy an answer into a new document: rejected, the finished paper of blueprint §1.4. Recommendation: (a) for launch, (b) if the founders want a bridge from Chat.
+
+### 17.10 Backend change this relies on
+
+Made by a subagent on eulen-backend `feat/writer` (PR #176) and reviewed by this area's owner: see the PR for the commit. Everything else the two editors use was already served.

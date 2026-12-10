@@ -88,8 +88,8 @@ function budgets() {
     ...(assets.answerJs.length === 0 ? [] : [messageRendering]),
     pdfViewerMeasured(),
     {
-      // The Writer's document route: Plate and the editor built on it, loaded only there (§8.1 D).
-      name: "The Writer, loaded on demand: Plate and the document editor (§8.1 D)",
+      // The Writer's document route: Plate and the three editors (document, spreadsheet, slides), loaded only there (§8.1 D).
+      name: "The Writer, loaded on demand: Plate and the document, spreadsheet and slide editors (§8.1 D)",
       path: dist(assets.writerJs),
       limit: "250 kB",
       brotli: true,

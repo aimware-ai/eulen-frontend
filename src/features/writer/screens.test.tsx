@@ -33,6 +33,7 @@ const { ReviewView, outcome } = await import("./Review");
 type Decision = import("./Review").Decision;
 const { WriterI18n } = await import("./WriterI18n");
 const { compare } = await import("./diff");
+const { DOC_VIEWS } = await import("./BlocksView");
 
 const DOC = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e01";
 const OTHER = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e02";
@@ -135,27 +136,27 @@ function document(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const matrix = (drafting: boolean) => ({
+const matrix = (drafting: boolean, writer = "document") => ({
   reasoning_levels: ["low"],
   deep_research: "none",
   council: false,
   study_groups: false,
   study_group_membership: false,
   dashboard: "none",
-  writer: "document",
+  writer,
   writer_drafting: drafting,
 });
 
-function serveCapabilities(drafting: boolean) {
+function serveCapabilities(drafting: boolean, writer = "document") {
   on("GET", "/v1/capabilities", () =>
     json(200, {
       tier: drafting ? "plus" : "idle",
       held_tier: drafting ? "plus" : "idle",
       status: "active",
       dormant: false,
-      capabilities: matrix(drafting),
+      capabilities: matrix(drafting, writer),
       reasoning: { levels: ["low"], default: "low" },
-      tiers: { idle: matrix(false), plus: matrix(true) },
+      tiers: { idle: matrix(false), plus: matrix(true, "structured") },
       plans: [],
       default_interval: "year",
     }),
@@ -219,6 +220,68 @@ describe("the documents", () => {
   });
 });
 
+/** The body of the document creation the screen sent. */
+function sent(): unknown {
+  const [, init] = calls("POST", "/v1/documents")[0] ?? [];
+  return typeof init?.body === "string" ? JSON.parse(init.body) : null;
+}
+
+describe("starting a spreadsheet or slides", () => {
+  it("starts a spreadsheet with one sheet, both named in the interface's language", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    serveCapabilities(true, "structured");
+    on("POST", "/v1/documents", () =>
+      json(201, document({ kind: "sheet", content: { sheets: [{ name: "ورقة ١", cells: {} }] } })),
+    );
+    setup(WriterScreen, "/writer", "ar");
+    await userEvent.click(await screen.findByRole("button", { name: "جدول بيانات جديد" }));
+    await waitFor(() => expect(calls("POST", "/v1/documents")).toHaveLength(1));
+    expect(sent()).toEqual({
+      kind: "sheet",
+      title: "جدول بيانات بلا عنوان",
+      content: { sheets: [{ name: "ورقة ١", cells: {} }] },
+    });
+  });
+
+  it("starts slides with one blank slide", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    serveCapabilities(true, "high_throughput");
+    on("POST", "/v1/documents", () =>
+      json(201, document({ kind: "slides", content: { slides: [{ title: "", bullets: [] }] } })),
+    );
+    setup(WriterScreen);
+    await userEvent.click(await screen.findByRole("button", { name: "New slides" }));
+    await waitFor(() => expect(calls("POST", "/v1/documents")).toHaveLength(1));
+    expect(sent()).toEqual({
+      kind: "slides",
+      title: "Untitled slides",
+      content: { slides: [{ title: "", bullets: [] }] },
+    });
+  });
+
+  it("shows them locked, explained in place with See plans, on a plan with documents only", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    serveCapabilities(false, "document");
+    setup(WriterScreen);
+    const locked = await screen.findByRole("button", {
+      name: "New spreadsheet, not in your plan",
+    });
+    expect(
+      screen.getByRole("button", { name: "New slides, not in your plan" }),
+    ).toBeInTheDocument();
+    await userEvent.click(locked);
+    expect(
+      await screen.findByText(
+        "Spreadsheets and slides aren’t part of your plan. You can write documents on any plan.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/plans");
+    expect(calls("POST", "/v1/documents")).toHaveLength(0);
+    // A document is every plan's.
+    expect(screen.getByRole("button", { name: "New document" })).toBeEnabled();
+  });
+});
+
 function Open() {
   return <DocumentScreen documentId={DOC} />;
 }
@@ -232,19 +295,19 @@ describe("a document", () => {
     expect(screen.getByRole("link", { name: "Back to Writer" })).toHaveAttribute("href", "/writer");
   });
 
-  it("offers a spreadsheet's download, not an editor it does not have", async () => {
+  it("says a kind it does not know can't be opened, and offers no editor for it", async () => {
     on("GET", `/v1/documents/${DOC}`, () =>
-      json(200, document({ kind: "sheet", content: { sheets: [{ name: "A", cells: {} }] } })),
+      json(200, document({ kind: "canvas", content: { strokes: [] } })),
     );
     setup(Open, `/writer/${DOC}`);
     expect(
       await screen.findByRole("heading", { name: "This document can’t be edited here" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Document text" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Download" }));
     expect(
-      await screen.findByRole("menuitem", { name: "Excel workbook (.xlsx)" }),
+      screen.getByText("This kind of document can’t be opened in Writer."),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Document text" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   });
 
   it("opens the text to edit, and shows Ask Eulen locked on a plan without suggestions", async () => {
@@ -317,14 +380,13 @@ describe("reviewing a suggestion", () => {
   };
 
   it("marks each change, and applies exactly the ones accepted", async () => {
-    const onFinish =
-      vi.fn<(decisions: ReadonlyMap<number, Decision>, stretches: unknown) => void>();
+    const onFinish = vi.fn<(decisions: ReadonlyMap<number, Decision>) => void>();
     setup(() => (
       <WriterI18n>
         <ReviewView
-          current={before}
+          stretches={compare(before.blocks, after.blocks)}
+          views={DOC_VIEWS}
           proposal={proposal}
-          proposed={after}
           busy={false}
           onFinish={onFinish}
           onDismiss={() => undefined}
@@ -350,7 +412,7 @@ describe("reviewing a suggestion", () => {
     const result = outcome(compare(before.blocks, after.blocks), decisions ?? new Map());
     expect(result).toEqual({
       kind: "some",
-      blocks: [
+      units: [
         { type: "paragraph", runs: [{ text: "One, rewritten." }] },
         { type: "paragraph", runs: [{ text: "Two." }] },
       ],

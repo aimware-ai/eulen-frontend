@@ -1,9 +1,10 @@
+import { Popover } from "@base-ui/react/popover";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Ellipsis, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Ellipsis, Lock, Plus, Presentation, Sheet, Trash2 } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { useIntl } from "react-intl";
-import { Button } from "../../components/button";
+import { Button, ButtonLink } from "../../components/button";
 import {
   Dropdown,
   DropdownContent,
@@ -15,11 +16,18 @@ import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
 import { ApiError, useApiClient } from "../../lib/api";
+import { useDirection } from "@base-ui/react/direction-provider";
 import { useOnline } from "../../lib/network/online";
+import { cue } from "../../lib/sound/sound";
+import { useCapabilities } from "../capabilities";
 import { when } from "../cards/format";
+import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
 import { useMe } from "../preferences/usePreferences";
 import { createDocument, type DocumentSummary } from "./api";
+import type { EditorKind } from "./kinds";
+import { emptySheet } from "./sheet";
+import { emptySlides } from "./slides";
 import { useDeleteDocument } from "./actions";
 import { documentKey, flatten, refreshLists, useDocuments } from "./queries";
 import { WriterI18n } from "./WriterI18n";
@@ -75,10 +83,10 @@ function DocumentRow({ document, now }: { document: DocumentSummary; now: number
 }
 
 /**
- * Starts a new document and opens it. A document needs a title, so it starts with the interface's
- * "Untitled document", which the student renames in place; it is never invented from their text.
+ * Starts a new document of a kind and opens it. A document needs a title, so it starts with the
+ * interface's "Untitled …", which the student renames in place; it is never invented from their text.
  */
-function NewDocumentButton() {
+function NewButton({ kind }: { kind: EditorKind }) {
   const t = useT();
   const intl = useIntl();
   const client = useApiClient();
@@ -87,7 +95,13 @@ function NewDocumentButton() {
   const [busy, setBusy] = useState(false);
   const start = () => {
     setBusy(true);
-    createDocument(client, t("writer.untitled")).then(
+    const [title, content] =
+      kind === "sheet"
+        ? [t("writer.untitled.sheet"), emptySheet(t("writer.sheet.tabName", { n: 1 }))]
+        : kind === "slides"
+          ? [t("writer.untitled.slides"), emptySlides()]
+          : [t("writer.untitled"), { blocks: [] }];
+    createDocument(client, kind, title, content).then(
       (document) => {
         queryClient.setQueryData(documentKey(document.id), document);
         void refreshLists(queryClient);
@@ -95,14 +109,100 @@ function NewDocumentButton() {
       },
       (error: unknown) => {
         setBusy(false);
-        toast(failureToast(error, intl, t("writer.new.failed"), start, "writer-new"));
+        toast(failureToast(error, intl, t("writer.new.failed"), start, `writer-new-${kind}`));
       },
     );
   };
   return (
-    <Button variant="primary" leadingIcon={<Plus strokeWidth={2} />} loading={busy} onClick={start}>
-      {t("writer.new")}
+    <Button
+      variant={kind === "doc" ? "primary" : "outline"}
+      leadingIcon={ICONS[kind]}
+      loading={busy}
+      onClick={start}
+    >
+      {t(LABELS[kind])}
     </Button>
+  );
+}
+
+const ICONS: Record<EditorKind, ReactNode> = {
+  doc: <Plus strokeWidth={2} />,
+  sheet: <Sheet strokeWidth={2} />,
+  slides: <Presentation strokeWidth={2} />,
+};
+const LABELS = {
+  doc: "writer.new",
+  sheet: "writer.new.sheet",
+  slides: "writer.new.slides",
+} as const;
+
+/**
+ * A kind the plan does not include (A §17.1, W17; 20-chat.md C9): shown, with a lock, and explained in
+ * place where the student reached for it, with a way to the plans. Never hidden.
+ */
+function LockedNewButton({ kind }: { kind: "sheet" | "slides" }) {
+  const t = useT();
+  const intl = useIntl();
+  const direction = useDirection();
+  const renderLink = useRouterAnchor();
+  const label = t(LABELS[kind]);
+  return (
+    <Popover.Root onOpenChange={(next) => cue(next ? "open" : "close", { emphasis: "subtle" })}>
+      <Popover.Trigger
+        render={
+          <Button
+            variant="outline"
+            leadingIcon={ICONS[kind]}
+            aria-label={t("writer.new.locked.name", { label })}
+          >
+            <span>{label}</span>
+            <Lock className="eulen-writer-lock" strokeWidth={2} aria-hidden="true" />
+          </Button>
+        }
+      />
+      <Popover.Portal>
+        <Popover.Positioner
+          className="eulen-menu-positioner"
+          side="bottom"
+          align="start"
+          sideOffset={8}
+          collisionPadding={12}
+        >
+          <Popover.Popup
+            className="eulen-menu eulen-writer-locked-pop"
+            lang={new Intl.Locale(intl.locale).language}
+            dir={direction}
+          >
+            <Popover.Title className="eulen-writer-locked-pop-title">
+              {t("writer.new.locked.title")}
+            </Popover.Title>
+            <Popover.Description className="eulen-writer-locked-pop-text">
+              {t("writer.new.locked.body")}
+            </Popover.Description>
+            <ButtonLink href="/plans" render={renderLink} variant="outline" size="sm">
+              {t("writer.ask.locked.plans")}
+            </ButtonLink>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+/**
+ * The three kinds a student can start: a document on every plan; a spreadsheet and slides where the
+ * plan's `writer` reaches past `document` (the backend's own rule), shown locked where it does not.
+ * While the plan is not yet known they are offered, and the backend refuses what it does not include.
+ */
+function NewButtons() {
+  const access = useCapabilities().data?.capabilities.writer;
+  const locked = access === "document";
+  return (
+    <>
+      <NewButton kind="doc" />
+      {locked ? <LockedNewButton kind="sheet" /> : <NewButton kind="sheet" />}
+      {locked ? <LockedNewButton kind="slides" /> : <NewButton kind="slides" />}
+    </>
   );
 }
 
@@ -172,7 +272,7 @@ function Documents() {
     <div className="eulen-settings-page eulen-writer-page">
       <div className="eulen-writer-column">
         <div className="eulen-writer-toolbar-row">
-          <NewDocumentButton />
+          <NewButtons />
         </div>
         {online ? null : <output className="eulen-writer-offline">{t("writer.offline")}</output>}
         {body}

@@ -1,13 +1,13 @@
 # The Writer: design brief
 
-- **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Writer in this session, which stands in for the approval `CLAUDE.md` §4.1 requires (named once, here). Its decisions B1–B12 (§12) and the architecture's W1–W16 (`31-writer-architecture.md`, "A §n") are lead decisions, open to the founders' review.
+- **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Writer in this session, which stands in for the approval `CLAUDE.md` §4.1 requires (named once, here). Its decisions B1–B12 (§12) and B13–B17 (§14.5) and the architecture's W1–W16 (`31-writer-architecture.md`, "A §n") are lead decisions, open to the founders' review.
 - **Inherits:** `01-brief.md` (calm, trustworthy, approachable; the Writer is a long-reading surface), `02-direction.md` ("Quiet Editorial": ink on paper, hairlines and spacing group, one accent reserved for Eulen; no illustration in the Writer, §6.4), `04-type.md` (the reading roles), `05-layout.md`, `06-color.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, the component specs in `components/`.
 
 ## 1. Why, how, what
 
 - **Why.** A student with an essay due needs help getting words on the page "without it being someone else's work" and is afraid of "looking like they didn't do it themselves" (blueprint §2.1). Every chat assistant answers by writing the essay. That helps once and costs the student the thing the essay was for, and it leaves them unable to say which words are theirs.
 - **How.** The student writes; Eulen suggests. A suggestion arrives the way an editor's or a tutor's marked-up draft does: every change visible in place, struck through and underlined, accepted or rejected one by one. Nothing reaches the document until the student decides, and the history says, for every change, whether the student made it or accepted it from Eulen, and what they asked for. Ownership is visible, not asserted.
-- **What.** The documents (§4.1), a document (§4.2), asking Eulen (§4.3), reviewing a suggestion (§4.4), the history (§4.5), saving (§4.6), behavior (§5), components (§6), motion (§7), sound (§8), states and words (§9–§10), direction (§11), decisions (§12), accessibility (§13).
+- **What.** The documents (§4.1), a document (§4.2), asking Eulen (§4.3), reviewing a suggestion (§4.4), the history (§4.5), saving (§4.6), behavior (§5), components (§6), motion (§7), sound (§8), states and words (§9–§10), direction (§11), decisions (§12), accessibility (§13), the spreadsheet and the slides (§14).
 
 ## 2. People and moments
 
@@ -137,3 +137,41 @@ Each block resolves its own direction and its script's reading sizes; the interf
 - The save status is quiet; offline, refusal and conflict banners are announced once. The Ask panel's field takes focus when it opens; closing returns focus to the text.
 - Targets at least 44 px; the panel moves above the text below 56 rem and everything reflows at 320 px and 200% text.
 - Forced colors: tracked changes keep their lines in `CanvasText`, the current history entry and pressed toolbar controls an outline in `Highlight`.
+
+## 14. The spreadsheet and the slides
+
+The second and third sub-editors (`31-writer-architecture.md` §17), inside the same page: the title and Rename, the save status, Ask Eulen, History, Download and ⋯ are the document's, and so are the banners, the review, the history and every word of §9 about them. Only the editing surface differs.
+
+### 14.1 The documents
+
+Beside **New document** (primary), **New spreadsheet** and **New slides** (outline buttons). On a plan whose `writer` is `document`, each carries a lock, and its name says so ("New spreadsheet, not in your plan"); choosing it opens a small popover in place: "Not in your plan" / "Spreadsheets and slides aren’t part of your plan. You can write documents on any plan." / **See plans** (C9). A row says "Spreadsheet · Edited {when}" or "Slides · Edited {when}". A spreadsheet or deck the plan can no longer edit opens read-only, under a banner: "Not in your plan. Editing spreadsheets isn’t part of your plan. You can still read this one, see its history and download it." with **See plans**.
+
+### 14.2 A spreadsheet
+
+- **The bar** above the grid: the active cell's address (`B4`, or the range `B2:D9`), left to right; the cell's content in a field at full width ("Content of cell B4"); for a formula, the note "Calculated when the file is opened in a spreadsheet app." (A W19); Undo and Redo.
+- **The grid:** column letters across the top, row numbers down the start, both sticky; cells 2.75 rem tall (the 44 px target floor) and 7.5 rem wide; numbers and booleans at the cell's end, text at its start, a formula in its own style and said as "Formula". The active cell has a ring; a selection a wash and a ring, never colour alone. The grid mirrors in Arabic: column A at the inline start.
+- **The sheets** under the grid: each a button with its name, the chosen one marked by a top line and weight; **Add sheet**; the chosen sheet's ⋯ menu: Rename sheet, Delete sheet (with Undo; not offered for the last sheet). A refused name is said in place: "A sheet name can have up to 31 characters, none of [ ] : * ? / \, no apostrophe at the start or end, and can’t be “History”." or "Another sheet is already called “{name}”. Choose another name."
+- **Asking:** "The selected cells, B2:D9, on “{name}”" or "The whole spreadsheet"; a selection over 400 cells: "Your selection has more than 400 cells. Select fewer to change only them."
+- **Reviewing and history:** per sheet, a table of the changed cells, "Cell / Before / After", before struck through and after underlined, each said; "New sheet “X”", "Sheet “X” removed"; unchanged cells counted, not drawn ("12 unchanged cells"); at most 200 rows a table, then "And {count} more cells".
+
+### 14.3 Slides
+
+- **The outline** on the inline start (above the slide below 56 rem of the editor's own width): each slide's number (interface digits) and title, or "Untitled slide"; the current one marked; one tab stop, arrow keys, Home and End between slides. **Add slide** after the current one. The current slide's ⋯ menu: Move up, Move down, Delete slide (with Undo).
+- **The slide**, 16:9 on paper with a hairline: the title ("Slide title" as its hint); its points, one field each ("Point {n}"), Enter splitting a point at the caret, Backspace joining or removing; "Add a point" when there are none; its diagram (the server's picture, its source under a disclosure, Update diagram, Remove diagram). **Speaker notes** under the slide. Over a bound, the field says so and why: "A slide title can be up to 200 characters. This one has 214, so it can’t be saved until it’s shorter."
+- **The bar:** "Slide {n} of {total}", Undo, Redo.
+- **Asking:** "This slide: “{title}”" (or "This slide (slide {n})" untitled) or "All the slides".
+- **Reviewing and history:** each slide a compact card (title, points, diagram, "Speaker notes"); one slide rewritten shows the words that changed in its title and notes and its points compared one by one; otherwise whole slides struck through or underlined.
+
+### 14.4 Words: one term per thing (added to §10)
+
+**Spreadsheet** (جدول بيانات) for the document; **sheet** (ورقة) for one of its tabs; **cell** (خلية); **formula** (صيغة). **Slides** (شرائح) for the deck and the kind, never "presentation" or "deck"; **slide** (شريحة); **point** (نقطة) for a bullet; **speaker notes** (ملاحظات المتحدث). Cell addresses keep Western digits (they are references); slide numbers and counts are interface numbers, in Arabic-Indic digits in Arabic.
+
+### 14.5 Decisions (design)
+
+| # | Decision | Choice | Why |
+|---|---|---|---|
+| B13 | Starting a spreadsheet or slides | Two outline buttons beside the primary New document, locked in place where the plan has documents only | One primary action (`CLAUDE.md` §4.2); limits disclosed where the student reaches for them (C9). |
+| B14 | Cell size | 2.75 × 7.5 rem, in rem so larger text scales the grid | The 44 px target floor with no exception; a spreadsheet's density stays readable. |
+| B15 | Sheets | A list of buttons under the grid, the chosen one marked by line and weight; its menu on the chosen sheet only | Where every spreadsheet puts them (Jakob); a tablist cannot hold each sheet's menu button. |
+| B16 | A point | One field, one line; pasted lines become points | The model's bullet is one string; a line break inside it would be lost on export. |
+| B17 | Undo after deleting a slide or sheet | Puts it back as a new step, keeping everything done since | Undo that also threw away later work would punish the student for continuing. |

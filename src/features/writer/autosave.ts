@@ -1,13 +1,7 @@
 import { ApiError, backgroundDelay, BACKGROUND_ROUNDS } from "../../lib/api";
 import { logger } from "../../lib/log/log";
 import type { WriterDocument } from "./api";
-import {
-  type ContentProblem,
-  contentProblem,
-  type DocContent,
-  docContentSchema,
-  sameContent,
-} from "./content";
+import type { ContentProblem, Kind } from "./kinds";
 
 /**
  * Saving a document as the student writes (31-writer-architecture.md §7): no Save button to forget,
@@ -43,13 +37,15 @@ export type SaveState =
   /** The document changed elsewhere since this tab's version. `server` is what it holds now. */
   | { kind: "conflict"; server: WriterDocument };
 
-export interface AutosaveDeps {
+export interface AutosaveDeps<C> {
+  /** What this kind's content is: how it is read, what the backend would refuse, equality by value. */
+  kind: Pick<Kind<C, unknown>, "parse" | "problem" | "same">;
   /** Saves `content` against `version`; resolves with the document as stored. */
-  save: (content: DocContent, version: number) => Promise<WriterDocument>;
+  save: (content: C, version: number) => Promise<WriterDocument>;
   /** The document as the backend holds it now. */
   fetch: () => Promise<WriterDocument>;
   /** The content of a document as this editor reads it, or null where it cannot. */
-  contentOf: (document: WriterDocument) => DocContent | null;
+  contentOf: (document: WriterDocument) => C | null;
   /** Where unsaved writing is kept until it is saved (`sessionStorage`), and under which key. */
   storage: Storage | null;
   storageKey: string;
@@ -68,22 +64,26 @@ export interface AutosaveDeps {
 export const PAUSE_MS = 1_500;
 export const MAX_WAIT_MS = 10_000;
 
-interface Kept {
+interface Kept<C> {
   version: number;
-  content: DocContent;
+  content: C;
 }
 
 /** Unsaved writing a previous visit in this tab left, if any. */
-export function readKept(storage: Storage | null, key: string): Kept | null {
+export function readKept<C>(
+  storage: Storage | null,
+  key: string,
+  parse: (raw: unknown) => C | null,
+): Kept<C> | null {
   if (storage === null) return null;
   try {
     const raw = storage.getItem(key);
     if (raw === null) return null;
     const value: unknown = JSON.parse(raw);
     if (typeof value === "object" && value !== null && "version" in value && "content" in value) {
-      const content = docContentSchema.safeParse(value.content);
-      if (typeof value.version === "number" && content.success) {
-        return { version: value.version, content: content.data };
+      const content = parse(value.content);
+      if (typeof value.version === "number" && content !== null) {
+        return { version: value.version, content };
       }
     }
   } catch {
@@ -92,20 +92,20 @@ export function readKept(storage: Storage | null, key: string): Kept | null {
   return null;
 }
 
-export class Autosave {
+export class Autosave<C> {
   private state: SaveState = { kind: "saved", at: null };
   private readonly listeners = new Set<() => void>();
   /** The version of the document the editor's content was edited from. */
   private version: number;
   /** What the backend holds at `version`, in its own canonical form, as far as this tab knows. */
-  private stored: DocContent;
+  private stored: C;
   /** The editor's latest content, while it is not known to be stored. */
-  private unsaved: DocContent | null = null;
+  private unsaved: C | null = null;
   /**
    * Content sent whose answer never came (a dropped connection): the backend may hold it. A conflict
    * that finds one of these stored is this tab's own save, not a change made elsewhere.
    */
-  private unacknowledged: DocContent[] = [];
+  private unacknowledged: C[] = [];
   private pauseTimer: ReturnType<typeof setTimeout> | null = null;
   private maxTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -120,8 +120,8 @@ export class Autosave {
   private stopped = true;
 
   constructor(
-    private readonly deps: AutosaveDeps,
-    initial: { version: number; content: DocContent },
+    private readonly deps: AutosaveDeps<C>,
+    initial: { version: number; content: C },
   ) {
     this.version = initial.version;
     this.stored = initial.content;
@@ -140,7 +140,7 @@ export class Autosave {
   }
 
   /** The content the backend holds at `currentVersion()`, exactly as it stores it. */
-  storedContent(): DocContent {
+  storedContent(): C {
     return this.stored;
   }
 
@@ -164,7 +164,7 @@ export class Autosave {
   }
 
   /** The editor changed: keep the change, and save it after the pause. */
-  edit(content: DocContent) {
+  edit(content: C) {
     if (this.stopped) return;
     // Not compared with what is saved: on a long document that costs every keystroke, and a change
     // typed and undone costs one save that the backend records as no change at all.
@@ -198,7 +198,7 @@ export class Autosave {
       const sent = this.unsaved;
       // Kept in the tab before it is sent, so a failure or a reload meanwhile loses none of it.
       this.keep(sent);
-      const problem = contentProblem(sent);
+      const problem = this.deps.kind.problem(sent);
       if (problem !== null) {
         this.set({ kind: "refused", error: null, problem });
         return false;
@@ -215,7 +215,7 @@ export class Autosave {
     }
   }
 
-  private async send(sent: DocContent): Promise<void> {
+  private async send(sent: C): Promise<void> {
     this.set({ kind: "saving" });
     const epoch = this.epoch;
     this.unacknowledged.push(sent);
@@ -228,7 +228,7 @@ export class Autosave {
   }
 
   /** The backend holds `sent` at the document's new version. */
-  private adopt(document: WriterDocument, sent: DocContent) {
+  private adopt(document: WriterDocument, sent: C) {
     this.version = document.version;
     this.stored = this.deps.contentOf(document) ?? sent;
     this.unacknowledged = [];
@@ -257,7 +257,7 @@ export class Autosave {
       const own =
         content === null
           ? undefined
-          : this.unacknowledged.find((each) => sameContent(each, content));
+          : this.unacknowledged.find((each) => this.deps.kind.same(each, content));
       if (own !== undefined) {
         this.adopt(server, own);
         return;
@@ -310,7 +310,7 @@ export class Autosave {
     if (this.state.kind !== "conflict") return false;
     const server = this.state.server;
     this.version = server.version;
-    this.stored = this.deps.contentOf(server) ?? { blocks: [] };
+    this.stored = this.deps.contentOf(server) ?? this.stored;
     this.unacknowledged = [];
     this.deps.onStored?.(server);
     this.unsaved ??= this.stored;
@@ -337,7 +337,7 @@ export class Autosave {
     let phase: "mine" | "theirs" = "mine";
     try {
       let latest = server;
-      if (mine !== null && !sameContent(mine, theirs)) {
+      if (mine !== null && !this.deps.kind.same(mine, theirs)) {
         latest = await this.deps.save(mine, this.version);
         this.version = latest.version;
         phase = "theirs";
@@ -370,7 +370,7 @@ export class Autosave {
    * other side of a conflict): what the editor shows next is that, and it is saved. A save answered
    * after this belongs to content the editor no longer shows, and is ignored.
    */
-  reset(document: WriterDocument, content: DocContent) {
+  reset(document: WriterDocument, content: C) {
     this.clearTimers();
     this.epoch += 1;
     this.version = document.version;
@@ -388,11 +388,11 @@ export class Autosave {
     if (this.unsaved !== null) this.keep(this.unsaved);
   }
 
-  private keep(content: DocContent) {
+  private keep(content: C) {
     try {
       this.deps.storage?.setItem(
         this.deps.storageKey,
-        JSON.stringify({ version: this.version, content } satisfies Kept),
+        JSON.stringify({ version: this.version, content } satisfies Kept<C>),
       );
     } catch {
       // Out of room in the tab: the change is still in the editor and is saved as usual; only a reload

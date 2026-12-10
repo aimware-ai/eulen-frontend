@@ -1,0 +1,348 @@
+/*
+ * The slides editor (31-writer-architecture.md §17.4, W22): the outline of the slides on the inline
+ * start, the chosen slide at 16:9 on the page's paper with a hairline, and its speaker notes under it.
+ * The outline moves above the slide where the editor itself (not the window) is narrower than 56 rem,
+ * as it is while a panel sits beside it. Logical sides only, so the whole deck mirrors in Arabic.
+ */
+
+.eulen-slides {
+  container: eulen-slides / inline-size;
+}
+
+.eulen-slides-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* ---------------------------------------------------------------- The toolbar -------------- */
+
+.eulen-slides-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-slides-position {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-slides-history {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* ---------------------------------------------------------------- The outline -------------- */
+
+.eulen-slides-outline {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-inline-size: 0;
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-slides-add {
+  justify-self: start;
+}
+
+.eulen-slides-list {
+  display: grid;
+  gap: var(--space-1);
+  /* Above the slide, a long outline scrolls in its own space rather than pushing the slide away. */
+  max-block-size: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.eulen-slides-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-slides-choose {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: var(--target-min);
+  padding: var(--space-2);
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  cursor: pointer;
+}
+
+.eulen-slides-choose[aria-current] {
+  background-color: var(--color-fill);
+  box-shadow: inset 3px 0 0 var(--color-text-primary);
+}
+
+.eulen-slides-choose[aria-current]:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--color-text-primary);
+}
+
+.eulen-slides-choose:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-slides-choose:hover {
+    background-color: var(--color-fill);
+  }
+}
+
+.eulen-slides-number {
+  flex: none;
+  min-inline-size: 2ch;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.eulen-slides-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A hint is not content (W26): quieter than any text the student wrote. */
+.eulen-slides-hint {
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------- The slide ---------------- */
+
+.eulen-slides-stage {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+/* 16:9 at rest; more points or larger text make it taller rather than cut anything off. */
+.eulen-slides-frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  aspect-ratio: 16 / 9;
+  padding: var(--space-4);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+}
+
+.eulen-slides-title,
+.eulen-slides-point-field,
+.eulen-slides-grow-text {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: inherit;
+  font-family: var(--font-ui);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+}
+
+.eulen-slides-title,
+.eulen-slides-point-field {
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  background-color: transparent;
+  caret-color: var(--color-text-primary);
+}
+
+.eulen-slides-title {
+  font-size: var(--type-reading-heading-1-size);
+  line-height: var(--type-reading-heading-1-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-slides-title::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+:is(.eulen-slides-title, .eulen-slides-point-field):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.eulen-slides-title, .eulen-slides-point-field):not(:read-only):hover {
+    border-color: var(--color-border-hairline);
+  }
+}
+
+.eulen-slides-title[aria-invalid] {
+  border-color: var(--color-status-failure);
+}
+
+.eulen-slides-error {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-status-failure);
+}
+
+.eulen-slides-add-point {
+  align-self: start;
+}
+
+/* Room for the marker at either edge: a point resolves its own direction. */
+.eulen-slides-points {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline: var(--space-6) 0;
+}
+
+.eulen-slides-point::marker {
+  color: var(--color-text-secondary);
+}
+
+/* A point's field grows with its lines: it and an unseen copy of its text share one cell. */
+.eulen-slides-grow {
+  display: grid;
+}
+
+.eulen-slides-point-field,
+.eulen-slides-grow-text {
+  grid-area: 1 / 1;
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.eulen-slides-point-field {
+  overflow: hidden;
+  resize: none;
+}
+
+.eulen-slides-grow-text {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* An empty point still takes one line's height, as its field does. */
+.eulen-slides-grow-text::after {
+  content: " ";
+}
+
+.eulen-slides-diagram {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-slides-remove-diagram {
+  justify-self: start;
+}
+
+/* ---------------------------------------------------------------- Reading a version -------- */
+
+.eulen-slides-card {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+}
+
+.eulen-slides-card > :last-child,
+.eulen-slides-card .eulen-writer-list {
+  margin-block-end: 0;
+}
+
+.eulen-slides-card-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--type-reading-heading-3-size);
+  line-height: var(--type-reading-heading-3-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.eulen-slides-card-notes {
+  display: grid;
+  gap: var(--space-1);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-slides-card-notes-label {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-slides-card .eulen-slides-card-notes .eulen-writer-p {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- Wide ---------------------- */
+
+@container eulen-slides (min-width: 56rem) {
+  .eulen-slides-layout {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .eulen-slides-outline {
+    position: sticky;
+    inset-block-start: 0;
+    padding-block-end: 0;
+    padding-inline-end: var(--space-3);
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--color-border-hairline);
+  }
+
+  .eulen-slides-list {
+    max-block-size: calc(100dvh - 16rem);
+  }
+
+  .eulen-slides-frame {
+    padding: var(--space-6);
+  }
+}
+
+@media (forced-colors: active) {
+  .eulen-slides-choose[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .eulen-slides-choose:focus-visible,
+  :is(.eulen-slides-title, .eulen-slides-point-field):focus-visible {
+    outline-color: Highlight;
+  }
+
+  .eulen-slides-frame,
+  .eulen-slides-card {
+    border-color: CanvasText;
+  }
+}

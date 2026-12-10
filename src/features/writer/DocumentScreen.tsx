@@ -1,7 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Ellipsis, FileDown, History as HistoryIcon, PenLine, Trash2 } from "lucide-react";
-import type { TRange } from "platejs";
-import { Plate, PlateContent, usePlateEditor, useEditorSelector } from "platejs/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
@@ -21,69 +19,28 @@ import { ApiError, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
 import { useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
-import { failureToast, inToast } from "../chat/failures";
-import { useMe } from "../preferences/usePreferences";
+import { failureToast } from "../chat/failures";
 import {
-  acceptProposal,
-  askForChange,
-  discardProposal,
-  docContentOf,
-  type EditTarget,
   fetchDocument,
-  listRevisions,
   type Proposal,
   renameDocument,
-  revertTo,
   saveContent,
   type WriterDocument,
 } from "./api";
 import { EXPORT_FORMATS, useDeleteDocument, useDocumentExport } from "./actions";
-import { type AskFailure, AskPanel } from "./AskPanel";
 import { Autosave, readKept, type SaveState } from "./autosave";
-import { caretBlock, currentLink } from "./commands";
-import { citationSchema, type DocContent, fromEditor, LIMITS, toEditor } from "./content";
-import { HistoryList, HistoryPreview, useHistory } from "./HistoryPanel";
-import type { HistoryEntry } from "./history";
-import { documentKey, proposalsKey, refreshLists, useDocument, useOpenProposals } from "./queries";
-import { outcome, proposedContent, ReviewView } from "./Review";
-import { WRITER_PLUGINS } from "./schema";
-import { handleShortcut, LinkDialog, Toolbar } from "./Toolbar";
+import { LIMITS } from "./content";
+import { DOC_EDITOR } from "./DocEditor";
+import { documentKey, refreshLists, useDocument, useOpenProposals } from "./queries";
+import { SHEET_EDITOR } from "./SheetEditor";
+import { SHEET_LIMITS } from "./sheet";
+import { SLIDES_EDITOR } from "./SlidesEditor";
+import { SLIDES_LIMITS } from "./slides";
 import { unsavedKey } from "./unsaved";
 import { WriterI18n } from "./WriterI18n";
 import { isolate, kindWords, type T, useT } from "./words";
+import type { KindEditor, Mode, ProposalEvent } from "./Workspace";
 import "./writer.css";
-
-/** The refusals of an ask that are about the plan or the usage window, with the backend's own words. */
-const LIMIT_CODES = new Set([
-  "not_entitled",
-  "window_exhausted",
-  "cost_ceiling_reached",
-  "exceeds_window",
-  "free_allowance_exhausted",
-  "rate_limited",
-  "too_many_actions",
-]);
-
-function askFailureOf(error: unknown, t: T): AskFailure {
-  if (error instanceof ApiError) {
-    if (error.code !== null && LIMIT_CODES.has(error.code)) {
-      return {
-        kind: "limit",
-        message: error.serverMessage ?? t("writer.ask.failed"),
-        language: error.serverMessageLanguage,
-      };
-    }
-    if (error.status === 422 || error.status === 413) {
-      return {
-        kind: "refused",
-        message: error.serverMessage,
-        language: error.serverMessageLanguage,
-      };
-    }
-    return { kind: "failed", reference: error.correlationId };
-  }
-  return { kind: "failed", reference: null };
-}
 
 /** What the status line says for a save state, in words; null where nothing needs saying. */
 function statusWords(t: T, state: SaveState): string | null {
@@ -95,26 +52,68 @@ function statusWords(t: T, state: SaveState): string | null {
 }
 
 /** Why a save was refused, in words the student can act on. */
-function refusalWords(t: T, state: Extract<SaveState, { kind: "refused" }>): string {
-  if (state.problem !== null) {
-    if (state.problem.kind === "headingTooLong") {
-      return t("writer.refused.headingTooLong", { max: LIMITS.headingText });
+function refusalWords(t: T, state: Extract<SaveState, { kind: "refused" }>, kind: string): string {
+  const problem = state.problem;
+  if (problem !== null) {
+    switch (problem.kind) {
+      case "headingTooLong":
+        return t("writer.refused.headingTooLong", { max: LIMITS.headingText });
+      case "paragraphTooComplex":
+        return t("writer.refused.paragraphTooComplex");
+      case "tooManyBlocks":
+        return t("writer.refused.tooManyBlocks", { max: LIMITS.blocks });
+      case "tooManySlides":
+        return t("writer.refused.tooManySlides", { max: SLIDES_LIMITS.slides });
+      case "slideTitleTooLong":
+        return t("writer.refused.slideTitleTooLong", {
+          n: problem.position,
+          max: SLIDES_LIMITS.title,
+        });
+      case "tooManyBullets":
+        return t("writer.refused.tooManyBullets", {
+          n: problem.position,
+          max: SLIDES_LIMITS.bullets,
+        });
+      case "notesTooLong":
+        return t("writer.refused.notesTooLong", { n: problem.position, max: SLIDES_LIMITS.notes });
+      case "tooManyTabs":
+        return t("writer.refused.tooManyTabs", { max: SHEET_LIMITS.tabs });
+      case "tabNameInvalid":
+        return t("writer.refused.tabNameInvalid", { name: isolate(problem.name) });
+      case "tabNameTaken":
+        return t("writer.refused.tabNameTaken", { name: isolate(problem.name) });
+      case "tooManyCells":
+        return t("writer.refused.tooManyCells", {
+          name: isolate(problem.name),
+          max: SHEET_LIMITS.cellsPerTab,
+        });
+      case "cellTooLong":
+        return t("writer.refused.cellTooLong", {
+          name: isolate(problem.name),
+          cell: isolate(problem.where),
+          max: SHEET_LIMITS.cellText,
+        });
+      case "formulaTooLong":
+        return t("writer.refused.formulaTooLong", {
+          name: isolate(problem.name),
+          cell: isolate(problem.where),
+          max: SHEET_LIMITS.formula,
+        });
+      case "sheetTooWide":
+        return t("writer.refused.sheetTooWide", { name: isolate(problem.name) });
     }
-    if (state.problem.kind === "paragraphTooComplex")
-      return t("writer.refused.paragraphTooComplex");
-    return t("writer.refused.tooManyBlocks", { max: LIMITS.blocks });
   }
   const error = state.error;
+  if (error?.code === "not_entitled") return t("writer.refused.notEntitled");
   if (error?.status === 413) return t("writer.refused.tooLarge");
-  if (error?.status === 422) return t("writer.refused.invalid");
+  // A spreadsheet's content the backend refuses is a formula it does not accept (`validate_formula`):
+  // every other rule it holds a sheet to is checked before sending (A §17.2).
+  if (error?.status === 422) {
+    return t(kind === "sheet" ? "writer.refused.invalidSheet" : "writer.refused.invalid");
+  }
   if (error?.status === 404) return t("writer.refused.gone");
   return error?.serverMessage ?? t("writer.refused.generic");
 }
-
-type Mode = "edit" | "history";
-
-/** What became of a suggestion: made (to review), decided (applied or discarded), or found stale. */
-type ProposalEvent = { kind: "made" | "done" | "stale"; proposal: Proposal };
 
 /** The document's title, renamed in place. */
 function Title({ document }: { document: WriterDocument }) {
@@ -276,452 +275,36 @@ function SaveStatus({ state }: { state: SaveState }) {
   );
 }
 
-/**
- * The editing area under the header, for one generation of the document's content: a suggestion
- * accepted, a version restored or the other side of a conflict starts a new one with that content.
- */
-function EditingArea({
-  document,
-  content,
-  autosave,
-  state,
-  mode,
-  setMode,
-  panel,
-  setPanel,
-  onReset,
-  proposal,
-  stale,
-  staleReason,
-  onProposal,
-  settling,
-  onAsking,
-}: {
-  document: WriterDocument;
-  content: DocContent;
-  autosave: Autosave;
-  state: SaveState;
-  mode: Mode;
-  setMode: (mode: Mode) => void;
-  panel: "ask" | null;
-  setPanel: (panel: "ask" | null) => void;
-  onReset: (document: WriterDocument, content: DocContent) => void;
-  /** The suggestion under review, if any. */
-  proposal: Proposal | null;
-  /** A suggestion written for a version the document has moved past, if any. */
-  stale: Proposal | null;
-  /** Why it cannot be reviewed: written for an earlier version, or not readable here. */
-  staleReason: "version" | "unreadable";
-  onProposal: (event: ProposalEvent) => void;
-  /** A conflict is being settled: the text is not edited meanwhile, as `reset` would drop it. */
-  settling: boolean;
-  /** Asking Eulen started or ended. */
-  onAsking: (asking: boolean) => void;
-}) {
-  const t = useT();
-  const intl = useIntl();
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  const capabilities = useCapabilities().data;
-  const timeZone = useMe().data?.timezone ?? undefined;
-  const editor = usePlateEditor({ plugins: WRITER_PLUGINS, value: toEditor(content) });
-  const [askBusy, setAskBusy] = useState(false);
-  const [askFailure, setAskFailure] = useState<AskFailure | null>(null);
-  const [reviewBusy, setReviewBusy] = useState(false);
-  const [linkOpen, setLinkOpen] = useState(false);
-  const [linkSelection, setLinkSelection] = useState<TRange | null>(null);
-  // The chosen entry, by its latest revision: entries are rebuilt as pages load, so an object would go stale.
-  const [selected, setSelected] = useState<string | null>(null);
-  const [restoring, setRestoring] = useState(false);
-  // An Undo is going back to an earlier revision: the text waits for it, as `reset` would drop typing.
-  const [undoing, setUndoing] = useState(false);
-  const history = useHistory(document.id, mode === "history");
-  const entitled = capabilities?.capabilities.writer_drafting ?? null;
-
-  const readOnly =
-    askBusy ||
-    undoing ||
-    settling ||
-    restoring ||
-    mode !== "edit" ||
-    proposal !== null ||
-    state.kind === "conflict";
-
-  const openLink = useCallback(() => {
-    const link = currentLink(editor);
-    if (editor.selection === null || (editor.api.isCollapsed() && link === null)) {
-      toast({ title: t("writer.link.selectFirst"), id: "writer-link" });
-      return;
-    }
-    setLinkSelection(editor.selection);
-    setLinkOpen(true);
-  }, [editor, t]);
-
-  const ask = async (instruction: string, target: EditTarget) => {
-    setAskBusy(true);
-    onAsking(true);
-    setAskFailure(null);
-    try {
-      if (!(await autosave.flush())) {
-        setAskFailure({ kind: "unsaved" });
-        return;
-      }
-      const made = await askForChange(
-        client,
-        document.id,
-        { instruction, target },
-        crypto.randomUUID(),
-      );
-      if (proposedContent(made) === null) {
-        setAskFailure({ kind: "failed", reference: null });
-        return;
-      }
-      onProposal({ kind: "made", proposal: made });
-      setPanel(null);
-    } catch (error) {
-      setAskFailure(askFailureOf(error, t));
-    } finally {
-      setAskBusy(false);
-      onAsking(false);
-    }
-  };
-
-  /**
-   * The revision the document stands at now: read just before a suggestion is applied or a version
-   * restored, so that change's Undo brings back exactly this one.
-   */
-  const currentRevision = async (): Promise<string | null> => {
-    const page = await listRevisions(client, document.id, null);
-    return page.body[0]?.id ?? null;
-  };
-
-  const undoTo = (toastId: string, target: string | null) => {
-    setUndoing(true);
-    inToast(
-      toastId,
-      (async () => {
-        try {
-          if (target === null) throw new Error("no revision to go back to");
-          if (!(await autosave.flush())) throw new Error("unsaved");
-          const restored = await revertTo(client, document.id, target);
-          const restoredContent = docContentOf(restored);
-          if (restoredContent !== null) onReset(restored, restoredContent);
-          void refreshLists(queryClient, document.id);
-        } finally {
-          setUndoing(false);
-        }
-      })(),
-      {
-        pending: t("writer.history.restoring"),
-        success: t("writer.history.restored"),
-        failure: (error) =>
-          failureToast(error, intl, t("writer.review.undo.failed"), null, toastId),
-      },
-    );
-  };
-
-  const finishReview = async (
-    decisions: Parameters<Parameters<typeof ReviewView>[0]["onFinish"]>[0],
-    stretches: Parameters<Parameters<typeof ReviewView>[0]["onFinish"]>[1],
-  ) => {
-    if (proposal === null) return;
-    const result = outcome(stretches, decisions);
-    setReviewBusy(true);
-    try {
-      if (result.kind === "none") {
-        await discardProposal(client, document.id, proposal.id);
-        toast({
-          status: "success",
-          title: t("writer.review.discarded"),
-          id: `writer-review-${proposal.id}`,
-        });
-        onProposal({ kind: "done", proposal });
-      } else {
-        const before = await currentRevision();
-        const applied = await acceptProposal(
-          client,
-          document.id,
-          proposal,
-          result.kind === "all" ? null : { blocks: result.blocks },
-        );
-        const appliedContent = docContentOf(applied);
-        onProposal({ kind: "done", proposal });
-        if (appliedContent !== null) onReset(applied, appliedContent);
-        const toastId = `writer-review-${proposal.id}`;
-        toast({
-          status: "success",
-          id: toastId,
-          title: t("writer.review.applied"),
-          action: {
-            label: t("writer.undo"),
-            onAction: () => undoTo(toastId, before),
-          },
-        });
-      }
-      void queryClient.invalidateQueries({ queryKey: proposalsKey(document.id) });
-      void refreshLists(queryClient, document.id);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        onProposal({ kind: "stale", proposal });
-      } else {
-        toast(
-          failureToast(
-            error,
-            intl,
-            t("writer.review.failed"),
-            null,
-            `writer-review-${proposal.id}`,
-          ),
-        );
-      }
-    } finally {
-      setReviewBusy(false);
-    }
-  };
-
-  const discardStale = async () => {
-    if (stale === null) return;
-    try {
-      await discardProposal(client, document.id, stale.id);
-      onProposal({ kind: "done", proposal: stale });
-      void queryClient.invalidateQueries({ queryKey: proposalsKey(document.id) });
-    } catch (error) {
-      toast(
-        failureToast(
-          error,
-          intl,
-          t("writer.review.failed"),
-          () => void discardStale(),
-          `writer-stale-${stale.id}`,
-        ),
-      );
-    }
-  };
-
-  const restore = async (entry: HistoryEntry) => {
-    setRestoring(true);
-    try {
-      if (!(await autosave.flush())) {
-        toast({ status: "failure", title: t("writer.history.unsaved"), id: "writer-restore" });
-        return;
-      }
-      const before = await currentRevision();
-      const restored = await revertTo(client, document.id, entry.latest.id);
-      const restoredContent = docContentOf(restored);
-      setMode("edit");
-      setSelected(null);
-      if (restoredContent !== null) onReset(restored, restoredContent);
-      void refreshLists(queryClient, document.id);
-      const toastId = `writer-restore-${entry.latest.id}`;
-      toast({
-        status: "success",
-        id: toastId,
-        title: t("writer.history.restored"),
-        action: {
-          label: t("writer.undo"),
-          onAction: () => undoTo(toastId, before),
-        },
-      });
-    } catch (error) {
-      toast(
-        failureToast(
-          error,
-          intl,
-          t("writer.history.restore.failed"),
-          () => void restore(entry),
-          "writer-restore",
-        ),
-      );
-    } finally {
-      setRestoring(false);
-    }
-  };
-
-  const proposed = proposal === null ? null : proposedContent(proposal);
-  const staleWords =
-    staleReason === "unreadable"
-      ? { title: t("writer.review.unreadable.title"), body: t("writer.review.unreadable.body") }
-      : { title: t("writer.review.stale.title"), body: t("writer.review.stale.body") };
-  const shownEntry =
-    history.entries.find((entry) => entry.latest.id === selected) ?? history.entries[0] ?? null;
-  const needsEarlier =
-    shownEntry !== null && shownEntry.before === null && history.query.hasNextPage;
-  useEffect(() => {
-    if (needsEarlier && !history.query.isFetchingNextPage) void history.query.fetchNextPage();
-  }, [needsEarlier, history.query]);
-
-  return (
-    <Plate
-      editor={editor}
-      readOnly={readOnly}
-      onValueChange={({ value }) => autosave.edit(fromEditor(value))}
-    >
-      {stale === null ? null : (
-        <Banner
-          tone="info"
-          action={
-            <Button variant="outline" size="sm" onClick={() => void discardStale()}>
-              {t("writer.review.stale.discard")}
-            </Button>
-          }
-        >
-          <strong>{staleWords.title}</strong> {staleWords.body}
-        </Banner>
-      )}
-      <div
-        className="eulen-writer-layout"
-        data-panel={panel !== null || mode === "history" ? "" : undefined}
-      >
-        <div className="eulen-writer-main">
-          {mode === "edit" && proposal === null ? (
-            <>
-              <Toolbar disabled={readOnly} onLink={openLink} />
-              <CitationNote />
-            </>
-          ) : null}
-          <div
-            hidden={mode !== "edit" || proposal !== null}
-            className="eulen-writer-surface"
-            data-reading-text=""
-          >
-            <PlateContent
-              className="eulen-writer-editor"
-              aria-label={t("writer.editor.label")}
-              aria-multiline="true"
-              spellCheck
-              onKeyDown={(event) => {
-                handleShortcut(event, editor, {
-                  link: openLink,
-                  save: () => void autosave.flush(),
-                });
-              }}
-            />
-          </div>
-          {proposal !== null && proposed !== null ? (
-            <ReviewView
-              // Compared with the content as the backend stores it, exactly: what the student rejects is
-              // kept as stored, so the backend finds every kept block in the document (A §8.3).
-              current={autosave.storedContent()}
-              proposal={proposal}
-              proposed={proposed}
-              busy={reviewBusy}
-              onFinish={(decisions, stretches) => void finishReview(decisions, stretches)}
-              onDismiss={() => void finishReview(new Map(), [])}
-            />
-          ) : null}
-          {mode === "history" && shownEntry !== null ? (
-            <HistoryPreview
-              key={shownEntry.latest.id}
-              documentId={document.id}
-              entry={shownEntry}
-              isCurrent={shownEntry === history.entries[0]}
-              needsEarlier={needsEarlier}
-              restoring={restoring}
-              onRestore={() => void restore(shownEntry)}
-            />
-          ) : null}
-        </div>
-        {mode === "history" ? (
-          <aside className="eulen-writer-aside" aria-labelledby="eulen-writer-history-title">
-            <div className="eulen-writer-aside-head">
-              <h2 id="eulen-writer-history-title" className="eulen-writer-panel-title">
-                {t("writer.history.title")}
-              </h2>
-              <Button variant="ghost" size="sm" onClick={() => setMode("edit")}>
-                {t("writer.history.close")}
-              </Button>
-            </div>
-            <HistoryList
-              history={history}
-              selected={shownEntry?.latest.id ?? null}
-              onSelect={(entry) => setSelected(entry.latest.id)}
-              timeZone={timeZone}
-            />
-          </aside>
-        ) : panel === "ask" && mode === "edit" && proposal === null ? (
-          <aside className="eulen-writer-aside">
-            <AskPanelHere
-              entitled={entitled}
-              busy={askBusy}
-              failure={askFailure}
-              onAsk={(instruction, target) => void ask(instruction, target)}
-              onClose={() => {
-                setPanel(null);
-                editor.tf.focus();
-              }}
-            />
-          </aside>
-        ) : null}
-      </div>
-      {linkOpen ? (
-        <LinkDialog
-          open={linkOpen}
-          onOpenChange={setLinkOpen}
-          initial={currentLink(editor)?.url ?? ""}
-          selection={linkSelection}
-        />
-      ) : null}
-    </Plate>
-  );
-}
-
-/**
- * Where the cursor rests on cited text, the passage it rests on, said beside the text (and announced):
- * the evidence is reachable without a pointer (02-direction §6.5). The page is the source's own
- * locator, kept in its own digits (FRONTEND_TECH_STACK.md §5.4).
- */
-function CitationNote() {
-  const t = useT();
-  const citation = useEditorSelector(
-    (current) => {
-      const marks = current.api.marks();
-      if (marks === null || !("citation" in marks)) return null;
-      return citationSchema.safeParse(marks.citation).data ?? null;
-    },
-    [],
-    { equalityFn: (a, b) => a?.chunk_id === b?.chunk_id && a?.quote === b?.quote },
-  );
-  return (
-    <p className="eulen-writer-cited-note" aria-live="polite">
-      {citation === null
-        ? null
-        : citation.page === null || citation.page === undefined
-          ? t("writer.cited", { quote: isolate(citation.quote) })
-          : t("writer.citedPage", { quote: isolate(citation.quote), page: String(citation.page) })}
-    </p>
-  );
-}
-
-/** The Ask panel, inside the editor's provider, so it knows the block the cursor is in. */
-function AskPanelHere(props: Omit<Parameters<typeof AskPanel>[0], "caret">) {
-  const caret = useEditorSelector((current) => caretBlock(current), [], {
-    equalityFn: (a, b) => a?.index === b?.index && a?.start === b?.start,
-  });
-  return <AskPanel {...props} caret={caret} />;
-}
-
 /** A document open for editing: its header, and the editing area under it. */
-function OpenDocument({
+function OpenDocument<C, U>({
   document,
   content,
   userId,
+  editor,
+  locked,
 }: {
   document: WriterDocument;
-  content: DocContent;
+  content: C;
   userId: string;
+  editor: KindEditor<C, U>;
+  /** The plan cannot edit this kind (A §17.1): shown read-only, with why and a way to the plans. */
+  locked: boolean;
 }) {
   const t = useT();
+  const renderLink = useRouterAnchor();
+  const { kind, Area } = editor;
   const client = useApiClient();
   const queryClient = useQueryClient();
   const storageKey = unsavedKey(userId, document.id);
   const [setup] = useState(() => {
     const storage = typeof sessionStorage === "undefined" ? null : sessionStorage;
-    const kept = readKept(storage, storageKey);
-    const autosave = new Autosave(
+    const kept = locked ? null : readKept(storage, storageKey, kind.parse);
+    const autosave = new Autosave<C>(
       {
+        kind,
         save: (next, version) => saveContent(client, document.id, next, version),
         fetch: () => fetchDocument(client, document.id),
-        contentOf: docContentOf,
+        contentOf: (stored) => kind.parse(stored.content),
         storage,
         storageKey,
         online: () => navigator.onLine,
@@ -754,13 +337,13 @@ function OpenDocument({
   const [staleMade, setStaleMade] = useState<Proposal | null>(null);
   const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
   const waiting = open.data?.find((each) => !handled.has(each.id)) ?? null;
-  const waitingReadable = waiting !== null && proposedContent(waiting) !== null;
+  const waitingReadable = waiting !== null && kind.parse(waiting.content) !== null;
   const waitingFits = waitingReadable && waiting.base_version === autosave.currentVersion();
   const proposal = made ?? (waitingFits ? waiting : null);
   const stale = staleMade ?? (made === null && waiting !== null && !waitingFits ? waiting : null);
   // A suggestion this page cannot read is said to be so, not to be out of date.
   const staleReason: "version" | "unreadable" =
-    stale !== null && proposedContent(stale) === null ? "unreadable" : "version";
+    stale !== null && kind.parse(stale.content) === null ? "unreadable" : "version";
   const onProposal = (event: ProposalEvent) => {
     if (event.kind === "made") {
       setMade(event.proposal);
@@ -801,7 +384,7 @@ function OpenDocument({
   }, [autosave, queryClient, document.id]);
 
   const reset = useCallback(
-    (next: WriterDocument, nextContent: DocContent) => {
+    (next: WriterDocument, nextContent: C) => {
       autosave.reset(next, nextContent);
       queryClient.setQueryData(documentKey(next.id), next);
       setGeneration((previous) => ({ key: previous.key + 1, content: nextContent }));
@@ -817,7 +400,7 @@ function OpenDocument({
           toast({ status: "failure", title: t("writer.conflict.failed"), id: "writer-conflict" });
       } else {
         const result = await autosave.takeTheirs();
-        const theirs = result === null ? null : docContentOf(result);
+        const theirs = result === null ? null : kind.parse(result.content);
         if (result !== null && theirs !== null) reset(result, theirs);
         else
           toast({ status: "failure", title: t("writer.conflict.failed"), id: "writer-conflict" });
@@ -849,7 +432,7 @@ function OpenDocument({
                 variant="accent"
                 size="sm"
                 aria-pressed={panel === "ask"}
-                disabled={mode !== "edit" || proposal !== null || asking}
+                disabled={locked || mode !== "edit" || proposal !== null || asking}
                 onClick={() => setPanel(panel === "ask" ? null : "ask")}
               >
                 {t("writer.ask.open")}
@@ -872,7 +455,18 @@ function OpenDocument({
             </div>
           </div>
         </header>
-        {state.kind === "conflict" ? (
+        {locked ? (
+          <Banner
+            tone="info"
+            action={
+              <ButtonLink href="/plans" render={renderLink} variant="outline" size="sm">
+                {t("writer.ask.locked.plans")}
+              </ButtonLink>
+            }
+          >
+            <strong>{t("writer.locked.title")}</strong> <LockedWords kind={document.kind} />
+          </Banner>
+        ) : state.kind === "conflict" ? (
           <Banner
             tone="warning"
             action={
@@ -907,7 +501,7 @@ function OpenDocument({
               </Button>
             }
           >
-            {refusalWords(t, state)}
+            {refusalWords(t, state, document.kind)}
           </Banner>
         ) : state.kind === "offline" ? (
           <Banner
@@ -921,8 +515,9 @@ function OpenDocument({
             {t("writer.status.offline")}
           </Banner>
         ) : null}
-        <EditingArea
+        <Area
           key={generation.key}
+          locked={locked}
           document={document}
           content={generation.content}
           autosave={autosave}
@@ -976,15 +571,49 @@ function Unsupported({
   );
 }
 
+/** Why a kind the plan cannot edit is shown read-only (A §17.1). */
+function LockedWords({ kind }: { kind: string }) {
+  const t = useT();
+  return t(kind === "sheet" ? "writer.locked.sheet" : "writer.locked.slides");
+}
+
+/**
+ * A document of a kind this app edits, opened with that kind's editor: its content read as the kind
+ * reads it, or said to be unreadable here.
+ */
+function Opened<C, U>({
+  document,
+  editor,
+  userId,
+  writerAccess,
+}: {
+  document: WriterDocument;
+  editor: KindEditor<C, U>;
+  userId: string;
+  writerAccess: string | undefined;
+}) {
+  const content = useMemo(() => editor.kind.parse(document.content), [editor, document.content]);
+  if (content === null) return <Unsupported document={document} kind="unreadable" />;
+  return (
+    <OpenDocument
+      key={document.id}
+      document={document}
+      content={content}
+      userId={userId}
+      editor={editor}
+      // While the plan is not yet known, editing is offered; the backend refuses what the plan does not
+      // include, and the save banner says so.
+      locked={document.kind !== "doc" && writerAccess === "document"}
+    />
+  );
+}
+
 function DocumentPage({ documentId }: { documentId: string }) {
   const t = useT();
   const renderLink = useRouterAnchor();
   const session = useSession();
   const query = useDocument(documentId);
-  const content = useMemo(
-    () => (query.data === undefined ? null : docContentOf(query.data)),
-    [query.data],
-  );
+  const writerAccess = useCapabilities().data?.capabilities.writer;
 
   // Opened only from a read made now: a copy cached earlier in the visit may be out of date.
   if (query.isPending || (!query.isFetchedAfterMount && query.isFetching)) {
@@ -1027,12 +656,12 @@ function DocumentPage({ documentId }: { documentId: string }) {
     );
   }
   const document = query.data;
-  if (document.kind !== "doc") return <Unsupported document={document} kind="kind" />;
-  if (content === null) return <Unsupported document={document} kind="unreadable" />;
   if (session.status !== "signed_in") return null;
-  return (
-    <OpenDocument key={document.id} document={document} content={content} userId={session.userId} />
-  );
+  const opened = { document, userId: session.userId, writerAccess };
+  if (document.kind === "doc") return <Opened {...opened} editor={DOC_EDITOR} />;
+  if (document.kind === "sheet") return <Opened {...opened} editor={SHEET_EDITOR} />;
+  if (document.kind === "slides") return <Opened {...opened} editor={SLIDES_EDITOR} />;
+  return <Unsupported document={document} kind="kind" />;
 }
 
 /** `/writer/$documentId` (32-writer.md §4.2): one document, written with Eulen beside it. */

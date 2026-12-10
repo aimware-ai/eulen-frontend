@@ -12,8 +12,28 @@ import { useT } from "./words";
 /** The longest instruction one suggestion accepts (eulen-backend `drafting.MAX_INSTRUCTION_CHARACTERS`). */
 export const MAX_INSTRUCTION = 2_000;
 
-/** How much of a block's opening words the scope names. */
+/** How much of a part's opening words the scope names. */
 const START_WORDS = 48;
+
+/** A part's opening words, short enough to name it in a sentence, isolated in their own direction. */
+export function opening(text: string): string {
+  const start = text.length > START_WORDS ? `${text.slice(0, START_WORDS).trimEnd()}…` : text;
+  return `⁨${start}⁩`;
+}
+
+/**
+ * What an ask may be about, in this kind's words (31-writer-architecture.md §8.1, §17.6): the part the
+ * student is in (a document's block, a deck's slide, a spreadsheet's selected cells), or the whole.
+ */
+export interface AskScope {
+  /** The part, its target and its name; null when there is none to ask about. */
+  part: { target: Exclude<EditTarget, null>; label: string } | null;
+  /** The part's option when there is none, and why. */
+  partNone: string;
+  partHelp: string;
+  /** The whole document's option. */
+  whole: string;
+}
 
 export type AskFailure =
   | { kind: "unsaved" }
@@ -30,7 +50,7 @@ export type AskFailure =
  */
 export function AskPanel({
   entitled,
-  caret,
+  scope: asked,
   busy,
   failure,
   onAsk,
@@ -38,8 +58,7 @@ export function AskPanel({
 }: {
   /** Whether the plan includes suggestions (`writer_drafting`); null while unknown. */
   entitled: boolean | null;
-  /** The block the cursor is in, by position, and its first words; null when there is none. */
-  caret: { index: number; start: string } | null;
+  scope: AskScope;
   busy: boolean;
   failure: AskFailure | null;
   onAsk: (instruction: string, target: EditTarget) => void;
@@ -48,12 +67,13 @@ export function AskPanel({
   const t = useT();
   const renderLink = useRouterAnchor();
   const [instruction, setInstruction] = useState("");
-  const [scope, setScope] = useState<"block" | "whole">(caret === null ? "whole" : "block");
+  const part = asked.part;
+  const [scope, setScope] = useState<"part" | "whole">(part === null ? "whole" : "part");
   const [missing, setMissing] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   // The panel opens to be written in: its field takes focus once, when it opens.
   useEffect(() => field.current?.focus(), []);
-  const effectiveScope = caret === null ? "whole" : scope;
+  const effectiveScope = part === null ? "whole" : scope;
 
   if (entitled === false) {
     return (
@@ -78,13 +98,6 @@ export function AskPanel({
     );
   }
 
-  const start =
-    caret === null
-      ? ""
-      : caret.start.length > START_WORDS
-        ? `${caret.start.slice(0, START_WORDS).trimEnd()}…`
-        : caret.start;
-
   return (
     <section className="eulen-writer-panel" aria-labelledby="eulen-writer-ask-title">
       <h2 id="eulen-writer-ask-title" className="eulen-writer-panel-title">
@@ -99,12 +112,7 @@ export function AskPanel({
             setMissing(true);
             return;
           }
-          onAsk(
-            trimmed,
-            effectiveScope === "block" && caret !== null
-              ? { type: "block", index: caret.index }
-              : null,
-          );
+          onAsk(trimmed, effectiveScope === "part" && part !== null ? part.target : null);
         }}
       >
         <Textarea
@@ -133,20 +141,16 @@ export function AskPanel({
         <RadioGroup
           legend={t("writer.ask.scope")}
           value={effectiveScope}
-          onValueChange={(value) => setScope(value === "whole" ? "whole" : "block")}
+          onValueChange={(value) => setScope(value === "whole" ? "whole" : "part")}
           readOnly={busy}
         >
           <Radio
-            value="block"
-            disabled={caret === null}
-            label={
-              caret === null
-                ? t("writer.ask.scope.blockNone")
-                : t("writer.ask.scope.block", { start: `⁨${start}⁩` })
-            }
-            {...(caret === null ? { description: t("writer.ask.scope.blockHelp") } : {})}
+            value="part"
+            disabled={part === null}
+            label={part === null ? asked.partNone : part.label}
+            {...(part === null ? { description: asked.partHelp } : {})}
           />
-          <Radio value="whole" label={t("writer.ask.scope.whole")} />
+          <Radio value="whole" label={asked.whole} />
         </RadioGroup>
         {busy ? (
           <output className="eulen-writer-drafting">

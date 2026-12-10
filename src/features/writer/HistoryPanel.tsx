@@ -5,11 +5,11 @@ import { Button } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
-import { BlockView, ComparisonView } from "./BlocksView";
-import { docContentSchema } from "./content";
-import { compare, hunks } from "./diff";
+import { compareUnits, hunks } from "./diff";
 import { entriesOf, type EntryKind, type HistoryEntry } from "./history";
+import type { Kind } from "./kinds";
 import { flatten, useRevision, useRevisions } from "./queries";
+import { ComparisonView, type KindViews } from "./views";
 import { isolate, useT } from "./words";
 
 const ICONS: Record<EntryKind, typeof UserPen> = {
@@ -18,11 +18,6 @@ const ICONS: Record<EntryKind, typeof UserPen> = {
   restore: Undo2,
   created: HistoryIcon,
 };
-
-function parse(content: unknown) {
-  const parsed = docContentSchema.safeParse(content);
-  return parsed.success ? parsed.data : null;
-}
 
 /** The document's history (32-writer.md §4.5): its entries, and the one chosen. */
 export function useHistory(documentId: string, open: boolean) {
@@ -144,34 +139,48 @@ export function HistoryList({
  * One entry, shown as what changed in it: its last revision compared with the revision before it, in
  * tracked changes; the first version, whole. Restoring it is offered on any but the current one.
  */
-export function HistoryPreview({
+export function HistoryPreview<C, U>({
+  kind,
+  views,
   documentId,
   entry,
   isCurrent,
   needsEarlier,
   restoring,
+  locked,
   onRestore,
 }: {
+  kind: Kind<C, U>;
+  views: KindViews<U>;
   documentId: string;
   entry: HistoryEntry;
   isCurrent: boolean;
   /** The revision before this entry is on a page not loaded yet. */
   needsEarlier: boolean;
   restoring: boolean;
+  /** The plan cannot edit this kind: a version is shown, not restored (A §17.1). */
+  locked: boolean;
   onRestore: () => void;
 }) {
   const t = useT();
   const after = useRevision(documentId, entry.latest.id);
   const before = useRevision(documentId, entry.before?.id ?? null);
-  const afterContent = after.data === undefined ? null : parse(after.data.content);
-  const beforeContent = before.data === undefined ? null : parse(before.data.content);
+  const afterContent = useMemo(
+    () => (after.data === undefined ? null : kind.parse(after.data.content)),
+    [kind, after.data],
+  );
+  const beforeContent = useMemo(
+    () => (before.data === undefined ? null : kind.parse(before.data.content)),
+    [kind, before.data],
+  );
   const stretches = useMemo(
     () =>
       afterContent !== null && beforeContent !== null
-        ? compare(beforeContent.blocks, afterContent.blocks)
+        ? compareUnits(kind.units(beforeContent), kind.units(afterContent), kind.key)
         : null,
-    [afterContent, beforeContent],
+    [kind, afterContent, beforeContent],
   );
+  const { Units } = views;
 
   let body;
   if (after.isError || before.isError) {
@@ -204,17 +213,18 @@ export function HistoryPreview({
     body = (
       <>
         <p className="eulen-writer-muted">{t("writer.history.first")}</p>
-        <div className="eulen-writer-surface eulen-writer-readonly" data-reading-text="">
-          {afterContent.blocks.map((block, index) => (
-            <BlockView key={index} block={block} />
-          ))}
+        <div
+          className="eulen-writer-surface eulen-writer-readonly"
+          data-reading-text={views.reading ? "" : undefined}
+        >
+          <Units units={kind.units(afterContent)} />
         </div>
       </>
     );
   } else if (hunks(stretches).length === 0) {
     body = <p className="eulen-writer-muted">{t("writer.history.noChanges")}</p>;
   } else {
-    body = <ComparisonView stretches={stretches} />;
+    body = <ComparisonView stretches={stretches} views={views} />;
   }
 
   return (
@@ -226,7 +236,7 @@ export function HistoryPreview({
         <h2 id="eulen-writer-history-preview" className="eulen-writer-panel-title">
           {t("writer.history.changes")}
         </h2>
-        {isCurrent ? null : (
+        {isCurrent || locked ? null : (
           <Button
             variant="outline"
             size="sm"

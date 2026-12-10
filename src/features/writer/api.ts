@@ -1,6 +1,7 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient, Page } from "../../lib/api";
 import { type DocContent, docContentSchema } from "./content";
+import type { EditorKind } from "./kinds";
 
 /**
  * The Writer, as `eulen-backend` serves it (`eulen/workspace/writer_router.py`;
@@ -15,8 +16,7 @@ function withSignal(signal: AbortSignal | undefined) {
   return signal === undefined ? {} : { signal };
 }
 
-/** `EditorKind`, kept as a string: a kind this app cannot edit is still listed, never refused. */
-export type EditorKind = "doc" | "sheet" | "slides";
+export type { EditorKind } from "./kinds";
 
 export const summarySchema = z.object({
   id: z.uuid(),
@@ -63,8 +63,16 @@ export const revisionDetailSchema = revisionSchema.extend({
 });
 export type RevisionDetail = z.output<typeof revisionDetailSchema>;
 
-/** Which part of a document a suggestion changes: one block, or (null) the whole document. */
-export type EditTarget = { type: "block"; index: number } | null;
+/**
+ * Which part of a document a suggestion changes (eulen-backend `writer_content.EditTarget`): a
+ * document's block, a deck's slide, a spreadsheet's range of up to 400 cells on one tab, or (null) the
+ * whole document.
+ */
+export type EditTarget =
+  | { type: "block"; index: number }
+  | { type: "slide"; index: number }
+  | { type: "sheet_range"; tab: string; range: string }
+  | null;
 
 /** `DraftProposalResponse`: a change Eulen suggests, which changes nothing until it is accepted. */
 export const proposalSchema = z.object({
@@ -112,14 +120,21 @@ export function fetchDocument(
 }
 
 /**
- * A new, empty document. The backend takes no key for this, so it is never retried by the client: a
- * lost answer is a failure the student sees and may repeat, never a second document made silently.
+ * A new document of a kind, with its empty content (a document's no blocks, a spreadsheet's one empty
+ * tab, a deck's one empty slide). The backend takes no key for this, so it is never retried by the
+ * client: a lost answer is a failure the student sees and may repeat, never a second document made
+ * silently.
  */
-export function createDocument(client: ApiClient, title: string): Promise<WriterDocument> {
+export function createDocument(
+  client: ApiClient,
+  kind: EditorKind,
+  title: string,
+  content: unknown,
+): Promise<WriterDocument> {
   return client.request({
     method: "POST",
     path: "/v1/documents",
-    body: { kind: "doc", title, content: { blocks: [] } },
+    body: { kind, title, content },
     schema: documentSchema,
   });
 }
@@ -131,7 +146,7 @@ export function createDocument(client: ApiClient, title: string): Promise<Writer
 export function saveContent(
   client: ApiClient,
   id: string,
-  content: DocContent,
+  content: unknown,
   version: number,
 ): Promise<WriterDocument> {
   return client.request({
@@ -263,12 +278,12 @@ export function acceptProposal(
   client: ApiClient,
   documentId: string,
   proposal: Proposal,
-  content: DocContent | null,
+  content: unknown,
 ): Promise<WriterDocument> {
   return client.request({
     method: "POST",
     path: `/v1/documents/${encodeURIComponent(documentId)}/proposals/${encodeURIComponent(proposal.id)}/accept`,
-    body: content === null ? {} : { content },
+    body: content === null || content === undefined ? {} : { content },
     ifMatch: String(proposal.base_version),
     schema: documentSchema,
   });

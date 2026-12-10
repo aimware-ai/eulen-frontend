@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
 import { docContentOf, type WriterDocument } from "./api";
 import { Autosave, MAX_WAIT_MS, PAUSE_MS, readKept } from "./autosave";
-import type { DocContent } from "./content";
+import { type DocContent, DOC_KIND } from "./content";
 
 const ID = "5f0c2b1e-9a77-4b8e-8c55-2d0d6c1b2a10";
 const KEY = "eulen.writer.unsaved.user.doc";
@@ -63,6 +63,7 @@ function setup(
   );
   const autosave = new Autosave(
     {
+      kind: DOC_KIND,
       save,
       fetch,
       contentOf: docContentOf,
@@ -96,12 +97,12 @@ describe("saving as the student writes", () => {
     autosave.edit(text("ab"));
     expect(autosave.getState().kind).toBe("pending");
     autosave.persist();
-    expect(readKept(storage, KEY)).toEqual({ version: 1, content: text("ab") });
+    expect(readKept(storage, KEY, DOC_KIND.parse)).toEqual({ version: 1, content: text("ab") });
     await vi.advanceTimersByTimeAsync(PAUSE_MS);
     expect(save).toHaveBeenCalledWith(text("ab"), 1);
     expect(autosave.getState().kind).toBe("saved");
     expect(autosave.currentVersion()).toBe(2);
-    expect(readKept(storage, KEY)).toBeNull();
+    expect(readKept(storage, KEY, DOC_KIND.parse)).toBeNull();
   });
 
   it("saves at least every few seconds while typing goes on", async () => {
@@ -144,11 +145,11 @@ describe("when saving fails", () => {
     autosave.edit(text("ab"));
     await vi.advanceTimersByTimeAsync(PAUSE_MS);
     expect(autosave.getState().kind).toBe("offline");
-    expect(readKept(storage, KEY)?.content).toEqual(text("ab"));
+    expect(readKept(storage, KEY, DOC_KIND.parse)?.content).toEqual(text("ab"));
     comeOnline();
     await vi.advanceTimersByTimeAsync(0);
     expect(autosave.getState().kind).toBe("saved");
-    expect(readKept(storage, KEY)).toBeNull();
+    expect(readKept(storage, KEY, DOC_KIND.parse)).toBeNull();
   });
 
   it("treats a conflict with its own lost save as saved", async () => {
@@ -241,10 +242,10 @@ describe("what review found", () => {
     autosave.edit(text("abc"));
     autosave.dispose();
     // Kept in the tab at once, before anything answers.
-    expect(readKept(storage, KEY)?.content).toEqual(text("abc"));
+    expect(readKept(storage, KEY, DOC_KIND.parse)?.content).toEqual(text("abc"));
     await vi.advanceTimersByTimeAsync(0);
     expect(save.mock.calls.map(([content]) => content)).toEqual([text("ab"), text("abc")]);
-    expect(readKept(storage, KEY)).toBeNull();
+    expect(readKept(storage, KEY, DOC_KIND.parse)).toBeNull();
   });
 
   it("keeps saving after StrictMode stops and starts it again", async () => {

@@ -1,11 +1,10 @@
 import { Check, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "../../components/button";
 import { Banner } from "../../components/banner";
 import type { Proposal } from "./api";
-import { BlockView, ChangeView } from "./BlocksView";
-import { type Block, type DocContent, docContentSchema } from "./content";
-import { compare, compose, hunks, type Stretch } from "./diff";
+import { compose, hunks, type Stretch } from "./diff";
+import type { KindViews } from "./views";
 import { isolate, useT } from "./words";
 
 /**
@@ -17,48 +16,40 @@ import { isolate, useT } from "./words";
 
 export type Decision = "accept" | "reject";
 
-/** The suggestion's content as a document, or null where it is not one this page can read. */
-export function proposedContent(proposal: Proposal): DocContent | null {
-  const parsed = docContentSchema.safeParse(proposal.content);
-  return parsed.success ? parsed.data : null;
-}
-
 /** What the student's decisions add up to: everything accepted, nothing, or a mix (then its content). */
-export function outcome(
-  stretches: readonly Stretch[],
+export function outcome<U>(
+  stretches: readonly Stretch<U>[],
   decisions: ReadonlyMap<number, Decision>,
-): { kind: "all" } | { kind: "none" } | { kind: "some"; blocks: Block[] } {
+): { kind: "all" } | { kind: "none" } | { kind: "some"; units: U[] } {
   const count = hunks(stretches).length;
   const taken = new Set(
     [...decisions].filter(([, decision]) => decision === "accept").map(([index]) => index),
   );
   if (taken.size === 0) return { kind: "none" };
   if (taken.size === count) return { kind: "all" };
-  return { kind: "some", blocks: compose(stretches, taken) };
+  return { kind: "some", units: compose(stretches, taken) };
 }
 
-export function ReviewView({
-  current,
+export function ReviewView<U>({
+  stretches,
+  views,
   proposal,
-  proposed,
   busy,
   onFinish,
   onDismiss,
 }: {
-  current: DocContent;
+  /** The document as stored, compared unit by unit with the suggestion. */
+  stretches: readonly Stretch<U>[];
+  views: KindViews<U>;
   proposal: Proposal;
-  proposed: DocContent;
   busy: boolean;
   /** The decisions are made: apply them. */
-  onFinish: (decisions: ReadonlyMap<number, Decision>, stretches: readonly Stretch[]) => void;
+  onFinish: (decisions: ReadonlyMap<number, Decision>) => void;
   /** A suggestion with nothing to decide: close it (it is discarded). */
   onDismiss: () => void;
 }) {
   const t = useT();
-  const stretches = useMemo(
-    () => compare(current.blocks, proposed.blocks),
-    [current.blocks, proposed.blocks],
-  );
+  const { Same, Change, Units } = views;
   const total = hunks(stretches).length;
   const [decisions, setDecisions] = useState<ReadonlyMap<number, Decision>>(new Map());
   const left = total - decisions.size;
@@ -96,7 +87,7 @@ export function ReviewView({
             disabled={left > 0}
             loading={busy}
             loadingLabel={t("writer.review.applying")}
-            onClick={() => onFinish(decisions, stretches)}
+            onClick={() => onFinish(decisions)}
           >
             {t("writer.review.finish")}
           </Button>
@@ -126,12 +117,13 @@ export function ReviewView({
   return (
     <section className="eulen-writer-review" aria-label={t("writer.review.title")}>
       {header}
-      <div className="eulen-writer-surface eulen-writer-readonly" data-reading-text="">
+      <div
+        className="eulen-writer-surface eulen-writer-readonly"
+        data-reading-text={views.reading ? "" : undefined}
+      >
         {stretches.map((stretch, index) => {
           if (stretch.kind === "same") {
-            return stretch.blocks.map((block, at) => (
-              <BlockView key={`${index}-${at}`} block={block} />
-            ));
+            return <Same key={index} units={stretch.units} />;
           }
           const decision = decisions.get(stretch.index);
           const label = t("writer.review.change", { n: stretch.index + 1, total });
@@ -171,11 +163,11 @@ export function ReviewView({
                 </div>
               </div>
               {decision === "reject" ? (
-                stretch.hunk.removed.map((block, at) => <BlockView key={at} block={block} />)
+                <Units units={stretch.hunk.removed} />
               ) : decision === "accept" ? (
-                stretch.hunk.added.map((block, at) => <BlockView key={at} block={block} />)
+                <Units units={stretch.hunk.added} />
               ) : (
-                <ChangeView removed={stretch.hunk.removed} added={stretch.hunk.added} />
+                <Change removed={stretch.hunk.removed} added={stretch.hunk.added} />
               )}
             </fieldset>
           );

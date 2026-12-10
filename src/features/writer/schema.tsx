@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import type { TNode } from "platejs";
 import {
   createPlatePlugin,
@@ -9,12 +8,9 @@ import {
   type PlateLeafProps,
   useReadOnly,
 } from "platejs/react";
-import { useId, useState } from "react";
-import { Button } from "../../components/button";
-import { useApiClient } from "../../lib/api";
-import { previewDiagram } from "../answer/api";
 import { isListNode, isTextBlock } from "./commands";
 import { type Citation, citationSchema } from "./content";
+import { DiagramPicture } from "./DiagramPicture";
 import { useT } from "./words";
 
 /**
@@ -127,87 +123,21 @@ function CitedLeaf(props: PlateLeafProps) {
 }
 
 /**
- * A diagram: the server's picture of its source (FRONTEND_TECH_STACK.md §3.6), and the source itself
- * under a disclosure, editable, so a student can correct what a diagram says. Where it cannot be drawn,
- * the source is what is shown.
+ * A diagram: the server's picture of its source and the source under a disclosure, editable
+ * (`DiagramPicture.tsx`); Update diagram writes the new source into the block.
  */
 function Diagram(props: PlateElementProps) {
-  const t = useT();
-  const client = useApiClient();
   const readOnly = useReadOnly();
   const element = props.element;
   const format = "format" in element && typeof element.format === "string" ? element.format : "";
   const spec = "spec" in element && typeof element.spec === "string" ? element.spec : "";
-  const [draft, setDraft] = useState(spec);
-  const sourceId = useId();
-  const preview = useQuery({
-    queryKey: ["writer", "diagram", format, spec],
-    queryFn: ({ signal }) => previewDiagram(client, format, spec, signal),
-    staleTime: Number.POSITIVE_INFINITY,
-    refetchInterval: (query) => {
-      const data = query.state.data;
-      return data?.status === "valid" && !data.pictures && data.retry_after_seconds
-        ? data.retry_after_seconds * 1000
-        : false;
-    },
-  });
-  const pictures = preview.data?.status === "valid" ? preview.data.pictures : null;
-  const name = t(format === "chart" ? "writer.diagram.chart" : "writer.diagram.mermaid");
-  const update = () => {
+  const update = (next: string) => {
     const path = props.editor.api.findPath(element);
-    if (path !== undefined && draft !== spec) {
-      props.editor.tf.setNodes({ spec: draft }, { at: path });
-    }
+    if (path !== undefined) props.editor.tf.setNodes({ spec: next }, { at: path });
   };
   return (
     <PlateElement {...props} className="eulen-writer-diagram">
-      <figure contentEditable={false} className="eulen-writer-diagram-figure">
-        {pictures ? (
-          <div className="eulen-answer-diagram-plate">
-            {(["light", "dark"] as const).map((scheme) => (
-              <img
-                key={scheme}
-                className="eulen-answer-diagram-picture"
-                data-scheme={scheme}
-                src={pictures[scheme]}
-                width={pictures.width}
-                height={pictures.height}
-                alt={name}
-                decoding="async"
-              />
-            ))}
-          </div>
-        ) : preview.data?.status === "invalid" ? (
-          <figcaption className="eulen-writer-muted">{t("writer.diagram.notDrawn")}</figcaption>
-        ) : null}
-        <details className="eulen-writer-diagram-source" open={preview.data?.status === "invalid"}>
-          <summary>{t("writer.diagram.source")}</summary>
-          <label htmlFor={sourceId} className="eulen-visually-hidden">
-            {t("writer.diagram.source")}
-          </label>
-          <textarea
-            id={sourceId}
-            dir="ltr"
-            className="eulen-writer-diagram-code"
-            value={draft}
-            readOnly={readOnly}
-            spellCheck={false}
-            rows={Math.min(16, Math.max(3, draft.split("\n").length))}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          {readOnly ? null : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="eulen-writer-diagram-update"
-              disabled={draft === spec}
-              onClick={update}
-            >
-              {t("writer.diagram.update")}
-            </Button>
-          )}
-        </details>
-      </figure>
+      <DiagramPicture format={format} spec={spec} readOnly={readOnly} onUpdate={update} />
       {props.children}
     </PlateElement>
   );

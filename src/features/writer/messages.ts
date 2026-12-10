@@ -1,5 +1,7 @@
 import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
+import { SHEET_MESSAGES, type SheetMessageId } from "./messages-sheet";
+import { SLIDES_MESSAGES, type SlidesMessageId } from "./messages-slides";
 
 /**
  * The Writer's own words (32-writer.md §9, §10), in English and Arabic. Kept apart from the app's
@@ -38,8 +40,7 @@ const en = {
   "writer.doc.missing.back": "Back to Writer",
   "writer.doc.failed.title": "We couldn’t open this document",
   "writer.doc.unsupported.title": "This document can’t be edited here",
-  "writer.doc.unsupported.body":
-    "Spreadsheets and slides can’t be edited in Writer yet. You can download this one to open it elsewhere.",
+  "writer.doc.unsupported.body": "This kind of document can’t be opened in Writer.",
   "writer.doc.unreadable.body":
     "Part of it is in a form this page can’t read, so it’s left unchanged. You can still download it.",
   "writer.doc.loading": "Opening your document",
@@ -64,6 +65,44 @@ const en = {
     "This document is too large to save. Move part of it into a new document.",
   "writer.refused.invalid":
     "Part of this document can’t be saved as it is. Undo your last change, or check any diagram you edited.",
+  "writer.refused.invalidSheet":
+    "A formula you changed can’t be saved. Formulas that reach the internet, another program or another file aren’t allowed.",
+  "writer.refused.notEntitled": "Editing this kind of document isn’t part of your plan.",
+  "writer.refused.tooManySlides":
+    "Slides can hold up to {max, number} slides. Delete some to keep saving.",
+  "writer.refused.slideTitleTooLong":
+    "The title of slide {n, number} is longer than {max, number} characters. Shorten it.",
+  "writer.refused.tooManyBullets":
+    "Slide {n, number} has more than {max, number} points. Move some to another slide.",
+  "writer.refused.notesTooLong":
+    "The speaker notes of slide {n, number} are longer than {max, number} characters. Shorten them.",
+  "writer.refused.tooManyTabs":
+    "A spreadsheet can have up to {max, number} sheets. Delete one to keep saving.",
+  "writer.refused.tabNameInvalid":
+    "“{name}” can’t be a sheet name. Use up to 31 characters, none of [ ] : * ? / \\, no apostrophe at the start or end, and not “History”.",
+  "writer.refused.tabNameTaken": "Two sheets are called “{name}”. Rename one of them.",
+  "writer.refused.tooManyCells":
+    "The sheet “{name}” has more than {max, number} filled cells. Move some to another sheet.",
+  "writer.refused.cellTooLong":
+    "Cell {cell} on “{name}” holds more than {max, number} characters. Shorten it.",
+  "writer.refused.formulaTooLong":
+    "The formula in cell {cell} on “{name}” is longer than {max, number} characters. Shorten it.",
+  "writer.refused.sheetTooWide":
+    "The sheet “{name}” spreads over too many rows and columns to save. Move the cells farthest out closer to the rest.",
+  "writer.locked.title": "Not in your plan.",
+  "writer.locked.sheet":
+    "Editing spreadsheets isn’t part of your plan. You can still read this one, see its history and download it.",
+  "writer.locked.slides":
+    "Editing slides isn’t part of your plan. You can still read these, see their history and download them.",
+  "writer.new.sheet": "New spreadsheet",
+  "writer.new.slides": "New slides",
+  "writer.new.locked.name": "{label}, not in your plan",
+  "writer.new.locked.title": "Not in your plan",
+  "writer.new.locked.body":
+    "Spreadsheets and slides aren’t part of your plan. You can write documents on any plan.",
+  "writer.untitled.sheet": "Untitled spreadsheet",
+  "writer.untitled.slides": "Untitled slides",
+  "writer.sheet.tabName": "Sheet {n, number}",
   "writer.refused.gone": "This document was deleted, so your changes can’t be saved here.",
   "writer.refused.generic": "We couldn’t save your latest changes.",
   "writer.conflict.title": "This document was changed somewhere else",
@@ -197,9 +236,10 @@ const en = {
     "Your latest changes aren’t saved yet, so the file would leave them out. Try again once they are.",
 };
 
-type WriterMessageId = keyof typeof en;
+type OwnMessageId = keyof typeof en;
+type WriterMessageId = OwnMessageId | SheetMessageId | SlidesMessageId;
 
-const ar: Record<WriterMessageId, string> = {
+const ar: Record<OwnMessageId, string> = {
   "writer.new": "مستند جديد",
   "writer.new.failed": "تعذّر بدء مستند.",
   "writer.untitled": "مستند بلا عنوان",
@@ -230,8 +270,7 @@ const ar: Record<WriterMessageId, string> = {
   "writer.doc.missing.back": "العودة إلى الكتابة",
   "writer.doc.failed.title": "تعذّر فتح هذا المستند",
   "writer.doc.unsupported.title": "لا يمكن تحرير هذا المستند هنا",
-  "writer.doc.unsupported.body":
-    "لا يمكن تحرير جداول البيانات والشرائح في الكتابة بعد. يمكنك تنزيل هذا الملف لفتحه في مكان آخر.",
+  "writer.doc.unsupported.body": "لا يمكن فتح هذا النوع من المستندات في الكتابة.",
   "writer.doc.unreadable.body":
     "جزء منه بصيغة لا تستطيع هذه الصفحة قراءتها، لذا يبقى دون تغيير. يمكنك مع ذلك تنزيله.",
   "writer.doc.loading": "جارٍ فتح مستندك",
@@ -253,6 +292,44 @@ const ar: Record<WriterMessageId, string> = {
   "writer.refused.tooLarge": "هذا المستند أكبر من أن يُحفظ. انقل جزءًا منه إلى مستند جديد.",
   "writer.refused.invalid":
     "تعذّر حفظ جزء من هذا المستند كما هو. تراجع عن آخر تغيير، أو راجع أي مخطط عدّلته.",
+  "writer.refused.invalidSheet":
+    "تعذّر حفظ صيغة غيّرتها. لا يُسمح بالصيغ التي تتصل بالإنترنت أو ببرنامج آخر أو بملف آخر.",
+  "writer.refused.notEntitled": "تحرير هذا النوع من المستندات ليس ضمن خطتك.",
+  "writer.refused.tooManySlides":
+    "يمكن أن تضم الشرائح {max, number} شريحة على الأكثر. احذف بعضها لمواصلة الحفظ.",
+  "writer.refused.slideTitleTooLong":
+    "عنوان الشريحة {n, number} أطول من {max, number} حرف. اختصره.",
+  "writer.refused.tooManyBullets":
+    "تضم الشريحة {n, number} أكثر من {max, number} نقطة. انقل بعضها إلى شريحة أخرى.",
+  "writer.refused.notesTooLong":
+    "ملاحظات المتحدث في الشريحة {n, number} أطول من {max, number} حرف. اختصرها.",
+  "writer.refused.tooManyTabs":
+    "يمكن أن يضم جدول البيانات {max, number} ورقة على الأكثر. احذف إحداها لمواصلة الحفظ.",
+  "writer.refused.tabNameInvalid":
+    "لا يمكن أن يكون «{name}» اسمًا لورقة. استخدم ٣١ حرفًا على الأكثر، دون أيٍّ من [ ] : * ? / \\، ودون فاصلة عليا في أوله أو آخره، وألّا يكون «History».",
+  "writer.refused.tabNameTaken": "هناك ورقتان باسم «{name}». أعد تسمية إحداهما.",
+  "writer.refused.tooManyCells":
+    "تضم الورقة «{name}» أكثر من {max, number} خلية مملوءة. انقل بعضها إلى ورقة أخرى.",
+  "writer.refused.cellTooLong":
+    "تحتوي الخلية {cell} في «{name}» على أكثر من {max, number} حرف. اختصرها.",
+  "writer.refused.formulaTooLong":
+    "الصيغة في الخلية {cell} في «{name}» أطول من {max, number} حرف. اختصرها.",
+  "writer.refused.sheetTooWide":
+    "تمتد الورقة «{name}» على صفوف وأعمدة أكثر مما يمكن حفظه. قرّب الخلايا الأبعد من بقية البيانات.",
+  "writer.locked.title": "ليس ضمن خطتك.",
+  "writer.locked.sheet":
+    "تحرير جداول البيانات ليس ضمن خطتك. ويمكنك قراءة هذا الجدول ورؤية سجلّه وتنزيله.",
+  "writer.locked.slides":
+    "تحرير الشرائح ليس ضمن خطتك. ويمكنك قراءة هذه الشرائح ورؤية سجلّها وتنزيلها.",
+  "writer.new.sheet": "جدول بيانات جديد",
+  "writer.new.slides": "شرائح جديدة",
+  "writer.new.locked.name": "{label}، ليس ضمن خطتك",
+  "writer.new.locked.title": "ليس ضمن خطتك",
+  "writer.new.locked.body":
+    "جداول البيانات والشرائح ليست ضمن خطتك. ويمكنك كتابة المستندات على أي خطة.",
+  "writer.untitled.sheet": "جدول بيانات بلا عنوان",
+  "writer.untitled.slides": "شرائح بلا عنوان",
+  "writer.sheet.tabName": "ورقة {n, number}",
   "writer.refused.gone": "حُذف هذا المستند، لذا لا يمكن حفظ تغييراتك هنا.",
   "writer.refused.generic": "تعذّر حفظ آخر تغييراتك.",
   "writer.conflict.title": "تغيّر هذا المستند في مكان آخر",
@@ -386,4 +463,7 @@ const ar: Record<WriterMessageId, string> = {
 /** Every message id the Writer's code can show: the app's and its own. */
 export type MessageId = AppMessageId | WriterMessageId;
 
-export const WRITER_MESSAGES: Record<Locale, Record<WriterMessageId, string>> = { en, ar };
+export const WRITER_MESSAGES: Record<Locale, Record<WriterMessageId, string>> = {
+  en: { ...en, ...SHEET_MESSAGES.en, ...SLIDES_MESSAGES.en },
+  ar: { ...ar, ...SHEET_MESSAGES.ar, ...SLIDES_MESSAGES.ar },
+};
