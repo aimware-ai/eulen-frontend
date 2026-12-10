@@ -804,4 +804,42 @@ describe("object storage", () => {
     expect(sentHeaders(0).has("Authorization")).toBe(false);
     expect(getAccessToken).not.toHaveBeenCalled();
   });
+
+  it("reads a whole file telling its progress, without the token, and does not retry a lapsed address", async () => {
+    const getAccessToken = vi.fn<() => Promise<string | null>>();
+    const chunks = [new Uint8Array([1, 2]), new Uint8Array([3, 4, 5])];
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            for (const chunk of chunks) controller.enqueue(chunk);
+            controller.close();
+          },
+        }),
+        { headers: { "Content-Type": "application/pdf", "Content-Length": "5" } },
+      ),
+    );
+    const progress: [number, number | null][] = [];
+
+    const blob = await client(tokens({ getAccessToken })).readFileFromStorage(signed, {
+      onProgress: (received, total) => progress.push([received, total]),
+    });
+
+    expect(blob.type).toBe("application/pdf");
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
+    expect(progress).toEqual([
+      [2, 5],
+      [5, 5],
+    ]);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: "GET", credentials: "omit" });
+    expect(sentHeaders(0).has("Authorization")).toBe(false);
+    expect(getAccessToken).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce(new Response("expired", { status: 403 }));
+    const refused = await client()
+      .readFileFromStorage(signed)
+      .catch((error: unknown) => error);
+    expect(refused).toMatchObject({ kind: "http", status: 403, retryable: false });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

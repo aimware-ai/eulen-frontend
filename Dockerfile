@@ -8,6 +8,8 @@ WORKDIR /app
 # pnpm at the exact version `package.json` names (Node 26 ships no Corepack).
 RUN npm install --global pnpm@12.15.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Patched dependencies (pnpm-workspace.yaml `patchedDependencies`): Lector, for the content policy.
+COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 COPY . .
 # Public build configuration (src/vite-env.d.ts, .env.example): Railway passes service variables to a

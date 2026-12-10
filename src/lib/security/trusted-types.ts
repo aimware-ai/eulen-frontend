@@ -11,6 +11,10 @@
 // resolve Vite's query suffix.
 // oxlint-disable-next-line import/default
 import hashWorkerUrl from "../../features/attachments/hash.worker?worker&url";
+// PDF.js's own worker, the legacy build that matches the main-thread code Lector loads
+// (`features/reader/pdfjs.ts`; FRONTEND_TECH_STACK.md §3.8).
+// oxlint-disable-next-line import/default
+import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker&url";
 
 /** Script addresses the app may load from outside its own origin. */
 const SCRIPT_URLS = new Set([
@@ -24,6 +28,8 @@ const SCRIPT_URLS = new Set([
 const WORKER_URLS = {
   /** Hashes an attachment before it is uploaded (`features/attachments/hash.ts`). */
   hash: hashWorkerUrl,
+  /** Parses and draws a student's PDF off the main thread, for the reader (`features/reader/pdfjs.ts`). */
+  pdf: pdfWorkerUrl,
 } as const;
 
 export type WorkerName = keyof typeof WORKER_URLS;

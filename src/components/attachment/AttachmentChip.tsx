@@ -1,5 +1,6 @@
+import { useRender } from "@base-ui/react/use-render";
 import { CircleAlert, RotateCcw, X } from "lucide-react";
-import { type Ref, useEffect, useRef } from "react";
+import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
@@ -41,6 +42,11 @@ export interface AttachmentItem {
    * be removed.
    */
   retryable?: boolean | undefined;
+  /**
+   * Where the file opens, once it is ready and the student may read it (the reader, 35-reader.md §4.3):
+   * the name and details become one link. Absent, the chip only says what the file is.
+   */
+  href?: string | undefined;
 }
 
 export interface AttachmentChipProps {
@@ -49,6 +55,8 @@ export interface AttachmentChipProps {
   onRemove?: (() => void) | undefined;
   /** Tries a failed attachment again. Shown only when failed. */
   onRetry?: (() => void) | undefined;
+  /** How an `href` is rendered: the app's router anchor, so it opens in place. Default a plain `a`. */
+  renderLink?: useRender.RenderProp | undefined;
   ref?: Ref<HTMLLIElement>;
 }
 
@@ -93,6 +101,26 @@ function useAttachmentSounds(status: AttachmentStatus) {
   }, [status]);
 }
 
+/** The chip's name and details: a link to the file when it opens somewhere, text otherwise. */
+function ChipText({
+  href,
+  render,
+  children,
+}: {
+  href: string | undefined;
+  render: useRender.RenderProp | undefined;
+  children: ReactNode;
+}) {
+  const link = useRender({
+    defaultTagName: "a",
+    ...(render === undefined ? {} : { render }),
+    props: { className: "eulen-attachment-text eulen-attachment-link", href, children },
+    enabled: href !== undefined,
+  });
+  if (href === undefined) return <span className="eulen-attachment-text">{children}</span>;
+  return link;
+}
+
 /** A determinate ring for an upload whose progress is known. Decorative: the progress bar names it. */
 function ProgressRing({ value }: { value: number }) {
   return (
@@ -115,7 +143,13 @@ function ProgressRing({ value }: { value: number }) {
  * and a second line that changes in place with where it is (waiting, uploading with its share,
  * reading, its size once ready, or why it failed). It can be removed, and tried again when it failed.
  */
-export function AttachmentChip({ attachment, onRemove, onRetry, ref }: AttachmentChipProps) {
+export function AttachmentChip({
+  attachment,
+  onRemove,
+  onRetry,
+  renderLink,
+  ref,
+}: AttachmentChipProps) {
   const intl = useIntl();
   const reduced = useReducedMotion();
   const { name, size, mime, status, error } = attachment;
@@ -176,7 +210,7 @@ export function AttachmentChip({ attachment, onRemove, onRetry, ref }: Attachmen
           {badge}
         </span>
       </span>
-      <span className="eulen-attachment-text">
+      <ChipText href={status === "ready" ? attachment.href : undefined} render={renderLink}>
         <span className="eulen-attachment-name" dir="auto">
           <bdi className="eulen-attachment-stem">{stem}</bdi>
           {extension === "" ? null : <bdi className="eulen-attachment-extension">{extension}</bdi>}
@@ -184,7 +218,7 @@ export function AttachmentChip({ attachment, onRemove, onRetry, ref }: Attachmen
         <span className="eulen-attachment-meta" dir="auto">
           <MorphText text={meta} shimmer={status === "processing"} />
         </span>
-      </span>
+      </ChipText>
       {progress === null ? null : (
         <progress
           className="eulen-visually-hidden"

@@ -138,6 +138,7 @@ function fakeClient(answers: Record<string, () => unknown>): Fake {
     upload: () => Promise.reject(new Error("unused")),
     putToStorage: () => Promise.reject(new Error("unused")),
     readFromStorage: () => Promise.reject(new Error("unused")),
+    readFileFromStorage: () => Promise.reject(new Error("unused")),
     stream: () => {
       throw new Error("unused");
     },

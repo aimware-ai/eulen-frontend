@@ -105,6 +105,7 @@ function fakeClient(handlers: Handlers = {}) {
     upload: () => Promise.reject(new Error("unused")),
     putToStorage: () => Promise.reject(new Error("unused")),
     readFromStorage: () => Promise.reject(new Error("unused")),
+    readFileFromStorage: () => Promise.reject(new Error("unused")),
     stream: (options) => {
       activity.onEvent = (event) => options.onEvent({ ...event, lastEventId: null });
       return { close: () => undefined, lastEventId: null };

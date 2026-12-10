@@ -15,7 +15,10 @@ Inside the frame's panel or sheet (which supplies the title and Close): "Page 14
 
 ## API
 
-`title`, `page?`, `quote?`, `picture: { status: "none" } | { status: "loading" } | { status: "ready", src, width?, height? } | { status: "failed", onRetry? }`, `action?` (one control under the quote, at its own width: the workspace passes Save to Library, `26-library.md` §4.5; added 2026-12-08).
+`title`, `page?`, `quote?`, `picture: { status: "none" } | { status: "loading" } | { status: "ready", src, width?, height?, highlight? } | { status: "failed", onRetry? }`, `action?` (one control under the quote, at its own width: the workspace passes Save to Library, `26-library.md` §4.5; added 2026-12-08), `document?` (added 2026-12-10).
+
+- `highlight` (added 2026-12-10, `35-reader.md` §4.5): the passage's rectangle as fractions of the page, top-left origin (`CitationResponse.bbox`), drawn over the picture as a 2 px Royal Blue edge around a 16% Royal Blue tint, hidden from assistive technology (the quote is the text).
+- `document` (added 2026-12-10, `35-reader.md` §4.2): the student's own file, open at the passage (the Reader), in place of the picture. The panel becomes a column; the quote shows its first four lines; the document takes the height left, at least 24 rem.
 
 ## States
 
@@ -52,4 +55,4 @@ The rule at the inline start. A page keeps the digits it was written with: a loc
 
 ## Tests
 
-`WorkspaceFrame.test.tsx` (the picture's name; the failed state with Try again and the quote kept; no picture; Western digits for a page in Arabic).
+`WorkspaceFrame.test.tsx` (the picture's name; the failed state with Try again and the quote kept; no picture; Western digits for a page in Arabic; the passage's area at its place; a document after the quote and its action).

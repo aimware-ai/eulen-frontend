@@ -28,6 +28,7 @@ const assets = {
   initialCss: listOf(listed, "initialCss"),
   answerJs: listOf(listed, "answerJs"),
   answerOnDemandJs: listOf(listed, "answerOnDemandJs"),
+  readerJs: listOf(listed, "readerJs"),
   otherJs: listOf(listed, "otherJs"),
 };
 
@@ -44,6 +45,17 @@ const dist = (files: string[]) => files.map((file) => `dist/${file}`);
 const messageRendering = {
   name: "Message rendering, loaded on demand: Streamdown and its plugins (§8.1 D)",
   path: dist(assets.answerJs),
+  limit: "200 kB",
+  brotli: true,
+};
+
+/**
+ * The PDF viewer: Lector and PDF.js's main-thread code, loaded when a file is first read (§3.8). PDF.js's
+ * worker runs off the main thread in a file of its own and is not in this budget (§8.1 D).
+ */
+const pdfViewer = {
+  name: "PDF viewer, loaded on demand: Lector and PDF.js's main-thread code (§8.1 D)",
+  path: dist(assets.readerJs),
   limit: "200 kB",
   brotli: true,
 };
@@ -73,8 +85,17 @@ function budgets() {
       brotli: true,
     },
     ...(assets.answerJs.length === 0 ? [] : [messageRendering]),
+    pdfViewerMeasured(),
     ...assets.otherJs.map(otherChunk),
   ];
+}
+
+/** The reader opens Library files and sources, so a production build always holds the viewer. */
+function pdfViewerMeasured() {
+  if (assets.readerJs.length === 0) {
+    throw new Error("The production build has no PDF viewer: its budget is unmeasured");
+  }
+  return pdfViewer;
 }
 
 export default budgets();

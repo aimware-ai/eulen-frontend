@@ -312,6 +312,17 @@ Model output's renderer (`src/features/answer`, `components/Answer.md`) draws in
 
 - **Forced colors.** A marker is `LinkText`; code takes the system colors with a `CanvasText` edge.
 
+### 5.9 Marks on a student's own page (D36)
+
+The reader (`35-reader.md`) and the source panel draw marks over pages that are not Eulen's: a student's PDF drawn by PDF.js, or a page the backend rendered. That paper is light in every appearance (a page is shown as the file draws it, on a plate, as answers' pictures are, D19), so a mark's colour follows the paper, not the interface:
+
+| Token | Value, every appearance | On white | Used for |
+|---|---|---|---|
+| `color.evidence-on-paper` | `#0035d0` (Royal Blue's light value) | 8.7:1 | the cited passage's tint (22%) and its 2 px edge; a link's hover; the text selection's tint (28%); the passage's area over a page picture (16% and a 2 px edge) |
+| `color.find-on-paper` | `#895709` (warning's light value) | 6.1:1 | Find's matches (22%) and the current one (45%, a 1 px outline) |
+
+They are not overridden by the dark or increased-contrast blocks. In forced colours every mark is a `Highlight` outline instead (dashed for matches other than the current one), and the paper keeps its own ground.
+
 ## 6. Verification
 
 - **Verified:** every pairing in the tables above, computed from the token values (WCAG 2 relative luminance): 56 brand and neutral checks and 108 semantic checks across four appearances, all passing; every founder color on every founder background (§1.1); the Lucide icon names, in lucide-static 1.77.0. The brand, the semantic examples and the mark were rendered on the review board in Chromium on 2026-11-22.

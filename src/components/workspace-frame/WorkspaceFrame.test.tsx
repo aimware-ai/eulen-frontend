@@ -237,4 +237,44 @@ describe("SourcePanel", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText(/14/)).toBeInTheDocument();
   });
+
+  it("draws the passage's area over the page, at its place as fractions of the page", () => {
+    const { container } = renderIn(
+      <SourcePanel
+        title="Campbell Biology"
+        page={14}
+        picture={{
+          status: "ready",
+          src: "blob:page",
+          highlight: { top: 0.25, left: 0.1, width: 0.5, height: 0.05 },
+        }}
+      />,
+    );
+    const area = container.querySelector<HTMLElement>(".eulen-source-panel-area");
+    expect(area).toHaveAttribute("aria-hidden", "true");
+    expect(area?.style.insetBlockStart).toBe("25%");
+    expect(area?.style.insetInlineStart).toBe("10%");
+    expect(area?.style.inlineSize).toBe("50%");
+    // Placed from the page's own left edge, in Arabic too: the picture's plate does not mirror.
+    expect(area?.parentElement).toHaveAttribute("dir", "ltr");
+  });
+
+  it("shows the student's own file in the picture's place, after the quote and its action", () => {
+    renderIn(
+      <SourcePanel
+        title="Lecture 4"
+        page={3}
+        quote="Water moves."
+        picture={{ status: "none" }}
+        action={<button type="button">Save to Library</button>}
+        document={<div role="document" aria-label="The file" />}
+      />,
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    const file = screen.getByRole("document", { name: "The file" });
+    expect(
+      screen.getByRole("button", { name: "Save to Library" }).compareDocumentPosition(file) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });

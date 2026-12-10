@@ -106,3 +106,79 @@ export function usePagePicture(citationId: string | null) {
     staleTime: Number.POSITIVE_INFINITY,
   });
 }
+
+/** `CitedSourceResponse` (eulen-backend `GET /v1/citations/{id}/source`). */
+const citedSourceSchema = z.object({
+  kind: z.enum(["library_item", "attachment"]),
+  id: z.uuid(),
+  /** The file's type: only a PDF opens in the reader; any other keeps the page's picture. */
+  mime: z.string(),
+  page: z.number().int().positive().nullable(),
+  bbox: z
+    .object({
+      top: z.number(),
+      left: z.number(),
+      width: z.number(),
+      height: z.number(),
+    })
+    .nullable(),
+  quote: z.string(),
+});
+export type CitedSource = z.output<typeof citedSourceSchema>;
+
+/**
+ * The student's own file a citation quotes, where it is one (34-reader-architecture.md §6.2): its kind and
+ * id, the page and the passage's rectangle. Null when the source is not the student's own readable file
+ * (a book, someone else's file in a shared conversation, a removed one): the backend says `not_found`
+ * for all of them alike, and that is not a failure.
+ */
+export async function fetchCitedSource(
+  client: ApiClient,
+  citationId: string,
+  signal?: AbortSignal,
+): Promise<CitedSource | null> {
+  try {
+    return await client.request({
+      method: "GET",
+      path: `/v1/citations/${encodeURIComponent(citationId)}/source`,
+      schema: citedSourceSchema,
+      ...(signal === undefined ? {} : { signal }),
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "not_found") return null;
+    throw error;
+  }
+}
+
+export function useCitedSource(citationId: string | null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ["citations", "source", citationId ?? ""],
+    queryFn: ({ signal }) => fetchCitedSource(client, citationId ?? "", signal),
+    enabled: citationId !== null,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * A citation's passage as a rectangle on its page (`CitationResponse.bbox`: fractions of the visible
+ * page, top-left origin), or null where it has none or it is not one.
+ */
+export function passageArea(
+  citation: Pick<Citation, "bbox">,
+): { top: number; left: number; width: number; height: number } | null {
+  const box = citation.bbox;
+  if (box === null) return null;
+  const { top, left, width, height } = box;
+  if (
+    top === undefined ||
+    left === undefined ||
+    width === undefined ||
+    height === undefined ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return null;
+  }
+  return { top, left, width, height };
+}

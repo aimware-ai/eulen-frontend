@@ -106,6 +106,13 @@ export interface StorageUploadOptions {
   signal?: AbortSignal;
 }
 
+/** How a whole file is read from object storage (`readFileFromStorage`). */
+export interface StorageReadOptions {
+  /** How much has arrived, and the whole size where the storage declared it. */
+  onProgress?: (received: number, total: number | null) => void;
+  signal?: AbortSignal;
+}
+
 /** One page of a list, and where the next one starts (an opaque cursor), or `null` on the last. */
 export interface Page<T> {
   body: T;
@@ -149,6 +156,13 @@ export interface ApiClient {
    * no bearer token, never cookies, retried as a `GET` is.
    */
   readFromStorage(url: string, signal?: AbortSignal): Promise<Blob>;
+  /**
+   * `GET`s a whole file from object storage at a presigned read address (a document the reader opens),
+   * telling its progress as it arrives; an attempt ends when nothing has arrived for
+   * `ATTEMPT_TIMEOUT_MS`, not after a fixed time. Retried as a `GET` is; an expired address (`403`) is
+   * not retried, so the caller asks the backend for a fresh one.
+   */
+  readFileFromStorage(url: string, options?: StorageReadOptions): Promise<Blob>;
   /**
    * Opens a long-lived server-sent event stream and keeps it open, reconnecting with `Last-Event-ID`
    * until it is closed (`sse.ts`, FRONTEND_TECH_STACK.md §4.2).
@@ -318,6 +332,66 @@ async function fetchOnce(
   }
 }
 
+/**
+ * One `fetch` of a file, its body read as it arrives so its progress can be told, abandoned after a
+ * stall rather than after a fixed time: a 25 MB file on a slow connection takes longer than one attempt's
+ * limit, and is still arriving.
+ */
+async function fetchFile(
+  url: string,
+  onProgress: ((received: number, total: number | null) => void) | undefined,
+  signal: AbortSignal | undefined,
+): Promise<Answer> {
+  const controller = new AbortController();
+  let timedOut = false;
+  let stall: ReturnType<typeof setTimeout> | undefined;
+  const restartStall = () => {
+    clearTimeout(stall);
+    stall = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, ATTEMPT_TIMEOUT_MS);
+  };
+  const forward = () => controller.abort(signal?.reason);
+  signal?.addEventListener("abort", forward, { once: true });
+  restartStall();
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      credentials: "omit",
+      signal: controller.signal,
+    });
+    const type = response.headers.get("Content-Type") ?? "";
+    const declared = Number(response.headers.get("Content-Length"));
+    const total = Number.isFinite(declared) && declared > 0 ? declared : null;
+    const parts: BlobPart[] = [];
+    let received = 0;
+    if (response.body !== null) {
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        restartStall();
+        parts.push(value);
+        received += value.byteLength;
+        if (response.ok) onProgress?.(received, total);
+      }
+    }
+    const body = new Blob(parts, { type });
+    return {
+      status: response.status,
+      header: (name) => response.headers.get(name),
+      text: () => "",
+      blob: () => body,
+    };
+  } catch (error) {
+    throw transportFailure(error, signal, timedOut);
+  } finally {
+    clearTimeout(stall);
+    signal?.removeEventListener("abort", forward);
+  }
+}
+
 /** One `XMLHttpRequest` carrying a file, reporting its progress, abandoned after a stall. */
 function sendFile(
   url: string,
@@ -450,6 +524,16 @@ function readFromStorage(address: string, signal?: AbortSignal): Promise<Blob> {
     { method: "GET", url },
     signal,
     () => fetchOnce(address, { method: "GET" }, signal),
+    (answer) => answer.blob(),
+  );
+}
+
+function readFileFromStorage(address: string, options: StorageReadOptions = {}): Promise<Blob> {
+  const url = new URL(address);
+  return storageAttempt(
+    { method: "GET", url },
+    options.signal,
+    () => fetchFile(address, options.onProgress, options.signal),
     (answer) => answer.blob(),
   );
 }
@@ -659,6 +743,7 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
     upload,
     putToStorage,
     readFromStorage,
+    readFileFromStorage,
     stream,
     turnStream,
   };
