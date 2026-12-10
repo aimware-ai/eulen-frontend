@@ -5,7 +5,6 @@ import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
 import {
   API,
-  apiGet,
   backdate,
   elapse,
   newStudent,
@@ -44,9 +43,23 @@ async function openAs(browser: Browser, session: Session, path: string): Promise
   return page;
 }
 
+/**
+ * A request to the API from the test, sent once more if the server had closed the idle kept-alive
+ * connection under it (undici's "other side closed"). Every write carries an `Idempotency-Key`, so a
+ * write sent again is the same write.
+ */
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return fetch(url, init);
+  }
+}
+
 /** Writes to the API as `session`'s student, outside the page, with a fresh `Idempotency-Key`. */
 async function apiSend(session: Session, method: string, path: string, body?: unknown) {
-  const response = await fetch(`${API}${path}`, {
+  const response = await request(`${API}${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${session.accessToken}`,
@@ -80,15 +93,24 @@ const dashboardSchema = z.object({
     .nullable(),
 });
 
+/** Reads the API as `session`'s student, outside the page. */
+async function apiRead(session: Session, path: string): Promise<unknown> {
+  const response = await request(`${API}${path}`, {
+    headers: { Authorization: `Bearer ${session.accessToken}` },
+  });
+  expect(response.status, await response.clone().text()).toBe(200);
+  return response.json();
+}
+
 const dashboardOf = async (session: Session) =>
-  dashboardSchema.parse(await apiGet(session, "/v1/dashboard"));
+  dashboardSchema.parse(await apiRead(session, "/v1/dashboard"));
 
 /**
  * One answered turn in a conversation, sent through the API and read to the end of its stream, then
  * waited on until the backend's post-turn job has counted the day (`record_activity`).
  */
 async function answeredTurn(session: Session, threadId: string): Promise<void> {
-  const response = await fetch(`${API}/v1/threads/${threadId}/messages`, {
+  const response = await request(`${API}/v1/threads/${threadId}/messages`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${session.accessToken}`,
@@ -189,7 +211,7 @@ test.describe("The Dashboard", () => {
         ],
       }),
     );
-    const cards = cardsSchema.parse(await apiGet(student, `/v1/card-sets/${set.id}/cards`));
+    const cards = cardsSchema.parse(await apiRead(student, `/v1/card-sets/${set.id}/cards`));
     await apiSend(student, "POST", `/v1/card-sets/${set.id}/attempts`, {
       results: cards.map((card) => ({ card_id: card.id, correct: true })),
     });
