@@ -195,6 +195,15 @@ Lector is a React layer over PDF.js for viewing, text selection, search and high
 
 - Watch PDF.js security advisories. A fix released only on 6.x is an escalation (`CLAUDE.md` §8.1), not something to defer.
 - Move to PDF.js 6 only when Lector supports it, as a change to this document.
+
+**As built (2026-12-10, the reader: `docs/design/34-reader-architecture.md`).**
+
+- **Versions:** `@anaralabs/lector` 3.17.2 and `pdfjs-dist` **5.5.207**, both exact. GHSA-hq66-cqwq-w95j (CVE-2026-16633, high, published 2026-08-06: script execution from a malicious PDF) affects `>= 5.6.83, < 6.2.108`, fixed only on 6.x; 5.5.207 is outside its range, and its conditions (PDF.js's scripting enabled, no content policy) do not hold here either. Escalated to the founders as the open decision F1 (stay on 5.5.207 until Lector supports 6.x, or replace Lector). Lector 3.17.3 was not taken: it was published within the three-day release age (`pnpm-workspace.yaml`).
+- **The build Lector loads:** `pdfjs-dist/legacy/build` (its main-thread code and its worker), which supports every browser of §8's baseline.
+- **Configuration** (`src/features/reader/pdfjs.ts`): the worker is created through the Trusted Types policy and handed to PDF.js as its port; `isEvalSupported: false`; `enableXfa: false`; forms are not rendered; `useWasm: false`, because the policy does not allow compiling WebAssembly (PDF.js decodes JBIG2, CCITT and JPEG 2000 in JavaScript instead); CMaps, standard fonts and the JavaScript JPEG 2000 decoder are served from this origin under `/assets/pdfjs-<version>/` (`vite.config.ts`, `pdfjsAssets`), never Lector's default CDN. The content policy is unchanged.
+- **Lector is patched** (`patches/@anaralabs__lector@3.17.2.patch`, `pnpm-workspace.yaml` `patchedDependencies`): two `innerHTML = ""` (refused by Trusted Types, which left the text layer unbuilt) become `replaceChildren()`, and two injected `<style>` elements (refused by `style-src`) are removed, their rules shipped in `reader.css`. The patch is version-bound: a Lector upgrade carries it forward or drops it, in the same change.
+- **Not used:** Lector's `SelectionTooltip` (it brings `@floating-ui/react`; the reader's selection actions are docked), its dark recolouring of pages, `pdfjs-dist/web/pdf_viewer.css` (255 KB; the text and link layers' rules are in `reader.css`).
+- **Measured:** the viewer loads on demand at 157.35 KB brotli of its 200 KB (§8.1 D), and the PDF.js worker (off the main thread) is its own file.
 - PDFCN was reviewed and rejected: it generates PDFs rather than displaying them and has no RTL or Arabic support.
 
 ### 3.9 Plate, later

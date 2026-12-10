@@ -287,8 +287,8 @@ div.eulen-source-panel-picture {
 .eulen-source-panel-area {
   position: absolute;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--color-brand) 16%, transparent);
-  box-shadow: 0 0 0 2px var(--color-brand);
+  background: color-mix(in srgb, var(--color-evidence-on-paper) 16%, transparent);
+  box-shadow: 0 0 0 2px var(--color-evidence-on-paper);
   pointer-events: none;
 }
 

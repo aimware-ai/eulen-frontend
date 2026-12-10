@@ -21,6 +21,10 @@ unknowns: the upload's own client (the presigned `PUT` and its progress) is the 
 | Row | chips side by side, wrapping, 8 px apart, named "Attachments" |
 | Preview | a small Card: the picture (4:3) or the kind's icon on the fill, the name as the card's one button, pages and size |
 
+## A ready file that opens (added 2026-12-10)
+
+`AttachmentItem.href`: where a ready file opens (the reader, `35-reader.md` §4.3). The name and details become one link whose reach is the chip (a stretched link); the chip's border darkens and the name is underlined under the pointer; focus rings the whole chip. `AttachmentList` and `AttachmentChip` take `renderLink` to render it with the router's anchor. A chip with no `href`, or not ready, is text as before.
+
 ## API
 
 `AttachmentItem`: `{ id, name, size (bytes), mime, status: "pending" | "uploading" | "processing" | "ready" | "failed", progress?: number | null (0–1, while uploading), error?: string }`.

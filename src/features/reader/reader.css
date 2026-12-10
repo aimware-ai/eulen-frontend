@@ -10,14 +10,17 @@
 .eulen-reader-root {
   block-size: 100%;
   min-block-size: 0;
+  min-inline-size: 0;
 }
 
 .eulen-reader {
   container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   block-size: 100%;
   min-block-size: 0;
+  min-inline-size: 0;
   position: relative;
   background: var(--color-fill);
 }
@@ -37,6 +40,7 @@
 
 .eulen-reader-toolbar-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   min-inline-size: 0;
@@ -242,7 +246,7 @@
 
 /* The selection, in the evidence color's tint; Lector draws its own while it drives the selection. */
 .eulen-reader .textLayer ::selection {
-  background: color-mix(in srgb, var(--color-brand) 28%, transparent);
+  background: color-mix(in srgb, var(--color-evidence-on-paper) 28%, transparent);
 }
 
 .eulen-reader .textLayer br::selection,
@@ -294,7 +298,7 @@
 }
 
 .eulen-reader .annotationLayer .linkAnnotation > a:hover {
-  background: color-mix(in srgb, var(--color-brand) 12%, transparent);
+  background: color-mix(in srgb, var(--color-evidence-on-paper) 12%, transparent);
 }
 
 .eulen-reader .annotationLayer .linkAnnotation > a:focus-visible {
@@ -329,17 +333,17 @@
 }
 
 .eulen-reader-passage {
-  background: color-mix(in srgb, var(--color-brand) 22%, transparent);
-  box-shadow: 0 2px 0 0 var(--color-brand);
+  background: color-mix(in srgb, var(--color-evidence-on-paper) 22%, transparent);
+  box-shadow: 0 2px 0 0 var(--color-evidence-on-paper);
 }
 
 .eulen-reader-match {
-  background: color-mix(in srgb, var(--color-status-warning) 22%, transparent);
+  background: color-mix(in srgb, var(--color-find-on-paper) 22%, transparent);
 }
 
 .eulen-reader-match[data-current] {
-  background: color-mix(in srgb, var(--color-status-warning) 45%, transparent);
-  box-shadow: 0 0 0 1px var(--color-status-warning);
+  background: color-mix(in srgb, var(--color-find-on-paper) 45%, transparent);
+  box-shadow: 0 0 0 1px var(--color-find-on-paper);
 }
 
 @media (forced-colors: active) {
@@ -359,6 +363,9 @@
 /* What can be done with selected text, docked at the reader's foot. */
 .eulen-reader-selection {
   grid-row: 4;
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

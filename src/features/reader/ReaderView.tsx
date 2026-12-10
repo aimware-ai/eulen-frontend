@@ -889,9 +889,9 @@ function FindBar({
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" || event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      step(event.shiftKey ? -1 : 1);
+      step(event.key === "ArrowUp" || (event.key === "Enter" && event.shiftKey) ? -1 : 1);
     } else if (event.key === "Escape") {
       event.preventDefault();
       onClose();

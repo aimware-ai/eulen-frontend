@@ -5,8 +5,8 @@
  * real PDFs with a text layer, embedded fonts (Latin and Arabic), an outline from the headings and a
  * link annotation, as a word processor's export has. A scan (pictures of pages, no text) is printed
  * from pictures of text, and a damaged file is a real one cut short. A password-protected file needs
- * an encrypting writer, which Chromium is not: `protected.pdf` is written by `pypdf`
- * (`uv run --with pypdf==6.1.1 python e2e/fixtures/reader/protect.py`).
+ * an encrypting writer, and a searchable Arabic file needs a writer that keeps Arabic in logical order,
+ * which Chromium is not: `make.py` writes `protected.pdf` and `arabic.pdf`; run it after this script.
  */
 import { writeFileSync, readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
@@ -35,16 +35,6 @@ const lecturePages = [
    <p>As a system approaches absolute zero, its entropy approaches a constant minimum.</p>`,
   `<h2>Summary</h2>
    <p>Energy is conserved; entropy grows; efficiency is bounded by temperature.</p>`,
-];
-
-const arabicPages = [
-  `<h1>المحاضرة الرابعة: الديناميكا الحرارية</h1>
-   <p>تقدّم هذه المحاضرة قوانين الديناميكا الحرارية والآلات التي تخضع لها، مثل محرك Carnot.</p>`,
-  `<h2>١. القانون الأول</h2>
-   <p>الطاقة لا تفنى ولا تُستحدث. يساوي التغير في الطاقة الداخلية للنظام الحرارةَ المضافة إليه ناقصًا الشغل الذي يبذله.</p>
-   <p>تعتمد كفاءة محرك كارنو على درجتي حرارة مستودعيه فقط، وتبلغ نحو 40% في هذا المثال.</p>`,
-  `<h2>٢. الإنتروبيا</h2>
-   <p>لا تتناقص الإنتروبيا في نظام معزول أبدًا.</p>`,
 ];
 
 function page(body: string, direction: "ltr" | "rtl", language: string): string {
@@ -78,7 +68,6 @@ async function print(name: string, html: string) {
 }
 
 const lecture = await print("lecture.pdf", htmlOf(lecturePages, "ltr", "en"));
-await print("arabic.pdf", htmlOf(arabicPages, "rtl", "ar"));
 
 // A long file, for paging through hundreds of pages without drawing them all.
 await print(
@@ -120,6 +109,6 @@ writeFileSync(out("damaged.pdf"), lecture.subarray(0, 4096));
 
 await browser.close();
 // Read back, so a failed write is a failure here.
-for (const name of ["lecture.pdf", "arabic.pdf", "long.pdf", "scan.pdf", "damaged.pdf"]) {
+for (const name of ["lecture.pdf", "long.pdf", "scan.pdf", "damaged.pdf"]) {
   readFileSync(out(name));
 }

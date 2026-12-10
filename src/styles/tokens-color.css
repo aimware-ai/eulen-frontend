@@ -32,6 +32,13 @@
   --color-status-info-subtle: #e1f4fa;
   --color-brand: #0035d0;
   --color-brand-on: #faf9f7;
+  /*
+   * Marks drawn on a student's own file in the reader (35-reader.md §4, B1–B2). A PDF's page is its own
+   * paper, light in every appearance, so these keep their light values in every appearance and are not
+   * overridden below: the evidence colour (8.7:1 on white) and Find's warning hue (6.1:1 on white).
+   */
+  --color-evidence-on-paper: #0035d0;
+  --color-find-on-paper: #895709;
   /* The ground a modal dims the page with (components/Modal.md). */
   --color-scrim: rgb(31 30 27 / 0.32);
   --elevation-float: 0 1px 2px rgb(31 30 27 / 0.06), 0 8px 24px rgb(31 30 27 / 0.1);

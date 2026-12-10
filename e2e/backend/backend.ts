@@ -122,6 +122,41 @@ async function inBackend(script: string, args: readonly string[]): Promise<strin
 }
 
 /**
+ * Gives the student a ready PDF in their Library and an answer citing a sentence of it on page 3
+ * (`e2e/backend-stack/read.py`): the stack reads no PDF itself (its ingestion has no parser), so the seed
+ * stands in for the parser only and writes the rest through eulen-backend's own code. The file is copied
+ * into the container first, since the script arrives on standard input.
+ */
+export async function readablePdf(
+  session: Session,
+  file: string,
+  title: string,
+  quote: string,
+): Promise<{ item_id: string; thread_id: string; message_id: string; citation_id: string }> {
+  const compose = fileURLToPath(new URL("../backend-stack/compose.yaml", import.meta.url));
+  const inside = `/tmp/${randomUUID()}.pdf`;
+  const copied = spawnSync(
+    "docker",
+    ["compose", "-f", compose, "cp", file, `backend-api:${inside}`],
+    {
+      encoding: "utf8",
+    },
+  );
+  expect(copied.status, [copied.stdout, copied.stderr].join(" ")).toBe(0);
+  const line = await inBackend("read.py", [
+    session.accountId,
+    inside,
+    title,
+    "3",
+    quote,
+    JSON.stringify({ top: 0.12, left: 0.1, width: 0.8, height: 0.1 }),
+  ]);
+  return z
+    .object({ item_id: z.uuid(), thread_id: z.uuid(), message_id: z.uuid(), citation_id: z.uuid() })
+    .parse(JSON.parse(line));
+}
+
+/**
  * Gives the student `count` remembered facts ("Fact number 1" …) through eulen-backend's own writer
  * (`e2e/backend-stack/remember.py`), which holds them to the limit as every fact is held.
  */
