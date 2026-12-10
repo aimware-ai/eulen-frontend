@@ -164,19 +164,66 @@ function cardsFor(text) {
 /** The words a Writer suggestion puts in place of a paragraph, and the paragraph it adds at the end. */
 const DRAFT_REWRITE = "Eulen's clearer version of this part.";
 const DRAFT_ADDED = "A short conclusion, drafted by Eulen.";
+/** A deck's: the title it gives the slide it rewrites, and the slide it adds at the end. */
+const DRAFT_SLIDE_TITLE = "Eulen's clearer title";
+const DRAFT_SLIDE_BULLET = "One point, put more plainly.";
+const DRAFT_SLIDE_ADDED = "Summary, drafted by Eulen";
+/** A spreadsheet's: the text it writes in the first cell it rewrites. */
+const DRAFT_CELL = "Eulen's label";
+
+/** The JSON the backend sent in a fence: the document, or the part being changed. */
+function fencedJson(text) {
+  const fenced = /```json\n([\s\S]*?)\n```/.exec(text);
+  return fenced === null ? null : JSON.parse(fenced[1]);
+}
 
 /**
- * A Writer suggestion (`eulen/workspace/drafting.py`, purpose `agent_task` asked for a structure): for a
- * change to one part, that part rewritten (`BlockRegion`); for the whole document, the document as sent
- * with its first paragraph rewritten and a paragraph added at the end (`DocContent`), so a test can
- * accept one change and reject the other. Fixed words, so a test can find them.
+ * A Writer suggestion (`eulen/workspace/drafting.py`, purpose `agent_task` asked for a structure), by the
+ * kind the prompt names. Fixed words, so a test can find them, and two changes where a test needs to
+ * accept one and reject the other:
+ * - a `doc`: one part rewritten (`BlockRegion`); or the document with its first paragraph rewritten and
+ *   a paragraph added at the end (`DocContent`);
+ * - `slides`: one slide rewritten (`SlideRegion`); or the deck with its first slide rewritten and a
+ *   slide added at the end;
+ * - a `sheet`: the range's first cell rewritten, and its second (if any) set to `2.0`; or the first tab
+ *   with `A1` rewritten and a `2.0` added under its last row. `2.0` is written as the JSON text `2.0`, as
+ *   a model writes a whole number: the browser reads it back as `2`, and the backend must still find it
+ *   in the suggestion when the student accepts only part of it (eulen-backend `_canonical`).
  */
 function draftFor(text) {
-  if (text.includes("has asked for a change to one part of it")) {
+  const kind = /Writer (doc|sheet|slides) document/.exec(text)?.[1] ?? "doc";
+  const targeted = text.includes("has asked for a change to one part of it");
+  if (kind === "slides") {
+    const rewritten = { title: DRAFT_SLIDE_TITLE, bullets: [DRAFT_SLIDE_BULLET] };
+    if (targeted) return { slides: [rewritten] };
+    const current = fencedJson(text) ?? { slides: [] };
+    const slides = Array.isArray(current.slides) ? [...current.slides] : [];
+    slides[0] = { ...slides[0], ...rewritten };
+    slides.push({ title: DRAFT_SLIDE_ADDED, bullets: [DRAFT_REWRITE] });
+    return { slides };
+  }
+  if (kind === "sheet") {
+    if (targeted) {
+      const range = /"range":\s*"([^"]+)"/.exec(text)?.[1] ?? "A1";
+      const [first = "A1", last] = range.split(":");
+      const cells = { [first]: { value: DRAFT_CELL } };
+      const second = last === undefined ? null : nextColumn(first);
+      const body = JSON.stringify({ cells });
+      return second === null ? body : body.replace(/\}\}\}$/, `},"${second}":{"value":2.0}}}`);
+    }
+    const current = fencedJson(text) ?? { sheets: [{ name: "Sheet 1", cells: {} }] };
+    const sheets = current.sheets.map((tab) => ({ ...tab, cells: { ...tab.cells } }));
+    const first = sheets[0];
+    first.cells["A1"] = { value: DRAFT_CELL };
+    const rows = Object.keys(first.cells).map((address) => Number(/\d+$/.exec(address)?.[0] ?? 0));
+    const below = `B${Math.max(0, ...rows) + 1}`;
+    first.cells[below] = { value: "__WHOLE_FLOAT__" };
+    return JSON.stringify({ sheets }).replace('"__WHOLE_FLOAT__"', "2.0");
+  }
+  if (targeted) {
     return { blocks: [{ type: "paragraph", runs: [{ text: DRAFT_REWRITE }] }] };
   }
-  const fenced = /```json\n([\s\S]*?)\n```/.exec(text);
-  const current = fenced === null ? { blocks: [] } : JSON.parse(fenced[1]);
+  const current = fencedJson(text) ?? { blocks: [] };
   const blocks = Array.isArray(current.blocks) ? [...current.blocks] : [];
   const first = blocks.findIndex((block) => block.type === "paragraph");
   if (first >= 0) blocks[first] = { type: "paragraph", runs: [{ text: DRAFT_REWRITE }] };
@@ -184,9 +231,15 @@ function draftFor(text) {
   return { blocks };
 }
 
+/** The address one column after `address` on its row (`A1` → `B1`), for columns A to Y. */
+function nextColumn(address) {
+  const match = /^([A-Y])(\d+)$/.exec(address);
+  return match === null ? null : `${String.fromCharCode(match[1].charCodeAt(0) + 1)}${match[2]}`;
+}
+
 /** Whether a structured `agent_task` call is a Writer suggestion rather than a set of cards. */
 function isDraft(text) {
-  return text.includes("Writer doc document");
+  return /Writer (doc|sheet|slides) document/.test(text);
 }
 
 /** @type {{ at: string, purpose: string, stream: boolean, effort: unknown, user: string, outcome: string }[]} */

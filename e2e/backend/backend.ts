@@ -161,9 +161,13 @@ export async function readablePdf(
 /**
  * `onPlan`, without blocking the test's event loop (as `inBackend` explains): for a test that goes on
  * to call the API from Node, whose kept-alive connection the server would otherwise close unnoticed
- * while `onPlan`'s `spawnSync` holds the loop ("other side closed" on the next `fetch`).
+ * while `onPlan`'s `spawnSync` holds the loop ("other side closed" on the next `fetch`). `idle` ends
+ * the plan, as a cancellation does.
  */
-export async function putOnPlan(session: Session, tier: "plus" | "pro" | "max"): Promise<void> {
+export async function putOnPlan(
+  session: Session,
+  tier: "idle" | "plus" | "pro" | "max",
+): Promise<void> {
   await inBackend("plan.py", [session.accountId, tier]);
 }
 

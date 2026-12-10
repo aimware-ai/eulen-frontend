@@ -1,4 +1,4 @@
-"""Puts one eulen-backend account on a paid plan, for the real-backend tests.
+"""Puts one eulen-backend account on a plan, for the real-backend tests.
 
 Run inside the backend's container, with its settings:
 
@@ -8,7 +8,9 @@ A new account is on Idle, whose one free session is a single chat turn (eulen-ba
 `eulen/accounts/credits.py` `_outside_free_session`, §32.110): a test that needs a second turn
 needs a paid plan. This calls `transition`, the function eulen-backend's Stripe webhook calls to
 start a subscription (as its own `tools/capacity_sim/seed.py` does), so the account is on the plan
-exactly as a paying student's is; nothing is written around the product's own code.
+exactly as a paying student's is; nothing is written around the product's own code. `idle` ends the
+subscription the way a cancellation does (`TransitionReason.CANCELLED`), for a test of what a student
+keeps after their plan ends.
 """
 
 from __future__ import annotations
@@ -38,7 +40,9 @@ async def main(user_id: str, tier: str) -> None:
                 uuid.UUID(user_id),
                 tier=Tier(tier),
                 status=SubscriptionStatus.ACTIVE,
-                reason=TransitionReason.CHECKOUT,
+                reason=(
+                    TransitionReason.CANCELLED if tier == Tier.IDLE else TransitionReason.CHECKOUT
+                ),
                 at=datetime.now(UTC),
                 billing_interval=BillingInterval.MONTH,
             )
