@@ -60,7 +60,7 @@ import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
 import { ReaderLinkService } from "./links";
 import { locateQuote } from "./locate";
-import { DOCUMENT_OPTIONS, ensurePdfWorker } from "./pdfjs";
+import { DOCUMENT_OPTIONS, documentWorker } from "./pdfjs";
 import { ReaderI18n } from "./ReaderI18n";
 import "./reader.css";
 
@@ -228,6 +228,22 @@ function PageReporter({ onPageChange }: { onPageChange?: ReaderViewProps["onPage
     if (page >= 1) report(page, pages);
   }, [page, pages]);
   return null;
+}
+
+/**
+ * Opens at the page asked for. Lector loads that page first but lays the pages out from the top, so the
+ * reader moves there itself, at once, as soon as the pages are laid out.
+ */
+function useOpenAt(page: number) {
+  const laidOut = usePdf((state) => state.virtualizer !== null);
+  const pages = usePdf((state) => state.pdfDocumentProxy.numPages);
+  const { jumpToPage } = usePdfJump();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || !laidOut) return;
+    done.current = true;
+    if (page > 1) jumpToPage(Math.min(page, pages), { align: "start", behavior: "auto" });
+  }, [laidOut, page, pages, jumpToPage]);
 }
 
 /** Shows the cited passage once the file is open: its sentence when found, its area, or its page. */
@@ -1081,7 +1097,8 @@ function ReaderBody({
   newTabHref,
   renderLink,
   leading,
-}: Omit<ReaderViewProps, "data" | "initialPage" | "onFailed">) {
+  initialPage,
+}: Omit<ReaderViewProps, "data" | "onFailed">) {
   const intl = useIntl();
   const [marks, setMarksState] = useState<Marks>(NO_MARKS);
   const setMarks = useCallback((update: (marks: Marks) => Marks) => setMarksState(update), []);
@@ -1092,6 +1109,7 @@ function ReaderBody({
   const fitting = useMemo(() => ({ fit, setFit }), [fit]);
   const frame = useRef<HTMLDivElement>(null);
   const pagesLabelId = useId();
+  useOpenAt(initialPage);
   usePassage(target, setMarks, announce);
 
   const closeFind = useCallback(() => {
@@ -1116,6 +1134,38 @@ function ReaderBody({
   }, [mode]);
 
   const linkService = useMemo(() => new ReaderLinkService(), []);
+
+  // A link PDF.js draws over a page is an empty anchor: it is named here, as it appears, by where it
+  // leads (the address, or the page), since the words under it are in the text layer, not in it.
+  useEffect(() => {
+    const root = frame.current;
+    if (root === null) return undefined;
+    const name = () => {
+      for (const link of root.querySelectorAll<HTMLAnchorElement>(".annotationLayer a")) {
+        if (link.hasAttribute("aria-label")) continue;
+        const href = link.getAttribute("href") ?? "";
+        const page = /^#page=(\d+)$/.exec(href)?.[1];
+        if (page !== undefined) {
+          link.setAttribute(
+            "aria-label",
+            intl.formatMessage({ id: "reader.link.page" }, { page: Number(page) }),
+          );
+        } else if (/^(?:https?|mailto):/i.test(href)) {
+          link.setAttribute(
+            "aria-label",
+            intl.formatMessage({ id: "reader.link.web" }, { address: href }),
+          );
+        } else {
+          link.setAttribute("aria-hidden", "true");
+          link.tabIndex = -1;
+        }
+      }
+    };
+    name();
+    const observer = new MutationObserver(name);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [intl]);
 
   return (
     <FitContext value={fitting}>
@@ -1198,16 +1248,19 @@ function Opening() {
  * words. The caller fetches the file and shows every state before it opens; this shows the file.
  */
 export default function ReaderView({ data, initialPage, onFailed, ...props }: ReaderViewProps) {
-  ensurePdfWorker();
-  // PDF.js takes the bytes it is given to its worker; it gets a copy, so the caller's stay whole.
+  // PDF.js takes the bytes it is given to its worker; it gets a copy, so the caller's stay whole. Each
+  // document has its own worker, ended when the document is.
   const source = useMemo(() => new Uint8Array(data.slice(0)), [data]);
+  const [own] = useState(documentWorker);
+  useEffect(() => own.end, [own]);
+  const options = useMemo(() => ({ ...DOCUMENT_OPTIONS, worker: own.worker }), [own]);
   const failed = useEffectEvent((failure: ReaderFailure) => onFailed(failure));
   return (
     <ReaderI18n>
       <Root
         className="eulen-reader-root"
         source={source}
-        documentOptions={DOCUMENT_OPTIONS}
+        documentOptions={options}
         progressive
         initialPage={initialPage}
         isZoomFitWidth={false}
@@ -1215,7 +1268,7 @@ export default function ReaderView({ data, initialPage, onFailed, ...props }: Re
         loader={<Opening />}
         onError={({ error, phase }) => failed(failureOf(error, phase))}
       >
-        <ReaderBody {...props} />
+        <ReaderBody {...props} initialPage={initialPage} />
       </Root>
     </ReaderI18n>
   );

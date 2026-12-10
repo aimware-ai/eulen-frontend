@@ -1,4 +1,4 @@
-import { GlobalWorkerOptions, version } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { PDFWorker, version } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { DocumentInitParameters } from "pdfjs-dist/types/src/display/api";
 import { trustedWorkerUrl } from "../../lib/security/trusted-types";
 
@@ -7,10 +7,13 @@ import { trustedWorkerUrl } from "../../lib/security/trusted-types";
  * untrusted content, so PDF.js is configured to execute nothing it carries and to load nothing from
  * anywhere but this origin:
  *
- * - **One worker, Eulen's own file.** PDF.js parses and draws off the main thread in a worker built
- *   from the same release as its main-thread code (`pdfjs-dist/legacy/build`, the build Lector loads).
- *   The worker is created here, through the Trusted Types policy (`lib/security/trusted-types.ts`), and
- *   handed to PDF.js as its port, so PDF.js never makes a worker from an address of its own choosing.
+ * - **A worker per document, Eulen's own file.** PDF.js parses and draws off the main thread in a
+ *   worker built from the same release as its main-thread code (`pdfjs-dist/legacy/build`, the build
+ *   Lector loads). Each document's worker is created here, through the Trusted Types policy
+ *   (`lib/security/trusted-types.ts`), and given to PDF.js with the document, so PDF.js never makes a
+ *   worker from an address of its own choosing; it ends with the document. (A worker shared through
+ *   `GlobalWorkerOptions.workerPort` is ended by PDF.js when the first document closes, and the next
+ *   document, such as the full reader opened from a conversation's panel, then fails to open.)
  * - **No evaluation.** `isEvalSupported: false`: PDF.js compiles no font program into a function
  *   (the class of GHSA-wgrm-67xf-hhpq). The content policy refuses it anyway; this keeps PDF.js from
  *   trying.
@@ -28,10 +31,17 @@ import { trustedWorkerUrl } from "../../lib/security/trusted-types";
 
 const ASSETS = `/assets/pdfjs-${version}/`;
 
-/** Gives PDF.js its worker once per page: later documents reuse the same port. */
-export function ensurePdfWorker(): void {
-  if (GlobalWorkerOptions.workerPort !== null) return;
-  GlobalWorkerOptions.workerPort = new Worker(trustedWorkerUrl("pdf"), { type: "module" });
+/** A worker for one document; `end` stops it once the document is closed. */
+export function documentWorker(): { worker: PDFWorker; end: () => void } {
+  const port = new Worker(trustedWorkerUrl("pdf"), { type: "module" });
+  const worker = PDFWorker.create({ port });
+  return {
+    worker,
+    end: () => {
+      worker.destroy();
+      port.terminate();
+    },
+  };
 }
 
 /** What every document is opened with, over Lector's defaults (its `documentOptions`). */

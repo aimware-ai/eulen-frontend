@@ -78,6 +78,8 @@ const en = {
   "reader.restored.start": "Start from page {page, number}",
   "reader.openFull": "Open in the reader",
   "reader.link.opensNew": "Opens in a new tab",
+  "reader.link.page": "Go to page {page, number}",
+  "reader.link.web": "{address} (opens in a new tab)",
 } as const;
 
 export type ReaderMessageId = keyof typeof en;
@@ -148,6 +150,8 @@ const ar: Record<ReaderMessageId, string> = {
   "reader.restored.start": "البدء من الصفحة {page, number}",
   "reader.openFull": "فتح في القارئ",
   "reader.link.opensNew": "يُفتح في علامة تبويب جديدة",
+  "reader.link.page": "الانتقال إلى الصفحة {page, number}",
+  "reader.link.web": "⁦{address}⁩ (يُفتح في علامة تبويب جديدة)",
 };
 
 /** Every message id the reader can show: the app's and its own. */

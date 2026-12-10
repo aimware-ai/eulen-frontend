@@ -60,6 +60,8 @@ test("a citation of the student's own file opens beside its answer, at the sente
     quote: QUOTE,
   });
 
+  // Wide enough that the source sits beside the conversation (88 rem), as a complementary region.
+  await page.setViewportSize({ width: 1600, height: 1000 });
   await openApp(page, student, `/chat/${seeded.thread_id}?source=${seeded.citation_id}`);
   const panel = page.getByRole("complementary", { name: TITLE });
   await expect(panel.locator(".eulen-reader-passage").first()).toBeVisible({ timeout: 30_000 });

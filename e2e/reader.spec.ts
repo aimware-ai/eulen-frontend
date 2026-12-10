@@ -106,8 +106,12 @@ test("marks the passage's area when its words are not on the page, and says so",
 test("moves by page, by number in either digit system, and through a long file without drawing all of it", async ({
   page,
 }) => {
-  await openReader(page, "file=long");
-  await expect(pageField(page)).toHaveValue("1", { timeout: 20_000 });
+  await openReader(page, "file=long&page=40");
+  // Opens at the page asked for, not at the top.
+  await expect(pageField(page)).toHaveValue("40", { timeout: 20_000 });
+  await pageField(page).fill("1");
+  await pageField(page).press("Enter");
+  await expect(pageField(page)).toHaveValue("1", { timeout: 10_000 });
   await expect(page.getByText("of 240")).toBeVisible();
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(pageField(page)).toHaveValue("2");
@@ -171,6 +175,10 @@ test("follows the file's contents, and opens its links only in a new tab that ca
   const link = page.locator(".annotationLayer a[href^='https://example.org']");
   await expect(link).toHaveAttribute("target", "_blank", { timeout: 15_000 });
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  // Named by where it leads, since the anchor PDF.js draws over the words is empty.
+  await expect(link).toHaveAccessibleName(
+    "https://example.org/thermodynamics (opens in a new tab)",
+  );
 });
 
 test("asks about a selected passage, with its page", async ({ page }) => {
