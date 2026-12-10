@@ -1,6 +1,6 @@
 # The Dashboard: design brief and architecture
 
-- **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Dashboard in this session, which stands in for the brief approval `CLAUDE.md` §4.1 requires (named once, here, as docs 23, 24 and 30 did). Decisions D1–D17 (§11) are lead decisions, open to the founders' review; the share card (D9) is put to them explicitly.
+- **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Dashboard in this session, which stands in for the brief approval `CLAUDE.md` §4.1 requires (named once, here, as docs 23, 24 and 30 did). Decisions D1–D18 (§11) are lead decisions, open to the founders' review; the share card (D9) and what tasks report (D18) are put to them explicitly.
 - **Inherits:** `01-brief.md` (calm, trustworthy, approachable), `02-direction.md` ("Quiet Editorial": ink on paper, space and hairlines group, one accent), `04-type.md`, `05-layout.md`, `06-color.md` (D30: interface charts drawn by the client), `08-interaction.md`, `09-motion.md`, `15-sound.md`, `17-illustration.md`, and the component specs in `components/` (Bar Chart, Usage Meter, State message, Disclosure, Banner, Button).
 - **Extends:** `19-workspace-architecture.md` §3, which reserved `/dashboard`; `03-ia-map.md`; `20-chat.md` §5.1 (the rail); `21-plans-usage-billing-architecture.md` P6 (the comparison's rows); `27-notifications.md` N4 (rows without a destination); `30-council-and-tasks.md` K2 (tasks' own surface, which the Dashboard links to).
 - **Sources, read for this document:** `eulen-backend` at `e83b0848` (main) and the branch `feat/dashboard` (§4.1):
@@ -92,7 +92,7 @@ Shown only when something in it is real (D3).
 
 - **Cards due** (any plan with a dashboard), when `cards_due > 0`: one bordered block, the page's one emphasized element: "12 cards are due for review", "From your sets, mixed together so you practice telling them apart." (Flashcards' own words), and **Review** (primary; named "Review due cards" for assistive technology) to `/cards/review`. Why first: practice testing and distributed practice are the two techniques Dunlosky et al. 2013 (*Psychological Science in the Public Interest* 14(1)) rate of high utility, and "due" here is the student's own forgetting predicted by FSRS (doc 29), not a quota.
 - **Coming up** (Max): each deadline as a row, the task's instruction and "Due in 3 days", leading to the task.
-- **Found by your tasks** (Max): each finding as a row, the instruction and "Found yesterday", leading to the message it was written as, or to the task when that cannot be opened (D12).
+- **Found by your tasks** (Max): each run of a task that delivered something in the last 30 days (the backend's `monitoring_results`, which despite the name holds any task whose run surfaced a result: a changed page, preparation material, a research report; D18), as a row with the instruction and "Found yesterday", leading to the message it was written as, or to the task when that cannot be opened (D12).
 - **A Max student with no standing task** (blueprint §9.8): "Hand off work that keeps going", one sentence on what a task does and where its results go, and **Set up a task**. A Max student whose tasks stand but have nothing coming up gets nothing here: their tasks are quiet, which is normal.
 
 ### 6.2 Pick up where you left off
@@ -210,6 +210,7 @@ Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a r
 | D15 | Notifications without a destination | the recap and the streak lead to `/dashboard` | N4: a row gains its link when its surface ships |
 | D16 | Plans comparison | "Dashboard" (three values) and "Weekly recap" rows | P6: a row appears when its surface ships; "full" is said as what it adds, so a student can picture it |
 | D17 | Idle versus paused | two different pages | a paused student has lost nothing; Idle has never had it (blueprint §10.5) |
+| D18 | `monitoring_results` holds every task's surfaced result, not only watched pages (found by the backend subagent: `agent.queries.monitored_results` and the recap's task findings filter on `surfaced`, not on kind) | the Dashboard says "Found by your tasks" with a neutral icon, true for every kind; the backend is unchanged. **Put to the founders**: whether the recap's "what tasks surfaced" (blueprint §11.4 names recurring monitoring only) should keep including preparation material and research reports | the words must match what the list holds; narrowing the backend changes what the weekly recap reports, a product decision |
 
 ## 12. Verification
 

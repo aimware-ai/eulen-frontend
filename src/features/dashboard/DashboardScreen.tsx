@@ -1,4 +1,4 @@
-import { CalendarClock, GalleryVerticalEnd, Globe, MessageSquare } from "lucide-react";
+import { CalendarClock, GalleryVerticalEnd, ListChecks, MessageSquare } from "lucide-react";
 import { createContext, type ReactNode, useContext } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
@@ -357,7 +357,7 @@ function Findings({ findings }: { findings: readonly Finding[] }) {
           <Row
             key={`${finding.task_id}-${finding.finished_at}`}
             href={findingHref(finding)}
-            icon={<Globe strokeWidth={2} />}
+            icon={<ListChecks strokeWidth={2} />}
             title={finding.instruction}
             detail={t("dashboard.finding.found", {
               when: when(intl, finding.finished_at, clock.now, clock.timeZone),

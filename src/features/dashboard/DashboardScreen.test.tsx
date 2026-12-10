@@ -97,6 +97,30 @@ const USAGE = {
   free_allowance: null,
 };
 
+/** `GET /v1/capabilities` for an Idle account, in the backend's shape, with `overrides`. */
+function planOf(overrides: Record<string, unknown>) {
+  return {
+    tier: "idle",
+    held_tier: "idle",
+    status: "active",
+    dormant: false,
+    capabilities: {
+      reasoning_levels: ["none"],
+      deep_research: "none",
+      council: false,
+      study_groups: false,
+      study_group_membership: false,
+      dashboard: "none",
+      writer: "document",
+    },
+    reasoning: { levels: ["none"], default: "none" },
+    tiers: {},
+    plans: [],
+    default_interval: "year",
+    ...overrides,
+  };
+}
+
 const fetchMock = vi.fn<typeof fetch>();
 let dashboard: () => Response;
 let capabilities: () => Response;
@@ -115,7 +139,7 @@ function urlOf(input: Parameters<typeof fetch>[0]): string {
 
 beforeEach(() => {
   dashboard = () => json(200, basic());
-  capabilities = () => json(500, { error: { code: "internal_error", message: null } });
+  capabilities = () => json(200, planOf({}));
   taskCapabilities = () =>
     json(200, { max_standing: 50, standing: 0, monitoring_check_credits: "0" });
   fetchMock.mockImplementation((input) => {
@@ -421,26 +445,7 @@ describe("DashboardScreen", () => {
 
   it("tells a paused student nothing is lost, and leads to their plan", async () => {
     dashboard = () => json(403, { error: { code: "not_entitled", message: "Not in your plan." } });
-    capabilities = () =>
-      json(200, {
-        tier: "idle",
-        held_tier: "plus",
-        status: "paused",
-        dormant: true,
-        capabilities: {
-          reasoning_levels: ["none"],
-          deep_research: "none",
-          council: false,
-          study_groups: false,
-          study_group_membership: false,
-          dashboard: "none",
-          writer: "document",
-        },
-        reasoning: { levels: ["none"], default: "none" },
-        tiers: {},
-        plans: [],
-        default_interval: "year",
-      });
+    capabilities = () => json(200, planOf({ held_tier: "plus", status: "paused", dormant: true }));
     setup();
     expect(
       await screen.findByRole("heading", { name: "Your Dashboard is paused with your plan" }),
