@@ -42,7 +42,7 @@ Both are signed in (the `_app` guard) and code-split by the router plugin. The e
 | A suggestion's changes and the student's decisions | the review screen (`Review.tsx`), from the backend's proposal; the decisions are local until Finish |
 | Whether the plan includes suggestions | **the backend** (`writer_drafting`), never inferred from the plan's name |
 
-A document is read once when it is opened (`staleTime: Infinity`, no refetch on focus): while it is edited, the editor is the truth for its content, and a background refetch could only race the student's typing. A change elsewhere is found by the next save (§7.4), not by polling.
+A document is read afresh each time it is opened (`refetchOnMount: "always"`; the editor waits for that read), then never again while it is edited (no refetch on focus): the editor is the truth for its content, and a background refetch could only race the student's typing. The cache follows every version the autosave stores (`onStored`), so the document's page and the list agree with what was saved. A change elsewhere is found by the next save (§7.4), not by polling.
 
 ## 6. The backend contract, as the screens use it
 
@@ -81,18 +81,21 @@ A `doc` is a flat list of blocks: `heading` (`level` 1–3, plain `text`), `para
 
 ### 6.4 Backend changes this relies on (`CLAUDE.md` §1.3)
 
-Made by a subagent in `eulen-backend` (branch `feat/writer`), reviewed by this area's owner. One migration (`0077`).
+Made by a subagent in `eulen-backend` (branch `feat/writer`, head `f45dbc3f`), reviewed by this area's owner. One migration (`0077_writer_proposals_and_revision_provenance`, after `0076`). The real-backend tests are pinned to that head (`e2e/backend-stack/backend-commit.txt`).
 
 1. **Suggestions that wait for the student.** `POST /v1/documents/{id}/proposals` runs the same drafting as `/drafts` (same entitlement, same charge, same idempotency, same validation and citation checks) but stores the result on the request row (`proposed_content`, `base_version`, status `proposed`) and leaves the document untouched. `accept` applies it as one `origin=assistant` revision, only onto the version it was written for; with `content`, every unit in it (a block, a slide, a cell) must be the document's own saved text or Eulen's suggestion, so nothing the student did not save and Eulen did not suggest can enter under Eulen's name. `discard` records the rejection. The list returns those still waiting.
 2. **Restore a deleted document** (`POST /v1/documents/{id}/restore`): deleting was already soft; Undo needed a way back.
 3. **A history that can be told** — revisions paged, each with its `sequence`, the `instruction` behind an assistant revision, and `restored_from` for a revert (column `restored_from_revision_id`).
 4. **`writer_drafting`** in the capability matrix, computed by `permits(…, WRITER_DRAFT)`, the same rule that refuses a suggestion; the architecture's text that still promised Idle prose drafting (§16.2, §18.5) corrected to the rule in force since §32.110.
+5. **Found while building, fixed with tests:** two saves carrying the same `If-Match` could both pass the version check (the document is now read `FOR UPDATE` by every write); and the old `/drafts` route wrote its answer over a save made while the model answered (it now writes only onto the version it was made from).
+
+The shapes as built: `POST …/proposals` answers `201` with `{id, document_id, status, instruction, target, base_version, content, applied_skills, created_at}`, `content` being the whole document as it would be; the open list holds at most 20, newest first, and still lists one whose `base_version` the document has moved past (the client offers Discard, §8.4); `accept` answers `409 version_conflict` off its version, `422 invalid_scope` with `details.code` `content_not_proposed` or `proposal_discarded`, and the document otherwise; `discard` answers `204`, `422` `proposal_applied` once accepted; `restore` answers the document as it was (nothing purges a deleted document, so there is no window); revisions page by `(sequence, id)`, 50 a page.
 
 ## 7. Saving
 
 ### 7.1 When
 
-A change is saved after a pause of 1.5 s in typing, and at least every 10 s while typing goes on (`autosave.ts`: `PAUSE_MS`, `MAX_WAIT_MS`). Ctrl/⌘+S saves at once. Asking Eulen, opening the history, restoring a version and downloading first save everything (`flush`), so each acts on exactly what the student sees. Leaving the page sends what is waiting; a save under way finishes after the screen is gone.
+A change is saved after a pause of 1.5 s in typing, and at least every 10 s while typing goes on (`autosave.ts`: `PAUSE_MS`, `MAX_WAIT_MS`). Ctrl/⌘+S saves at once. Asking Eulen, opening the history, restoring a version and downloading first save everything (`flush`), so each acts on exactly what the student sees. Leaving the page keeps what is unsaved in the tab at once, then sends it, a change typed while a save was under way included, after that save. The autosave starts and stops with the screen (`start`, `dispose`), so React's StrictMode, which mounts a screen twice in development, never leaves it stopped. A save answered after the editor started again from another version (an accepted suggestion, a restore) is ignored, and the text is read-only while one of those, an Undo or a conflict's settling runs, so nothing typed meanwhile is dropped.
 
 ### 7.2 What the status says
 
@@ -104,7 +107,7 @@ A save that cannot reach the backend leaves the change kept in the tab (`session
 
 ### 7.4 Conflicts
 
-Every save names the version it was edited from. A `409 version_conflict` is first checked against the document as stored: if it holds exactly what was sent, the save had happened and only its answer was lost, so it is taken as saved. Otherwise the editor pauses and the banner offers **Keep my version** (saved on top of the other, which stays in the history) or **Use the other version** (mine is saved first, so it stays in the history, then the other is put back on top). Either way nothing is lost; the history holds both.
+Every save names the version it was edited from. A `409 version_conflict` is first checked against the document as stored: if it holds exactly something this tab sent and never heard back about, that save had happened and only its answer was lost, so it is taken as saved, and whatever was typed since goes next. Otherwise the editor pauses and the banner offers **Keep my version** (saved on top of the other, which stays in the history) or **Use the other version** (mine is saved first, so it stays in the history, then the other is put back on top). Either way nothing is lost; the history holds both.
 
 ### 7.5 Refusals
 
@@ -114,11 +117,11 @@ What the backend would refuse is checked before sending, and said in words the s
 
 ### 8.1 Asking
 
-"Ask Eulen" opens a panel beside the text: what should change, in the student's words (up to 2,000 characters), and its scope: **the part the cursor is in** (one block, the backend's `target`) or **the whole document**. Asking saves first, then sends one request with a new `Idempotency-Key` (kept for the client's retries, so a lost answer is never paid twice). While Eulen drafts, editing is paused ("so the suggestion fits what you wrote"); the student may read, scroll and leave.
+"Ask Eulen" opens a panel beside the text: what should change, in the student's words (up to 2,000 characters), and its scope: **the part the cursor is in** (one block, the backend's `target`, counted as the backend stores the blocks: a list longer than 200 items is several) or **the whole document**. The panel cannot be closed while it asks, so a refusal is always seen. Asking saves first, then sends one request with a new `Idempotency-Key` (kept for the client's retries, so a lost answer is never paid twice). While Eulen drafts, editing is paused ("so the suggestion fits what you wrote"); the student may read, scroll and leave.
 
 ### 8.2 Reviewing
 
-The suggestion is compared with the document block by block (`diff.ts`, `diffArrays` of jsdiff over each block's canonical value): each run of blocks removed and added in their place is one **change**. A block rewritten in place shows the words that changed inside it (`diffWords` with the platform's word segmenter, which knows Arabic; without the segmenter the block is shown whole rather than marked inside its words). Removed text is struck through, added text underlined, each on a wash, and each said to assistive technology ("Removed", "Added"). Each change is a group with Accept and Reject; Accept all and Reject all decide every one; **Finish review** applies the decisions once every change is decided.
+The suggestion is compared with the document as the backend stores it at the suggestion's `base_version` (never the editor's own translation of it, which joins and splits runs: what the student rejects must be found, exactly, in the stored document), block by block (`diff.ts`, `diffArrays` of jsdiff over each block's canonical value): each run of blocks removed and added in their place is one **change**. A block rewritten in place shows the words that changed inside it (`diffWords` with the platform's word segmenter, which knows Arabic; without the segmenter the block is shown whole rather than marked inside its words). Removed text is struck through, added text underlined, each on a wash, and each said to assistive technology ("Removed", "Added"). Each change is a group with Accept and Reject; Accept all and Reject all decide every one; **Finish review** applies the decisions once every change is decided.
 
 ### 8.3 Applying
 
@@ -126,7 +129,7 @@ All accepted: `accept` with no content. None: `discard`. Some: `accept` with the
 
 ### 8.4 A suggestion left waiting
 
-A suggestion is the backend's until decided, so a reload or another visit finds it in `GET …/proposals` and opens the review again. One written for a version the document has since moved past (edited on another device) is not offered for acceptance: a banner says so with Discard.
+A suggestion is the backend's until decided, so a reload or another visit finds it in `GET …/proposals` and opens the review again. One written for a version the document has since moved past (edited on another device) is not offered for acceptance: a banner says so with Discard; one whose content this page cannot read says that instead.
 
 ### 8.5 Refusals
 
@@ -148,11 +151,11 @@ Plate (`platejs` 53.x, `FRONTEND_TECH_STACK.md` §3.9) on its core alone: no Pla
 
 ### 10.3 Keeping the tree in the model
 
-A normalizer (`schema.tsx`) holds the tree to the model after any change, a paste included: blocks at the top; a list item on its own becomes a paragraph; a list inside a list gives up its items; a diagram inside a list leaves it; a block inside a paragraph joins its text; headings hold plain text (no link, no formatting); a link holds only text.
+A normalizer (`schema.tsx`) holds the tree to the model after any change, a paste included: blocks at the top; a list item on its own becomes a paragraph; a list inside a list gives up its items, in order; a diagram inside a list leaves it; a block inside a paragraph or an item moves out after it as a block of its own; headings hold plain text (no link, no formatting); a link holds only text. Pasted HTML keeps headings (`H4`–`H6` as level 3), paragraphs, lists, links the backend keeps (`http`, `https`, `mailto`; any other is kept as its words), bold and italic, by each plugin's HTML rules (`paste.test.ts`).
 
 ### 10.4 Blocks the editor does not edit
 
-A diagram shows the server's picture (`POST /v1/diagrams/preview`, as chat does, never drawn by the client, D19) and its source under a disclosure, editable, with **Update diagram**. A block of a kind this app does not know is shown as "This part can't be shown here. It's kept exactly as it is." and saved back unchanged.
+A diagram shows the server's picture (`POST /v1/diagrams/preview`, as chat does, never drawn by the client, D19) and its source under a disclosure, editable, with **Update diagram**. Text resting on a cited passage is underlined in Eulen's evidence colour; where the cursor rests on it, the passage is said beside the text ("Cited: “…”, page …", a polite live region), and read-only views say it to assistive technology. A block of a kind this app does not know is shown as "This part can't be shown here. It's kept exactly as it is." and saved back unchanged.
 
 ### 10.5 Direction
 
