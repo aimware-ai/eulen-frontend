@@ -231,6 +231,8 @@ test("says what stands before a file: still being read, not a PDF, not in the Li
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to Library" }).click();
   await expect(page).toHaveURL(`${WEB}/library`);
+  // The Library has opened before the next address is typed (WebKit interrupts a load otherwise).
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Library");
 
   await page.goto(`/read/library/${damaged.id}`);
   await expect(page.getByRole("heading", { name: "This file can’t be opened" })).toBeVisible({

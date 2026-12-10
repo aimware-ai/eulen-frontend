@@ -123,9 +123,12 @@ test("the place in a file follows the student to another device: last read wins"
   const seeded = await readablePdf(student, LECTURE, TITLE, QUOTE);
   const first = await browser.newContext();
   const laptop = await first.newPage();
-  await openApp(laptop, student, `/read/library/${seeded.item_id}?page=4`);
-  await expect(pageField(laptop)).toHaveValue("4", { timeout: 30_000 });
-  // The page settles, and the place is kept on the server.
+  await openApp(laptop, student, `/read/library/${seeded.item_id}`);
+  await expect(pageField(laptop)).toHaveValue("1", { timeout: 30_000 });
+  // The student moves on to page 4; the page settles, and the place is kept on the server.
+  await pageField(laptop).fill("4");
+  await pageField(laptop).press("Enter");
+  await expect(pageField(laptop)).toHaveValue("4", { timeout: 10_000 });
   await expect
     .poll(async () => apiGet(student, `/v1/library/items/${seeded.item_id}/position`), {
       timeout: 15_000,
