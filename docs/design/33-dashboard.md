@@ -67,7 +67,7 @@ The payload's own `usage` and `staleness_bound_seconds` are not read (D5; every 
 
 ### 4.1 Backend changes this area made
 
-Made by a subagent under `CLAUDE.md` §1.3, reviewed by the lead, on `eulen-backend` branch `feat/dashboard`; the real-backend tests are pinned to it (`e2e/backend-stack/backend-commit.txt`).
+Made by a subagent under `CLAUDE.md` §1.3, reviewed by the lead, on `eulen-backend` branch `feat/dashboard` (aimware-ai/eulen-backend#177); the real-backend tests are pinned to its head, 6d7e8ae7 (`e2e/backend-stack/backend-commit.txt`), until it merges.
 
 | # | Change | Why |
 |---|---|---|
