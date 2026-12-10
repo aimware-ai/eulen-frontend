@@ -45,6 +45,8 @@ export interface Session {
   accessToken: string;
   /** The account's id in eulen-backend (`GET /v1/me`), which its records name the student by. */
   accountId: string;
+  /** The address the account signs in with. */
+  email: string;
 }
 
 /**
@@ -76,7 +78,7 @@ export async function newStudent(): Promise<Session> {
   const me = await fetch(`${API}/v1/me`, { headers: { Authorization: `Bearer ${accessToken}` } });
   expect(me.status, await me.clone().text()).toBe(200);
   const { id: accountId } = z.object({ id: z.uuid() }).parse(await me.json());
-  return { raw, accessToken, accountId };
+  return { raw, accessToken, accountId, email };
 }
 
 /**

@@ -25,6 +25,7 @@ const en = {
   "key.success.body": "Through {institution}, paid through {date}.",
   "key.success.bodyUndated": "Through {institution}.",
   "key.startChat": "Start a chat",
+  "key.continue": "Continue",
   "key.seePlan": "See your plan",
 };
 
@@ -48,6 +49,7 @@ const ar: Record<KeyMessageId, string> = {
   "key.success.body": "عبر {institution}، مدفوعة حتى {date}.",
   "key.success.bodyUndated": "عبر {institution}.",
   "key.startChat": "ابدأ محادثة",
+  "key.continue": "متابعة",
   "key.seePlan": "اعرض خطتك",
 };
 

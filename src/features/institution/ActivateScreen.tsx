@@ -7,7 +7,10 @@ import { BillingI18n } from "../billing/BillingI18n";
 import { longDate, planName } from "../billing/words";
 import { useRouterAnchor } from "../chat/anchor";
 import "../shell/shell.css";
-import { forgetKey, markKeyOffered, waitingKey } from "./key";
+import { Placeholder } from "../../components/placeholder";
+import { useSession } from "../../lib/auth";
+import { useMe } from "../preferences/usePreferences";
+import { forgetKey, keyFor, markKeyOffered } from "./key";
 import type { KeyMessageId } from "./key-messages";
 import { KeyI18n } from "./KeyI18n";
 import { type Activated, KeyForm } from "./KeyForm";
@@ -18,29 +21,48 @@ import "./key.css";
  * browser, with what activating means for the student said before the one press. Never a gate: Not now
  * sets the key aside and goes on to a new chat.
  */
-export function ActivateScreen() {
+export function ActivateScreen({ next }: { next: string }) {
   return (
     <BillingI18n>
       <KeyI18n>
-        <Activate />
+        <Waiting next={next} />
       </KeyI18n>
     </BillingI18n>
   );
 }
 
-function Activate() {
+/**
+ * Reads the key waiting for this account once the account is known (I17): a key offered to another
+ * account, or typed at sign-up with another address, is forgotten and never shown.
+ */
+function Waiting({ next }: { next: string }) {
+  const session = useSession();
+  const me = useMe().data;
+  if (session.status !== "signed_in" || me === undefined) {
+    return (
+      <div className="eulen-settings-page" aria-busy="true">
+        <div className="eulen-page">
+          <Placeholder variant="lines" count={3} />
+        </div>
+      </div>
+    );
+  }
+  return <Activate next={next} userId={session.userId} email={me.email} />;
+}
+
+function Activate({ next, userId, email }: { next: string; userId: string; email: string }) {
   const intl = useIntl();
   const t = (id: KeyMessageId, values?: Record<string, string>) =>
     intl.formatMessage({ id }, values);
   const navigate = useNavigate();
   const renderLink = useRouterAnchor();
   // Read once: using or setting the key aside forgets it, and the screen keeps what it showed.
-  const [waiting] = useState(() => waitingKey());
+  const [waiting] = useState(() => keyFor({ userId, email }));
   const [activated, setActivated] = useState<Activated | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Offered now: the signed-in guard never sends the student here again for this key (I5).
-  useEffect(() => markKeyOffered(), []);
+  useEffect(() => markKeyOffered(userId), [userId]);
 
   useEffect(() => {
     if (activated !== null) heading.current?.focus();
@@ -51,7 +73,7 @@ function Activate() {
     const institution = activated.institution;
     return (
       <div className="eulen-settings-page">
-        <div className="eulen-page eulen-key-page">
+        <div className="eulen-page">
           <h2 ref={heading} className="eulen-key-success" tabIndex={-1}>
             {t("key.success.title", { plan: planName(intl, activated.tier) })}
           </h2>
@@ -67,8 +89,8 @@ function Activate() {
                 )}
           </p>
           <div className="eulen-key-actions">
-            <ButtonLink href="/" render={renderLink}>
-              {t("key.startChat")}
+            <ButtonLink href={next} render={renderLink}>
+              {t(next === "/" ? "key.startChat" : "key.continue")}
             </ButtonLink>
             <ButtonLink href="/plan" render={renderLink} variant="outline">
               {t("key.seePlan")}
@@ -81,7 +103,7 @@ function Activate() {
 
   return (
     <div className="eulen-settings-page">
-      <div className="eulen-page eulen-key-page">
+      <div className="eulen-page">
         <p className="eulen-page-lead">{t("key.lead")}</p>
         {waiting === null ? null : <p className="eulen-key-note">{t("key.filled")}</p>}
         <KeyForm
@@ -94,15 +116,15 @@ function Activate() {
               variant="ghost"
               onClick={() => {
                 forgetKey();
-                void navigate({ to: "/" });
+                void navigate({ href: next });
               }}
             >
               {t("key.notNow")}
             </Button>
           }
-          onActivated={(next) => {
+          onActivated={(done) => {
             cue("success");
-            setActivated(next);
+            setActivated(done);
           }}
         />
       </div>

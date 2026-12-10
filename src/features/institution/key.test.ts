@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   forgetKey,
+  forgetKeyWhenSessionEnds,
   keepKey,
+  keyFor,
   keepKeyFromFragment,
   keyLink,
   markKeyOffered,
@@ -32,6 +34,10 @@ describe("normalizeKey", () => {
     expect(normalizeKey("۵۶۷۸۹")).toBe("56789");
   });
 
+  it("drops what a key is never made of (0, 1, I, O), as the backend does", () => {
+    expect(normalizeKey("AB0C1-DIOE")).toBe("ABCDE");
+  });
+
   it("reads full-width letters as their plain forms", () => {
     expect(normalizeKey("ＡＢＣ")).toBe("ABC");
   });
@@ -40,7 +46,7 @@ describe("normalizeKey", () => {
 describe("the key waiting in this browser", () => {
   it("keeps a link's key from its fragment, decoded and normalized, not yet offered", () => {
     keepKeyFromFragment("#abcde%20fghjk", NOW);
-    expect(waitingKey(NOW)).toEqual({ key: "ABCDE-FGHJK", offered: false });
+    expect(waitingKey(NOW)).toEqual({ key: "ABCDE-FGHJK", offered: false, email: null });
   });
 
   it("keeps a malformed escape as its characters rather than failing", () => {
@@ -88,25 +94,87 @@ describe("the key waiting in this browser", () => {
 });
 
 describe("offering the key once (I5)", () => {
+  const LINA = "user-lina";
+
   it("sends a signed-in address to /activate until the key is offered, then never again", () => {
     keepKey("ABCDE", NOW);
-    expect(shouldOfferKey("/", NOW)).toBe(true);
-    expect(shouldOfferKey("/settings", NOW)).toBe(true);
-    expect(shouldOfferKey("/activate", NOW)).toBe(false);
-    markKeyOffered(NOW);
-    expect(waitingKey(NOW)).toEqual({ key: "ABCDE", offered: true });
-    expect(shouldOfferKey("/", NOW)).toBe(false);
+    expect(shouldOfferKey("/", LINA, NOW)).toBe(true);
+    expect(shouldOfferKey("/settings", LINA, NOW)).toBe(true);
+    expect(shouldOfferKey("/activate", LINA, NOW)).toBe(false);
+    markKeyOffered(LINA, NOW);
+    expect(waitingKey(NOW)).toEqual({ key: "ABCDE", offered: true, email: null });
+    expect(shouldOfferKey("/", LINA, NOW)).toBe(false);
   });
 
   it("offers nothing when no key waits", () => {
-    expect(shouldOfferKey("/", NOW)).toBe(false);
+    expect(shouldOfferKey("/", LINA, NOW)).toBe(false);
   });
 
   it("offers a new key brought after an earlier one was offered", () => {
     keepKey("AAAAA", NOW);
-    markKeyOffered(NOW);
+    markKeyOffered(LINA, NOW);
     keepKey("BBBBB", NOW + 1);
-    expect(shouldOfferKey("/", NOW + 1)).toBe(true);
+    expect(shouldOfferKey("/", LINA, NOW + 1)).toBe(true);
+  });
+
+  it("stops offering once offered even when storage refuses the write (no loop back to /activate)", () => {
+    keepKey("ABCDE", NOW);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("refused", "QuotaExceededError");
+    });
+    markKeyOffered(LINA, NOW);
+    expect(shouldOfferKey("/", LINA, NOW)).toBe(false);
+    expect(keyFor({ userId: LINA }, NOW)?.key).toBe("ABCDE");
+  });
+});
+
+describe("one person's key (I17)", () => {
+  it("is never shown to another account once offered, and is forgotten there", () => {
+    keepKey("ABCDE", NOW);
+    markKeyOffered("user-lina", NOW);
+    expect(keyFor({ userId: "user-lina" }, NOW)?.key).toBe("ABCDE");
+    expect(keyFor({ userId: "user-omar" }, NOW)).toBeNull();
+    expect(waitingKey(NOW)).toBeNull();
+  });
+
+  it("is only for the address typed with it at sign-up, in any case", () => {
+    keepKey("ABCDE", NOW, " Lina@Example.edu ");
+    expect(waitingKey(NOW)?.email).toBe("lina@example.edu");
+    expect(keyFor({ userId: "u", email: "LINA@example.edu" }, NOW)?.key).toBe("ABCDE");
+    expect(keyFor({ userId: "u", email: "omar@example.edu" }, NOW)).toBeNull();
+    expect(waitingKey(NOW)).toBeNull();
+  });
+
+  it("is forgotten when a session ends for any reason, or becomes another account's", () => {
+    type State =
+      { status: "pending" } | { status: "signed_out" } | { status: "signed_in"; userId: string };
+    let state: State = { status: "pending" };
+    const listeners = new Set<(next: State) => void>();
+    const session = {
+      getState: () => state,
+      subscribe: (listener: (next: State) => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+    const set = (next: State) => {
+      state = next;
+      for (const listener of listeners) listener(next);
+    };
+    const stop = forgetKeyWhenSessionEnds(session);
+
+    keepKey("ABCDE");
+    set({ status: "signed_in", userId: "lina" });
+    expect(waitingKey()?.key).toBe("ABCDE");
+    // Refused or expired, not asked for: still forgotten.
+    set({ status: "signed_out" });
+    expect(waitingKey()).toBeNull();
+
+    set({ status: "signed_in", userId: "lina" });
+    keepKey("FGHJK");
+    set({ status: "signed_in", userId: "omar" });
+    expect(waitingKey()).toBeNull();
+    stop();
   });
 });
 

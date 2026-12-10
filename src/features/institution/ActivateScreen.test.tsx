@@ -12,13 +12,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { capabilitiesSchema } from "../capabilities/api";
-import { forgetKey, keepKey, waitingKey } from "./key";
+import { ME_KEY } from "../preferences";
+import { forgetKey, keepKey, keyFor, waitingKey } from "./key";
 
 const cue = vi.fn<(name: string) => void>();
 vi.mock("../../lib/sound/sound", () => ({
   cue: (name: string) => cue(name),
   soundInput: () => "mouse",
   TYPING_FIELD_PROPS: {},
+}));
+
+vi.mock("../../lib/auth", async (original) => ({
+  ...(await original<typeof import("../../lib/auth")>()),
+  useSession: () => ({ status: "signed_in", userId: "user-lina", recovery: false }),
 }));
 
 const { ActivateScreen } = await import("./ActivateScreen");
@@ -125,7 +131,7 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-function setup() {
+function setup(next = "/", email = "lina@example.edu") {
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -135,10 +141,16 @@ function setup() {
     language: () => "en",
   });
   const queryClient = createQueryClient();
+  queryClient.setQueryData(ME_KEY, { email });
   const root = createRootRoute({ component: Outlet });
   const routeTree = root.addChildren([
-    createRoute({ getParentRoute: () => root, path: "/activate", component: ActivateScreen }),
+    createRoute({
+      getParentRoute: () => root,
+      path: "/activate",
+      component: () => <ActivateScreen next={next} />,
+    }),
     createRoute({ getParentRoute: () => root, path: "/", component: () => <p>New chat</p> }),
+    createRoute({ getParentRoute: () => root, path: "/groups", component: () => <p>Groups</p> }),
   ]);
   const router = createRouter({
     routeTree,
@@ -303,5 +315,28 @@ describe("ActivateScreen", () => {
     await user.click(await screen.findByRole("button", { name: "Not now" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(waitingKey()).toBeNull();
+  });
+
+  it("leads Not now and Continue to where the student was going", async () => {
+    keepKey("ABCDE");
+    const { user, router } = setup("/groups");
+    await user.click(await screen.findByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/groups"));
+  });
+
+  it("never fills in a key offered to another account, or typed with another address", async () => {
+    keepKey("ABCDE", Date.now(), "omar@example.edu");
+    setup();
+    const field = await screen.findByRole("textbox", { name: "Activation key" });
+    expect(field).toHaveValue("");
+    expect(screen.queryByText("Your key is filled in. Check it, then activate it.")).toBeNull();
+    expect(waitingKey()).toBeNull();
+  });
+
+  it("names the account it was offered to", async () => {
+    keepKey("ABCDE");
+    setup();
+    await screen.findByRole("textbox", { name: "Activation key" });
+    await waitFor(() => expect(keyFor({ userId: "user-omar" })).toBeNull());
   });
 });

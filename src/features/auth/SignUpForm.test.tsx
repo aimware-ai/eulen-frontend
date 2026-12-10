@@ -16,7 +16,8 @@ vi.mock("../../lib/sound/sound", () => ({
   TYPING_FIELD_PROPS: {},
 }));
 
-const signUp = vi.fn<() => Promise<{ ok: true; confirmationSent: boolean }>>();
+const signUp =
+  vi.fn<() => Promise<{ ok: true; confirmationSent: boolean } | { ok: false; failure: string }>>();
 const signInWith = vi.fn<() => Promise<{ ok: true }>>();
 vi.mock("../../lib/auth", () => ({
   useAuth: () => ({ signUp, signInWith }),
@@ -97,7 +98,7 @@ describe("SignUpForm's activation key (36-institution.md §6.1)", () => {
         "Open the link on this device and your key will be waiting. Somewhere else, you can enter it after you sign in.",
       ),
     ).toBeInTheDocument();
-    expect(waitingKey()).toEqual({ key: "ABCDE-FGHJK", offered: false });
+    expect(waitingKey()).toEqual({ key: "ABCDE-FGHJK", offered: false, email: "lina@example.edu" });
   });
 
   it("keeps a typed key as the student leaves for Google", async () => {
@@ -123,5 +124,32 @@ describe("SignUpForm's activation key (36-institution.md §6.1)", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
     await screen.findByRole("heading", { name: "Check your email" });
     expect(waitingKey()).toBeNull();
+  });
+
+  it("keeps the typed key bound to the typed address, and none at all when sign-up fails", async () => {
+    signUp.mockResolvedValue({ ok: false, failure: "weak_password" });
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "Have an activation key?" }));
+    await user.type(await screen.findByRole("textbox", { name: "Activation key" }), "ABCDE");
+    await fillAccount(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await screen.findByRole("alert");
+    expect(waitingKey()).toBeNull();
+    // The field still holds it for the next try.
+    expect(screen.getByRole("textbox", { name: "Activation key" })).toHaveValue("ABCDE");
+
+    signUp.mockResolvedValue({ ok: true, confirmationSent: true });
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await screen.findByRole("heading", { name: "Check your email" });
+    expect(waitingKey()).toEqual({ key: "ABCDE", offered: false, email: "lina@example.edu" });
+  });
+
+  it("never fills in a key someone else typed here at sign-up", async () => {
+    keepKey("ABCDE", Date.now(), "omar@example.edu");
+    setup();
+    const disclosure = await screen.findByRole("button", { name: "Have an activation key?" });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await userEvent.setup().click(disclosure);
+    expect(await screen.findByRole("textbox", { name: "Activation key" })).toHaveValue("");
   });
 });

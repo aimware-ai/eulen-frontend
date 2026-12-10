@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
-import { setAccountLocale } from "../../lib/i18n/preference";
+import { setAccountLocale, setDeviceLocale } from "../../lib/i18n/preference";
 import { ME_KEY, type Me } from "../preferences";
 
 vi.mock("../../lib/sound/sound", () => ({
@@ -106,7 +106,8 @@ const USAGE = {
 
 const fetchMock = vi.fn<typeof fetch>();
 let seatsAnswer: () => Response;
-let usageAnswer: () => Response;
+let usageAnswer: () => Response | Promise<Response>;
+let meAnswer: () => Response;
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -135,11 +136,12 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", StillObserver);
   seatsAnswer = () => json(200, seatsBody());
   usageAnswer = () => json(200, USAGE);
+  meAnswer = () => json(200, ME);
   fetchMock.mockImplementation((input) => {
     const url = urlOf(input);
     if (url.endsWith("/v1/institution/seats")) return Promise.resolve(seatsAnswer());
     if (url.endsWith("/v1/institution/usage")) return Promise.resolve(usageAnswer());
-    if (url.endsWith("/v1/me")) return Promise.resolve(json(200, ME));
+    if (url.endsWith("/v1/me")) return Promise.resolve(meAnswer());
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -147,6 +149,8 @@ beforeEach(() => {
 
 afterEach(() => {
   setAccountLocale(null);
+  // The account's language is kept for the device too: back to English for the next test.
+  setDeviceLocale("en");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
@@ -156,7 +160,7 @@ function institutionCalls() {
   return fetchMock.mock.calls.filter(([input]) => urlOf(input).includes("/v1/institution/"));
 }
 
-function setup(me: Me = ME, locale: "en" | "ar" = "en") {
+function setup(me: Me | null = ME, locale: "en" | "ar" = "en") {
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -166,7 +170,7 @@ function setup(me: Me = ME, locale: "en" | "ar" = "en") {
     language: () => locale,
   });
   const queryClient = createQueryClient();
-  queryClient.setQueryData(ME_KEY, me);
+  if (me !== null) queryClient.setQueryData(ME_KEY, me);
   const router = createRouter({
     routeTree: createRootRoute({ component: InstitutionScreen }),
     history: createMemoryHistory({ initialEntries: ["/institution"] }),
@@ -317,10 +321,15 @@ describe("InstitutionScreen", () => {
         { "X-Correlation-ID": "corr-123" },
       );
     setup();
-    expect(await screen.findByText("Your institution’s page couldn’t load.")).toBeInTheDocument();
+    // A 500 is tried three times with backoff before it is said.
+    expect(
+      await screen.findByText("Your institution’s page couldn’t load.", undefined, {
+        timeout: 10_000,
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     expect(screen.getByText(/corr-123/)).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("reads in Arabic with Arabic-Indic digits and the address left to right", async () => {
     setAccountLocale("ar");
@@ -330,5 +339,39 @@ describe("InstitutionScreen", () => {
     const address = within(table).getByText("lina@example.edu");
     expect(address).toHaveAttribute("dir", "ltr");
     expect(within(table).getByText("١٢")).toBeInTheDocument();
+  });
+
+  it("says the page failed when the account itself couldn't be read, never a skeleton for ever", async () => {
+    meAnswer = () =>
+      json(
+        404,
+        { error: { code: "not_found", message: null, details: null } },
+        {
+          "X-Correlation-ID": "corr-me",
+        },
+      );
+    setup(null);
+    expect(
+      await screen.findByText("Your institution’s page couldn’t load.", undefined, {
+        timeout: 5_000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("shows the seats while the use is still on its way, without totals or zeros", async () => {
+    usageAnswer = () => new Promise<Response>(() => undefined);
+    setup();
+    const table = await screen.findByRole(
+      "table",
+      { name: "Students on a seat" },
+      { timeout: 5_000 },
+    );
+    expect(within(table).getByText("lina@example.edu")).toBeInTheDocument();
+    expect(within(table).queryByRole("columnheader", { name: /Actions/ })).toBeNull();
+    expect(screen.queryByText("Actions", { selector: "dt" })).toBeNull();
+    expect(
+      screen.queryByText("How much students use couldn’t load, so it isn’t shown."),
+    ).toBeNull();
   });
 });

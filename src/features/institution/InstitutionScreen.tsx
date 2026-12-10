@@ -24,6 +24,7 @@ import { keyLink } from "./key";
 import type { MessageId } from "./messages";
 import { type HolderRow, holderRows, standingOf } from "./standing";
 import "./institution.css";
+import "./key.css";
 
 export const SEATS_KEY = ["institution", "seats"] as const;
 export const INSTITUTION_USAGE_KEY = ["institution", "usage"] as const;
@@ -88,9 +89,10 @@ function Loading() {
 
 /** The columns of the seats in use: address, activation, and the use where it was read. */
 function useColumns(): DataTableColumnDef<HolderRow>[] {
-  const t = useT();
   const intl = useIntl();
+  // Rebuilt only when the language changes: new columns make the table read every row again.
   return useMemo(() => {
+    const t = (id: MessageId) => intl.formatMessage({ id });
     const column = createDataTableColumnHelper<HolderRow>();
     return [
       column.accessor("email", {
@@ -129,7 +131,7 @@ function useColumns(): DataTableColumnDef<HolderRow>[] {
         cell: (info) => intl.formatNumber(info.getValue(), CREDITS),
       }),
     ];
-  }, [t, intl]);
+  }, [intl]);
 }
 
 /** The shape of a key link, the placeholder named by the caption under it. */
@@ -186,12 +188,12 @@ function Seats({ seats, now }: { seats: InstitutionSeats; now: Date }) {
       {unused > 0 && keysWork ? (
         <div className="eulen-institution-keys">
           <h3 className="eulen-institution-subheading">{t("institution.keys")}</h3>
-          <p className="eulen-plan-line">{t("institution.keys.how")}</p>
+          <p className="eulen-institution-line">{t("institution.keys.how")}</p>
           <p className="eulen-institution-link">
             <code dir="ltr">{EXAMPLE_LINK}</code>
             <span className="eulen-institution-caption">{t("institution.keys.example")}</span>
           </p>
-          <p className="eulen-plan-line">{t("institution.keys.once")}</p>
+          <p className="eulen-institution-line">{t("institution.keys.once")}</p>
         </div>
       ) : null}
     </section>
@@ -300,7 +302,28 @@ function Institution() {
     if (refused) void queryClient.invalidateQueries({ queryKey: ME_KEY });
   }, [refused, queryClient]);
 
-  if (me.data === undefined) return <Loading />;
+  if (me.data === undefined) {
+    if (!me.isError) return <Loading />;
+    const error = me.error;
+    const offline = !online || (error instanceof ApiError && error.kind === "network");
+    return (
+      <Page>
+        <StateMessage
+          tone={offline ? "unavailable" : "failure"}
+          headingLevel={2}
+          title={t(offline ? "institution.offlineEmpty" : "institution.failed")}
+          reference={!offline && error instanceof ApiError ? error.correlationId : null}
+          action={
+            offline ? undefined : (
+              <Button variant="outline" onClick={() => void me.refetch()}>
+                {t("chat.tryAgain")}
+              </Button>
+            )
+          }
+        />
+      </Page>
+    );
+  }
   if (!admin || refused) {
     return (
       <Page>
@@ -352,7 +375,7 @@ function Institution() {
         </p>
       </div>
       <Standing seats={data} now={now} />
-      <p className="eulen-plan-line">{t("institution.privacy")}</p>
+      <p className="eulen-institution-line">{t("institution.privacy")}</p>
       <Seats seats={data} now={now} />
       <Students
         seats={data}

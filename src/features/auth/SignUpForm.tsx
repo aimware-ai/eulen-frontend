@@ -46,17 +46,24 @@ function SignUp({ returnTo }: { returnTo: string | null }) {
   const [failure, setFailure] = useState<AuthFailure | "captcha_unavailable" | null>(null);
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [waiting] = useState(() => waitingKey());
+  // A key a link brought, not yet offered to anyone: never one typed here by someone else (I17).
+  const [waiting] = useState(() => {
+    const kept = waitingKey();
+    return kept !== null && kept.email === null && !kept.offered ? kept : null;
+  });
   const [key, setKey] = useState(waiting?.key ?? "");
   const [keyKept, setKeyKept] = useState(false);
   const intl = useIntl();
   const tk = (id: KeyMessageId) => intl.formatMessage({ id });
   const emailField = useRef<HTMLInputElement>(null);
 
-  /** Keeps the key typed here for after the account exists, or nothing if the field is empty. */
-  const keepTypedKey = () => {
+  /**
+   * Keeps the key typed here for after the account exists, for this address only when one is typed
+   * (I17), or nothing if the field is empty.
+   */
+  const keepTypedKey = (address: string | null) => {
     const kept = normalizeKey(key) !== "";
-    if (kept) keepKey(key);
+    if (kept) keepKey(key, Date.now(), address);
     else forgetKey();
     setKeyKept(kept);
   };
@@ -80,12 +87,15 @@ function SignUp({ returnTo }: { returnTo: string | null }) {
     }
     setPending(true);
     // Before the request: a server that signs in at once moves the router on by itself.
-    keepTypedKey();
+    keepTypedKey(address);
     let captchaToken: string;
     try {
       captchaToken = await captcha.token();
     } catch {
       setPending(false);
+      // Nothing was created: a key kept for it waits for no one (the field still holds it).
+      forgetKey();
+      setKeyKept(false);
       setFailure("captcha_unavailable");
       return;
     }
@@ -93,6 +103,8 @@ function SignUp({ returnTo }: { returnTo: string | null }) {
     captcha.reset();
     if (!outcome.ok) {
       setPending(false);
+      forgetKey();
+      setKeyKept(false);
       setFailure(outcome.failure);
       if (outcome.failure === "weak_password") passwordField.current?.focus();
       return;
@@ -133,7 +145,7 @@ function SignUp({ returnTo }: { returnTo: string | null }) {
   return (
     <AuthPanel title={t("auth.signUp.title")}>
       <SignUpKey value={key} onValueChange={setKey} fromLink={waiting !== null} />
-      <ProviderButtons returnTo={returnTo} onLeave={keepTypedKey} />
+      <ProviderButtons returnTo={returnTo} onLeave={() => keepTypedKey(null)} />
       <p className="eulen-auth-divider">
         <span>{t("auth.or")}</span>
       </p>

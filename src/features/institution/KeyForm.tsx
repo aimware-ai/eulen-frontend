@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Input } from "../../components/input";
@@ -85,6 +85,8 @@ function Form({
   const [busy, setBusy] = useState(false);
   // While rate-limited, Activate waits until the time the backend gave (22-plans-brief.md §5.5).
   const [waitingOut, setWaitingOut] = useState(false);
+  const waitTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(waitTimer.current), []);
   // Whether an earlier attempt from this form went unanswered: only then can a seat already held be
   // that attempt's own success (doc 21 §11.4).
   const unanswered = useRef(false);
@@ -191,7 +193,11 @@ function Form({
         const minutes = Math.max(1, Math.ceil((failure.retryAfterMs ?? 60_000) / 60_000));
         refuse({ message: t("plan.key.rateLimited", { minutes }), planConflict: false });
         setWaitingOut(true);
-        window.setTimeout(() => setWaitingOut(false), failure.retryAfterMs ?? 60_000);
+        window.clearTimeout(waitTimer.current);
+        waitTimer.current = window.setTimeout(
+          () => setWaitingOut(false),
+          failure.retryAfterMs ?? 60_000,
+        );
       } else if (unknownOutcome) {
         unanswered.current = true;
         refuse({

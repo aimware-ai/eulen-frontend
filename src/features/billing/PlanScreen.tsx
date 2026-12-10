@@ -18,7 +18,8 @@ import type { Capabilities, Usage } from "../capabilities/api";
 import { useRouterAnchor } from "../chat/anchor";
 import "../shell/shell.css";
 import { KeyForm } from "../institution/KeyForm";
-import { waitingKey } from "../institution/key";
+import { keyFor } from "../institution/key";
+import { useMe } from "../preferences/usePreferences";
 import { consentToSeatFallback, withdrawSeatFallback } from "./api";
 import "./billing.css";
 import { BillingI18n } from "./BillingI18n";
@@ -161,7 +162,14 @@ function ConfirmationBanner({ t, credits }: { t: Translate; credits: boolean }) 
  */
 function ActivationKey({ t }: { t: Translate }) {
   const intl = useIntl();
-  const [waiting] = useState(() => waitingKey());
+  const session = useSession();
+  const me = useMe().data;
+  // Only a key waiting for this account, once the account is known (36-institution.md I17).
+  const [waiting] = useState(() =>
+    session.status === "signed_in" && me !== undefined
+      ? keyFor({ userId: session.userId, email: me.email })
+      : null,
+  );
   const [open, setOpen] = useState(
     () => waiting !== null || window.location.hash === "#activation-key",
   );

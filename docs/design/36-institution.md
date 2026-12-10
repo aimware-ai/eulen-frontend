@@ -1,6 +1,6 @@
 # Institutions: design brief and architecture
 
-- **Status:** written and built on 2026-12-10 under the founders' instruction to deliver the Institutions domain (audit area #18) end to end. Building a new surface without a separately approved brief departs from `CLAUDE.md` §4.1; the instruction to deliver is the approval to build (`CLAUDE.md` §2, named once here). Decisions I1–I16 are lead decisions, each reversible, and stay open to the founders' review. §13 lists the ones that need their judgment.
+- **Status:** written and built on 2026-12-10 under the founders' instruction to deliver the Institutions domain (audit area #18) end to end. Building a new surface without a separately approved brief departs from `CLAUDE.md` §4.1; the instruction to deliver is the approval to build (`CLAUDE.md` §2, named once here). Decisions I1–I17 are lead decisions, each reversible, and stay open to the founders' review. §13 lists the ones that need their judgment.
 - **Extends:** `03-ia-map.md` (three addresses), `18-sign-in.md` (sign-up takes a key), `21-plans-usage-billing-architecture.md` §5 and §11.4 (the activation key; I4 amends "never the URL"), `22-plans-brief.md` §5.5 (the key's words, now shared), `24-study-groups.md` G1 (the fragment link this reuses).
 - **Sources, read for this document:** `eulen-backend` at `152b69e7`:
   - code: `eulen/accounts/institution_admin.py` (the admin's two reads and their privacy rules), `eulen/accounts/institutions.py` (seats, keys, `normalise_key`, `redeem`, `lapse`, `renew`, `held_seat`), `eulen/billing/router.py` (`redeem-key`, its rate limits and refusals, `seat-fallback`), `eulen/billing/admin.py` (the signed operator surface: provision, quote, read, lapse, renew), `eulen/accounts/router.py` and `schemas.py` (`GET /v1/me`), `eulen/accounts/metering.py` (`CreditLedgerEntry`), `eulen/accounts/errors.py`;
@@ -40,7 +40,7 @@
 
 - **The rail** shows **Institution** (Lucide `Building2`) only when `GET /v1/me` says `institution_admin: true`. Absent otherwise, never greyed (blueprint §4.6). It sits **last among the surfaces, after Notifications**: the Dashboard goes after Chat and the Writer after the Library (sessions of 2026-12-10), so the three never neighbour, and the end of the list is the remembered place for something used now and then (`CLAUDE.md` §4.2, serial position).
 - **Naming.** The student's dashboard is `/dashboard`, "Dashboard". This page is `/institution`, "Institution", and its heading is the institution's own name. Nothing here is called a dashboard, so the two are never confused.
-- **One redirect, once.** When a key is waiting in this browser and has not yet been offered, the signed-in frame's guard (`_app` `beforeLoad`) sends the first signed-in screen to `/activate`, and marks the key offered. Whatever the student does there (activate, Not now, or leave by the rail), the guard never redirects again for that key. This is what carries a key through `/verify` and `/auth/callback`, which land on `/` and know nothing of keys.
+- **One redirect, once.** When a key is waiting in this browser for this account and has not yet been offered, the signed-in frame's guard (`_app` `beforeLoad`) sends the first signed-in screen to `/activate?next=<where the student was going>`, and `/activate` marks the key offered to this account. Whatever the student does there (activate, Not now, or leave by the rail), the guard never redirects again for that key; Not now and Continue lead to `next`. This is what carries a key through `/verify` and `/auth/callback`, which land on `/` and know nothing of keys.
 
 ## 4. Backend contract
 
@@ -77,7 +77,7 @@ The four causes behind `activation_key_invalid` are **not** told apart, although
 
 Composed top to bottom, one column at the workspace's reading width:
 
-1. **Heading.** The institution's name as the `h1` (`dir="auto"`), and one line under it: "{plan} for {N} seats, paid through {date}."
+1. **Heading.** The workspace bar's `h1` is "Institution", as every page's is; the institution's name heads the content as an `h2` (`dir="auto"`), in the page's largest type, with one line under it: "{plan} for {N} seats, paid through {date}."
 2. **Standing,** only when it needs saying, as a Banner (warning):
    - **lapsed** (`status: lapsed`, term not yet over): unused keys won't work until renewal; students who joined keep the plan until the term's end (`institutions.py` `lapse`: a lapse stops new redemptions and nothing else).
    - **ended** (`paid_through` passed): the plan and the students' seats ended on that date.
@@ -99,7 +99,7 @@ Composed top to bottom, one column at the workspace's reading width:
 | Path | What happens |
 |---|---|
 | A key link, signed out | `/key#K`: kept (§6.2), fragment dropped, on to `/sign-up`. Sign-up's "Have an activation key?" is open, the key filled in, with "Your key is ready. It's used after your account is set up." "Sign in instead" leads to sign-in as usual |
-| Typed at sign-up | the optional field under the password. Kept when the student presses Create account **or** Google or Facebook, so it outlives the provider's round trip |
+| Typed at sign-up | the optional field, closed, above the three ways of creating the account so it applies to each. Kept when the student presses Create account (bound to the address typed, I17; forgotten again if the account is not created) **or** Google or Facebook, so it outlives the provider's round trip |
 | A key link, signed in | `/key#K`: kept, on to `/activate` |
 | Typed later | `/activate` (from the non-admin `/institution` state, or by address), or Plan and usage's "Have an activation key?" (unchanged in place; now the same form, filled in when a key is waiting) |
 
@@ -107,24 +107,25 @@ Composed top to bottom, one column at the workspace's reading width:
 
 - In `localStorage` under one entry, `{ key, at, offered }`, the newest replacing any other, for **24 hours** (an email confirmation's own life; a key is longer-lived than an invite, but a key left on a shared computer should not outlast the visit for long).
 - **Never** in a query string, a route's search params, a log, a Sentry breadcrumb, an analytics event or sign-up's metadata. The link carries it in the fragment, which browsers never send to a server or in `Referer`; `/key` replaces its own history entry at once (G1's pattern).
-- Forgotten when it is used, when the student presses Not now, when the account signs out from this device, and after 24 hours. Where storage is refused (private mode), it waits in memory for the page's life.
+- **One person's key (I17).** A key typed at sign-up is bound to the address typed with it; a key offered on `/activate` is bound to the account it was offered to. Any other account never sees it: it is forgotten where it would have been shown. Sign-up, signed out, shows only a key a link brought that no one has been offered yet.
+- Forgotten when it is used, when the student presses Not now, when any session on this browser ends (asked for, expired or refused) or becomes another account's, when sign-up fails, and after 24 hours. Where storage is refused (private mode, quota), it waits in memory for the page's life, and the stored copy is removed so it cannot contradict it.
 - **Another browser or device.** Nothing carries it there: a confirmation link opened on a phone signs the student in without the key. "Check your email" says so before they go ("Open the link on this device and your key will be waiting. Somewhere else, you can enter it after you sign in"), and `/activate` and Plan and usage take it typed. Carrying it server-side was considered and refused (I3).
 
 ### 6.3 `/activate`
 
-- `h1` "Use your activation key"; a line on what it does ("It puts this account on your institution's plan. Each key works once.").
-- The field: labelled "Activation key", hint "From your institution", left to right, no autocomplete, spellcheck or autocorrect. **Tolerant input** (`CLAUDE.md` §4.2): case, spaces, dashes and other separators, and Arabic-Indic digits are normalized as the student types, and when what they typed differs from the normalized form the field says what was understood: "Read as ABCDE-FGHJK-…". The client normalizes presentation only; whether the key is valid is the backend's alone.
+- The bar's `h1` is "Activation key"; the content opens with what it does ("It puts this account on your institution's plan. Each key works once."). The key is read once the account is known, so it is only ever this account's (I17).
+- The field: labelled "Activation key", hint "From your institution", left to right, no autocomplete, spellcheck or autocorrect. **Tolerant input** (`CLAUDE.md` §4.2): case, spaces, dashes and other separators, and Arabic-Indic digits are normalized as the student types, exactly as the backend reads a key (`normalise_key`: its 32-symbol alphabet, which has no `0`, `1`, `I` or `O`), and when what they typed differs the field says what will be compared: "Read as ABCDE-FGHJK-…". Whether the key is valid is the backend's alone.
 - **What the institution will see**, before the press: the admin will see the student's email address and their use on this plan, never what they ask, write or upload.
-- **Activate** (primary) and **Not now** (forgets the waiting key here, goes to a new chat). Offline: Activate is disabled with "You're offline".
-- **Success** replaces the form: "You're on {plan}", "Through {institution}, paid through {date}.", Start a chat (primary) and See your plan. Focus moves to the heading; the plan and usage caches are invalidated.
+- **Activate** (primary) and **Not now** (forgets the waiting key here, goes on to `next`, or a new chat). Offline: Activate is disabled with "You're offline".
+- **Success** replaces the form: "You're on {plan}" (`h2`), "Through {institution}, paid through {date}.", Start a chat, or Continue where `next` is another page (primary), and See your plan. Focus moves to the heading; the plan and usage caches are invalidated.
 - **Refusals** sit under the field (§4), the key kept and the field focused; the two plan conflicts add See your plan.
 
 ## 7. States
 
 | Screen | States |
 |---|---|
-| `/institution` | account loading (placeholder); not the admin (StateMessage, a way to `/activate` and to chat); loading (placeholders for the heading, the bar and the table); ready, active; lapsed; ended; no seat activated yet (the bar all "Not activated yet", the table's empty state, keys explained); some and all activated; use failed (partial: Banner, Try again, use columns hidden); failed (StateMessage, Try again, the reference); offline with data (Banner, cached data); offline without data (StateMessage); refused `not_entitled` (the account re-read, the non-admin state) |
-| `/activate` | empty; filled from a waiting key; normalized ("Read as …"); empty submit refused in place; activating; success; each refusal of §4; offline (Activate disabled); unknown outcome resolved by reading the plan |
+| `/institution` | account loading (placeholder); the account failed to load or offline (StateMessage, Try again); not the admin (StateMessage, a way to `/activate` and to chat); loading (placeholders for the heading, the bar and the table); ready, active; lapsed; ended; no seat activated yet (the bar all "Not activated yet", the table's empty state, keys explained); some and all activated; use failed (partial: Banner, Try again, use columns hidden); failed (StateMessage, Try again, the reference); offline with data (Banner, cached data); offline without data (StateMessage); refused `not_entitled` (the account re-read, the non-admin state) |
+| `/activate` | the account loading; empty; filled from a waiting key; a key that is someone else's (not shown, forgotten); normalized ("Read as …"); empty submit refused in place; activating; success; each refusal of §4; offline (Activate disabled); unknown outcome resolved by reading the plan |
 | `/key#…` | a key: kept, redirected; no key (bare `/key`): `/activate`, empty, or `/sign-up` signed out |
 | Sign-up | the key's field closed, opened, filled from a link ("Your key is ready…"); "Check your email" with and without a kept key |
 | Plan and usage | its key form as doc 22 §5.5, filled when a key is waiting |
@@ -147,7 +148,7 @@ Every string is in English and Arabic at full parity. The admin page's words are
 | Seats | Seats · Activated · Not activated yet · {activated} of {seats} activated | المقاعد · مُفعَّلة · لم تُفعَّل بعد · المقاعد المفعّلة: {activated} من {seats} |
 | Giving out keys | Each student needs one key from the list that came with your agreement. They enter it when they create their Eulen account, or you can send each key as a link like this: | يحتاج كل طالب إلى مفتاح واحد من القائمة التي وصلتك مع الاتفاق. يُدخله عند إنشاء حسابه في Eulen، أو يمكنك إرسال كل مفتاح رابطًا بهذا الشكل: |
 | | Each key works once. Eulen can’t show keys again, so keep your list somewhere safe. For more seats, or if the list is lost, contact the person at Eulen you made the agreement with. | يعمل كل مفتاح مرة واحدة. لا يستطيع Eulen عرض المفاتيح مرة أخرى، فاحفظ القائمة في مكان آمن. لمقاعد إضافية، أو إن فُقدت القائمة، تواصل مع الشخص الذي أبرمت معه الاتفاق في Eulen. |
-| Students | Students · Actions · Credits used · Each message, file, search or research a student starts counts as one action. | الطلاب · الإجراءات · الأرصدة المستخدمة · كل رسالة أو ملف أو بحث أو بحث معمّق يبدؤه الطالب يُحتسب إجراءً واحدًا. |
+| Students | Students · Actions · Credits used · An action is one thing Eulen does for a student, such as an answer, reading a file or a web search, so one message can count as more than one. | الطلاب · الإجراءات · الأرصدة المستخدمة · الإجراء هو عمل واحد يؤديه Eulen للطالب، مثل إجابة أو قراءة ملف أو بحث في الويب، لذا قد تُحتسب الرسالة الواحدة أكثر من إجراء. |
 | Table | Students on a seat · Email · Activated · Actions · Credits used | الطلاب على المقاعد · البريد الإلكتروني · تاريخ التفعيل · الإجراءات · الأرصدة المستخدمة |
 | Table empty | No seats activated yet · When a student uses a key, their email address appears here. | لم يُفعَّل أي مقعد بعد · عندما يستخدم طالب مفتاحًا، يظهر بريده الإلكتروني هنا. |
 | Use failed | How much students use couldn’t load, so it isn’t shown. | تعذّر تحميل مقدار استخدام الطلاب، لذا لا يظهر. |
@@ -160,13 +161,13 @@ Every string is in English and Arabic at full parity. The admin page's words are
 
 | Where | English | Arabic |
 |---|---|---|
-| `/activate` heading, lead | Use your activation key · It puts this account on your institution’s plan. Each key works once. | استخدم مفتاح التفعيل · يضع هذا المفتاح حسابك على خطة مؤسستك. يعمل كل مفتاح مرة واحدة. |
+| `/activate` bar heading, lead | Activation key · It puts this account on your institution’s plan. Each key works once. | مفتاح التفعيل · يضع هذا المفتاح حسابك على خطة مؤسستك. يعمل كل مفتاح مرة واحدة. |
 | Filled from a link or sign-up | Your key is filled in. Check it, then activate it. | مفتاحك مُدخَل. راجِعه ثم فعّله. |
 | Normalized | Read as {key} | يُقرأ هكذا: {key} |
 | What the institution sees | Your institution’s administrator will see your email address and how much you use Eulen on this plan. They won’t see what you ask, write or upload. | سيرى مسؤول مؤسستك بريدك الإلكتروني ومقدار استخدامك لـEulen على هذه الخطة. لن يرى ما تسأل عنه أو تكتبه أو ترفعه. |
 | Actions | Activate · Activating… · Not now | تفعيل · جارٍ التفعيل… · ليس الآن |
 | Offline | You’re offline. You can activate your key when you’re back online. | أنت غير متصل بالإنترنت. يمكنك تفعيل مفتاحك عند عودة الاتصال. |
-| Success | You’re on {plan} · Through {institution}, paid through {date}. · Start a chat · See your plan | أصبحت على خطة {plan} · عبر {institution}، مدفوعة حتى {date}. · ابدأ محادثة · اعرض خطتك |
+| Success | You’re on {plan} · Through {institution}, paid through {date}. · Start a chat · Continue · See your plan | أصبحت على خطة {plan} · عبر {institution}، مدفوعة حتى {date}. · ابدأ محادثة · متابعة · اعرض خطتك |
 | Sign-up field | Have an activation key? · Activation key · From your institution. You can also add it later. | هل لديك مفتاح تفعيل؟ · مفتاح التفعيل · من مؤسستك. يمكنك أيضًا إضافته لاحقًا. |
 | Sign-up, from a link | Your key is ready. It’s used after your account is set up. | مفتاحك جاهز. سيُستخدم بعد إعداد حسابك. |
 | Check your email, with a key | Open the link on this device and your key will be waiting. Somewhere else, you can enter it after you sign in. | افتح الرابط على هذا الجهاز وسيكون مفتاحك بانتظارك. على جهاز آخر، يمكنك إدخاله بعد تسجيل الدخول. |
@@ -179,9 +180,9 @@ The refusals keep doc 22 §9.4's words (`plan.key.*`), now shared by Plan and us
 
 ## 9. Accessibility
 
-- `/institution`: the name is the `h1`; Seats and Students are `h2`; Giving out keys is `h3`. The totals are a `dl`. The Split Bar's parts are each a focusable item whose name reads its label, share and value; the Data Table's headers sort with Enter and Space and say their order; the search is labelled.
+- `/institution`: the bar's "Institution" is the `h1`; the institution's name, Seats and Students are `h2`; Giving out keys is `h3`. The totals are a `dl`. The Split Bar's parts are each a focusable item whose name reads its label, share and value; the Data Table's headers sort with Enter and Space and say their order; the search is labelled.
 - `/activate`: the field's error is its description and takes focus; success moves focus to the success heading; the privacy line is plain text before the button, so it is read in order.
-- Sign-up: the key's Disclosure is a button with its expanded state; the field inside is optional and labelled so.
+- Sign-up: the key's Disclosure is a button with its expanded state ("Have an activation key?"); the field's hint says it can be added later, so nothing reads as required.
 - Throughout: 44 px targets, forced colors, increased contrast, reduced motion and 200% text, as the components already do.
 
 ## 10. Motion and sound
@@ -207,7 +208,8 @@ No motion of the page's own: the components' motion applies (the Split Bar's gro
 | I13 | Lapse and renewal on the admin's page | stated, with "contact the person at Eulen"; no control | only an operator lapses or renews (§32.100) |
 | I14 | Getting keys to the admin | the operator hands over the list; the page explains it can't show keys again, and the link format | keys are shown once, to the operator (`billing/admin.py`) |
 | I15 | Admin designation | operators, by sign-in address (B4) | an admin who signed up after the deal could otherwise never be linked |
-| I16 | Tolerant key input | normalize case, separators and Arabic-Indic digits; say "Read as …" | `CLAUDE.md` §4.2 (Postel): show what was understood; validity stays the backend's |
+| I16 | Tolerant key input | normalize case, separators and Arabic-Indic digits as the backend does (its alphabet); say "Read as …" | `CLAUDE.md` §4.2 (Postel): show what will be compared; validity stays the backend's |
+| I17 | A key on a computer others use | bound to the sign-up address or the account it was offered to; forgotten on any session end or account change | a single-use key shown to the next person to sign in on a lab computer would be theirs to spend (found by the independent review) |
 
 ## 12. Verification
 

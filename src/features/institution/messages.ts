@@ -38,7 +38,7 @@ const en = {
   "institution.actions": "Actions",
   "institution.credits": "Credits used",
   "institution.actions.hint":
-    "Each message, file, search or research a student starts counts as one action.",
+    "An action is one thing Eulen does for a student, such as an answer, reading a file or a web search, so one message can count as more than one.",
   "institution.table": "Students on a seat",
   "institution.column.email": "Email",
   "institution.column.activated": "Activated",
@@ -89,7 +89,8 @@ const ar: Record<InstitutionMessageId, string> = {
   "institution.students": "الطلاب",
   "institution.actions": "الإجراءات",
   "institution.credits": "الأرصدة المستخدمة",
-  "institution.actions.hint": "كل رسالة أو ملف أو بحث أو بحث معمّق يبدؤه الطالب يُحتسب إجراءً واحدًا.",
+  "institution.actions.hint":
+    "الإجراء هو عمل واحد يؤديه Eulen للطالب، مثل إجابة أو قراءة ملف أو بحث في الويب، لذا قد تُحتسب الرسالة الواحدة أكثر من إجراء.",
   "institution.table": "الطلاب على المقاعد",
   "institution.column.email": "البريد الإلكتروني",
   "institution.column.activated": "تاريخ التفعيل",
