@@ -135,7 +135,9 @@ function useSourcePanel(place: WorkspacePlace) {
       : findCitation(detail.data, place.source);
   // Whether the source is the student's own file, which then opens beside the conversation at the
   // passage (35-reader.md §4.2); the page's picture is read meanwhile, and shown for any other source.
-  const own = useCitedSource(citation?.id ?? null);
+  const cited = useCitedSource(citation?.id ?? null);
+  // Only a PDF opens in the reader; the student's own picture or Office file keeps its page's picture.
+  const own = cited.data?.mime === "application/pdf" ? cited.data : null;
   const picture = usePagePicture(citation?.id ?? null);
   // Closed some other way (Back, another thread): the next one may come from a link, not from here.
   useEffect(() => {
@@ -171,13 +173,13 @@ function useSourcePanel(place: WorkspacePlace) {
           quote={citation.quote}
           // Keyed by the citation: another source opens unsaved.
           action={<SaveToLibrary key={citation.id} citationId={citation.id} />}
-          {...(own.data !== null && own.data !== undefined && place.threadId !== null
+          {...(own !== null && place.threadId !== null
             ? {
                 document: (
                   <ReaderPanel
                     key={citation.id}
                     citationId={citation.id}
-                    source={own.data}
+                    source={own}
                     threadId={place.threadId}
                     onClose={close}
                   />
@@ -185,7 +187,7 @@ function useSourcePanel(place: WorkspacePlace) {
               }
             : {})}
           picture={
-            own.data !== null && own.data !== undefined
+            own !== null
               ? { status: "none" }
               : picture.isPending
                 ? { status: "loading" }

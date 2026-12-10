@@ -64,12 +64,12 @@ Both parameters are validated with Zod (`search.ts`) and a bad value is dropped.
 | `GET /v1/library/items/{id}` | a Library file: `kind` (only `upload` is a file), `title`, `mime`, `ingest_status`, `error_reason`, and `url` once ready |
 | `GET /v1/attachments/{id}` | an attachment: `filename`, `mime`, `ingest_status`, `error_reason`, `url`; owner only |
 | presigned `GET` to object storage | the file's bytes (§7) |
-| `GET /v1/citations/{id}/source` (added, §11) | whether a citation quotes the viewer's own readable file, which one, its page, the passage's rectangle and its quote |
+| `GET /v1/citations/{id}/source` (added, §11) | whether a citation quotes the viewer's own readable file, which one and its type, its page, the passage's rectangle and its quote |
 | `GET /v1/citations/{id}/page` | the page picture, for every other source, as before |
 
 ### 6.2 The source panel's choice
 
-When a source opens beside the conversation, the panel asks both `/source` and `/page`. If `/source` answers, the source is the student's own file: the panel shows the reader, open at the passage, under the quote and Save to Library. If it is `not_found` (a book, another member's file in a shared conversation, a removed file, an attachment still being read), the panel shows the page's picture as before, now with the passage's rectangle (`CitationResponse.bbox`) drawn over it, or only the quote where there is no picture.
+When a source opens beside the conversation, the panel asks both `/source` and `/page`. If `/source` answers with a PDF, the source is the student's own PDF: the panel shows the reader, open at the passage, under the quote and Save to Library. The student's own picture or Office file keeps the page's picture, as any other source does. If it is `not_found` (a book, another member's file in a shared conversation, a removed file, an attachment still being read), the panel shows the page's picture as before, now with the passage's rectangle (`CitationResponse.bbox`) drawn over it, or only the quote where there is no picture.
 
 ### 6.3 Refusals
 
@@ -118,7 +118,7 @@ Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3, reviewed by the l
 
 | # | Gap | Closed by |
 |---|---|---|
-| R-B1 | A client could not tell whether a citation quotes the viewer's own file, nor which: `CitationResponse` names a title, not a document | `GET /v1/citations/{citation_id}/source` → `{kind: "library_item" \| "attachment", id, page, bbox, quote, char_start, char_end}`, only when the citation is verified, its answer readable by the viewer, the document is the viewer's own and live, and it is the viewer's ready Library upload or ready attachment; `not_found` for every other case alike (§21.2). In `eulen/workspace/library.py` beside `_owned_citation`, since the import contract puts `chat` beneath `workspace` |
+| R-B1 | A client could not tell whether a citation quotes the viewer's own file, nor which: `CitationResponse` names a title, not a document | `GET /v1/citations/{citation_id}/source` → `{kind: "library_item" | "attachment", id, mime, page,\| "attachment", id, page, bbox, quote, char_start, char_end}`, only when the citation is verified, its answer readable by the viewer, the document is the viewer's own and live, and it is the viewer's ready Library upload or ready attachment; `not_found` for every other case alike (§21.2). In `eulen/workspace/library.py` beside `_owned_citation`, since the import contract puts `chat` beneath `workspace` |
 | R-B2 | `CitationResponse.bbox` was documented as PDF points; stored boxes are fractions of the page, top-left origin | the docstring corrected; six test fixtures that stored point boxes corrected |
 
 ## 12. Decisions

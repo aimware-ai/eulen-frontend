@@ -152,6 +152,7 @@ test("a citation's passage is shown from a link, when the backend says it quotes
         body: {
           kind: "library_item",
           id: file.id,
+          mime: "application/pdf",
           page: 3,
           bbox: { top: 0.1, left: 0.1, width: 0.8, height: 0.1 },
           quote:

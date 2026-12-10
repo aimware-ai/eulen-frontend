@@ -111,6 +111,8 @@ export function usePagePicture(citationId: string | null) {
 const citedSourceSchema = z.object({
   kind: z.enum(["library_item", "attachment"]),
   id: z.uuid(),
+  /** The file's type: only a PDF opens in the reader; any other keeps the page's picture. */
+  mime: z.string(),
   page: z.number().int().positive().nullable(),
   bbox: z
     .object({
