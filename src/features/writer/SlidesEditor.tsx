@@ -91,7 +91,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const bulletRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const outlineRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pendingFocus = useRef<FocusTarget | null>(null);
@@ -277,7 +277,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
   const notes = slide.notes ?? "";
   const notesLength = characters(notes);
 
-  const onTitleKey = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onTitleKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (readOnly || event.nativeEvent.isComposing) return;
     const field = event.currentTarget;
     const end = field.value.length;
@@ -529,23 +529,31 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
             <label className="eulen-visually-hidden" htmlFor={titleId}>
               {t("writer.slides.title")}
             </label>
-            <input
-              id={titleId}
-              ref={titleRef}
-              className="eulen-slides-title"
-              dir="auto"
-              value={slide.title}
-              placeholder={t("writer.slides.title")}
-              readOnly={readOnly}
-              spellCheck
-              aria-invalid={titleTooLong || undefined}
-              aria-describedby={titleTooLong ? titleErrorId : undefined}
-              onChange={(event) => {
-                const title = event.target.value;
-                edit((current) => ({ ...current, title }), `title:${index}`);
-              }}
-              onKeyDown={onTitleKey}
-            />
+            {/* One line of title that wraps as it grows, so a long title (or large text) is read whole. */}
+            <span className="eulen-slides-grow eulen-slides-title-grow">
+              <textarea
+                id={titleId}
+                ref={titleRef}
+                className="eulen-slides-title"
+                dir="auto"
+                rows={1}
+                value={slide.title}
+                placeholder={t("writer.slides.title")}
+                readOnly={readOnly}
+                spellCheck
+                aria-invalid={titleTooLong || undefined}
+                aria-describedby={titleTooLong ? titleErrorId : undefined}
+                onChange={(event) => {
+                  // A title is one line; a line break that reaches it (a paste, dictation) is a space.
+                  const title = event.target.value.replaceAll(/\r\n|\r|\n/g, " ");
+                  edit((current) => ({ ...current, title }), `title:${index}`);
+                }}
+                onKeyDown={onTitleKey}
+              />
+              <span className="eulen-slides-grow-text" aria-hidden="true">
+                {slide.title === "" ? t("writer.slides.title") : slide.title}
+              </span>
+            </span>
             {titleTooLong ? (
               <p id={titleErrorId} className="eulen-slides-error">
                 {t("writer.slides.titleTooLong", { max: SLIDES_LIMITS.title, count: titleLength })}
@@ -569,7 +577,9 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
             ) : (
               <ul className="eulen-slides-points" aria-label={t("writer.slides.points")}>
                 {bullets.map((bullet, at) => (
-                  <li key={at} className="eulen-slides-point">
+                  // The point resolves its own direction from its words (the unseen copy below), so its
+                  // marker stands before them, on the left of English and the right of Arabic.
+                  <li key={at} className="eulen-slides-point" dir="auto">
                     <span className="eulen-slides-grow">
                       <textarea
                         ref={(element) => {
@@ -594,8 +604,8 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
                         onKeyDown={(event) => onPointKey(event, at)}
                         onPaste={(event) => onPointPaste(event, at)}
                       />
-                      {/* The same text, unseen, sizes the field to its lines, in its own direction. */}
-                      <span className="eulen-slides-grow-text" aria-hidden="true" dir="auto">
+                      {/* The same text, unseen, sizes the field to its lines, in the point's direction. */}
+                      <span className="eulen-slides-grow-text" aria-hidden="true">
                         {bullet}
                       </span>
                     </span>

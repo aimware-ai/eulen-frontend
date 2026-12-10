@@ -9,8 +9,8 @@ import { look, LOOKS, setLanguage, shoot } from "./writer-looks";
  * The Writer's visual matrix against a real eulen-backend (32-writer.md §13; the `visual-qa` matrix of
  * `CLAUDE.md` §9): the documents, a document with Arabic and English text, Eulen's suggestion under
  * review and the history, in light and dark, increased contrast and forced colors, English and Arabic,
- * at 1280, 390 and 320 px with 200% text. Each view is scanned for WCAG 2.2 AA failures and attached as
- * a screenshot to the report, where the PR's evidence comes from.
+ * at 1440, 1024, 390 and 320 px with 200% text, and with reduced motion. Each view is scanned for
+ * WCAG 2.2 AA failures and attached as a screenshot to the report, where the PR's evidence comes from.
  */
 
 async function writeDocument(session: Session, title: string) {

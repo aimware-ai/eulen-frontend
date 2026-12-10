@@ -178,6 +178,21 @@
   font-weight: var(--weight-semibold);
 }
 
+/* The title's field and its unseen copy share the title's type, so the copy wraps where the field does. */
+.eulen-slides-title,
+.eulen-slides-title-grow > .eulen-slides-grow-text {
+  font-size: var(--type-reading-heading-1-size);
+  line-height: var(--type-reading-heading-1-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-slides-title {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
 .eulen-slides-title::placeholder {
   color: var(--color-text-secondary);
   opacity: 1;
@@ -214,7 +229,7 @@
   display: grid;
   gap: var(--space-1);
   margin: 0;
-  padding-inline: var(--space-6) 0;
+  padding-inline: var(--space-6);
 }
 
 .eulen-slides-point::marker {

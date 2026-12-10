@@ -19,16 +19,25 @@ export interface Look {
   /** Text at twice its size (WCAG 1.4.4), as the browser's text zoom does. */
   bigText?: boolean;
   forcedColors?: boolean;
+  /** The device asks for reduced motion (`prefers-reduced-motion: reduce`). */
+  reducedMotion?: boolean;
 }
 
 export const LOOKS: readonly Look[] = [
-  { name: "en-light-1280", language: "en", appearance: "light", width: 1280 },
-  { name: "ar-light-1280", language: "ar", appearance: "light", width: 1280 },
-  { name: "en-dark-1280", language: "en", appearance: "dark", width: 1280 },
+  { name: "en-light-1440", language: "en", appearance: "light", width: 1440 },
+  { name: "ar-light-1440", language: "ar", appearance: "light", width: 1440 },
+  { name: "en-dark-1440", language: "en", appearance: "dark", width: 1440 },
   { name: "ar-dark-390", language: "ar", appearance: "dark", width: 390 },
   { name: "en-more-1024", language: "en", appearance: "light", contrast: "more", width: 1024 },
   { name: "ar-big-320", language: "ar", appearance: "light", width: 320, bigText: true },
   { name: "en-forced-1024", language: "en", appearance: "light", width: 1024, forcedColors: true },
+  {
+    name: "ar-reduced-390",
+    language: "ar",
+    appearance: "light",
+    width: 390,
+    reducedMotion: true,
+  },
 ];
 
 export async function setLanguage(session: Session, language: "en" | "ar") {
@@ -46,7 +55,10 @@ export async function setLanguage(session: Session, language: "en" | "ar") {
 
 export async function look(page: Page, session: Session, at: Look) {
   await page.setViewportSize({ width: at.width, height: 900 });
-  if (at.forcedColors === true) await page.emulateMedia({ forcedColors: "active" });
+  await page.emulateMedia({
+    ...(at.forcedColors === true ? { forcedColors: "active" as const } : {}),
+    ...(at.reducedMotion === true ? { reducedMotion: "reduce" as const } : {}),
+  });
   await page.addInitScript(
     ({ raw, appearance, contrast }) => {
       window.localStorage.setItem("eulen.auth", JSON.stringify(raw));

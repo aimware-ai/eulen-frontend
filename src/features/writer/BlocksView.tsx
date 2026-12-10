@@ -90,7 +90,8 @@ export function Removed({ children }: { children: ReactNode }) {
   const t = useT();
   return (
     <del className="eulen-writer-del">
-      <span className="eulen-visually-hidden">{t("writer.review.removed")}</span>
+      {/* Said, never seen, and never what the text around it takes its direction from (`bdi`). */}
+      <bdi className="eulen-visually-hidden">{t("writer.review.removed")}</bdi>
       {children}
     </del>
   );
@@ -101,7 +102,7 @@ export function Added({ children }: { children: ReactNode }) {
   const t = useT();
   return (
     <ins className="eulen-writer-ins">
-      <span className="eulen-visually-hidden">{t("writer.review.added")}</span>
+      <bdi className="eulen-visually-hidden">{t("writer.review.added")}</bdi>
       {children}
     </ins>
   );

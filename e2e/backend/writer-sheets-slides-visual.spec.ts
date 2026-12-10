@@ -108,6 +108,10 @@ for (const at of LOOKS) {
     );
     await page.locator('[data-cell="B4"]').click();
     await shoot(page, `${at.name}-sheet`, big, forced);
+    if (big) {
+      await page.getByRole("grid").scrollIntoViewIfNeeded();
+      await shoot(page, `${at.name}-sheet-lower`, big, forced);
+    }
     await askAboutTheWhole(page, at, ar ? "جدول البيانات كله" : "The whole spreadsheet");
     await shoot(page, `${at.name}-sheet-review`, big, forced);
 
@@ -116,6 +120,14 @@ for (const at of LOOKS) {
       page.getByRole("textbox", { name: ar ? "عنوان الشريحة" : "Slide title" }),
     ).toHaveValue("Photosynthesis");
     await shoot(page, `${at.name}-slides`, big, forced);
+    if (big) {
+      // The app's column scrolls inside its frame, so a page's screenshot is its first screenful: at
+      // 200% text the slide and its notes are below it, and are seen scrolled into view.
+      await page
+        .getByRole("textbox", { name: ar ? "ملاحظات المتحدث" : "Speaker notes" })
+        .scrollIntoViewIfNeeded();
+      await shoot(page, `${at.name}-slides-lower`, big, forced);
+    }
     await askAboutTheWhole(page, at, ar ? "الشرائح كلها" : "All the slides");
     await shoot(page, `${at.name}-slides-review`, big, forced);
   });
@@ -131,5 +143,5 @@ test("a plan without spreadsheets and slides shows them locked", async ({ page, 
   const locked = page.getByRole("button", { name: "New spreadsheet, not in your plan" });
   await locked.click();
   await expect(page.getByRole("link", { name: "See plans" })).toBeVisible();
-  await shoot(page, "en-light-1280-list-locked", false);
+  await shoot(page, "en-light-1440-list-locked", false);
 });

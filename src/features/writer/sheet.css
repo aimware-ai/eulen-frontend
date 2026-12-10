@@ -75,6 +75,7 @@
 .eulen-sheet-corner,
 .eulen-sheet-column-head,
 .eulen-sheet-row-head {
+  box-sizing: border-box;
   font-size: var(--type-footnote-size);
   line-height: var(--type-footnote-leading);
   font-variant-numeric: tabular-nums;
@@ -119,7 +120,9 @@
   color: var(--color-text-primary);
 }
 
+/* Sized by the virtualizer to its column exactly: padding and border inside that size, not added to it. */
 .eulen-sheet-cell {
+  box-sizing: border-box;
   position: absolute;
   inset-block: 0;
   display: flex;
@@ -333,6 +336,17 @@
   line-height: var(--type-footnote-leading);
   font-weight: var(--weight-semibold);
   color: var(--color-text-secondary);
+}
+
+/* The address column as narrow as its words ("Cell" never broken); the contents share the rest evenly. */
+.eulen-sheet-view-table thead th:first-child {
+  inline-size: 1%;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.eulen-sheet-view-table thead th:not(:first-child) {
+  inline-size: 50%;
 }
 
 .eulen-sheet-view-table .eulen-sheet-view-address {
