@@ -225,3 +225,30 @@ No motion of the page's own: the components' motion applies (the Split Bar's gro
 2. **Whether a key link may exist** (I4): built, amending doc 21 §5. Withdrawing it is removing `/key` and one paragraph of the admin's page.
 3. **Export** (I10): an admin reconciling against a roster may want a file; it would be a new copy of students' data.
 4. **Where admins ask for help** (I13, I14): the page names "the person at Eulen you made the agreement with", because the app has no support address. A real address would be better.
+
+### 12.1 Results (2026-12-10)
+
+- **Unit and component:** the whole suite passed (133 files, 1217 tests), with the tests §12 lists, plus route-level tests of `/key` and the signed-in guard and of the key's binding to one person (I17).
+- **Real backend** (eulen-backend `feat/institution` at 3c88325c, #179): `institution.spec.ts` (7 tests) and `plans.spec.ts` passed in Chromium, Firefox and WebKit, 87 tests in all. Covered:
+  - the admin reads the page from the rail;
+  - a student never sees the entry;
+  - a lapse and a renewal;
+  - a key link activates on `/activate`;
+  - a used key is refused in the backend's words;
+  - a key typed at sign-up survives the email confirmation and is offered once;
+  - a waiting key fills in Plan and usage.
+- **Found by them and fixed:**
+  - a cold load of `/plan` drew the key's form before the account was read, so a waiting key was not filled in;
+  - a move made the instant `/activate` showed could be sent back to it (the key is now marked offered before the first paint).
+- **Visual QA** (Chromium, emulated; full-page screenshots, each opened):
+  - Matrix: the admin page (40 seats, 23 activated, paging), the lapsed and empty page, `/activate` (filled, refused, activated), the not-admin state and sign-up with a key. Each at 1440 px (English and Arabic, light), 1024 px (dark, more contrast, more contrast dark, forced colors), 390 px (reduced motion, English light, Arabic dark) and 320 px with text at 200% (both languages).
+  - axe (WCAG 2.2 AA) passed in every cell.
+  - Under emulated forced colors, axe reports the primary button's authored text color against the forced background, while the computed colors are the system's (black on white); contrast is the system's there, and every other rule ran.
+  - Found and fixed: in Arabic the institution's Latin name took its own direction and sat at the wrong edge (the heading now keeps the page's direction and isolates the name); sign-up's key field clipped a whole key.
+  - Screenshots: the `qa/institution` branch.
+- **Budgets:**
+  - `pnpm size`: the first signed-in route is 383.31 KB against main's 380.56 KB (budget 400). The public entry grows 1.27 KB brotli.
+  - `/sign-in` Total Blocking Time on the production image, same machine, Lighthouse's mobile settings, seven runs each: main median 88 ms, this branch 94 ms (+6.8%, within 10% of main and under the 200 ms budget; §8.1 B step 3). Lighthouse CI's own collect aborted on transient `NO_NAVSTART` trace errors on this machine, so each run was taken on its own.
+  - CI's Lighthouse job passed.
+- **Independent review** (fresh context): 0 blockers, 3 major and 7 minor, all fixed (I17, the account's failed read on `/institution`, the wording of an action, styles, "Read as", a storage-refused loop, the rate-limit timer, tests).
+- **Not verified:** a real iPhone; Safari's Adaptive Dark Mode; Google and Facebook sign-up end to end (their sign-in pages are placeholders in the test stack; keeping the key on leaving is unit-tested).
