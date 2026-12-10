@@ -75,6 +75,8 @@ const en = {
   "reader.save.saved": "Saved to Library",
   "reader.save.existing": "Already in your Library",
   "reader.save.open": "Open",
+  "reader.save.tooLong":
+    "A saved passage can be up to {most, number} characters. Select less of the page.",
   "reader.save.failed": "Couldn’t save this passage",
   "reader.save.notInFile":
     "Eulen couldn’t find these words in the file’s own text, so they weren’t saved. Try selecting a shorter passage.",
@@ -156,6 +158,8 @@ const ar: Record<ReaderMessageId, string> = {
   "reader.save.saved": "حُفظ في المكتبة",
   "reader.save.existing": "موجود في مكتبتك مسبقًا",
   "reader.save.open": "فتح",
+  "reader.save.tooLong":
+    "يمكن أن يصل المقطع المحفوظ إلى {most, number} حرف. حدّد جزءًا أقل من الصفحة.",
   "reader.save.failed": "تعذّر حفظ هذا المقطع",
   "reader.save.notInFile":
     "لم يجد Eulen هذه الكلمات في نص الملف نفسه، لذلك لم تُحفظ. جرّب تحديد مقطع أقصر.",

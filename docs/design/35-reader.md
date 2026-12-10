@@ -87,7 +87,7 @@ A book's page, or a page of another member's file in a shared conversation, show
 
 - The file's bytes arrive with their share ("Getting your file · 45%") over a page-shaped placeholder and a thin progress bar; then "Opening the file" while PDF.js reads it; then the first page.
 - **At a citation:** the reader opens at the cited page and scrolls the sentence to the middle of the view (at once under reduced motion). Status: "The cited passage is highlighted on page 3."
-- **Where they left off:** without a page or citation in the address, a file opens at this device's last page for it, and once it is on screen at that page a toast says "Opened where you left off, page 37", with "Start from page 1".
+- **Where they left off:** without a page or citation in the address, a file opens at the student's last page for it on any of their devices (the later of the server's place and this device's, F4; this device's alone while the server cannot be reached), and once it is on screen at that page a toast says "Opened where you left off, page 37", with "Start from page 1".
 
 ### 5.2 Moving through the file
 
@@ -106,6 +106,7 @@ A book's page, or a page of another member's file in a shared conversation, show
 
 - Selecting text (pointer, touch or the keyboard where the browser allows it) shows the actions at the reader's foot, entering from the foot (`motion.enter`), leaving at once.
 - **Ask about this:** the passage goes to the composer as a quotation under "From {title}, p. {page}:", and the turn is narrowed to the file. From the reader's page, the new chat opens with it; beside a conversation, that conversation's composer takes focus (in narrow space the source's sheet closes first, so the composer can). Nothing is sent.
+- **Save to Library** (F2): the passage is saved as a passage of the Library, with the file's title and the page. While it saves the button says "Saving"; then "Saved" (with a check), and a toast "Saved to Library" with Open, or "Already in your Library" with Open. Words the file's own text does not hold are not saved: "Couldn't save this passage. Eulen couldn't find these words in the file's own text, so they weren't saved. Try selecting a shorter passage." Another selection starts unsaved.
 - **Copy with citation:** the clipboard gets `“passage” (Title, p. 3)`; a toast says "Copied with its citation". If the browser refuses the clipboard, a toast says to copy it by hand.
 - ✕ clears the selection.
 
@@ -154,7 +155,7 @@ Every string exists in both languages, whole messages with named placeholders; i
 | Toolbar | Back · Previous page · Next page · Page number · of {total} · Zoom in · Zoom out · Fit to width · Fit whole page · Find in this file · More reading options · Contents · Open in a new tab | رجوع · الصفحة السابقة · الصفحة التالية · رقم الصفحة · من {total} · تكبير · تصغير · ملاءمة العرض · إظهار الصفحة كاملة · البحث في هذا الملف · خيارات قراءة أخرى · المحتويات · فتح في علامة تبويب جديدة |
 | Find | {current} of {total} · No matches · Searching · Couldn't read this file's text to search it. · This file has no text to search. It may be a scan. · Previous match · Next match · Close find | {current} من {total} · لا توجد نتائج · جارٍ البحث · تعذّرت قراءة نص هذا الملف للبحث فيه. · لا يحتوي هذا الملف على نص للبحث فيه. ربما يكون نسخة ممسوحة ضوئيًا. · النتيجة السابقة · النتيجة التالية · إغلاق البحث |
 | The passage | The cited passage is highlighted on page {page}. · …is marked on page {page}. · …is on page {page}. | المقطع المستشهد به مظلَّل في الصفحة {page}. · موضع المقطع المستشهد به محدَّد في الصفحة {page}. · المقطع المستشهد به في الصفحة {page}. |
-| Selection | Ask about this · Copy with citation · Clear selection · Copied with its citation · Couldn't copy. Select the text and copy it yourself. | اسأل عن هذا · نسخ مع الاستشهاد · إلغاء التحديد · نُسخ مع استشهاده · تعذّر النسخ. حدّد النص وانسخه بنفسك. |
+| Selection | Ask about this · Save to Library · Saving · Saved · Saved to Library · Already in your Library · Couldn't save this passage · Eulen couldn't find these words in the file's own text, so they weren't saved. Try selecting a shorter passage. · A saved passage can be up to {most} characters. Select less of the page. · Copy with citation · Clear selection · Copied with its citation · Couldn't copy. Select the text and copy it yourself. | اسأل عن هذا · حفظ في المكتبة · جارٍ الحفظ · محفوظ · حُفظ في المكتبة · موجود في مكتبتك مسبقًا · تعذّر حفظ هذا المقطع · لم يجد Eulen هذه الكلمات في نص الملف نفسه، لذلك لم تُحفظ. جرّب تحديد مقطع أقصر. · يمكن أن يصل المقطع المحفوظ إلى {most} حرف. حدّد جزءًا أقل من الصفحة. · نسخ مع الاستشهاد · إلغاء التحديد · نُسخ مع استشهاده · تعذّر النسخ. حدّد النص وانسخه بنفسك. |
 | Quotation in the composer | From {title}, p. {page}: | من {title}، ص. {page}: |
 | Citation copied | “{text}” ({title}, p. {page}) | «{text}» ({title}، ص. {page}) |
 | Restored | Opened where you left off, page {page} · Start from page {page} | فُتح حيث توقفت، الصفحة {page} · البدء من الصفحة {page} |

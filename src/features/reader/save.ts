@@ -10,6 +10,9 @@ import { savePassage } from "../library/api";
 import { refreshLibrary, writeItem } from "../library/queries";
 import type { ReadableFile } from "./file";
 
+/** eulen-backend `library.MAX_PASSAGE_CHARACTERS`, published as `max_passage_length`. */
+const MOST_CHARACTERS = 2000;
+
 /**
  * Saving a passage the student selected to the Library (35-reader.md §5.4, F2): a `pinned_passage` with
  * the file's title and the page, kept by the backend only if the words are in the file. Resolves with
@@ -22,6 +25,16 @@ export function useSavePassage() {
   const navigate = useNavigate();
   return useCallback(
     (file: ReadableFile, passage: { text: string; page: number }): Promise<boolean> => {
+      // The backend keeps a passage of at most this many characters (`max_passage_length`).
+      if (passage.text.length > MOST_CHARACTERS) {
+        toast({
+          id: "reader-save-failed",
+          status: "failure",
+          title: intl.formatMessage({ id: "reader.save.failed" }),
+          description: intl.formatMessage({ id: "reader.save.tooLong" }, { most: MOST_CHARACTERS }),
+        });
+        return Promise.resolve(false);
+      }
       const run = (): Promise<boolean> =>
         savePassage(
           client,

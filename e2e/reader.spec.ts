@@ -196,6 +196,17 @@ test("asks about a selected passage, with its page", async ({ page }) => {
   await expect(page.getByTestId("reader-asked")).toHaveText(/^3: .*Heat engines/);
 });
 
+test("saves a selected passage to the Library, once", async ({ page }) => {
+  await openReader(page, "cite=sentence");
+  await expect(page.locator(".eulen-reader-passage").first()).toBeVisible({ timeout: 20_000 });
+  await page.locator(".textLayer span").filter({ hasText: "Heat engines" }).first().selectText();
+  await page.getByRole("button", { name: "Save to Library" }).click({ timeout: 10_000 });
+  await expect(page.getByTestId("reader-asked")).toHaveText(/^saved 3: .*Heat engines/);
+  const saved = page.getByRole("button", { name: "Saved" });
+  await expect(saved).toBeVisible();
+  await expect(saved).toHaveAttribute("aria-disabled", "true");
+});
+
 test("says when a file is damaged or needs a password", async ({ page }) => {
   await openReader(page, "file=damaged");
   await expect(page.getByTestId("reader-failure")).toHaveText("damaged", { timeout: 20_000 });

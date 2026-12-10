@@ -259,3 +259,121 @@ test("in Arabic: the reader mirrors its controls, not the page, in Arabic digits
   expect(await page.locator(".eulen-reader-pages").getAttribute("dir")).toBe("ltr");
   expect(await wcagViolations(page)).toEqual([]);
 });
+
+test("saving a selected passage: saved, already there, or not in the file's own text", async ({
+  page,
+  context,
+}) => {
+  const file = upload();
+  let saves = 0;
+  await useApi(
+    context,
+    {},
+    {
+      ...answersFor([file]),
+      "POST /v1/library/items/passage": () => {
+        saves += 1;
+        if (saves === 3) {
+          return {
+            status: 422,
+            body: { error: { code: "passage_not_in_file", message: "Not in the file" } },
+          };
+        }
+        return {
+          status: saves === 1 ? 201 : 200,
+          body: {
+            ...upload({
+              kind: "pinned_passage",
+              mime: null,
+              bytes: null,
+              page_count: null,
+              ingest_status: null,
+              url: null,
+              passage: {
+                text: "2. Heat engines",
+                page: 3,
+                source_title: file.title,
+                source_file: { kind: "library_item", id: file.id },
+              },
+            }),
+            existing: saves === 2,
+          },
+        };
+      },
+    },
+  );
+  await useStorage(context, { [file.id]: fixture("lecture.pdf") });
+  await signIn(page, await confirmedAccount());
+  await page.goto(`/read/library/${file.id}?page=3`);
+  const heading = page.locator(".textLayer span").filter({ hasText: "Heat engines" }).first();
+  await expect(heading).toBeAttached({ timeout: 30_000 });
+
+  await heading.selectText();
+  await page.getByRole("button", { name: "Save to Library" }).click();
+  await expect(page.getByRole("heading", { name: "Saved to Library" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+
+  // Another selection starts unsaved.
+  await page.getByRole("button", { name: "Clear selection" }).click();
+  await page.locator(".textLayer span").filter({ hasText: "reservoir" }).first().selectText();
+  await page.getByRole("button", { name: "Save to Library" }).click();
+  await expect(page.getByRole("heading", { name: "Already in your Library" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear selection" }).click();
+  await page.locator(".textLayer span").filter({ hasText: "No engine" }).first().selectText();
+  await page.getByRole("button", { name: "Save to Library" }).click();
+  // A failure is announced at once (an alert), with what happened and what to do.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Couldn’t save this passage" }),
+  ).toContainText("Eulen couldn’t find these words in the file’s own text, so they weren’t saved.");
+});
+
+test("opens at the later of the server's place and this device's", async ({ page, context }) => {
+  const file = upload();
+  const now = Date.now();
+  let server = { page: 5, read_at: new Date(now - 60_000).toISOString() };
+  const puts: unknown[] = [];
+  await useApi(
+    context,
+    {},
+    {
+      ...answersFor([file]),
+      [`GET /v1/library/items/${file.id}/position`]: () => ({ body: server }),
+      [`PUT /v1/library/items/${file.id}/position`]: ({ body }) => {
+        puts.push(body);
+        return { body: server };
+      },
+    },
+  );
+  await useStorage(context, { [file.id]: fixture("lecture.pdf") });
+  const account = await confirmedAccount();
+  await signIn(page, account);
+
+  // The server's place is later than this device's: it opens there, and says so.
+  const userId = await page.evaluate(() => {
+    const raw = window.localStorage.getItem("eulen.auth");
+    const parsed: unknown = raw === null ? null : JSON.parse(raw);
+    const user = typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "user") : null;
+    return typeof user === "object" && user !== null ? String(Reflect.get(user, "id")) : "";
+  });
+  await page.evaluate(
+    ({ key, id, at }) =>
+      window.localStorage.setItem(key, JSON.stringify({ [id]: { page: 2, at } })),
+    { key: `eulen.reader.places.${userId}`, id: file.id, at: now - 600_000 },
+  );
+  await page.goto(`/read/library/${file.id}`);
+  await expect(pageField(page)).toHaveValue("5", { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Opened where you left off, page 5" })).toBeVisible();
+  // The place it settles on is kept on the server too.
+  await expect.poll(() => puts.length, { timeout: 10_000 }).toBeGreaterThan(0);
+
+  // This device read later (offline, say): its place wins.
+  server = { page: 5, read_at: new Date(now - 3_600_000).toISOString() };
+  await page.evaluate(
+    ({ key, id, at }) =>
+      window.localStorage.setItem(key, JSON.stringify({ [id]: { page: 2, at } })),
+    { key: `eulen.reader.places.${userId}`, id: file.id, at: Date.now() },
+  );
+  await page.goto(`/read/library/${file.id}`);
+  await expect(pageField(page)).toHaveValue("2", { timeout: 30_000 });
+});
