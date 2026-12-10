@@ -39,7 +39,10 @@ export type RecentThread = z.output<typeof threadSchema>;
 const activitySchema = z.object({
   /** The student's own date now. */
   today: day,
-  /** The first day the list covers (today minus 62 days: nine whole weeks from any weekday). */
+  /**
+   * The first day the list covers: today minus 62 days, enough for the week in progress and the eight
+   * before it whichever day a week starts on. The chart uses the week in progress and the seven before.
+   */
   since: day,
   /** The days in `[since, today]` with an answered question, ascending. */
   days: z.array(day),

@@ -4,7 +4,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { focusManager } from "@tanstack/react-query";
+import { focusManager, onlineManager } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -134,6 +134,8 @@ beforeEach(() => {
 
 afterEach(() => {
   focusManager.setFocused(undefined);
+  onlineManager.setOnline(true);
+  vi.useRealTimers();
   setDeviceLocale("en");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -369,6 +371,52 @@ describe("DashboardScreen", () => {
       await screen.findByRole("heading", { name: "The Dashboard isn’t in your plan" }),
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Pick up where you left off" })).toBeNull();
+  });
+
+  it("says how long ago from when it was read, so a row read again is never in the future", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const start = Date.parse("2026-12-10T09:00:00Z");
+    vi.setSystemTime(start);
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    // An hour later, the student came back to the tab after using the conversation elsewhere.
+    vi.setSystemTime(start + 3_600_000);
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          recent_threads: [
+            {
+              id: THREAD,
+              title: "Thermodynamics, problem set 3",
+              created_at: "2026-11-01T08:00:00Z",
+              last_activity_at: new Date(start + 3_540_000).toISOString(),
+            },
+          ],
+        }),
+      );
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    expect(await screen.findByText("Last active 1 minute ago")).toBeInTheDocument();
+  });
+
+  it("says it is offline when it has nothing to show, rather than loading forever", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    onlineManager.setOnline(false);
+    setup();
+    expect(
+      await screen.findByText("You’re offline. Your dashboard will load when you’re back online."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Loading your dashboard")).toBeNull();
+  });
+
+  it("keeps what it read while offline, with the time it was read", async () => {
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    window.dispatchEvent(new Event("offline"));
+    expect(await screen.findByText(/You’re offline\. This is how things stood at/)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Pick up where you left off" })).toBeVisible();
   });
 
   it("tells a paused student nothing is lost, and leads to their plan", async () => {

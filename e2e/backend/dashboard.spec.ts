@@ -105,6 +105,16 @@ async function answeredTurn(session: Session, threadId: string): Promise<void> {
     .toBe(true);
 }
 
+/**
+ * Noon in Amman (UTC+3, no daylight saving) `days` calendar days from today there: "in 3 days" whatever
+ * the hour the test runs, since the page counts calendar days in the account's zone.
+ */
+function noonInAmman(days: number): string {
+  const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
+  const noon = Date.parse(`${today}T12:00:00+03:00`) + days * 86_400_000;
+  return new Date(noon).toISOString();
+}
+
 /** A Plus student whose account keeps time in Amman, as the page's clock does. */
 async function plusStudent(): Promise<Session> {
   const student = await newStudent();
@@ -225,7 +235,7 @@ test.describe("The Dashboard", () => {
         instruction,
         schedule_kind: "deadline",
         timezone: "Asia/Amman",
-        deadline_at: new Date(Date.now() + 3 * 86_400_000 + 3_600_000).toISOString(),
+        deadline_at: noonInAmman(3),
         prepare_before: "one_day",
       }),
     );

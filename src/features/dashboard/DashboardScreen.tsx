@@ -1,5 +1,5 @@
 import { CalendarClock, GalleryVerticalEnd, Globe, MessageSquare } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { BarChart } from "../../components/bar-chart";
@@ -60,6 +60,15 @@ function DashboardPage() {
     if (error !== null) {
       if (refused) {
         // Paused on a plan that has it: nothing is lost (blueprint §10.5). Otherwise: not in this plan.
+        // Which of the two is the plan's to say: until it is read, nothing is said rather than a guess.
+        if (capabilities.data === undefined && capabilities.isPending) {
+          return (
+            <Page busy>
+              <output className="eulen-visually-hidden">{t("dashboard.loading")}</output>
+              <Placeholder variant="lines" count={3} />
+            </Page>
+          );
+        }
         const paused = capabilities.data?.dormant === true;
         return (
           <Page>
@@ -98,6 +107,14 @@ function DashboardPage() {
         </Page>
       );
     }
+    // Offline with nothing read: TanStack Query waits for the connection rather than failing, so say so.
+    if (!online) {
+      return (
+        <Page>
+          <StateMessage tone="unavailable" title={t("dashboard.offline")} />
+        </Page>
+      );
+    }
     return (
       <Page busy>
         <output className="eulen-visually-hidden">{t("dashboard.loading")}</output>
@@ -117,35 +134,37 @@ function DashboardPage() {
 
   const fresh = isNew(data);
   return (
-    <Page>
-      {online ? null : (
-        <Banner tone="warning">
-          {t("dashboard.offline.stale", {
-            time: intl.formatTime(Date.parse(data.generated_at), { timeStyle: "short" }),
-          })}
-        </Banner>
-      )}
-      <div className="eulen-dashboard-grid">
-        <div className="eulen-dashboard-column">
-          {fresh ? <Welcome /> : null}
-          <UpNext data={data} />
-          {data.recent_threads.length > 0 ? <Continue threads={data.recent_threads} /> : null}
+    <ReadAt value={dashboard.dataUpdatedAt}>
+      <Page>
+        {online ? null : (
+          <Banner tone="warning">
+            {t("dashboard.offline.stale", {
+              time: intl.formatTime(Date.parse(data.generated_at), { timeStyle: "short" }),
+            })}
+          </Banner>
+        )}
+        <div className="eulen-dashboard-grid">
+          <div className="eulen-dashboard-column">
+            {fresh ? <Welcome /> : null}
+            <UpNext data={data} />
+            {data.recent_threads.length > 0 ? <Continue threads={data.recent_threads} /> : null}
+          </div>
+          <div className="eulen-dashboard-column">
+            {fresh ? null : <StudyDays streak={data.streak} data={data} />}
+            {data.latest_recap === null ? (
+              fresh ? null : (
+                <Section id="eulen-dashboard-recap" title={t("dashboard.recap")}>
+                  <p className="eulen-dashboard-muted">{t("dashboard.recap.none")}</p>
+                </Section>
+              )
+            ) : (
+              <RecapSection recap={data.latest_recap} />
+            )}
+            <Allowance />
+          </div>
         </div>
-        <div className="eulen-dashboard-column">
-          {fresh ? null : <StudyDays streak={data.streak} data={data} />}
-          {data.latest_recap === null ? (
-            fresh ? null : (
-              <Section id="eulen-dashboard-recap" title={t("dashboard.recap")}>
-                <p className="eulen-dashboard-muted">{t("dashboard.recap.none")}</p>
-              </Section>
-            )
-          ) : (
-            <RecapSection recap={data.latest_recap} />
-          )}
-          <Allowance />
-        </div>
-      </div>
-    </Page>
+      </Page>
+    </ReadAt>
   );
 }
 
@@ -278,8 +297,14 @@ function Row({
   );
 }
 
+/**
+ * When the Dashboard was read: relative times ("2 hours ago", "in 3 days") are measured from it, so a
+ * row read again after a notification or a return to the tab is never said in the future (D14).
+ */
+const ReadAt = createContext(0);
+
 function useClock() {
-  const [now] = useState(() => Date.now());
+  const now = useContext(ReadAt);
   const timeZone = useMe().data?.timezone ?? undefined;
   return { now, timeZone };
 }

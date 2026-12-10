@@ -162,7 +162,7 @@ const ar: Record<BillingMessageId, string> = {
   "plans.row.busy": "عند الازدحام",
   "plans.row.cards": "البطاقات والاختبارات",
   "plans.row.dashboard": "لوحة المتابعة",
-  "plans.value.dashboard.full": "مشمولة، مع مواعيد مهامك وما تجده",
+  "plans.value.dashboard.full": "مشمول، مع مواعيد مهامك وما تجده",
   "plans.row.recap": "الملخّص الأسبوعي",
   "plans.value.allowance.base": "رصيد خطة {base}",
   "plans.value.allowance.multiple":

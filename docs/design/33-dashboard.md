@@ -57,7 +57,7 @@
 | `generated_at` | when it was read; said while offline (§9) |
 | `streak` | `{days, last_active_day, active_today}`: consecutive local days with a message sent and answered (§17.2) |
 | `recent_threads` | up to 5, most recently **active** first: `{id, title, last_activity_at}` (BD1) |
-| `activity` | `{today, since, days}`: the student's own date, the window's first day (62 days earlier), and every local day in it with an answered message (BD3) |
+| `activity` | `{today, since, days}`: the student's own date, the window's first day (62 days earlier: room for the week in progress and the eight before it, whichever day a week starts on), and every local day in it with an answered message (BD3) |
 | `cards_due` | cards due now across every set, the number Flashcards' review starts from (BD2) |
 | `latest_recap` | `{id, week_start, summary, facts, language}` or null (BD5 adds `language`) |
 | `upcoming_deadlines` | Max: active deadline tasks still ahead, soonest first, `{task_id, instruction, due_at}` |
@@ -159,7 +159,7 @@ Every string is in `src/features/dashboard/messages.ts` (the allowance's in `src
 | Recap | Your week / What this recap is drawn from / Days studied, {days} of {total} / Messages answered / In a row at the week's end / Topics / Found by your tasks / Milestones | أسبوعك / ما بُني عليه هذا الملخّص / أيام الدراسة، {days} من {total} / الرسائل التي أُجيب عنها / على التوالي في نهاية الأسبوع / الموضوعات / ما وجدته مهامك / الإنجازات |
 | No recap yet | At the start of each week, a recap of the week before appears here, for any week you studied in. | في بداية كل أسبوع يظهر هنا ملخّص للأسبوع الذي قبله، لكل أسبوع درست فيه. |
 | Allowance | Allowance / Messages / Web searches / Last 5 hours / Last 5 days / Plan and usage / Your allowance couldn't load. | الرصيد / الرسائل / عمليات البحث على الويب / آخر ٥ ساعات / آخر ٥ أيام / الخطة والاستخدام / تعذّر تحميل رصيدك. |
-| Plans rows | Dashboard: Not included / Included / Included, with your tasks' deadlines and findings; Weekly recap: Included / Not included | لوحة المتابعة: غير مشمول / مشمول / مشمولة، مع مواعيد مهامك وما تجده؛ الملخّص الأسبوعي |
+| Plans rows | Dashboard: Not included / Included / Included, with your tasks' deadlines and findings; Weekly recap: Included / Not included | لوحة المتابعة: غير مشمول / مشمول / مشمول، مع مواعيد مهامك وما تجده؛ الملخّص الأسبوعي |
 
 Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a recap is written; nothing addresses a group of people; nothing invents urgency, praise or progress. The recap's paragraph is the backend's, phrased under its own instruction ("do not congratulate or encourage", `recap.py`).
 
