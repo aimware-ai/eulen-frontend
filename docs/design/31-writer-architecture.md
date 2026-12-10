@@ -186,11 +186,11 @@ Every block is `dir="auto"`, so each paragraph, heading and list item reads in i
 | W9 | Plans row | Documents for every plan; suggestions where `writer_drafting` | P6, P9: only what can be used and pictured today. |
 | W10 | Title of a new document | "Untitled document", in the interface's language, renamed in place | A title is required by the backend; inventing one from the student's text would be fabricated. |
 | W11 | Plate's footprint | Core only (`platejs`), own nodes | The model is small and flat; the plugin packages would each need translating. |
-| W12 | Word comparison | jsdiff with `Intl.Segmenter` | Maintained, small, Arabic-aware with the segmenter; a hand-written diff would be a second, untested one. |
+| W12 | Word comparison | jsdiff with `Intl.Segmenter` | Maintained, small, Arabic-aware with the segmenter; a hand-written diff would be a second, untested one. **Approved by the founder, 2026-12-10.** |
 | W13 | Unsaved writing | In the tab, not the device | The composer's rule for shared computers (19-workspace §7). |
 | W14 | History | Sittings of the student's saves grouped; Eulen's changes and restores apart | A history of every save is unreadable; one of only named versions loses the trail. |
-| W15 | Spreadsheets and slides | Not built in this delivery (§16) | Finishing the document editor to the full bar came first; no half-built editor ships. |
-| W16 | Idle and suggestions | Ask Eulen shown locked, with See plans | Idle may not make a model call outside its free session (§32.110); the control is shown, never hidden. |
+| W15 | Spreadsheets and slides | Not built in this delivery (§16); **the next delivery, before launch** (founder decision, 2026-12-10) | Finishing the document editor to the full bar came first; no half-built editor ships. |
+| W16 | Idle and suggestions | Ask Eulen shown locked, with See plans | Idle may not make a model call outside its free session (§32.110); the control is shown, never hidden. **Confirmed by the founder, 2026-12-10:** Idle has the document canvas and no Eulen drafting; the blueprint's wording was corrected to match (eulen-backend #176). |
 
 ## 14. Every state
 
@@ -204,4 +204,4 @@ B §9 lists each with its words. The list: loading, empty, failed, offline, more
 
 ## 16. What is not built, and why
 
-The spreadsheet and slide sub-editors (blueprint §4.3, Plus and above) are not in this delivery. The backend serves both; the document editor, its saving, suggestions and history were built first and to the full bar, and a second and third editor (a grid with formulas the client cannot evaluate, a slide editor with diagrams) are each a surface of their own. Until they are built: nothing creates a sheet or deck from the web app; one created another way is listed and opens to "This document can't be edited here", with its download; the plans comparison does not mention them (W9); and their entitlement gate (shown locked, with See plans, where `writer` is `document`) ships with the editors, not before.
+The spreadsheet and slide sub-editors (blueprint §4.3, Plus and above) are not in this delivery; the founder set them as the next delivery, before launch (2026-12-10). The backend serves both; the document editor, its saving, suggestions and history were built first and to the full bar, and a second and third editor (a grid with formulas the client cannot evaluate, a slide editor with diagrams) are each a surface of their own. Until they are built: nothing creates a sheet or deck from the web app; one created another way is listed and opens to "This document can't be edited here", with its download; the plans comparison does not mention them (W9); and their entitlement gate (shown locked, with See plans, where `writer` is `document`) ships with the editors, not before.
