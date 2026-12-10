@@ -203,4 +203,4 @@ Approved by the founders on 2026-12-08 under their instruction to prepare, appro
 
 ## 15. Not in this brief, by design
 
-Thread search (A §12, L10); flashcards and quizzes from an item (blueprint §13.2); an in-app PDF viewer (A L5); folders (blueprint §4.2: search first).
+Thread search (A §12, L10); flashcards and quizzes from an item (blueprint §13.2); folders (blueprint §4.2: search first). The in-app PDF viewer this brief left out (A L5) is `35-reader.md` (2026-12-10): a ready PDF's page shows Read in place of Open.

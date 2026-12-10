@@ -57,6 +57,7 @@ function fakeClient(answers: Record<string, unknown> = {}): Fake {
     },
     putToStorage: () => Promise.reject(new Error("unused")),
     readFromStorage: () => Promise.reject(new Error("unused")),
+    readFileFromStorage: () => Promise.reject(new Error("unused")),
     upload: async <Schema extends z.ZodType>(options: UploadOptions<Schema>) => {
       options.onProgress?.(0, 100);
       options.onProgress?.(50, 100);

@@ -8,6 +8,7 @@ export {
   type HttpMethod,
   type Page,
   type RequestOptions,
+  type StorageReadOptions,
   type StorageUploadOptions,
   type UploadOptions,
 } from "./client";

@@ -230,6 +230,46 @@
   animation: none;
 }
 
+/* ---------- A ready file that opens ---------- */
+
+/* In the reader: the name and details are one link whose reach is the chip. */
+.eulen-attachment:has(.eulen-attachment-link) {
+  position: relative;
+}
+
+.eulen-attachment-link {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+.eulen-attachment-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.eulen-attachment:has(.eulen-attachment-link:hover) {
+  border-color: var(--color-border-control);
+}
+
+.eulen-attachment:has(.eulen-attachment-link:hover) .eulen-attachment-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.eulen-attachment:has(.eulen-attachment-link:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-attachment:has(.eulen-attachment-link)
+  :is(.eulen-attachment-retry, .eulen-attachment-remove) {
+  position: relative;
+  z-index: 1;
+}
+
 /* ---------- Forced colors ---------- */
 
 @media (forced-colors: active) {

@@ -7,3 +7,5 @@ minimumReleaseAge: 4320
 # is held to the app's own line (FRONTEND_TECH_STACK.md §2.3). Remove once rehype-katex declares 0.18.
 overrides:
   katex: 0.18.11
+patchedDependencies:
+  "@anaralabs/lector@3.17.2": patches/@anaralabs__lector@3.17.2.patch

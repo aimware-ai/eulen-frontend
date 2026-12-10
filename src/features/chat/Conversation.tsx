@@ -53,7 +53,16 @@ import { StudiesNudge } from "./StudiesNudge";
 import { useOpenSource } from "./Workspace";
 
 /** A stored file's chip: its name, size and how its reading ended. */
-function storedAttachment(attachment: MessageAttachment, words: (reason: string | null) => string) {
+/**
+ * A file a sent message carries. The student's own ready PDF opens in the reader (35-reader.md §4.3);
+ * another member's file in a shared conversation is only named, as the backend reads it to its owner
+ * alone.
+ */
+function storedAttachment(
+  attachment: MessageAttachment,
+  words: (reason: string | null) => string,
+  own: boolean,
+) {
   const status: AttachmentItem["status"] =
     attachment.ingest_status === "ready"
       ? "ready"
@@ -67,6 +76,9 @@ function storedAttachment(attachment: MessageAttachment, words: (reason: string 
     mime: attachment.mime,
     status,
     ...(status === "failed" ? { error: words(attachment.error_reason) } : {}),
+    ...(own && status === "ready" && attachment.mime === "application/pdf"
+      ? { href: `/read/attachment/${encodeURIComponent(attachment.id)}` }
+      : {}),
   } satisfies AttachmentItem;
 }
 
@@ -444,8 +456,9 @@ export function Conversation({
                 message.attachments.length === 0 ? undefined : (
                   <AttachmentList
                     items={message.attachments.map((attachment) =>
-                      storedAttachment(attachment, (reason) => reasonWords(reason, intl)),
+                      storedAttachment(attachment, (reason) => reasonWords(reason, intl), mine),
                     )}
+                    renderLink={renderLink}
                   />
                 )
               }
