@@ -500,7 +500,9 @@ describe("a scattered edit, compared", () => {
   it("shows at most a bounded number of changes, each still the student's to take or leave", () => {
     // Every other row changed: 250 separate edits.
     const before = table(Array.from({ length: 500 }, (_, index) => index));
-    const after = table(Array.from({ length: 500 }, (_, index) => (index % 2 === 0 ? -(index + 1) : index)));
+    const after = table(
+      Array.from({ length: 500 }, (_, index) => (index % 2 === 0 ? -(index + 1) : index)),
+    );
     const stretches = compareContent(SHEET, before, after);
     expect(hunks(stretches)).toHaveLength(MOST_SHEET_CHANGES);
     const every = new Set(Array.from({ length: MOST_SHEET_CHANGES }, (_, index) => index));

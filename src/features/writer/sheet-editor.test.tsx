@@ -202,6 +202,28 @@ function cell(address: string): HTMLElement {
   return found;
 }
 
+/** The row a cell is drawn in. */
+function rowFor(address: string): HTMLElement | null {
+  return cell(address).closest<HTMLElement>('[role="row"]');
+}
+
+/** 2,000 rows of one column; `changed`, every other one rewritten: a thousand separate edits. */
+function scattered(changed: boolean) {
+  return {
+    sheets: [
+      {
+        name: "Data",
+        cells: Object.fromEntries(
+          Array.from({ length: 2_000 }, (_, index) => [
+            `A${index + 1}`,
+            { value: changed && index % 2 === 0 ? -(index + 1) : index },
+          ]),
+        ),
+      },
+    ],
+  };
+}
+
 /**
  * Focus is on a cell: on its typing field where it can be written (the field stands for the cell), or
  * on the cell itself where it cannot.
@@ -350,13 +372,12 @@ describe("the spreadsheet editor", () => {
     serve(MARKS, "structured");
     open();
     await screen.findByRole("grid");
-    const rowOf = (address: string) => cell(address).closest<HTMLElement>('[role="row"]');
-    expect(rowOf("A1")?.style.blockSize).toBe("44px");
+    expect(rowFor("A1")?.style.blockSize).toBe("44px");
     // The reader doubles their text size: every row is drawn at the larger size.
     document.documentElement.style.fontSize = "32px";
     try {
       for (const callback of watched) act(() => callback());
-      await waitFor(() => expect(rowOf("A1")?.style.blockSize).toBe("88px"));
+      await waitFor(() => expect(rowFor("A1")?.style.blockSize).toBe("88px"));
     } finally {
       document.documentElement.style.fontSize = "";
     }
@@ -628,10 +649,7 @@ function compare(before: SheetContent, after: SheetContent) {
   render(
     <I18nProvider locale="en">
       <WriterI18n>
-        <ComparisonView
-          stretches={compareContent(SHEET_KIND, before, after)}
-          views={SHEET_VIEWS}
-        />
+        <ComparisonView stretches={compareContent(SHEET_KIND, before, after)} views={SHEET_VIEWS} />
       </WriterI18n>
     </I18nProvider>,
   );
@@ -639,21 +657,7 @@ function compare(before: SheetContent, after: SheetContent) {
 
 describe("a spreadsheet drawn to read", () => {
   it("keeps a scattered edit's comparison within the page's element budget", () => {
-    // 2,000 rows, every other one changed: a thousand separate edits.
-    const rowsOf = (changed: boolean) => ({
-      sheets: [
-        {
-          name: "Data",
-          cells: Object.fromEntries(
-            Array.from({ length: 2_000 }, (_, index) => [
-              `A${index + 1}`,
-              { value: changed && index % 2 === 0 ? -(index + 1) : index },
-            ]),
-          ),
-        },
-      ],
-    });
-    compare(rowsOf(false), rowsOf(true));
+    compare(scattered(false), scattered(true));
     expect(document.body.querySelectorAll("*").length).toBeLessThan(2_500);
   });
 
