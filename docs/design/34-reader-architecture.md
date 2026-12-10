@@ -1,6 +1,6 @@
 # The reader: architecture
 
-- **Status:** written, approved and built on 2026-12-10 under the founder's instruction to deliver the Document reader (audit area #17) end to end. That instruction is the approval to build; it overrides `CLAUDE.md` §4.1's requirement that a new surface's brief be approved before UI is built (`CLAUDE.md` §2, named once here). Every decision in §12 stays open to the founders' review. The design brief is `35-reader.md` ("B §n" below).
+- **Status:** written, approved and built on 2026-12-10 under the founder's instruction to deliver the Document reader (audit area #17) end to end.  The founders decided F1–F4 the same day (§12). That instruction is the approval to build; it overrides `CLAUDE.md` §4.1's requirement that a new surface's brief be approved before UI is built (`CLAUDE.md` §2, named once here). Every decision in §12 stays open to the founders' review. The design brief is `35-reader.md` ("B §n" below).
 - **Resolves:** `25-library-architecture.md` L5, which deferred an in-app PDF viewer until there was "something to do inside the file (highlights, citations)". There now is: a citation of the student's own file is shown at its sentence, and a passage selected can be asked about.
 - **Extends:** `19-workspace-architecture.md` (the frame, `?source=`), `20-chat.md` §5.7 (the source panel), `25-library-architecture.md` / `26-library.md` (an item's page), `components/SourcePanel.md`, `components/Attachment.md`.
 - **Sources, read for this document:** `eulen-backend` at `152b69e7` and branch `feat/reader`: `eulen/chat/router.py` (`read_cited_page`), `service.py` (`cited_page_image`, `readable`), `schemas.py` (`CitationResponse`, `PageImageResponse`, `ScopeRequest`), `eulen/workspace/library_router.py`, `library.py`, `models.py` (`LibraryItem.id` is the corpus document's), `eulen/chat/attachment_router.py`, `eulen/knowledge/geometry.py` (stored rectangles), `ingestion/upload.py` (`_store_page_images`: a born-digital upload keeps no page picture), `ingestion/registry.py` (25 MB for a document), `eulen/data/objects.py` (`presigned_read_url`, 300 s), `tools/bucket_cors.py`; `EULEN_UX_BLUEPRINT.md` §4.2, §6.2; `EULEN_BACKEND_ARCHITECTURE.md` §10.4, §32.38. This repository: `build-tools/csp.ts`, `server/Caddyfile`, `src/lib/security/trusted-types.ts`, `src/lib/api/client.ts`, `src/features/chat/`, `src/features/library/`, `src/components/source/`. Lector 3.17.2 and pdfjs-dist 5.5.207 as installed.
@@ -142,14 +142,14 @@ Approved by the founder's delivery instruction of 2026-12-10, each open to revie
 | R13 | PDF.js version | 5.5.207 exactly (§9) | Outside the only open advisory's range while Lector requires 5.x. |
 | R14 | Chat attachments | The student's own ready PDF chip is a link to the reader | Another member's file is read to its owner only (`GET /v1/attachments/{id}`). |
 
-**Open for the founders** (escalated in the delivery report):
+**The founders' decisions** (2026-12-10, on the delivery report):
 
-| # | Question | Options |
+| # | Question | Decision |
 |---|---|---|
-| F1 | PDF.js 6 | (a) stay on 5.5.207 until Lector supports 6.x (current; the open advisory does not reach it); (b) move to 6.2.108+ and replace Lector, a stack change (`FRONTEND_TECH_STACK.md` §3.8). Recommended (a), with a watch on Lector's releases. |
-| F2 | Saving a selected passage to the Library | needs a backend surface (a passage from the student's own document by page and text) and a decision on how such a passage is cited and charged. Recommended: build it with the Writer's citation work. |
-| F3 | A dark rendering of pages | Lector can recolour pages; offer it as a reader setting or not. Recommended: not by default; reconsider with students' feedback. |
-| F4 | Reading position across devices | needs a backend record per student and file. Recommended: wait for evidence it is wanted. |
+| F1 | PDF.js 6 | **Decided 2026-12-10: stay on `pdfjs-dist` 5.5.207 until Lector supports 6.x.** It is outside GHSA-hq66-cqwq-w95j's range and the advisory's conditions do not hold here; a move to 6.x waits on Lector's support and is a change to `FRONTEND_TECH_STACK.md` §3.8. Lector's releases are watched. |
+| F2 | Saving a selected passage to the Library | **Approved 2026-12-10**: built end to end, with its backend surface, in a follow-up change (`feat/reader-2`), recorded here and in `35-reader.md` when it lands. |
+| F3 | A dark rendering of pages | **Conditional, 2026-12-10**: only if it is a first-class, faithful treatment that never misrepresents a document; decided in the follow-up change and recorded there. |
+| F4 | Reading position across devices | **Approved 2026-12-10**: the place is kept on the server, the device's memory staying only as the offline fallback, last read wins; built in the follow-up change. |
 
 ## 13. Every state
 

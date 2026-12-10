@@ -205,7 +205,7 @@ The chrome mirrors in Arabic (logical properties throughout; the chevrons are ve
 
 ## 14. Not in this brief, by design
 
-Saving a selected passage to the Library, a dark rendering of pages, a reading position across devices, PDF.js 6 (A §12 F1–F4); annotations and highlights the student keeps (the backend has no such record); thumbnails (the page field and Contents cover moving through a file; a strip of thumbnails is the first thing to add if students ask); printing and downloading (the browser's viewer, Open in a new tab, has both).
+PDF.js 6 (decided 2026-12-10: stay on 5.5.207 until Lector supports 6.x, A §12 F1); saving a selected passage to the Library and a reading position across devices (approved 2026-12-10, built in a follow-up change, A §12 F2, F4); a dark rendering of pages (conditional on a faithful treatment, decided in that change, A §12 F3); annotations and highlights the student keeps (the backend has no such record); thumbnails (the page field and Contents cover moving through a file; a strip of thumbnails is the first thing to add if students ask); printing and downloading (the browser's viewer, Open in a new tab, has both).
 
 ## 15. Verification
 
