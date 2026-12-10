@@ -217,6 +217,12 @@ Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a r
 - **Real backend** (`e2e/backend/dashboard.spec.ts`), in Chromium, Firefox and WebKit, against `eulen-backend` `feat/dashboard`: a Plus student's dashboard after real turns (conversations by last activity, the streak, the weeks), cards due leading to the review, a recap produced by the backend's own weekly job and its facts, Max's deadlines and an invitation, Idle's refusal, Arabic right to left, and axe on each.
 - **Visual QA:** light and dark, LTR and RTL, at 1440 px, 1024 px, 390 px and 320 px, more contrast, forced colors, reduced motion and 200% text; findings and results in §12.1.
 
-### 12.1 Results
+### 12.1 Results (2026-12-10)
 
-Recorded with the delivery (the pull request's description holds the commands and their output).
+- **Unit and component:** the whole suite (Vitest) passed, 129 files, with the Dashboard's 32 tests among them; one unrelated test (`cards/StudyScreen.test.tsx`, a 1.6 s test) timed out at 5 s once while two backend test suites ran on the same machine, and passed three times of three alone.
+- **Real backend** (`eulen-backend` `feat/dashboard`, the stack with its scheduler and scheduled worker): the five Dashboard tests passed in each of Chromium, Firefox and WebKit (15 of 15). After the independent review's fixes they passed again in Chromium and Firefox; WebKit's rerun was stopped by the machine running out of memory after its first test passed. Flashcards', tasks', notifications' and plans' specs (38 tests, Chromium) passed with this change.
+- **Visual QA** (Chromium, emulated; full-page screenshots, each opened, branch `qa/dashboard`): a Plus student with history, a recap and cards due; a new Max student; a Max student with a deadline; Idle; in English and Arabic, at 1440 px (light, dark), 1024 px (more contrast, forced colors), 390 px (light, dark) and 320 px with text at 200%.
+  - Found and fixed: at 390 px the week chart's names ("Nov 22"; Arabic has no short month names) were wider than the column, so the week in progress scrolled out of view. The names are now numeric ("11/22", "٢٢/١١"), and eight fit.
+  - Recorded, not changed: at 320 px **with** text at 200%, the eight bars scroll inside the chart, as the Bar Chart is designed to when its names do not fit (`components/BarChart.md`); WCAG 1.4.10 exempts content that needs two dimensions, and the page itself does not scroll sideways.
+  - The capture also met the API's per-account rate limit (120 requests a minute) by loading one account 14 times a minute; the throttled rerun is the evidence. A student cannot reach it by using the page.
+- **Not verified:** a real iPhone, VoiceOver, and Safari's Adaptive Dark Mode; a monitoring finding end to end (it needs a watched page that changes; its link rule is covered by the backend's tests and the component test).
