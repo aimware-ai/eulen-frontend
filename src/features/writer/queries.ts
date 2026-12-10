@@ -18,7 +18,7 @@ import {
 /**
  * The Writer's server state (31-writer-architecture.md §5): every key under `["writer"]`. A document's
  * content while it is edited is the editor's and the autosave's, never this cache's: the cache holds
- * what the backend last said, and is told again after every save (`setDocument`).
+ * what the backend last stored, kept in step by every save (`AutosaveDeps.onStored`).
  */
 export const WRITER_KEY = ["writer"] as const;
 export const DOCUMENTS_KEY = ["writer", "documents"] as const;
@@ -43,8 +43,9 @@ export function useDocuments() {
 }
 
 /**
- * One document, read once when it is opened: while it is edited, the editor is the truth for its
- * content, so it is never refetched under the student's typing.
+ * One document, read afresh each time it is opened (another device may have changed it since), then
+ * never again while it is edited: the editor is the truth for its content, so it is never refetched
+ * under the student's typing.
  */
 export function useDocument(id: string) {
   const client = useApiClient();
@@ -52,6 +53,7 @@ export function useDocument(id: string) {
     queryKey: documentKey(id),
     queryFn: ({ signal }) => fetchDocument(client, id, signal),
     staleTime: Number.POSITIVE_INFINITY,
+    refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

@@ -41,7 +41,7 @@ import { EXPORT_FORMATS, useDeleteDocument, useDocumentExport } from "./actions"
 import { type AskFailure, AskPanel } from "./AskPanel";
 import { Autosave, readKept, type SaveState } from "./autosave";
 import { caretBlock, currentLink } from "./commands";
-import { type DocContent, fromEditor, LIMITS, toEditor } from "./content";
+import { citationSchema, type DocContent, fromEditor, LIMITS, toEditor } from "./content";
 import { HistoryList, HistoryPreview, useHistory } from "./HistoryPanel";
 import type { HistoryEntry } from "./history";
 import { documentKey, proposalsKey, refreshLists, useDocument, useOpenProposals } from "./queries";
@@ -292,7 +292,10 @@ function EditingArea({
   onReset,
   proposal,
   stale,
+  staleReason,
   onProposal,
+  settling,
+  onAsking,
 }: {
   document: WriterDocument;
   content: DocContent;
@@ -307,7 +310,13 @@ function EditingArea({
   proposal: Proposal | null;
   /** A suggestion written for a version the document has moved past, if any. */
   stale: Proposal | null;
+  /** Why it cannot be reviewed: written for an earlier version, or not readable here. */
+  staleReason: "version" | "unreadable";
   onProposal: (event: ProposalEvent) => void;
+  /** A conflict is being settled: the text is not edited meanwhile, as `reset` would drop it. */
+  settling: boolean;
+  /** Asking Eulen started or ended. */
+  onAsking: (asking: boolean) => void;
 }) {
   const t = useT();
   const intl = useIntl();
@@ -321,12 +330,22 @@ function EditingArea({
   const [reviewBusy, setReviewBusy] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkSelection, setLinkSelection] = useState<TRange | null>(null);
-  const [selected, setSelected] = useState<HistoryEntry | null>(null);
+  // The chosen entry, by its latest revision: entries are rebuilt as pages load, so an object would go stale.
+  const [selected, setSelected] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
+  // An Undo is going back to an earlier revision: the text waits for it, as `reset` would drop typing.
+  const [undoing, setUndoing] = useState(false);
   const history = useHistory(document.id, mode === "history");
   const entitled = capabilities?.capabilities.writer_drafting ?? null;
 
-  const readOnly = askBusy || mode !== "edit" || proposal !== null || state.kind === "conflict";
+  const readOnly =
+    askBusy ||
+    undoing ||
+    settling ||
+    restoring ||
+    mode !== "edit" ||
+    proposal !== null ||
+    state.kind === "conflict";
 
   const openLink = useCallback(() => {
     const link = currentLink(editor);
@@ -340,6 +359,7 @@ function EditingArea({
 
   const ask = async (instruction: string, target: EditTarget) => {
     setAskBusy(true);
+    onAsking(true);
     setAskFailure(null);
     try {
       if (!(await autosave.flush())) {
@@ -362,6 +382,7 @@ function EditingArea({
       setAskFailure(askFailureOf(error, t));
     } finally {
       setAskBusy(false);
+      onAsking(false);
     }
   };
 
@@ -375,15 +396,20 @@ function EditingArea({
   };
 
   const undoTo = (toastId: string, target: string | null) => {
+    setUndoing(true);
     inToast(
       toastId,
       (async () => {
-        if (target === null) throw new Error("no revision to go back to");
-        if (!(await autosave.flush())) throw new Error("unsaved");
-        const restored = await revertTo(client, document.id, target);
-        const restoredContent = docContentOf(restored);
-        if (restoredContent !== null) onReset(restored, restoredContent);
-        void refreshLists(queryClient, document.id);
+        try {
+          if (target === null) throw new Error("no revision to go back to");
+          if (!(await autosave.flush())) throw new Error("unsaved");
+          const restored = await revertTo(client, document.id, target);
+          const restoredContent = docContentOf(restored);
+          if (restoredContent !== null) onReset(restored, restoredContent);
+          void refreshLists(queryClient, document.id);
+        } finally {
+          setUndoing(false);
+        }
       })(),
       {
         pending: t("writer.history.restoring"),
@@ -511,9 +537,13 @@ function EditingArea({
     }
   };
 
-  const currentContent = (): DocContent => fromEditor(editor.children);
   const proposed = proposal === null ? null : proposedContent(proposal);
-  const shownEntry = selected ?? history.entries[0] ?? null;
+  const staleWords =
+    staleReason === "unreadable"
+      ? { title: t("writer.review.unreadable.title"), body: t("writer.review.unreadable.body") }
+      : { title: t("writer.review.stale.title"), body: t("writer.review.stale.body") };
+  const shownEntry =
+    history.entries.find((entry) => entry.latest.id === selected) ?? history.entries[0] ?? null;
   const needsEarlier =
     shownEntry !== null && shownEntry.before === null && history.query.hasNextPage;
   useEffect(() => {
@@ -535,7 +565,7 @@ function EditingArea({
             </Button>
           }
         >
-          <strong>{t("writer.review.stale.title")}</strong> {t("writer.review.stale.body")}
+          <strong>{staleWords.title}</strong> {staleWords.body}
         </Banner>
       )}
       <div
@@ -544,7 +574,10 @@ function EditingArea({
       >
         <div className="eulen-writer-main">
           {mode === "edit" && proposal === null ? (
-            <Toolbar disabled={readOnly} onLink={openLink} />
+            <>
+              <Toolbar disabled={readOnly} onLink={openLink} />
+              <CitationNote />
+            </>
           ) : null}
           <div hidden={mode !== "edit" || proposal !== null} className="eulen-writer-surface">
             <PlateContent
@@ -562,7 +595,9 @@ function EditingArea({
           </div>
           {proposal !== null && proposed !== null ? (
             <ReviewView
-              current={currentContent()}
+              // Compared with the content as the backend stores it, exactly: what the student rejects is
+              // kept as stored, so the backend finds every kept block in the document (A §8.3).
+              current={autosave.storedContent()}
               proposal={proposal}
               proposed={proposed}
               busy={reviewBusy}
@@ -595,7 +630,7 @@ function EditingArea({
             <HistoryList
               history={history}
               selected={shownEntry?.latest.id ?? null}
-              onSelect={setSelected}
+              onSelect={(entry) => setSelected(entry.latest.id)}
               timeZone={timeZone}
             />
           </aside>
@@ -623,6 +658,33 @@ function EditingArea({
         />
       ) : null}
     </Plate>
+  );
+}
+
+/**
+ * Where the cursor rests on cited text, the passage it rests on, said beside the text (and announced):
+ * the evidence is reachable without a pointer (02-direction §6.5). The page is the source's own
+ * locator, kept in its own digits (FRONTEND_TECH_STACK.md §5.4).
+ */
+function CitationNote() {
+  const t = useT();
+  const citation = useEditorSelector(
+    (current) => {
+      const marks = current.api.marks();
+      if (marks === null || !("citation" in marks)) return null;
+      return citationSchema.safeParse(marks.citation).data ?? null;
+    },
+    [],
+    { equalityFn: (a, b) => a?.chunk_id === b?.chunk_id && a?.quote === b?.quote },
+  );
+  return (
+    <p className="eulen-writer-cited-note" aria-live="polite">
+      {citation === null
+        ? null
+        : citation.page === null || citation.page === undefined
+          ? t("writer.cited", { quote: isolate(citation.quote) })
+          : t("writer.citedPage", { quote: isolate(citation.quote), page: String(citation.page) })}
+    </p>
   );
 }
 
@@ -663,6 +725,11 @@ function OpenDocument({
           window.addEventListener("online", listener);
           return () => window.removeEventListener("online", listener);
         },
+        // The cache of the document follows every version stored, so reopening it opens it as it is.
+        onStored: (stored) =>
+          queryClient.setQueryData<WriterDocument>(documentKey(stored.id), (previous) =>
+            previous === undefined ? stored : { ...stored, title: previous.title },
+          ),
       },
       { version: kept?.version ?? document.version, content },
     );
@@ -674,6 +741,8 @@ function OpenDocument({
   const [mode, setMode] = useState<Mode>("edit");
   const [panel, setPanel] = useState<"ask" | null>(null);
   const [settling, setSettling] = useState(false);
+  // Asking Eulen is under way: the panel stays open until the answer comes, so a failure is seen.
+  const [asking, setAsking] = useState(false);
   // Suggestions: one made in this visit, those decided, and one found stale on accepting; a suggestion
   // still waiting from an earlier visit is picked up from the backend's list (A §8.4).
   const open = useOpenProposals(document.id);
@@ -681,12 +750,13 @@ function OpenDocument({
   const [staleMade, setStaleMade] = useState<Proposal | null>(null);
   const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
   const waiting = open.data?.find((each) => !handled.has(each.id)) ?? null;
-  const waitingFits =
-    waiting !== null &&
-    waiting.base_version === autosave.currentVersion() &&
-    proposedContent(waiting) !== null;
+  const waitingReadable = waiting !== null && proposedContent(waiting) !== null;
+  const waitingFits = waitingReadable && waiting.base_version === autosave.currentVersion();
   const proposal = made ?? (waitingFits ? waiting : null);
   const stale = staleMade ?? (made === null && waiting !== null && !waitingFits ? waiting : null);
+  // A suggestion this page cannot read is said to be so, not to be out of date.
+  const staleReason: "version" | "unreadable" =
+    stale !== null && proposedContent(stale) === null ? "unreadable" : "version";
   const onProposal = (event: ProposalEvent) => {
     if (event.kind === "made") {
       setMade(event.proposal);
@@ -697,9 +767,13 @@ function OpenDocument({
     setStaleMade(event.kind === "stale" ? event.proposal : null);
   };
 
-  // Writing kept from an earlier visit in this tab is saved now (or met as a conflict).
+  // Started while the screen shows the document, stopped when it goes (StrictMode may do both twice).
+  // Writing kept from an earlier visit in this tab is saved once, at the start (or met as a conflict).
+  const keptSent = useRef(false);
   useEffect(() => {
-    if (setup.kept !== null) {
+    autosave.start();
+    if (setup.kept !== null && !keptSent.current) {
+      keptSent.current = true;
       autosave.edit(setup.kept.content);
       void autosave.flush();
     }
@@ -771,7 +845,7 @@ function OpenDocument({
                 variant="accent"
                 size="sm"
                 aria-pressed={panel === "ask"}
-                disabled={mode !== "edit" || proposal !== null}
+                disabled={mode !== "edit" || proposal !== null || asking}
                 onClick={() => setPanel(panel === "ask" ? null : "ask")}
               >
                 {t("writer.ask.open")}
@@ -856,7 +930,10 @@ function OpenDocument({
           onReset={reset}
           proposal={proposal}
           stale={stale}
+          staleReason={staleReason}
           onProposal={onProposal}
+          settling={settling}
+          onAsking={setAsking}
         />
       </div>
     </div>
@@ -905,7 +982,8 @@ function DocumentPage({ documentId }: { documentId: string }) {
     [query.data],
   );
 
-  if (query.isPending) {
+  // Opened only from a read made now: a copy cached earlier in the visit may be out of date.
+  if (query.isPending || (!query.isFetchedAfterMount && query.isFetching)) {
     return (
       <div className="eulen-settings-page eulen-writer-page" aria-busy="true">
         <div className="eulen-writer-doc">

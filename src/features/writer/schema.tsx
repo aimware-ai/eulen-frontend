@@ -263,7 +263,7 @@ const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
             if (childType === "p" || (childType !== undefined && HEADINGS.has(childType))) {
               editor.tf.setNodes({ type: "li" }, { at });
             } else if (childType === "ul" || childType === "ol") {
-              // One level of list: a list inside one gives up its items to it.
+              // One level of list: a list inside one gives up its items to it, in their order.
               editor.tf.unwrapNodes({ at });
             } else if (childType !== undefined) {
               // A diagram inside a list leaves it, splitting the list where it stood.
@@ -279,8 +279,9 @@ const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
             const childType = typeOf(child);
             const at = [...path, index];
             if (childType !== undefined && childType !== "a") {
-              // A block inside a paragraph (pasted): its text joins the paragraph.
-              editor.tf.unwrapNodes({ at });
+              // A block inside a paragraph or an item (pasted: a list inside an item, a paragraph inside
+              // a quote) moves out after it, its own block, rather than gluing its words to the text.
+              editor.tf.liftNodes({ at });
               return;
             }
             if (HEADINGS.has(type)) {
@@ -316,35 +317,83 @@ export const WRITER_PLUGINS = [
   createPlatePlugin({
     key: "h1",
     node: { isElement: true, component: headingOf(1) },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: ["H1"] }] } } },
     // Enter at a heading's end starts a paragraph, as in every word processor.
     rules: { break: { splitReset: true } },
   }),
   createPlatePlugin({
     key: "h2",
     node: { isElement: true, component: headingOf(2) },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: ["H2"] }] } } },
     // Enter at a heading's end starts a paragraph, as in every word processor.
     rules: { break: { splitReset: true } },
   }),
   createPlatePlugin({
     key: "h3",
     node: { isElement: true, component: headingOf(3) },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: ["H3", "H4", "H5", "H6"] }] } } },
     // Enter at a heading's end starts a paragraph, as in every word processor.
     rules: { break: { splitReset: true } },
   }),
-  createPlatePlugin({ key: "ul", node: { isElement: true, component: BulletedList } }),
-  createPlatePlugin({ key: "ol", node: { isElement: true, component: NumberedList } }),
+  createPlatePlugin({
+    key: "ul",
+    node: { isElement: true, component: BulletedList },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: "UL" }] } } },
+  }),
+  createPlatePlugin({
+    key: "ol",
+    node: { isElement: true, component: NumberedList },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: "OL" }] } } },
+  }),
   createPlatePlugin({
     key: "li",
     node: { isElement: true, component: ListItem },
     rules: { break: { empty: "lift" }, delete: { start: "lift" } },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: "LI" }] } } },
   }),
   createPlatePlugin({
     key: "a",
     node: { isElement: true, isInline: true, component: Link },
     rules: { selection: { affinity: "outward" } },
+    // A pasted link keeps its address only where the backend would keep it (`link_destination`).
+    parsers: {
+      html: {
+        deserializer: {
+          rules: [{ validNodeName: "A" }],
+          query: ({ element }) =>
+            /^(https?:\/\/|mailto:)/i.test(element.getAttribute("href") ?? ""),
+          parse: ({ element }) => ({ type: "a", url: element.getAttribute("href") ?? "" }),
+        },
+      },
+    },
   }),
-  createPlatePlugin({ key: "bold", node: { isLeaf: true }, render: { as: "strong" } }),
-  createPlatePlugin({ key: "italic", node: { isLeaf: true }, render: { as: "em" } }),
+  createPlatePlugin({
+    key: "bold",
+    node: { isLeaf: true },
+    render: { as: "strong" },
+    parsers: {
+      html: {
+        deserializer: {
+          rules: [
+            { validNodeName: ["STRONG", "B"] },
+            { validStyle: { fontWeight: ["600", "700", "800", "900", "bold"] } },
+          ],
+        },
+      },
+    },
+  }),
+  createPlatePlugin({
+    key: "italic",
+    node: { isLeaf: true },
+    render: { as: "em" },
+    parsers: {
+      html: {
+        deserializer: {
+          rules: [{ validNodeName: ["EM", "I"] }, { validStyle: { fontStyle: "italic" } }],
+        },
+      },
+    },
+  }),
   createPlatePlugin({ key: "citation", node: { isLeaf: true, component: CitedLeaf } }),
   createPlatePlugin({
     key: "diagram",

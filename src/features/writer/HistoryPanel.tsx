@@ -27,10 +27,9 @@ function parse(content: unknown) {
 /** The document's history (32-writer.md §4.5): its entries, and the one chosen. */
 export function useHistory(documentId: string, open: boolean) {
   const query = useRevisions(documentId, open);
-  const revisions = flatten(query.data);
   const entries = useMemo(
-    () => entriesOf(revisions, query.data !== undefined && !query.hasNextPage),
-    [revisions, query.data, query.hasNextPage],
+    () => entriesOf(flatten(query.data), query.data !== undefined && !query.hasNextPage),
+    [query.data, query.hasNextPage],
   );
   return { query, entries };
 }

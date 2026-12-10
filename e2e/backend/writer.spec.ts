@@ -283,15 +283,24 @@ test("a dropped connection keeps the change in the tab and saves it when the con
   await expect(editorOf(page)).toContainText("Before.");
   await editorOf(page).click();
   await page.keyboard.press("ControlOrMeta+End");
-  await dropConnection(8_000);
+  await dropConnection(10_000);
   await page.keyboard.type(" After.");
   await expect(page.getByText(/^Offline\. Your changes are kept in this tab/).first()).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: "Try now" }).first().click({ timeout: 20_000 });
+  // Kept in the tab while the connection is down: a reload now would lose none of it.
+  const kept = await page.evaluate(() =>
+    Object.keys(window.sessionStorage)
+      .filter((key) => key.startsWith("eulen.writer.unsaved."))
+      .map((key) => window.sessionStorage.getItem(key) ?? ""),
+  );
+  expect(kept.join("")).toContain("Before. After.");
+  expect(words(await stored(student, made.id))).toEqual(["Before."]);
+  // Saved on its own once the connection is back.
   await expect
-    .poll(async () => words(await stored(student, made.id)), { timeout: 40_000 })
+    .poll(async () => words(await stored(student, made.id)), { timeout: 60_000 })
     .toEqual(["Before. After."]);
+  await savedAfterTyping(page);
 });
 
 test("a document is downloaded as Word, deleted, and brought back with Undo", async ({ page }) => {

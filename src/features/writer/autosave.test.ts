@@ -76,6 +76,7 @@ function setup(
     },
     { version: server.version, content: server.content },
   );
+  autosave.start();
   return {
     autosave,
     save,
@@ -229,6 +230,100 @@ describe("when saving fails", () => {
     await vi.advanceTimersByTimeAsync(PAUSE_MS * 20);
     expect(save).toHaveBeenCalledTimes(1);
     expect(autosave.getState()).toMatchObject({ kind: "refused" });
+  });
+});
+
+describe("what review found", () => {
+  it("sends a change typed while a save was under way even when the screen is left meanwhile", async () => {
+    const { autosave, save, storage } = setup();
+    autosave.edit(text("ab"));
+    void autosave.flush();
+    autosave.edit(text("abc"));
+    autosave.dispose();
+    // Kept in the tab at once, before anything answers.
+    expect(readKept(storage, KEY)?.content).toEqual(text("abc"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save.mock.calls.map(([content]) => content)).toEqual([text("ab"), text("abc")]);
+    expect(readKept(storage, KEY)).toBeNull();
+  });
+
+  it("keeps saving after StrictMode stops and starts it again", async () => {
+    const { autosave, save } = setup();
+    autosave.dispose();
+    autosave.start();
+    autosave.edit(text("ab"));
+    await vi.advanceTimersByTimeAsync(PAUSE_MS);
+    expect(save).toHaveBeenCalledWith(text("ab"), 1);
+    expect(autosave.getState().kind).toBe("saved");
+  });
+
+  it("finds its own lost save behind a conflict even when more was typed since", async () => {
+    const { autosave, save, server } = setup();
+    save.mockImplementationOnce(async (content) => {
+      server.version += 1;
+      server.content = content;
+      throw offline();
+    });
+    autosave.edit(text("ab"));
+    await vi.advanceTimersByTimeAsync(PAUSE_MS);
+    expect(autosave.getState().kind).toBe("offline");
+    autosave.edit(text("abc"));
+    autosave.retryNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(autosave.getState().kind).toBe("saved");
+    expect(server.content).toEqual(text("abc"));
+    expect(autosave.currentVersion()).toBe(3);
+  });
+
+  it("offers the choice again when taking the other version fails before mine is saved", async () => {
+    const { autosave, save, server } = setup();
+    server.version = 5;
+    server.content = text("theirs");
+    autosave.edit(text("mine"));
+    await vi.advanceTimersByTimeAsync(PAUSE_MS);
+    save.mockRejectedValueOnce(offline());
+    expect(await autosave.takeTheirs()).toBeNull();
+    expect(autosave.getState().kind).toBe("conflict");
+  });
+
+  it("sends the other version on retry when taking it fails after mine is saved", async () => {
+    const { autosave, save, server } = setup();
+    server.version = 5;
+    server.content = text("theirs");
+    autosave.edit(text("mine"));
+    await vi.advanceTimersByTimeAsync(PAUSE_MS);
+    const real = save.getMockImplementation();
+    let calls = 0;
+    save.mockImplementation(async (content, version) => {
+      calls += 1;
+      if (calls === 2) throw offline();
+      if (real === undefined) throw new Error("no save");
+      return real(content, version);
+    });
+    expect(await autosave.takeTheirs()).toBeNull();
+    expect(autosave.getState().kind).toBe("offline");
+    autosave.retryNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(server.content).toEqual(text("theirs"));
+    expect(autosave.getState().kind).toBe("saved");
+  });
+
+  it("ignores a save answered after the editor started again from another version", async () => {
+    const { autosave, save } = setup();
+    const held: { answer?: (document: WriterDocument) => void } = {};
+    save.mockImplementationOnce(
+      () =>
+        new Promise<WriterDocument>((resolve) => {
+          held.answer = resolve;
+        }),
+    );
+    autosave.edit(text("ab"));
+    void autosave.flush();
+    autosave.reset(documentAt(9, text("restored")), text("restored"));
+    held.answer?.(documentAt(2, text("ab")));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(autosave.currentVersion()).toBe(9);
+    expect(autosave.storedContent()).toEqual(text("restored"));
   });
 });
 

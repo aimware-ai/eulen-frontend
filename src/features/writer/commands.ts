@@ -1,5 +1,6 @@
 import type { Path, TElement, TNode } from "platejs";
 import type { PlateEditor } from "platejs/react";
+import { LIMITS } from "./content";
 
 /**
  * The document's editing commands (32-writer.md §5.2), on Plate's editor: the text style of the blocks
@@ -166,15 +167,31 @@ export function removeLink(editor: PlateEditor) {
   editor.tf.unwrapNodes({ match: (node) => typeOf(node) === "a", split: true });
 }
 
-/** The position (0-based) of the top-level block the caret is in, and its first words. */
+/**
+ * The block the caret is in, by its position (0-based) among the blocks the backend stores, and its
+ * first words. Not the editor's own position: a list longer than the backend's bound is stored as
+ * several lists (`content.ts`), so each block before it counts as many as it is stored as, and an item
+ * of a long list names the stored list that holds it.
+ */
 export function caretBlock(editor: PlateEditor): { index: number; start: string } | null {
-  const point = editor.selection?.anchor;
-  const index = point?.path[0];
-  if (index === undefined) return null;
-  const node = editor.children[index];
-  if (node === undefined) return null;
-  const text = editor.api.string([index]).trim();
-  return { index, start: text };
+  const path = editor.selection?.anchor.path;
+  const top = path?.[0];
+  if (path === undefined || top === undefined || editor.children[top] === undefined) return null;
+  const storedAs = (node: TNode) =>
+    isList(node) ? Math.max(1, Math.ceil(node.children.length / LIMITS.listItems)) : 1;
+  let index = 0;
+  for (const node of editor.children.slice(0, top)) index += storedAs(node);
+  const block = editor.children[top];
+  const item = path[1];
+  if (block !== undefined && isList(block) && item !== undefined) {
+    index += Math.floor(item / LIMITS.listItems);
+  }
+  return {
+    index,
+    start: editor.api
+      .string(isList(block ?? {}) && item !== undefined ? [top, item] : [top])
+      .trim(),
+  };
 }
 
 export { isList as isListNode };

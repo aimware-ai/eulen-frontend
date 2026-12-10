@@ -326,7 +326,17 @@
 
 .eulen-writer-surface .eulen-writer-p,
 .eulen-writer-surface .eulen-writer-list,
-.eulen-writer-surface .eulen-writer-diagram-figure {
+.eulen-writer-surface /* The passage under the cursor's cited text: quiet, and no height when there is none (it stays a
+   live region, so it is never hidden). */
+.eulen-writer-cited-note {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-diagram-figure {
   margin-block: 0 var(--space-4);
 }
 

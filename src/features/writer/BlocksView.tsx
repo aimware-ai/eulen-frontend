@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { type Block, isDiagram, isHeading, isList, isParagraph, type Run } from "./content";
 import { type Stretch, type WordPiece, wordChanges } from "./diff";
-import { useT } from "./words";
+import { isolate, useT } from "./words";
 
 /**
  * A document's blocks drawn to read, not to edit (32-writer.md §5.6): what a suggestion and a past
@@ -12,10 +12,23 @@ import { useT } from "./words";
  */
 
 function RunView({ run }: { run: Run }) {
+  const t = useT();
   let node: ReactNode = run.text;
   if (run.bold) node = <strong>{node}</strong>;
   if (run.italic) node = <em>{node}</em>;
-  if (run.citation) node = <span className="eulen-writer-cited">{node}</span>;
+  if (run.citation) {
+    const { quote, page } = run.citation;
+    node = (
+      <span className="eulen-writer-cited">
+        {node}
+        <span className="eulen-visually-hidden">
+          {page === null || page === undefined
+            ? t("writer.cited", { quote: isolate(quote) })
+            : t("writer.citedPage", { quote: isolate(quote), page: String(page) })}
+        </span>
+      </span>
+    );
+  }
   if (run.link) node = <span className="eulen-writer-link">{node}</span>;
   return node;
 }

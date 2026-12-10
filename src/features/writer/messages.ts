@@ -33,7 +33,6 @@ const en = {
   "writer.delete.failed": "We couldn’t delete this document.",
   "writer.restore.failed": "We couldn’t bring this document back.",
 
-  "writer.doc.back": "All documents",
   "writer.doc.missing.title": "This document isn’t here",
   "writer.doc.missing.body": "It may have been deleted.",
   "writer.doc.missing.back": "Back to Writer",
@@ -55,7 +54,6 @@ const en = {
     "Offline. Your changes are kept in this tab and saved when you’re back online.",
   "writer.status.retry": "Try now",
   "writer.status.refused": "Your latest changes aren’t saved.",
-  "writer.status.goTo": "Show me",
   "writer.refused.headingTooLong":
     "A heading is longer than {max, number} characters. Shorten it, or make it a paragraph.",
   "writer.refused.paragraphTooComplex":
@@ -76,7 +74,6 @@ const en = {
   "writer.conflict.failed": "We couldn’t settle this yet. Your version is still kept in this tab.",
 
   "writer.toolbar.label": "Formatting",
-  "writer.style.label": "Text style",
   "writer.style.p": "Paragraph",
   "writer.style.h1": "Heading 1",
   "writer.style.h2": "Heading 2",
@@ -160,6 +157,8 @@ const en = {
   "writer.review.stale.body":
     "The document has changed since. Discard it, and ask again if you still want the change.",
   "writer.review.stale.discard": "Discard",
+  "writer.review.unreadable.title": "This suggestion can’t be shown here",
+  "writer.review.unreadable.body": "Discard it, and ask again if you still want the change.",
   "writer.review.undo.failed": "We couldn’t undo the suggestion.",
 
   "writer.history.open": "History",
@@ -196,7 +195,6 @@ const en = {
   "writer.export.notMade": "The file couldn’t be made.",
   "writer.export.unsaved":
     "Your latest changes aren’t saved yet, so the file would leave them out. Try again once they are.",
-  "writer.leave": "Your latest changes aren’t saved yet.",
 };
 
 type WriterMessageId = keyof typeof en;
@@ -227,7 +225,6 @@ const ar: Record<WriterMessageId, string> = {
   "writer.delete.failed": "تعذّر حذف هذا المستند.",
   "writer.restore.failed": "تعذّرت إعادة هذا المستند.",
 
-  "writer.doc.back": "كل المستندات",
   "writer.doc.missing.title": "هذا المستند غير موجود",
   "writer.doc.missing.body": "ربما حُذف.",
   "writer.doc.missing.back": "العودة إلى الكتابة",
@@ -248,7 +245,6 @@ const ar: Record<WriterMessageId, string> = {
   "writer.status.offline": "غير متصل. تغييراتك محتفَظ بها في هذه النافذة، وتُحفظ عند عودة الاتصال.",
   "writer.status.retry": "حاول الآن",
   "writer.status.refused": "آخر تغييراتك غير محفوظة.",
-  "writer.status.goTo": "أرني",
   "writer.refused.headingTooLong": "أحد العناوين أطول من {max, number} حرف. اختصره، أو اجعله فقرة.",
   "writer.refused.paragraphTooComplex":
     "في إحدى الفقرات تبديلات في التنسيق أكثر مما يمكن حفظه. أزل منها بعض الخط العريض أو المائل أو الروابط.",
@@ -267,7 +263,6 @@ const ar: Record<WriterMessageId, string> = {
   "writer.conflict.failed": "تعذّر حسم ذلك الآن. نسختك ما زالت محتفَظًا بها في هذه النافذة.",
 
   "writer.toolbar.label": "التنسيق",
-  "writer.style.label": "نمط النص",
   "writer.style.p": "فقرة",
   "writer.style.h1": "عنوان ١",
   "writer.style.h2": "عنوان ٢",
@@ -349,6 +344,8 @@ const ar: Record<WriterMessageId, string> = {
   "writer.review.stale.body":
     "تغيّر المستند منذ ذلك الحين. تجاهَله، واطلب مجددًا إن كنت ما زلت تريد التعديل.",
   "writer.review.stale.discard": "تجاهَل",
+  "writer.review.unreadable.title": "لا يمكن عرض هذا الاقتراح هنا",
+  "writer.review.unreadable.body": "تجاهَله، واطلب مجددًا إن كنت ما زلت تريد التعديل.",
   "writer.review.undo.failed": "تعذّر التراجع عن الاقتراح.",
 
   "writer.history.open": "السجلّ",
@@ -384,7 +381,6 @@ const ar: Record<WriterMessageId, string> = {
   "writer.export.expired": "انتهت صلاحية رابط الملف قبل تنزيله.",
   "writer.export.notMade": "تعذّر تجهيز الملف.",
   "writer.export.unsaved": "آخر تغييراتك لم تُحفظ بعد، فسيخلو الملف منها. حاول مجددًا بعد حفظها.",
-  "writer.leave": "آخر تغييراتك لم تُحفظ بعد.",
 };
 
 /** Every message id the Writer's code can show: the app's and its own. */

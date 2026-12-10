@@ -15,7 +15,9 @@ import {
  * every few seconds while typing goes on; until the backend has it, it is kept in the tab (`unsaved.ts`).
  * Every save names the version it was edited from (`If-Match`), so a change made elsewhere meanwhile is
  * met as a conflict the student settles, never overwritten. Pure state and timers, no React: the screen
- * subscribes (`useSyncExternalStore`), and a save under way finishes even after the screen is left.
+ * starts it when it mounts and stops it when it unmounts (`start`, `dispose`, which StrictMode may run
+ * more than once), subscribes to it (`useSyncExternalStore`), and what is waiting or under way when the
+ * screen is left is still sent.
  */
 
 const log = logger("writer", "autosave");
@@ -55,6 +57,11 @@ export interface AutosaveDeps {
   online: () => boolean;
   /** Subscribes to the device coming back online. */
   onOnline: (listener: () => void) => () => void;
+  /**
+   * The backend stored a version of the document: the screen keeps its cache of the document in step,
+   * so a document reopened later in this visit opens as it is now, never as it was when first read.
+   */
+  onStored?: (document: WriterDocument) => void;
 }
 
 /** How long typing must pause before a save, and the longest a change waits while typing goes on. */
@@ -90,27 +97,34 @@ export class Autosave {
   private readonly listeners = new Set<() => void>();
   /** The version of the document the editor's content was edited from. */
   private version: number;
-  /** What the backend holds at `version`, as far as this tab knows. */
-  private saved: DocContent;
-  /** The editor's latest content, when it differs from `saved`. */
+  /** What the backend holds at `version`, in its own canonical form, as far as this tab knows. */
+  private stored: DocContent;
+  /** The editor's latest content, while it is not known to be stored. */
   private unsaved: DocContent | null = null;
+  /**
+   * Content sent whose answer never came (a dropped connection): the backend may hold it. A conflict
+   * that finds one of these stored is this tab's own save, not a change made elsewhere.
+   */
+  private unacknowledged: DocContent[] = [];
   private pauseTimer: ReturnType<typeof setTimeout> | null = null;
   private maxTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private failedRounds = 0;
   private inFlight: Promise<void> | null = null;
-  private readonly stopOnline: () => void;
-  private disposed = false;
+  /** Bumped by `reset`: a save answered after it belongs to content the editor no longer shows. */
+  private epoch = 0;
+  /** Bumped by `start` and `dispose`: a stop finishing late never stops a newer start. */
+  private session = 0;
+  private stopOnline: (() => void) | null = null;
+  /** Stopped: changes are no longer accepted, though what is waiting is still sent. */
+  private stopped = true;
 
   constructor(
     private readonly deps: AutosaveDeps,
     initial: { version: number; content: DocContent },
   ) {
     this.version = initial.version;
-    this.saved = initial.content;
-    this.stopOnline = deps.onOnline(() => {
-      if (this.state.kind === "offline") this.retryNow();
-    });
+    this.stored = initial.content;
   }
 
   getState = (): SaveState => this.state;
@@ -125,6 +139,11 @@ export class Autosave {
     return this.version;
   }
 
+  /** The content the backend holds at `currentVersion()`, exactly as it stores it. */
+  storedContent(): DocContent {
+    return this.stored;
+  }
+
   /** Whether everything is saved. */
   isClean(): boolean {
     return this.unsaved === null && this.inFlight === null;
@@ -135,9 +154,18 @@ export class Autosave {
     for (const listener of this.listeners) listener();
   }
 
+  /** The screen is showing the document: changes are accepted and the device's return is listened for. */
+  start() {
+    this.session += 1;
+    this.stopped = false;
+    this.stopOnline ??= this.deps.onOnline(() => {
+      if (this.state.kind === "offline") this.retryNow();
+    });
+  }
+
   /** The editor changed: keep the change, and save it after the pause. */
   edit(content: DocContent) {
-    if (this.disposed) return;
+    if (this.stopped) return;
     // Not compared with what is saved: on a long document that costs every keystroke, and a change
     // typed and undone costs one save that the backend records as no change at all.
     this.unsaved = content;
@@ -160,7 +188,7 @@ export class Autosave {
    */
   async flush(): Promise<boolean> {
     this.clearTimers();
-    while (!this.disposed) {
+    for (;;) {
       if (this.inFlight !== null) {
         await this.inFlight;
         continue;
@@ -185,24 +213,27 @@ export class Autosave {
       }
       // Written to while saving: the newer change goes next.
     }
-    return false;
   }
 
   private async send(sent: DocContent): Promise<void> {
     this.set({ kind: "saving" });
+    const epoch = this.epoch;
+    this.unacknowledged.push(sent);
     try {
       const document = await this.deps.save(sent, this.version);
-      this.adopt(document, sent);
+      if (epoch === this.epoch) this.adopt(document, sent);
     } catch (error) {
-      await this.failed(error, sent);
+      if (epoch === this.epoch) await this.failed(error);
     }
   }
 
   /** The backend holds `sent` at the document's new version. */
   private adopt(document: WriterDocument, sent: DocContent) {
     this.version = document.version;
-    this.saved = sent;
+    this.stored = this.deps.contentOf(document) ?? sent;
+    this.unacknowledged = [];
     this.failedRounds = 0;
+    this.deps.onStored?.(document);
     // The same object: nothing was typed while it was on its way.
     if (this.unsaved === sent) {
       this.unsaved = null;
@@ -210,15 +241,11 @@ export class Autosave {
     }
   }
 
-  /** Keeps whatever is unsaved in the tab now: the page is being hidden or closed. */
-  persist() {
-    if (this.unsaved !== null) this.keep(this.unsaved);
-  }
-
-  private async failed(error: unknown, sent: DocContent): Promise<void> {
+  private async failed(error: unknown): Promise<void> {
     if (error instanceof ApiError && error.status === 409 && error.code === "version_conflict") {
-      // Someone saved first, or this tab's own earlier save arrived while its answer was lost. Read
-      // what the backend holds: if it is what was sent, the save did happen.
+      // Someone saved first, or one of this tab's own saves arrived while its answer was lost. Read
+      // what the backend holds: if it is something this tab sent, that save did happen, and whatever
+      // was typed since goes next.
       let server: WriterDocument;
       try {
         server = await this.deps.fetch();
@@ -227,8 +254,12 @@ export class Autosave {
         return;
       }
       const content = this.deps.contentOf(server);
-      if (content !== null && sameContent(content, sent)) {
-        this.adopt(server, sent);
+      const own =
+        content === null
+          ? undefined
+          : this.unacknowledged.find((each) => sameContent(each, content));
+      if (own !== undefined) {
+        this.adopt(server, own);
         return;
       }
       log.info("A save met a newer version of its document", { version: this.version });
@@ -254,7 +285,7 @@ export class Autosave {
     this.set({ kind: "offline" });
     // Tried again on its own: at once when the device is back online, else after a growing wait; past
     // the background rounds it waits for the device or the student's next change.
-    if (this.failedRounds < BACKGROUND_ROUNDS || this.deps.online()) {
+    if (!this.stopped && (this.failedRounds < BACKGROUND_ROUNDS || this.deps.online())) {
       const delay = backgroundDelay(this.failedRounds);
       this.failedRounds += 1;
       this.retryTimer = setTimeout(() => this.retryNow(), delay);
@@ -265,7 +296,6 @@ export class Autosave {
   retryNow() {
     if (this.retryTimer !== null) clearTimeout(this.retryTimer);
     this.retryTimer = null;
-    if (this.disposed) return;
     if (this.state.kind === "offline" || this.state.kind === "refused") {
       this.set({ kind: "pending" });
     }
@@ -280,8 +310,10 @@ export class Autosave {
     if (this.state.kind !== "conflict") return false;
     const server = this.state.server;
     this.version = server.version;
-    this.saved = this.deps.contentOf(server) ?? { blocks: [] };
-    this.unsaved ??= this.saved;
+    this.stored = this.deps.contentOf(server) ?? { blocks: [] };
+    this.unacknowledged = [];
+    this.deps.onStored?.(server);
+    this.unsaved ??= this.stored;
     this.set({ kind: "pending" });
     return this.flush();
   }
@@ -289,7 +321,8 @@ export class Autosave {
   /**
    * Settles a conflict by taking the other version: this tab's is saved first, so it stays in the
    * history, then the other is put back on top of it. Resolves with the document as it then stands, or
-   * null if either step failed (the state says why).
+   * null if a step failed: before mine was saved, the conflict stands and the choice is offered again;
+   * after, the other version is what is left to send, so a retry carries out the student's choice.
    */
   async takeTheirs(): Promise<WriterDocument | null> {
     if (this.state.kind !== "conflict") return null;
@@ -298,42 +331,61 @@ export class Autosave {
     if (theirs === null) return null;
     const mine = this.unsaved;
     this.version = server.version;
-    this.saved = theirs;
-    this.unsaved = null;
+    this.stored = theirs;
+    this.unacknowledged = [];
     this.set({ kind: "saving" });
+    let phase: "mine" | "theirs" = "mine";
     try {
-      let version = server.version;
+      let latest = server;
       if (mine !== null && !sameContent(mine, theirs)) {
-        version = (await this.deps.save(mine, version)).version;
-        const restored = await this.deps.save(theirs, version);
-        this.version = restored.version;
-        this.forgetKept();
-        this.set({ kind: "saved", at: Date.now() });
-        return restored;
+        latest = await this.deps.save(mine, this.version);
+        this.version = latest.version;
+        phase = "theirs";
+        latest = await this.deps.save(theirs, this.version);
+        this.version = latest.version;
       }
+      this.stored = this.deps.contentOf(latest) ?? theirs;
+      this.unsaved = null;
       this.forgetKept();
+      this.deps.onStored?.(latest);
       this.set({ kind: "saved", at: Date.now() });
-      return server;
+      return latest;
     } catch (error) {
-      // Mine is still kept in the tab; the student can choose again once the backend answers.
-      this.unsaved = mine;
-      await this.failed(error, mine ?? theirs);
+      if (phase === "theirs") {
+        // Mine is in the history; what is left is the version the student chose, sent on retry.
+        this.unsaved = theirs;
+        this.offlineOrRefused(error);
+      } else {
+        // Nothing was settled: mine is still kept, and the choice is offered again.
+        this.version = server.version;
+        this.unsaved = mine;
+        this.set({ kind: "conflict", server });
+      }
       return null;
     }
   }
 
   /**
    * Starts again from a document the backend now holds (a suggestion accepted, a version restored, the
-   * other side of a conflict): what the editor shows next is that, and it is saved.
+   * other side of a conflict): what the editor shows next is that, and it is saved. A save answered
+   * after this belongs to content the editor no longer shows, and is ignored.
    */
   reset(document: WriterDocument, content: DocContent) {
     this.clearTimers();
+    this.epoch += 1;
     this.version = document.version;
-    this.saved = content;
+    this.stored = content;
     this.unsaved = null;
+    this.unacknowledged = [];
     this.failedRounds = 0;
     this.forgetKept();
+    this.deps.onStored?.(document);
     this.set({ kind: "saved", at: Date.now() });
+  }
+
+  /** Keeps whatever is unsaved in the tab now: the page is being hidden, closed or left. */
+  persist() {
+    if (this.unsaved !== null) this.keep(this.unsaved);
   }
 
   private keep(content: DocContent) {
@@ -364,23 +416,27 @@ export class Autosave {
   }
 
   /**
-   * The screen is gone. A change still waiting is sent now, and a save under way finishes: leaving the
-   * page never drops writing. Nothing is sent after that.
+   * The screen is gone. Whatever is unsaved is kept in the tab at once, and sent: a change still
+   * waiting, and one typed while a save was under way, after it. Then it stops listening, unless the
+   * screen has started it again meanwhile (StrictMode).
    */
   dispose() {
-    if (this.disposed) return;
-    if (this.unsaved !== null && this.state.kind !== "conflict" && this.inFlight === null) {
-      void this.flush().finally(() => this.close());
+    this.session += 1;
+    const session = this.session;
+    this.stopped = true;
+    this.persist();
+    const close = () => {
+      if (session !== this.session) return;
+      this.clearTimers();
+      if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+      this.stopOnline?.();
+      this.stopOnline = null;
+    };
+    if (this.state.kind === "conflict" || (this.unsaved === null && this.inFlight === null)) {
+      close();
       return;
     }
-    this.close();
-  }
-
-  private close() {
-    this.disposed = true;
-    this.clearTimers();
-    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
-    this.stopOnline();
-    this.listeners.clear();
+    void this.flush().finally(close);
   }
 }
