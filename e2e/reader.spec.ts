@@ -6,7 +6,7 @@ import { guardFirefoxAriaReflection, wcagViolations } from "./axe";
 /**
  * The reader's viewer (components/Reader.md, 35-reader.md), alone on `/preview/reader` with the test files
  * (e2e/fixtures/reader), against a design-preview build in Chromium, Firefox and WebKit, under the
- * production content policy on every response (the page, its chunks and PDF.js's worker and files):
+ * production content policy on the page and on PDF.js's worker, the two responses a policy binds:
  * a cited sentence found and highlighted, an area when it is not found, paging, Find, Contents, the
  * selection's actions, links, scans, damaged and protected files, Arabic, and accessibility.
  */
@@ -31,7 +31,11 @@ const ORIGIN = "http://127.0.0.1:4173";
 async function openReader(page: Page, query: string): Promise<void> {
   const policy = productionPolicy();
   await page.route("**/*", async (route) => {
-    if (new URL(route.request().url()).origin !== ORIGIN) {
+    // A policy binds the page that receives it and each worker its own response starts (PDF.js's):
+    // those responses carry it; every other file is served as it is.
+    const request = route.request();
+    const governs = request.resourceType() === "document" || /pdf\.worker/.test(request.url());
+    if (new URL(request.url()).origin !== ORIGIN || !governs) {
       await route.continue();
       return;
     }
@@ -113,8 +117,10 @@ test("moves by page, by number in either digit system, and through a long file w
   await pageField(page).press("Enter");
   await expect(pageField(page)).toHaveValue("1", { timeout: 10_000 });
   await expect(page.getByText("of 240")).toBeVisible();
+  // Two presses while the first is still scrolling go two pages on.
   await page.getByRole("button", { name: "Next page" }).click();
-  await expect(pageField(page)).toHaveValue("2");
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(pageField(page)).toHaveValue("3");
   await pageField(page).fill("٢٠٠");
   await pageField(page).press("Enter");
   await expect(pageField(page)).toHaveValue("200", { timeout: 10_000 });

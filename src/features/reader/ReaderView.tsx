@@ -32,6 +32,7 @@ import {
   createContext,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type RefObject,
   use,
   useCallback,
   useEffect,
@@ -340,17 +341,35 @@ function usePassage(
 }
 
 /** Moves the reader to a page, at once under reduced motion. */
+/**
+ * The page the reader is moving to, while a smooth scroll is still on its way there: pressing Next
+ * twice quickly goes two pages on, not to the same next page twice.
+ */
+const HeadingContext = createContext<RefObject<number | null> | null>(null);
+
 function useGoToPage() {
   const { jumpToPage } = usePdfJump();
   const reduced = useReducedMotion();
   const pages = usePdf((state) => state.pdfDocumentProxy.numPages);
+  const headingRef = use(HeadingContext);
   return useCallback(
     (page: number) => {
       const bounded = Math.min(Math.max(1, Math.round(page)), pages);
+      if (headingRef !== null) headingRef.current = bounded;
       jumpToPage(bounded, { align: "start", behavior: reduced ? "auto" : "smooth" });
     },
-    [jumpToPage, pages, reduced],
+    [jumpToPage, pages, reduced, headingRef],
   );
+}
+
+/** The page Previous and Next count from: where the reader is going, or else where it is. */
+function useBasePage(): () => number {
+  const page = usePdf((state) => state.currentPage);
+  const headingRef = use(HeadingContext);
+  useEffect(() => {
+    if (headingRef !== null && headingRef.current === page) headingRef.current = null;
+  }, [page, headingRef]);
+  return () => headingRef?.current ?? Math.max(page, 1);
 }
 
 /** The page field: the page on screen in the interface's digits; typed in either digit system. */
@@ -642,6 +661,7 @@ function Toolbar({
   const page = usePdf((state) => state.currentPage);
   const pages = usePdf((state) => state.pdfDocumentProxy.numPages);
   const goTo = useGoToPage();
+  const base = useBasePage();
   const zoom = useZoom();
   const findLabel = intl.formatMessage({ id: "reader.find" });
   return (
@@ -667,7 +687,7 @@ function Toolbar({
             label={intl.formatMessage({ id: "reader.previous" })}
             disabled={page <= 1}
             focusableWhenDisabled
-            onClick={() => goTo(page - 1)}
+            onClick={() => goTo(base() - 1)}
           >
             <ChevronUp strokeWidth={2} />
           </IconButton>
@@ -680,7 +700,7 @@ function Toolbar({
             label={intl.formatMessage({ id: "reader.next" })}
             disabled={page >= pages}
             focusableWhenDisabled
-            onClick={() => goTo(page + 1)}
+            onClick={() => goTo(base() + 1)}
           >
             <ChevronDown strokeWidth={2} />
           </IconButton>
@@ -1106,6 +1126,7 @@ function ReaderBody({
   const announce = useCallback((words: string) => setAnnouncement(words), []);
   const [findOpen, setFindOpen] = useState(false);
   const [fit, setFit] = useState<Fit>("width");
+  const headingRef = useRef<number | null>(null);
   const fitting = useMemo(() => ({ fit, setFit }), [fit]);
   const frame = useRef<HTMLDivElement>(null);
   const pagesLabelId = useId();
@@ -1168,66 +1189,68 @@ function ReaderBody({
   }, [intl]);
 
   return (
-    <FitContext value={fitting}>
-      <FitKeeper />
-      <div ref={frame} className="eulen-reader" data-mode={mode}>
-        <Toolbar
-          leading={leading}
-          title={title}
-          mode={mode}
-          findOpen={findOpen}
-          onFind={() => (findOpen ? closeFind() : setFindOpen(true))}
-          fullHref={fullHref}
-          newTabHref={newTabHref}
-          renderLink={renderLink}
-        />
-        {findOpen ? (
-          <Search
-            errorFallback={findFailure}
-            loading={
-              <output className="eulen-reader-find">
-                <span className="eulen-reader-find-status">
-                  {intl.formatMessage({ id: "reader.find.searching" })}
-                </span>
-              </output>
-            }
-          >
-            <FindBar onClose={closeFind} setMarks={setMarks} announce={announce} />
-          </Search>
-        ) : null}
-        <span id={pagesLabelId} className="eulen-visually-hidden">
-          {title}
-        </span>
-        <MarksContext value={marks}>
-          <PDFLinkServiceContext value={linkService}>
-            {/* The pages keep the file's own geometry: they never mirror (CLAUDE.md §5). */}
-            <Pages
-              className="eulen-reader-pages"
-              dir="ltr"
-              tabIndex={0}
-              aria-labelledby={pagesLabelId}
-              gap={16}
-              virtualizerOptions={{ overscan: 2 }}
+    <HeadingContext value={headingRef}>
+      <FitContext value={fitting}>
+        <FitKeeper />
+        <div ref={frame} className="eulen-reader" data-mode={mode}>
+          <Toolbar
+            leading={leading}
+            title={title}
+            mode={mode}
+            findOpen={findOpen}
+            onFind={() => (findOpen ? closeFind() : setFindOpen(true))}
+            fullHref={fullHref}
+            newTabHref={newTabHref}
+            renderLink={renderLink}
+          />
+          {findOpen ? (
+            <Search
+              errorFallback={findFailure}
+              loading={
+                <output className="eulen-reader-find">
+                  <span className="eulen-reader-find-status">
+                    {intl.formatMessage({ id: "reader.find.searching" })}
+                  </span>
+                </output>
+              }
             >
-              <Page className="eulen-reader-page">
-                <CustomLayer>{(pageNumber) => <PageLabel page={pageNumber} />}</CustomLayer>
-                <CanvasLayer className="eulen-reader-canvas" aria-hidden="true" />
-                <TextLayer className="eulen-reader-text textLayer" />
-                <AnnotationLayer
-                  className="eulen-reader-annotations"
-                  renderForms={false}
-                  externalLinksEnabled
-                />
-                <CustomLayer>{(pageNumber) => <PageMarks page={pageNumber} />}</CustomLayer>
-              </Page>
-            </Pages>
-          </PDFLinkServiceContext>
-        </MarksContext>
-        <SelectionBar title={title} onAsk={onAsk} />
-        <PageReporter onPageChange={onPageChange} />
-        <output className="eulen-visually-hidden">{announcement}</output>
-      </div>
-    </FitContext>
+              <FindBar onClose={closeFind} setMarks={setMarks} announce={announce} />
+            </Search>
+          ) : null}
+          <span id={pagesLabelId} className="eulen-visually-hidden">
+            {title}
+          </span>
+          <MarksContext value={marks}>
+            <PDFLinkServiceContext value={linkService}>
+              {/* The pages keep the file's own geometry: they never mirror (CLAUDE.md §5). */}
+              <Pages
+                className="eulen-reader-pages"
+                dir="ltr"
+                tabIndex={0}
+                aria-labelledby={pagesLabelId}
+                gap={16}
+                virtualizerOptions={{ overscan: 2 }}
+              >
+                <Page className="eulen-reader-page">
+                  <CustomLayer>{(pageNumber) => <PageLabel page={pageNumber} />}</CustomLayer>
+                  <CanvasLayer className="eulen-reader-canvas" aria-hidden="true" />
+                  <TextLayer className="eulen-reader-text textLayer" />
+                  <AnnotationLayer
+                    className="eulen-reader-annotations"
+                    renderForms={false}
+                    externalLinksEnabled
+                  />
+                  <CustomLayer>{(pageNumber) => <PageMarks page={pageNumber} />}</CustomLayer>
+                </Page>
+              </Pages>
+            </PDFLinkServiceContext>
+          </MarksContext>
+          <SelectionBar title={title} onAsk={onAsk} />
+          <PageReporter onPageChange={onPageChange} />
+          <output className="eulen-visually-hidden">{announcement}</output>
+        </div>
+      </FitContext>
+    </HeadingContext>
   );
 }
 
