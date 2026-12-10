@@ -204,7 +204,7 @@ export function HistoryPreview({
     body = (
       <>
         <p className="eulen-writer-muted">{t("writer.history.first")}</p>
-        <div className="eulen-writer-surface eulen-writer-readonly">
+        <div className="eulen-writer-surface eulen-writer-readonly" data-reading-text="">
           {afterContent.blocks.map((block, index) => (
             <BlockView key={index} block={block} />
           ))}

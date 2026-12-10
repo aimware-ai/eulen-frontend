@@ -579,7 +579,11 @@ function EditingArea({
               <CitationNote />
             </>
           ) : null}
-          <div hidden={mode !== "edit" || proposal !== null} className="eulen-writer-surface">
+          <div
+            hidden={mode !== "edit" || proposal !== null}
+            className="eulen-writer-surface"
+            data-reading-text=""
+          >
             <PlateContent
               className="eulen-writer-editor"
               aria-label={t("writer.editor.label")}

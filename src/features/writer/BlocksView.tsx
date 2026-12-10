@@ -177,7 +177,7 @@ export function ChangeView({ removed, added }: { removed: Block[]; added: Block[
 /** A comparison of two versions with no decisions to make: a past version against the one before it. */
 export function ComparisonView({ stretches }: { stretches: readonly Stretch[] }) {
   return (
-    <div className="eulen-writer-surface eulen-writer-readonly">
+    <div className="eulen-writer-surface eulen-writer-readonly" data-reading-text="">
       {stretches.map((stretch, index) =>
         stretch.kind === "same" ? (
           stretch.blocks.map((block, at) => <BlockView key={`${index}-${at}`} block={block} />)

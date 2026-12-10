@@ -159,6 +159,15 @@ export async function readablePdf(
 }
 
 /**
+ * `onPlan`, without blocking the test's event loop (as `inBackend` explains): for a test that goes on
+ * to call the API from Node, whose kept-alive connection the server would otherwise close unnoticed
+ * while `onPlan`'s `spawnSync` holds the loop ("other side closed" on the next `fetch`).
+ */
+export async function putOnPlan(session: Session, tier: "plus" | "pro" | "max"): Promise<void> {
+  await inBackend("plan.py", [session.accountId, tier]);
+}
+
+/**
  * Gives the student `count` remembered facts ("Fact number 1" …) through eulen-backend's own writer
  * (`e2e/backend-stack/remember.py`), which holds them to the limit as every fact is held.
  */

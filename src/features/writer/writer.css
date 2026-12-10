@@ -105,6 +105,9 @@
 /* ---------------------------------------------------------------- A document --------------- */
 
 .eulen-writer-doc {
+  /* The panel's place follows the width the document has, not the window's (FRONTEND_TECH_STACK.md
+     §7.1): the layout inside it is queried against this. */
+  container-type: inline-size;
   display: grid;
   gap: var(--space-4);
   align-content: start;
@@ -165,7 +168,6 @@
 
 /* The text and a panel beside it where the page is wide enough; the panel first, above, where not. */
 .eulen-writer-layout {
-  container-type: inline-size;
   display: grid;
   gap: var(--space-4);
 }
@@ -312,6 +314,12 @@
   white-space: pre-wrap;
 }
 
+/* The first block sits under the toolbar, not a heading's space below it. */
+.eulen-writer-surface .eulen-writer-editor > :first-child,
+.eulen-writer-surface.eulen-writer-readonly > :first-child {
+  margin-block-start: 0;
+}
+
 .eulen-writer-editor:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 4px;
@@ -326,7 +334,11 @@
 
 .eulen-writer-surface .eulen-writer-p,
 .eulen-writer-surface .eulen-writer-list,
-.eulen-writer-surface /* The passage under the cursor's cited text: quiet, and no height when there is none (it stays a
+.eulen-writer-surface .eulen-writer-diagram-figure {
+  margin-block: 0 var(--space-4);
+}
+
+/* The passage under the cursor's cited text: quiet, and no height when there is none (it stays a
    live region, so it is never hidden). */
 .eulen-writer-cited-note {
   margin: 0;
@@ -334,10 +346,6 @@
   line-height: var(--type-footnote-leading);
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
-}
-
-.eulen-writer-diagram-figure {
-  margin-block: 0 var(--space-4);
 }
 
 .eulen-writer-surface :is(.eulen-writer-h1, .eulen-writer-h2, .eulen-writer-h3) {
@@ -362,8 +370,10 @@
   line-height: var(--type-reading-heading-3-leading);
 }
 
+/* Room for the marker at either edge: an item resolves its own direction, so an Arabic item in an
+   English list draws its marker on the right. */
 .eulen-writer-surface .eulen-writer-list {
-  padding-inline-start: var(--space-6);
+  padding-inline: var(--space-6);
 }
 
 .eulen-writer-surface .eulen-writer-li + .eulen-writer-li {

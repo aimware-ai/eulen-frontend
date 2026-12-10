@@ -344,6 +344,11 @@ export function blockText(block: Block): string {
  * equal to one set to its default.
  */
 export function blockKey(block: Block): string {
+  // A list's `start` of 1 is the default: a list that states it is the same list as one that does not.
+  if (isList(block) && block.start === 1) {
+    const { start: _default, ...rest } = block;
+    return JSON.stringify(canonical(rest));
+  }
   return JSON.stringify(canonical(block));
 }
 

@@ -129,6 +129,10 @@ describe("the editor's tree and the stored content", () => {
       blockKey({ runs: [{ text: "a" }], type: "paragraph" }),
     );
     expect(sameContent(document, structuredClone(document))).toBe(true);
+    // A list that states the default start, as a model's whole answer does, is the same list.
+    expect(
+      blockKey({ type: "bullet_list", items: [[{ text: "a", citation: null }]], start: 1 }),
+    ).toBe(blockKey({ type: "bullet_list", items: [[{ text: "a" }]] }));
     expect(sameContent(document, { blocks: document.blocks.slice(1) })).toBe(false);
   });
 });

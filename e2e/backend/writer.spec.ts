@@ -2,7 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { API, apiGet, dropConnection, newStudent, onPlan, type Session } from "./backend";
+import { API, apiGet, dropConnection, newStudent, putOnPlan, type Session } from "./backend";
 
 /**
  * The Writer against a real eulen-backend (31-writer-architecture.md §12, 32-writer.md): a document
@@ -160,7 +160,7 @@ test("Eulen's suggestion is reviewed as tracked changes: one accepted, one rejec
 }) => {
   await guardFirefoxAriaReflection(page, browserName);
   const student = await newStudent();
-  onPlan(student, "plus");
+  await putOnPlan(student, "plus");
   const made = await writeDocument(student, "Essay draft", [
     "My first paragraph is long and unclear.",
     "My second paragraph stays.",
@@ -179,7 +179,7 @@ test("Eulen's suggestion is reviewed as tracked changes: one accepted, one rejec
   // Nothing changes until the student decides.
   const review = page.getByRole("region", { name: "Eulen’s suggestion" });
   await expect(review).toBeVisible({ timeout: 30_000 });
-  await expect(review).toContainText("You asked: “Make it clearer and add a conclusion”");
+  await expect(review).toContainText("You asked: “⁨Make it clearer and add a conclusion⁩”");
   expect(words(await stored(student, made.id))).toEqual([
     "My first paragraph is long and unclear.",
     "My second paragraph stays.",
@@ -210,7 +210,7 @@ test("Eulen's suggestion is reviewed as tracked changes: one accepted, one rejec
   await page.getByRole("button", { name: "History" }).click();
   const versions = page.getByRole("list", { name: "Versions" });
   await expect(versions).toContainText("Eulen’s change");
-  await expect(versions).toContainText("You asked: “Make it clearer and add a conclusion”");
+  await expect(versions).toContainText("You asked: “⁨Make it clearer and add a conclusion⁩”");
   expect(await wcagViolations(page)).toEqual([]);
   await versions.getByRole("button", { name: /Created/ }).click();
   await page.getByRole("button", { name: "Restore this version" }).click();
@@ -327,4 +327,48 @@ test("a document is downloaded as Word, deleted, and brought back with Undo", as
   await expect(notifications).toContainText("is back");
   await expect(page.getByRole("link", { name: /Report/ })).toBeVisible();
   expect((await stored(student, made.id)).title).toBe("Report");
+});
+
+test("the whole path works from the keyboard alone: write, format, ask, review, apply", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  await putOnPlan(student, "plus");
+  const made = await writeDocument(student, "Keyboard essay", ["A first paragraph."]);
+  await openApp(page, student, `/writer/${made.id}`);
+  await expect(editorOf(page)).toContainText("A first paragraph.");
+
+  // Into the text by Tab, past the toolbar's single stop.
+  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button").first().focus();
+  await page.keyboard.press("Tab");
+  await expect(editorOf(page)).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ControlOrMeta+i");
+  await page.keyboard.type("Typed by keyboard");
+  await savedAfterTyping(page);
+  expect((await stored(student, made.id)).content.blocks[1]?.runs?.[0]).toMatchObject({
+    text: "Typed by keyboard",
+    italic: true,
+  });
+
+  // Ask Eulen by keyboard; Ctrl/⌘+Enter asks.
+  await page.getByRole("button", { name: "Ask Eulen" }).focus();
+  await page.keyboard.press("Enter");
+  const field = page.getByRole("textbox", { name: "What should change?" });
+  await expect(field).toBeFocused();
+  await page.keyboard.type("Make it clearer");
+  await page.keyboard.press("ControlOrMeta+Enter");
+
+  const review = page.getByRole("region", { name: "Eulen’s suggestion" });
+  await expect(review).toBeVisible({ timeout: 30_000 });
+  await review.getByRole("button", { name: "Accept all" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(review.getByRole("button", { name: "Finish review" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: "Notifications" })).toContainText(
+    "Suggestion applied",
+  );
+  await expect(editorOf(page)).toContainText("Eulen's clearer version of this part.");
 });

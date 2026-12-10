@@ -126,7 +126,7 @@ export function ReviewView({
   return (
     <section className="eulen-writer-review" aria-label={t("writer.review.title")}>
       {header}
-      <div className="eulen-writer-surface eulen-writer-readonly">
+      <div className="eulen-writer-surface eulen-writer-readonly" data-reading-text="">
         {stretches.map((stretch, index) => {
           if (stretch.kind === "same") {
             return stretch.blocks.map((block, at) => (

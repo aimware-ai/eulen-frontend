@@ -2,7 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { API, newStudent, onPlan, type Session } from "./backend";
+import { API, newStudent, putOnPlan, type Session } from "./backend";
 
 /**
  * The Writer's visual matrix against a real eulen-backend (32-writer.md §13; the `visual-qa` matrix of
@@ -101,21 +101,23 @@ async function look(page: Page, session: Session, at: Look) {
   );
 }
 
-async function shoot(page: Page, name: string, bigText: boolean) {
+async function shoot(page: Page, name: string, bigText: boolean, forced = false) {
   if (bigText) {
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   }
   await page.waitForTimeout(400);
-  await test.info().attach(name, {
-    body: await page.screenshot({ fullPage: true }),
-    contentType: "image/png",
-  });
+  const path = test.info().outputPath(`${name}.png`);
+  await page.screenshot({ path, fullPage: true });
+  await test.info().attach(name, { path, contentType: "image/png" });
   // Text at 200% still reflows: nothing scrolls sideways at 320 px (WCAG 1.4.10).
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow, `${name} scrolls sideways`).toBeLessThanOrEqual(1);
-  expect(await wcagViolations(page), name).toEqual([]);
+  // In forced colors the browser paints the system's colors, and axe reads the author's (a primary
+  // button's light text on its ink, against the white the system put behind it): contrast is the
+  // system's there, checked in the screenshot; every other look scans it.
+  expect(await wcagViolations(page, forced ? ["color-contrast"] : []), name).toEqual([]);
 }
 
 for (const at of LOOKS) {
@@ -123,7 +125,7 @@ for (const at of LOOKS) {
     test.skip(at.forcedColors === true && browserName !== "chromium", "forced colors: Chromium");
     await guardFirefoxAriaReflection(page, browserName);
     const student = await newStudent();
-    onPlan(student, "plus");
+    await putOnPlan(student, "plus");
     await setLanguage(student, at.language);
     const id = await writeDocument(
       student,
@@ -133,22 +135,22 @@ for (const at of LOOKS) {
     const big = at.bigText === true;
 
     await page.goto("/writer");
-    await expect(page.getByRole("list")).toContainText(
-      at.language === "ar" ? "ملاحظات" : "Biology",
-    );
-    await shoot(page, `${at.name}-list`, big);
+    await expect(
+      page.getByRole("list", { name: at.language === "ar" ? "مستنداتك" : "Your documents" }),
+    ).toContainText(at.language === "ar" ? "ملاحظات" : "Biology");
+    await shoot(page, `${at.name}-list`, big, at.forcedColors === true);
 
     await page.goto(`/writer/${id}`);
     const editor = page.getByRole("textbox", {
       name: at.language === "ar" ? "نص المستند" : "Document text",
     });
     await expect(editor).toContainText("Carbon dioxide");
-    await shoot(page, `${at.name}-document`, big);
+    await shoot(page, `${at.name}-document`, big, at.forcedColors === true);
 
     await page
       .getByRole("button", { name: at.language === "ar" ? "اطلب من Eulen" : "Ask Eulen" })
       .click();
-    await shoot(page, `${at.name}-ask`, big);
+    await shoot(page, `${at.name}-ask`, big, at.forcedColors === true);
     await page
       .getByRole("textbox", {
         name: at.language === "ar" ? "ما الذي ينبغي تغييره؟" : "What should change?",
@@ -164,7 +166,7 @@ for (const at of LOOKS) {
       name: at.language === "ar" ? "اقتراح Eulen" : "Eulen’s suggestion",
     });
     await expect(review).toBeVisible({ timeout: 30_000 });
-    await shoot(page, `${at.name}-review`, big);
+    await shoot(page, `${at.name}-review`, big, at.forcedColors === true);
     await review
       .getByRole("button", { name: at.language === "ar" ? "اقبل الكل" : "Accept all" })
       .click();
@@ -177,6 +179,6 @@ for (const at of LOOKS) {
     await expect(
       page.getByRole("list", { name: at.language === "ar" ? "النسخ" : "Versions" }),
     ).toBeVisible();
-    await shoot(page, `${at.name}-history`, big);
+    await shoot(page, `${at.name}-history`, big, at.forcedColors === true);
   });
 }
