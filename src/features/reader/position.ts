@@ -1,8 +1,9 @@
 /**
- * Where the student was in each file, on this device (34-reader-architecture.md §5, R6): the page last on
- * screen, per account, so opening a file again from the Library goes back to it. Only a file's id and a
- * page number are kept, never a title or any of its words, and only the most recently read files.
- * Another device opens at the start; an address with `?page=` or a citation always wins.
+ * Where the student was in each file, on this device (34-reader-architecture.md §5, R6, F4): the page last
+ * on screen and when, per account. The student's place is kept on the server (`place.ts`), across
+ * devices; this is its fallback while the server cannot be reached, and how a place read offline reaches
+ * the server later (the later of the two wins). Only a file's id, a page and a time are kept, never a
+ * title or any of its words, and only the most recently read files.
  */
 
 /** How many files' places are kept; the oldest is forgotten first. */
@@ -57,9 +58,10 @@ function write(userId: string, places: Places): void {
   }
 }
 
-/** The page the student was last on in `fileId`, or null when this device has none. */
-export function lastPage(userId: string, fileId: string): number | null {
-  return read(userId)[fileId]?.page ?? null;
+/** The page the student was last on in `fileId` on this device, and when, or null when it has none. */
+export function lastPlace(userId: string, fileId: string): { page: number; at: number } | null {
+  const place = read(userId)[fileId];
+  return place === undefined ? null : { page: place.page, at: place.at };
 }
 
 /** Keeps `page` as the student's place in `fileId`, forgetting the oldest beyond `KEPT_FILES`. */

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { KEPT_FILES, keepPage, lastPage } from "./position";
+import { KEPT_FILES, keepPage, lastPlace } from "./position";
+
+const lastPage = (user: string, file: string) => lastPlace(user, file)?.page ?? null;
 
 describe("where the student was in each file", () => {
   beforeEach(() => window.localStorage.clear());

@@ -21,6 +21,11 @@ const passageSchema = z.object({
   text: z.string(),
   page: z.number().int().nullable().default(null),
   source_title: z.string(),
+  /** The student's own file the passage is from, while it can be read (F2); null otherwise. */
+  source_file: z
+    .object({ kind: z.enum(["library_item", "attachment"]), id: z.uuid() })
+    .nullable()
+    .default(null),
 });
 
 const referenceSchema = z.object({
@@ -158,6 +163,32 @@ export function pinPassage(client: ApiClient, citationId: string) {
     path: "/v1/library/items/pin",
     body: { message_citation_id: citationId },
     schema: itemSchema,
+  });
+}
+
+/** The student's own file a passage is saved from (eulen-backend `POST /v1/library/items/passage`). */
+export interface PassageSource {
+  kind: "library_item" | "attachment";
+  id: string;
+}
+
+const savedSchema = itemSchema.extend({ existing: z.boolean().default(false) });
+
+/**
+ * Saves a passage the student selected in their own file (35-reader.md §5.4, F2). The backend keeps it
+ * only if it finds the words in the file (`passage_not_in_file` otherwise), and answers with the item
+ * already there when the same passage was saved before (`existing`).
+ */
+export function savePassage(
+  client: ApiClient,
+  file: PassageSource,
+  passage: { page: number; text: string },
+) {
+  return client.request({
+    method: "POST",
+    path: "/v1/library/items/passage",
+    body: { file, page: passage.page, text: passage.text },
+    schema: savedSchema,
   });
 }
 

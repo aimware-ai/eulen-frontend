@@ -10,7 +10,7 @@ import { useRouterAnchor } from "../chat/anchor";
 import { useAskAboutPassage } from "./ask";
 import { useCitedSource } from "../chat/source";
 import { type FileKind, fileKindOf } from "./file";
-import { keepPage, lastPage } from "./position";
+import { useKeepPlace, useOpeningPlace } from "./place";
 import { ReaderFrame } from "./ReaderFrame";
 import { ReaderI18n } from "./ReaderI18n";
 import type { ReaderSearch } from "./search";
@@ -29,7 +29,7 @@ function useFileId(kind: FileKind): string {
  * A file on the reader's own address (34-reader-architecture.md §3): `?page=` opens it there and follows
  * the page as the student reads, with `replace`, so Back leaves the reader rather than paging back
  * through it; `?citation=` shows that citation's passage, when the backend confirms it quotes this file.
- * Without either, a file opens where this device last left it.
+ * Without either, a file opens where the student last left it, on any of their devices.
  */
 function ReaderPage({ kind }: { kind: FileKind }) {
   const intl = useIntl();
@@ -51,21 +51,32 @@ function ReaderPage({ kind }: { kind: FileKind }) {
     return { page: source.page, quote: source.quote, bbox: source.bbox };
   }, [cited.data, kind, id]);
 
-  // Where to open: the address's page, the citation's, this device's memory, or the start. Read once
-  // per file, so the page following the reader does not reopen it.
-  const [opening, setOpening] = useState(() => {
-    if (search.page !== undefined) return { page: search.page, restored: false };
-    const remembered = userId === null ? null : lastPage(userId, id);
-    return remembered === null
-      ? { page: 1, restored: false }
-      : { page: remembered, restored: true };
-  });
+  // Where to open: the address's page, the citation's, the student's last place (the later of the
+  // server's and this device's, F4), or the start. Decided once per file, so the page following the
+  // reader does not reopen it.
+  const named = search.page !== undefined || search.citation !== undefined;
+  const remembered = useOpeningPlace(kind, id, userId, !named);
+  const [chosen, setOpening] = useState<{ page: number; restored: boolean } | null>(() =>
+    search.page === undefined ? null : { page: search.page, restored: false },
+  );
+  const rememberedPage = remembered.place?.page ?? null;
+  const opening = useMemo(
+    () =>
+      chosen ??
+      (rememberedPage === null
+        ? { page: 1, restored: false }
+        : { page: rememberedPage, restored: true }),
+    [chosen, rememberedPage],
+  );
+  const keepPlace = useKeepPlace(kind, id, userId);
   const initialPage = target?.page ?? opening.page;
   // Starting over from the first page opens the file afresh there (its bytes are still at hand).
   const [restart, setRestart] = useState(0);
 
   // A citation still being confirmed holds the reader back, so it opens at the passage, not before it.
   const waitingForCitation = search.citation !== undefined && cited.isPending;
+  // The student's place is asked for first (at most a few seconds), so the file opens there.
+  const waitingForPlace = !named && !remembered.settled;
 
   // The address follows the page in place (`replace`): Back leaves the reader, it does not page back.
   const goToPage = useCallback(
@@ -107,14 +118,14 @@ function ReaderPage({ kind }: { kind: FileKind }) {
       action: {
         label: intl.formatMessage({ id: "reader.restored.start" }, { page: 1 }),
         onAction: () => {
-          if (userId !== null) keepPage(userId, id, 1);
+          keepPlace(1);
           setOpening({ page: 1, restored: false });
           setRestart((count) => count + 1);
           goToPage(1);
         },
       },
     });
-  }, [id, intl, opening.page, userId, goToPage]);
+  }, [id, intl, opening.page, keepPlace, goToPage]);
 
   const onPageChange = useCallback(
     (page: number) => {
@@ -129,11 +140,11 @@ function ReaderPage({ kind }: { kind: FileKind }) {
       }
       clearTimeout(settle.current);
       settle.current = setTimeout(() => {
-        if (userId !== null) keepPage(userId, id, page);
+        keepPlace(page);
         goToPage(page);
       }, PAGE_SETTLE_MS);
     },
-    [userId, id, goToPage, opening, target, tellRestored],
+    [keepPlace, goToPage, opening, target, tellRestored],
   );
 
   // Back: where the student came from in this tab, or else the file's own page (a Library file) or
@@ -161,7 +172,7 @@ function ReaderPage({ kind }: { kind: FileKind }) {
 
   return (
     <div className="eulen-reader-screen">
-      {waitingForCitation ? null : (
+      {waitingForCitation || waitingForPlace ? null : (
         <ReaderFrame
           key={restart}
           kind={kind}
