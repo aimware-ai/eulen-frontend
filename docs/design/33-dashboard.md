@@ -108,7 +108,7 @@ Up to five conversations, most recently active first (BD1): the title (or "Untit
 
 ### 6.4 Your study days: the weeks
 
-A Bar Chart (D30), "Days you studied, by week": the last 8 weeks, each bar the number of days studied in it out of 7 (`limit` 7), the week in progress last and named "This week, so far". Weeks start on the interface's first day (Sunday in English, Saturday in Arabic), as the Date Picker's do. The summary is "Days in these 8 weeks". Each bar is reachable by keyboard and read as "Week of 2 November: 3". Days, not messages (D7). With no study day in the 8 weeks, the chart is left out rather than drawn as eight zeros.
+A Bar Chart (D30), "Days you studied, by week": the last 8 weeks, each bar the number of days studied in it out of 7 (`limit` 7), the week in progress last and named "This week, so far". Weeks start on the interface's first day (Sunday in English, Saturday in Arabic), as the Date Picker's do. The summary is "Days in these 8 weeks". Under each bar, its first day in numbers ("11/22", "٢٢/١١"), so eight fit a phone's width (Arabic has no short month names); each bar is reachable by keyboard and read by its full name, "Week of 22 November: 3". Days, not messages (D7). With no study day in the 8 weeks, the chart is left out rather than drawn as eight zeros.
 
 ### 6.5 Your week
 

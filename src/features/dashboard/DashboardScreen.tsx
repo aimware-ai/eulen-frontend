@@ -455,9 +455,11 @@ function StudyDays({ streak, data }: { streak: Streak; data: Dashboard }) {
         <BarChart
           title={t("dashboard.weeks.title")}
           data={weeks.map((week) => {
+            // Numeric under the bar ("11/22", "٢٢/١١"): eight names fit a phone's width, where
+            // Arabic, which has no short month names, would not. The bar's full name says the month.
             const date = intl.formatDate(instantOf(week.start), {
               day: "numeric",
-              month: "short",
+              month: "numeric",
               timeZone: "UTC",
             });
             const long = intl.formatDate(instantOf(week.start), {
