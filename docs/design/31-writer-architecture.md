@@ -81,7 +81,7 @@ A `doc` is a flat list of blocks: `heading` (`level` 1–3, plain `text`), `para
 
 ### 6.4 Backend changes this relies on (`CLAUDE.md` §1.3)
 
-Made by a subagent in `eulen-backend` (branch `feat/writer`, head `f45dbc3f`), reviewed by this area's owner. One migration (`0077_writer_proposals_and_revision_provenance`, after `0076`). The real-backend tests are pinned to that head (`e2e/backend-stack/backend-commit.txt`).
+Made by a subagent in `eulen-backend` (branch `feat/writer`, head `de513c35`), reviewed by this area's owner. One migration (`0077_writer_proposals_and_revision_provenance`, after `0076`). The real-backend tests are pinned to that head (`e2e/backend-stack/backend-commit.txt`).
 
 1. **Suggestions that wait for the student.** `POST /v1/documents/{id}/proposals` runs the same drafting as `/drafts` (same entitlement, same charge, same idempotency, same validation and citation checks) but stores the result on the request row (`proposed_content`, `base_version`, status `proposed`) and leaves the document untouched. `accept` applies it as one `origin=assistant` revision, only onto the version it was written for; with `content`, every unit in it (a block, a slide, a cell) must be the document's own saved text or Eulen's suggestion, so nothing the student did not save and Eulen did not suggest can enter under Eulen's name. `discard` records the rejection. The list returns those still waiting.
 2. **Restore a deleted document** (`POST /v1/documents/{id}/restore`): deleting was already soft; Undo needed a way back.
