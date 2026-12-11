@@ -245,6 +245,74 @@ describe("Memory in Settings", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
   });
 
+  describe("when the browser's next frame comes before the list is drawn again", () => {
+    // A frame may run before React commits an update that arrives from a callback (the cache tells
+    // its readers in a later task): focus must still land on the button that is drawn.
+    beforeEach(() => {
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+        callback(performance.now());
+        return 0;
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("returns focus to Edit after a correction is saved", async () => {
+      page = { memories: [IN_USE], limit: 200 };
+      onPatch = () => json({ ...IN_USE, content: "I prefer diagrams" });
+      renderSection();
+      await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+      const words = screen.getByRole("textbox", { name: "What Eulen remembers" });
+      await userEvent.clear(words);
+      await userEvent.type(words, "I prefer diagrams");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText("I prefer diagrams")).toBeDefined();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
+    });
+
+    it("follows a fact brought back into use to its Edit in the other list", async () => {
+      page = { memories: [SET_ASIDE], limit: 200 };
+      renderSection();
+      await userEvent.click(await screen.findByRole("button", { name: "Still true of me" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("heading", { name: "Not in use now" })).toBeNull(),
+      );
+      await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
+    });
+
+    it("leaves focus alone once the student has moved on", async () => {
+      page = { memories: [SET_ASIDE], limit: 200 };
+      // The restore's answer is held until the student has moved on.
+      const held: { answer?: (response: Response) => void } = {};
+      const listed = fetchMock.getMockImplementation();
+      fetchMock.mockImplementation(async (input, init) => {
+        if ((init?.method ?? "GET") === "PATCH") {
+          return new Promise<Response>((resolve) => {
+            held.answer = resolve;
+          });
+        }
+        if (listed === undefined) throw new Error("No fetch double");
+        return listed(input, init);
+      });
+      renderSection();
+      await userEvent.click(await screen.findByRole("button", { name: "Still true of me" }));
+      // The student goes elsewhere before the answer arrives…
+      const field = screen.getByRole("textbox", { name: "Tell Eulen something to remember" });
+      await userEvent.click(field);
+      await waitFor(() => expect(held.answer).toBeDefined());
+      if (held.answer === undefined) throw new Error("The restore was not sent");
+      held.answer(
+        json({ ...SET_ASIDE, depends_on: "general", university: null, applies_now: true }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole("heading", { name: "Not in use now" })).toBeNull(),
+      );
+      // …and the restored fact's arrival does not pull them back.
+      expect(field).toHaveFocus();
+    });
+  });
+
   it("says under the words when the profile no longer names where a fact should apply", async () => {
     page = { memories: [IN_USE], limit: 200 };
     onPatch = () =>
