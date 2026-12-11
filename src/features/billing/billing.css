@@ -105,11 +105,6 @@
   overflow-wrap: anywhere;
 }
 
-.eulen-plan-meters {
-  display: grid;
-  gap: var(--space-4);
-}
-
 .eulen-plan-wording {
   margin: 0;
   white-space: pre-line;

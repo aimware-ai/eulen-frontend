@@ -167,8 +167,8 @@ describe("NotificationsStream", () => {
       `notification:${B.id}`,
       `notification:${C.id}`,
     ]);
-    // A row with nowhere to lead offers the page itself.
-    expect(toast.mock.calls[1]?.[0].action?.label).toBe("See notifications");
+    // A streak leads to the Dashboard (33-dashboard.md §6.6).
+    expect(toast.mock.calls[1]?.[0].action?.label).toBe("Open");
     expect(cue).toHaveBeenCalledTimes(1);
   });
 

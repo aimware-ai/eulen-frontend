@@ -265,7 +265,16 @@ export function idleCapabilities(overrides: Record<string, unknown> = {}) {
       idle: IDLE,
       plus: matrix(),
       pro: matrix(),
-      max: matrix({ queue_priority: "highest", deep_research: "full", council: true }),
+      max: matrix({
+        queue_priority: "highest",
+        deep_research: "full",
+        council: true,
+        agent_tasks: true,
+        scheduled_tasks: true,
+        study_groups: true,
+        dashboard: "full",
+        writer: "high_throughput",
+      }),
     },
     plans: [
       { tier: "plus", interval: "month", amount: "9", currency: "usd", daily_equivalent: "0.30" },

@@ -76,7 +76,7 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 
 ### 5.1 The rail
 
-- **Order** (serial position, `CLAUDE.md` §4.2): New chat first; then the surfaces the plan has (Chat, Library, Writer, Dashboard and Council only where the backend's entitlements include them, absent otherwise, never greyed, blueprint §4.6); then the threads; the account last, at the foot.
+- **Order** (serial position, `CLAUDE.md` §4.2): New chat first; then the surfaces the plan has (Chat, Library, Writer, Dashboard and Council only where the backend's entitlements include them, absent otherwise, never greyed, blueprint §4.6; the Dashboard sits right after Chat, `33-dashboard.md` D1); then the threads; the account last, at the foot.
 - **Moving among its rows** uses the sliding highlight (D31): the surfaces and the threads are each a set of sibling options, so one surface slides beneath the pointer or the keyboard's focus. The current row keeps its fill under the highlight.
 - **New chat** is a ghost button with a plus; when a new chat is already open it moves focus to its composer instead of navigating.
 - **As a sheet** (under 64 rem): opened by the bar's button, which names it ("Conversations"); it closes on a choice, Escape, its close button, or a swipe toward its edge (a shortcut beside the visible close, WCAG 2.5.7); focus returns to the button.

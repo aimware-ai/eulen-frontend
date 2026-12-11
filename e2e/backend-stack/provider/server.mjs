@@ -89,7 +89,8 @@ const ROUTING = {
  * - Council's three stages (`eulen/agent/council.py`): each take, review and the synthesis, named by
  *   stage so a test can find each where the app shows it;
  * - `agent_task` asked for text (`eulen/agent/tasks.py`): a preparation's material, or a changed page's
- *   digest. Asked for a structure, `agent_task` is a set of cards (`cardsFor`, below).
+ *   digest. Asked for a structure, `agent_task` is a set of cards (`cardsFor`, below). The weekly
+ *   recap's phrasing is an `agent_task` call too (`eulen/retention/recap.py`): it gets `recapFor`.
  */
 /** The purposes a test's hold applies to when they are not streamed: Council's stages and a task's work. */
 const HOLDABLE = new Set(["council_take", "council_review", "council_synthesis", "agent_task"]);
@@ -102,6 +103,25 @@ const SCRIPTED = {
   council_synthesis: "Council answer: the takes, weighed and combined.",
   agent_task: "Task material: three practice questions and what to cover next.",
 };
+
+/**
+ * The weekly recap's phrasing (`eulen/retention/recap.py` `request_messages`): one paragraph from the
+ * facts the backend measured, in the language its instruction asks for. Only the days studied are
+ * echoed, so a test can check the paragraph against the facts the Dashboard shows beside it.
+ */
+const RECAP_EN = "summarising this student's week";
+const RECAP_AR = "تلخّص أسبوع هذا الطالب";
+
+function isRecap(text) {
+  return text.includes(RECAP_EN) || text.includes(RECAP_AR);
+}
+
+function recapFor(text) {
+  const days = /Days studied: (\d+) of 7/.exec(text)?.[1] ?? "0";
+  return text.includes(RECAP_AR)
+    ? `ملخّص مكتوب للاختبار: درست ${days} أيام من ٧ هذا الأسبوع.`
+    : `Scripted recap: you studied on ${days} of 7 days this week.`;
+}
 
 /**
  * `GeneratedSet` (`eulen/workspace/card_generation.py`), for a set made from the student's material
@@ -286,7 +306,9 @@ async function complete(response, body, purpose, call) {
       ? routingFor(allText(body.messages ?? []))
       : purpose === "agent_task" && structured
         ? cardsFor(allText(body.messages ?? []))
-        : SCRIPTED[purpose];
+        : purpose === "agent_task" && isRecap(allText(body.messages ?? []))
+          ? recapFor(allText(body.messages ?? []))
+          : SCRIPTED[purpose];
   if (script === undefined) {
     call.outcome = "refused: no script for this purpose";
     log("refused a call with no script", { purpose });

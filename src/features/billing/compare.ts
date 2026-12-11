@@ -77,7 +77,9 @@ export interface ComparisonRow {
     | "council"
     | "tasks"
     | "busy"
-    | "cards";
+    | "cards"
+    | "dashboard"
+    | "recap";
   label: string;
   /** The value for each tier, in the tiers' order. */
   values: Record<string, string>;
@@ -232,6 +234,34 @@ export function comparisonRows(
       );
     }
     if (complete) rows.push({ id: "cards", label: t("plans.row.cards"), values });
+  }
+
+  // The Dashboard and the weekly recap (P6), now that the Dashboard shows them (33-dashboard.md §6.8):
+  // `none` is not included, `basic` included, `full` included with what Max's tasks put on it. A rung
+  // this app has no words for leaves the row out.
+  {
+    const values: Record<string, string> = {};
+    let complete = true;
+    for (const tier of tiers) {
+      const access = capabilities.tiers[tier]?.dashboard;
+      if (access === "none") values[tier] = t("plans.value.notIncluded");
+      else if (access === "basic") values[tier] = t("plans.value.included");
+      else if (access === "full") values[tier] = t("plans.value.dashboard.full");
+      else {
+        noteUnworded(`dashboard ${String(access)}`);
+        complete = false;
+        break;
+      }
+    }
+    if (complete) rows.push({ id: "dashboard", label: t("plans.row.dashboard"), values });
+  }
+  {
+    const values: Record<string, string> = {};
+    for (const tier of tiers) {
+      const included = capabilities.tiers[tier]?.weekly_recap === true;
+      values[tier] = t(included ? "plans.value.included" : "plans.value.notIncluded");
+    }
+    rows.push({ id: "recap", label: t("plans.row.recap"), values });
   }
 
   return rows;

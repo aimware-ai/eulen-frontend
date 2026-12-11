@@ -8,6 +8,7 @@ import { publishAccountEvent } from "../../lib/api/account-events";
 import { useLocale } from "../../lib/i18n/preference";
 import { logger } from "../../lib/log/log";
 import { cue } from "../../lib/sound/sound";
+import { DASHBOARD_KEY } from "../dashboard/keys";
 import { EVENTS_PATH, notificationEventSchema } from "./api";
 import { describe, linkTo, newsSince } from "./content";
 import { NOTIFICATION_MESSAGES } from "./messages";
@@ -70,6 +71,8 @@ export function NotificationsStream() {
 
   useEffect(() => {
     const arrived = async () => {
+      // A task's finding, the week's recap or a streak changes the Dashboard (33-dashboard.md §5).
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY });
       await refreshNotifications(queryClient);
       const rows = flatten(queryClient.getQueryData<NotificationPages>(NOTIFICATIONS_KEY));
       if (known.current === undefined) {

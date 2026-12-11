@@ -1,0 +1,536 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { focusManager, onlineManager } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { setDeviceLocale } from "../../lib/i18n/preference";
+
+vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
+
+const { DashboardScreen, findingHref, isNew } = await import("./DashboardScreen");
+const { dashboardSchema } = await import("./api");
+
+const THREAD = "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e";
+const OLDER = "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1f";
+const TASK = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
+const WATCH = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a02";
+const MESSAGE = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a03";
+const RECAP = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a04";
+
+/** A Plus student's dashboard, in the backend's shape, with a week of study behind it. */
+function basic(overrides: Record<string, unknown> = {}) {
+  return {
+    access: "basic",
+    generated_at: "2026-12-10T09:00:00Z",
+    staleness_bound_seconds: 300,
+    streak: { days: 4, last_active_day: "2026-12-10", active_today: true },
+    usage: { general: {}, web_search: {}, overage_credits: "0", live: true },
+    recent_threads: [
+      {
+        id: THREAD,
+        title: "Thermodynamics, problem set 3",
+        created_at: "2026-11-01T08:00:00Z",
+        last_activity_at: "2026-12-10T08:30:00Z",
+      },
+      {
+        id: OLDER,
+        title: null,
+        created_at: "2026-12-01T08:00:00Z",
+        last_activity_at: "2026-12-02T08:00:00Z",
+      },
+    ],
+    activity: {
+      today: "2026-12-10",
+      since: "2026-10-09",
+      days: ["2026-12-01", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"],
+    },
+    cards_due: 0,
+    latest_recap: {
+      id: RECAP,
+      week_start: "2026-11-30",
+      summary: "You studied on four days, mostly thermodynamics.",
+      facts: {
+        week_start: "2026-11-30",
+        week_end: "2026-12-06",
+        days_studied: 4,
+        turns: 23,
+        streak_days: 0,
+        topics: ["Thermodynamics, problem set 3", "Essay outline"],
+        task_results: [],
+        milestones: [3],
+      },
+      language: "en",
+    },
+    upcoming_deadlines: [],
+    monitoring_results: [],
+    ...overrides,
+  };
+}
+
+const USAGE = {
+  general: {
+    pool: "general",
+    remaining_5h: "40",
+    remaining_5d: "300",
+    capacity_5h: "50",
+    capacity_5d: "400",
+    fraction_remaining: "0.75",
+    near: false,
+  },
+  web_search: {
+    pool: "web_search",
+    remaining_5h: "10",
+    remaining_5d: "50",
+    capacity_5h: "10",
+    capacity_5d: "50",
+    fraction_remaining: "1",
+    near: false,
+  },
+  overage_credits: "0",
+  free_allowance: null,
+};
+
+/** `GET /v1/capabilities` for an Idle account, in the backend's shape, with `overrides`. */
+function planOf(overrides: Record<string, unknown>) {
+  return {
+    tier: "idle",
+    held_tier: "idle",
+    status: "active",
+    dormant: false,
+    capabilities: {
+      reasoning_levels: ["none"],
+      deep_research: "none",
+      council: false,
+      study_groups: false,
+      study_group_membership: false,
+      dashboard: "none",
+      writer: "document",
+    },
+    reasoning: { levels: ["none"], default: "none" },
+    tiers: {},
+    plans: [],
+    default_interval: "year",
+    ...overrides,
+  };
+}
+
+const fetchMock = vi.fn<typeof fetch>();
+let dashboard: () => Response;
+let capabilities: () => Response;
+let taskCapabilities: () => Response;
+
+function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+function urlOf(input: Parameters<typeof fetch>[0]): string {
+  return typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+}
+
+beforeEach(() => {
+  dashboard = () => json(200, basic());
+  capabilities = () => json(200, planOf({}));
+  taskCapabilities = () =>
+    json(200, { max_standing: 50, standing: 0, monitoring_check_credits: "0" });
+  fetchMock.mockImplementation((input) => {
+    const url = urlOf(input);
+    if (url.endsWith("/v1/dashboard")) return Promise.resolve(dashboard());
+    if (url.endsWith("/v1/usage")) return Promise.resolve(json(200, USAGE));
+    if (url.endsWith("/v1/capabilities")) return Promise.resolve(capabilities());
+    if (url.endsWith("/v1/capabilities/tasks")) return Promise.resolve(taskCapabilities());
+    if (url.endsWith("/v1/me")) {
+      return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
+    }
+    return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  focusManager.setFocused(undefined);
+  onlineManager.setOnline(true);
+  vi.useRealTimers();
+  setDeviceLocale("en");
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+});
+
+function setup(locale: "en" | "ar" = "en") {
+  // The interface's language, as the app holds it: the page's own words follow it.
+  setDeviceLocale(locale);
+  const client = createApiClient({
+    baseUrl: "https://api.test",
+    tokens: {
+      getAccessToken: () => Promise.resolve("token"),
+      refreshAccessToken: () => Promise.resolve("token"),
+    },
+    language: () => locale,
+  });
+  const router = createRouter({
+    routeTree: createRootRoute({ component: DashboardScreen }),
+    history: createMemoryHistory({ initialEntries: ["/dashboard"] }),
+  });
+  render(
+    <I18nProvider locale={locale}>
+      <ApiProvider client={client} queryClient={createQueryClient()}>
+        <RouterProvider router={router} />
+      </ApiProvider>
+    </I18nProvider>,
+  );
+}
+
+describe("DashboardScreen", () => {
+  it("shows a Plus student's conversations, study days, recap and allowance, and nothing of Max's", async () => {
+    setup();
+    expect(
+      await screen.findByRole("heading", { name: "Pick up where you left off" }),
+    ).toBeVisible();
+    const conversations = screen.getByRole("list", { name: "Your recent conversations" });
+    const links = within(conversations).getAllByRole("link");
+    expect(links[0]).toHaveAttribute("href", `/chat/${THREAD}`);
+    expect(links[0]).toHaveTextContent("Thermodynamics, problem set 3");
+    expect(links[1]).toHaveTextContent("Untitled");
+
+    expect(screen.getByText("4 days in a row")).toBeInTheDocument();
+    expect(screen.getByText("Including today.")).toBeInTheDocument();
+    expect(
+      screen.getByText("A day counts when you send a message and get an answer."),
+    ).toBeVisible();
+    expect(screen.getByText("Days you studied, by week")).toBeInTheDocument();
+
+    const summary = screen.getByText("You studied on four days, mostly thermodynamics.");
+    expect(summary).toHaveAttribute("lang", "en");
+    expect(summary).toHaveAttribute("dir", "auto");
+
+    // Nothing is due and a Plus plan has no tasks: no "Up next" at all, rather than an empty one.
+    expect(screen.queryByRole("heading", { name: "Up next" })).toBeNull();
+    expect(screen.queryByText("Coming up")).toBeNull();
+    // The allowance is the one Plan and usage reads.
+    expect(await screen.findByText("Messages")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Plan and usage" })).toHaveAttribute("href", "/plan");
+    expect(fetchMock.mock.calls.some(([input]) => urlOf(input).endsWith("/v1/usage"))).toBe(true);
+    // A Plus student's dashboard never asks about tasks.
+    expect(
+      fetchMock.mock.calls.some(([input]) => urlOf(input).endsWith("/v1/capabilities/tasks")),
+    ).toBe(false);
+  });
+
+  it("opens the recap's facts on request, said in the interface's words", async () => {
+    setup();
+    const trigger = await screen.findByRole("button", { name: "What this recap is drawn from" });
+    expect(screen.queryByText("Days studied")).toBeNull();
+    await userEvent.click(trigger);
+    expect(screen.getByText("4 of 7")).toBeInTheDocument();
+    expect(screen.getByText("23")).toBeInTheDocument();
+    expect(screen.getByText("Essay outline")).toHaveAttribute("dir", "auto");
+    expect(screen.getByText("3 days in a row")).toBeInTheDocument();
+    // A streak that had ended by the week's close is left unsaid, not shown as zero.
+    expect(screen.queryByText("In a row at the week’s end")).toBeNull();
+  });
+
+  it("puts what is due and what Max's tasks hold first, each leading to its place", async () => {
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          access: "full",
+          cards_due: 12,
+          upcoming_deadlines: [
+            {
+              task_id: TASK,
+              instruction: "Organic chemistry midterm",
+              due_at: "2026-12-14T09:00:00Z",
+            },
+          ],
+          monitoring_results: [
+            {
+              task_id: WATCH,
+              instruction: "Course page for MATH 201",
+              finished_at: "2026-12-09T07:00:00Z",
+              result_ref: MESSAGE,
+              thread_id: THREAD,
+              message_id: MESSAGE,
+            },
+          ],
+        }),
+      );
+    setup();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeVisible();
+    expect(screen.getByText("12 cards are due for review")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review due cards" })).toHaveAttribute(
+      "href",
+      "/cards/review",
+    );
+    expect(screen.getByRole("link", { name: /Organic chemistry midterm/ })).toHaveAttribute(
+      "href",
+      `/tasks/${TASK}`,
+    );
+    expect(screen.getByRole("link", { name: /Course page for MATH 201/ })).toHaveAttribute(
+      "href",
+      `/chat/${THREAD}?at=${MESSAGE}`,
+    );
+    // With something coming up, a Max student is not invited to set up a task.
+    expect(screen.queryByText("Hand off work that keeps going")).toBeNull();
+  });
+
+  it("invites a Max student with no task to set one up, and stays quiet once one stands", async () => {
+    dashboard = () => json(200, basic({ access: "full" }));
+    setup();
+    expect(await screen.findByText("Hand off work that keeps going")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Set up a task" })).toHaveAttribute(
+      "href",
+      "/tasks/new",
+    );
+  });
+
+  it("says nothing about tasks when a Max student's tasks are quiet", async () => {
+    dashboard = () => json(200, basic({ access: "full" }));
+    taskCapabilities = () =>
+      json(200, { max_standing: 50, standing: 2, monitoring_check_credits: "0" });
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) => urlOf(input).endsWith("/v1/capabilities/tasks")),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole("heading", { name: "Up next" })).toBeNull();
+  });
+
+  it("says a broken streak plainly, with the last day studied and no count of zero", async () => {
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          streak: { days: 0, last_active_day: "2026-11-20", active_today: false },
+          activity: { today: "2026-12-10", since: "2026-10-09", days: ["2026-11-20"] },
+        }),
+      );
+    setup();
+    expect(await screen.findByText("You last studied on November 20.")).toBeInTheDocument();
+    expect(screen.queryByText(/in a row/)).toBeNull();
+    expect(screen.queryByText("Through yesterday.")).toBeNull();
+  });
+
+  it("says a streak through yesterday without pressing about today", async () => {
+    dashboard = () =>
+      json(200, basic({ streak: { days: 3, last_active_day: "2026-12-09", active_today: false } }));
+    setup();
+    expect(await screen.findByText("3 days in a row")).toBeInTheDocument();
+    expect(screen.getByText("Through yesterday.")).toBeInTheDocument();
+  });
+
+  it("leaves the weeks out when there is no study day in them", async () => {
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          streak: { days: 0, last_active_day: "2026-06-01", active_today: false },
+          activity: { today: "2026-12-10", since: "2026-10-09", days: [] },
+        }),
+      );
+    setup();
+    expect(await screen.findByText("You last studied on June 1.")).toBeInTheDocument();
+    expect(screen.queryByText("Days you studied, by week")).toBeNull();
+  });
+
+  it("invites a new student to start, instead of showing empty sections", async () => {
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          streak: { days: 0, last_active_day: null, active_today: false },
+          recent_threads: [],
+          activity: { today: "2026-12-10", since: "2026-10-09", days: [] },
+          latest_recap: null,
+        }),
+      );
+    setup();
+    expect(
+      await screen.findByRole("heading", { name: "Your studying, in one place" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Start a conversation" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("heading", { name: "Your study days" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Your week" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Allowance" })).toBeVisible();
+  });
+
+  it("says when the first recap will come for a student who has studied but has none yet", async () => {
+    dashboard = () => json(200, basic({ latest_recap: null }));
+    setup();
+    expect(
+      await screen.findByText(
+        "At the start of each week, a recap of the week before appears here, for any week you studied in.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("tells an Idle student it is not in the plan, with the way to see plans", async () => {
+    dashboard = () => json(403, { error: { code: "not_entitled", message: "Not in your plan." } });
+    setup();
+    expect(
+      await screen.findByRole("heading", { name: "The Dashboard isn’t in your plan" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/plans");
+  });
+
+  it("says the plan no longer includes it when a later read is refused", async () => {
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    dashboard = () => json(403, { error: { code: "not_entitled", message: "Not in your plan." } });
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    expect(
+      await screen.findByRole("heading", { name: "The Dashboard isn’t in your plan" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Pick up where you left off" })).toBeNull();
+  });
+
+  it("says how long ago from when it was read, so a row read again is never in the future", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const start = Date.parse("2026-12-10T09:00:00Z");
+    vi.setSystemTime(start);
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    // An hour later, the student came back to the tab after using the conversation elsewhere.
+    vi.setSystemTime(start + 3_600_000);
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          recent_threads: [
+            {
+              id: THREAD,
+              title: "Thermodynamics, problem set 3",
+              created_at: "2026-11-01T08:00:00Z",
+              last_activity_at: new Date(start + 3_540_000).toISOString(),
+            },
+          ],
+        }),
+      );
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    expect(await screen.findByText("Last active 1 minute ago")).toBeInTheDocument();
+  });
+
+  it("says it is offline when it has nothing to show, rather than loading forever", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    onlineManager.setOnline(false);
+    setup();
+    expect(
+      await screen.findByText("You’re offline. Your dashboard will load when you’re back online."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Loading your dashboard")).toBeNull();
+  });
+
+  it("keeps what it read while offline, with the time it was read", async () => {
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    window.dispatchEvent(new Event("offline"));
+    expect(await screen.findByText(/You’re offline\. This is how things stood at/)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Pick up where you left off" })).toBeVisible();
+  });
+
+  it("tells a paused student nothing is lost, and leads to their plan", async () => {
+    dashboard = () => json(403, { error: { code: "not_entitled", message: "Not in your plan." } });
+    capabilities = () => json(200, planOf({ held_tier: "plus", status: "paused", dormant: true }));
+    setup();
+    expect(
+      await screen.findByRole("heading", { name: "Your Dashboard is paused with your plan" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Plan and usage" })).toHaveAttribute("href", "/plan");
+  });
+
+  it("says a failure in place, with Try again and the reference", async () => {
+    // A refusal the client does not retry on its own, so the page is what offers Try again.
+    let failing = true;
+    dashboard = () =>
+      failing
+        ? json(
+            400,
+            { error: { code: "invalid_request", message: null } },
+            { "X-Correlation-ID": "ref-123" },
+          )
+        : json(200, basic());
+    setup();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your dashboard couldn’t load.");
+    expect(screen.getByText("ref-123")).toBeInTheDocument();
+    failing = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Pick up where you left off" }),
+    ).toBeVisible();
+  });
+
+  it("says it is loading while it reads", async () => {
+    const held = Promise.withResolvers<Response>();
+    const answer = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((input, init) =>
+      urlOf(input).endsWith("/v1/dashboard")
+        ? held.promise
+        : (answer?.(input, init) ?? Promise.reject(new Error("no answer"))),
+    );
+    setup();
+    expect(await screen.findByText("Loading your dashboard")).toBeInTheDocument();
+    held.resolve(json(200, basic()));
+    expect(
+      await screen.findByRole("heading", { name: "Pick up where you left off" }),
+    ).toBeVisible();
+  });
+
+  it("speaks Arabic with its own digits and leaves an English recap marked as English", async () => {
+    setup("ar");
+    expect(await screen.findByRole("heading", { name: "تابِع من حيث توقفت" })).toBeVisible();
+    expect(screen.getByText("٤ أيام على التوالي")).toBeInTheDocument();
+    expect(screen.getByText("You studied on four days, mostly thermodynamics.")).toHaveAttribute(
+      "lang",
+      "en",
+    );
+  });
+});
+
+describe("the Dashboard's rules", () => {
+  it("leads a finding to its message, or to its task when it cannot be opened", () => {
+    const finding = {
+      task_id: WATCH,
+      instruction: "x",
+      finished_at: "2026-12-09T07:00:00Z",
+      thread_id: THREAD,
+      message_id: MESSAGE,
+    };
+    expect(findingHref(finding)).toBe(`/chat/${THREAD}?at=${MESSAGE}`);
+    expect(findingHref({ ...finding, thread_id: null, message_id: null })).toBe(`/tasks/${WATCH}`);
+  });
+
+  it("calls a student new only when nothing of theirs is here", () => {
+    const empty = dashboardSchema.parse(
+      basic({
+        streak: { days: 0, last_active_day: null, active_today: false },
+        recent_threads: [],
+        latest_recap: null,
+      }),
+    );
+    expect(isNew(empty)).toBe(true);
+    expect(isNew({ ...empty, cards_due: 1 })).toBe(false);
+  });
+
+  it("keeps a recap whose facts it cannot read, without them", () => {
+    const parsed = dashboardSchema.parse(
+      basic({ latest_recap: { ...basic().latest_recap, facts: { days: "four" }, language: null } }),
+    );
+    expect(parsed.latest_recap?.facts).toBeNull();
+    expect(parsed.latest_recap?.summary).toBe("You studied on four days, mostly thermodynamics.");
+  });
+});

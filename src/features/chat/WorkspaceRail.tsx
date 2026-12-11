@@ -2,6 +2,7 @@ import {
   Bell,
   Building2,
   GalleryVerticalEnd,
+  LayoutDashboard,
   LibraryBig,
   ListChecks,
   MessageSquare,
@@ -118,10 +119,30 @@ function useInstitutionSurface(place: WorkspacePlace) {
 }
 
 /**
- * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, Search, the
- * Library, Flashcards, Council, Tasks and Study groups, the last three by the plan's entitlements,
- * Notifications, and Institution for its admin; the others join as each is), the threads, and the
- * account at the foot.
+ * The Dashboard in the rail (33-dashboard.md D1): right after Chat, where the plan's `dashboard`
+ * entitlement is basic or full. On Idle, and while a plan is paused, the backend has no dashboard to
+ * give, so it is absent, not greyed out (blueprint §4.6).
+ */
+function useDashboardSurface(place: WorkspacePlace) {
+  const intl = useIntl();
+  const access = useCapabilities().data?.capabilities.dashboard;
+  if (access === undefined || access === "none") return [];
+  return [
+    {
+      id: "dashboard",
+      label: intl.formatMessage({ id: "dashboard.title" }),
+      icon: <LayoutDashboard strokeWidth={2} />,
+      href: "/dashboard",
+      current: place.page === "dashboard",
+    },
+  ];
+}
+
+/**
+ * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, the Dashboard,
+ * Search, the Library, Flashcards, Council, Tasks and Study groups, the Dashboard and the last three by
+ * the plan's entitlements, Notifications, and Institution for its admin; the others join as each is),
+ * the threads, and the account at the foot.
  */
 export function WorkspaceRail({
   place,
@@ -137,6 +158,7 @@ export function WorkspaceRail({
   const groupsSurface = useGroupsSurface(place);
   const maxSurfaces = useMaxSurfaces(place);
   const institutionSurface = useInstitutionSurface(place);
+  const dashboardSurface = useDashboardSurface(place);
   const unread = useUnreadCount().data ?? 0;
   const onNewChat = place.threadId === null && place.page === null;
   return (
@@ -159,6 +181,7 @@ export function WorkspaceRail({
           href: "/",
           current: place.page === null,
         },
+        ...dashboardSurface,
         {
           // Finding a conversation again: search, and from there the archived ones (20-chat.md §15).
           id: "search",

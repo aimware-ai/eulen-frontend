@@ -94,8 +94,12 @@ Rows are drawn from the backend's matrix (`tiers`) and G1, for every plan in the
 2. Web searches (allowance, from G1)
 3. Thinking (the levels, by the composer's names)
 4. Deep research (none, or runs per 5 days from G1, or full)
-5. When it's busy (queue priority)
-6. Flashcards and quizzes ("Made from your material, or written by you" where the plan's `card_generation` is true, "Written by you" where only `card_sets` is, "Not included" otherwise; both from the backend's matrix, `card_generation` by the same rule that refuses a generation; added when Flashcards shipped, `28-flashcards-architecture.md` §11. Left out while any plan's is unknown.)
+5. Council ("Included" or "Not included", from `council`; added with its surface, `30-council-and-tasks.md` §7.4)
+6. Tasks (likewise, from `agent_tasks`)
+7. When it's busy (queue priority)
+8. Flashcards and quizzes ("Made from your material, or written by you" where the plan's `card_generation` is true, "Written by you" where only `card_sets` is, "Not included" otherwise; both from the backend's matrix, `card_generation` by the same rule that refuses a generation; added when Flashcards shipped, `28-flashcards-architecture.md` §11. Left out while any plan's is unknown.)
+9. Dashboard ("Not included", "Included", or "Included, with your tasks' deadlines and findings", from `dashboard`: none, basic, full; added with its surface, `33-dashboard.md` §5. Left out when a plan's rung has no words.)
+10. Weekly recap ("Included" or "Not included", from `weekly_recap`; shown on the Dashboard, `33-dashboard.md` §6.5)
 
 A value the client has no words for leaves its row out for every plan (A §16.1). A row is never shown with a gap.
 
@@ -398,7 +402,7 @@ No new analytics. Two signals need new log lines through the existing logging (`
 
 - Institutional purchasing (sales-led, `billing/router.py:21-24`).
 - Usage history (a backend enhancement, `components/UsageMeter.md`).
-- The Dashboard's usage widget (its own brief).
+- The Dashboard's usage widget: built with the Dashboard from the same meters and words as Plan and usage (`33-dashboard.md` D5).
 - Onboarding's mention of plans (its brief; and no prompt at sign-up, blueprint §10.7).
 - The payment page's own design (it is Stripe's).
-- Comparison rows for surfaces not yet built (P6): the Dashboard, the Writer and the weekly recap. Council and Tasks have theirs since 2026-12-09 (`30-council-and-tasks.md` §7.4: "Included" or "Not included", from each plan's `council` and `agent_tasks`).
+- Comparison rows for surfaces not yet built (P6): the Writer. Council and Tasks have theirs since 2026-12-09 (`30-council-and-tasks.md` §7.4: "Included" or "Not included", from each plan's `council` and `agent_tasks`); the Dashboard and the weekly recap since 2026-12-10 (`33-dashboard.md` §5: "Dashboard" not included, included, or "Included, with your tasks' deadlines and findings", from `dashboard`; "Weekly recap" from `weekly_recap`).
