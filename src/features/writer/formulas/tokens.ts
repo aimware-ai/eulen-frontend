@@ -78,6 +78,14 @@ function endsOperand(token: Token | undefined): boolean {
   );
 }
 
+/** A cell reference (`A1`, `$B$2`): a word that, unlike a function's name, may meet a range in an intersection. */
+const CELL = /^\$?[A-Za-z]{1,3}\$?\d+$/;
+
+/** Whether a token is a name a parenthesis after it calls (a word that is not a cell reference). */
+function nameBefore(token: Token | undefined): boolean {
+  return token?.type === "word" && !CELL.test(token.value);
+}
+
 /** The formula as tokens, or null where it cannot be read (an unterminated quote, an unknown character). */
 export function tokenize(source: string): Token[] | null {
   if (source.length > MAX_LENGTH) return null;
@@ -96,7 +104,7 @@ export function tokenize(source: string): Token[] | null {
     // parenthesis it is nothing too: Excel reads `SUM (A1)` as the call, as the backend's check does.
     const startsOperand =
       character === "'" ||
-      (character === "(" && tokens.at(-1)?.type !== "word") ||
+      (character === "(" && !nameBefore(tokens.at(-1))) ||
       at(WORD, source, index) !== null;
     if (pendingSpace && startsOperand && endsOperand(tokens.at(-1))) tokens.push({ type: "space" });
     pendingSpace = false;

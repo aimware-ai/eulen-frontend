@@ -191,6 +191,9 @@ function numeric(compute: (value: number) => number | ErrorValue): Fn {
 /** `value` rounded to `digits` decimals, halves away from zero, without binary-fraction drift. */
 function roundTo(value: number, digits: number, mode: "half" | "up" | "down"): number {
   const places = Math.trunc(digits);
+  // Past what a number holds, rounding changes nothing (or leaves nothing).
+  if (places > 300) return value;
+  if (places < -308) return 0;
   const sign = value < 0 ? -1 : 1;
   const magnitude = Math.abs(value);
   const shifted = shift(magnitude, places);
@@ -253,8 +256,14 @@ function globMatch(
   from = 0,
 ): number | null {
   const size = pattern.length;
-  let starts: number[] = Array.from({ length: size + 1 }, () => Infinity);
-  const close = (states: number[]) => {
+  // Without `*`, a whole match needs the text and the pattern to be the same length: known at once.
+  if (whole && !pattern.some((piece) => piece.kind === "any") && subject.length - from !== size) {
+    return null;
+  }
+  // Two arrays of states, reused: each state holds the earliest start that reached it.
+  let starts = new Float64Array(size + 1).fill(Infinity);
+  let next = new Float64Array(size + 1).fill(Infinity);
+  const close = (states: Float64Array) => {
     for (let state = 0; state < size; state += 1) {
       const start = states[state] ?? Infinity;
       if (pattern[state]?.kind === "any" && start < (states[state + 1] ?? Infinity)) {
@@ -273,7 +282,7 @@ function globMatch(
       break;
     }
     const character = subject.charAt(index).toLowerCase();
-    const next: number[] = Array.from({ length: size + 1 }, () => Infinity);
+    next.fill(Infinity);
     let alive = false;
     for (let state = 0; state < size; state += 1) {
       const start = starts[state] ?? Infinity;
@@ -289,10 +298,13 @@ function globMatch(
       }
     }
     if (whole && !alive) return null;
-    starts = next;
+    [starts, next] = [next, starts];
   }
   return best === Infinity ? null : best;
 }
+
+/** The longest criterion, looked-up text or SEARCH text Excel reads (255 characters); past it, `#VALUE!`. */
+const LONGEST_CRITERION = 255;
 
 /** A test of whole text against a wildcard pattern, regardless of case. */
 function wildcard(pattern: string): (subject: string) => boolean {
@@ -449,6 +461,7 @@ function conditional(
   for (let index = pairsFrom; index + 1 < args.count; index += 2) {
     const wanted = args.scalar(index + 1);
     if (isProblem(wanted)) return wanted;
+    if (typeof wanted === "string" && wanted.length > LONGEST_CRITERION) return error("#VALUE!");
     indexes.push(index);
     tests.push(criterion(wanted));
   }
@@ -539,6 +552,7 @@ function lookup(args: Args, vertical: boolean): Value {
   if (arity !== null) return arity;
   const wanted = args.scalar(0);
   if (isProblem(wanted)) return wanted;
+  if (typeof wanted === "string" && wanted.length > LONGEST_CRITERION) return error("#VALUE!");
   const table = args.raw(1);
   if (typeof table !== "object" || (table.kind !== "range" && table.kind !== "array")) {
     return error("#VALUE!");
@@ -764,7 +778,8 @@ export function power(base: number, exponent: number): Value {
 function divisors(list: readonly number[], which: "gcd" | "lcm"): Value {
   let out = which === "gcd" ? 0 : 1;
   for (const value of list) {
-    if (value < 0) return error("#NUM!");
+    // Excel's GCD and LCM take whole numbers from 0 up to 2^53.
+    if (value < 0 || value >= 2 ** 53) return error("#NUM!");
     const whole = Math.trunc(value);
     if (which === "gcd") {
       let a = out;
@@ -1454,6 +1469,7 @@ function finding(args: Args, caseKept: boolean): Value {
     return found < 0 ? error("#VALUE!") : found + 1;
   }
   // SEARCH reads `*`, `?` and `~` as wildcards; an empty `find` is found where the search starts.
+  if (find.length > LONGEST_CRITERION) return error("#VALUE!");
   const found = globMatch(piecesOf(find), within, false, Math.trunc(start) - 1);
   return found === null ? error("#VALUE!") : found + 1;
 }
@@ -1468,6 +1484,9 @@ const LOOKUP: [string, Fn][] = [
       if (arity !== null) return arity;
       const wanted = args.scalar(0);
       if (isProblem(wanted)) return wanted;
+      if (typeof wanted === "string" && wanted.length > LONGEST_CRITERION) {
+        return error("#VALUE!");
+      }
       const cells = listOf(args, 1);
       if (isProblem(cells)) return cells;
       const raw = args.raw(1);

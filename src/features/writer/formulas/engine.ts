@@ -56,6 +56,17 @@ export type Result =
 
 type Final = Scalar | UnsupportedValue;
 
+/**
+ * The most cells the functions of one request for a result may go through (W37). A sheet whose work
+ * grows with the square of its rows (8,000 rows, each counting its value in the whole column, and
+ * their total) could otherwise hold the page for a minute; past this, the formulas it reaches are shown
+ * as written, for the spreadsheet application to calculate, and an edit tries again.
+ */
+const WORK_BUDGET = 1_000_000;
+
+/** Thrown when a request has gone through its budget; caught where a formula is calculated. */
+class OverBudget extends Error {}
+
 /** A cell's place as one number (sheet, row, column): cheap to hash, compare and decode. */
 type Key = number;
 
@@ -194,6 +205,8 @@ export class FormulaEngine {
   private usedRows = 0;
   private usedColumns = 0;
   private todaySerial = 0;
+  /** Cells gone through by functions in the current request for a result. */
+  private spent = 0;
 
   /** Each formula's precedents, kept until a formula is added or removed anywhere. */
   private precedentsOf = new Map<Key, readonly Key[]>();
@@ -254,6 +267,7 @@ export class FormulaEngine {
     const key = keyOf(sheet, point.row, point.column);
     const formula = this.formulas.get(key);
     if (formula === undefined) return null;
+    this.spent = 0;
     const value = this.ensure(key);
     if (isUnsupported(value)) return { kind: "unsupported" };
     if (isError(value)) return { kind: "error", code: value.code };
@@ -528,8 +542,9 @@ export class FormulaEngine {
       // A formula that reads an empty cell shows 0, as Excel's does.
       return isEmpty(single) ? 0 : single;
     } catch (problem) {
-      // A backstop: whatever a formula does, the sheet stays open and the formula is shown as written.
-      this.onProblem(problem);
+      // Past the request's budget, or anything a formula does that was not expected: the sheet stays
+      // open and the formula is shown as written; only the unexpected is reported.
+      if (!(problem instanceof OverBudget)) this.onProblem(problem);
       return UNSUPPORTED;
     }
   }
@@ -751,15 +766,7 @@ export class FormulaEngine {
         const read = Math.max(0, bottom - range.top + 1) * Math.max(0, right - range.left + 1);
         return (range.bottom - range.top + 1) * (range.right - range.left + 1) - read;
       },
-      block: (range, rows, columns) => {
-        const out: Final[] = [];
-        for (let row = 0; row < rows; row += 1) {
-          for (let column = 0; column < columns; column += 1) {
-            out.push(this.cell(range.sheet, range.top + row, range.left + column));
-          }
-        }
-        return out;
-      },
+      block: (range, rows, columns) => this.block(range, rows, columns),
       at: (range, row, column) => this.cell(range.sheet, range.top + row, range.left + column),
       today: () => this.todaySerial,
     };
@@ -768,18 +775,35 @@ export class FormulaEngine {
 
   private cells(range: RangeValue): Final[] {
     const { bottom, right } = this.extent(range);
-    const name = `${range.sheet}:${range.top}:${range.left}:${bottom}:${right}`;
+    return this.block(
+      range,
+      Math.max(0, bottom - range.top + 1),
+      Math.max(0, right - range.left + 1),
+    );
+  }
+
+  /** A block of cells from a range's top-left, in reading order, read once until the next edit. */
+  private block(range: RangeValue, rows: number, columns: number): Final[] {
+    const name = `${range.sheet}:${range.top}:${range.left}:${rows}:${columns}`;
+    // Charged before it is read: no read happens past the request's budget.
+    this.charge(rows * columns);
     const known = this.rangeCells.get(name);
     if (known !== undefined) return known;
     const out: Final[] = [];
-    for (let row = range.top; row <= bottom; row += 1) {
-      for (let column = range.left; column <= right; column += 1) {
-        out.push(this.cell(range.sheet, row, column));
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        out.push(this.cell(range.sheet, range.top + row, range.left + column));
       }
     }
     // Every cell is settled as it is read (`cell` calculates a formula first), and nothing settled
     // changes before the next edit, which clears this.
     this.rangeCells.set(name, out);
     return out;
+  }
+
+  /** Counts the cells a function is about to go through against the request's budget (W37). */
+  private charge(count: number) {
+    this.spent += count;
+    if (this.spent > WORK_BUDGET) throw new OverBudget();
   }
 }

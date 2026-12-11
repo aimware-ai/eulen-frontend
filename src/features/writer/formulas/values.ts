@@ -175,6 +175,10 @@ export function compare(left: Scalar, right: Scalar): number | ErrorValue {
   if (typeof a === "object" || typeof b === "object") return 0;
   if (rank(a) !== rank(b)) return rank(a) - rank(b);
   if (typeof a === "number" && typeof b === "number") {
+    if (a === b) return 0;
+    // Further apart than the 15th significant digit can reach, they differ however they round; only
+    // numbers this close are rounded to 15 digits to compare (so 0.1+0.2 equals 0.3).
+    if (Math.abs(a - b) > 1e-13 * Math.max(Math.abs(a), Math.abs(b))) return a < b ? -1 : 1;
     const x = fifteen(a);
     const y = fifteen(b);
     return x === y ? 0 : x < y ? -1 : 1;

@@ -60,7 +60,16 @@ export function useFormulaResults(content: SheetContent): FormulaResults | null 
   // One engine for the sheet, made empty when the chunk arrives; `update` below brings it to the content,
   // and from then on calculates again only what each edit reaches.
   const engine = useMemo(
-    () => (module === null ? null : new module.FormulaEngine({ sheets: [] })),
+    () =>
+      module === null
+        ? null
+        : new module.FormulaEngine(
+            { sheets: [] },
+            () => new Date(),
+            (problem: unknown) => {
+              log.warn("A formula could not be calculated", { problem });
+            },
+          ),
     [module],
   );
 

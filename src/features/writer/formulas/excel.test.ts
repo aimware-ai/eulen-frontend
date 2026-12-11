@@ -154,6 +154,13 @@ describe("functions as Excel defines them", () => {
     expect(one("SUM (1,2)")).toEqual(number(3));
   });
 
+  it("keeps an intersection after a reference, and Excel's bounds on GCD and ROUND", () => {
+    const cells: Cells = { A1: { value: 1 }, A2: { value: 2 } };
+    expect(one("SUM(A1:A2 (A2))", cells)).toEqual(number(2));
+    expect(one("GCD(2^60,6)")).toEqual(failure("#NUM!"));
+    expect(one("ROUND(1.5,400)")).toEqual(number(1.5));
+  });
+
   it("trims spaces only", () => {
     // "a b" and the tab: the tab is kept, the spaces around it go.
     expect(one('LEN(TRIM("  a  b\t "))')).toEqual(number(4));
@@ -184,5 +191,25 @@ describe("a sheet of shares of a total", () => {
     expect(engine.result(0, "B1")).toEqual(number(8_001 / 16_000));
     expect(total()).toBeCloseTo(1, 10);
     expect(performance.now() - start).toBeLessThan(1_500);
+  });
+});
+
+describe("a sheet whose work grows with the square of its rows", () => {
+  // Each row counts its own value in the whole column: the rows in view are calculated; a total of
+  // every row is past one request's budget, and is shown as written, quickly (W37).
+  it("calculates the rows in view, and shows a total past the budget as written, within a second", () => {
+    const cells: Cells = {};
+    for (let row = 1; row <= 8_000; row += 1) {
+      cells[`A${row}`] = { value: row % 10 };
+      cells[`B${row}`] = { formula: `COUNTIF(A:A,A${row})` };
+    }
+    cells["C1"] = { formula: "SUM(B:B)" };
+    const engine = new FormulaEngine({ sheets: [{ name: "S", cells }] });
+    let start = performance.now();
+    for (let row = 1; row <= 40; row += 1) expect(engine.result(0, `B${row}`)).toEqual(number(800));
+    expect(performance.now() - start).toBeLessThan(1_500);
+    start = performance.now();
+    expect(engine.result(0, "C1")).toEqual({ kind: "unsupported" });
+    expect(performance.now() - start).toBeLessThan(3_000);
   });
 });

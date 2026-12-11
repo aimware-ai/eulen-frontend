@@ -46,6 +46,31 @@ describe("hostile formulas", () => {
     expect(one('LEN(REPT("ab",16383))')).toEqual({ kind: "number", value: 32_766 });
   });
 
+  it("bounds a wildcard's work: Excel's 255-character criteria, and lengths compared first", () => {
+    const long = { A1: { formula: 'REPT("a",30000)' } };
+    let start = performance.now();
+    expect(one('COUNTIF(A1,REPT("?",30000))', long)).toEqual({ kind: "error", code: "#VALUE!" });
+    expect(one('SEARCH(REPT("*a",5000)&"b",A1)', long)).toEqual({ kind: "error", code: "#VALUE!" });
+    expect(one('VLOOKUP(REPT("a",300),A1:B1,2,FALSE)', long)).toEqual({
+      kind: "error",
+      code: "#VALUE!",
+    });
+    expect(performance.now() - start).toBeLessThan(500);
+    // The longest criterion Excel takes, over 20 cells of 30,000 characters: well within a second.
+    const cells: Record<string, { formula: string }> = {};
+    for (let row = 1; row <= 20; row += 1) cells[`A${row}`] = { formula: 'REPT("a",30000)' };
+    start = performance.now();
+    expect(one(`COUNTIF(A1:A20,"${"*a".repeat(127)}b")`, cells)).toEqual({
+      kind: "number",
+      value: 0,
+    });
+    expect(one(`COUNTIF(A1:A20,"${"?".repeat(255)}")`, cells)).toEqual({
+      kind: "number",
+      value: 0,
+    });
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+
   it("reads a range the size of the whole grid only as far as the sheet is used", () => {
     // On another sheet: a formula inside the range it sums is a circular reference, as in Excel.
     const engine = new FormulaEngine({
