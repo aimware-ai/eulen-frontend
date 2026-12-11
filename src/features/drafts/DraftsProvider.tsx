@@ -4,6 +4,7 @@ import { useStore } from "zustand";
 import { useApiClient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import type { AttachmentCapabilities } from "../attachments/api";
+import { forgetUnsavedWriting } from "../writer/unsaved";
 import { ATTACHMENT_CAPABILITIES_KEY, attachmentKey } from "../attachments/queries";
 import { createUploads, type Uploads } from "../attachments/uploads";
 import {
@@ -45,6 +46,7 @@ export function DraftsProvider({ userId, children }: { userId: string; children:
 
   const [drafts] = useState<Drafts>(() => {
     forgetOtherAccounts(sessionStorage, userId);
+    forgetUnsavedWriting(sessionStorage, userId);
     const store = createDraftsStore(userId, sessionStorage);
     const uploads = createUploads({
       client,
@@ -62,6 +64,8 @@ export function DraftsProvider({ userId, children }: { userId: string; children:
       drafts.uploads.dispose();
       drafts.store.getState().clear();
       sessionStorage.removeItem(draftsStorageKey(userId));
+      // The Writer's unsaved writing goes with the composer's drafts (31-writer-architecture.md §7.3).
+      forgetUnsavedWriting(sessionStorage);
     });
     return () => {
       stop();

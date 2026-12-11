@@ -1,0 +1,375 @@
+/*
+ * The spreadsheet editor (31-writer-architecture.md §17.3, W18–W21): the formula bar, the grid and its
+ * tabs, and the cells drawn to read in a review or the history (§17.5). The grid mirrors in Arabic by
+ * being written in logical sides only: column A sits at the inline start, the row numbers beside it.
+ * The active cell and a selection are shown by an outline and a fill, never by color alone, and keep
+ * the system's colors in forced-colors mode.
+ */
+
+/* ---------------------------------------------------------------- The formula bar ---------- */
+
+.eulen-sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+/* The active cell's address: a reference, so left to right in Western digits in either language. */
+.eulen-sheet-bar-address {
+  display: flex;
+  align-items: center;
+  min-inline-size: 5rem;
+  min-block-size: var(--target-min);
+  padding-inline: var(--space-2);
+  font-family: var(--font-code);
+  font-size: var(--type-callout-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+}
+
+.eulen-sheet-bar-field {
+  flex: 1;
+  min-inline-size: min(100%, 12rem);
+}
+
+.eulen-sheet-bar-history {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* ---------------------------------------------------------------- The grid ----------------- */
+
+.eulen-sheet {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+/* Its own scroller, both ways: the letters stay at the top and the numbers at the inline start. */
+.eulen-sheet-grid {
+  position: relative;
+  block-size: clamp(16rem, 60dvh, 40rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  user-select: none;
+}
+
+.eulen-sheet-canvas {
+  position: relative;
+}
+
+.eulen-sheet-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.eulen-sheet-corner,
+.eulen-sheet-column-head,
+.eulen-sheet-row-head {
+  box-sizing: border-box;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  background-color: var(--color-fill);
+  border-block-end: 1px solid var(--color-border-hairline);
+  border-inline-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-sheet-corner {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+}
+
+.eulen-sheet-column-head {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eulen-sheet-row {
+  position: absolute;
+  inset-inline-start: 0;
+}
+
+.eulen-sheet-row-head {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 100%;
+}
+
+.eulen-sheet-column-head[data-selected],
+.eulen-sheet-row-head[data-selected] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* Sized by the virtualizer to its column exactly: padding and border inside that size, not added to it. */
+.eulen-sheet-cell {
+  box-sizing: border-box;
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  padding-inline: var(--space-2);
+  overflow: hidden;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  white-space: nowrap;
+  border-block-end: 1px solid var(--color-border-hairline);
+  border-inline-end: 1px solid var(--color-border-hairline);
+  cursor: cell;
+}
+
+/* Numbers and booleans to the end, as every spreadsheet shows them; text at the start (W20). */
+.eulen-sheet-cell[data-align="end"] {
+  justify-content: flex-end;
+}
+
+.eulen-sheet-cell-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eulen-sheet-cell[data-selected] {
+  background-color: var(--color-fill);
+}
+
+/* The active cell: outlined whether or not the grid has focus, more strongly when the keyboard is in it. */
+.eulen-sheet-cell[data-active] {
+  z-index: 1;
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-sheet-cell:focus-visible,
+.eulen-sheet-cell:has(> .eulen-sheet-sink:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+/* One rem, unseen: the grid watches its size to follow a change of text size (`SheetEditor.tsx`). */
+.eulen-sheet-rem-probe {
+  position: absolute;
+  inline-size: 1rem;
+  block-size: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/*
+ * The active cell's typing field: over the cell, unseen, so the cell's own text shows through and its
+ * outline marks the focus. It only catches text entered without a key that names it (an input method,
+ * a mobile keyboard, dictation), which then starts writing the cell. Its colours are its own in forced
+ * colours too, or the system would paint a field over the cell's text.
+ */
+.eulen-sheet-sink {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font: inherit;
+  outline: none;
+  forced-color-adjust: none;
+}
+
+/* Writing in place: the field fills the cell, whose outline already marks it. */
+.eulen-sheet-cell-field {
+  inline-size: 100%;
+  block-size: 100%;
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  font: inherit;
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border: 0;
+  outline: 0;
+  user-select: text;
+}
+
+/* A formula, shown as written, never computed (W19): the code face, quieter than a value. */
+.eulen-sheet-formula {
+  font-family: var(--font-code);
+  font-size: var(--type-code-size);
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------- Tabs --------------------- */
+
+.eulen-sheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.eulen-sheet-tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-sheet-tab {
+  display: flex;
+  align-items: center;
+  border-block-start: 2px solid transparent;
+}
+
+/* The chosen sheet: a line and a heavier weight, not color alone. */
+.eulen-sheet-tab[data-current] {
+  border-block-start-color: var(--color-text-primary);
+}
+
+.eulen-sheet-tab-button {
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  max-inline-size: 16rem;
+  padding-inline: var(--space-3);
+  overflow: hidden;
+  font: inherit;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.eulen-sheet-tab-button[aria-current] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.eulen-sheet-tab-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-sheet-tab-button:hover {
+    background-color: var(--color-fill);
+  }
+}
+
+.eulen-sheet-tab-problem {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-status-failure);
+}
+
+/* ---------------------------------------------------------------- Read-only views ---------- */
+
+.eulen-sheet-view {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+
+.eulen-sheet-view-tab {
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-sheet-view-whole {
+  margin: 0;
+}
+
+.eulen-sheet-view-table {
+  inline-size: 100%;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  border-collapse: collapse;
+}
+
+.eulen-sheet-view-caption {
+  padding-block-end: var(--space-1);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+}
+
+.eulen-sheet-view-table :is(th, td) {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-sheet-view-table thead th {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* The address column as narrow as its words ("Cell" never broken); the contents share the rest evenly. */
+.eulen-sheet-view-table thead th:first-child {
+  inline-size: 1%;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.eulen-sheet-view-table thead th:not(:first-child) {
+  inline-size: 50%;
+}
+
+.eulen-sheet-view-table .eulen-sheet-view-address {
+  inline-size: 1%;
+  font-family: var(--font-code);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .eulen-sheet-cell[data-selected] {
+    color: HighlightText;
+    background-color: Highlight;
+  }
+
+  .eulen-sheet-cell[data-active],
+  .eulen-sheet-cell:focus-visible,
+  .eulen-sheet-cell:has(> .eulen-sheet-sink:focus-visible) {
+    outline-color: CanvasText;
+  }
+
+  .eulen-sheet-tab[data-current] {
+    border-block-start-color: CanvasText;
+  }
+}

@@ -47,7 +47,8 @@ export type WorkspacePage =
   | "institution"
   | "activate"
   | "reader"
-  | "dashboard";
+  | "dashboard"
+  | "writer";
 
 const PAGES: Readonly<Record<string, WorkspacePage>> = {
   "/settings": "settings",
@@ -76,6 +77,7 @@ const SECTIONS: readonly (readonly [prefix: string, page: WorkspacePage])[] = [
   ["/cards", "cards"],
   ["/council", "council"],
   ["/tasks", "tasks"],
+  ["/writer", "writer"],
 ];
 
 /** The page an address belongs to: exactly one of `PAGES`, or under one of `SECTIONS`. */

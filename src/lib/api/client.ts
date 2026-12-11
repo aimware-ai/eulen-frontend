@@ -58,6 +58,12 @@ export interface RequestOptions<Schema extends z.ZodType> {
    * account from a connection it is wary of. Sent only when given.
    */
   turnstileToken?: string;
+  /**
+   * Sent as `If-Match`: the version of the resource this write was made against, which the backend
+   * refuses with `409 version_conflict` once another write has moved past it (eulen-backend
+   * `writer_router.py`, a Writer document's `version`). Kept the same on every retry.
+   */
+  ifMatch?: string;
   /** Cancels the request and any wait before a retry. The returned promise rejects with its reason. */
   signal?: AbortSignal;
 }
@@ -548,8 +554,9 @@ interface Attempted {
 /**
  * The fetch-based client for `eulen-backend` (FRONTEND_TECH_STACK.md §4): a bearer token from the
  * sign-in layer on every request, `Accept-Language` from the interface, only headers the backend's CORS
- * allows (`Authorization`, `Content-Type`, `Idempotency-Key`, `Last-Event-ID`, `X-Turnstile-Token`
- * when a security check's token is given, plus safelisted ones),
+ * allows (`Authorization`, `Content-Type`, `Idempotency-Key`, `If-Match` when a write names the version
+ * it was made against, `Last-Event-ID`, `X-Turnstile-Token` when a security check's token is given,
+ * plus safelisted ones),
  * responses parsed with Zod, the backend's error envelope read into `ApiError` with its
  * `X-Correlation-ID`, and bounded retries with backoff and a time limit per attempt. Never cookies
  * (`credentials: "omit"`).
@@ -645,6 +652,7 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
       const headers = headersFor(token, "application/json");
       if (options.body !== undefined) headers["Content-Type"] = "application/json";
       if (options.idempotencyKey !== undefined) headers["Idempotency-Key"] = options.idempotencyKey;
+      if (options.ifMatch !== undefined) headers["If-Match"] = options.ifMatch;
       if (options.turnstileToken !== undefined)
         headers["X-Turnstile-Token"] = options.turnstileToken;
       return fetchOnce(

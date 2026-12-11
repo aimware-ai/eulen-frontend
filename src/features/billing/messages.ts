@@ -63,6 +63,12 @@ const en = {
   "plans.value.research.none": "Not included",
   "plans.value.cards.made": "Made from your material, or written by you",
   "plans.value.cards.written": "Written by you",
+  "plans.row.writer": "Writer",
+  "plans.value.writer.suggestions": "Your documents, with changes Eulen suggests for you to accept",
+  "plans.value.writer.documents": "Your documents",
+  "plans.value.writer.allSuggestions":
+    "Your documents, spreadsheets and slides, with changes Eulen suggests for you to accept",
+  "plans.value.writer.all": "Your documents, spreadsheets and slides",
   "plans.value.research.runs":
     "{runs, plural, one {# run} other {# runs}} {days, plural, one {every day} other {every # days}}",
   "plans.value.research.full": "Within your allowance",
@@ -173,6 +179,12 @@ const ar: Record<BillingMessageId, string> = {
   "plans.value.research.none": "غير مشمول",
   "plans.value.cards.made": "تُصنع من موادك، أو تكتبها بنفسك",
   "plans.value.cards.written": "تكتبها بنفسك",
+  "plans.row.writer": "الكتابة",
+  "plans.value.writer.suggestions": "مستنداتك، مع تعديلات يقترحها Eulen لتقبلها",
+  "plans.value.writer.documents": "مستنداتك",
+  "plans.value.writer.allSuggestions":
+    "مستنداتك وجداول بياناتك وشرائحك، مع تعديلات يقترحها Eulen لتقبلها",
+  "plans.value.writer.all": "مستنداتك وجداول بياناتك وشرائحك",
   "plans.value.research.runs":
     "{runs, plural, one {عملية واحدة} two {عمليتان} few {# عمليات} many {# عملية} other {# عملية}} كل {days, plural, one {يوم} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
   "plans.value.research.full": "ضمن رصيدك",

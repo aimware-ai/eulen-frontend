@@ -48,6 +48,8 @@ import { Route as AppLibraryItemIdRouteImport } from './routes/_app.library.$ite
 import { Route as AppLibraryImportRouteImport } from './routes/_app.library.import'
 import { Route as AppTasksIndexRouteImport } from './routes/_app.tasks.index'
 import { Route as AppTasksNewRouteImport } from './routes/_app.tasks.new'
+import { Route as AppWriterIndexRouteImport } from './routes/_app.writer.index'
+import { Route as AppWriterDocumentIdRouteImport } from './routes/_app.writer.$documentId'
 import { Route as PublicAuthCallbackRouteImport } from './routes/_public.auth.callback'
 import { Route as AppChatChatThreadIdRouteImport } from './routes/_app._chat.chat.$threadId'
 import { Route as AppCardsSetIdIndexRouteImport } from './routes/_app.cards.$setId.index'
@@ -250,6 +252,16 @@ const AppTasksNewRoute = AppTasksNewRouteImport.update({
   path: '/tasks/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWriterIndexRoute = AppWriterIndexRouteImport.update({
+  id: '/writer/',
+  path: '/writer/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWriterDocumentIdRoute = AppWriterDocumentIdRouteImport.update({
+  id: '/writer/$documentId',
+  path: '/writer/$documentId',
+  getParentRoute: () => AppRoute,
+} as any)
 const PublicAuthCallbackRoute = PublicAuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -330,12 +342,14 @@ export interface FileRoutesByFullPath {
   '/library/$itemId': typeof AppLibraryItemIdRoute
   '/library/import': typeof AppLibraryImportRoute
   '/tasks/new': typeof AppTasksNewRoute
+  '/writer/$documentId': typeof AppWriterDocumentIdRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
   '/cards/': typeof AppCardsIndexRoute
   '/council/': typeof AppCouncilIndexRoute
   '/groups/': typeof AppGroupsIndexRoute
   '/library/': typeof AppLibraryIndexRoute
   '/tasks/': typeof AppTasksIndexRoute
+  '/writer/': typeof AppWriterIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/cards/$setId/study': typeof AppCardsSetIdStudyRoute
   '/read/attachment/$attachmentId': typeof AppReadAttachmentAttachmentIdRoute
@@ -377,12 +391,14 @@ export interface FileRoutesByTo {
   '/library/$itemId': typeof AppLibraryItemIdRoute
   '/library/import': typeof AppLibraryImportRoute
   '/tasks/new': typeof AppTasksNewRoute
+  '/writer/$documentId': typeof AppWriterDocumentIdRoute
   '/auth/callback': typeof PublicAuthCallbackRoute
   '/cards': typeof AppCardsIndexRoute
   '/council': typeof AppCouncilIndexRoute
   '/groups': typeof AppGroupsIndexRoute
   '/library': typeof AppLibraryIndexRoute
   '/tasks': typeof AppTasksIndexRoute
+  '/writer': typeof AppWriterIndexRoute
   '/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/cards/$setId/study': typeof AppCardsSetIdStudyRoute
   '/read/attachment/$attachmentId': typeof AppReadAttachmentAttachmentIdRoute
@@ -427,6 +443,7 @@ export interface FileRoutesById {
   '/_app/library/$itemId': typeof AppLibraryItemIdRoute
   '/_app/library/import': typeof AppLibraryImportRoute
   '/_app/tasks/new': typeof AppTasksNewRoute
+  '/_app/writer/$documentId': typeof AppWriterDocumentIdRoute
   '/_public/auth/callback': typeof PublicAuthCallbackRoute
   '/_app/_chat/': typeof AppChatIndexRoute
   '/_app/cards/': typeof AppCardsIndexRoute
@@ -434,6 +451,7 @@ export interface FileRoutesById {
   '/_app/groups/': typeof AppGroupsIndexRoute
   '/_app/library/': typeof AppLibraryIndexRoute
   '/_app/tasks/': typeof AppTasksIndexRoute
+  '/_app/writer/': typeof AppWriterIndexRoute
   '/_app/_chat/chat/$threadId': typeof AppChatChatThreadIdRoute
   '/_app/cards/$setId/study': typeof AppCardsSetIdStudyRoute
   '/_app/read/attachment/$attachmentId': typeof AppReadAttachmentAttachmentIdRoute
@@ -477,12 +495,14 @@ export interface FileRouteTypes {
     | '/library/$itemId'
     | '/library/import'
     | '/tasks/new'
+    | '/writer/$documentId'
     | '/auth/callback'
     | '/cards/'
     | '/council/'
     | '/groups/'
     | '/library/'
     | '/tasks/'
+    | '/writer/'
     | '/chat/$threadId'
     | '/cards/$setId/study'
     | '/read/attachment/$attachmentId'
@@ -524,12 +544,14 @@ export interface FileRouteTypes {
     | '/library/$itemId'
     | '/library/import'
     | '/tasks/new'
+    | '/writer/$documentId'
     | '/auth/callback'
     | '/cards'
     | '/council'
     | '/groups'
     | '/library'
     | '/tasks'
+    | '/writer'
     | '/chat/$threadId'
     | '/cards/$setId/study'
     | '/read/attachment/$attachmentId'
@@ -573,6 +595,7 @@ export interface FileRouteTypes {
     | '/_app/library/$itemId'
     | '/_app/library/import'
     | '/_app/tasks/new'
+    | '/_app/writer/$documentId'
     | '/_public/auth/callback'
     | '/_app/_chat/'
     | '/_app/cards/'
@@ -580,6 +603,7 @@ export interface FileRouteTypes {
     | '/_app/groups/'
     | '/_app/library/'
     | '/_app/tasks/'
+    | '/_app/writer/'
     | '/_app/_chat/chat/$threadId'
     | '/_app/cards/$setId/study'
     | '/_app/read/attachment/$attachmentId'
@@ -877,6 +901,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTasksNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/writer/': {
+      id: '/_app/writer/'
+      path: '/writer'
+      fullPath: '/writer/'
+      preLoaderRoute: typeof AppWriterIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/writer/$documentId': {
+      id: '/_app/writer/$documentId'
+      path: '/writer/$documentId'
+      fullPath: '/writer/$documentId'
+      preLoaderRoute: typeof AppWriterDocumentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_public/auth/callback': {
       id: '/_public/auth/callback'
       path: '/auth/callback'
@@ -976,11 +1014,13 @@ interface AppRouteChildren {
   AppLibraryItemIdRoute: typeof AppLibraryItemIdRoute
   AppLibraryImportRoute: typeof AppLibraryImportRoute
   AppTasksNewRoute: typeof AppTasksNewRoute
+  AppWriterDocumentIdRoute: typeof AppWriterDocumentIdRoute
   AppCardsIndexRoute: typeof AppCardsIndexRoute
   AppCouncilIndexRoute: typeof AppCouncilIndexRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
   AppLibraryIndexRoute: typeof AppLibraryIndexRoute
   AppTasksIndexRoute: typeof AppTasksIndexRoute
+  AppWriterIndexRoute: typeof AppWriterIndexRoute
   AppCardsSetIdStudyRoute: typeof AppCardsSetIdStudyRoute
   AppReadAttachmentAttachmentIdRoute: typeof AppReadAttachmentAttachmentIdRoute
   AppReadLibraryItemIdRoute: typeof AppReadLibraryItemIdRoute
@@ -1010,11 +1050,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppLibraryItemIdRoute: AppLibraryItemIdRoute,
   AppLibraryImportRoute: AppLibraryImportRoute,
   AppTasksNewRoute: AppTasksNewRoute,
+  AppWriterDocumentIdRoute: AppWriterDocumentIdRoute,
   AppCardsIndexRoute: AppCardsIndexRoute,
   AppCouncilIndexRoute: AppCouncilIndexRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
   AppLibraryIndexRoute: AppLibraryIndexRoute,
   AppTasksIndexRoute: AppTasksIndexRoute,
+  AppWriterIndexRoute: AppWriterIndexRoute,
   AppCardsSetIdStudyRoute: AppCardsSetIdStudyRoute,
   AppReadAttachmentAttachmentIdRoute: AppReadAttachmentAttachmentIdRoute,
   AppReadLibraryItemIdRoute: AppReadLibraryItemIdRoute,

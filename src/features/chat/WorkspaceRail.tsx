@@ -7,6 +7,7 @@ import {
   ListChecks,
   MessageSquare,
   MessagesSquare,
+  PenLine,
   Search,
   Users,
 } from "lucide-react";
@@ -140,7 +141,7 @@ function useDashboardSurface(place: WorkspacePlace) {
 
 /**
  * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, the Dashboard,
- * Search, the Library, Flashcards, Council, Tasks and Study groups, the Dashboard and the last three by
+ * Search, the Library, the Writer, Flashcards, Council, Tasks and Study groups, the Dashboard and the last three by
  * the plan's entitlements, Notifications, and Institution for its admin; the others join as each is),
  * the threads, and the account at the foot.
  */
@@ -197,6 +198,15 @@ export function WorkspaceRail({
           icon: <LibraryBig strokeWidth={2} />,
           href: "/library",
           current: place.page === "library",
+        },
+        {
+          // On every plan: every plan has the document canvas (`writer`, 31-writer-architecture.md W1);
+          // Chat, the Library and the Writer are the coequal surfaces (blueprint §4).
+          id: "writer",
+          label: intl.formatMessage({ id: "writer.title" }),
+          icon: <PenLine strokeWidth={2} />,
+          href: "/writer",
+          current: place.page === "writer",
         },
         {
           // On every plan, with no count (28-flashcards-architecture.md F1, F8): what is due is said on

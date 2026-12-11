@@ -107,7 +107,10 @@ export async function wcagViolations(
     for (const selector of within) builder.include(selector);
     return builder.exclude("[data-base-ui-focus-guard]");
   };
-  const contrast = await scan().withRules(["color-contrast"]).analyze();
+  // Left out where a test says contrast is not the page's to measure (forced colors, writer-visual.spec.ts).
+  const contrast = without.includes("color-contrast")
+    ? { violations: [] }
+    : await scan().withRules(["color-contrast"]).analyze();
   const rest = await scan()
     .disableRules(["color-contrast", ...without])
     .analyze();

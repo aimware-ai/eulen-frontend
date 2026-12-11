@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
  * The byte budgets of FRONTEND_TECH_STACK.md §8.1 D, brotli-compressed. The build lists which files
  * each budget covers (`server/generated/initial-assets.json`, written by `vite.config.ts`), following
  * the real import graph: the entry, every chunk it imports statically, and the chunks of the first
- * signed-in route (the workspace and the new chat); message rendering, loaded on demand; every other
- * chunk on its own. Run `pnpm build` first.
+ * signed-in route (the workspace and the new chat); message rendering, loaded on demand; the Writer's
+ * editor, loaded on demand; every other chunk on its own. Run `pnpm build` first.
  *
  * A production build is held to every budget, message rendering's included now that Chat renders
  * answers. The design-preview build (`pnpm build --mode design-preview`), whose playground renders
@@ -29,6 +29,7 @@ const assets = {
   answerJs: listOf(listed, "answerJs"),
   answerOnDemandJs: listOf(listed, "answerOnDemandJs"),
   readerJs: listOf(listed, "readerJs"),
+  writerJs: listOf(listed, "writerJs"),
   otherJs: listOf(listed, "otherJs"),
 };
 
@@ -86,6 +87,13 @@ function budgets() {
     },
     ...(assets.answerJs.length === 0 ? [] : [messageRendering]),
     pdfViewerMeasured(),
+    {
+      // The Writer's document route: Plate and the three editors (document, spreadsheet, slides), loaded only there (§8.1 D).
+      name: "The Writer, loaded on demand: Plate and the document, spreadsheet and slide editors (§8.1 D)",
+      path: dist(assets.writerJs),
+      limit: "250 kB",
+      brotli: true,
+    },
     ...assets.otherJs.map(otherChunk),
   ];
 }

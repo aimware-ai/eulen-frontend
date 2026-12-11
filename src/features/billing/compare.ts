@@ -79,7 +79,8 @@ export interface ComparisonRow {
     | "busy"
     | "cards"
     | "dashboard"
-    | "recap";
+    | "recap"
+    | "writer";
   label: string;
   /** The value for each tier, in the tiers' order. */
   values: Record<string, string>;
@@ -264,5 +265,33 @@ export function comparisonRows(
     rows.push({ id: "recap", label: t("plans.row.recap"), values });
   }
 
+  // The Writer (P6; 31-writer-architecture.md W9, §17.1): every plan writes documents; what differs is
+  // whether spreadsheets and slides can be edited (`writer` past `document`, the rule the backend refuses
+  // them by) and whether Eulen suggests changes (`writer_drafting`, the rule a suggestion is refused by).
+  // `high_throughput` is not said apart from `structured`: nothing about it can be pictured or checked
+  // today (P9). Left out while any plan's is unknown.
+  {
+    const values: Record<string, string> = {};
+    let complete = true;
+    for (const tier of tiers) {
+      const drafting = capabilities.tiers[tier]?.writer_drafting;
+      const access = capabilities.tiers[tier]?.writer;
+      if (drafting === undefined || access === undefined) {
+        complete = false;
+        break;
+      }
+      const structured = access !== "document";
+      values[tier] = t(
+        structured
+          ? drafting
+            ? "plans.value.writer.allSuggestions"
+            : "plans.value.writer.all"
+          : drafting
+            ? "plans.value.writer.suggestions"
+            : "plans.value.writer.documents",
+      );
+    }
+    if (complete) rows.push({ id: "writer", label: t("plans.row.writer"), values });
+  }
   return rows;
 }

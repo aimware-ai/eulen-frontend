@@ -1,0 +1,489 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { setDeviceLocale } from "../../lib/i18n/preference";
+
+vi.mock("../../lib/sound/sound", () => ({
+  cue: vi.fn<() => void>(),
+  soundInput: () => "mouse",
+  TYPING_FIELD_PROPS: {},
+}));
+const toast = Object.assign(vi.fn<(input: Record<string, unknown>) => void>(), {
+  update: vi.fn<() => void>(),
+  dismiss: vi.fn<() => void>(),
+});
+vi.mock("../../components/toast/toast", () => ({ toast }));
+vi.mock("../../lib/auth", () => ({
+  useAuth: () => ({ onSignOut: () => () => undefined }),
+  useSession: () => ({ status: "signed_in", userId: "user" }),
+}));
+
+const { WriterScreen } = await import("./WriterScreen");
+const { DocumentScreen } = await import("./DocumentScreen");
+const { ReviewView, outcome } = await import("./Review");
+type Decision = import("./Review").Decision;
+const { WriterI18n } = await import("./WriterI18n");
+const { compareUnits } = await import("./diff");
+const { blockKey } = await import("./content");
+type Block = import("./content").Block;
+const compare = (before: readonly Block[], after: readonly Block[]) =>
+  compareUnits(before, after, blockKey);
+const { DOC_VIEWS } = await import("./BlocksView");
+
+const DOC = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e01";
+const OTHER = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e02";
+const PROPOSAL = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e03";
+
+type Handler = (url: string, init: RequestInit | undefined) => Response | undefined;
+const fetchMock = vi.fn<typeof fetch>();
+let handlers: Handler[] = [];
+
+function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+function urlOf(input: Parameters<typeof fetch>[0]): string {
+  return typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+}
+
+function calls(method: string, path: string) {
+  return fetchMock.mock.calls.filter(
+    ([input, init]) =>
+      (init?.method ?? "GET") === method && new URL(urlOf(input)).pathname === path,
+  );
+}
+
+function on(method: string, path: string, answer: (url: string, init?: RequestInit) => Response) {
+  handlers.push((url, init) =>
+    (init?.method ?? "GET") === method && new URL(url).pathname === path
+      ? answer(url, init)
+      : undefined,
+  );
+}
+
+class RestingMatrix {
+  m41 = 0;
+  m42 = 0;
+  a = 1;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("DOMMatrixReadOnly", RestingMatrix);
+  handlers = [];
+  fetchMock.mockImplementation((input, init) => {
+    const url = urlOf(input);
+    for (const handler of handlers) {
+      const answer = handler(url, init);
+      if (answer !== undefined) return Promise.resolve(answer);
+    }
+    return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  // Unmounted before the globals go: a button's busy state still settling reads `DOMMatrixReadOnly`.
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+  toast.mockClear();
+  setDeviceLocale("en");
+});
+
+function setup(Screen: () => ReactElement, at = "/writer", locale: "en" | "ar" = "en") {
+  // The feature's own words follow the interface's language, as the app's do.
+  setDeviceLocale(locale);
+  const client = createApiClient({
+    baseUrl: "https://api.test",
+    tokens: {
+      getAccessToken: () => Promise.resolve("token"),
+      refreshAccessToken: () => Promise.resolve("token"),
+    },
+    language: () => locale,
+  });
+  const router = createRouter({
+    routeTree: createRootRoute({ component: Screen }),
+    history: createMemoryHistory({ initialEntries: [at] }),
+  });
+  render(
+    <I18nProvider locale={locale}>
+      <ApiProvider client={client} queryClient={createQueryClient()}>
+        <RouterProvider router={router} />
+      </ApiProvider>
+    </I18nProvider>,
+  );
+  return { router };
+}
+
+function document(overrides: Record<string, unknown> = {}) {
+  return {
+    id: DOC,
+    kind: "doc",
+    title: "Essay",
+    content: { blocks: [{ type: "paragraph", runs: [{ text: "First words." }] }] },
+    version: 3,
+    updated_at: "2026-12-10T09:00:00Z",
+    ...overrides,
+  };
+}
+
+const matrix = (drafting: boolean, writer = "document") => ({
+  reasoning_levels: ["low"],
+  deep_research: "none",
+  council: false,
+  study_groups: false,
+  study_group_membership: false,
+  dashboard: "none",
+  writer,
+  writer_drafting: drafting,
+});
+
+function serveCapabilities(drafting: boolean, writer = "document") {
+  on("GET", "/v1/capabilities", () =>
+    json(200, {
+      tier: drafting ? "plus" : "idle",
+      held_tier: drafting ? "plus" : "idle",
+      status: "active",
+      dormant: false,
+      capabilities: matrix(drafting, writer),
+      reasoning: { levels: ["low"], default: "low" },
+      tiers: { idle: matrix(false), plus: matrix(true, "structured") },
+      plans: [],
+      default_interval: "year",
+    }),
+  );
+}
+
+describe("the documents", () => {
+  it("says what the Writer is for when there are none, in both languages", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    setup(WriterScreen);
+    expect(await screen.findByRole("heading", { name: "No documents yet" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/nothing changes until you accept them/, { exact: false }),
+    ).toBeInTheDocument();
+  });
+
+  it("lists each document with its kind and when it was edited, and deletes with Undo", async () => {
+    on("GET", "/v1/documents", () =>
+      json(200, [
+        { id: DOC, kind: "doc", title: "Essay", updated_at: "2026-12-10T09:00:00Z" },
+        { id: OTHER, kind: "sheet", title: "Budget", updated_at: "2026-12-01T09:00:00Z" },
+      ]),
+    );
+    on("DELETE", `/v1/documents/${DOC}`, () => new Response(null, { status: 204 }));
+    on("POST", `/v1/documents/${DOC}/restore`, () => json(200, document()));
+    setup(WriterScreen);
+    const list = await screen.findByRole("list", { name: "Your documents" });
+    expect(within(list).getByRole("link", { name: /Essay/ })).toHaveAttribute(
+      "href",
+      `/writer/${DOC}`,
+    );
+    expect(within(list).getByText(/^Spreadsheet · Edited/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /^More for .*Essay/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete document" }));
+    await waitFor(() => expect(calls("DELETE", `/v1/documents/${DOC}`)).toHaveLength(1));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    const deleted = toast.mock.calls.at(-1)?.[0];
+    expect(deleted?.["title"]).toBe("“⁨Essay⁩” deleted");
+    const action = deleted?.["action"];
+    if (typeof action !== "object" || action === null || !("onAction" in action)) {
+      throw new Error("expected an Undo action");
+    }
+    expect(action).toMatchObject({ label: "Undo" });
+    if (typeof action.onAction === "function") action.onAction();
+    await waitFor(() => expect(calls("POST", `/v1/documents/${DOC}/restore`)).toHaveLength(1));
+  });
+
+  it("starts a new document titled in the interface's language", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    on("POST", "/v1/documents", () => json(201, document({ title: "مستند بلا عنوان" })));
+    setup(WriterScreen, "/writer", "ar");
+    await userEvent.click(await screen.findByRole("button", { name: "مستند جديد" }));
+    await waitFor(() => expect(calls("POST", "/v1/documents")).toHaveLength(1));
+    const [, init] = calls("POST", "/v1/documents")[0] ?? [];
+    expect(typeof init?.body === "string" ? JSON.parse(init.body) : null).toEqual({
+      kind: "doc",
+      title: "مستند بلا عنوان",
+      content: { blocks: [] },
+    });
+  });
+});
+
+/** The body of the document creation the screen sent. */
+function sent(): unknown {
+  const [, init] = calls("POST", "/v1/documents")[0] ?? [];
+  return typeof init?.body === "string" ? JSON.parse(init.body) : null;
+}
+
+describe("starting a spreadsheet or slides", () => {
+  it("starts a spreadsheet with one sheet, both named in the interface's language", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    serveCapabilities(true, "structured");
+    on("POST", "/v1/documents", () =>
+      json(201, document({ kind: "sheet", content: { sheets: [{ name: "ورقة ١", cells: {} }] } })),
+    );
+    setup(WriterScreen, "/writer", "ar");
+    await userEvent.click(await screen.findByRole("button", { name: "جدول بيانات جديد" }));
+    await waitFor(() => expect(calls("POST", "/v1/documents")).toHaveLength(1));
+    expect(sent()).toEqual({
+      kind: "sheet",
+      title: "جدول بيانات بلا عنوان",
+      content: { sheets: [{ name: "ورقة ١", cells: {} }] },
+    });
+  });
+
+  it("starts slides with one blank slide", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    serveCapabilities(true, "high_throughput");
+    on("POST", "/v1/documents", () =>
+      json(201, document({ kind: "slides", content: { slides: [{ title: "", bullets: [] }] } })),
+    );
+    setup(WriterScreen);
+    await userEvent.click(await screen.findByRole("button", { name: "New slides" }));
+    await waitFor(() => expect(calls("POST", "/v1/documents")).toHaveLength(1));
+    expect(sent()).toEqual({
+      kind: "slides",
+      title: "Untitled slides",
+      content: { slides: [{ title: "", bullets: [] }] },
+    });
+  });
+
+  it("shows them locked, explained in place with See plans, on a plan with documents only", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    serveCapabilities(false, "document");
+    setup(WriterScreen);
+    const locked = await screen.findByRole("button", {
+      name: "New spreadsheet, not in your plan",
+    });
+    expect(
+      screen.getByRole("button", { name: "New slides, not in your plan" }),
+    ).toBeInTheDocument();
+    await userEvent.click(locked);
+    expect(
+      await screen.findByText(
+        "Spreadsheets and slides aren’t part of your plan. You can write documents on any plan.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/plans");
+    expect(calls("POST", "/v1/documents")).toHaveLength(0);
+    // A document is every plan's.
+    expect(screen.getByRole("button", { name: "New document" })).toBeEnabled();
+  });
+});
+
+function Open() {
+  return <DocumentScreen documentId={DOC} />;
+}
+
+describe("a document", () => {
+  it("says so in place when it is gone", async () => {
+    setup(Open, `/writer/${DOC}`);
+    expect(
+      await screen.findByRole("heading", { name: "This document isn’t here" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Writer" })).toHaveAttribute("href", "/writer");
+  });
+
+  it("says a kind it does not know can't be opened, and offers no editor for it", async () => {
+    on("GET", `/v1/documents/${DOC}`, () =>
+      json(200, document({ kind: "canvas", content: { strokes: [] } })),
+    );
+    setup(Open, `/writer/${DOC}`);
+    expect(
+      await screen.findByRole("heading", { name: "This document can’t be edited here" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("This kind of document can’t be opened in Writer."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Document text" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
+  });
+
+  it("opens the text to edit, and shows Ask Eulen locked on a plan without suggestions", async () => {
+    on("GET", `/v1/documents/${DOC}`, () => json(200, document()));
+    on("GET", `/v1/documents/${DOC}/proposals`, () => json(200, []));
+    serveCapabilities(false);
+    setup(Open, `/writer/${DOC}`);
+    const editor = await screen.findByRole("textbox", { name: "Document text" });
+    expect(editor).toHaveTextContent("First words.");
+    expect(screen.getByRole("toolbar", { name: "Formatting" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Ask Eulen" }));
+    const panel = await screen.findByRole("region", { name: "Ask Eulen for a change" });
+    expect(within(panel).getByText("Not in your plan")).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "See plans" })).toHaveAttribute(
+      "href",
+      "/plans",
+    );
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+  });
+
+  it("opens a suggestion left waiting for review, without changing the document", async () => {
+    on("GET", `/v1/documents/${DOC}`, () => json(200, document()));
+    on("GET", `/v1/documents/${DOC}/proposals`, () =>
+      json(200, [
+        {
+          id: PROPOSAL,
+          document_id: DOC,
+          status: "proposed",
+          instruction: "Make it clearer",
+          target: null,
+          base_version: 3,
+          content: { blocks: [{ type: "paragraph", runs: [{ text: "Clearer words." }] }] },
+          created_at: "2026-12-10T09:05:00Z",
+        },
+      ]),
+    );
+    serveCapabilities(true);
+    setup(Open, `/writer/${DOC}`);
+    const review = await screen.findByRole("region", { name: "Eulen’s suggestion" });
+    expect(within(review).getByText("You asked: “⁨Make it clearer⁩”")).toBeInTheDocument();
+    expect(within(review).getByRole("group", { name: "Change 1 of 1" })).toBeInTheDocument();
+    expect(within(review).getByRole("button", { name: "Finish review" })).toBeDisabled();
+    expect(calls("PATCH", `/v1/documents/${DOC}`)).toHaveLength(0);
+  });
+
+  it("offers a spreadsheet's waiting suggestion only to discard, once the plan cannot edit spreadsheets", async () => {
+    const sheet = { sheets: [{ name: "Data", cells: { A1: { value: "Mass" } } }] };
+    on("GET", `/v1/documents/${DOC}`, () => json(200, document({ kind: "sheet", content: sheet })));
+    on("GET", `/v1/documents/${DOC}/proposals`, () =>
+      json(200, [
+        {
+          id: PROPOSAL,
+          document_id: DOC,
+          status: "proposed",
+          instruction: "Label it",
+          target: null,
+          base_version: 3,
+          content: { sheets: [{ name: "Data", cells: { A1: { value: "Mass (g)" } } }] },
+          created_at: "2026-12-10T09:05:00Z",
+        },
+      ]),
+    );
+    on(
+      "POST",
+      `/v1/documents/${DOC}/proposals/${PROPOSAL}/discard`,
+      () => new Response(null, { status: 204 }),
+    );
+    serveCapabilities(false, "document");
+    setup(Open, `/writer/${DOC}`);
+    expect(
+      // The document, its suggestions and the plan arrive in any order: the suggestion is offered for
+      // review only once the plan is known to edit spreadsheets, so this waits for all three.
+      await screen.findByText(
+        "This suggestion can’t be applied on your plan.",
+        {},
+        { timeout: 5_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Eulen’s suggestion" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() =>
+      expect(calls("POST", `/v1/documents/${DOC}/proposals/${PROPOSAL}/discard`)).toHaveLength(1),
+    );
+  });
+});
+
+describe("reviewing a suggestion", () => {
+  const before = {
+    blocks: [
+      { type: "paragraph", runs: [{ text: "One." }] },
+      { type: "paragraph", runs: [{ text: "Two." }] },
+    ],
+  };
+  const after = {
+    blocks: [
+      { type: "paragraph", runs: [{ text: "One, rewritten." }] },
+      { type: "paragraph", runs: [{ text: "Two." }] },
+      { type: "paragraph", runs: [{ text: "Three." }] },
+    ],
+  };
+  const proposal = {
+    id: PROPOSAL,
+    document_id: DOC,
+    status: "proposed",
+    instruction: "Tighten it",
+    target: null,
+    base_version: 1,
+    content: after,
+    created_at: "2026-12-10T09:05:00Z",
+  };
+
+  it("marks each change, and applies exactly the ones accepted", async () => {
+    const onFinish = vi.fn<(decisions: ReadonlyMap<number, Decision>) => void>();
+    setup(() => (
+      <WriterI18n>
+        <ReviewView
+          stretches={compare(before.blocks, after.blocks)}
+          views={DOC_VIEWS}
+          proposal={proposal}
+          busy={false}
+          onFinish={onFinish}
+          onDismiss={() => undefined}
+        />
+      </WriterI18n>
+    ));
+    const first = await screen.findByRole("group", { name: "Change 1 of 2" });
+    const second = screen.getByRole("group", { name: "Change 2 of 2" });
+    // Inside a rewritten paragraph, only the words that changed are marked, each said in words.
+    expect(first.querySelector("ins")).toHaveTextContent("Added, rewritten");
+    expect(second.querySelector("ins")).toHaveTextContent("AddedThree.");
+    expect(screen.getByText("2 changes left to decide")).toBeInTheDocument();
+
+    await userEvent.click(within(first).getByRole("button", { name: "Accept" }));
+    await userEvent.click(within(second).getByRole("button", { name: "Reject" }));
+    expect(within(first).getByRole("button", { name: "Accept" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(second).getByText("Rejected")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Finish review" }));
+    const [decisions] = onFinish.mock.calls[0] ?? [];
+    const result = outcome(compare(before.blocks, after.blocks), decisions ?? new Map());
+    expect(result).toEqual({
+      kind: "some",
+      units: [
+        { type: "paragraph", runs: [{ text: "One, rewritten." }] },
+        { type: "paragraph", runs: [{ text: "Two." }] },
+      ],
+    });
+  });
+
+  it("treats every change rejected as nothing, and every change accepted as the whole suggestion", () => {
+    const stretches = compare(before.blocks, after.blocks);
+    expect(
+      outcome(
+        stretches,
+        new Map([
+          [0, "reject"],
+          [1, "reject"],
+        ]),
+      ),
+    ).toEqual({ kind: "none" });
+    expect(
+      outcome(
+        stretches,
+        new Map([
+          [0, "accept"],
+          [1, "accept"],
+        ]),
+      ),
+    ).toEqual({ kind: "all" });
+    expect(outcome([], new Map())).toEqual({ kind: "none" });
+  });
+});

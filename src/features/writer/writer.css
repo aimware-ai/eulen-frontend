@@ -1,0 +1,692 @@
+/*
+ * The Writer (32-writer.md §6–§8): the documents as rows divided by hairlines, as the Library's and
+ * Flashcards' are; a document as reading text in the reading measure, each block in its own script's
+ * family and sizes (`[data-reading-text]`, tokens.css); tracked changes marked by line and by words,
+ * never by color alone; a side panel beside the text where there is room, above it where there is not.
+ */
+
+@import "../../styles/visually-hidden.css";
+/* Inter's drawn italic for English text set in italic; Arabic has no italic and is never slanted
+   (04-type.md §4: no synthetic italic), so an italic run in Arabic stays upright. Loaded with the
+   Writer only, and only when an italic run is on screen. */
+@import "@fontsource/inter/400-italic.css";
+@import "@fontsource/inter/600-italic.css";
+@import "../answer/answer.css";
+
+/* ---------------------------------------------------------------- The list ---------------- */
+
+.eulen-writer-column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+
+.eulen-writer-toolbar-row,
+.eulen-writer-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-writer-more {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.eulen-writer-more-button {
+  justify-self: start;
+}
+
+.eulen-writer-offline,
+.eulen-writer-muted {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-list-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-writer-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-writer-row-link {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-writer-row-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-writer-row-title {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-writer-row-link:hover .eulen-writer-row-title {
+    text-decoration: underline;
+  }
+}
+
+.eulen-writer-row-details {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- A document --------------- */
+
+.eulen-writer-doc {
+  /* The panel's place follows the width the document has, not the window's (FRONTEND_TECH_STACK.md
+     §7.1): the layout inside it is queried against this. */
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+}
+
+.eulen-writer-header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.eulen-writer-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-writer-title {
+  margin: 0;
+  min-inline-size: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-writer-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.eulen-writer-status {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-writer-actions,
+.eulen-writer-banner-actions,
+.eulen-writer-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The text and a panel beside it where the page is wide enough; the panel first, above, where not. */
+.eulen-writer-layout {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-writer-main {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+/* The kind's editing surface: a grid item that may be narrower than its content (a wide spreadsheet). */
+.eulen-writer-surface-slot {
+  min-inline-size: 0;
+}
+
+.eulen-writer-aside {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-inline-size: 0;
+  order: -1;
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+@container (min-width: 56rem) {
+  .eulen-writer-layout[data-panel] {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .eulen-writer-aside {
+    order: 0;
+    padding-block-end: 0;
+    padding-inline-start: var(--space-4);
+    border-block-end: 0;
+    border-inline-start: 1px solid var(--color-border-hairline);
+  }
+}
+
+.eulen-writer-aside-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.eulen-writer-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.eulen-writer-panel-title {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-writer-ask {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-writer-locked,
+.eulen-writer-drafting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.eulen-writer-locked svg,
+.eulen-writer-drafting svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.eulen-writer-drafting {
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+}
+
+.eulen-writer-ask-failure {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: 0;
+  color: var(--color-status-failure);
+}
+
+.eulen-writer-ask-failure p {
+  margin: 0;
+}
+
+/* The toolbar stays in reach while the text scrolls under it, on the page's own ground. */
+.eulen-writer-toolbar {
+  position: sticky;
+  inset-block-start: calc(var(--space-6) * -1);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+  background-color: var(--color-background);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-writer-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.eulen-writer-toolbar-group + .eulen-writer-toolbar-group {
+  padding-inline-start: var(--space-1);
+  border-inline-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-writer-toolbar [data-pressed] {
+  background-color: var(--color-fill);
+}
+
+/* Lists, Undo and Redo point along the reading direction: mirrored in Arabic. */
+.eulen-writer-mirror:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* ---------------------------------------------------------------- The text ----------------- */
+
+.eulen-writer-surface {
+  inline-size: 100%;
+  max-inline-size: var(--reading-measure);
+}
+
+.eulen-writer-editor {
+  min-block-size: 50vh;
+  padding-block: var(--space-2) var(--space-6);
+  border-radius: var(--radius-control);
+  caret-color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* The first block sits under the toolbar, not a heading's space below it. */
+.eulen-writer-surface .eulen-writer-editor > :first-child,
+.eulen-writer-surface.eulen-writer-readonly > :first-child {
+  margin-block-start: 0;
+}
+
+.eulen-writer-editor:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.eulen-writer-surface :is(.eulen-writer-p, .eulen-writer-li) {
+  font-family: var(--font-ui);
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+  text-wrap: pretty;
+}
+
+.eulen-writer-surface .eulen-writer-p,
+.eulen-writer-surface .eulen-writer-list,
+.eulen-writer-surface .eulen-writer-diagram-figure {
+  margin-block: 0 var(--space-4);
+}
+
+/* The passage under the cursor's cited text: quiet, and no height when there is none (it stays a
+   live region, so it is never hidden). */
+.eulen-writer-cited-note {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-surface :is(.eulen-writer-h1, .eulen-writer-h2, .eulen-writer-h3) {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  margin-block: var(--space-6) var(--space-2);
+  text-wrap: balance;
+}
+
+.eulen-writer-surface .eulen-writer-h1 {
+  font-size: var(--type-reading-heading-1-size);
+  line-height: var(--type-reading-heading-1-leading);
+}
+
+.eulen-writer-surface .eulen-writer-h2 {
+  font-size: var(--type-reading-heading-2-size);
+  line-height: var(--type-reading-heading-2-leading);
+}
+
+.eulen-writer-surface .eulen-writer-h3 {
+  font-size: var(--type-reading-heading-3-size);
+  line-height: var(--type-reading-heading-3-leading);
+}
+
+/* Room for the marker at either edge: an item resolves its own direction, so an Arabic item in an
+   English list draws its marker on the right. */
+.eulen-writer-surface .eulen-writer-list {
+  padding-inline: var(--space-6);
+}
+
+.eulen-writer-surface .eulen-writer-li + .eulen-writer-li {
+  margin-block-start: var(--space-1);
+}
+
+.eulen-writer-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Text resting on a cited passage: Eulen's evidence colour, and a line, so not by colour alone. */
+.eulen-writer-cited {
+  text-decoration: underline dotted var(--color-brand);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.eulen-writer-diagram-figure {
+  display: grid;
+  gap: var(--space-2);
+  margin-inline: 0;
+}
+
+.eulen-writer-diagram-source {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.eulen-writer-diagram-source summary {
+  min-block-size: var(--target-min);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+}
+
+.eulen-writer-diagram-code {
+  inline-size: 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-code);
+  font-size: var(--type-code-size);
+  color: var(--color-code-text);
+  background-color: var(--color-code-surface);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  white-space: pre-wrap;
+  text-align: start;
+}
+
+.eulen-writer-diagram-update {
+  justify-self: start;
+}
+
+.eulen-writer-other {
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-control);
+}
+
+/* ---------------------------------------------------------------- Tracked changes ---------- */
+
+.eulen-writer-review {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-writer-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-writer-review-heading {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-writer-review-title {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-writer-review-asked {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.eulen-writer-change {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin-block: 0 var(--space-4);
+  margin-inline: 0;
+  padding-block: 0;
+  padding-inline: var(--space-3) 0;
+  border: 0;
+  border-inline-start: 3px solid var(--color-border-control);
+}
+
+.eulen-writer-change[data-decision="accept"] {
+  border-inline-start-color: var(--color-status-success);
+}
+
+.eulen-writer-change[data-decision="reject"] {
+  border-inline-start-style: dashed;
+}
+
+.eulen-writer-change-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-writer-change-label {
+  float: inline-start;
+  padding: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-writer-change-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-footnote-size);
+}
+
+.eulen-writer-change-state svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.eulen-writer-change-actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.eulen-writer-change-body > :last-child {
+  margin-block-end: 0;
+}
+
+/* Added: underlined on a wash; removed: struck through on a wash. The line carries the meaning. */
+.eulen-writer-ins {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--color-status-success);
+  background-color: var(--color-status-success-subtle);
+}
+
+.eulen-writer-del {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--color-status-failure);
+  background-color: var(--color-status-failure-subtle);
+  color: var(--color-text-secondary);
+}
+
+:is(.eulen-writer-ins, .eulen-writer-del) > :is(p, ul, ol, h1, h2, h3, figure) {
+  text-decoration: inherit;
+}
+
+/* ---------------------------------------------------------------- History ------------------ */
+
+.eulen-writer-history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-writer-history-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding: var(--space-2);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  cursor: pointer;
+}
+
+.eulen-writer-history-entry[aria-current] {
+  background-color: var(--color-fill);
+  box-shadow: inset 3px 0 0 var(--color-text-primary);
+}
+
+.eulen-writer-history-entry[aria-current]:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--color-text-primary);
+}
+
+.eulen-writer-history-entry:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-writer-history-entry:hover {
+    background-color: var(--color-fill);
+  }
+}
+
+.eulen-writer-history-icon {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-block-start: var(--space-1);
+}
+
+.eulen-writer-history-text {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-writer-history-name {
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-writer-history-when,
+.eulen-writer-history-asked,
+.eulen-writer-history-current {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-history-preview {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.eulen-writer-history-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+@media (forced-colors: active) {
+  .eulen-writer-ins,
+  .eulen-writer-del {
+    background-color: transparent;
+    text-decoration-color: CanvasText;
+  }
+
+  .eulen-writer-change,
+  .eulen-writer-change[data-decision="accept"] {
+    border-inline-start-color: CanvasText;
+  }
+
+  .eulen-writer-history-entry[aria-current] {
+    outline: 2px solid Highlight;
+  }
+
+  .eulen-writer-toolbar [data-pressed] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* A kind the plan does not include (31-writer-architecture.md W17, 20-chat.md C9). */
+.eulen-writer-lock {
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--color-text-secondary);
+}
+
+.eulen-writer-locked-pop {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  inline-size: 18rem;
+  padding: var(--space-3);
+}
+
+.eulen-writer-locked-pop-title {
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-writer-locked-pop-text {
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+}

@@ -42,6 +42,7 @@ const matrix = (overrides: Record<string, unknown> = {}) => ({
   writer: "structured",
   card_sets: true,
   card_generation: true,
+  writer_drafting: true,
   ...overrides,
 });
 
@@ -317,6 +318,7 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       "cards",
       "dashboard",
       "recap",
+      "writer",
     ]);
     const byId = Object.fromEntries(rows.map((row) => [row.id, row.values]));
     expect(byId["messages"]).toEqual({
@@ -357,6 +359,30 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
         (row) => row.id === "cards",
       )?.values,
     ).toEqual({ idle: "Written by you", plus: "Made from your material, or written by you" });
+    // The Writer: every plan writes documents; the plans that edit spreadsheets and slides, and those
+    // with suggestions, say so, each by the backend's own rule.
+    const ladder = capabilities({
+      tiers: {
+        ...capabilities().tiers,
+        idle: matrix({ writer: "document", writer_drafting: false }),
+        pro: matrix({ writer: "document", writer_drafting: true }),
+        max: matrix({ writer: "high_throughput", writer_drafting: false }),
+      },
+    });
+    expect(
+      comparisonRows(intlFor("en"), ladder, ["idle", "plus", "pro", "max"], "plus").find(
+        (row) => row.id === "writer",
+      ),
+    ).toEqual({
+      id: "writer",
+      label: "Writer",
+      values: {
+        idle: "Your documents",
+        plus: "Your documents, spreadsheets and slides, with changes Eulen suggests for you to accept",
+        pro: "Your documents, with changes Eulen suggests for you to accept",
+        max: "Your documents, spreadsheets and slides",
+      },
+    });
     const arabic = comparisonRows(intlFor("ar"), caps, ["plus", "pro", "max"], "plus");
     expect(arabic[0]?.values["pro"]).toBe("ضعف رصيد خطة Plus");
     expect(arabic[0]?.values["max"]).toBe("٤ أضعاف رصيد خطة Plus");
@@ -367,7 +393,16 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
     const ids = comparisonRows(intlFor("en"), withoutRuns, ["plus", "pro", "max"], "plus").map(
       (row) => row.id,
     );
-    expect(ids).toEqual(["thinking", "council", "tasks", "busy", "cards", "dashboard", "recap"]);
+    expect(ids).toEqual([
+      "thinking",
+      "council",
+      "tasks",
+      "busy",
+      "cards",
+      "dashboard",
+      "recap",
+      "writer",
+    ]);
     // A Dashboard rung this app has no words for: no row.
     const unknownRung = capabilities({
       tiers: { ...capabilities().tiers, pro: matrix({ dashboard: "premium" }) },
@@ -391,7 +426,18 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
         (row) => row.id === "cards",
       ),
     ).toBeUndefined();
+    const noDrafting = capabilities({
+      tiers: { ...capabilities().tiers, max: matrix({ writer_drafting: undefined }) },
+    });
+    expect(
+      comparisonRows(intlFor("en"), noDrafting, ["plus", "max"], "plus").find(
+        (row) => row.id === "writer",
+      ),
+    ).toBeUndefined();
     const arabic = comparisonRows(intlFor("ar"), capabilities(), ["plus", "pro", "max"], "plus");
+    expect(arabic.find((row) => row.id === "writer")?.values["plus"]).toBe(
+      "مستنداتك وجداول بياناتك وشرائحك، مع تعديلات يقترحها Eulen لتقبلها",
+    );
     expect(arabic.find((row) => row.id === "cards")).toMatchObject({
       label: "البطاقات والاختبارات",
       values: {
