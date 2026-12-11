@@ -117,6 +117,7 @@ Focus moves to the destination's heading. A cancelled payment says so in a Banne
 2. On success the disclosure closes and the plan section shows the new plan. A toast says what happened.
 3. On a refusal the key stays in the field and the error sits under it. Focus moves to the field.
 4. When rate-limited, "Activate" waits until the time the backend gave, and says when.
+5. The same form serves sign-up's key and `/activate` (`36-institution.md` §6), and is filled in when a key waits in this browser; what the student types is normalized and said back ("Read as …", I16).
 
 ### 5.6 The fallback card
 

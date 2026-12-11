@@ -4,6 +4,7 @@ import { NotificationsSlot } from "../features/notifications";
 import { Workspace } from "../features/chat/Workspace";
 import { ConversationProvider } from "../features/conversation";
 import { DraftsProvider } from "../features/drafts";
+import { shouldOfferKey } from "../features/institution/key";
 import { BootSkeleton } from "../features/shell/BootSkeleton";
 import { SignedInScope } from "../features/shell/SignedInScope";
 import { useSession } from "../lib/auth";
@@ -22,10 +23,18 @@ import { useSession } from "../lib/auth";
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context, location }) => {
     await context.auth.ready();
-    if (context.auth.session.getState().status !== "signed_in") {
+    const state = context.auth.session.getState();
+    if (state.status !== "signed_in") {
       // TanStack Router's redirects are thrown by design.
       // oxlint-disable-next-line typescript/only-throw-error
       throw redirect({ to: "/sign-in", search: { next: location.href }, replace: true });
+    }
+    // A key brought through sign-up or a key link is offered once, on the first signed-in screen
+    // (36-institution.md I5): `/verify` and `/auth/callback` land here knowing nothing of keys.
+    if (shouldOfferKey(location.pathname, state.userId)) {
+      // Where the student was going waits behind it: Not now and Start a chat lead there.
+      // oxlint-disable-next-line typescript/only-throw-error
+      throw redirect({ to: "/activate", search: { next: location.href }, replace: true });
     }
   },
   pendingComponent: BootSkeleton,

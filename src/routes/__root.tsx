@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { whenIdle } from "../lib/idle";
+import { forgetKeyWhenSessionEnds } from "../features/institution/key";
 import { ErrorScreen, NotFoundScreen } from "../features/shell/fallbacks";
 import type { ApiClient } from "../lib/api";
 import { type Auth, type SignOutCause, useAuth } from "../lib/auth";
@@ -43,6 +44,8 @@ function Localized({ children }: { children: ReactNode }) {
 function useSessionNavigation() {
   const auth = useAuth();
   const router = useRouter();
+  // A key waiting here belongs to whoever brought it, never to the next person to sign in (I17).
+  useEffect(() => forgetKeyWhenSessionEnds(auth.session), [auth]);
   useEffect(() => {
     let cause: SignOutCause | null = null;
     const stopListening = auth.onSignOut((ended) => {
