@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useIntl } from "react-intl";
 import { Added, Removed } from "./BlocksView";
 import { readingOrder, type SheetCell, type SheetUnit, shownText } from "./sheet";
 import { stableJson, unset } from "./kinds";
@@ -20,9 +21,23 @@ import { isolate, useT } from "./words";
 /** The most cells one view draws as table rows. */
 const MOST_ROWS = 40;
 
-/** A cell's content as the grid shows it: a formula as written, left to right and named; a value as stored. */
+/**
+ * A number as a cell shows it, typed or calculated: in the interface's digits, without grouping, to
+ * the 15 significant digits a spreadsheet keeps (founder decision, 2026-12-11; FRONTEND_TECH_STACK.md
+ * §5.4). Only what is shown: the bar, editing and what is stored keep the number as it was typed.
+ */
+export function useCellNumber(): (value: number) => string {
+  const intl = useIntl();
+  return (value) => intl.formatNumber(value, { maximumSignificantDigits: 15, useGrouping: false });
+}
+
+/**
+ * A cell's content as the grid shows it: a formula as written, left to right and named; a number in
+ * the interface's digits; text and booleans as stored.
+ */
 export function CellText({ cell }: { cell: SheetCell | undefined }) {
   const t = useT();
+  const number = useCellNumber();
   if (cell?.formula != null) {
     return (
       <>
@@ -33,6 +48,7 @@ export function CellText({ cell }: { cell: SheetCell | undefined }) {
       </>
     );
   }
+  if (typeof cell?.value === "number") return <span>{number(cell.value)}</span>;
   return <span dir="auto">{shownText(cell)}</span>;
 }
 
