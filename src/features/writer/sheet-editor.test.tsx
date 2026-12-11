@@ -283,7 +283,7 @@ describe("the spreadsheet editor", () => {
     serve({ sheets: [{ name: "Big", cells }] }, "structured");
     open();
     const grid = await screen.findByRole("grid");
-    expect(grid).toHaveAccessibleName("Sheet “⁨Big⁩”");
+    expect(grid).toHaveAccessibleName("Sheet “\u2068Big\u2069”");
     expect(grid).toHaveAttribute("aria-rowcount", "50021");
     expect(grid).toHaveAttribute("aria-colcount", "13");
     expect(within(grid).getByRole("columnheader", { name: "A" })).toHaveAttribute(
@@ -376,9 +376,11 @@ describe("the spreadsheet editor", () => {
     );
     open("ar");
     await screen.findByRole("grid");
-    await waitFor(() => expect(cell("B3")).toHaveTextContent("نتيجة الصيغة: ٩١٫٥"));
+    await waitFor(() => expect(cell("B3")).toHaveTextContent("نتيجة الصيغة: \u2068٩١٫٥\u2069"));
     // The error's code is the formula language's, left to right; what it means is said in Arabic.
-    expect(cell("B4")).toHaveTextContent("خطأ في الصيغة #DIV/0!: تقسم هذه الصيغة على صفر.");
+    expect(cell("B4")).toHaveTextContent(
+      "خطأ في الصيغة \u2068#DIV/0!\u2069: تقسم هذه الصيغة، أو خلية تستخدمها، على صفر.",
+    );
     expect(screen.getAllByText("#DIV/0!")[0]).toHaveAttribute("dir", "ltr");
     expect(cell("B5")).toHaveTextContent(
       new Intl.DateTimeFormat("ar-u-ca-gregory-nu-arab", {
@@ -391,7 +393,7 @@ describe("the spreadsheet editor", () => {
     await userEvent.click(cell("B4"));
     const arabicBar = screen.getByRole("textbox", { name: /^محتوى الخلية/ });
     expect(arabicBar).toHaveValue("=B2/0");
-    expect(arabicBar).toHaveAccessibleDescription("تقسم هذه الصيغة على صفر.");
+    expect(arabicBar).toHaveAccessibleDescription("تقسم هذه الصيغة، أو خلية تستخدمها، على صفر.");
   });
 
   it("follows a change of text size while it is open", async () => {
@@ -434,7 +436,7 @@ describe("the spreadsheet editor", () => {
     // A mobile keyboard, dictation or an automation inserts text with no key event that names it.
     sink().value = "الماء";
     fireEvent.input(sink());
-    const field = screen.getByRole("textbox", { name: "Cell ⁦C1⁩" });
+    const field = screen.getByRole("textbox", { name: "Cell ⁦C1\u2069" });
     expect(field).toHaveValue("الماء");
     expect(field).toHaveFocus();
     await userEvent.keyboard("{Enter}");
@@ -447,9 +449,9 @@ describe("the spreadsheet editor", () => {
     composed.value = "漢";
     fireEvent.input(composed);
     // Still composing: nothing has been written, and the field is the one being composed in.
-    expect(screen.queryByRole("textbox", { name: "Cell ⁦C2⁩" })).toBe(composed);
+    expect(screen.queryByRole("textbox", { name: "Cell ⁦C2\u2069" })).toBe(composed);
     fireEvent.compositionEnd(composed);
-    expect(screen.getByRole("textbox", { name: "Cell ⁦C2⁩" })).toHaveValue("漢");
+    expect(screen.getByRole("textbox", { name: "Cell ⁦C2\u2069" })).toHaveValue("漢");
     await userEvent.keyboard("{Enter}");
     await userEvent.keyboard("{Control>}s{/Control}");
     await waitFor(() =>
@@ -466,7 +468,7 @@ describe("the spreadsheet editor", () => {
     await screen.findByRole("grid");
     await userEvent.click(cell("A3"));
     await userEvent.keyboard("4");
-    const field = within(cell("A3")).getByRole("textbox", { name: "Cell ⁦A3⁩" });
+    const field = within(cell("A3")).getByRole("textbox", { name: "Cell ⁦A3\u2069" });
     expect(field).toHaveFocus();
     expect(bar()).toHaveValue("4");
     await userEvent.keyboard("2{Enter}");
@@ -514,7 +516,7 @@ describe("the spreadsheet editor", () => {
     open();
     await screen.findByRole("grid");
     // The engine's chunk arrives, then the result replaces the formula as written.
-    await waitFor(() => expect(cell("B3")).toHaveTextContent("Formula result: 91.5"));
+    await waitFor(() => expect(cell("B3")).toHaveTextContent("Formula result: \u206891.5\u2069"));
     expect(cell("B3")).toHaveAttribute("data-align", "end");
     expect(cell("B3")).not.toHaveAttribute("data-formula");
     await userEvent.click(cell("B3"));
@@ -525,12 +527,14 @@ describe("the spreadsheet editor", () => {
     await userEvent.type(bar(), "=B2/0{Enter}");
     // An error shows its code, and says what went wrong, in the cell and in the bar.
     expect(cell("B3")).toHaveTextContent("#DIV/0!");
-    expect(cell("B3")).toHaveTextContent("Formula error #DIV/0!: This formula divides by zero.");
+    expect(cell("B3")).toHaveTextContent(
+      "Formula error \u2068#DIV/0!\u2069: This formula, or a cell it uses, divides by zero.",
+    );
     expect(cell("B3")).toHaveAttribute("data-error", "");
     expect(cell("B3")).toHaveAttribute("data-align", "center");
     expectFocusOn("B4");
     await userEvent.click(cell("B3"));
-    expect(bar()).toHaveAccessibleDescription("This formula divides by zero.");
+    expect(bar()).toHaveAccessibleDescription("This formula, or a cell it uses, divides by zero.");
     // A formula not calculated here is shown as written, and the bar says so.
     await userEvent.clear(bar());
     await userEvent.type(bar(), "=NPV(0.1,B2){Enter}");
@@ -565,7 +569,7 @@ describe("the spreadsheet editor", () => {
     expect(cell("D5")).toHaveTextContent("2");
     expect(cell("D5")).toHaveAttribute("data-align", "start");
     // The pasted formula is calculated: it reads the 1 pasted beside it.
-    await waitFor(() => expect(cell("C6")).toHaveTextContent("Formula result: 1"));
+    await waitFor(() => expect(cell("C6")).toHaveTextContent("Formula result: \u20681\u2069"));
     expect(cell("D6")).toHaveTextContent("TRUE");
     expect(cell("D6")).toHaveAttribute("aria-selected", "true");
 
@@ -633,7 +637,9 @@ describe("the spreadsheet editor", () => {
     await userEvent.click(sheetMenu());
     await userEvent.click(await screen.findByRole("menuitem", { name: "Delete sheet" }));
     expect(sheetButtons().map((button) => button.textContent)).toEqual(["Marks", "Notes"]);
-    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: "“⁨Ideas⁩” deleted" }));
+    expect(toast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: "“\u2068Ideas\u2069” deleted" }),
+    );
     pressToastUndo();
     await waitFor(() =>
       expect(sheetButtons().map((button) => button.textContent)).toEqual([
@@ -671,7 +677,9 @@ describe("the spreadsheet editor", () => {
     await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowRight}{/Shift}");
     await userEvent.click(screen.getByRole("button", { name: "Ask Eulen" }));
     expect(
-      await screen.findByRole("radio", { name: "The selected cells, ⁦A1:B2⁩, on “⁨Marks⁩”" }),
+      await screen.findByRole("radio", {
+        name: "The selected cells, ⁦A1:B2\u2069, on “\u2068Marks\u2069”",
+      }),
     ).toBeChecked();
     expect(screen.getByRole("radio", { name: "The whole spreadsheet" })).toBeInTheDocument();
   });
@@ -730,7 +738,7 @@ describe("a spreadsheet drawn to read", () => {
     const row = within(marks ?? document.body).getByRole("row", { name: /B2/ });
     expect(within(row).getByRole("deletion")).toHaveTextContent("Removed91.5");
     expect(within(row).getByRole("insertion")).toHaveTextContent("Added93");
-    expect(screen.getByText("New sheet “⁨Summary⁩”")).toBeInTheDocument();
+    expect(screen.getByText("New sheet “\u2068Summary\u2069”")).toBeInTheDocument();
     expect(screen.getByText("Formula")).toBeInTheDocument();
     // Unchanged cells are counted, not drawn.
     expect(screen.getByText("3 unchanged cells")).toBeInTheDocument();
@@ -751,7 +759,7 @@ describe("a spreadsheet drawn to read", () => {
         sheets: [{ name: "Keep", cells: {} }],
       },
     );
-    expect(screen.getByText("Sheet “⁨Big⁩” removed")).toBeInTheDocument();
+    expect(screen.getByText("Sheet “\u2068Big\u2069” removed")).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(41);
     expect(screen.getByText("And 210 more cells")).toBeInTheDocument();
   });

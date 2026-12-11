@@ -5,21 +5,12 @@ import {
   CORREL,
   FACT,
   FLOOR,
-  GCD,
   INTERCEPT,
-  LARGE,
-  LCM,
-  MEDIAN,
-  MODE,
   PERCENTILE,
   PERMUT,
   PROPER,
   QUARTILE,
-  RANK,
   SLOPE,
-  SMALL,
-  STDEV,
-  VAR,
 } from "@formulajs/formulajs";
 import {
   compare,
@@ -30,7 +21,9 @@ import {
   isError,
   isUnsupported,
   LITERAL_ERRORS,
+  LONGEST_TEXT,
   numberResult,
+  numberText,
   type RangeValue,
   type Scalar,
   textNumber,
@@ -67,13 +60,15 @@ export interface Args {
   size(range: RangeValue): { rows: number; columns: number };
   /** How many of a range's cells lie past what the sheet uses, and so are empty and not read. */
   beyond(range: RangeValue): number;
+  /** The cells of a block `rows` × `columns` from a range's top-left, in reading order (not clamped). */
+  block(range: RangeValue, rows: number, columns: number): readonly (Scalar | UnsupportedValue)[];
   /** The cell at a 0-based position inside a range (not clamped). */
   at(range: RangeValue, row: number, column: number): Scalar | UnsupportedValue;
   /** Today's date as a serial number, in the student's own day. */
   today(): number;
 }
 
-type Fn = (args: Args) => Value;
+export type Fn = (args: Args) => Value;
 
 type Problem = ErrorValue | UnsupportedValue;
 
@@ -86,8 +81,10 @@ function isProblem(value: unknown): value is Problem {
   );
 }
 
-/** A formulajs result as a value: its `Error` is the error it names, a number is held to Excel's range. */
+/** A formulajs result (or one of ours) as a value: its `Error` is the error it names, a number is held to Excel's range. */
 function fromLibrary(result: unknown): Value {
+  // One of ours (`kth`, `modeOf` …) passes through as it is.
+  if (isProblem(result)) return result;
   if (result instanceof Error) {
     const code = LITERAL_ERRORS.get(result.message);
     return code === undefined ? error("#VALUE!") : error(code);
@@ -196,14 +193,20 @@ function roundTo(value: number, digits: number, mode: "half" | "up" | "down"): n
   const places = Math.trunc(digits);
   const sign = value < 0 ? -1 : 1;
   const magnitude = Math.abs(value);
-  const shifted = Number(`${magnitude}e${places}`);
+  const shifted = shift(magnitude, places);
   const rounded =
     mode === "half"
       ? Math.round(Number(shifted.toPrecision(15)))
       : mode === "up"
         ? Math.ceil(Number(shifted.toPrecision(15)))
         : Math.floor(Number(shifted.toPrecision(15)));
-  return sign * Number(`${rounded}e${-places}`);
+  return sign * shift(rounded, -places);
+}
+
+/** `value` × 10^`places`, exactly as its decimal digits read (`1e-7` shifted by 2 is `1e-5`). */
+function shift(value: number, places: number): number {
+  const [digits = "0", exponent = "0"] = value.toExponential().split("e");
+  return Number(`${digits}e${Number(exponent) + places}`);
 }
 
 function rounding(mode: "half" | "up" | "down"): Fn {
@@ -220,26 +223,88 @@ function rounding(mode: "half" | "up" | "down"): Fn {
 
 // ------------------------------------------------------------------------ Criteria ---
 
-/** Text with `*`, `?` and `~` as Excel's wildcards, as a pattern matched whole, regardless of case. */
-function wildcard(pattern: string): RegExp {
-  let source = "";
+type Piece = { kind: "any" } | { kind: "one" } | { kind: "char"; value: string };
+
+/** Text with `*`, `?` and `~` as Excel's wildcards, read into pieces, each character case-folded. */
+function piecesOf(pattern: string): Piece[] {
+  const out: Piece[] = [];
   for (let index = 0; index < pattern.length; index += 1) {
     const character = pattern.charAt(index);
     if (character === "~" && index + 1 < pattern.length) {
       index += 1;
-      source += pattern.charAt(index).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    } else if (character === "*") source += "[\\s\\S]*";
-    else if (character === "?") source += "[\\s\\S]";
-    else source += character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out.push({ kind: "char", value: pattern.charAt(index).toLowerCase() });
+    } else if (character === "*") out.push({ kind: "any" });
+    else if (character === "?") out.push({ kind: "one" });
+    else out.push({ kind: "char", value: character.toLowerCase() });
   }
-  return new RegExp(`^${source}$`, "iu");
+  return out;
+}
+
+/**
+ * Where a wildcard pattern matches `subject`, regardless of case: the whole of it (`whole`), or, for
+ * SEARCH, the earliest start at or after `from` of a match that may end anywhere. The pattern is run as
+ * a small automaton over the text once, each state remembering the earliest start that reached it: the
+ * work is the text's length times the pattern's, with no backtracking, whatever the pattern.
+ */
+function globMatch(
+  pattern: readonly Piece[],
+  subject: string,
+  whole: boolean,
+  from = 0,
+): number | null {
+  const size = pattern.length;
+  let starts: number[] = Array.from({ length: size + 1 }, () => Infinity);
+  const close = (states: number[]) => {
+    for (let state = 0; state < size; state += 1) {
+      const start = states[state] ?? Infinity;
+      if (pattern[state]?.kind === "any" && start < (states[state + 1] ?? Infinity)) {
+        states[state + 1] = start;
+      }
+    }
+  };
+  let best = Infinity;
+  for (let index = from; index <= subject.length; index += 1) {
+    if (!whole || index === from) starts[0] = Math.min(starts[0] ?? Infinity, index);
+    close(starts);
+    const reached = starts[size] ?? Infinity;
+    if (!whole) best = Math.min(best, reached);
+    if (index === subject.length) {
+      if (whole) best = reached;
+      break;
+    }
+    const character = subject.charAt(index).toLowerCase();
+    const next: number[] = Array.from({ length: size + 1 }, () => Infinity);
+    let alive = false;
+    for (let state = 0; state < size; state += 1) {
+      const start = starts[state] ?? Infinity;
+      if (start === Infinity) continue;
+      const piece = pattern[state];
+      if (piece === undefined) continue;
+      if (piece.kind === "any") {
+        if (start < (next[state] ?? Infinity)) next[state] = start;
+        alive = true;
+      } else if (piece.kind === "one" || piece.value === character) {
+        if (start < (next[state + 1] ?? Infinity)) next[state + 1] = start;
+        alive = true;
+      }
+    }
+    if (whole && !alive) return null;
+    starts = next;
+  }
+  return best === Infinity ? null : best;
+}
+
+/** A test of whole text against a wildcard pattern, regardless of case. */
+function wildcard(pattern: string): (subject: string) => boolean {
+  const read = piecesOf(pattern);
+  return (subject) => globMatch(read, subject, true) !== null;
 }
 
 /** A criterion (`">4"`, `"<>a"`, `"b*"`, 4, TRUE) as a test of one cell's value, as COUNTIF reads it. */
 function criterion(value: Scalar): (cell: Scalar) => boolean {
-  if (typeof value === "number" || typeof value === "boolean") {
-    return (cell) => !isEmpty(cell) && !isError(cell) && compare(cell, value) === 0;
-  }
+  // A number or boolean criterion is read as its text would be: COUNTIF(A:A,5) is COUNTIF(A:A,"5").
+  if (typeof value === "number") return criterion(numberText(value));
+  if (typeof value === "boolean") return criterion(value ? "TRUE" : "FALSE");
   if (isError(value)) return (cell) => isError(cell) && cell.code === value.code;
   const textValue = isEmpty(value) ? "" : value;
   const match = /^(<=|>=|<>|<|>|=)?([\s\S]*)$/.exec(textValue);
@@ -286,7 +351,7 @@ function criterion(value: Scalar): (cell: Scalar) => boolean {
   if (operator === "=" || operator === "<>") {
     const pattern = wildcard(operand);
     return (cell) => {
-      const matches = typeof cell === "string" && pattern.test(cell);
+      const matches = typeof cell === "string" && pattern(cell);
       return operator === "=" ? matches : !matches;
     };
   }
@@ -306,31 +371,99 @@ function listOf(args: Args, index: number): (Scalar | UnsupportedValue)[] | Prob
   return [raw];
 }
 
+type Cells = readonly (Scalar | UnsupportedValue)[];
+
+/** A range's full shape; an array's; one value is 1 × 1. */
+function shapeOf(raw: Value): { rows: number; columns: number } {
+  if (typeof raw === "object" && raw.kind === "range") {
+    return { rows: raw.bottom - raw.top + 1, columns: raw.right - raw.left + 1 };
+  }
+  if (typeof raw === "object" && raw.kind === "array") {
+    return { rows: raw.rows.length, columns: raw.rows[0]?.length ?? 0 };
+  }
+  return { rows: 1, columns: 1 };
+}
+
+/**
+ * Arguments read side by side, position by position (SUMIFS, SUMPRODUCT, CORREL …): each must have
+ * the first's shape (else null), or, where `resized` names it, takes the first's shape from its own
+ * top-left, as SUMIF's sum range does. Every range is read to the same depth, as far as any of them
+ * reaches into what the sheet uses; the cells past that are empty, counted in `beyond`, never read.
+ */
+function paired(
+  args: Args,
+  indexes: readonly number[],
+  resized: number | null = null,
+): { lists: Cells[]; beyond: number } | Problem | null {
+  const raws: Value[] = [];
+  for (const index of indexes) {
+    const raw = args.raw(index);
+    if (isProblem(raw)) return raw;
+    raws.push(raw);
+  }
+  const first = raws[0];
+  if (first === undefined) return null;
+  const shape = shapeOf(first);
+  let rows = 0;
+  let columns = 0;
+  let clampable = true;
+  for (const [position, raw] of raws.entries()) {
+    const own = shapeOf(raw);
+    const sameShape = own.rows === shape.rows && own.columns === shape.columns;
+    if (indexes[position] !== resized && !sameShape) return null;
+    if (typeof raw === "object" && raw.kind === "range") {
+      const size = args.size(raw);
+      rows = Math.max(rows, size.rows);
+      columns = Math.max(columns, size.columns);
+    } else {
+      clampable = false;
+    }
+  }
+  // An array (or one value) is read whole, and the ranges beside it to its size.
+  if (!clampable) {
+    rows = shape.rows;
+    columns = shape.columns;
+  }
+  rows = Math.min(rows, shape.rows);
+  columns = Math.min(columns, shape.columns);
+  const lists: Cells[] = raws.map((raw) => {
+    if (typeof raw === "object" && raw.kind === "range") return args.block(raw, rows, columns);
+    if (typeof raw === "object" && raw.kind === "array") return raw.rows.flat();
+    return [raw];
+  });
+  return { lists, beyond: shape.rows * shape.columns - rows * columns };
+}
+
 /**
  * The cells of the ranges in `pairs` (range, criterion …) that meet every criterion, by position; and
- * the values at those positions of `target` (or of the first range).
+ * the values at those positions of `target` (or of the first range). `beyond` counts the unread empty
+ * cells past what the sheet uses when every criterion accepts an empty cell (COUNTIFS counts them).
  */
-function conditional(args: Args, target: number | null, pairsFrom: number): Scalar[] | Problem {
-  const ranges: (Scalar | UnsupportedValue)[][] = [];
+function conditional(
+  args: Args,
+  target: number | null,
+  pairsFrom: number,
+): { met: Scalar[]; beyond: number } | Problem {
+  const indexes: number[] = [];
   const tests: ((cell: Scalar) => boolean)[] = [];
   for (let index = pairsFrom; index + 1 < args.count; index += 2) {
-    const cells = listOf(args, index);
-    if (isProblem(cells)) return cells;
     const wanted = args.scalar(index + 1);
     if (isProblem(wanted)) return wanted;
-    ranges.push(cells);
+    indexes.push(index);
     tests.push(criterion(wanted));
   }
+  if (indexes.length === 0) return error("#VALUE!");
+  // SUMIF's and AVERAGEIF's sum range (after the pair) takes the criteria range's shape; the …IFS
+  // functions' (before the pairs) must have it.
+  const resized = target !== null && target > pairsFrom ? target : null;
+  const read = paired(args, target === null ? indexes : [...indexes, target], resized);
+  if (read === null) return error("#VALUE!");
+  if (isProblem(read)) return read;
+  const ranges = read.lists.slice(0, indexes.length);
   const first = ranges[0];
-  if (first === undefined) return error("#VALUE!");
-  if (ranges.some((cells) => cells.length !== first.length)) return error("#VALUE!");
-  let source = first;
-  if (target !== null) {
-    const cells = listOf(args, target);
-    if (isProblem(cells)) return cells;
-    source = cells;
-  }
-  const out: Scalar[] = [];
+  const source = target === null ? first : read.lists[indexes.length];
+  if (first === undefined || source === undefined) return error("#VALUE!");
+  const met: Scalar[] = [];
   for (let position = 0; position < first.length; position += 1) {
     const ok = ranges.every((cells, which) => {
       const cell = cells[position];
@@ -339,9 +472,10 @@ function conditional(args: Args, target: number | null, pairsFrom: number): Scal
     if (!ok) continue;
     const value = source[position] ?? EMPTY;
     if (isUnsupported(value)) return value;
-    out.push(value);
+    met.push(value);
   }
-  return out;
+  const blankMet = tests.every((test) => test(EMPTY));
+  return { met, beyond: blankMet ? read.beyond : 0 };
 }
 
 /**
@@ -350,15 +484,8 @@ function conditional(args: Args, target: number | null, pairsFrom: number): Scal
  * uses, which are empty and never read.
  */
 function counted(args: Args): number | Problem {
-  const met = conditional(args, null, 0);
-  if (isProblem(met)) return met;
-  const first = args.raw(0);
-  if (typeof first !== "object" || first.kind !== "range") return met.length;
-  for (let index = 1; index < args.count; index += 2) {
-    const wanted = args.scalar(index);
-    if (isProblem(wanted) || !criterion(wanted)(EMPTY)) return met.length;
-  }
-  return met.length + args.beyond(first);
+  const result = conditional(args, null, 0);
+  return isProblem(result) ? result : result.met.length + result.beyond;
 }
 
 function sumOf(met: Scalar[]): number | ErrorValue {
@@ -376,7 +503,7 @@ function sumOf(met: Scalar[]): number | ErrorValue {
 function exactly(wanted: Scalar): (cell: Scalar | UnsupportedValue) => boolean {
   if (typeof wanted === "string" && /[*?~]/.test(wanted)) {
     const pattern = wildcard(wanted);
-    return (cell) => typeof cell === "string" && pattern.test(cell);
+    return (cell) => typeof cell === "string" && pattern(cell);
   }
   return (cell) =>
     !isUnsupported(cell) &&
@@ -456,17 +583,21 @@ const DAY = 86_400_000;
 const EPOCH = Date.UTC(1899, 11, 30);
 
 /** A date's serial number in Excel's 1900 system, which counts a 29 February 1900 that never was. */
+/** 31 December 9999, Excel's last date. */
+const LAST_SERIAL = 2_958_465;
+
 export function serialOf(year: number, month: number, day: number): number {
-  const time = Date.UTC(year, month - 1, day);
-  const serial = Math.round((time - EPOCH) / DAY);
+  // From the first of the month, then the days: Excel's February 1900 has a 29th, so counting days
+  // from the first gives its serials on both sides of it (DATE(1900,2,29) and DATE(1900,3,0) are 60).
+  const first = Math.round((Date.UTC(year, month - 1, 1) - EPOCH) / DAY);
   // Before 1 March 1900 Excel's serials are one lower than the days since its epoch.
-  return serial < 61 ? serial - 1 : serial;
+  return (first < 61 ? first - 1 : first) + day - 1;
 }
 
 /** A serial number's date, or null outside Excel's dates (before 1900, after 9999). */
 export function dateOf(serial: number): { year: number; month: number; day: number } | null {
   const whole = Math.floor(serial);
-  if (whole < 1 || whole > 2_958_465) return null;
+  if (whole < 1 || whole > LAST_SERIAL) return null;
   // Serial 60 is the 29 February 1900 Excel counts; 59 and below are one day further from the epoch.
   if (whole === 60) return { year: 1900, month: 2, day: 29 };
   const date = new Date(EPOCH + (whole < 60 ? whole + 1 : whole) * DAY);
@@ -570,21 +701,21 @@ const MATH: [string, Fn][] = [
   ["FACT", (args) => library(args, 1, 1, (a) => FACT(a[0]))],
   ["COMBIN", (args) => library(args, 2, 2, (a) => COMBIN(a[0], a[1]))],
   ["PERMUT", (args) => library(args, 2, 2, (a) => PERMUT(a[0], a[1]))],
-  ["GCD", (args) => overNumbers(args, (list) => fromLibrary(GCD(...list)))],
-  ["LCM", (args) => overNumbers(args, (list) => fromLibrary(LCM(...list)))],
+  ["GCD", (args) => overNumbers(args, (list) => divisors(list, "gcd"))],
+  ["LCM", (args) => overNumbers(args, (list) => divisors(list, "lcm"))],
   [
     "SUMPRODUCT",
     (args) => {
-      const lists: (Scalar | UnsupportedValue)[][] = [];
-      for (let index = 0; index < args.count; index += 1) {
-        const cells = listOf(args, index);
-        if (isProblem(cells)) return cells;
-        lists.push(cells);
-      }
+      if (args.count < 1) return error("#VALUE!");
+      const read = paired(
+        args,
+        Array.from({ length: args.count }, (_, index) => index),
+      );
+      if (read === null) return error("#VALUE!");
+      if (isProblem(read)) return read;
+      const lists = read.lists;
       const first = lists[0];
-      if (first === undefined || lists.some((cells) => cells.length !== first.length)) {
-        return error("#VALUE!");
-      }
+      if (first === undefined) return error("#VALUE!");
       let sum = 0;
       for (let position = 0; position < first.length; position += 1) {
         let product = 1;
@@ -626,12 +757,80 @@ export function power(base: number, exponent: number): Value {
   return numberResult(Math.pow(base, exponent));
 }
 
-/** A statistic of the arguments' numbers through formulajs, `#DIV/0!` where there are none. */
-function statistic(compute: (list: number[]) => unknown, least = 1): Fn {
-  return (args) =>
-    overNumbers(args, (list) =>
-      list.length < least ? error("#DIV/0!") : fromLibrary(compute(list)),
-    );
+/**
+ * GCD or LCM of whole numbers, as Excel's: each truncated, a negative one `#NUM!`. Written as loops:
+ * a list as long as a column is never spread into one call.
+ */
+function divisors(list: readonly number[], which: "gcd" | "lcm"): Value {
+  let out = which === "gcd" ? 0 : 1;
+  for (const value of list) {
+    if (value < 0) return error("#NUM!");
+    const whole = Math.trunc(value);
+    if (which === "gcd") {
+      let a = out;
+      let b = whole;
+      while (b !== 0) [a, b] = [b, a % b];
+      out = a;
+    } else {
+      if (whole === 0) return 0;
+      let a = out;
+      let b = whole;
+      while (b !== 0) [a, b] = [b, a % b];
+      out = (out / a) * whole;
+    }
+  }
+  return numberResult(out);
+}
+
+/** The largest or smallest number, 0 where there are none; a loop, never a spread. */
+function extreme(list: readonly number[], which: "max" | "min"): number {
+  if (list.length === 0) return 0;
+  let out = which === "max" ? -Infinity : Infinity;
+  for (const value of list) out = which === "max" ? Math.max(out, value) : Math.min(out, value);
+  return out;
+}
+
+/** Variance of a list: sample (n − 1) or population (n), `#DIV/0!` where too few numbers. */
+function variance(list: readonly number[], sample: boolean): number | ErrorValue {
+  const count = list.length;
+  if (count < (sample ? 2 : 1)) return error("#DIV/0!");
+  let sum = 0;
+  for (const value of list) sum += value;
+  const mean = sum / count;
+  let squares = 0;
+  for (const value of list) squares += (value - mean) ** 2;
+  return squares / (sample ? count - 1 : count);
+}
+
+function rootOf(value: number | ErrorValue): number | ErrorValue {
+  return typeof value === "number" ? Math.sqrt(value) : value;
+}
+
+/** The most frequent number, the first to reach that count; `#N/A` where none repeats, as Excel's. */
+function modeOf(list: readonly number[]): Value {
+  const counts = new Map<number, number>();
+  let best: number | null = null;
+  let most = 1;
+  for (const value of list) {
+    const count = (counts.get(value) ?? 0) + 1;
+    counts.set(value, count);
+    if (count > most) {
+      most = count;
+      best = value;
+    }
+  }
+  // The first value in the list with the highest count, as Excel picks among ties.
+  if (best === null) return error("#N/A");
+  for (const value of list) if (counts.get(value) === most) return value;
+  return best;
+}
+
+/** The k-th largest or smallest number; `#NUM!` for k outside 1 … the count. */
+function kth(list: readonly number[], k: number, largest: boolean): Value {
+  const place = Math.ceil(k);
+  if (list.length === 0 || place < 1 || place > list.length) return error("#NUM!");
+  const sorted = list.toSorted((a, b) => (largest ? b - a : a - b));
+  return sorted[place - 1] ?? error("#NUM!");
 }
 
 /** A function of one list of numbers and one number (LARGE, SMALL, PERCENTILE, QUARTILE). */
@@ -653,11 +852,10 @@ function ofPairs(compute: (ys: number[], xs: number[]) => unknown): Fn {
   return (args) => {
     const arity = needs(args, 2, 2);
     if (arity !== null) return arity;
-    const ys = listOf(args, 0);
-    if (isProblem(ys)) return ys;
-    const xs = listOf(args, 1);
-    if (isProblem(xs)) return xs;
-    if (ys.length !== xs.length) return error("#N/A");
+    const read = paired(args, [0, 1]);
+    if (read === null) return error("#N/A");
+    if (isProblem(read)) return read;
+    const [ys = [], xs = []] = read.lists;
     const pairedY: number[] = [];
     const pairedX: number[] = [];
     for (let position = 0; position < ys.length; position += 1) {
@@ -685,21 +883,31 @@ const STATISTICS: [string, Fn][] = [
           : numberResult(list.reduce((a, b) => a + b, 0) / list.length),
       ),
   ],
-  ["MIN", (args) => overNumbers(args, (list) => (list.length === 0 ? 0 : Math.min(...list)))],
-  ["MAX", (args) => overNumbers(args, (list) => (list.length === 0 ? 0 : Math.max(...list)))],
-  ["MEDIAN", statistic((list) => MEDIAN(...list))],
-  ["MODE", statistic((list) => MODE.SNGL(...list))],
-  ["MODE.SNGL", statistic((list) => MODE.SNGL(...list))],
-  ["STDEV", statistic((list) => STDEV.S(...list), 2)],
-  ["STDEV.S", statistic((list) => STDEV.S(...list), 2)],
-  ["STDEVP", statistic((list) => STDEV.P(...list))],
-  ["STDEV.P", statistic((list) => STDEV.P(...list))],
-  ["VAR", statistic((list) => VAR.S(...list), 2)],
-  ["VAR.S", statistic((list) => VAR.S(...list), 2)],
-  ["VARP", statistic((list) => VAR.P(...list))],
-  ["VAR.P", statistic((list) => VAR.P(...list))],
-  ["LARGE", ofListAnd((list, k) => LARGE(list, k))],
-  ["SMALL", ofListAnd((list, k) => SMALL(list, k))],
+  ["MIN", (args) => overNumbers(args, (list) => extreme(list, "min"))],
+  ["MAX", (args) => overNumbers(args, (list) => extreme(list, "max"))],
+  [
+    "MEDIAN",
+    (args) =>
+      overNumbers(args, (list) => {
+        if (list.length === 0) return error("#NUM!");
+        const sorted = list.toSorted((a, b) => a - b);
+        const middle = Math.floor(sorted.length / 2);
+        const upper = sorted[middle] ?? 0;
+        return sorted.length % 2 === 1 ? upper : ((sorted[middle - 1] ?? 0) + upper) / 2;
+      }),
+  ],
+  ["MODE", (args) => overNumbers(args, modeOf)],
+  ["MODE.SNGL", (args) => overNumbers(args, modeOf)],
+  ["STDEV", (args) => overNumbers(args, (list) => rootOf(variance(list, true)))],
+  ["STDEV.S", (args) => overNumbers(args, (list) => rootOf(variance(list, true)))],
+  ["STDEVP", (args) => overNumbers(args, (list) => rootOf(variance(list, false)))],
+  ["STDEV.P", (args) => overNumbers(args, (list) => rootOf(variance(list, false)))],
+  ["VAR", (args) => overNumbers(args, (list) => variance(list, true))],
+  ["VAR.S", (args) => overNumbers(args, (list) => variance(list, true))],
+  ["VARP", (args) => overNumbers(args, (list) => variance(list, false))],
+  ["VAR.P", (args) => overNumbers(args, (list) => variance(list, false))],
+  ["LARGE", ofListAnd((list, k) => kth(list, k, true))],
+  ["SMALL", ofListAnd((list, k) => kth(list, k, false))],
   ["PERCENTILE", ofListAnd((list, k) => PERCENTILE.INC(list, k))],
   ["PERCENTILE.INC", ofListAnd((list, k) => PERCENTILE.INC(list, k))],
   ["QUARTILE", ofListAnd((list, k) => QUARTILE.INC(list, k))],
@@ -718,7 +926,11 @@ const STATISTICS: [string, Fn][] = [
       if (isProblem(list)) return list;
       const order = number(args, 2, 0);
       if (isProblem(order)) return order;
-      return fromLibrary(RANK.EQ(value, list, order !== 0));
+      // The count of numbers ranked above it, plus one; `#N/A` where it is not among them.
+      if (!list.includes(value)) return error("#N/A");
+      let above = 0;
+      for (const other of list) if (order === 0 ? other > value : other < value) above += 1;
+      return above + 1;
     },
   ],
   [
@@ -786,16 +998,18 @@ const STATISTICS: [string, Fn][] = [
     (args) => {
       const arity = needs(args, 2, 3);
       if (arity !== null) return arity;
-      const met = conditional(args, args.count === 3 ? 2 : null, 0);
-      return isProblem(met) ? met : totalOf(met);
+      const found = conditional(args, args.count === 3 ? 2 : null, 0);
+      if (isProblem(found)) return found;
+      return totalOf(found.met);
     },
   ],
   [
     "SUMIFS",
     (args) => {
       if (args.count < 3 || args.count % 2 === 0) return error("#VALUE!");
-      const met = conditional(args, 0, 1);
-      return isProblem(met) ? met : totalOf(met);
+      const found = conditional(args, 0, 1);
+      if (isProblem(found)) return found;
+      return totalOf(found.met);
     },
   ],
   [
@@ -803,36 +1017,38 @@ const STATISTICS: [string, Fn][] = [
     (args) => {
       const arity = needs(args, 2, 3);
       if (arity !== null) return arity;
-      const met = conditional(args, args.count === 3 ? 2 : null, 0);
-      return isProblem(met) ? met : averageOf(met);
+      const found = conditional(args, args.count === 3 ? 2 : null, 0);
+      if (isProblem(found)) return found;
+      return averageOf(found.met);
     },
   ],
   [
     "AVERAGEIFS",
     (args) => {
       if (args.count < 3 || args.count % 2 === 0) return error("#VALUE!");
-      const met = conditional(args, 0, 1);
-      return isProblem(met) ? met : averageOf(met);
+      const found = conditional(args, 0, 1);
+      if (isProblem(found)) return found;
+      return averageOf(found.met);
     },
   ],
   [
     "MAXIFS",
     (args) => {
       if (args.count < 3 || args.count % 2 === 0) return error("#VALUE!");
-      const met = conditional(args, 0, 1);
-      if (isProblem(met)) return met;
-      const list = met.filter((value): value is number => typeof value === "number");
-      return list.length === 0 ? 0 : Math.max(...list);
+      const found = conditional(args, 0, 1);
+      if (isProblem(found)) return found;
+      const list = found.met.filter((value): value is number => typeof value === "number");
+      return extreme(list, "max");
     },
   ],
   [
     "MINIFS",
     (args) => {
       if (args.count < 3 || args.count % 2 === 0) return error("#VALUE!");
-      const met = conditional(args, 0, 1);
-      if (isProblem(met)) return met;
-      const list = met.filter((value): value is number => typeof value === "number");
-      return list.length === 0 ? 0 : Math.min(...list);
+      const found = conditional(args, 0, 1);
+      if (isProblem(found)) return found;
+      const list = found.met.filter((value): value is number => typeof value === "number");
+      return extreme(list, "min");
     },
   ],
 ];
@@ -1006,7 +1222,7 @@ const TEXT: [string, Fn][] = [
           const piece = toText(value);
           if (isError(piece)) return piece;
           out += piece;
-          if (out.length > 32_767) return error("#VALUE!");
+          if (out.length > LONGEST_TEXT) return error("#VALUE!");
         }
       }
       return out;
@@ -1020,7 +1236,7 @@ const TEXT: [string, Fn][] = [
         const piece = text(args, index);
         if (isProblem(piece)) return piece;
         out += piece;
-        if (out.length > 32_767) return error("#VALUE!");
+        if (out.length > LONGEST_TEXT) return error("#VALUE!");
       }
       return out;
     },
@@ -1034,16 +1250,20 @@ const TEXT: [string, Fn][] = [
       const skipEmpty = bool(args, 1, true);
       if (isProblem(skipEmpty)) return skipEmpty;
       const pieces: string[] = [];
+      // The length is counted as it grows, so text past a cell's limit is refused before it is built.
+      let length = 0;
       for (let index = 2; index < args.count; index += 1) {
         for (const value of valuesOf(args, index).values) {
           if (isProblem(value)) return value;
           const piece = toText(value);
           if (isError(piece)) return piece;
           if (skipEmpty && piece === "") continue;
+          length += piece.length + (pieces.length > 0 ? delimiter.length : 0);
+          if (length > LONGEST_TEXT) return error("#VALUE!");
           pieces.push(piece);
         }
       }
-      return textResult(pieces.join(delimiter));
+      return pieces.join(delimiter);
     },
   ],
   [
@@ -1078,7 +1298,8 @@ const TEXT: [string, Fn][] = [
     "TRIM",
     textual(1, 1, (args) => {
       const value = text(args, 0);
-      return isProblem(value) ? value : value.replace(/ +/g, " ").trim();
+      // Excel's TRIM removes spaces (U+0020) only: other white space is kept.
+      return isProblem(value) ? value : value.replace(/ +/g, " ").replace(/^ | $/g, "");
     }),
   ],
   [
@@ -1127,7 +1348,7 @@ const TEXT: [string, Fn][] = [
       const whole = Math.trunc(times);
       if (whole < 0) return error("#VALUE!");
       // Bounded before it is built: a result past a cell's length is an error, never an allocation.
-      if (value.length * whole > 32_767) return error("#VALUE!");
+      if (value.length * whole > LONGEST_TEXT) return error("#VALUE!");
       return value.repeat(whole);
     }),
   ],
@@ -1141,7 +1362,12 @@ const TEXT: [string, Fn][] = [
       const replacement = text(args, 2);
       if (isProblem(replacement)) return replacement;
       if (old === "") return value;
-      if (args.count < 4) return textResult(value.split(old).join(replacement));
+      if (args.count < 4) {
+        // The result's length is known before it is built: refused there if past a cell's limit.
+        const parts = value.split(old);
+        const length = value.length + (parts.length - 1) * (replacement.length - old.length);
+        return length > LONGEST_TEXT ? error("#VALUE!") : parts.join(replacement);
+      }
       const instance = number(args, 3);
       if (isProblem(instance)) return instance;
       if (instance < 1) return error("#VALUE!");
@@ -1223,10 +1449,13 @@ function finding(args: Args, caseKept: boolean): Value {
   const start = number(args, 2, 1);
   if (isProblem(start)) return start;
   if (start < 1 || start > within.length + 1) return error("#VALUE!");
-  const haystack = caseKept ? within : within.toLowerCase();
-  const needle = caseKept ? find : find.toLowerCase();
-  const found = haystack.indexOf(needle, Math.trunc(start) - 1);
-  return found < 0 ? error("#VALUE!") : found + 1;
+  if (caseKept) {
+    const found = within.indexOf(find, Math.trunc(start) - 1);
+    return found < 0 ? error("#VALUE!") : found + 1;
+  }
+  // SEARCH reads `*`, `?` and `~` as wildcards; an empty `find` is found where the search starts.
+  const found = globMatch(piecesOf(find), within, false, Math.trunc(start) - 1);
+  return found === null ? error("#VALUE!") : found + 1;
 }
 
 const LOOKUP: [string, Fn][] = [
@@ -1335,7 +1564,8 @@ const DATES: [string, Fn][] = [
       if (year < 0 || year > 9999) return error("#NUM!");
       if (year < 1900) year += 1900;
       const serial = serialOf(year, month, day);
-      return serial < 0 ? error("#NUM!") : serial;
+      // Excel's dates run from 0 (its 0 January 1900) to 31 December 9999.
+      return serial < 0 || serial > LAST_SERIAL ? error("#NUM!") : serial;
     },
   ],
   ["YEAR", datePart("year")],
@@ -1356,6 +1586,10 @@ const DATES: [string, Fn][] = [
       if (type === 1) return sunday + 1;
       if (type === 2) return ((sunday + 6) % 7) + 1;
       if (type === 3) return (sunday + 6) % 7;
+      // 11 to 17: the week starts on Monday (11) through Sunday (17), counted from 1.
+      if (Number.isInteger(type) && type >= 11 && type <= 17) {
+        return ((((sunday + 6) % 7) - (type - 11) + 7) % 7) + 1;
+      }
       return error("#NUM!");
     },
   ],

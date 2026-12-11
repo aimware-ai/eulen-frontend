@@ -119,9 +119,14 @@ for (const at of LOOKS) {
     await expect(page.locator('[data-cell="B5"]')).toContainText("#DIV/0!");
     await page.locator('[data-cell="B5"]').click();
     await expect(
-      page.getByText(ar ? "تقسم هذه الصيغة على صفر." : "This formula divides by zero.", {
-        exact: true,
-      }),
+      page.getByText(
+        ar
+          ? "تقسم هذه الصيغة، أو خلية تستخدمها، على صفر."
+          : "This formula, or a cell it uses, divides by zero.",
+        {
+          exact: true,
+        },
+      ),
     ).toBeVisible();
     await shoot(page, `${at.name}-sheet`, big, forced);
     // A formula not calculated here is shown as written, and the bar says where it is calculated.

@@ -4,7 +4,7 @@ import type { Result } from "./formulas";
 import type { MessageId } from "./messages";
 import type { SheetCell } from "./sheet";
 import { CellText } from "./SheetView";
-import { useT } from "./words";
+import { isolate, useT } from "./words";
 
 /**
  * What a formula cell shows in the grid (31-writer-architecture.md §17.11, W33): its result, the formula
@@ -95,8 +95,11 @@ export function FormulaCell({
   }
   said =
     result.kind === "error"
-      ? t("writer.sheet.error.said", { code: shown, explanation: t(ERROR_WORDS[result.code]) })
-      : t("writer.sheet.result.said", { result: shown });
+      ? t("writer.sheet.error.said", {
+          code: isolate(shown),
+          explanation: t(ERROR_WORDS[result.code]),
+        })
+      : t("writer.sheet.result.said", { result: isolate(shown) });
   return (
     <>
       <span aria-hidden="true" className={look.className} dir={look.dir}>

@@ -92,9 +92,12 @@ export function tokenize(source: string): Token[] | null {
       index += 1;
       continue;
     }
-    // A space between two operands is an intersection; elsewhere it is nothing.
+    // A space between two operands is an intersection; elsewhere it is nothing. Between a name and its
+    // parenthesis it is nothing too: Excel reads `SUM (A1)` as the call, as the backend's check does.
     const startsOperand =
-      character === "'" || character === "(" || at(WORD, source, index) !== null;
+      character === "'" ||
+      (character === "(" && tokens.at(-1)?.type !== "word") ||
+      at(WORD, source, index) !== null;
     if (pendingSpace && startsOperand && endsOperand(tokens.at(-1))) tokens.push({ type: "space" });
     pendingSpace = false;
 

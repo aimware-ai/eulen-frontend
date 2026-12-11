@@ -7,6 +7,7 @@ describe("a formula typed in Arabic", () => {
     expect(normalize("۳+۲")).toBe("3+2");
     expect(normalize("١٫٥*٢")).toBe("1.5*2");
     expect(normalize("SUM(١،٢)")).toBe("SUM(1,2)");
+    expect(normalize("SUM(١؛٢)")).toBe("SUM(1,2)");
     expect(normalize("A١+B٢٠")).toBe("A1+B20");
   });
 

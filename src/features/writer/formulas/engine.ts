@@ -1,7 +1,15 @@
 import type { SheetCell, SheetContent } from "../sheet";
 import { foldName, pointOf, SHEET_LIMITS } from "../sheet";
 import { EXCEL_FUNCTIONS } from "./excel-names";
-import { type Args, DATE_FUNCTIONS, FUNCTIONS, power, serialOf, VOLATILE } from "./functions";
+import {
+  type Args,
+  DATE_FUNCTIONS,
+  type Fn,
+  FUNCTIONS,
+  power,
+  serialOf,
+  VOLATILE,
+} from "./functions";
 import { type Node, parseFormula } from "./parse";
 import {
   compare,
@@ -187,9 +195,18 @@ export class FormulaEngine {
   private usedColumns = 0;
   private todaySerial = 0;
 
+  /** Each formula's precedents, kept until a formula is added or removed anywhere. */
+  private precedentsOf = new Map<Key, readonly Key[]>();
+  /** Each range's cells as read, kept until the next edit: many formulas read the same column. */
+  private rangeCells = new Map<string, Final[]>();
+  /** Calls of references and literals only, by what they read, kept until the next edit. */
+  private calls = new Map<string, Value>();
+
   constructor(
     content: SheetContent,
     private readonly now: () => Date = () => new Date(),
+    /** Told of anything a formula did that the engine did not expect; the formula is shown as written. */
+    private readonly onProblem: (problem: unknown) => void = () => undefined,
   ) {
     this.rebuild(content);
   }
@@ -205,6 +222,8 @@ export class FormulaEngine {
       return;
     }
     this.todaySerial = this.today();
+    this.rangeCells.clear();
+    this.calls.clear();
     const changed: Key[] = [];
     content.sheets.forEach((tab, sheet) => {
       const model = this.models[sheet];
@@ -264,6 +283,9 @@ export class FormulaEngine {
     this.rangeReaders.clear();
     this.placed.clear();
     this.values.clear();
+    this.precedentsOf.clear();
+    this.rangeCells.clear();
+    this.calls.clear();
     this.measure();
     this.todaySerial = this.today();
     this.models.forEach((model, sheet) => {
@@ -327,6 +349,7 @@ export class FormulaEngine {
       }
     }
     this.formulas.set(key, formula);
+    this.precedentsOf.clear();
     for (const cell of formula.cells) {
       let set = this.readers.get(cell);
       if (set === undefined) {
@@ -391,6 +414,7 @@ export class FormulaEngine {
       if (rows[index] === formula.row) rows.splice(index, 1);
     }
     this.formulas.delete(key);
+    this.precedentsOf.clear();
   }
 
   /** Drops the results of the changed cells and of every formula that reads them, transitively. */
@@ -419,8 +443,10 @@ export class FormulaEngine {
   }
 
   /** The formulas a formula needs calculated first: those in the cells and ranges it refers to. */
-  private precedents(formula: Formula): Key[] {
-    const out = formula.cells.filter((key) => this.formulas.has(key));
+  private precedents(key: Key, formula: Formula): readonly Key[] {
+    const known = this.precedentsOf.get(key);
+    if (known !== undefined) return known;
+    const out = formula.cells.filter((cell) => this.formulas.has(cell));
     for (const range of formula.ranges) {
       const columns = this.placed.get(range.sheet);
       if (columns === undefined) continue;
@@ -442,6 +468,7 @@ export class FormulaEngine {
         }
       }
     }
+    this.precedentsOf.set(key, out);
     return out;
   }
 
@@ -449,52 +476,62 @@ export class FormulaEngine {
   private ensure(target: Key): Final {
     const known = this.values.get(target);
     if (known !== undefined) return known;
-    const stack = [target];
-    const onStack = new Set([target]);
-    while (stack.length > 0) {
-      const key = stack.at(-1);
-      if (key === undefined) break;
-      if (this.values.has(key)) {
-        stack.pop();
-        onStack.delete(key);
-        continue;
-      }
+    // A depth-first walk with an explicit stack: a cell is on the path ("gray") only while its own
+    // precedents are being calculated, so a precedent merely waiting its turn is never taken for a cycle.
+    const frames: { key: Key; waiting: readonly Key[]; next: number }[] = [];
+    const onPath = new Map<Key, number>();
+    const open = (key: Key) => {
       const formula = this.formulas.get(key);
-      if (formula === undefined) {
-        stack.pop();
-        onStack.delete(key);
+      if (formula === undefined) return;
+      onPath.set(key, frames.length);
+      frames.push({ key, waiting: this.precedents(key, formula), next: 0 });
+    };
+    open(target);
+    while (frames.length > 0) {
+      const frame = frames.at(-1);
+      if (frame === undefined) break;
+      if (this.values.has(frame.key)) {
+        // Already settled: a member of a cycle found below it.
+        frames.pop();
+        onPath.delete(frame.key);
         continue;
       }
-      const waiting = this.precedents(formula).filter((other) => !this.values.has(other));
-      const cycle = waiting.find((other) => onStack.has(other));
-      if (cycle !== undefined) {
-        // Every cell from the one met again to this one is in the cycle.
-        for (let index = stack.indexOf(cycle); index < stack.length; index += 1) {
-          const member = stack[index];
-          if (member !== undefined) this.values.set(member, error("#CIRC!"));
+      const other = frame.waiting[frame.next];
+      if (other !== undefined) {
+        frame.next += 1;
+        if (this.values.has(other)) continue;
+        const depth = onPath.get(other);
+        if (depth !== undefined) {
+          // Every cell from the one met again to this one is in the cycle.
+          for (let index = depth; index < frames.length; index += 1) {
+            const member = frames[index];
+            if (member !== undefined) this.values.set(member.key, error("#CIRC!"));
+          }
+          continue;
         }
+        open(other);
         continue;
       }
-      if (waiting.length > 0) {
-        for (const other of waiting) {
-          stack.push(other);
-          onStack.add(other);
-        }
-        continue;
-      }
-      this.values.set(key, this.calculate(formula));
-      stack.pop();
-      onStack.delete(key);
+      const formula = this.formulas.get(frame.key);
+      this.values.set(frame.key, formula === undefined ? EMPTY : this.calculate(formula));
+      frames.pop();
+      onPath.delete(frame.key);
     }
     return this.values.get(target) ?? error("#CIRC!");
   }
 
   private calculate(formula: Formula): Final {
     if (formula.node === null) return UNSUPPORTED;
-    const value = this.evaluate(formula.node, formula.sheet);
-    const single = this.single(value);
-    // A formula that reads an empty cell shows 0, as Excel's does.
-    return isEmpty(single) ? 0 : single;
+    try {
+      const value = this.evaluate(formula.node, formula.sheet);
+      const single = this.single(value);
+      // A formula that reads an empty cell shows 0, as Excel's does.
+      return isEmpty(single) ? 0 : single;
+    } catch (problem) {
+      // A backstop: whatever a formula does, the sheet stays open and the formula is shown as written.
+      this.onProblem(problem);
+      return UNSUPPORTED;
+    }
   }
 
   /** A cell's value as a reference reads it. */
@@ -657,6 +694,36 @@ export class FormulaEngine {
   private call(name: string, nodes: readonly (Node | null)[], sheet: number): Value {
     const fn = FUNCTIONS.get(name);
     if (fn === undefined) return EXCEL_FUNCTIONS.has(name) ? UNSUPPORTED : error("#NAME?");
+    // A call of references and literals only gives the same value wherever it is written, until the
+    // next edit: `SUM(A:A)` in 8,000 rows is calculated once, not 8,000 times.
+    const signature = VOLATILE.has(name) ? null : this.signature(name, nodes, sheet);
+    if (signature !== null) {
+      const known = this.calls.get(signature);
+      if (known !== undefined) return known;
+      const value = this.invoke(fn, nodes, sheet);
+      this.calls.set(signature, value);
+      return value;
+    }
+    return this.invoke(fn, nodes, sheet);
+  }
+
+  /** A call's arguments as text where every one is a reference or a literal; else null. */
+  private signature(name: string, nodes: readonly (Node | null)[], sheet: number): string | null {
+    const parts: string[] = [name];
+    for (const node of nodes) {
+      if (node === null) parts.push("_");
+      else if (node.kind === "number" || node.kind === "boolean") parts.push(String(node.value));
+      else if (node.kind === "text") parts.push(JSON.stringify(node.value));
+      else if (node.kind === "reference") {
+        const range = this.resolve(node, sheet);
+        if (isError(range)) return null;
+        parts.push(`${range.sheet}:${range.top}:${range.left}:${range.bottom}:${range.right}`);
+      } else return null;
+    }
+    return parts.join("|");
+  }
+
+  private invoke(fn: Fn, nodes: readonly (Node | null)[], sheet: number): Value {
     const evaluated = new Map<number, Value>();
     const raw = (index: number): Value => {
       const known = evaluated.get(index);
@@ -684,6 +751,15 @@ export class FormulaEngine {
         const read = Math.max(0, bottom - range.top + 1) * Math.max(0, right - range.left + 1);
         return (range.bottom - range.top + 1) * (range.right - range.left + 1) - read;
       },
+      block: (range, rows, columns) => {
+        const out: Final[] = [];
+        for (let row = 0; row < rows; row += 1) {
+          for (let column = 0; column < columns; column += 1) {
+            out.push(this.cell(range.sheet, range.top + row, range.left + column));
+          }
+        }
+        return out;
+      },
       at: (range, row, column) => this.cell(range.sheet, range.top + row, range.left + column),
       today: () => this.todaySerial,
     };
@@ -692,12 +768,18 @@ export class FormulaEngine {
 
   private cells(range: RangeValue): Final[] {
     const { bottom, right } = this.extent(range);
+    const name = `${range.sheet}:${range.top}:${range.left}:${bottom}:${right}`;
+    const known = this.rangeCells.get(name);
+    if (known !== undefined) return known;
     const out: Final[] = [];
     for (let row = range.top; row <= bottom; row += 1) {
       for (let column = range.left; column <= right; column += 1) {
         out.push(this.cell(range.sheet, row, column));
       }
     }
+    // Every cell is settled as it is read (`cell` calculates a formula first), and nothing settled
+    // changes before the next edit, which clears this.
+    this.rangeCells.set(name, out);
     return out;
   }
 }

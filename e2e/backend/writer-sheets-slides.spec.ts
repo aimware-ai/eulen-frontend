@@ -98,7 +98,7 @@ test("a spreadsheet is written in both digit systems, saved as typed, and a sugg
     B2: { formula: "B1*2" },
   });
   // A formula's result is in its cell, the formula in the bar (31 §17.11).
-  await expect(cell(page, "B2")).toContainText("Formula result: 7");
+  await expect(cell(page, "B2")).toContainText("Formula result: \u20687\u2069");
   await cell(page, "B2").click();
   await expect(page.getByRole("textbox", { name: /^Content of cell/ })).toHaveValue("=B1*2");
   // The Arabic text reads in its own direction inside the English grid.
@@ -154,7 +154,7 @@ test("a spreadsheet is written in both digit systems, saved as typed, and a sugg
     B3: { value: 2 },
   });
   // Eulen's 2 in B1 is calculated through, as the student's own edit would be.
-  await expect(cell(page, "B2")).toContainText("Formula result: 4");
+  await expect(cell(page, "B2")).toContainText("Formula result: \u20684\u2069");
 
   // A spreadsheet downloads as a workbook or as CSV.
   await page.getByRole("button", { name: "Download" }).click();
@@ -194,13 +194,13 @@ test("formulas are calculated as they are written, in both digit systems, and ex
   await write("C1", '="Total: "&A3');
   await saved(page);
 
-  await expect(cell(page, "A3")).toContainText("Formula result: 5");
-  await expect(cell(page, "A4")).toContainText("Formula result: 10");
+  await expect(cell(page, "A3")).toContainText("Formula result: \u20685\u2069");
+  await expect(cell(page, "A4")).toContainText("Formula result: \u206810\u2069");
   await expect(cell(page, "A5")).toContainText(
-    "Formula error #DIV/0!: This formula divides by zero.",
+    "Formula error \u2068#DIV/0!\u2069: This formula, or a cell it uses, divides by zero.",
   );
-  await expect(cell(page, "B1")).toContainText("Formula error #CIRC!");
-  await expect(cell(page, "B2")).toContainText("Formula error #CIRC!");
+  await expect(cell(page, "B1")).toContainText("Formula error \u2068#CIRC!\u2069");
+  await expect(cell(page, "B2")).toContainText("Formula error \u2068#CIRC!\u2069");
   await expect(cell(page, "C1")).toContainText("Total: 5");
   // A function the app does not calculate is shown as written, and the bar says where it is calculated.
   await expect(cell(page, "A6")).toHaveText("Formula =NPV(0.1,A1)");
@@ -213,7 +213,9 @@ test("formulas are calculated as they are written, in both digit systems, and ex
   ).toBeVisible();
   // An error is explained under the bar too.
   await cell(page, "A5").click();
-  await expect(bar).toHaveAccessibleDescription("This formula divides by zero.");
+  await expect(bar).toHaveAccessibleDescription(
+    "This formula, or a cell it uses, divides by zero.",
+  );
   await cell(page, "A4").click();
   await expect(bar).toHaveValue("=SUM(A1,A2)*2");
   expect(await wcagViolations(page)).toEqual([]);
@@ -234,15 +236,17 @@ test("formulas are calculated as they are written, in both digit systems, and ex
   // An edit is calculated through everything that reads it; breaking the cycle clears it.
   await write("A1", "4");
   await write("B2", "1");
-  await expect(cell(page, "A3")).toContainText("Formula result: 7");
-  await expect(cell(page, "A4")).toContainText("Formula result: 14");
+  await expect(cell(page, "A3")).toContainText("Formula result: \u20687\u2069");
+  await expect(cell(page, "A4")).toContainText("Formula result: \u206814\u2069");
   await expect(cell(page, "C1")).toContainText("Total: 7");
-  await expect(cell(page, "B1")).toContainText("Formula result: 2");
+  await expect(cell(page, "B1")).toContainText("Formula result: \u20682\u2069");
   await saved(page);
 
   // Opened again, the results are calculated again from what was saved.
   await page.reload();
-  await expect(cell(page, "A3")).toContainText("Formula result: 7", { timeout: 15_000 });
+  await expect(cell(page, "A3")).toContainText("Formula result: \u20687\u2069", {
+    timeout: 15_000,
+  });
   await expect(cell(page, "A5")).toContainText("#DIV/0!");
 
   // The export carries the formulas as written, for the spreadsheet application to calculate.

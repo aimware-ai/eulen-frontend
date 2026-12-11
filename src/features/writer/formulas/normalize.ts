@@ -1,7 +1,7 @@
 /**
  * A formula as typed in Arabic, read as formulas are written (31-writer-architecture.md §17.11, W31):
  * Arabic-Indic and Eastern Arabic-Indic digits become Western digits, Arabic's decimal mark `٫` a point
- * and its comma `،` a comma, everywhere but inside text in double quotes and in sheet names, quoted
+ * and its comma `،` and semicolon `؛` a comma, everywhere but inside text in double quotes and in sheet names, quoted
  * (`'ورقة ١'!A1`) or bare (`ورقة١!A1`), which keep their own characters. Applied where a formula is
  * typed or pasted (`sheet.ts`, `understand`), so what is saved, calculated and exported is one formula
  * every spreadsheet application reads. Not applied where a formula is read: a stored formula is
@@ -17,7 +17,8 @@ function western(character: string): string {
   if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660);
   if (code >= 0x06f0 && code <= 0x06f9) return String(code - 0x06f0);
   if (character === "٫") return ".";
-  if (character === "،") return ",";
+  // Arabic's comma, and the semicolon Arabic spreadsheets separate arguments with.
+  if (character === "،" || character === "؛") return ",";
   return character;
 }
 
