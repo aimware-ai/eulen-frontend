@@ -1,4 +1,12 @@
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { ConfirmModal } from "../../components/modal";
@@ -323,7 +331,7 @@ function MemoryItem({
   me: Me;
   onForget: (memory: Memory) => Promise<void>;
   register: (id: string, button: HTMLButtonElement | null) => void;
-  /** Focuses a fact's Edit button once the list is drawn again, wherever the fact now sits. */
+  /** Hands focus to a fact's Edit button once the list draws it, wherever the fact now sits. */
   focusLater: (id: string) => void;
 }) {
   const t = useT();
@@ -431,13 +439,41 @@ export function MemorySection({ me }: { me: Me }) {
   const intl = useIntl();
   const memories = useMemories();
   const forget = useForgetMemory();
-  // Each fact's Edit button, so focus has somewhere to go when the fact it was on is forgotten.
+  // Each fact's Edit button, so focus has somewhere to go when the control it was on leaves the page.
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const register = (id: string, button: HTMLButtonElement | null) => {
     if (button === null) buttons.current.delete(id);
     else buttons.current.set(id, button);
   };
-  const focusLater = (id: string) => requestAnimationFrame(() => buttons.current.get(id)?.focus());
+  // The fact whose Edit button takes focus once it is drawn: after a save, a restore or a forget, the
+  // list is drawn again only when the cache tells it, which can be after the browser's next frame, and
+  // a restored fact is drawn anew in the other list. So focus is handed over after the commit that
+  // draws the button, never on a timer, and only while focus has nowhere to be (the control it was on
+  // has left the page): a student who has moved on is not pulled back.
+  const [focusTarget, focusLater] = useState<string | null>(null);
+  // Checked again on every commit that can draw the button or take away the control focus was on:
+  // the hand-over itself (a saved edit closes its form in the same commit) and each new answer.
+  const drawn = memories.data;
+  useLayoutEffect(() => {
+    if (focusTarget === null || drawn === undefined) return;
+    const button = buttons.current.get(focusTarget);
+    const active = document.activeElement;
+    if (button?.isConnected === true && (active === null || active === document.body)) {
+      button.focus();
+      focusLater(null);
+    }
+  }, [focusTarget, drawn]);
+  // The student's next key or press is their own move: a hand-over still waiting is dropped.
+  useEffect(() => {
+    if (focusTarget === null) return undefined;
+    const drop = () => focusLater(null);
+    document.addEventListener("pointerdown", drop, true);
+    document.addEventListener("keydown", drop, true);
+    return () => {
+      document.removeEventListener("pointerdown", drop, true);
+      document.removeEventListener("keydown", drop, true);
+    };
+  }, [focusTarget]);
 
   const page = memories.data;
   let body: ReactNode;
