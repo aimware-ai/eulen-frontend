@@ -227,6 +227,8 @@ function rounding(mode: "half" | "up" | "down"): Fn {
 // ------------------------------------------------------------------------ Criteria ---
 
 type Piece = { kind: "any" } | { kind: "one" } | { kind: "char"; value: string };
+/** A piece of fixed length: `?` or one character. */
+type Fixed = Exclude<Piece, { kind: "any" }>;
 
 /** Text with `*`, `?` and `~` as Excel's wildcards, read into pieces, each character case-folded. */
 function piecesOf(pattern: string): Piece[] {
@@ -245,9 +247,7 @@ function piecesOf(pattern: string): Piece[] {
 
 /**
  * Where a wildcard pattern matches `subject`, regardless of case: the whole of it (`whole`), or, for
- * SEARCH, the earliest start at or after `from` of a match that may end anywhere. The pattern is run as
- * a small automaton over the text once, each state remembering the earliest start that reached it: the
- * work is the text's length times the pattern's, with no backtracking, whatever the pattern.
+ * SEARCH, the earliest start at or after `from` of a match that may end anywhere.
  */
 function globMatch(
   pattern: readonly Piece[],
@@ -255,52 +255,61 @@ function globMatch(
   whole: boolean,
   from = 0,
 ): number | null {
-  const size = pattern.length;
-  // Without `*`, a whole match needs the text and the pattern to be the same length: known at once.
-  if (whole && !pattern.some((piece) => piece.kind === "any") && subject.length - from !== size) {
-    return null;
+  // Fixed-length segments between the `*`s, each `?` or a character; the text case-folded alike.
+  const segments: Fixed[][] = [[]];
+  for (const piece of pattern) {
+    if (piece.kind === "any") segments.push([]);
+    else segments.at(-1)?.push(piece);
   }
-  // Two arrays of states, reused: each state holds the earliest start that reached it.
-  let starts = new Float64Array(size + 1).fill(Infinity);
-  let next = new Float64Array(size + 1).fill(Infinity);
-  const close = (states: Float64Array) => {
-    for (let state = 0; state < size; state += 1) {
-      const start = states[state] ?? Infinity;
-      if (pattern[state]?.kind === "any" && start < (states[state + 1] ?? Infinity)) {
-        states[state + 1] = start;
-      }
+  const folded = Array.from({ length: subject.length }, (_, index) => {
+    const character = subject.charAt(index);
+    const lower = character.toLowerCase();
+    return lower.length === 1 ? lower : character;
+  }).join("");
+  const at = (segment: readonly Fixed[], position: number) =>
+    position + segment.length <= folded.length &&
+    segment.every(
+      (piece, offset) => piece.kind === "one" || piece.value === folded.charAt(position + offset),
+    );
+  // The first place at or after `start` a segment fits: the native search where it has no `?`.
+  const find = (segment: readonly Fixed[], start: number): number => {
+    if (segment.every((piece) => piece.kind === "char")) {
+      return folded.indexOf(
+        segment.map((piece) => (piece.kind === "char" ? piece.value : "")).join(""),
+        start,
+      );
     }
+    for (let position = start; position + segment.length <= folded.length; position += 1) {
+      if (at(segment, position)) return position;
+    }
+    return -1;
   };
-  let best = Infinity;
-  for (let index = from; index <= subject.length; index += 1) {
-    if (!whole || index === from) starts[0] = Math.min(starts[0] ?? Infinity, index);
-    close(starts);
-    const reached = starts[size] ?? Infinity;
-    if (!whole) best = Math.min(best, reached);
-    if (index === subject.length) {
-      if (whole) best = reached;
-      break;
+  // Each segment taken at the earliest place it fits after the one before: for `*` and `?` this finds
+  // a match whenever there is one, in time near the folded's length.
+  const follows = (segmentsLeft: readonly Fixed[][], start: number): number | null => {
+    let position = start;
+    for (const segment of segmentsLeft) {
+      const found = find(segment, position);
+      if (found < 0) return null;
+      position = found + segment.length;
     }
-    const character = subject.charAt(index).toLowerCase();
-    next.fill(Infinity);
-    let alive = false;
-    for (let state = 0; state < size; state += 1) {
-      const start = starts[state] ?? Infinity;
-      if (start === Infinity) continue;
-      const piece = pattern[state];
-      if (piece === undefined) continue;
-      if (piece.kind === "any") {
-        if (start < (next[state] ?? Infinity)) next[state] = start;
-        alive = true;
-      } else if (piece.kind === "one" || piece.value === character) {
-        if (start < (next[state + 1] ?? Infinity)) next[state + 1] = start;
-        alive = true;
-      }
-    }
-    if (whole && !alive) return null;
-    [starts, next] = [next, starts];
+    return position;
+  };
+  const first = segments[0] ?? [];
+  if (whole) {
+    if (segments.length === 1)
+      return folded.length - from === first.length && at(first, from) ? from : null;
+    if (!at(first, from)) return null;
+    const last = segments.at(-1) ?? [];
+    const end = follows(segments.slice(1, -1), from + first.length);
+    const lastStart = folded.length - last.length;
+    return end !== null && lastStart >= end && at(last, lastStart) ? from : null;
   }
-  return best === Infinity ? null : best;
+  // SEARCH: the earliest start of a match that may end anywhere. Only the first segment's earliest
+  // place needs trying: the rest, if it cannot follow from there, cannot follow from any later start.
+  const start = first.length === 0 ? from : find(first, from);
+  if (start < 0) return null;
+  return follows(segments.slice(1), start + first.length) === null ? null : start;
 }
 
 /** The longest criterion, looked-up text or SEARCH text Excel reads (255 characters); past it, `#VALUE!`. */

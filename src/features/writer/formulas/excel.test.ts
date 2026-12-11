@@ -79,6 +79,55 @@ describe("nothing a formula does escapes the engine", () => {
   });
 });
 
+/** The alphabet is `ab*?~`: an escaped `*` or `?` is matched as itself, a letter as itself. */
+function literal(value: string): string {
+  return value === "*" || value === "?" ? `\\${value}` : value;
+}
+
+/**
+ * A regular expression built here, in the test only, is the reference: random patterns of `*`, `?`,
+ * `~` and two letters over random texts must give the same COUNTIF and SEARCH as it.
+ */
+function reference(pattern: string, anchored: boolean): RegExp {
+  let source = "";
+  for (let index = 0; index < pattern.length; index += 1) {
+    const character = pattern.charAt(index);
+    if (character === "~" && index + 1 < pattern.length) {
+      index += 1;
+      source += literal(pattern.charAt(index));
+    } else if (character === "*") source += "[\\s\\S]*";
+    else if (character === "?") source += "[\\s\\S]";
+    else source += character;
+  }
+  return new RegExp(anchored ? `^(?:${source})$` : source, "i");
+}
+
+describe("wildcards against a reference", () => {
+  it("agrees with it on 2,000 random patterns", () => {
+    let seed = 7;
+    const random = (size: number) => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return Math.floor((seed / 2_147_483_648) * size);
+    };
+    const pick = (alphabet: string, length: number) =>
+      Array.from({ length }, () => alphabet.charAt(random(alphabet.length))).join("");
+    for (let attempt = 0; attempt < 2_000; attempt += 1) {
+      const subject = pick("abAB", random(9));
+      const pattern = pick("ab*?~", 1 + random(6)).replace(/~$/, "");
+      const counted = one(`COUNTIF(A1,"${pattern}")`, { A1: { value: subject } });
+      // The cell holds text, the empty text included: `*` counts any text, as in Excel.
+      const expected = reference(pattern, true).test(subject) ? 1 : 0;
+      expect(counted, `COUNTIF("${subject}","${pattern}")`).toEqual(number(expected));
+      if (subject === "") continue;
+      const searched = one(`SEARCH("${pattern}","${subject}")`);
+      const found = reference(pattern, false).exec(subject);
+      expect(searched, `SEARCH("${pattern}","${subject}")`).toEqual(
+        found === null ? failure("#VALUE!") : number(found.index + 1),
+      );
+    }
+  });
+});
+
 describe("ranges side by side", () => {
   const values: Cells = { A1: { value: 1 }, A2: { value: 2 }, A3: { value: 3 } };
 

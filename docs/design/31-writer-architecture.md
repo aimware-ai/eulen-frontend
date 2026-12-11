@@ -320,7 +320,7 @@ Made by a subagent on eulen-backend `feat/writer` (PR #176) and reviewed by this
   - comparison is case-insensitive, puts numbers before text before booleans, and works at 15 significant digits.
 - `functions.ts` holds the functions, each a `Map` entry: 125 function names (`STDEV` and `STDEV.S` count as two) of mathematics, statistics, counting and conditions, logic, information, text, lookup and dates. The statistics over lists (MIN, MAX, MEDIAN, MODE, STDEV, VAR, LARGE, SMALL, RANK, GCD, LCM) are written as loops of ours, so a list as long as a column is never spread into one call, and their errors are Excel's (`MODE` with no repeat is `#N/A`, `LARGE` out of range `#NUM!`).
 - What is Excel's to define is ours:
-  - collection rules and criteria with wildcards, matched by a small automaton run over the text once (its work is the text's length times the pattern's, whatever the pattern), never a backtracking regular expression; SEARCH reads wildcards too;
+  - collection rules and criteria with wildcards, matched as fixed-length pieces between the `*`s, each found at its earliest place after the one before (the native search where it has no `?`): about the text's length, never a backtracking regular expression, and checked against a regular expression on 2,000 random patterns; SEARCH reads wildcards too;
   - ranges read side by side (the `…IF`/`…IFS` family, SUMPRODUCT, CORREL, SLOPE, INTERCEPT) by one shape: each must have the first's, except SUMIF's and AVERAGEIF's sum range, which takes it, and all are read to the same depth;
   - VLOOKUP and MATCH, exact and approximate;
   - dates in the 1900 system, with its 29 February 1900.
@@ -341,7 +341,7 @@ Made by a subagent on eulen-backend `feat/writer` (PR #176) and reviewed by this
 - Results are calculated when asked, so only the cells in view are calculated, with what they read. Until the next edit, each range is read once and each call of references and literals (`SUM(A:A)` in every row) is calculated once.
 - Measured in Node at a tab's 50,000-cell limit (25,000 rows): running totals (`SUM($A$1:An)`), about 240 ms to open and 175 ms an edit for the rows in view; shares of a total (`An/SUM(A:A)` and their `SUM`), about 235 ms and 105 ms; at 10,000 cells, 30–55 ms. Tests hold both under 1.5 s.
 - Some sheets' work grows with the square of their rows wherever it is done (each of 8,000 rows counting its value in the whole column, and a total of them; a total of running totals). One request for a result may go through at most 1,000,000 cells (W37); past that, the formulas it reaches are shown as written, and an edit tries again.
-- Criteria, looked-up text and SEARCH's text are at most 255 characters, as in Excel (`#VALUE!` past it), so a wildcard is matched in at most 255 steps a character.
+- Criteria, looked-up text and SEARCH's text are at most 255 characters, as in Excel (`#VALUE!` past it), which also bounds the pieces a wildcard has.
 
 | # | Decision | Choice | Why |
 |---|---|---|---|
