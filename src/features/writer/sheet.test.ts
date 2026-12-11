@@ -9,7 +9,6 @@ import {
 import {
   addressOf,
   addTab,
-  alignmentOf,
   clearing,
   columnLetters,
   columnNumber,
@@ -138,15 +137,10 @@ describe("understanding what was typed", () => {
     expect(editingText({ value: "42" })).toBe("'42");
   });
 
-  it("shows a formula as written and aligns numbers and booleans to the end", () => {
+  it("shows a formula as written, and a value as stored", () => {
     expect(shownText({ formula: "A1*2" })).toBe("=A1*2");
     expect(shownText({ value: 3.5 })).toBe("3.5");
     expect(shownText({ value: false })).toBe("FALSE");
-    expect(alignmentOf({ value: 1 })).toBe("end");
-    expect(alignmentOf({ value: true })).toBe("end");
-    expect(alignmentOf({ value: "1" })).toBe("start");
-    expect(alignmentOf({ formula: "A1" })).toBe("start");
-    expect(alignmentOf(undefined)).toBe("start");
   });
 });
 

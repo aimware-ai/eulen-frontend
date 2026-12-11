@@ -8,7 +8,21 @@ const en = {
   "writer.sheet.bar.label": "Content of cell {address}",
   "writer.sheet.cell.label": "Cell {address}",
   "writer.sheet.formula": "Formula",
-  "writer.sheet.formula.note": "Calculated when the file is opened in a spreadsheet app.",
+  "writer.sheet.formula.note":
+    "This formula isn’t calculated here. It’s calculated when the file is opened in a spreadsheet app.",
+  "writer.sheet.result.said": "Formula result: {result}",
+  "writer.sheet.error.said": "Formula error {code}: {explanation}",
+  "writer.sheet.error.div0": "This formula divides by zero.",
+  "writer.sheet.error.value":
+    "A value in this formula is the wrong kind for what it does, such as text where a number is needed.",
+  "writer.sheet.error.ref": "This formula refers to a cell or sheet that isn’t there.",
+  "writer.sheet.error.name":
+    "This formula uses a name that isn’t a function or a sheet. Check how it’s spelled.",
+  "writer.sheet.error.na": "A value this formula looks for isn’t there.",
+  "writer.sheet.error.num":
+    "This formula’s result isn’t a number a spreadsheet can hold, such as the square root of a negative number.",
+  "writer.sheet.error.null": "The ranges in this formula don’t overlap.",
+  "writer.sheet.error.circ": "This formula refers to itself, directly or through other cells.",
   "writer.sheet.paste.tooLarge":
     "What you pasted would go past the sheet’s last row or column. Paste it nearer the first cell.",
   "writer.sheet.tabs.label": "Sheets",
@@ -47,7 +61,18 @@ const ar: Record<SheetMessageId, string> = {
   "writer.sheet.bar.label": "محتوى الخلية {address}",
   "writer.sheet.cell.label": "الخلية {address}",
   "writer.sheet.formula": "صيغة",
-  "writer.sheet.formula.note": "تُحسب عند فتح الملف في تطبيق جداول بيانات.",
+  "writer.sheet.formula.note": "لا تُحسب هذه الصيغة هنا، وتُحسب عند فتح الملف في تطبيق جداول بيانات.",
+  "writer.sheet.result.said": "نتيجة الصيغة: {result}",
+  "writer.sheet.error.said": "خطأ في الصيغة {code}: {explanation}",
+  "writer.sheet.error.div0": "تقسم هذه الصيغة على صفر.",
+  "writer.sheet.error.value": "إحدى القيم في هذه الصيغة من نوع لا يناسب عملها، كنصٍّ في موضع رقم.",
+  "writer.sheet.error.ref": "تشير هذه الصيغة إلى خلية أو ورقة غير موجودة.",
+  "writer.sheet.error.name": "تستخدم هذه الصيغة اسمًا ليس دالة ولا ورقة. تحقّق من كتابته.",
+  "writer.sheet.error.na": "لم تُوجد قيمة تبحث عنها هذه الصيغة.",
+  "writer.sheet.error.num":
+    "نتيجة هذه الصيغة ليست رقمًا يمكن لجدول البيانات حمله، كالجذر التربيعي لعدد سالب.",
+  "writer.sheet.error.null": "النطاقات في هذه الصيغة لا تتقاطع.",
+  "writer.sheet.error.circ": "تشير هذه الصيغة إلى نفسها، مباشرة أو عبر خلايا أخرى.",
   "writer.sheet.paste.tooLarge":
     "ما لصقته سيتجاوز آخر صف أو عمود في الورقة. الصقه أقرب إلى الخلية الأولى.",
   "writer.sheet.tabs.label": "الأوراق",

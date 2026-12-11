@@ -208,12 +208,6 @@ export function shownText(cell: SheetCell | undefined): string {
   return String(value);
 }
 
-/** How a cell aligns: numbers and booleans to the end, as every spreadsheet shows them; else the start. */
-export function alignmentOf(cell: SheetCell | undefined): "start" | "end" {
-  if (cell === undefined || cell.formula != null) return "start";
-  return typeof cell.value === "number" || typeof cell.value === "boolean" ? "end" : "start";
-}
-
 // ------------------------------------------------------------------------ Clipboard ---
 
 /**

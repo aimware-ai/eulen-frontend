@@ -356,6 +356,44 @@ describe("the spreadsheet editor", () => {
     );
   });
 
+  it("shows results in the interface's digits in Arabic, and explains an error in Arabic", async () => {
+    serve(
+      {
+        sheets: [
+          {
+            name: "Marks",
+            cells: {
+              B2: { value: 91.5 },
+              B3: { formula: "SUM(B2:B2)" },
+              B4: { formula: "B2/0" },
+              B5: { formula: "DATE(2026,12,11)" },
+              B6: { formula: '"Total: "&B2' },
+            },
+          },
+        ],
+      },
+      "structured",
+    );
+    open("ar");
+    await screen.findByRole("grid");
+    await waitFor(() => expect(cell("B3")).toHaveTextContent("نتيجة الصيغة: ٩١٫٥"));
+    // The error's code is the formula language's, left to right; what it means is said in Arabic.
+    expect(cell("B4")).toHaveTextContent("خطأ في الصيغة #DIV/0!: تقسم هذه الصيغة على صفر.");
+    expect(screen.getAllByText("#DIV/0!")[0]).toHaveAttribute("dir", "ltr");
+    expect(cell("B5")).toHaveTextContent(
+      new Intl.DateTimeFormat("ar-u-ca-gregory-nu-arab", {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(Date.UTC(2026, 11, 11)),
+    );
+    // Text a formula builds keeps its own digits and reads in its own direction.
+    expect(cell("B6")).toHaveTextContent("Total: 91.5");
+    await userEvent.click(cell("B4"));
+    const arabicBar = screen.getByRole("textbox", { name: /^محتوى الخلية/ });
+    expect(arabicBar).toHaveValue("=B2/0");
+    expect(arabicBar).toHaveAccessibleDescription("تقسم هذه الصيغة على صفر.");
+  });
+
   it("follows a change of text size while it is open", async () => {
     const watched: (() => void)[] = [];
     vi.stubGlobal(
@@ -471,21 +509,37 @@ describe("the spreadsheet editor", () => {
     expect(cell("B2")).toHaveTextContent("");
   });
 
-  it("shows a formula as written, says it is calculated elsewhere, and writes from the bar", async () => {
+  it("shows a formula's result in the cell and the formula in the bar, and writes from the bar", async () => {
     serve(MARKS, "structured");
     open();
     await screen.findByRole("grid");
-    expect(cell("B3")).toHaveTextContent("Formula =SUM(B2:B2)");
+    // The engine's chunk arrives, then the result replaces the formula as written.
+    await waitFor(() => expect(cell("B3")).toHaveTextContent("Formula result: 91.5"));
+    expect(cell("B3")).toHaveAttribute("data-align", "end");
+    expect(cell("B3")).not.toHaveAttribute("data-formula");
     await userEvent.click(cell("B3"));
     expect(bar()).toHaveValue("=SUM(B2:B2)");
     expect(bar()).toHaveAttribute("dir", "ltr");
-    expect(bar()).toHaveAccessibleDescription(
-      "Calculated when the file is opened in a spreadsheet app.",
-    );
+    expect(bar()).not.toHaveAccessibleDescription();
     await userEvent.clear(bar());
-    await userEvent.type(bar(), "=B2*2{Enter}");
-    expect(cell("B3")).toHaveTextContent("=B2*2");
+    await userEvent.type(bar(), "=B2/0{Enter}");
+    // An error shows its code, and says what went wrong, in the cell and in the bar.
+    expect(cell("B3")).toHaveTextContent("#DIV/0!");
+    expect(cell("B3")).toHaveTextContent("Formula error #DIV/0!: This formula divides by zero.");
+    expect(cell("B3")).toHaveAttribute("data-error", "");
+    expect(cell("B3")).toHaveAttribute("data-align", "center");
     expectFocusOn("B4");
+    await userEvent.click(cell("B3"));
+    expect(bar()).toHaveAccessibleDescription("This formula divides by zero.");
+    // A formula not calculated here is shown as written, and the bar says so.
+    await userEvent.clear(bar());
+    await userEvent.type(bar(), "=NPV(0.1,B2){Enter}");
+    expect(cell("B3")).toHaveTextContent("Formula =NPV(0.1,B2)");
+    expect(cell("B3")).toHaveAttribute("data-formula", "");
+    await userEvent.click(cell("B3"));
+    expect(bar()).toHaveAccessibleDescription(
+      "This formula isn’t calculated here. It’s calculated when the file is opened in a spreadsheet app.",
+    );
     // Escape in the bar puts back what the cell holds.
     await userEvent.click(cell("A1"));
     await userEvent.clear(bar());
@@ -510,7 +564,8 @@ describe("the spreadsheet editor", () => {
     expect(cell("C5")).toHaveTextContent("1");
     expect(cell("D5")).toHaveTextContent("2");
     expect(cell("D5")).toHaveAttribute("data-align", "start");
-    expect(cell("C6")).toHaveTextContent("=C5");
+    // The pasted formula is calculated: it reads the 1 pasted beside it.
+    await waitFor(() => expect(cell("C6")).toHaveTextContent("Formula result: 1"));
     expect(cell("D6")).toHaveTextContent("TRUE");
     expect(cell("D6")).toHaveAttribute("aria-selected", "true");
 

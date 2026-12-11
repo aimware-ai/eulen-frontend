@@ -143,6 +143,17 @@
   justify-content: flex-end;
 }
 
+/* An error, centred as spreadsheets show them, in the danger tone and never by colour alone (its code). */
+.eulen-sheet-cell[data-align="center"] {
+  justify-content: center;
+}
+
+.eulen-sheet-error {
+  font-family: var(--font-code);
+  font-size: var(--type-footnote-size);
+  color: var(--color-status-failure);
+}
+
 .eulen-sheet-cell-text {
   min-inline-size: 0;
   overflow: hidden;

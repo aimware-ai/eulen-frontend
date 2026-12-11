@@ -33,7 +33,6 @@ import { stableJson, unset } from "./kinds";
 import {
   addressOf,
   addTab,
-  alignmentOf,
   clearing,
   columnLetters,
   deleteTab,
@@ -60,7 +59,9 @@ import {
   understand,
   writeCells,
 } from "./sheet";
-import { CellText, SHEET_VIEWS } from "./SheetView";
+import { alignmentFor, ERROR_WORDS, FormulaCell, showsFormula } from "./FormulaCell";
+import { useFormulaResults } from "./sheetResults";
+import { SHEET_VIEWS } from "./SheetView";
 import { isolate, useT } from "./words";
 import { type AreaProps, type KindEditor, useEditingWork, Workspace } from "./Workspace";
 import "./sheet.css";
@@ -202,6 +203,8 @@ function SheetArea(props: AreaProps<SheetContent>) {
   const [tabAt, setTabAt] = useState(0);
   const tabIndex = Math.min(tabAt, content.sheets.length - 1);
   const tab = content.sheets[tabIndex] ?? NO_TAB;
+  // Each formula's result, once the engine's chunk has arrived (W34).
+  const results = useFormulaResults(content);
   const [selection, setSelection] = useState<Range>(A1);
   // Each tab's selection, by name, so coming back to a tab finds the place left.
   const kept = useRef(new Map<string, Range>());
@@ -711,6 +714,8 @@ function SheetArea(props: AreaProps<SheetContent>) {
 
   const activeAddress = addressOf(active);
   const activeCell = tab.cells[activeAddress];
+  const activeResult =
+    activeCell?.formula != null ? (results?.result(tabIndex, activeAddress) ?? null) : null;
   const writingHere =
     writing !== null && writing.tab === tabIndex && samePoint(writing.point, active)
       ? writing
@@ -761,7 +766,15 @@ function SheetArea(props: AreaProps<SheetContent>) {
         value={barText}
         readOnly={readOnly}
         dir={barText.startsWith("=") ? "ltr" : "auto"}
-        description={activeCell?.formula != null ? t("writer.sheet.formula.note") : undefined}
+        // The formula is here; its result is in the cell. What the bar adds is why it went wrong, or
+        // that it is not calculated here.
+        description={
+          activeResult?.kind === "error"
+            ? t(ERROR_WORDS[activeResult.code])
+            : activeResult?.kind === "unsupported"
+              ? t("writer.sheet.formula.note")
+              : undefined
+        }
         spellCheck={false}
         autoComplete="off"
         onFocus={() => {
@@ -913,6 +926,8 @@ function SheetArea(props: AreaProps<SheetContent>) {
                 // The active cell, when it can be written and is not being written: its typing field
                 // holds the tab stop and receives text however it is entered.
                 const sinkHere = isActive && !readOnly && !inPlace;
+                const result =
+                  cell?.formula != null ? (results?.result(tabIndex, address) ?? null) : null;
                 return (
                   <div
                     key={column.key}
@@ -927,8 +942,9 @@ function SheetArea(props: AreaProps<SheetContent>) {
                     data-row={point.row}
                     data-active={isActive ? "" : undefined}
                     data-selected={multiple && selected ? "" : undefined}
-                    data-align={alignmentOf(cell)}
-                    data-formula={cell?.formula == null ? undefined : ""}
+                    data-align={alignmentFor(cell, result)}
+                    data-formula={showsFormula(cell, result) ? "" : undefined}
+                    data-error={result?.kind === "error" ? "" : undefined}
                     style={{ insetInlineStart: column.start, inlineSize: column.size }}
                   >
                     {inPlace ? (
@@ -954,7 +970,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
                           className="eulen-sheet-cell-text"
                           id={sinkHere ? `${ids}-text` : undefined}
                         >
-                          <CellText cell={cell} />
+                          <FormulaCell cell={cell} result={result} />
                         </span>
                         {sinkHere ? (
                           <input
