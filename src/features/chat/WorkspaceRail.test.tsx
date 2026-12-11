@@ -18,7 +18,11 @@ vi.mock("../capabilities", async () => ({
   surfaceAccess: (await import("../capabilities/surfaces")).surfaceAccess,
 }));
 vi.mock("../notifications", () => ({ useUnreadCount: () => ({ data: 0 }) }));
-vi.mock("../preferences/usePreferences", () => ({ useMe: () => ({ data: undefined }) }));
+/** The account the rail reads: `institution_admin` is all it asks of it. */
+let admin: boolean | undefined;
+vi.mock("../preferences/usePreferences", () => ({
+  useMe: () => ({ data: admin === undefined ? undefined : { institution_admin: admin } }),
+}));
 vi.mock("../study-groups/useStudyGroups", () => ({ useStudyGroups: () => ({ data: [] }) }));
 vi.mock("./focus", () => ({ useComposerField: () => ({ current: null }) }));
 vi.mock("./RailParts", () => ({ Threads: () => null, Account: () => null }));
@@ -76,6 +80,7 @@ function planOf(overrides: Record<string, unknown>): Capabilities {
 
 beforeEach(() => {
   plan = undefined;
+  admin = undefined;
 });
 
 describe("WorkspaceRail", () => {
@@ -122,5 +127,29 @@ describe("WorkspaceRail", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("lists Institution last, after Notifications, only for the institution's admin", async () => {
+    admin = true;
+    renderRail("institution");
+    const institution = await screen.findByRole("link", { name: "Institution" });
+    expect(institution).toHaveAttribute("href", "/institution");
+    expect(institution).toHaveAttribute("aria-current", "page");
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(links.indexOf("/institution")).toBe(links.indexOf("/notifications") + 1);
+    cleanup();
+    for (const value of [false, undefined]) {
+      admin = value;
+      renderRail(null);
+      await screen.findByRole("link", { name: "Library" });
+      expect(screen.queryByRole("link", { name: "Institution" })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("names Institution in Arabic", async () => {
+    admin = true;
+    renderRail(null, "ar");
+    expect(await screen.findByRole("link", { name: "المؤسسة" })).toBeInTheDocument();
   });
 });

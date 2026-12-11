@@ -276,10 +276,10 @@ async function operator(method: string, path: string, body: unknown): Promise<un
 export async function provisionInstitution(
   tier: "plus" | "pro" | "max",
   seats: number,
-): Promise<{ name: string; keys: string[] }> {
+): Promise<{ id: string; name: string; keys: string[] }> {
   const name = `E2E University ${randomUUID().slice(0, 8)}`;
   const paidThrough = new Date(Date.now() + 300 * 24 * 60 * 60 * 1000).toISOString();
-  const answer = z.object({ activation_keys: z.array(z.string()) }).parse(
+  const answer = z.object({ institution_id: z.uuid(), activation_keys: z.array(z.string()) }).parse(
     await operator("POST", "/internal/v1/admin/institutions", {
       name,
       tier,
@@ -289,7 +289,33 @@ export async function provisionInstitution(
       evidence: "A test institution for the real-backend plans tests.",
     }),
   );
-  return { name, keys: answer.activation_keys };
+  return { id: answer.institution_id, name, keys: answer.activation_keys };
+}
+
+/** Designates the institution's one admin by their sign-in address, as an operator does (B4). */
+export async function designateAdmin(institutionId: string, email: string): Promise<void> {
+  await operator("PUT", `/internal/v1/admin/institutions/${institutionId}/admin`, {
+    email,
+    operator: "eulen-frontend e2e",
+    evidence: "The test institution's administrator, for the real-backend institution tests.",
+  });
+}
+
+/** Lapses the institution, as an operator does when its renewal is late (§32.100). */
+export async function lapseInstitution(institutionId: string): Promise<void> {
+  await operator("POST", `/internal/v1/admin/institutions/${institutionId}/lapse`, {
+    operator: "eulen-frontend e2e",
+    evidence: "A late renewal, for the real-backend institution tests.",
+  });
+}
+
+/** Renews the institution to a new term end, reinstating it if it had lapsed (§32.100). */
+export async function renewInstitution(institutionId: string, paidThrough: Date): Promise<void> {
+  await operator("POST", `/internal/v1/admin/institutions/${institutionId}/renew`, {
+    paid_through: paidThrough.toISOString(),
+    operator: "eulen-frontend e2e",
+    evidence: "A renewal, for the real-backend institution tests.",
+  });
 }
 
 /** Redeems an activation key through the API, outside the page. */
