@@ -1,5 +1,6 @@
 import { z } from "../../lib/api/zod";
 import type { Stretch } from "./diff";
+import { normalize } from "./formulas/normalize";
 import { type ContentProblem, type Kind, stableJson, unset } from "./kinds";
 
 /**
@@ -165,7 +166,9 @@ export function understand(typed: string): SheetCell | null {
     const text = typed.slice(1);
     return text === "" ? null : { value: text };
   }
-  if (typed.startsWith("=") && typed.trim().length > 1) return { formula: typed.slice(1) };
+  // A formula typed in Arabic is saved as every spreadsheet application reads it (W31).
+  if (typed.startsWith("=") && typed.trim().length > 1)
+    return { formula: normalize(typed.slice(1)) };
   const trimmed = typed.trim();
   const western = westernDigits(trimmed);
   if (/\d/.test(western) && NUMBER.test(western)) {
@@ -206,12 +209,6 @@ export function shownText(cell: SheetCell | undefined): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
   return String(value);
-}
-
-/** How a cell aligns: numbers and booleans to the end, as every spreadsheet shows them; else the start. */
-export function alignmentOf(cell: SheetCell | undefined): "start" | "end" {
-  if (cell === undefined || cell.formula != null) return "start";
-  return typeof cell.value === "number" || typeof cell.value === "boolean" ? "end" : "start";
 }
 
 // ------------------------------------------------------------------------ Clipboard ---

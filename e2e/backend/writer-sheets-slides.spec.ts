@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
@@ -96,13 +97,10 @@ test("a spreadsheet is written in both digit systems, saved as typed, and a sugg
     A2: { value: "الماء" },
     B2: { formula: "B1*2" },
   });
-  // A formula is shown as written, never as a number the app did not compute.
-  // Said to be a formula ("Formula", for assistive technology), and shown as written.
-  await expect(cell(page, "B2")).toHaveText("Formula =B1*2");
+  // A formula's result is in its cell, the formula in the bar (31 §17.11).
+  await expect(cell(page, "B2")).toContainText("Formula result: \u20687\u2069");
   await cell(page, "B2").click();
-  await expect(
-    page.getByText("Calculated when the file is opened in a spreadsheet app."),
-  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /^Content of cell/ })).toHaveValue("=B1*2");
   // The Arabic text reads in its own direction inside the English grid.
   await expect(cell(page, "A2")).toContainText("الماء");
 
@@ -155,11 +153,111 @@ test("a spreadsheet is written in both digit systems, saved as typed, and a sugg
     B2: { formula: "B1*2" },
     B3: { value: 2 },
   });
+  // Eulen's 2 in B1 is calculated through, as the student's own edit would be.
+  await expect(cell(page, "B2")).toContainText("Formula result: \u20684\u2069");
 
   // A spreadsheet downloads as a workbook or as CSV.
   await page.getByRole("button", { name: "Download" }).click();
   await expect(page.getByRole("menuitem", { name: "Excel workbook (.xlsx)" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "CSV" })).toBeVisible();
+});
+
+test("formulas are calculated as they are written, in both digit systems, and exported as written", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newStudent();
+  await putOnPlan(student, "plus");
+  await openApp(page, student, "/writer");
+  await page.getByRole("button", { name: "New spreadsheet" }).click();
+  await expect(page).toHaveURL(/\/writer\/[0-9a-f-]{36}$/);
+  const id = page.url().split("/").at(-1) ?? "";
+  await expect(page.getByRole("grid", { name: /Sheet 1/ })).toBeVisible();
+  const bar = page.getByRole("textbox", { name: /^Content of cell/ });
+
+  // Each typed in its cell and written with Enter, as a student enters a column.
+  const write = async (address: string, typed: string) => {
+    await cell(page, address).click();
+    await page.keyboard.type(typed);
+    await page.keyboard.press("Enter");
+  };
+  await write("A1", "2");
+  await write("A2", "3");
+  await write("A3", "=SUM(A1:A2)");
+  // Typed with Arabic-Indic digits and the Arabic comma: saved as every spreadsheet reads it.
+  await write("A4", "=SUM(A١،A٢)*٢");
+  await write("A5", "=A1/0");
+  await write("A6", "=NPV(0.1,A1)");
+  await write("B1", "=B2+1");
+  await write("B2", "=B1+1");
+  await write("C1", '="Total: "&A3');
+  await saved(page);
+
+  await expect(cell(page, "A3")).toContainText("Formula result: \u20685\u2069");
+  await expect(cell(page, "A4")).toContainText("Formula result: \u206810\u2069");
+  await expect(cell(page, "A5")).toContainText(
+    "Formula error \u2068#DIV/0!\u2069: This formula, or a cell it uses, divides by zero.",
+  );
+  await expect(cell(page, "B1")).toContainText("Formula error \u2068#CIRC!\u2069");
+  await expect(cell(page, "B2")).toContainText("Formula error \u2068#CIRC!\u2069");
+  await expect(cell(page, "C1")).toContainText("Total: 5");
+  // A function the app does not calculate is shown as written, and the bar says where it is calculated.
+  await expect(cell(page, "A6")).toHaveText("Formula =NPV(0.1,A1)");
+  await cell(page, "A6").click();
+  await expect(bar).toHaveValue("=NPV(0.1,A1)");
+  await expect(
+    page.getByText(
+      "This formula isn’t calculated here. It’s calculated when the file is opened in a spreadsheet app.",
+    ),
+  ).toBeVisible();
+  // An error is explained under the bar too.
+  await cell(page, "A5").click();
+  await expect(bar).toHaveAccessibleDescription(
+    "This formula, or a cell it uses, divides by zero.",
+  );
+  await cell(page, "A4").click();
+  await expect(bar).toHaveValue("=SUM(A1,A2)*2");
+  expect(await wcagViolations(page)).toEqual([]);
+
+  const stored = sheetSchema.parse(await apiGet(student, `/v1/documents/${id}`));
+  expect(stored.content.sheets[0]?.cells).toEqual({
+    A1: { value: 2 },
+    A2: { value: 3 },
+    A3: { formula: "SUM(A1:A2)" },
+    A4: { formula: "SUM(A1,A2)*2" },
+    A5: { formula: "A1/0" },
+    A6: { formula: "NPV(0.1,A1)" },
+    B1: { formula: "B2+1" },
+    B2: { formula: "B1+1" },
+    C1: { formula: '"Total: "&A3' },
+  });
+
+  // An edit is calculated through everything that reads it; breaking the cycle clears it.
+  await write("A1", "4");
+  await write("B2", "1");
+  await expect(cell(page, "A3")).toContainText("Formula result: \u20687\u2069");
+  await expect(cell(page, "A4")).toContainText("Formula result: \u206814\u2069");
+  await expect(cell(page, "C1")).toContainText("Total: 7");
+  await expect(cell(page, "B1")).toContainText("Formula result: \u20682\u2069");
+  await saved(page);
+
+  // Opened again, the results are calculated again from what was saved.
+  await page.reload();
+  await expect(cell(page, "A3")).toContainText("Formula result: \u20687\u2069", {
+    timeout: 15_000,
+  });
+  await expect(cell(page, "A5")).toContainText("#DIV/0!");
+
+  // The export carries the formulas as written, for the spreadsheet application to calculate.
+  const download = page.waitForEvent("download", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Download" }).click();
+  await page.getByRole("menuitem", { name: "CSV" }).click();
+  const file = await (await download).path();
+  const csv = await readFile(file, "utf8");
+  expect(csv).toContain("=SUM(A1:A2)");
+  expect(csv).toContain("=SUM(A1,A2)*2");
+  expect(csv).toContain("=NPV(0.1,A1)");
 });
 
 test("slides are written in both languages, and a suggestion reviewed slide by slide", async ({

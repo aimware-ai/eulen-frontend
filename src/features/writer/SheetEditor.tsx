@@ -33,7 +33,6 @@ import { stableJson, unset } from "./kinds";
 import {
   addressOf,
   addTab,
-  alignmentOf,
   clearing,
   columnLetters,
   deleteTab,
@@ -60,7 +59,9 @@ import {
   understand,
   writeCells,
 } from "./sheet";
-import { CellText, SHEET_VIEWS } from "./SheetView";
+import { alignmentFor, ERROR_WORDS, FormulaCell, showsFormula } from "./FormulaCell";
+import { useFormulaResults } from "./sheetResults";
+import { SHEET_VIEWS } from "./SheetView";
 import { isolate, useT } from "./words";
 import { type AreaProps, type KindEditor, useEditingWork, Workspace } from "./Workspace";
 import "./sheet.css";
@@ -88,6 +89,9 @@ const SIZE_REM = {
 const SHOWN = { rows: 50, columns: 12 } as const;
 const MARGIN = { rows: 20, columns: 5 } as const;
 /** Rows and columns drawn beyond each edge of the view, so a page key or a fast scroll finds them ready. */
+/** How far, in CSS pixels, a held pointer moves before a press becomes a drag that selects. */
+const DRAG_START = 4;
+
 const OVERSCAN = { rows: 6, columns: 2 } as const;
 
 /** The shortcuts the area answers to, by physical key (`KeyboardEvent.code`), the same in either language. */
@@ -202,6 +206,8 @@ function SheetArea(props: AreaProps<SheetContent>) {
   const [tabAt, setTabAt] = useState(0);
   const tabIndex = Math.min(tabAt, content.sheets.length - 1);
   const tab = content.sheets[tabIndex] ?? NO_TAB;
+  // Each formula's result, once the engine's chunk has arrived (W34).
+  const results = useFormulaResults(content);
   const [selection, setSelection] = useState<Range>(A1);
   // Each tab's selection, by name, so coming back to a tab finds the place left.
   const kept = useRef(new Map<string, Range>());
@@ -226,6 +232,8 @@ function SheetArea(props: AreaProps<SheetContent>) {
   // A choice in the sheet's menu that moves focus itself (rename, delete): the menu returns none.
   const focusMoves = useRef(false);
   const dragging = useRef(false);
+  /** Where the press that may start a drag went down: a drag begins once the pointer leaves it. */
+  const pressedAt = useRef({ x: 0, y: 0 });
 
   const pendingFocus = useRef(false);
   // The typing field: whether an input method is composing in it, and whether the last pointer was a
@@ -307,10 +315,16 @@ function SheetArea(props: AreaProps<SheetContent>) {
   }, [rem, rows, columns]);
 
   // The active cell is brought into view as it moves, below the sticky letters and beside the numbers.
+  // Where a cell is larger than the room beside them (a narrow screen at a large text size), its start,
+  // where its text begins, is kept in view rather than its end, which would leave the start under them.
   useEffect(() => {
-    rows.scrollToIndex(active.row - 1, { align: "auto" });
-    columns.scrollToIndex(active.column - 1, { align: "auto" });
-  }, [rows, columns, active.row, active.column, tabIndex]);
+    const view = scroller.current;
+    const tall = view !== null && SIZE_REM.row * rem > view.clientHeight - SIZE_REM.header * rem;
+    const wide =
+      view !== null && SIZE_REM.column * rem > view.clientWidth - SIZE_REM.rowHeader * rem;
+    rows.scrollToIndex(active.row - 1, { align: tall ? "start" : "auto" });
+    columns.scrollToIndex(active.column - 1, { align: wide ? "start" : "auto" });
+  }, [rows, columns, active.row, active.column, tabIndex, rem]);
 
   // Focus goes to the active cell once it is drawn, when asked for (a move, a write, Escape): to its
   // typing field where it has one, else to the cell.
@@ -553,10 +567,15 @@ function SheetArea(props: AreaProps<SheetContent>) {
     commit();
     select(point, event.shiftKey);
     dragging.current = event.pointerType !== "touch";
+    pressedAt.current = { x: event.clientX, y: event.clientY };
   };
 
   const onGridPointerOver = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragging.current || (event.buttons & 1) === 0) return;
+    // A cell that slid under a pointer held still (the page moved, not the pointer) is not a drag.
+    const moved =
+      Math.abs(event.clientX - pressedAt.current.x) + Math.abs(event.clientY - pressedAt.current.y);
+    if (moved < DRAG_START) return;
     const point = pointIn(event.target);
     if (point === null || samePoint(point, active)) return;
     select(point, true);
@@ -711,6 +730,8 @@ function SheetArea(props: AreaProps<SheetContent>) {
 
   const activeAddress = addressOf(active);
   const activeCell = tab.cells[activeAddress];
+  const activeResult =
+    activeCell?.formula != null ? (results?.result(tabIndex, activeAddress) ?? null) : null;
   const writingHere =
     writing !== null && writing.tab === tabIndex && samePoint(writing.point, active)
       ? writing
@@ -761,7 +782,15 @@ function SheetArea(props: AreaProps<SheetContent>) {
         value={barText}
         readOnly={readOnly}
         dir={barText.startsWith("=") ? "ltr" : "auto"}
-        description={activeCell?.formula != null ? t("writer.sheet.formula.note") : undefined}
+        // The formula is here; its result is in the cell. What the bar adds is why it went wrong, or
+        // that it is not calculated here.
+        description={
+          activeResult?.kind === "error"
+            ? t(ERROR_WORDS[activeResult.code])
+            : activeResult?.kind === "unsupported"
+              ? t("writer.sheet.formula.note")
+              : undefined
+        }
         spellCheck={false}
         autoComplete="off"
         onFocus={() => {
@@ -913,6 +942,8 @@ function SheetArea(props: AreaProps<SheetContent>) {
                 // The active cell, when it can be written and is not being written: its typing field
                 // holds the tab stop and receives text however it is entered.
                 const sinkHere = isActive && !readOnly && !inPlace;
+                const result =
+                  cell?.formula != null ? (results?.result(tabIndex, address) ?? null) : null;
                 return (
                   <div
                     key={column.key}
@@ -927,8 +958,9 @@ function SheetArea(props: AreaProps<SheetContent>) {
                     data-row={point.row}
                     data-active={isActive ? "" : undefined}
                     data-selected={multiple && selected ? "" : undefined}
-                    data-align={alignmentOf(cell)}
-                    data-formula={cell?.formula == null ? undefined : ""}
+                    data-align={alignmentFor(cell, result)}
+                    data-formula={showsFormula(cell, result) ? "" : undefined}
+                    data-error={result?.kind === "error" ? "" : undefined}
                     style={{ insetInlineStart: column.start, inlineSize: column.size }}
                   >
                     {inPlace ? (
@@ -954,7 +986,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
                           className="eulen-sheet-cell-text"
                           id={sinkHere ? `${ids}-text` : undefined}
                         >
-                          <CellText cell={cell} />
+                          <FormulaCell cell={cell} result={result} />
                         </span>
                         {sinkHere ? (
                           <input

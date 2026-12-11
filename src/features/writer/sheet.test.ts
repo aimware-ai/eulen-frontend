@@ -9,7 +9,6 @@ import {
 import {
   addressOf,
   addTab,
-  alignmentOf,
   clearing,
   columnLetters,
   columnNumber,
@@ -96,6 +95,9 @@ describe("addresses", () => {
 describe("understanding what was typed", () => {
   it("reads formulas, numbers in either digit system, booleans and text", () => {
     expect(understand("=SUM(A1:A3)")).toEqual({ formula: "SUM(A1:A3)" });
+    // A formula typed with Arabic digits and comma is saved as spreadsheets read it (W31).
+    expect(understand("=SUM(A١:A٣،٢)")).toEqual({ formula: "SUM(A1:A3,2)" });
+    expect(understand("='ورقة ١'!A١")).toEqual({ formula: "'ورقة ١'!A1" });
     expect(understand("42")).toEqual({ value: 42 });
     expect(understand(" -3.5 ")).toEqual({ value: -3.5 });
     expect(understand("1,234.5")).toEqual({ value: 1234.5 });
@@ -138,15 +140,10 @@ describe("understanding what was typed", () => {
     expect(editingText({ value: "42" })).toBe("'42");
   });
 
-  it("shows a formula as written and aligns numbers and booleans to the end", () => {
+  it("shows a formula as written, and a value as stored", () => {
     expect(shownText({ formula: "A1*2" })).toBe("=A1*2");
     expect(shownText({ value: 3.5 })).toBe("3.5");
     expect(shownText({ value: false })).toBe("FALSE");
-    expect(alignmentOf({ value: 1 })).toBe("end");
-    expect(alignmentOf({ value: true })).toBe("end");
-    expect(alignmentOf({ value: "1" })).toBe("start");
-    expect(alignmentOf({ formula: "A1" })).toBe("start");
-    expect(alignmentOf(undefined)).toBe("start");
   });
 });
 

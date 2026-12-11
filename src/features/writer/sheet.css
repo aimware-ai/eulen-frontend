@@ -32,9 +32,15 @@
   border-radius: var(--radius-control);
 }
 
+/*
+ * Room for the field and one line of its note, whether or not there is one: moving onto a formula
+ * whose error is explained there does not push the grid down (at narrow widths a longer note still
+ * adds lines). At least the field, the gap and a line of the note, at the larger leading Arabic needs.
+ */
 .eulen-sheet-bar-field {
   flex: 1;
   min-inline-size: min(100%, 12rem);
+  min-block-size: calc(var(--target-min) + var(--space-2) + var(--type-subhead-leading));
 }
 
 .eulen-sheet-bar-history {
@@ -143,8 +149,29 @@
   justify-content: flex-end;
 }
 
+/* An error, centred as spreadsheets show them, in the danger tone and never by colour alone (its code). */
+.eulen-sheet-cell[data-align="center"] {
+  justify-content: center;
+}
+
+.eulen-sheet-error {
+  font-family: var(--font-code);
+  font-size: var(--type-footnote-size);
+  color: var(--color-status-failure);
+}
+
 .eulen-sheet-cell-text {
   min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * Text with a direction of its own (a formula, left to right; text, in its own) is cut at its own end:
+ * a formula in a right-to-left grid keeps its start, `=NPV(0.1,…`, and loses its end, not the reverse.
+ */
+.eulen-sheet-cell-text > [dir] {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
 }
