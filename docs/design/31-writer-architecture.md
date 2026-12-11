@@ -239,6 +239,7 @@ A formula is stored without its `=`, as the exports expect (`xlsx_export.py`). O
 - **The reader's text size.** Rows and columns are sized in rem and follow a change of text size while the grid is open (a probe one rem wide is watched).
 - **The formula bar** above the grid names the active cell (`B4`) and holds its content to edit at full width, a formula as written; typing on a cell edits it in place. Enter or Tab writes it; Escape abandons it.
 - **A formula's result in its cell** (§17.11): calculated in the browser, in the interface's digits; an error as its code, with what went wrong said and shown in the bar.
+- **The bar keeps a line for its note** whether or not there is one, so moving onto a formula whose error is explained there does not push the grid down; and **a press becomes a drag** that selects only once the pointer itself moves, never because a cell slid under a pointer held still.
 - **Input is understood, and what was understood is shown** (`CLAUDE.md` §4.2): `=…` is a formula; a number in Western or Arabic-Indic digits, with `.` or `٫` as the decimal mark and optional grouping, is a number; `TRUE`/`FALSE` a boolean; a leading `'` keeps the rest as text; anything else is text. Numbers align to the end and text to the start.
 - **Clipboard:** a selection copies and cuts as tab-separated text; pasting tab-separated text (from any spreadsheet) fills from the active cell, each value understood as if typed.
 - **Tabs** under the grid: choose, add, rename in place, delete (with Undo), each a real button.
