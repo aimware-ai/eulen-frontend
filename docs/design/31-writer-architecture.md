@@ -275,13 +275,13 @@ The grid and the deck mirror in Arabic: column A at the inline start, the outlin
 | W24 | Reviewing a sheet | Cell by cell in reading order; neighbouring rows one change; at most 12 changes of at most 40 drawn cells | The backend's unit is the cell (§6.4); a run of rows is how a change to a table reads; the element budget (§8.1 C) holds however scattered the edit. |
 | W25 | Ask scope | A slide; a selection of up to 400 cells | The backend's targets (`SlideTarget`, `SheetTarget`) and `REGION_LIMIT`. |
 | W26 | A new tab, a new slide | "Sheet {n}" in the interface's language; an empty title, shown with the hint "Slide title" | A tab needs a name (W10's rule); a slide may have none, and a hint is not content. |
-| W27 | Ways in from Chat and the Library | None in this delivery; the rail is the way in | The backend serves none, and copying an answer into a document is the one-click finished paper blueprint §1.4 forbids. Escalated (E2). |
+| W27 | Ways in from Chat and the Library | None at launch; the rail is the way in | The backend serves none, and copying an answer into a document is the one-click finished paper blueprint §1.4 forbids. **Decided by the founder, 2026-12-11 (E2): none at launch, as built.** |
 
 ### 17.9 Escalated to the founders
 
 **E1. Computing formula results.** (a) As built: formulas shown as written, calculated by the spreadsheet application the file is opened in. (b) A client formula engine: the one complete, maintained engine (HyperFormula) is GPL-3.0 or commercial, and the MIT ones are unmaintained or provide functions without a parser, so this is a stack decision and a licence purchase. (c) The backend computes results when a sheet is saved (for example `xlcalculator`, MIT), a backend change larger than medium scope, with its own security review, since formulas are untrusted. Recommendation: (a) for launch; (c) if students show they need results inside the app.
 
-**E2. A way into the Writer from Chat or the Library.** (a) As built: none; the rail is the way in. (b) Start a document from a conversation as a suggestion: the backend makes a proposal for a new document from the student's own messages (not Eulen's answers), which the student reviews like any suggestion, so nothing arrives as theirs unreviewed; a backend change of medium scope. (c) Copy an answer into a new document: rejected, the finished paper of blueprint §1.4. Recommendation: (a) for launch, (b) if the founders want a bridge from Chat.
+**E2. A way into the Writer from Chat or the Library.** (a) As built: none; the rail is the way in. (b) Start a document from a conversation as a suggestion: the backend makes a proposal for a new document from the student's own messages (not Eulen's answers), which the student reviews like any suggestion, so nothing arrives as theirs unreviewed; a backend change of medium scope. (c) Copy an answer into a new document: rejected, the finished paper of blueprint §1.4. Recommendation: (a) for launch, (b) if the founders want a bridge from Chat. **Founder decision, 2026-12-11: (a), no way in from Chat or the Library at launch.**
 
 ### 17.10 Backend change this relies on
 
