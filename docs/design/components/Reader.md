@@ -17,7 +17,7 @@ unknowns: none
 | Find | a field across the reader with its count, previous, next and close |
 | Pages | the file's pages on `color.fill`, each a plate on `color.background` with a hairline, 16 px apart, never mirrored (`dir="ltr"`); on each, the canvas (hidden from assistive technology), PDF.js's text layer, the file's links, and the marks |
 | Marks | the cited passage (Royal Blue tint and edge) and Find's matches (warning tint; the current one stronger, outlined) as rectangles in fractions of the page |
-| Selection's actions | docked at the foot while text is selected: Ask about this (primary, when the caller takes it), Copy with citation, Clear |
+| Selection's actions | docked at the foot while text is selected: Ask about this (primary, when the caller takes it), Save to Library (saving, saved; F2), Copy with citation, Clear |
 | Contents | the file's outline in a Sheet from the inline start |
 
 ## API

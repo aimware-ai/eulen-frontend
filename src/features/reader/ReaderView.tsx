@@ -15,6 +15,8 @@ import {
   useSearch,
 } from "@anaralabs/lector";
 import {
+  Bookmark,
+  BookmarkCheck,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -97,6 +99,8 @@ export interface ReaderViewProps {
   onPageChange?: ((page: number, pages: number) => void) | undefined;
   /** Hands a selected passage to the composer (34-reader-architecture.md §10). */
   onAsk?: ((passage: { text: string; page: number }) => void) | undefined;
+  /** Saves a selected passage to the Library; resolves with whether it is there now (F2). */
+  onSave?: ((passage: { text: string; page: number }) => Promise<boolean>) | undefined;
   /** In the panel: the full reader's address for this file at this place. */
   fullHref?: ((page: number) => string) | undefined;
   /** Where the browser can open the file itself (a live presigned address), or null. */
@@ -1030,10 +1034,21 @@ function findFailure({ retry }: { retry: () => void }) {
   return <FindFailure retry={retry} />;
 }
 
-/** What can be done with selected text: ask about it, or copy it with where it came from. */
-function SelectionBar({ title, onAsk }: { title: string; onAsk?: ReaderViewProps["onAsk"] }) {
+/** What can be done with selected text: ask about it, save it to the Library, or copy it with where it came from. */
+function SelectionBar({
+  title,
+  onAsk,
+  onSave,
+}: {
+  title: string;
+  onAsk?: ReaderViewProps["onAsk"];
+  onSave?: ReaderViewProps["onSave"];
+}) {
   const intl = useIntl();
   const { selection, getText, clearSelection } = usePdfSelection();
+  // Which selection is being saved, or was saved: another selection starts unsaved.
+  const [saving, setSaving] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
   const ready =
     selection !== null &&
     selection.status === "ready" &&
@@ -1041,6 +1056,7 @@ function SelectionBar({ title, onAsk }: { title: string; onAsk?: ReaderViewProps
       selection.anchor.offset !== selection.focus.offset);
   if (!ready) return null;
   const page = Math.min(selection.anchor.pageNumber, selection.focus.pageNumber);
+  const key = `${selection.anchor.pageNumber}:${selection.anchor.offset}-${selection.focus.pageNumber}:${selection.focus.offset}`;
   const text = () => getText({ lineBreaks: "space", ignoreHyphenation: true })?.trim() ?? "";
 
   const copy = () => {
@@ -1086,6 +1102,32 @@ function SelectionBar({ title, onAsk }: { title: string; onAsk?: ReaderViewProps
           {intl.formatMessage({ id: "reader.selection.ask" })}
         </Button>
       )}
+      {onSave === undefined ? null : (
+        <Button
+          variant="outline"
+          size="sm"
+          leadingIcon={
+            saved === key ? <BookmarkCheck strokeWidth={2} /> : <Bookmark strokeWidth={2} />
+          }
+          loading={saving === key}
+          loadingLabel={intl.formatMessage({ id: "reader.save.saving" })}
+          disabled={saved === key}
+          focusableWhenDisabled
+          onClick={() => {
+            const words = text();
+            if (words === "" || saving === key || saved === key) return;
+            setSaving(key);
+            void onSave({ text: words, page }).then((done) => {
+              setSaving(null);
+              if (done) setSaved(key);
+            });
+          }}
+        >
+          {intl.formatMessage({
+            id: saved === key ? "reader.save.done" : "reader.selection.save",
+          })}
+        </Button>
+      )}
       <Button variant="outline" size="sm" leadingIcon={<Copy strokeWidth={2} />} onClick={copy}>
         {intl.formatMessage({ id: "reader.selection.copy" })}
       </Button>
@@ -1112,6 +1154,7 @@ function ReaderBody({
   mode,
   target,
   onPageChange,
+  onSave,
   onAsk,
   fullHref,
   newTabHref,
@@ -1245,7 +1288,7 @@ function ReaderBody({
               </Pages>
             </PDFLinkServiceContext>
           </MarksContext>
-          <SelectionBar title={title} onAsk={onAsk} />
+          <SelectionBar title={title} onAsk={onAsk} onSave={onSave} />
           <PageReporter onPageChange={onPageChange} />
           <output className="eulen-visually-hidden">{announcement}</output>
         </div>

@@ -52,7 +52,7 @@ Both parameters are validated with Zod (`search.ts`) and a bad value is dropped.
 | Whether a citation quotes the student's own file | TanStack Query, 60 s fresh | `["citations", "source", id]` |
 | The page picture (other sources) | as before (`usePagePicture`) | `["citations", "page", id]` |
 | The open document, pages, zoom, selection | Lector's store (Zustand, its own) inside the viewer | — |
-| Where the student was in each file | this device's `localStorage`, per account, the 100 most recent files, a file id and a page only | `eulen.reader.places.<userId>` |
+| Where the student was in each file | the server (`reading_positions`, F4), read once as a file opens and written at most every 10 s as the student moves on (the last place always, and at once when the page is hidden; the page a file merely opened at is never written, so an older place cannot overwrite a newer one the server could not say in time); this device's `localStorage` (the 100 most recent files, a file id, a page and a time) as the fallback while the server cannot be reached. The later of the two wins | `["reader", "place", kind, id]`; `eulen.reader.places.<userId>` |
 | A passage asked about | the composer's draft (`drafts`), as quotation and scope (§10) | the thread's draft, or the new chat's |
 
 ## 6. The backend contract, as the reader uses it
@@ -66,6 +66,8 @@ Both parameters are validated with Zod (`search.ts`) and a bad value is dropped.
 | presigned `GET` to object storage | the file's bytes (§7) |
 | `GET /v1/citations/{id}/source` (added, §11) | whether a citation quotes the viewer's own readable file, which one and its type, its page, the passage's rectangle and its quote |
 | `GET /v1/citations/{id}/page` | the page picture, for every other source, as before |
+| `GET`/`PUT /v1/library/items/{id}/position`, `/v1/attachments/{id}/position` (added, §11) | the student's place in the file: `{page, read_at}`, the later `read_at` kept; asked for at most 3 s as a file opens without a page in its address |
+| `POST /v1/library/items/passage` (added, §11) | saving a selected passage: `{file: {kind, id}, page, text}`; the backend keeps it only if the words are in the file's own text on that page or one beside it (`passage_not_in_file`), and keeps the file's text, not the client's |
 
 ### 6.2 The source panel's choice
 
@@ -110,7 +112,7 @@ Selecting text in the reader shows its actions at the reader's foot (B §5.4): *
 
 - **Ask about this** adds to the composer's draft a quotation headed by its source ("From Lecture 4.pdf, p. 3:" then `> the passage`) and narrows the turn to the file (`ScopeRequest` `library_item` or `attachment`, replacing any narrowing the draft had). On the reader's own address it goes to the new chat (`/`); beside a conversation, to that conversation's composer, which takes focus (below 88 rem, where the panel is a sheet over the composer, the sheet closes first). Nothing is sent. The page in the heading is a locator and keeps its digits.
 - **Copy with citation** writes `“passage” (Title, p. 3)` to the clipboard (Arabic: `«…» (العنوان، ص. 3)`).
-- **Saving a selection to the Library is not offered**: the backend saves a passage only from a verified citation (`POST /v1/library/items/pin`). A selection is not one (§12, F2).
+- **Save to Library** (F2, approved 2026-12-10) saves the selection as a passage of the Library (`POST /v1/library/items/passage`), with the file's title and the page. The backend matches the words against the file's own text (white space, line-end hyphens, ligatures and quotation marks aside) and keeps the file's text; words it cannot find there are refused (`passage_not_in_file`) and said so ("Try selecting fewer words."), never saved as if they were. The same passage saved again answers "Already in your Library". A saved passage from the student's own file carries `source_file`, so its Library page offers "Read in the file" at its page. A selection longer than 2,000 characters is refused before it is sent.
 
 ## 11. The backend change
 
@@ -119,6 +121,8 @@ Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3, reviewed by the l
 | # | Gap | Closed by |
 |---|---|---|
 | R-B1 | A client could not tell whether a citation quotes the viewer's own file, nor which: `CitationResponse` names a title, not a document | `GET /v1/citations/{citation_id}/source` → `{kind: "library_item" | "attachment", id, mime, page,\| "attachment", id, page, bbox, quote, char_start, char_end}`, only when the citation is verified, its answer readable by the viewer, the document is the viewer's own and live, and it is the viewer's ready Library upload or ready attachment; `not_found` for every other case alike (§21.2). In `eulen/workspace/library.py` beside `_owned_citation`, since the import contract puts `chat` beneath `workspace` |
+| R-B3 (F2) | A passage could be saved only from a citation | `POST /v1/library/items/passage`; `passage_not_in_file` (422); `PassageResponse.source_file`; `max_passage_length` on `GET /v1/capabilities/library` (eulen-backend `feat/reader-2`) |
+| R-B4 (F4) | The place in a file lived on one device | `reading_positions` (migration 0080, renumbered at rebase), `GET`/`PUT …/position` with last read wins and a future time clamped to now; in the account export, erased with an erased item (eulen-backend `feat/reader-2`) |
 | R-B2 | `CitationResponse.bbox` was documented as PDF points; stored boxes are fractions of the page, top-left origin | the docstring corrected; six test fixtures that stored point boxes corrected |
 
 ## 12. Decisions
@@ -148,7 +152,7 @@ Approved by the founder's delivery instruction of 2026-12-10, each open to revie
 |---|---|---|
 | F1 | PDF.js 6 | **Decided 2026-12-10: stay on `pdfjs-dist` 5.5.207 until Lector supports 6.x.** It is outside GHSA-hq66-cqwq-w95j's range and the advisory's conditions do not hold here; a move to 6.x waits on Lector's support and is a change to `FRONTEND_TECH_STACK.md` §3.8. Lector's releases are watched. |
 | F2 | Saving a selected passage to the Library | **Approved 2026-12-10**: built end to end, with its backend surface, in a follow-up change (`feat/reader-2`), recorded here and in `35-reader.md` when it lands. |
-| F3 | A dark rendering of pages | **Conditional, 2026-12-10**: only if it is a first-class, faithful treatment that never misrepresents a document; decided in the follow-up change and recorded there. |
+| F3 | A dark rendering of pages | **Not built (lead decision under the founders' condition, 2026-12-10).** The only dark rendering available, Lector's, flips the lightness of everything PDF.js draws as text and vector art while keeping images' pixels, and inverts what it detects as a scan. A figure drawn as vectors (most charts, diagrams and plotted data in lecture slides and papers) would change colour, while a photograph beside it would not, and a scanned page would become a negative: the page would no longer show what the file shows, which breaks R8 and D19 (a picture of a document is not repainted) and the honesty rule. Telling text from figures reliably is not possible from the drawing operations alone. A dimmed page (lower brightness) would misrepresent colour too, and forced colours and increased contrast already keep the page on its own plate. What serves the student at night is the page as it is, on Eulen's dark ground, which the reader already does. Reconsider only if a renderer can recolour text alone, with figures and images untouched. |
 | F4 | Reading position across devices | **Approved 2026-12-10**: the place is kept on the server, the device's memory staying only as the offline fallback, last read wins; built in the follow-up change. |
 
 ## 13. Every state

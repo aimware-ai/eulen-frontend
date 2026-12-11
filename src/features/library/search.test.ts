@@ -87,7 +87,7 @@ describe("an item's detail line", () => {
         {
           ...ITEM,
           kind: "pinned_passage",
-          passage: { text: "…", page: 82, source_title: "Atkins" },
+          passage: { text: "…", page: 82, source_title: "Atkins", source_file: null },
           created_at: null,
         },
         intl,

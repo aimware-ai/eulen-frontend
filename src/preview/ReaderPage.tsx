@@ -79,6 +79,10 @@ function Page({ options }: { options: Options }) {
           initialPage={target?.page ?? options.page}
           target={target}
           onAsk={(passage) => setAsked(`${passage.page}: ${passage.text}`)}
+          onSave={(passage) => {
+            setAsked(`saved ${passage.page}: ${passage.text}`);
+            return Promise.resolve(true);
+          }}
           fullHref={(at) => `/preview/reader?file=${options.file}&page=${at}`}
           newTabHref={FILES[options.file]}
           onFailed={setFailure}

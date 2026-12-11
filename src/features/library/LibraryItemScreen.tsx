@@ -159,6 +159,7 @@ function CardSetsSection({ itemId }: { itemId: string }) {
 /** What an item holds: a file's picture or its reading state, a passage's words, a reference's details. */
 function ItemContent({ item }: { item: LibraryItem }) {
   const intl = useIntl();
+  const renderLink = useRouterAnchor();
   const picture = useItemPicture(item);
   const title = titleOf(item, intl);
 
@@ -198,12 +199,28 @@ function ItemContent({ item }: { item: LibraryItem }) {
   }
 
   if (item.kind === "pinned_passage" && item.passage !== null) {
+    const source = item.passage.source_file;
     return (
-      <SourcePassage
-        title={item.passage.source_title}
-        page={item.passage.page}
-        quote={item.passage.text}
-      />
+      <>
+        <SourcePassage
+          title={item.passage.source_title}
+          page={item.passage.page}
+          quote={item.passage.text}
+        />
+        {source === null ? null : (
+          // From the student's own file, while it can be read: the reader at the passage's page (F2).
+          <div className="eulen-library-actions">
+            <ButtonLink
+              href={`/read/${source.kind === "library_item" ? "library" : "attachment"}/${encodeURIComponent(source.id)}${item.passage.page === null ? "" : `?page=${item.passage.page}`}`}
+              render={renderLink}
+              variant="outline"
+              leadingIcon={<BookOpen strokeWidth={2} />}
+            >
+              {intl.formatMessage({ id: "library.passage.read" })}
+            </ButtonLink>
+          </div>
+        )}
+      </>
     );
   }
 

@@ -10,6 +10,7 @@ import { useOnline } from "../../lib/network/online";
 import { reasonWords } from "../attachments/failures";
 import { type FileKind, PDF, type ReadableFile, useFileBytes, useReadableFile } from "./file";
 import type { PassageTarget, ReaderFailure, ReaderViewProps } from "./ReaderView";
+import { useSavePassage } from "./save";
 import "./reader-frame.css";
 
 /** The viewer, Lector and PDF.js, loaded the first time a file is shown (§8.1 D: 200 KB on demand). */
@@ -51,7 +52,7 @@ function NewTab({ href }: { href: string | null }) {
 }
 
 /** Getting the file: its share once the storage has said how big it is. */
-function Arriving({ received, total }: { received: number; total: number | null }) {
+export function Arriving({ received, total }: { received: number; total: number | null }) {
   const intl = useIntl();
   const share = total === null || total === 0 ? null : Math.min(1, received / total);
   return (
@@ -98,6 +99,7 @@ export function ReaderFrame({
   const isPdf = file.data?.mime === PDF;
   const bytes = useFileBytes(isPdf ? file.data : undefined);
   const [failure, setFailure] = useState<ReaderFailure | null>(null);
+  const savePassage = useSavePassage();
   // A new attempt opens the file afresh: the viewer reads its bytes again from the start.
   const [attempt, setAttempt] = useState(0);
 
@@ -228,6 +230,7 @@ export function ReaderFrame({
         target={target}
         onPageChange={onPageChange}
         onAsk={onAsk === undefined ? undefined : (passage) => onAsk(readable, passage)}
+        onSave={(passage) => savePassage(readable, passage)}
         fullHref={fullHref}
         newTabHref={readable.url}
         renderLink={renderLink}

@@ -72,7 +72,7 @@ Above the list, under a "On their way" label, one row per file: its type icon, t
    1. Atkins, P. (2014). Physical Chemistry. …
 ```
 
-- **A passage:** under the title, the quote beside the evidence rule (`SourcePassage`), its source title and page; no Open.
+- **A passage:** under the title, the quote beside the evidence rule (`SourcePassage`), its source title and page; no Open. A passage from the student's own file, while the file can be read, offers "Read in the file" (اقرأ في الملف), the reader at its page (`35-reader.md`, F2).
 - **A reference:** authors (in the interface's list format), year, venue; DOI as a link (`https://doi.org/…`, LTR) and the link; no Open.
 - **A picture file:** the picture under the actions, at the column's width, with its loading placeholder and a failed state in words.
 - **A file still being read:** "Reading this file" with the pending shimmer, actions that need it ready (Open, Ask about this) wait; **failed:** why, and Remove.

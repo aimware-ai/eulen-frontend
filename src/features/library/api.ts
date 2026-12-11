@@ -21,6 +21,11 @@ const passageSchema = z.object({
   text: z.string(),
   page: z.number().int().nullable().default(null),
   source_title: z.string(),
+  /** The student's own file the passage is from, while it can be read (F2); null otherwise. */
+  source_file: z
+    .object({ kind: z.enum(["library_item", "attachment"]), id: z.uuid() })
+    .nullable()
+    .default(null),
 });
 
 const referenceSchema = z.object({
@@ -161,6 +166,32 @@ export function pinPassage(client: ApiClient, citationId: string) {
   });
 }
 
+/** The student's own file a passage is saved from (eulen-backend `POST /v1/library/items/passage`). */
+export interface PassageSource {
+  kind: "library_item" | "attachment";
+  id: string;
+}
+
+const savedSchema = itemSchema.extend({ existing: z.boolean().default(false) });
+
+/**
+ * Saves a passage the student selected in their own file (35-reader.md §5.4, F2). The backend keeps it
+ * only if it finds the words in the file (`passage_not_in_file` otherwise), and answers with the item
+ * already there when the same passage was saved before (`existing`).
+ */
+export function savePassage(
+  client: ApiClient,
+  file: PassageSource,
+  passage: { page: number; text: string },
+) {
+  return client.request({
+    method: "POST",
+    path: "/v1/library/items/passage",
+    body: { file, page: passage.page, text: passage.text },
+    schema: savedSchema,
+  });
+}
+
 const tagsSchema = z.object({
   tags: z.array(z.object({ name: z.string(), count: z.number().int().nonnegative() })),
 });
@@ -181,6 +212,8 @@ const capabilitiesSchema = z.object({
   max_note_length: z.number().int().positive(),
   max_title_length: z.number().int().positive(),
   max_query_length: z.number().int().positive(),
+  /** The longest passage saved from the reader, in characters (F2); absent from an older backend. */
+  max_passage_length: z.number().int().positive().optional(),
   endnote: z.object({ max_bytes: z.number().int().positive(), extensions: z.array(z.string()) }),
   storage: z.object({
     allowance_bytes: z.number().int().nonnegative(),
