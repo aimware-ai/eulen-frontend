@@ -32,9 +32,15 @@
   border-radius: var(--radius-control);
 }
 
+/*
+ * Room for the field and one line of its note, whether or not there is one: moving onto a formula
+ * whose error is explained there does not push the grid down (at narrow widths a longer note still
+ * adds lines). At least the field, the gap and a line of the note, at the larger leading Arabic needs.
+ */
 .eulen-sheet-bar-field {
   flex: 1;
   min-inline-size: min(100%, 12rem);
+  min-block-size: calc(var(--target-min) + var(--space-2) + var(--type-subhead-leading));
 }
 
 .eulen-sheet-bar-history {

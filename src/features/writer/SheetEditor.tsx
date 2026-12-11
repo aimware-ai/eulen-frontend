@@ -89,6 +89,9 @@ const SIZE_REM = {
 const SHOWN = { rows: 50, columns: 12 } as const;
 const MARGIN = { rows: 20, columns: 5 } as const;
 /** Rows and columns drawn beyond each edge of the view, so a page key or a fast scroll finds them ready. */
+/** How far, in CSS pixels, a held pointer moves before a press becomes a drag that selects. */
+const DRAG_START = 4;
+
 const OVERSCAN = { rows: 6, columns: 2 } as const;
 
 /** The shortcuts the area answers to, by physical key (`KeyboardEvent.code`), the same in either language. */
@@ -229,6 +232,8 @@ function SheetArea(props: AreaProps<SheetContent>) {
   // A choice in the sheet's menu that moves focus itself (rename, delete): the menu returns none.
   const focusMoves = useRef(false);
   const dragging = useRef(false);
+  /** Where the press that may start a drag went down: a drag begins once the pointer leaves it. */
+  const pressedAt = useRef({ x: 0, y: 0 });
 
   const pendingFocus = useRef(false);
   // The typing field: whether an input method is composing in it, and whether the last pointer was a
@@ -562,10 +567,15 @@ function SheetArea(props: AreaProps<SheetContent>) {
     commit();
     select(point, event.shiftKey);
     dragging.current = event.pointerType !== "touch";
+    pressedAt.current = { x: event.clientX, y: event.clientY };
   };
 
   const onGridPointerOver = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragging.current || (event.buttons & 1) === 0) return;
+    // A cell that slid under a pointer held still (the page moved, not the pointer) is not a drag.
+    const moved =
+      Math.abs(event.clientX - pressedAt.current.x) + Math.abs(event.clientY - pressedAt.current.y);
+    if (moved < DRAG_START) return;
     const point = pointIn(event.target);
     if (point === null || samePoint(point, active)) return;
     select(point, true);

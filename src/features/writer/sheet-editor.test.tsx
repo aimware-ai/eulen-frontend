@@ -340,6 +340,21 @@ describe("the spreadsheet editor", () => {
     expect(document.activeElement?.closest('[role="grid"]')).toBeNull();
   });
 
+  it("selects by dragging only when the pointer moves, not when a cell slides under it", async () => {
+    serve(MARKS, "structured");
+    open();
+    await screen.findByRole("grid");
+    const press = { button: 0, buttons: 1, pointerType: "mouse", clientX: 100, clientY: 100 };
+    fireEvent.pointerDown(cell("A1"), press);
+    // The page moved under a pointer held still: the press stays one cell.
+    fireEvent.pointerOver(cell("A2"), press);
+    expect(cell("A2")).toHaveAttribute("aria-selected", "false");
+    // The pointer itself moves: a drag, and the selection grows.
+    fireEvent.pointerOver(cell("A2"), { ...press, clientY: 140 });
+    expect(cell("A2")).toHaveAttribute("aria-selected", "true");
+    fireEvent.pointerUp(window);
+  });
+
   it("moves with the arrows as the grid is seen in Arabic: column A at the right", async () => {
     serve(MARKS, "structured");
     open("ar");
