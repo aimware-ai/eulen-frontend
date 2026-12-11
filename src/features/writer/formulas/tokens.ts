@@ -31,39 +31,6 @@ export type Token =
   /** Space between two operands: Excel's intersection of ranges. */
   | { type: "space" };
 
-/** Arabic-Indic and Eastern Arabic-Indic digits, Arabic's decimal mark and comma, outside quotes. */
-export function normalize(formula: string): string {
-  let out = "";
-  let quote: string | null = null;
-  for (let index = 0; index < formula.length; index += 1) {
-    const character = formula.charAt(index);
-    if (quote !== null) {
-      out += character;
-      if (character === quote) {
-        if (formula.charAt(index + 1) === quote) {
-          out += quote;
-          index += 1;
-        } else {
-          quote = null;
-        }
-      }
-      continue;
-    }
-    if (character === '"' || character === "'") {
-      quote = character;
-      out += character;
-      continue;
-    }
-    const code = character.charCodeAt(0);
-    if (code >= 0x0660 && code <= 0x0669) out += String(code - 0x0660);
-    else if (code >= 0x06f0 && code <= 0x06f9) out += String(code - 0x06f0);
-    else if (character === "٫") out += ".";
-    else if (character === "،") out += ",";
-    else out += character;
-  }
-  return out;
-}
-
 /* Sticky (`y`): each matches at the index it is given, read in place, never on a copy of the rest. */
 const NUMBER = /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
 /** A word: letters (any script, for sheet names), digits, `_`, `.`, `$`, `\`, `?` as names allow. */

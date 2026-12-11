@@ -1,6 +1,6 @@
 import { columnNumber, SHEET_LIMITS } from "../sheet";
 import { LITERAL_ERRORS, type ErrorCode, type Scalar } from "./values";
-import { normalize, type Token, tokenize } from "./tokens";
+import { type Token, tokenize } from "./tokens";
 
 /**
  * A formula read into a tree (31-writer-architecture.md §17.11), by Excel's precedence, from the
@@ -381,7 +381,7 @@ class TooDeep extends Error {}
 
 /** What a formula stored without its `=` reads as; null where it cannot be read at all. */
 export function parseFormula(formula: string): Node | null {
-  const tokens = tokenize(normalize(formula));
+  const tokens = tokenize(formula);
   if (tokens === null) return null;
   if (tokens.length === 0) return null;
   try {

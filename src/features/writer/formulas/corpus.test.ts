@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SheetContent } from "../sheet";
 import { FormulaEngine, type Result } from "./engine";
+import { normalize } from "./normalize";
 
 /**
  * The acceptance corpus (docs/design/research/2026-12-11-formula-engines.md, the founder's decision on
@@ -214,7 +215,8 @@ describe("the formula engine against the acceptance corpus", () => {
   it.each(ARABIC.map((test, index) => [...test, index] as const))(
     "reads Arabic input: %s =%s",
     (_id, _formula, want, index) => {
-      const arabic = new FormulaEngine(content(ARABIC.map(([, formula]) => formula)));
+      // As typed: the formula is read as spreadsheets write it on the way in (`understand`, W31).
+      const arabic = new FormulaEngine(content(ARABIC.map(([, formula]) => normalize(formula))));
       expect(arabic.result(0, `Z${index + 1}`)).toSatisfy((got: Result | null) => same(got, want));
     },
   );

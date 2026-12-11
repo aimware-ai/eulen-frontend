@@ -201,11 +201,13 @@ B §9 lists each with its words. The list: loading, empty, failed, offline, more
 
 - Unit: `content.test.ts` (both translations, canonical runs, lossless splits, unknown blocks, the bounds), `diff.test.ts` (changes, composing decisions, words in English and Arabic), `autosave.test.ts` (pause and maximum wait, latest change only, changes during a save, offline and back, a lost answer taken as saved, conflicts both ways, refusals before and after sending, leaving), `history.test.ts`, `messages.test.ts` (parity and formatting), the rail's and the plans comparison's tests, the API client's `If-Match`.
 - Real backend: `e2e/backend/writer.spec.ts` in Chromium, Firefox and WebKit: writing and formatting in both languages saved as typed; a suggestion reviewed with one change accepted and one rejected, then the earlier version restored from history; a plan without suggestions; a conflict with another device; a dropped connection; download, delete and Undo.
-- Bytes (`pnpm size`): the Writer's chunks against their 250 KB; the first signed-in route against its 400 KB.
+- Formulas: `formulas/corpus.test.ts` (the 78 cases, cycles, Arabic input, an edit), `hostile.test.ts` (the bounds, the backend's longest nesting, the whole grid as a range, prototype names, a 50,000-cell chain, a fuzz), `engine.test.ts` (what an edit recalculates and what it does not, sheets renamed, dates, whole columns, a tab at its size limit), `normalize.test.ts`; the grid's results, errors and their words in both languages in `sheet-editor.test.tsx`; and, against the real backend, a sheet's results saved, reloaded and exported (`e2e/backend/writer.spec.ts`).
+- Bytes (`pnpm size`): the Writer's chunks against their 250 KB; the formula engine's chunk against the 120 KB of any other chunk; the first signed-in route against its 400 KB.
 
 ## 16. What is not built, and why
 
-- **A formula's result.** A spreadsheet stores each formula as written (`SheetCell.formula`) and nothing in the system computes it: the XLSX export writes it live for the spreadsheet application to calculate when the file is opened, the CSV export writes its text, and the backend keeps no result. The grid therefore shows a formula as a formula, never a number it did not compute (W19). Computing results in the browser needs a formula engine, which is a stack decision with a licence question: escalated to the founders (§17.9).
+- **A result kept with the file.** A spreadsheet stores each formula as written (`SheetCell.formula`); the XLSX export writes it live for the spreadsheet application to calculate, the CSV export writes its text, and the backend keeps no result. The browser calculates results to show them (§17.11) and never saves them, so the file and the app cannot disagree about what was stored (W35).
+- **Number formats.** The content model has none, so a cell is never "formatted as a date": a formula whose result is a date shows as one (W33), but a formula that reads a date from another cell (`=A1+1`, where A1 holds `=TODAY()`) shows the day's serial number, as an unformatted cell does in any spreadsheet application.
 - **Slide layouts, themes and pictures.** The backend's deck is titles, bullets, speaker notes and one diagram a slide (`writer_content.Slide`), exactly what its PPTX and PDF exports draw; the editor offers nothing the model would not save (B9).
 
 ## 17. Spreadsheets and slides
@@ -235,7 +237,8 @@ A formula is stored without its `=`, as the exports expect (`xlsx_export.py`). O
 - **Rows and columns virtualized** (TanStack Virtual, in the stack since the chat, §3.7), so a large tab stays inside the 3,000-element budget (FRONTEND_TECH_STACK.md §8.1 C). The grid shows the used extent and a margin to grow into, and grows as the student moves past it.
 - **Text however it is entered.** The active cell holds an unseen typing field, which has the focus while the student moves about: a key that types a character starts writing at once, and text entered without one (an input method's composition, a mobile keyboard, dictation, text inserted by an automation) lands in the field and starts writing from it, so no way of typing is lost. A tap moves about without raising the on-screen keyboard; a double tap writes. A cell that cannot be written (read-only) is focused itself.
 - **The reader's text size.** Rows and columns are sized in rem and follow a change of text size while the grid is open (a probe one rem wide is watched).
-- **The formula bar** above the grid names the active cell (`B4`) and holds its content to edit at full width; typing on a cell edits it in place. Enter or Tab writes it; Escape abandons it.
+- **The formula bar** above the grid names the active cell (`B4`) and holds its content to edit at full width, a formula as written; typing on a cell edits it in place. Enter or Tab writes it; Escape abandons it.
+- **A formula's result in its cell** (§17.11): calculated in the browser, in the interface's digits; an error as its code, with what went wrong said and shown in the bar.
 - **Input is understood, and what was understood is shown** (`CLAUDE.md` §4.2): `=…` is a formula; a number in Western or Arabic-Indic digits, with `.` or `٫` as the decimal mark and optional grouping, is a number; `TRUE`/`FALSE` a boolean; a leading `'` keeps the rest as text; anything else is text. Numbers align to the end and text to the start.
 - **Clipboard:** a selection copies and cuts as tab-separated text; pasting tab-separated text (from any spreadsheet) fills from the active cell, each value understood as if typed.
 - **Tabs** under the grid: choose, add, rename in place, delete (with Undo), each a real button.
@@ -267,7 +270,7 @@ The grid and the deck mirror in Arabic: column A at the inline start, the outlin
 |---|---|---|---|
 | W17 | A kind the plan cannot edit | Offered with a lock and See plans; an existing one opens read-only, with its history and download | C9: disclose limits, never hide them; the student's file stays theirs (exports are every plan's). |
 | W18 | The grid | ARIA grid, virtualized, formula bar, tabs under it | The convention every student already knows (Jakob); the DOM budget (§8.1 C). |
-| W19 | Formulas | Stored and shown as written, marked as formulas, "Calculated when the file is opened in a spreadsheet app" | Nothing computes them today; a number the app did not compute would be fabricated (`CLAUDE.md` §6.3). Escalated (§17.9). |
+| W19 | Formulas | Stored as written. *Shown as written until 2026-12-11; superseded by W28–W35 (§17.11): the cell shows the result the browser calculates, and a formula it does not calculate is still shown as written (W30).* | A number the app did not compute would be fabricated (`CLAUDE.md` §6.3); now the app computes it. |
 | W20 | Typed input | Understood as formula, number (both digit systems), boolean or text, and aligned to show it | Input tolerance, with what was understood visible (`CLAUDE.md` §4.2). |
 | W21 | Addresses in Arabic | Western digits, isolated left to right | References formulas use keep their own digits (FRONTEND_TECH_STACK.md §5.4). |
 | W22 | Slides | Outline beside a 16:9 slide; one field a bullet; notes under the slide | The presentation tools' convention, bounded to what the model saves (B9). |
@@ -288,8 +291,60 @@ The grid and the deck mirror in Arabic: column A at the inline start, the outlin
 - the small ones are unmaintained or wrong (`fast-formula-parser`, `hot-formula-parser`, `@fortune-sheet/formula-parser`, `xlsx-calc`, which also calls `constructor(…)` as a function).
 No engine reads Arabic-Indic digits, `٫` or `،` in a formula; mapping them outside strings and sheet names before evaluating fixes every engine. Options for the founder, in the evaluation's order: (A) tinysheet as an on-demand chunk of its own, loaded only for a sheet with formulas, within the 120 KB any other chunk may weigh, with its single-maintainer risk accepted (pinned, reviewed, or forked) and a host layer of ours for dependencies, cycles and recalculation; (B) IronCalc, with `'wasm-unsafe-eval'` added to the CSP and the nesting crash guarded; (C) a parser of ours over `@formulajs/formulajs` (23 KB of functions), the corpus as its acceptance test.
 
+**Founder decision, 2026-12-11: (C)**, an engine of our own on formulajs, the 78-case corpus its acceptance test. Built as §17.11.
+
 **E2. A way into the Writer from Chat or the Library.** (a) As built: none; the rail is the way in. (b) Start a document from a conversation as a suggestion: the backend makes a proposal for a new document from the student's own messages (not Eulen's answers), which the student reviews like any suggestion, so nothing arrives as theirs unreviewed; a backend change of medium scope. (c) Copy an answer into a new document: rejected, the finished paper of blueprint §1.4. Recommendation: (a) for launch, (b) if the founders want a bridge from Chat. **Founder decision, 2026-12-11: (a), no way in from Chat or the Library at launch.**
 
 ### 17.10 Backend change this relies on
 
 Made by a subagent on eulen-backend `feat/writer` (PR #176) and reviewed by this area's owner: see the PR for the commit. Everything else the two editors use was already served.
+
+### 17.11 Formulas calculated (`formulas/`, `FormulaCell.tsx`, `sheetResults.ts`)
+
+**What it is.** A parser and evaluator of our own for the formulas the backend accepts (`writer_content.validate_formula`, on openpyxl's tokenizer), with Excel's meaning, on `@formulajs/formulajs` (MIT) for numeric functions. The founders chose it on 2026-12-11 (E1, option C). The 78-case corpus of the evaluation passes in full (`corpus.test.ts`).
+
+**How it reads a formula.**
+- `tokens.ts` reads the lexicon: numbers, text with `""`, booleans, the seven error literals, references with `$`, sheet names bare or quoted with `''`, operators, parentheses, commas, semicolons and braces.
+- `parse.ts` builds a tree with Excel's precedence:
+  - comparison, then `&`, then `+ -`, then `* /`, then `^` (left-associative), then postfix `%`, then unary minus (tighter than `^`, so `-2^2` is 4), then intersection (a space);
+  - whole columns and rows (`A:A`, `1:3`), cross-sheet references (`'Sheet 2'!A1`) and array constants;
+  - the `_xlfn.` and `_xlws.` prefixes are dropped.
+- **Bounds:** 8,192 characters (Excel's), 4,096 tokens, and 256 levels of nesting. Past these a formula is not read, and is shown as written. The backend's 996-character `ABS(`×199 is read and calculated.
+
+**How it calculates.**
+- `values.ts` holds Excel's coercion:
+  - an empty cell is 0 or "";
+  - text that reads as a number counts in arithmetic;
+  - booleans count when written into a call, and are ignored in a range;
+  - comparison is case-insensitive, puts numbers before text before booleans, and works at 15 significant digits.
+- `functions.ts` holds the functions, each a `Map` entry: 125 function names (`STDEV` and `STDEV.S` count as two) of mathematics, statistics, counting and conditions, logic, information, text, lookup and dates.
+- What is Excel's to define is ours:
+  - collection rules and criteria with wildcards;
+  - VLOOKUP and MATCH, exact and approximate;
+  - dates in the 1900 system, with its 29 February 1900.
+- formulajs is given only clean numbers and text. Its own SUM reads numeric text in a range as a number, which Excel does not.
+- Errors propagate as in Excel.
+
+**How it stays safe.**
+- No `eval`, no `Function`, and no property is looked up by a name a formula writes: functions and sheets are `Map` lookups.
+- Text results stop at 32,767 characters before they are built (`REPT`).
+- A range is read only as far as any sheet is used; the empty cells past that are counted, never visited (`COUNTBLANK(A:A)` is right).
+- A chain of 50,000 cells is calculated with an explicit stack, not recursion.
+- `hostile.test.ts` holds this, with a fuzz of 3,000 formulas.
+
+**How it recalculates.**
+- `engine.ts` keeps which formulas read each cell, and which read each column through a range.
+- An edit compares each cell with the one it replaces. The changed cells, everything that reads them, directly or through a range, and so on, lose their results; nothing else does.
+- Results are calculated when asked, so only the cells in view are calculated.
+- Measured in Node at a tab's 50,000-cell limit, with 25,000 running totals: about 240 ms to open and 175 ms an edit for the rows in view; at 10,000 cells, 30–55 ms. A test holds this under 1.5 s.
+
+| # | Decision | Choice | Why |
+|---|---|---|---|
+| W28 | Engine | Our own parser and evaluator, with Excel's semantics in our code; formulajs for numeric functions only | Founder decision (E1, C). The one engine that fit in bytes had one maintainer; ours is held to the corpus. |
+| W29 | A circular reference | `#CIRC!` in every cell of the cycle and in each cell that reads one; corrected as soon as an edit breaks the cycle | Excel shows 0 with a warning, which would be a fabricated number here (`CLAUDE.md` §6.3); Sheets says `#REF!`, which already means a missing sheet. The code is ours and is never saved: the file carries formulas only (W35). |
+| W30 | What is not calculated here | Shown as written, marked as a formula, with "This formula isn’t calculated here. It’s calculated when the file is opened in a spreadsheet app." under the bar. Covers a function Excel has and we do not (`excel-names.ts`), a union `(A1,B1)`, a result spread over several cells, `INDEX` with 0, `@`, and anything past the bounds. A name Excel does not have is `#NAME?`. | A wrong or invented number is worse than none; the formula still works in the exported file. |
+| W31 | Formulas typed in Arabic | Arabic-Indic and Eastern Arabic-Indic digits, `٫` and `،` become `0–9`, `.` and `,` when a formula is typed or pasted (`understand`), outside text and sheet names, quoted or bare; a stored formula is calculated exactly as written | What is saved is what every spreadsheet application reads (input tolerance, `CLAUDE.md` §4.2), and the bar shows what was understood. Calculating a stored formula as written keeps the app and the exported file in agreement: a stored `٣+٢` is `#NAME?` in both. |
+| W32 | When results change | On every edit, the edited cells and what reads them, transitively; a formula with `TODAY()` on every edit; on the main thread | Only what an edit reaches is calculated; the cost at the size limit was measured (above), which a Worker would add a boundary to without need. |
+| W33 | How a result is shown | A number in the interface's digits, without grouping, to 15 significant digits; a date (the result of `DATE` or `TODAY`, or one moved by days) in the interface's medium date; text in its own direction; `TRUE`/`FALSE` as the formula language writes them; an error as its code, left to right, centred, in the failure tone, with what it means said and shown in the bar. Numbers, dates and booleans at the end, text at the start. | Interface numbers follow the interface (FRONTEND_TECH_STACK.md §5.4); text the formula builds is content and keeps its own digits; the error code is what the student meets in the exported file. |
+| W34 | Loading | The engine is a chunk of its own, loaded the first time the open spreadsheet holds a formula; until then, or if it cannot load (logged; tried again on the next visit), formulas are shown as written | A document, a deck or a sheet of values never downloads it; 32.5 KB brotli, inside the 120 KB of any other chunk (FRONTEND_TECH_STACK.md §8.1 D). |
+| W35 | Exports | Unchanged: XLSX writes each formula live, CSV its text; no result is saved in the content | The spreadsheet application calculates the file it opens; a result saved by the browser could disagree with it. |

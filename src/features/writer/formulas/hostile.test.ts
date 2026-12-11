@@ -103,6 +103,8 @@ describe("hostile formulas", () => {
     expect(one("@A1")).toEqual({ kind: "unsupported" });
     expect(one('"unterminated')).toEqual({ kind: "unsupported" });
     expect(one("1+")).toEqual({ kind: "unsupported" });
+    // A stored formula is read as the exported file carries it: Arabic digits there are not a number.
+    expect(one("٣+٢")).toEqual({ kind: "error", code: "#NAME?" });
   });
 
   it("survives a fuzz of formula fragments without throwing or hanging", () => {

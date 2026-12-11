@@ -8,7 +8,9 @@ import { look, type Look, LOOKS, setLanguage, shoot } from "./writer-looks";
 /**
  * The spreadsheet's and the slides' visual matrix against a real eulen-backend (32-writer.md §14; the
  * `visual-qa` matrix of `CLAUDE.md` §9), in every look of `writer-looks.ts`: the list with the three
- * ways to start, a spreadsheet with English, Arabic, numbers and a formula, its suggestion under review,
+ * ways to start, a spreadsheet with English, Arabic, numbers and formulas calculated (a number, a date,
+ * text, a comparison and an error explained under the bar) and one not calculated here, its suggestion
+ * under review,
  * a deck in both languages, and its suggestion under review. Each view is scanned for WCAG 2.2 AA
  * failures and attached as a screenshot to the report. The Writer has no motion of its own (32 §7), so
  * reduced motion changes nothing to see here.
@@ -43,6 +45,15 @@ const SHEET = {
           C3: { value: true },
           A4: { value: "Total" },
           B4: { formula: "SUM(B2:B3)" },
+          C4: { formula: "B3>10" },
+          A5: { value: "Per gram" },
+          B5: { formula: "B4/0" },
+          A6: { value: "Measured" },
+          B6: { formula: "DATE(2026,12,11)" },
+          A7: { value: "Label" },
+          B7: { formula: '"Total: "&B4' },
+          A8: { value: "Value" },
+          B8: { formula: "NPV(0.1,B2:B3)" },
         },
       },
       { name: "ملخص", cells: {} },
@@ -102,12 +113,23 @@ for (const at of LOOKS) {
     await shoot(page, `${at.name}-list-kinds`, big, forced);
 
     await page.goto(`/writer/${sheet}`);
-    // A formula is shown as written and said to be one ("Formula", for assistive technology).
-    await expect(page.locator('[data-cell="B4"]')).toHaveText(
-      `${ar ? "صيغة" : "Formula"} =SUM(B2:B3)`,
-    );
-    await page.locator('[data-cell="B4"]').click();
+    // Results in their cells, in the interface's digits; an error's code, with what it means under the
+    // bar when its cell is chosen.
+    await expect(page.locator('[data-cell="B4"]')).toContainText(ar ? "١٥٫٥" : "15.5");
+    await expect(page.locator('[data-cell="B5"]')).toContainText("#DIV/0!");
+    await page.locator('[data-cell="B5"]').click();
+    await expect(
+      page.getByText(ar ? "تقسم هذه الصيغة على صفر." : "This formula divides by zero.", {
+        exact: true,
+      }),
+    ).toBeVisible();
     await shoot(page, `${at.name}-sheet`, big, forced);
+    // A formula not calculated here is shown as written, and the bar says where it is calculated.
+    await expect(page.locator('[data-cell="B8"]')).toHaveText(
+      `${ar ? "صيغة" : "Formula"} =NPV(0.1,B2:B3)`,
+    );
+    await page.locator('[data-cell="B8"]').click();
+    await shoot(page, `${at.name}-sheet-not-calculated`, big, forced);
     if (big) {
       await page.getByRole("grid").scrollIntoViewIfNeeded();
       await shoot(page, `${at.name}-sheet-lower`, big, forced);

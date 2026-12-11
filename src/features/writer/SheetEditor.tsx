@@ -310,10 +310,16 @@ function SheetArea(props: AreaProps<SheetContent>) {
   }, [rem, rows, columns]);
 
   // The active cell is brought into view as it moves, below the sticky letters and beside the numbers.
+  // Where a cell is larger than the room beside them (a narrow screen at a large text size), its start,
+  // where its text begins, is kept in view rather than its end, which would leave the start under them.
   useEffect(() => {
-    rows.scrollToIndex(active.row - 1, { align: "auto" });
-    columns.scrollToIndex(active.column - 1, { align: "auto" });
-  }, [rows, columns, active.row, active.column, tabIndex]);
+    const view = scroller.current;
+    const tall = view !== null && SIZE_REM.row * rem > view.clientHeight - SIZE_REM.header * rem;
+    const wide =
+      view !== null && SIZE_REM.column * rem > view.clientWidth - SIZE_REM.rowHeader * rem;
+    rows.scrollToIndex(active.row - 1, { align: tall ? "start" : "auto" });
+    columns.scrollToIndex(active.column - 1, { align: wide ? "start" : "auto" });
+  }, [rows, columns, active.row, active.column, tabIndex, rem]);
 
   // Focus goes to the active cell once it is drawn, when asked for (a move, a write, Escape): to its
   // typing field where it has one, else to the cell.

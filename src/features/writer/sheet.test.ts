@@ -95,6 +95,9 @@ describe("addresses", () => {
 describe("understanding what was typed", () => {
   it("reads formulas, numbers in either digit system, booleans and text", () => {
     expect(understand("=SUM(A1:A3)")).toEqual({ formula: "SUM(A1:A3)" });
+    // A formula typed with Arabic digits and comma is saved as spreadsheets read it (W31).
+    expect(understand("=SUM(A١:A٣،٢)")).toEqual({ formula: "SUM(A1:A3,2)" });
+    expect(understand("='ورقة ١'!A١")).toEqual({ formula: "'ورقة ١'!A1" });
     expect(understand("42")).toEqual({ value: 42 });
     expect(understand(" -3.5 ")).toEqual({ value: -3.5 });
     expect(understand("1,234.5")).toEqual({ value: 1234.5 });

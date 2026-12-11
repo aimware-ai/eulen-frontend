@@ -160,6 +160,16 @@
   text-overflow: ellipsis;
 }
 
+/*
+ * Text with a direction of its own (a formula, left to right; text, in its own) is cut at its own end:
+ * a formula in a right-to-left grid keeps its start, `=NPV(0.1,…`, and loses its end, not the reverse.
+ */
+.eulen-sheet-cell-text > [dir] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .eulen-sheet-cell[data-selected] {
   background-color: var(--color-fill);
 }

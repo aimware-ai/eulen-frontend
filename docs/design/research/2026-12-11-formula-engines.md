@@ -405,6 +405,16 @@ The other candidates fail correctness (ffp 85%, with MIN, MAX, COUNTA, MATCH, ST
 
 I would not adopt fast-formula-parser, hot-formula-parser, fortune or xlsx-calc under any budget.
 
+### Outcome (2026-12-11)
+
+**The founders chose C:** an engine of our own on formulajs (`@formulajs/formulajs` 4.6.1, MIT), with the 78-case corpus as its acceptance test. It is built in `src/features/writer/formulas/` (`31-writer-architecture.md` §17.11, W28–W35):
+
+- **Correctness.** It passes the whole corpus, 78 of 78, with Excel's expected values unchanged (`corpus.test.ts`). It also passes the circular-reference case (all four cells `#CIRC!`), the seven Arabic inputs normalised as they are typed (the "normalised" column above; a stored formula is calculated as exported, W31), and the incremental update (116).
+- **Scope of formulajs.** Excel's grammar, coercion, comparison, error propagation, ranges, lookups, conditionals, text and dates are our code. formulajs is called only with clean numbers and text, for its statistics, combinatorics, rounding to a multiple, and PROPER. Its own SUM reads numeric text inside a range as a number, which Excel does not, so no collection is ever left to it.
+- **Security.** It is clean on every hostile input of §4.3, the 996-character nesting included (`hostile.test.ts`). The built chunk contains no `eval` or `Function`, so the CSP is unchanged.
+- **Size.** 32.5 KB brotli, as its own on-demand chunk (§5's "other chunk" budget of 120 KB). It loads only for a spreadsheet that holds a formula; the Writer's chunk is 145.6 KB of 250.
+- **Runs on the main thread, not in a Worker.** At a tab's 50,000-cell limit, with 25,000 running totals, the rows in view take about 240 ms to open and 175 ms per edit in Node. A test holds this under 1.5 s.
+
 ## 9. What was not verified
 
 - Timings were taken in Node on a desktop CPU, not in the §8.1 throttled browser profile.
