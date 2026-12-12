@@ -3,7 +3,7 @@ import type { ErrorCode } from "./formulas/values";
 import type { Result } from "./formulas";
 import type { MessageId } from "./messages";
 import type { SheetCell } from "./sheet";
-import { CellText } from "./SheetView";
+import { CellText, useCellNumber } from "./SheetView";
 import { isolate, useT } from "./words";
 
 /**
@@ -66,6 +66,7 @@ export function FormulaCell({
 }) {
   const t = useT();
   const intl = useIntl();
+  const number = useCellNumber();
   if (result === null || result.kind === "unsupported") return <CellText cell={cell} />;
   // What is seen, and, said once as a whole to assistive technology, what it is.
   let shown: string;
@@ -73,7 +74,7 @@ export function FormulaCell({
   let look: { className?: string; dir: "ltr" | "auto" | undefined } = { dir: undefined };
   switch (result.kind) {
     case "number":
-      shown = intl.formatNumber(result.value, { maximumSignificantDigits: 15, useGrouping: false });
+      shown = number(result.value);
       break;
     case "date":
       shown = intl.formatDate(dateOfSerial(result.value), { dateStyle: "medium", timeZone: "UTC" });

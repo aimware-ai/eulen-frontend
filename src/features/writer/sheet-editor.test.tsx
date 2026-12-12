@@ -411,6 +411,46 @@ describe("the spreadsheet editor", () => {
     expect(arabicBar).toHaveAccessibleDescription("تقسم هذه الصيغة، أو خلية تستخدمها، على صفر.");
   });
 
+  it("shows typed numbers in Arabic-Indic digits in Arabic, and edits them as they were typed", async () => {
+    // Founder decision, 2026-12-11: every number in a cell is shown in the interface's digits; what
+    // was typed is what the bar shows, what a cell is edited from, and what is stored.
+    serve(
+      {
+        sheets: [
+          {
+            name: "Marks",
+            cells: {
+              B2: { value: 91.5 },
+              B3: { value: "12" },
+              B4: { value: true },
+              B5: { value: 1234567 },
+              B6: { value: -0.25 },
+            },
+          },
+        ],
+      },
+      "structured",
+    );
+    open("ar");
+    await screen.findByRole("grid");
+    expect(cell("B2")).toHaveTextContent("٩١٫٥");
+    expect(cell("B5")).toHaveTextContent("١٢٣٤٥٦٧");
+    expect(cell("B6")).toHaveTextContent("٠٫٢٥");
+    // Text that reads like a number is text: its digits are its own. A boolean is a formula word.
+    expect(cell("B3")).toHaveTextContent("12");
+    expect(cell("B4")).toHaveTextContent("TRUE");
+    await userEvent.click(cell("B2"));
+    const arabicBar = screen.getByRole("textbox", { name: /^محتوى الخلية/ });
+    expect(arabicBar).toHaveValue("91.5");
+    // Edited in place from what was typed, and written back unchanged: nothing converted.
+    await userEvent.keyboard("{F2}");
+    expect(document.activeElement).toHaveValue("91.5");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(cell("B2"));
+    expect(arabicBar).toHaveValue("91.5");
+    expect(cell("B2")).toHaveTextContent("٩١٫٥");
+  });
+
   it("follows a change of text size while it is open", async () => {
     const watched: (() => void)[] = [];
     vi.stubGlobal(
