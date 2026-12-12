@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { useIntl } from "react-intl";
+import { Download } from "lucide-react";
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
 import {
@@ -12,17 +13,28 @@ import {
 import { Placeholder } from "../../components/placeholder";
 import { SplitBar } from "../../components/split-bar";
 import { StateMessage } from "../../components/state-message";
+import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
+import { saveBlob } from "../../lib/save-blob";
 import { longDate, planName } from "../billing/words";
 import { useRouterAnchor } from "../chat/anchor";
+import { failureToast } from "../chat/failures";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
 import "../shell/shell.css";
-import { fetchSeats, fetchUsage, type InstitutionSeats, type InstitutionUsage } from "./api";
+import {
+  fetchSeats,
+  fetchStudentsFile,
+  fetchUsage,
+  type InstitutionSeats,
+  type InstitutionUsage,
+  studentsFileName,
+} from "./api";
 import { InstitutionI18n } from "./InstitutionI18n";
 import { keyLink } from "./key";
 import type { MessageId } from "./messages";
 import { type HolderRow, holderRows, standingOf } from "./standing";
+import { SupportLink } from "./support";
 import "./institution.css";
 import "./key.css";
 
@@ -156,7 +168,7 @@ function Standing({ seats, now }: { seats: InstitutionSeats; now: Date }) {
   }
   return (
     <Banner tone="warning">
-      {words} {t("institution.renew")}
+      {words} <FormattedMessage id="institution.renew" values={{ email: <SupportLink /> }} />
     </Banner>
   );
 }
@@ -193,10 +205,68 @@ function Seats({ seats, now }: { seats: InstitutionSeats; now: Date }) {
             <code dir="ltr">{EXAMPLE_LINK}</code>
             <span className="eulen-institution-caption">{t("institution.keys.example")}</span>
           </p>
-          <p className="eulen-institution-line">{t("institution.keys.once")}</p>
+          <p className="eulen-institution-line">
+            <FormattedMessage id="institution.keys.once" values={{ email: <SupportLink /> }} />
+          </p>
         </div>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * Export (36-institution.md §5, I10): the seats in use as a CSV file the backend makes and records. A
+ * secondary action beside the table's search, never the page's primary one. Pending on the control;
+ * done is the browser's download and a toast; a failure is a toast with Try again and the reference;
+ * offline, it waits with a reason; refused, the account is read again, as the page's reads do.
+ */
+function ExportStudents() {
+  const t = useT();
+  const intl = useIntl();
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const online = useOnline();
+  const noteId = useId();
+  const [busy, setBusy] = useState(false);
+
+  const run = () => {
+    setBusy(true);
+    fetchStudentsFile(client)
+      .then((file) => {
+        saveBlob(file, studentsFileName(new Date()));
+        toast({ id: "institution-export", status: "success", title: t("institution.export.done") });
+      })
+      .catch((error: unknown) => {
+        if (isRefused(error)) {
+          void queryClient.invalidateQueries({ queryKey: ME_KEY });
+          return;
+        }
+        toast(failureToast(error, intl, t("institution.export.failed"), run, "institution-export"));
+      })
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <div className="eulen-institution-export">
+      {online ? null : (
+        <p className="eulen-institution-export-note" id={noteId}>
+          {t("institution.export.offline")}
+        </p>
+      )}
+      <Button
+        variant="outline"
+        size="sm"
+        leadingIcon={<Download strokeWidth={2} />}
+        loading={busy}
+        loadingLabel={t("institution.export.busy")}
+        disabled={!online}
+        focusableWhenDisabled={!online}
+        {...(online ? {} : { "aria-describedby": noteId })}
+        onClick={run}
+      >
+        {t("institution.export")}
+      </Button>
+    </div>
   );
 }
 
@@ -257,6 +327,7 @@ function Students({
         getRowId={(row) => row.seatId}
         label={t("institution.table")}
         search
+        {...(rows.length === 0 ? {} : { renderToolbar: () => <ExportStudents /> })}
         defaultSorting={BY_EMAIL}
         columnVisibility={visibility}
         {...(rows.length > PAGE_SIZE
@@ -384,6 +455,9 @@ function Institution() {
         usageFailed={usageFailed}
         onRetryUsage={() => void usage.refetch()}
       />
+      <p className="eulen-institution-line">
+        <FormattedMessage id="institution.admin" values={{ email: <SupportLink /> }} />
+      </p>
     </Page>
   );
 }

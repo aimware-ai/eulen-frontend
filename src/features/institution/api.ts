@@ -74,3 +74,20 @@ export function fetchUsage(client: ApiClient, signal?: AbortSignal): Promise<Ins
     ...withSignal(signal),
   });
 }
+
+/**
+ * The seats in use as a CSV file, made by the backend (`GET /v1/institution/usage/export`): one row per
+ * student on a seat, with the same figures as `fetchUsage`, headed in the account's saved language. The
+ * backend records each export (who, when, how many rows). Fetched with the bearer token into a `Blob`,
+ * so no credential ever travels in an address.
+ */
+export function fetchStudentsFile(client: ApiClient): Promise<Blob> {
+  return client.requestBytes({ path: "/v1/institution/usage/export", accept: "text/csv" });
+}
+
+const two = (value: number) => String(value).padStart(2, "0");
+
+/** The name the file is saved under: `eulen-students-YYYY-MM-DD.csv`, on this device's calendar date. */
+export function studentsFileName(now: Date): string {
+  return `eulen-students-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.csv`;
+}
