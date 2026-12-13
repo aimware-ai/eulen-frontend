@@ -9,3 +9,16 @@ export const LOCALES = {
 } as const;
 
 export type Locale = keyof typeof LOCALES;
+
+/**
+ * Loads the browser's locale data for `locale`'s number and date formatting, by asking for it the way
+ * the message formatter does when it starts (react-intl's `createIntl` checks both). The first use of the
+ * Intl APIs on a page loads that data, a long uninterruptible moment on a slow device; called in a task
+ * of its own before the first render, it keeps that moment out of the render's task
+ * (FRONTEND_TECH_STACK.md §8.1 B, Total Blocking Time). It changes nothing the formatter then does.
+ */
+export function loadLocaleData(locale: Locale): void {
+  const { intlLocale } = LOCALES[locale];
+  Intl.NumberFormat.supportedLocalesOf(intlLocale);
+  Intl.DateTimeFormat.supportedLocalesOf(intlLocale);
+}

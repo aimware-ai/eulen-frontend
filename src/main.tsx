@@ -3,6 +3,7 @@ import { StrictMode, startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { createApiClient } from "./lib/api";
 import { AuthProvider, captureAuthRedirect, createAuth } from "./lib/auth";
+import { loadLocaleData } from "./lib/i18n/locales";
 import { currentLocale } from "./lib/i18n/preference";
 import { firstScreenShown } from "./lib/idle";
 import { configureLogging, logger, monitorRouter, resetMonitoringScope } from "./lib/log/log";
@@ -65,6 +66,10 @@ async function start(root: HTMLElement): Promise<void> {
     stopWatchingFirstScreen();
     firstScreenShown();
   });
+
+  await nextTask();
+  // The message formatter's first use of the browser's locale data, in a task of its own.
+  loadLocaleData(currentLocale());
 
   await nextTask();
   // A transition: React renders the first screen in slices, yielding between them, instead of in one
