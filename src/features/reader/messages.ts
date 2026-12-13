@@ -14,7 +14,6 @@ import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
  */
 const en = {
   "reader.loading": "Getting your file",
-  "reader.loading.progress": "Getting your file · {percent, number, ::percent}",
   "reader.opening": "Opening the file",
   "reader.reading.title": "Eulen is still reading this file",
   "reader.reading.body": "It opens here as soon as it’s ready.",
@@ -96,7 +95,6 @@ export type ReaderMessageId = keyof typeof en;
 
 const ar: Record<ReaderMessageId, string> = {
   "reader.loading": "جارٍ جلب ملفك",
-  "reader.loading.progress": "جارٍ جلب ملفك · {percent, number, ::percent}",
   "reader.opening": "جارٍ فتح الملف",
   "reader.reading.title": "لا يزال Eulen يقرأ هذا الملف",
   "reader.reading.body": "سيُفتح هنا فور أن يصبح جاهزًا.",
