@@ -80,6 +80,8 @@ A pending element keeps its box. Its badge and label change, and if its height c
 1. Split the old and new text into words, **by spaces only**: Arabic letters are never split, because splitting breaks letter joining.
 2. Shared words stay put. Changed words cross-fade on `motion.text` with the subtle blur: outgoing words fade and blur out and are hidden from assistive technology; incoming words resolve from blur, staggered in reading order (right to left in Arabic).
 3. At rest, the label is one plain string, and screen readers announce only the new text.
+4. **Nothing stays on a word once it has resolved** (2026-12-13). A changed word's animation fills `backwards` only, never `both`: a finished animation held on the word keeps it on a compositing layer of its own, and the pending shimmer (§4.5), drawn through the label's clipped background, cannot paint a word on another layer, so the changed words of a shimmering label were left invisible (found with the Progress Bar's pending label, `components/ProgressBar.md`; `src/components/morph-text/morph-text.css`).
+5. **Under the shimmer, changed words appear at once** (a fix, 2026-12-13). Inside a `[data-shimmer]` label the morph could never be seen: a changed word on its own layer went unpainted while it resolved, and with `both` stayed unpainted after, so the student saw words missing, never a morph. Changed words there now appear at once instead, and the light still says the label is changing. This holds for every shimmering label: the chat's status line (each new phrase appears at once, `components/Message.md`), a pending toast's title while it is still pending, an attachment's reading line and a pending Progress Bar's label. A label that stops shimmering in the same change, such as a toast or a bar reaching its outcome, morphs as usual.
 
 ### 4.4 Outcome (pending → success or failure), D7
 Selected by design judgment: Reference A's restraint, plus two details from Reference A+.
@@ -104,7 +106,7 @@ Selected by design judgment: Reference A's restraint, plus two details from Refe
 ### 4.5 Pending (short waits)
 The ring spinner, Eulen's one loading indicator (a faint full ring with a rounded arc a quarter of the ring long, turning on `motion.spinner`), in the badge or in place of a button's icon, and a `motion.pending` shimmer across the status label. Reduced form: the ring held still, and the label "…".
 
-**The shimmer (the standard; revised 2026-12-03, replacing the linear 2 s glint approved on 2026-11-21, and approved by the founders on 2026-12-06, D33).** One implementation, `src/styles/shimmer.css`, used by every component that shimmers (the Chip's label, the pending Toast's title). A component marks the element that holds the words with `data-shimmer` and, if its label is not already its resting color, names the two colors.
+**The shimmer (the standard; revised 2026-12-03, replacing the linear 2 s glint approved on 2026-11-21, and approved by the founders on 2026-12-06, D33).** One implementation, `src/styles/shimmer.css`, used by every component that shimmers (the Chip's label, the pending Toast's title, the chat's status line, an attachment's reading line, a pending Progress Bar's label). Words that change while a label shimmers change at once (§4.3, item 5). A component marks the element that holds the words with `data-shimmer` and, if its label is not already its resting color, names the two colors.
 
 | Part | Specification |
 |---|---|

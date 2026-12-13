@@ -144,7 +144,7 @@ The second and third sub-editors (`31-writer-architecture.md` §17), inside the 
 
 ### 14.1 The documents
 
-Beside **New document** (primary), **New spreadsheet** and **New slides** (outline buttons). On a plan whose `writer` is `document`, each carries a lock, and its name says so ("New spreadsheet, not in your plan"); choosing it opens a small popover in place: "Not in your plan" / "Spreadsheets and slides aren’t part of your plan. You can write documents on any plan." / **See plans** (C9). A row says "Spreadsheet · Edited {when}" or "Slides · Edited {when}". A spreadsheet or deck the plan can no longer edit opens read-only, under a banner: "Not in your plan. Editing spreadsheets isn’t part of your plan. You can still read this one, see its history and download it." with **See plans**.
+Beside **New document** (primary), **New spreadsheet** and **New slides** (outline buttons). On a plan whose `writer` is `document`, each carries a lock, and its name says so ("New spreadsheet, not in your plan"); choosing it opens a small popover in place (`components/Popover.md`): "Not in your plan" / "Spreadsheets and slides aren’t part of your plan. You can write documents on any plan." / **See plans** (C9). A row says "Spreadsheet · Edited {when}" or "Slides · Edited {when}". A spreadsheet or deck the plan can no longer edit opens read-only, under a banner: "Not in your plan. Editing spreadsheets isn’t part of your plan. You can still read this one, see its history and download it." with **See plans**.
 
 ### 14.2 A spreadsheet
 

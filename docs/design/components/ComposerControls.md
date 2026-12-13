@@ -25,7 +25,7 @@ Small ghost buttons in the Composer's bar, each an icon and its words: Thinking 
 |---|---|
 | Thinking | a level checked; a level the plan does not include locked (a lock and "Not in your plan", not choosable, its reason in its name); "See plans" last when any is locked |
 | Skills | "None" first in each category; one skill per category checked; the trigger's name lists what is chosen |
-| Deep research | available: a confirmation naming the cost, with Never mind and Start (pending while the run starts); locked: a popover "Deep research isn’t part of your plan. See which plans include it." with See plans |
+| Deep research | available: a confirmation naming the cost, with Never mind and Start (pending while the run starts); locked: a Popover (`Popover.md`) named "Deep research, not in your plan", saying "Deep research isn’t part of your plan. See which plans include it." with See plans |
 
 ## Behavior
 

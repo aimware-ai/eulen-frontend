@@ -85,7 +85,7 @@ A book's page, or a page of another member's file in a shared conversation, show
 
 ### 5.1 Opening
 
-- The file's bytes arrive with their share ("Getting your file · 45%") over a page-shaped placeholder and a thin progress bar; then "Opening the file" while PDF.js reads it; then the first page.
+- The file's bytes arrive under a page-shaped placeholder, on the Progress Bar (`components/ProgressBar.md`): "Getting your file" with the ring and the shimmer until the storage says how big it is, then the ink and the share ("45%", floored) as the bytes arrive; then "Opening the file" while PDF.js reads it; then the first page.
 - **At a citation:** the reader opens at the cited page and scrolls the sentence to the middle of the view (at once under reduced motion). Status: "The cited passage is highlighted on page 3."
 - **Where they left off:** without a page or citation in the address, a file opens at the student's last page for it on any of their devices (the later of the server's place and this device's, F4; this device's alone while the server cannot be reached), and once it is on screen at that page a toast says "Opened where you left off, page 37", with "Start from page 1".
 
@@ -123,7 +123,7 @@ A book's page, or a page of another member's file in a shared conversation, show
 | Reader (`components/Reader.md`; `src/features/reader/ReaderView.tsx`) | the viewer: toolbar, Find, pages, marks, contents, selection's actions | new |
 | Source panel | the passage's area over a picture; a document in place of the picture | extended |
 | Attachment chip | a ready file as one link | extended |
-| Button family, Dropdown, Sheet, Tooltip, Placeholder, StateMessage, Spinner, Toast | as named | used as built |
+| Button family, Dropdown, Sheet, Tooltip, Placeholder, StateMessage, Spinner, Toast, Progress Bar | as named | used as built (the Progress Bar since 2026-12-13, in place of a native `<progress>`) |
 
 ## 7. Motion
 
@@ -131,7 +131,7 @@ A book's page, or a page of another member's file in a shared conversation, show
 |---|---|---|
 | Moving to the passage, a match, a page, an outline entry | smooth scroll | at once |
 | Selection's actions | enter from the foot (`motion.enter`, `motion.enter-travel`) | fade (`motion.reduced-fade`) |
-| The progress bar | width on `motion.resize` | at once |
+| The Progress Bar | the ink slides on `translate`, `motion.resize`; the ring and the shimmer while the size is not known (`components/ProgressBar.md`) | at once; the ring and the words still |
 | Contents | the Sheet's own | the Sheet's own |
 | Zoom | none: the pages redraw at the new size | — |
 
@@ -141,7 +141,7 @@ Every string exists in both languages, whole messages with named placeholders; i
 
 | State | English | Arabic |
 |---|---|---|
-| Getting the file | Getting your file · {percent} | جارٍ جلب ملفك · {percent} |
+| Getting the file | Getting your file | جارٍ جلب ملفك |
 | Opening | Opening the file | جارٍ فتح الملف |
 | Still being read | Eulen is still reading this file. It opens here as soon as it's ready. | لا يزال Eulen يقرأ هذا الملف. سيُفتح هنا فور أن يصبح جاهزًا. |
 | Couldn't be read | Eulen couldn't read this file. / {reason} | تعذّر على Eulen قراءة هذا الملف. / {reason} |
