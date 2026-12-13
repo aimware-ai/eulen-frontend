@@ -1,4 +1,4 @@
-import { z } from "../../lib/api/zod";
+import { lazySchema, z } from "../../lib/api/zod";
 
 /**
  * What the reader's address holds (34-reader-architecture.md §4): the page on screen, kept as the student
@@ -18,12 +18,12 @@ export interface ReaderSearch {
 /** No PDF the backend reads has this many pages; a larger number is not a page. */
 const MOST_PAGES = 100_000;
 
-const page = z.coerce.number().int().min(1).max(MOST_PAGES);
-const citation = z.uuid();
+const page = lazySchema(() => z.coerce.number().int().min(1).max(MOST_PAGES));
+const citation = lazySchema(() => z.uuid());
 
 export function validateReaderSearch(search: Record<string, unknown>): ReaderSearch {
-  const pageValue = page.safeParse(search["page"]);
-  const citationValue = citation.safeParse(search["citation"]);
+  const pageValue = page().safeParse(search["page"]);
+  const citationValue = citation().safeParse(search["citation"]);
   return {
     ...(pageValue.success ? { page: pageValue.data } : {}),
     ...(citationValue.success ? { citation: citationValue.data } : {}),

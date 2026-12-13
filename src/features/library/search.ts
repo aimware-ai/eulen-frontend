@@ -1,4 +1,4 @@
-import { z } from "../../lib/api/zod";
+import { lazySchema, z } from "../../lib/api/zod";
 import { type ItemsQuery, KIND_FILTERS, type KindFilter } from "./kinds";
 
 /** What the list's address holds (25-library-architecture.md §4): the search, the kind and the tag. */
@@ -8,14 +8,14 @@ export interface LibrarySearch {
   tag?: string;
 }
 
-const text = z.string().trim().min(1).max(200);
-const kind = z.enum(KIND_FILTERS);
+const text = lazySchema(() => z.string().trim().min(1).max(200));
+const kind = lazySchema(() => z.enum(KIND_FILTERS));
 
 /** The list's search, checked key by key: a malformed value is dropped rather than failing the page. */
 export function validateLibrarySearch(search: Record<string, unknown>): LibrarySearch {
-  const q = text.safeParse(search["q"]);
-  const k = kind.safeParse(search["kind"]);
-  const tag = text.safeParse(search["tag"]);
+  const q = text().safeParse(search["q"]);
+  const k = kind().safeParse(search["kind"]);
+  const tag = text().safeParse(search["tag"]);
   return {
     ...(q.success ? { q: q.data } : {}),
     ...(k.success ? { kind: k.data } : {}),
