@@ -1,4 +1,4 @@
-import { z } from "./zod";
+import { lazySchema, z } from "./zod";
 import type { Locale } from "../i18n/locales";
 
 /**
@@ -7,13 +7,15 @@ import type { Locale } from "../i18n/locales";
  * what a caller branches on; the set grows, so a caller keeps a default branch. `message` is copy
  * already in the account's language, or `null` where the backend deliberately has none.
  */
-export const errorEnvelopeSchema = z.object({
-  error: z.object({
-    code: z.string(),
-    message: z.string().nullable(),
-    details: z.record(z.string(), z.unknown()).nullable().optional(),
+export const errorEnvelopeSchema = lazySchema(() =>
+  z.object({
+    error: z.object({
+      code: z.string(),
+      message: z.string().nullable(),
+      details: z.record(z.string(), z.unknown()).nullable().optional(),
+    }),
   }),
-});
+);
 
 /**
  * What went wrong, in the terms a caller acts on:

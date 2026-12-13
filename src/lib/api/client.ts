@@ -224,9 +224,9 @@ interface Answer {
 
 function failure(answer: Answer): ApiError {
   const correlationId = answer.header("X-Correlation-ID");
-  let envelope: z.output<typeof errorEnvelopeSchema>["error"] | null = null;
+  let envelope: z.output<ReturnType<typeof errorEnvelopeSchema>>["error"] | null = null;
   try {
-    const parsed = errorEnvelopeSchema.safeParse(JSON.parse(answer.text()));
+    const parsed = errorEnvelopeSchema().safeParse(JSON.parse(answer.text()));
     envelope = parsed.success ? parsed.data.error : null;
   } catch {
     // Not JSON: a proxy's page, or an empty body. The status is what remains to go on.

@@ -1,5 +1,5 @@
 import { useParams, useRouterState, useSearch } from "@tanstack/react-router";
-import { z } from "../../lib/api/zod";
+import { lazySchema, z } from "../../lib/api/zod";
 
 /**
  * What the address holds in Chat (19-workspace-architecture.md §5): the thread in the path, and in the
@@ -13,16 +13,16 @@ export interface ThreadSearch {
   at?: string;
 }
 
-const id = z.uuid();
+const id = lazySchema(() => z.uuid());
 
 /**
  * The thread route's search, checked key by key: a malformed or stale value is dropped rather than
  * failing the page (§5), and anything else in the address is left out.
  */
 export function validateThreadSearch(search: Record<string, unknown>): ThreadSearch {
-  const branch = id.safeParse(search["branch"]);
-  const source = id.safeParse(search["source"]);
-  const at = id.safeParse(search["at"]);
+  const branch = id().safeParse(search["branch"]);
+  const source = id().safeParse(search["source"]);
+  const at = id().safeParse(search["at"]);
   return {
     ...(branch.success ? { branch: branch.data } : {}),
     ...(source.success ? { source: source.data } : {}),
