@@ -446,6 +446,18 @@ export async function scheduleRecap(session: Session): Promise<string> {
   return inBackend("recap.py", [session.accountId]);
 }
 
+const exportsSchema = z.array(
+  z.object({ admin_user_id: z.string().nullable(), row_count: z.number(), at: z.string() }),
+);
+
+/**
+ * The backend's record of an institution's student-list exports, oldest first
+ * (`e2e/backend-stack/exports.py`): which admin, when, and how many rows each carried.
+ */
+export async function storedExports(institutionId: string) {
+  return exportsSchema.parse(JSON.parse(await inBackend("exports.py", [institutionId])));
+}
+
 /**
  * Moves the student's flashcard schedules `hours` back, as if that much time had passed since every
  * review (`e2e/backend-stack/elapse.py`): which cards are then due is still the backend's own answer.

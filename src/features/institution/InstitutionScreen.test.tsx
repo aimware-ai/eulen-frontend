@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setAccountLocale, setDeviceLocale } from "../../lib/i18n/preference";
+import type { ToastInput } from "../../components/toast/toast";
 import { ME_KEY, type Me } from "../preferences";
 
 vi.mock("../../lib/sound/sound", () => ({
@@ -17,6 +18,13 @@ vi.mock("../../lib/sound/sound", () => ({
   soundInput: () => "mouse",
   TYPING_FIELD_PROPS: {},
 }));
+
+const { toast, saveBlob } = vi.hoisted(() => ({
+  toast: vi.fn<(input: ToastInput) => void>(),
+  saveBlob: vi.fn<(blob: Blob, name: string) => void>(),
+}));
+vi.mock("../../components/toast/toast", () => ({ toast }));
+vi.mock("../../lib/save-blob", () => ({ saveBlob }));
 
 const { InstitutionScreen } = await import("./InstitutionScreen");
 
@@ -108,6 +116,7 @@ const fetchMock = vi.fn<typeof fetch>();
 let seatsAnswer: () => Response;
 let usageAnswer: () => Response | Promise<Response>;
 let meAnswer: () => Response;
+let exportAnswer: () => Response;
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -137,10 +146,16 @@ beforeEach(() => {
   seatsAnswer = () => json(200, seatsBody());
   usageAnswer = () => json(200, USAGE);
   meAnswer = () => json(200, ME);
+  exportAnswer = () =>
+    new Response("\ufeffEmail,Activated (UTC),Actions,Credits used\r\n", {
+      status: 200,
+      headers: { "Content-Type": "text/csv; charset=utf-8" },
+    });
   fetchMock.mockImplementation((input) => {
     const url = urlOf(input);
     if (url.endsWith("/v1/institution/seats")) return Promise.resolve(seatsAnswer());
     if (url.endsWith("/v1/institution/usage")) return Promise.resolve(usageAnswer());
+    if (url.endsWith("/v1/institution/usage/export")) return Promise.resolve(exportAnswer());
     if (url.endsWith("/v1/me")) return Promise.resolve(meAnswer());
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
@@ -154,7 +169,16 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
+  toast.mockReset();
+  saveBlob.mockReset();
+  // `setOnline` shadows the prototype's getter; removing it restores the browser's own.
+  Reflect.deleteProperty(navigator, "onLine");
 });
+
+function setOnline(online: boolean) {
+  Object.defineProperty(navigator, "onLine", { configurable: true, get: () => online });
+  window.dispatchEvent(new Event(online ? "online" : "offline"));
+}
 
 function institutionCalls() {
   return fetchMock.mock.calls.filter(([input]) => urlOf(input).includes("/v1/institution/"));
@@ -254,11 +278,15 @@ describe("InstitutionScreen", () => {
   it("says a lapsed plan's consequence and who renews it", async () => {
     seatsAnswer = () => json(200, seatsBody({ status: "lapsed" }));
     setup();
-    expect(
-      await screen.findByText(
-        /Your institution’s plan is on hold until it’s renewed\..*Students who already joined keep Pro until September 1, 2099\. To renew, contact the person at Eulen you made the agreement with\./,
-      ),
-    ).toBeInTheDocument();
+    const banner = (await screen.findByText(/Your institution’s plan is on hold/)).closest("div")!;
+    expect(banner).toHaveTextContent(
+      /Your institution’s plan is on hold until it’s renewed\..*Students who already joined keep Pro until September 1, 2099\. To renew, email support@eulen\.ai\./,
+    );
+    const support = screen.getAllByRole("link", { name: "support@eulen.ai" });
+    for (const link of support) {
+      expect(link).toHaveAttribute("href", "mailto:support@eulen.ai");
+      expect(link).toHaveAttribute("dir", "ltr");
+    }
     // Keys can't be used meanwhile, so nothing explains handing them out.
     expect(screen.queryByRole("heading", { name: "Giving out keys" })).toBeNull();
   });
@@ -374,4 +402,193 @@ describe("InstitutionScreen", () => {
       screen.queryByText("How much students use couldn’t load, so it isn’t shown."),
     ).toBeNull();
   });
+  it("names the support address for keys, renewal and the administrator, as a mail link", async () => {
+    setup();
+    await screen.findByRole("heading", { level: 3, name: "Giving out keys" });
+    expect(
+      screen.getByText(/For more seats, or if the list is lost, email/).closest("p"),
+    ).toHaveTextContent("For more seats, or if the list is lost, email support@eulen.ai.");
+    expect(
+      screen.getByText(/To make someone else this page’s administrator, email/).closest("p"),
+    ).toHaveTextContent("To make someone else this page’s administrator, email support@eulen.ai.");
+    const links = screen.getAllByRole("link", { name: "support@eulen.ai" });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute("href", "mailto:support@eulen.ai");
+    expect(screen.queryByText(/the person at Eulen/)).toBeNull();
+  });
+
+  it("keeps the support address whole and left to right inside Arabic", async () => {
+    setAccountLocale("ar");
+    seatsAnswer = () => json(200, seatsBody({ status: "lapsed" }));
+    setup({ ...ME, preferred_language: "ar" }, "ar");
+    const banner = await screen.findByText(/خطة مؤسستك متوقفة/);
+    const link = within(banner.closest("[class*=banner]") ?? banner).getByRole("link", {
+      name: "support@eulen.ai",
+    });
+    expect(link).toHaveAttribute("dir", "ltr");
+    expect(link.closest("p, div")).toHaveTextContent("للتجديد، راسل support@eulen.ai.");
+  });
+
+  it("exports the students as the backend's file, through the bearer client, and says it's done", async () => {
+    const user = userEvent.setup();
+    setup();
+    const exportButton = await screen.findByRole("button", { name: "Export students" });
+    await user.click(exportButton);
+
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(1));
+    const [file, name] = saveBlob.mock.calls[0]!;
+    expect(await file.text()).toContain("Email,Activated (UTC)");
+    expect(name).toMatch(/^eulen-students-\d{4}-\d{2}-\d{2}\.csv$/);
+    const call = fetchMock.mock.calls.find(([input]) =>
+      urlOf(input).endsWith("/v1/institution/usage/export"),
+    )!;
+    // The token is a header, never in the address.
+    expect(urlOf(call[0])).toBe("https://api.test/v1/institution/usage/export");
+    expect(new Headers(call[1]?.headers).get("Authorization")).toBe("Bearer token");
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success", title: "Student list exported" }),
+    );
+  });
+
+  it("shows the export as pending on the control while the file is made", async () => {
+    const user = userEvent.setup();
+    let finish: ((answer: Response) => void) | undefined;
+    fetchMock.mockImplementation((input) => {
+      const url = urlOf(input);
+      if (url.endsWith("/v1/institution/usage/export"))
+        return new Promise<Response>((resolve) => {
+          finish = resolve;
+        });
+      if (url.endsWith("/v1/institution/seats")) return Promise.resolve(seatsAnswer());
+      if (url.endsWith("/v1/institution/usage")) return Promise.resolve(usageAnswer());
+      return Promise.resolve(meAnswer());
+    });
+    setup();
+    await user.click(await screen.findByRole("button", { name: "Export students" }));
+    const pending = await screen.findByRole("button", { name: "Exporting" });
+    expect(pending).toHaveAttribute("aria-busy", "true");
+    finish?.(new Response("x", { status: 200, headers: { "Content-Type": "text/csv" } }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("button", { name: "Export students" })).not.toHaveAttribute(
+      "aria-busy",
+    );
+  });
+
+  it("says an export failed, with Try again and the reference", async () => {
+    const user = userEvent.setup();
+    exportAnswer = () =>
+      json(
+        503,
+        { error: { code: "unavailable", message: null, details: null } },
+        { "X-Correlation-ID": "corr-export" },
+      );
+    setup();
+    await user.click(await screen.findByRole("button", { name: "Export students" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1), { timeout: 10_000 });
+    const shown = toast.mock.calls[0]![0];
+    expect(shown).toMatchObject({
+      status: "failure",
+      title: "The student list couldn’t be exported",
+      referenceId: "corr-export",
+    });
+    expect(shown.action?.label).toBe("Try again");
+    expect(saveBlob).not.toHaveBeenCalled();
+
+    exportAnswer = () =>
+      new Response("ok", { status: 200, headers: { "Content-Type": "text/csv" } });
+    shown.action?.onAction();
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(1));
+  }, 15_000);
+
+  it("waits for the connection to export, and says why", async () => {
+    setup();
+    await screen.findByRole("button", { name: "Export students" });
+    setOnline(false);
+    const offline = await screen.findByRole("button", { name: "Export students" });
+    await waitFor(() => expect(offline).toHaveAttribute("aria-disabled", "true"));
+    expect(offline).toHaveAccessibleDescription("You can export when you’re back online.");
+    await userEvent.setup().click(offline);
+    expect(
+      fetchMock.mock.calls.filter(([input]) => urlOf(input).endsWith("/usage/export")),
+    ).toHaveLength(0);
+    setOnline(true);
+    await waitFor(() => expect(offline).not.toHaveAttribute("aria-disabled"));
+  });
+
+  it("reads the account again when the export is refused", async () => {
+    const user = userEvent.setup();
+    exportAnswer = () =>
+      json(403, { error: { code: "not_entitled", message: "Not on your plan.", details: null } });
+    setup();
+    const exportButton = await screen.findByRole("button", { name: "Export students" });
+    meAnswer = () => json(200, { ...ME, institution_admin: false });
+    await user.click(exportButton);
+    expect(
+      await screen.findByRole("heading", {
+        name: "This page is for an institution’s administrator",
+      }),
+    ).toBeInTheDocument();
+    expect(toast).not.toHaveBeenCalled();
+    expect(saveBlob).not.toHaveBeenCalled();
+  });
+
+  it("offers no export while no seat is in use", async () => {
+    seatsAnswer = () =>
+      json(
+        200,
+        seatsBody({
+          seats_redeemed: 0,
+          seats: [
+            {
+              seat_id: "a0000000-0000-4000-8000-000000000002",
+              status: "available",
+              holder_user_id: null,
+              holder_email: null,
+              redeemed_at: null,
+            },
+          ],
+        }),
+      );
+    usageAnswer = () =>
+      json(200, { ...USAGE, seats: [], total_actions: 0, total_credits_spent: "0" });
+    setup();
+    expect(await screen.findByText("No seats activated yet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Export students" })).toBeNull();
+  });
+
+  it("exports in Arabic under the Arabic label", async () => {
+    setAccountLocale("ar");
+    setup({ ...ME, preferred_language: "ar" }, "ar");
+    expect(await screen.findByRole("button", { name: "تصدير قائمة الطلاب" })).toBeInTheDocument();
+  });
+  it("starts one export at a time, whether from the button or the toast's Try again", async () => {
+    const user = userEvent.setup();
+    exportAnswer = () =>
+      json(503, { error: { code: "unavailable", message: null, details: null } });
+    setup();
+    await user.click(await screen.findByRole("button", { name: "Export students" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1), { timeout: 10_000 });
+    const retry = toast.mock.calls[0]![0].action!.onAction;
+
+    let finish: ((answer: Response) => void) | undefined;
+    fetchMock.mockImplementation((input) => {
+      const url = urlOf(input);
+      if (url.endsWith("/v1/institution/usage/export"))
+        return new Promise<Response>((resolve) => {
+          finish = resolve;
+        });
+      if (url.endsWith("/v1/institution/seats")) return Promise.resolve(seatsAnswer());
+      if (url.endsWith("/v1/institution/usage")) return Promise.resolve(usageAnswer());
+      return Promise.resolve(meAnswer());
+    });
+    fetchMock.mockClear();
+    retry();
+    retry();
+    await screen.findByRole("button", { name: "Exporting" });
+    expect(
+      fetchMock.mock.calls.filter(([input]) => urlOf(input).endsWith("/usage/export")),
+    ).toHaveLength(1);
+    finish?.(new Response("x", { status: 200, headers: { "Content-Type": "text/csv" } }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(1));
+  }, 15_000);
 });

@@ -17,6 +17,7 @@ import { Spinner } from "../../components/spinner/Spinner";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
+import { saveBlob } from "../../lib/save-blob";
 import { reasonWords } from "../attachments/failures";
 import { flatten, useSets } from "../cards/queries";
 import { useRouterAnchor } from "../chat/anchor";
@@ -31,19 +32,6 @@ import { useLibraryCapabilities, useLibraryItem, useReferences } from "./queries
 import { authorsLine, detailLine, titleOf } from "./words";
 import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
-
-/** Saves bytes the page already holds as a file, named by the server's or the caller's name. */
-function saveBlob(blob: Blob, name: string) {
-  const address = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = address;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // After the browser has taken the bytes.
-  setTimeout(() => URL.revokeObjectURL(address), 0);
-}
 
 /** A paper's own reference list, read from the file by the backend, with its downloads. */
 function ReferencesSection({ item }: { item: LibraryItem }) {

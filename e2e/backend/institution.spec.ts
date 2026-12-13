@@ -2,7 +2,15 @@
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { mailedLink, newAddress } from "../app/stack";
-import { apiGet, newStudent, recordApi, type Session } from "./backend";
+import { readFile } from "node:fs/promises";
+import {
+  apiGet,
+  newStudent,
+  providerScript,
+  recordApi,
+  type Session,
+  storedExports,
+} from "./backend";
 import {
   designateAdmin,
   lapseInstitution,
@@ -214,4 +222,107 @@ test("a key waiting for this account also fills in Plan and usage's form", async
     page.getByRole("dialog", { name: new RegExp(`^You’re on Plus through ${institution.name}`) }),
   ).toBeVisible();
   expect(await storedPlan(student)).toMatchObject({ tier: "plus", status: "institutional" });
+});
+
+const script = await providerScript();
+
+test("the admin exports the students as the backend's file, and the backend records the export", async ({
+  page,
+  browser,
+}) => {
+  test.skip(script === null, "needs the scripted provider of e2e/backend-stack for a seat's use");
+  const admin = await newStudent();
+  const institution = await provisionInstitution("pro", 2);
+  await designateAdmin(institution.id, admin.email);
+  const lina = await newStudent();
+  await redeem(lina, institution.keys[0] ?? "");
+
+  // Lina uses her seat once, through the app: a settled charge the seat paid for.
+  const linaContext = await browser.newContext();
+  const linaPage = await linaContext.newPage();
+  await openApp(linaPage, lina);
+  const composer = linaPage.getByRole("textbox", { name: "Message" });
+  await composer.fill("What is a seat?");
+  await composer.press("Enter");
+  await expect(
+    linaPage.getByText((script?.tokens.at(-1) ?? "").trim(), { exact: false }),
+  ).toBeVisible({ timeout: 30_000 });
+  await linaContext.close();
+  await expect
+    .poll(
+      async () => usageSchema.parse(await apiGet(admin, "/v1/institution/usage")).total_actions,
+      {
+        timeout: 30_000,
+      },
+    )
+    .toBeGreaterThan(0);
+  const usage = usageSchema.parse(await apiGet(admin, "/v1/institution/usage"));
+
+  await openApp(page, admin, "/institution");
+  const table = page.getByRole("table", { name: "Students on a seat" });
+  await expect(table.getByText(lina.email)).toBeVisible();
+  expect(await storedExports(institution.id)).toEqual([]);
+
+  const requests = recordApi(page);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export students" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^eulen-students-\d{4}-\d{2}-\d{2}\.csv$/);
+  await expect(page.locator(".eulen-toast", { hasText: "Student list exported" })).toBeVisible();
+
+  // Fetched with the bearer token: no credential in any address the page asked for.
+  const asked = requests.filter((request) =>
+    request.path.startsWith("/v1/institution/usage/export"),
+  );
+  expect(asked).toHaveLength(1);
+  expect(asked[0]?.path).toBe("/v1/institution/usage/export");
+
+  // The file is the page's rows, with the backend's own figures: UTF-8 with a BOM, an ISO date.
+  const bytes = await readFile((await file.path()) ?? "");
+  expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  const lines = bytes
+    .toString("utf8")
+    .slice(1)
+    .split("\r\n")
+    .filter((line) => line !== "");
+  expect(lines[0]).toBe("Email,Activated (UTC),Actions,Credits used");
+  expect(lines).toHaveLength(2);
+  const [email, activated, actions, credits] = (lines[1] ?? "").split(",");
+  expect(email).toBe(lina.email);
+  expect(activated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(Number(actions)).toBe(usage.seats[0]?.actions);
+  expect(Number(credits)).toBe(Number(usage.seats[0]?.credits_spent));
+
+  // Recorded once: which admin, and how many rows.
+  const recorded = await storedExports(institution.id);
+  expect(recorded).toHaveLength(1);
+  expect(recorded[0]).toMatchObject({ admin_user_id: admin.accountId, row_count: 1 });
+});
+
+test("the admin's page names the support address as a mail link, and a student refused a key is not given it", async ({
+  page,
+}) => {
+  const admin = await newStudent();
+  const institution = await provisionInstitution("plus", 2);
+  await designateAdmin(institution.id, admin.email);
+  await openApp(page, admin, "/institution");
+  await expect(page.getByRole("heading", { name: "Giving out keys" })).toBeVisible();
+  const links = page.getByRole("link", { name: "support@eulen.ai" });
+  await expect(links).toHaveCount(2);
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute("href", "mailto:support@eulen.ai");
+    await expect(link).toHaveAttribute("dir", "ltr");
+  }
+  await expect(page.getByText(/the person at Eulen/)).toHaveCount(0);
+
+  const student = await newStudent();
+  const studentPage = await page.context().browser()!.newPage();
+  await openApp(studentPage, student, "/activate");
+  await studentPage
+    .getByRole("textbox", { name: "Activation key" })
+    .fill("AAAAA-BBBBB-CCCCC-DDDDD-EEEEE-FFFFF");
+  await studentPage.getByRole("button", { name: "Activate" }).click();
+  await expect(studentPage.getByText(/Check it with whoever gave it to you/)).toBeVisible();
+  await expect(studentPage.getByText("support@eulen.ai")).toHaveCount(0);
+  await studentPage.close();
 });
