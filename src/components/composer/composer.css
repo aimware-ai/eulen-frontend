@@ -51,9 +51,10 @@
   border-color: var(--color-text-secondary);
 }
 
-/* Files held over it: the edge takes the brand's color and the drop hint covers the field. */
+/* Files held over it: the edge turns to ink (06-color.md §4 rule 1: Royal Blue is only where Eulen is), and
+   the drop hint covers the field. */
 .eulen-composer[data-dragging] {
-  border-color: var(--color-brand);
+  border-color: var(--color-text-primary);
   background-color: var(--color-fill);
 }
 

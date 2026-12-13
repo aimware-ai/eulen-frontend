@@ -57,7 +57,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | Stopping | Stop shows its spinner and ignores presses (`aria-busy`) |
 | Blocked | the draft stays editable; Send is off but focusable (`aria-disabled`), described by the reason; attach is off; the reason and its action under the frame |
 | Offline | as blocked, with "You're offline. Your message stays here, ready to send when you're back." |
-| Files held over it | the brand edge, a fill, the drop hint |
+| Files held over it | the ink edge (`color.text.primary`: 06-color.md §4 rule 1 keeps Royal Blue for Eulen itself; decided 2026-12-13), a fill, the drop hint |
 | Focus | the field's focus ring on the frame |
 | A list open | the rows above the frame, the first highlighted; the field keeps focus |
 | A suggestion | the line above the frame until accepted or closed; a closed one stays closed until a different one is offered |
