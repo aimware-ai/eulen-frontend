@@ -1160,3 +1160,52 @@ body:has(.pg) {
   flex: 1;
   min-block-size: 0;
 }
+
+/* The Progress Bar's specimens (ProgressBarSection): each bar at a reading width. */
+.pg-progress-demo {
+  inline-size: min(100%, 28rem);
+}
+
+/* The start button's place: no box of its own, only a ref for moving focus. */
+.pg-progress-slot {
+  display: contents;
+}
+
+/* The Drop Zone's specimens (DropZoneSection): the zone, then the files it took. */
+.pg-drop-demo {
+  display: grid;
+  /* A track that may shrink: an attachment chip's 16rem would otherwise set its least width. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  inline-size: min(100%, 32rem);
+}
+
+/* The Popover's specimens (PopoverSection). */
+.pg-popover-lock {
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--color-text-secondary);
+}
+
+.pg-popover-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pg-popover-name {
+  font-weight: var(--weight-semibold);
+}
+
+.pg-popover-form {
+  display: grid;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.pg-popover-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
