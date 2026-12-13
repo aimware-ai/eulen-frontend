@@ -337,10 +337,15 @@ a.eulen-menu-item {
   background-color: color-mix(in oklch, var(--color-status-failure) 10%, transparent);
 }
 
-/* ---------- Reduced motion (09-motion.md §5): opacity only, nothing travels ---------- */
+/* ---------- Reduced motion (09-motion.md §5): the surface fades, nothing travels ---------- */
 
+/* An instant open or close (`data-instant`: opened from the keyboard, or dismissed) stays instant: the
+   reduced form only ever takes motion away. */
 @media (prefers-reduced-motion: reduce) {
-  .eulen-menu,
+  .eulen-menu:not([data-instant]) {
+    transition: opacity var(--motion-reduced-fade) var(--ease-out);
+  }
+
   .eulen-menu-item,
   .eulen-menu-check {
     transition: none;
@@ -354,7 +359,10 @@ a.eulen-menu-item {
   }
 }
 
-.eulen-menu[data-reduced-motion],
+.eulen-menu[data-reduced-motion]:not([data-instant]) {
+  transition: opacity var(--motion-reduced-fade) var(--ease-out);
+}
+
 .eulen-menu[data-reduced-motion] .eulen-menu-item,
 .eulen-menu[data-reduced-motion] .eulen-menu-check {
   transition: none;
