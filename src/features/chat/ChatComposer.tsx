@@ -70,6 +70,7 @@ import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
 import { useComposerField } from "./focus";
 import { resetTime } from "./limits";
+import { StudiesLine } from "./StudiesLine";
 import { UnverifiedBanner } from "./UnverifiedBanner";
 
 const ComposerCapabilities = lazy(async () => ({
@@ -833,6 +834,7 @@ export function ChatComposer({
         offline={!online}
       />
       <UsageHint near={near} />
+      {me === undefined ? null : <StudiesLine me={me} />}
     </WorkspaceDock>
   );
 }

@@ -51,7 +51,7 @@ The page keeps its single column at the reading width, with an `h2` per section.
 
 | # | Section | Contents | Saves |
 |---|---|---|---|
-| 1 | Profile | picture; name; what you study (university, major); role (student or teacher); where you live | the picture at once; the rest with Save |
+| 1 | Profile (`/settings#profile`, from the chat's context line, 20-chat.md §16) | picture; name; what you study (university, major); role (student or teacher); where you live | the picture at once; the rest with Save |
 | 2 | Account | email (change, confirmed from both addresses); password (change, with a code) | each through its own short form |
 | 3 | Plan and usage | owned by eulen-frontend #63 | — |
 | 4 | Language | unchanged | at once |

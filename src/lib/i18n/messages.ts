@@ -994,9 +994,19 @@ const en = {
   "chat.studies.add": "Add it",
   "chat.studies.skip": "Skip for now",
   "chat.studies.cancel": "Cancel",
-  "chat.studies.empty": "Add your university or your major, or cancel.",
+  "chat.studies.empty": "Nothing’s changed yet. Add or change something, or cancel.",
   "chat.studies.saved": "Saved. You can change it any time in Settings.",
-  "chat.studies.failed": "Couldn’t save your studies",
+  "chat.studies.failed": "Couldn’t save your changes",
+  "chat.studies.studies.description":
+    "I use your university and major to find what fits your courses.",
+  "chat.studies.more": "More about you",
+  "chat.studies.role.description": "This only changes how I explain things.",
+  "chat.studies.name.description": "What I’ll call you. People you study with see it too.",
+  "chat.studies.residence.description": "So practical answers fit where you live.",
+  "chat.context.both": "I’m keeping in mind: {major} at {university}",
+  "chat.context.major": "I’m keeping in mind: {major}",
+  "chat.context.university": "I’m keeping in mind: {university}",
+  "chat.context.change": "Change",
 } as const;
 
 export type MessageId = keyof typeof en;
@@ -1982,9 +1992,18 @@ const ar: Record<MessageId, string> = {
   "chat.studies.add": "أضِفه",
   "chat.studies.skip": "تخطَّ مؤقتًا",
   "chat.studies.cancel": "إلغاء",
-  "chat.studies.empty": "أضف جامعتك أو تخصصك، أو ألغِ.",
+  "chat.studies.empty": "لم يتغيّر شيء بعد. أضف شيئًا أو غيّره، أو ألغِ.",
   "chat.studies.saved": "تم الحفظ. يمكنك تغييره في أي وقت من الإعدادات.",
-  "chat.studies.failed": "تعذّر حفظ معلومات دراستك",
+  "chat.studies.failed": "تعذّر حفظ تغييراتك",
+  "chat.studies.studies.description": "أستخدم جامعتك وتخصصك لأجد ما يناسب مقرراتك.",
+  "chat.studies.more": "المزيد عنك",
+  "chat.studies.role.description": "هذا يغيّر طريقة شرحي فقط.",
+  "chat.studies.name.description": "الاسم الذي سأناديك به، ويراه أيضًا من تدرس معهم.",
+  "chat.studies.residence.description": "لتناسب الإجابات العملية مكان إقامتك.",
+  "chat.context.both": "أضع في اعتباري: {major} في {university}",
+  "chat.context.major": "أضع في اعتباري: {major}",
+  "chat.context.university": "أضع في اعتباري: {university}",
+  "chat.context.change": "تغيير",
 };
 
 export const MESSAGES: Record<Locale, Record<MessageId, string>> = { en, ar };

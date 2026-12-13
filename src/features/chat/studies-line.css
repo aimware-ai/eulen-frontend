@@ -1,0 +1,21 @@
+/*
+ * The context line under the composer (docs/design/20-chat.md §16, N8): caption text in the secondary
+ * color, as quiet as the usage hint beside it, with "Change" underlined so it reads as a link without
+ * its color. The caption size is the small link's, so the line and its link share one size.
+ */
+
+.eulen-studies-line {
+  margin: 0;
+  /* The link's 44 px hit area reaches past its line: the room above keeps it off the composer. */
+  padding-block-start: var(--space-2);
+  padding-inline: var(--space-3);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* The space between the words and "Change", which follows them on their line or wraps under them. */
+.eulen-studies-line > .eulen-link-button {
+  margin-inline-start: var(--space-2);
+}
