@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
@@ -228,8 +228,12 @@ function ExportStudents() {
   const online = useOnline();
   const noteId = useId();
   const [busy, setBusy] = useState(false);
+  // The toast's Try again calls `run` too, outside the button's own pending and offline guards.
+  const inFlight = useRef(false);
 
   const run = () => {
+    if (inFlight.current || !navigator.onLine) return;
+    inFlight.current = true;
     setBusy(true);
     fetchStudentsFile(client)
       .then((file) => {
@@ -243,7 +247,10 @@ function ExportStudents() {
         }
         toast(failureToast(error, intl, t("institution.export.failed"), run, "institution-export"));
       })
-      .finally(() => setBusy(false));
+      .finally(() => {
+        inFlight.current = false;
+        setBusy(false);
+      });
   };
 
   return (

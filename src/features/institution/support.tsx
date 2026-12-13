@@ -4,7 +4,7 @@
  * One address, held here and nowhere else; the messages name it with an `{email}` placeholder. Shown to
  * the administrator only: a student whose key is refused is sent to whoever gave it to them.
  */
-export const SUPPORT_EMAIL = "support@eulen.ai";
+const SUPPORT_EMAIL = "support@eulen.ai";
 
 /**
  * The address as a link that opens the visitor's mail app. Left to right and isolated (`dir`), so it

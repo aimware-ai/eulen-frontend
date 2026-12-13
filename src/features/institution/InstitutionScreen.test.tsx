@@ -171,6 +171,8 @@ afterEach(() => {
   fetchMock.mockReset();
   toast.mockReset();
   saveBlob.mockReset();
+  // `setOnline` shadows the prototype's getter; removing it restores the browser's own.
+  Reflect.deleteProperty(navigator, "onLine");
 });
 
 function setOnline(online: boolean) {
@@ -505,6 +507,10 @@ describe("InstitutionScreen", () => {
     const offline = await screen.findByRole("button", { name: "Export students" });
     await waitFor(() => expect(offline).toHaveAttribute("aria-disabled", "true"));
     expect(offline).toHaveAccessibleDescription("You can export when you’re back online.");
+    await userEvent.setup().click(offline);
+    expect(
+      fetchMock.mock.calls.filter(([input]) => urlOf(input).endsWith("/usage/export")),
+    ).toHaveLength(0);
     setOnline(true);
     await waitFor(() => expect(offline).not.toHaveAttribute("aria-disabled"));
   });
@@ -555,4 +561,34 @@ describe("InstitutionScreen", () => {
     setup({ ...ME, preferred_language: "ar" }, "ar");
     expect(await screen.findByRole("button", { name: "تصدير قائمة الطلاب" })).toBeInTheDocument();
   });
+  it("starts one export at a time, whether from the button or the toast's Try again", async () => {
+    const user = userEvent.setup();
+    exportAnswer = () =>
+      json(503, { error: { code: "unavailable", message: null, details: null } });
+    setup();
+    await user.click(await screen.findByRole("button", { name: "Export students" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1), { timeout: 10_000 });
+    const retry = toast.mock.calls[0]![0].action!.onAction;
+
+    let finish: ((answer: Response) => void) | undefined;
+    fetchMock.mockImplementation((input) => {
+      const url = urlOf(input);
+      if (url.endsWith("/v1/institution/usage/export"))
+        return new Promise<Response>((resolve) => {
+          finish = resolve;
+        });
+      if (url.endsWith("/v1/institution/seats")) return Promise.resolve(seatsAnswer());
+      if (url.endsWith("/v1/institution/usage")) return Promise.resolve(usageAnswer());
+      return Promise.resolve(meAnswer());
+    });
+    fetchMock.mockClear();
+    retry();
+    retry();
+    await screen.findByRole("button", { name: "Exporting" });
+    expect(
+      fetchMock.mock.calls.filter(([input]) => urlOf(input).endsWith("/usage/export")),
+    ).toHaveLength(1);
+    finish?.(new Response("x", { status: 200, headers: { "Content-Type": "text/csv" } }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(1));
+  }, 15_000);
 });

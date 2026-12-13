@@ -268,7 +268,7 @@ test("the admin exports the students as the backend's file, and the backend reco
   await page.getByRole("button", { name: "Export students" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^eulen-students-\d{4}-\d{2}-\d{2}\.csv$/);
-  await expect(page.getByText("Student list exported")).toBeVisible();
+  await expect(page.locator(".eulen-toast", { hasText: "Student list exported" })).toBeVisible();
 
   // Fetched with the bearer token: no credential in any address the page asked for.
   const asked = requests.filter((request) =>
