@@ -8,7 +8,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2
 ## Purpose and admission
 
 **Used for:** one date or a span of days, chosen from a month: an exam day, a study break.
-**Not for:** a time of day, a date typed from a document (an `Input`, until typed dates are built), dates far in the past such as a birth date (paging back month by month is slow).
+**Not for:** a time of day (the Time Picker, `TimePicker.md`), a date typed from a document (an `Input`, until typed dates are built), dates far in the past such as a birth date (paging back month by month is slow).
 **Primitive:** Base UI Popover (focus into the calendar and back, Escape and a press outside close it, positioning). Base UI has no calendar, and adding a calendar library would change the stack (FRONTEND_TECH_STACK.md §1.2), so the month grid is Eulen's, written on `Intl.DateTimeFormat` (`Calendar.tsx`, `calendar-date.ts`).
 
 ## API

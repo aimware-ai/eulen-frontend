@@ -72,8 +72,11 @@ test("the admin finds Institution in the rail and reads the plan, the seats and 
   // What the page shows is what the backend reports, totals included.
   const usage = usageSchema.parse(await apiGet(admin, "/v1/institution/usage"));
   expect(usage.seats.map((seat) => seat.email)).toEqual([lina.email]);
-  const totals = page.locator(".eulen-institution-totals");
-  await expect(totals.locator("dd").first()).toHaveText(String(usage.total_actions));
+  // A figure is drawn as rolling digits; its exact value is the words a screen reader is given.
+  const totals = page.locator(".eulen-facts[data-layout='figures']");
+  await expect(totals.locator("dd .eulen-visually-hidden").first()).toHaveText(
+    String(usage.total_actions),
+  );
 
   // A second student takes a seat: the page shows it once read again.
   const omar = await newStudent();

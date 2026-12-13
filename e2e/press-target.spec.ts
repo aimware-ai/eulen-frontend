@@ -135,6 +135,28 @@ test.describe("a held press at the edge of the 44 px target", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
+  test("chooses a Time Picker time", async ({ page }) => {
+    await openPlayground(page, "en", SLOW);
+    const field = specimen(page, "time-picker", "A time of day");
+    await centerInView(field);
+    await field.getByRole("button", { name: "Time, 9:00 AM" }).click();
+    const target = page.getByRole("listbox", { name: "Time" }).getByRole("option", {
+      name: "10:30 AM",
+      exact: true,
+    });
+    await expect(target).toHaveCount(1);
+    await settle(page.locator(".eulen-time-picker-popup"));
+    const box = await target.boundingBox();
+    if (!box) throw new Error("no time");
+    // The time is the 44 px target itself; held, it settles to 90% (2.2 px in from each edge), and the
+    // point stays inside. The popup can sit at a fraction of a pixel, and Firefox delivers a press at a
+    // whole CSS pixel: the point is the first whole pixel inside the top edge, half a pixel in.
+    expect(box.height).toBe(44);
+    await holdPress(page, box.x + box.width / 2, Math.ceil(box.y) + 0.5, target);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(field.getByRole("button", { name: "Time, 10:30 AM" })).toBeVisible();
+  });
+
   test("chooses an Action Card", async ({ page }) => {
     await openPlayground(page, "en", SLOW);
     const notes = specimen(page, "action-card", "As a filter").getByRole("button", {

@@ -1,0 +1,202 @@
+/*
+ * The Time Picker (docs/design/components/TimePicker.md). Its button is the Select's trigger
+ * (src/components/select/select.css) with a clock at its start, as the Date Picker's has a calendar;
+ * its times sit on the shared menu surface (src/components/menu/menu.css), four to a row (fewer where
+ * the popup is narrow or the text is large), under the name of their part of the day. A time is drawn as a calendar's day is: round, 44 px tall, the chosen
+ * one in ink, with the sliding highlight beneath.
+ */
+
+.eulen-time-picker-trigger .eulen-select-icon {
+  color: var(--color-text-secondary);
+}
+
+.eulen-time-picker-trigger[data-disabled] .eulen-select-icon {
+  color: inherit;
+}
+
+/* ---------- The popover ---------- */
+
+.eulen-menu.eulen-time-picker-popup {
+  /* As wide as four times and their gaps (.eulen-time-parts), its padding and, where scrollbars take
+     room (classic scrollbars on a desktop), a gutter kept for one: the day usually scrolls inside the
+     menu surface's height limit, and a scrollbar then widens the popup rather than narrowing the
+     times. It never passes the room the positioner leaves (the viewport less its 12 px collision
+     padding, without the page's own scrollbar). */
+  inline-size: fit-content;
+  max-inline-size: var(--available-width);
+  padding: 12px;
+  scrollbar-gutter: stable;
+}
+
+/* The times and their sliding highlight (09-motion.md §4.10), in a layer of their own. */
+.eulen-time-list {
+  position: relative;
+  isolation: isolate;
+}
+
+.eulen-time-parts {
+  display: grid;
+  gap: 8px;
+  /* Four 4.5 rem times and their three gaps; less where the popup has less room. */
+  inline-size: calc(4 * 4.5rem + 3 * 4px);
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.eulen-time-part {
+  display: grid;
+  gap: 4px;
+}
+
+.eulen-time-part-label {
+  padding-inline: 8px;
+  padding-block: 4px 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-time-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+/* A time needs about 4.5 rem ("12:30 AM" and its padding). Where four do not fit (a phone's width, large
+   text), the row holds three, then two; the arrow keys move by the row that is drawn (TimePicker.tsx). */
+@container (inline-size < 18.5rem) {
+  .eulen-time-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (inline-size < 14rem) {
+  .eulen-time-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Times ---------- */
+
+.eulen-time-option {
+  position: relative;
+  /* Its own layer, so its hit area (below) stays within it. */
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-block-size: var(--target-min);
+  padding-inline: 4px;
+  font-size: 0.875rem;
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, border-color, color, scale;
+  transition-duration: var(--motion-row), var(--motion-row), var(--motion-row), var(--motion-press);
+  transition-timing-function: var(--ease-standard);
+}
+
+.eulen-time-option:lang(ar) {
+  font-size: 0.9375rem;
+}
+
+/* The time's own round shape, under the times. The chosen time's ink covers it. */
+.eulen-time-highlight {
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-time-option:active {
+  scale: var(--motion-press-scale-choice);
+}
+
+/* The time's own area, as a hit area that keeps it while pressed (09-motion.md §4.8): it grows back by
+   the press's scale, in step with it. */
+.eulen-time-option::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  corner-shape: inherit;
+  transition: scale var(--motion-press) var(--ease-standard);
+}
+
+.eulen-time-option:active::after {
+  scale: calc(1 / var(--motion-press-scale-choice));
+}
+
+.eulen-time-option[data-selected] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-background);
+  background-color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+}
+
+.eulen-time-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-time-option {
+    transition-property: background-color, border-color, color;
+  }
+
+  .eulen-time-option:active,
+  .eulen-time-option:active::after {
+    scale: none;
+  }
+
+  .eulen-time-option::after {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-time-option,
+.eulen-time-picker-popup[data-reduced-motion] .eulen-time-option {
+  transition-property: background-color, border-color, color;
+}
+
+:root[data-reduce-motion] .eulen-time-option:active,
+:root[data-reduce-motion] .eulen-time-option:active::after,
+.eulen-time-picker-popup[data-reduced-motion] .eulen-time-option:active,
+.eulen-time-picker-popup[data-reduced-motion] .eulen-time-option:active::after {
+  scale: none;
+}
+
+:root[data-reduce-motion] .eulen-time-option::after,
+.eulen-time-picker-popup[data-reduced-motion] .eulen-time-option::after {
+  transition: none;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-time-option[data-selected] {
+    color: HighlightText;
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+
+  .eulen-time-option:focus-visible {
+    outline-color: Highlight;
+  }
+}

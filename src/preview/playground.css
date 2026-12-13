@@ -362,6 +362,14 @@ body:has(.pg) {
   vertical-align: middle;
 }
 
+/* The Timeline beside the words that say which version is shown, as the Writer's history panel is. */
+.pg-timeline {
+  display: grid;
+  gap: 12px;
+  inline-size: 100%;
+  max-inline-size: 22rem;
+}
+
 .pg-narrow {
   display: grid;
   gap: 12px;

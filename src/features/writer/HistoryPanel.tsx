@@ -1,9 +1,9 @@
 import { History as HistoryIcon, MessageSquareText, Undo2, UserPen } from "lucide-react";
 import { useMemo } from "react";
-import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
+import { Timeline } from "../../components/timeline";
 import { ApiError } from "../../lib/api";
 import { compareContent, hunks } from "./diff";
 import { entriesOf, type EntryKind, type HistoryEntry } from "./history";
@@ -41,7 +41,6 @@ export function HistoryList({
   timeZone: string | undefined;
 }) {
   const t = useT();
-  const intl = useIntl();
   const { query, entries } = history;
   if (query.isPending) return <Placeholder variant="rows" count={5} />;
   if (query.isError && query.data === undefined) {
@@ -69,50 +68,31 @@ export function HistoryList({
             ? "writer.history.restore.entry"
             : "writer.history.created",
     );
-  const moment = (iso: string) =>
-    intl.formatDate(Date.parse(iso), {
-      dateStyle: "medium",
-      timeStyle: "short",
-      ...(timeZone === undefined ? {} : { timeZone }),
-    });
   return (
     <>
-      <ul className="eulen-writer-history" aria-label={t("writer.history.list")}>
-        {entries.map((entry, index) => {
-          const Icon = ICONS[entry.kind];
-          const current = selected === entry.latest.id;
-          return (
-            <li key={entry.latest.id}>
-              <button
-                type="button"
-                className="eulen-writer-history-entry"
-                aria-current={current ? "true" : undefined}
-                onClick={() => onSelect(entry)}
-              >
-                <Icon strokeWidth={2} aria-hidden="true" className="eulen-writer-history-icon" />
-                <span className="eulen-writer-history-text">
-                  <span className="eulen-writer-history-name">{name(entry)}</span>
-                  <span className="eulen-writer-history-when">
-                    {moment(entry.latest.created_at)}
-                  </span>
-                  {entry.kind === "eulen" && entry.latest.instruction !== null ? (
-                    <span className="eulen-writer-history-asked" dir="auto">
-                      {t("writer.history.asked", {
-                        instruction: isolate(entry.latest.instruction),
-                      })}
-                    </span>
-                  ) : null}
-                  {index === 0 ? (
-                    <span className="eulen-writer-history-current">
-                      {t("writer.history.current")}
-                    </span>
-                  ) : null}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <Timeline
+        label={t("writer.history.list")}
+        timeZone={timeZone}
+        selected={selected}
+        onSelect={(id) => {
+          const entry = entries.find((each) => each.latest.id === id);
+          if (entry !== undefined) onSelect(entry);
+        }}
+        points={entries.map((entry, index) => ({
+          id: entry.latest.id,
+          icon: ICONS[entry.kind],
+          title: name(entry),
+          at: entry.latest.created_at,
+          ...(entry.kind === "eulen" && entry.latest.instruction !== null
+            ? {
+                detail: t("writer.history.asked", {
+                  instruction: isolate(entry.latest.instruction),
+                }),
+              }
+            : {}),
+          ...(index === 0 ? { note: t("writer.history.current") } : {}),
+        }))}
+      />
       {query.isFetchNextPageError ? (
         <div className="eulen-writer-more" role="alert">
           <span>{t("writer.moreFailed")}</span>

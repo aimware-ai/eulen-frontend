@@ -189,21 +189,9 @@
   }
 }
 
+/* The recap's facts, a step below the disclosure that shows them. */
 .eulen-dashboard-facts {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
   padding-block-start: var(--space-2);
-}
-
-.eulen-dashboard-fact {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.eulen-dashboard-fact dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .eulen-dashboard-items {

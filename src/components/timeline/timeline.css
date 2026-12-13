@@ -1,0 +1,157 @@
+/*
+ * Timeline (Timeline.tsx; docs/design/components/Timeline.md): points on one line, newest first.
+ * Each point is a 44 px row with 10 px corners: a 28 px bead on the line, holding the icon of what
+ * made the point, then its title in SemiBold and its time, detail and note in the secondary footnote.
+ * The chosen point sits on the fill with its bead in ink; the sliding highlight moves beneath the rows
+ * (D31). The line is the hairline, drawn from each bead to the next.
+ */
+
+.eulen-timeline {
+  --timeline-bead: 1.75rem;
+  --timeline-pad: var(--space-2);
+
+  position: relative;
+  isolation: isolate;
+}
+
+.eulen-timeline-highlight {
+  z-index: -1;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+}
+
+.eulen-timeline-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-timeline-item {
+  position: relative;
+}
+
+/* The line, from this bead's foot to the next bead's head: none after the oldest point. */
+.eulen-timeline-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(var(--timeline-pad) + var(--timeline-bead)) calc(-1 * var(--timeline-pad));
+  inset-inline-start: calc(var(--timeline-pad) + var(--timeline-bead) / 2 - 0.5px);
+  inline-size: 1px;
+  background-color: var(--color-border-hairline);
+  pointer-events: none;
+}
+
+.eulen-timeline-point {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  box-sizing: border-box;
+  padding: var(--timeline-pad);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-timeline-point[data-selected] {
+  background-color: var(--color-fill);
+}
+
+.eulen-timeline-point:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-timeline-bead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--timeline-bead);
+  block-size: var(--timeline-bead);
+  box-sizing: border-box;
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.eulen-timeline-bead svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.eulen-timeline-point[data-selected] .eulen-timeline-bead {
+  color: var(--color-background);
+  background-color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+}
+
+.eulen-timeline-text {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  /* The title's first line sits level with the bead's middle. */
+  padding-block-start: calc((var(--timeline-bead) - 1lh) / 2);
+}
+
+.eulen-timeline-title {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-timeline-meta {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Reduced motion (09-motion.md §5): the colors change at once. */
+@media (prefers-reduced-motion: reduce) {
+  .eulen-timeline-point,
+  .eulen-timeline-bead {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] :is(.eulen-timeline-point, .eulen-timeline-bead) {
+  transition: none;
+}
+
+/* Forced colors: the line and beads in the text color; the chosen point outlined, its bead filled. */
+@media (forced-colors: active) {
+  .eulen-timeline-item:not(:last-child)::before {
+    background-color: CanvasText;
+  }
+
+  .eulen-timeline-bead {
+    border-color: CanvasText;
+  }
+
+  .eulen-timeline-point[data-selected] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .eulen-timeline-point[data-selected] .eulen-timeline-bead {
+    color: HighlightText;
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+
+  .eulen-timeline-point:focus-visible {
+    outline-color: CanvasText;
+  }
+}

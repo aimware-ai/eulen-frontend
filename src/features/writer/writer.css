@@ -559,75 +559,6 @@
 
 /* ---------------------------------------------------------------- History ------------------ */
 
-.eulen-writer-history {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.eulen-writer-history-entry {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  inline-size: 100%;
-  min-block-size: var(--target-min);
-  padding: var(--space-2);
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  background: none;
-  border: 0;
-  border-radius: var(--radius-menu-item);
-  cursor: pointer;
-}
-
-.eulen-writer-history-entry[aria-current] {
-  background-color: var(--color-fill);
-  box-shadow: inset 3px 0 0 var(--color-text-primary);
-}
-
-.eulen-writer-history-entry[aria-current]:dir(rtl) {
-  box-shadow: inset -3px 0 0 var(--color-text-primary);
-}
-
-.eulen-writer-history-entry:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .eulen-writer-history-entry:hover {
-    background-color: var(--color-fill);
-  }
-}
-
-.eulen-writer-history-icon {
-  flex: none;
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  margin-block-start: var(--space-1);
-}
-
-.eulen-writer-history-text {
-  display: grid;
-  gap: var(--space-1);
-  min-inline-size: 0;
-}
-
-.eulen-writer-history-name {
-  font-weight: var(--weight-semibold);
-}
-
-.eulen-writer-history-when,
-.eulen-writer-history-asked,
-.eulen-writer-history-current {
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
-  color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
-}
-
 .eulen-writer-history-preview {
   display: grid;
   gap: var(--space-3);
@@ -652,10 +583,6 @@
   .eulen-writer-change,
   .eulen-writer-change[data-decision="accept"] {
     border-inline-start-color: CanvasText;
-  }
-
-  .eulen-writer-history-entry[aria-current] {
-    outline: 2px solid Highlight;
   }
 
   .eulen-writer-toolbar [data-pressed] {

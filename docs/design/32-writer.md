@@ -70,15 +70,15 @@ The status says "Saving…" then "Saved". When the student is needed, a banner u
 
 ## 6. The components this needs
 
-Existing: Button family (Accent for Ask Eulen), IconButton, Dropdown, Modal (link), Input, Textarea, Radio, Banner, StateMessage, Placeholder, Toast, Tooltip, InlineRename, ReferenceId, Spinner. New, inside `src/features/writer/`: the toolbar, the editor's elements, the tracked-changes view and the history list. None is general enough yet to join `src/components/` (`12-design-system.md` admission: a second consumer).
+Existing: Button family (Accent for Ask Eulen), IconButton, Dropdown, Modal (link), Input, Textarea, Radio, Banner, StateMessage, Placeholder, Toast, Tooltip, InlineRename, ReferenceId, Spinner. New, inside `src/features/writer/`: the toolbar, the editor's elements and the tracked-changes view. None is general enough yet to join `src/components/` (`12-design-system.md` admission: a second consumer). The history list is the Timeline (`components/Timeline.md`), admitted to the library on 2026-12-13.
 
 ## 7. Motion
 
-Purpose test (09-motion): nothing here moves for decoration. The status and banners appear without motion; the review replaces the editor in place, instantly (the student's eye is on the text, and a transition would only delay it); toasts and menus keep their own motion. Reduced motion changes nothing here.
+Purpose test (09-motion): nothing here moves for decoration. The status and banners appear without motion; the review replaces the editor in place, instantly (the student's eye is on the text, and a transition would only delay it); toasts, menus and the history's Timeline keep their own motion (its sliding highlight and color changes, `components/Timeline.md` §Motion), and their reduced forms.
 
 ## 8. Sound
 
-By job (15-sound §4), through the shared components only: menus and the dialog open and close, a toast's outcome (success for applied, restored and downloaded; error for a failure). No sound while typing or saving: saving is continuous and silent by design.
+By job (15-sound §4), through the shared components only: menus and the dialog open and close, a version chosen in the history (`select`, subtle, `components/Timeline.md` §Sound), a toast's outcome (success for applied, restored and downloaded; error for a failure). No sound while typing or saving: saving is continuous and silent by design.
 
 ## 9. States and their words
 

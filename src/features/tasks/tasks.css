@@ -201,37 +201,6 @@
   margin-inline-start: auto;
 }
 
-.eulen-tasks-facts {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.eulen-tasks-facts > div {
-  display: grid;
-  grid-template-columns: minmax(8rem, 12rem) 1fr;
-  gap: var(--space-2);
-}
-
-@container (inline-size < 30rem) {
-  .eulen-tasks-facts > div {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-}
-
-.eulen-tasks-facts dt {
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
-  color: var(--color-text-secondary);
-}
-
-.eulen-tasks-facts dd {
-  margin: 0;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
 .eulen-tasks-url {
   color: var(--color-text-primary);
   text-decoration: underline;

@@ -206,7 +206,7 @@ export function whenOf(task: Task): When | null {
 type Format = (id: MessageId, values?: Record<string, string | number>) => string;
 
 /** A time of day in the interface's words and digits, as written: no time zone can move it. */
-export function timeWords(intl: IntlShape, time: TimeOfDay): string {
+function timeWords(intl: IntlShape, time: TimeOfDay): string {
   const parts = partsOf(time);
   if (parts === null) return time;
   return intl.formatTime(Date.UTC(2000, 0, 1, parts.hour, parts.minute), {

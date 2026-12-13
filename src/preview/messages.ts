@@ -1742,6 +1742,59 @@ const en = {
   "demo.drop.hint.one": "One EndNote export, .ris, .bib or .xml, up to 20 MB",
   "demo.drop.list": "Files added",
   "demo.drop.full": "You’ve attached 10 files, the most for one message.",
+
+  "section.facts.title": "Facts",
+  "section.facts.lead":
+    "Labeled facts about one thing, read at a glance: each label beside its value, or above it where the list is narrow; a few numbers set large, rolling when they change.",
+  "facts.rows": "Rows",
+  "facts.rows.caption":
+    "Labels in the secondary footnote, values lined up in one column. Words someone wrote resolve their own direction; addresses and codes stay left to right.",
+  "facts.narrow": "Narrow",
+  "facts.narrow.caption": "Where the list has less than 24 rem, each label sits above its value.",
+  "facts.figures": "Figures",
+  "facts.figures.caption":
+    "A few numbers in the interface's digits. When they change, only the changed digits roll, silently; the exact value is what a screen reader hears.",
+  "demo.facts.schedule": "Schedule",
+  "demo.facts.schedule.value": "Every weekday at 9:00 AM",
+  "demo.facts.page": "Page",
+  "demo.facts.zone": "Time zone",
+  "demo.facts.created": "Created",
+  "demo.facts.actions": "Actions",
+  "demo.facts.credits": "Credits spent",
+  "demo.facts.add": "Add activity",
+
+  "section.timeline.title": "Timeline",
+  "section.timeline.lead":
+    "The points something passed through, newest first, on one line: any of them can be chosen to look at. One tab stop; the arrow keys, Home and End move between points.",
+  "timeline.versions": "A document's versions",
+  "timeline.versions.caption":
+    "What made each version is in its bead; the chosen one is lit in ink. Choosing one sounds a quiet select; moving focus chooses nothing.",
+  "demo.timeline.label": "Versions",
+  "demo.timeline.mine": "Your edits",
+  "demo.timeline.eulen": "Eulen’s change",
+  "demo.timeline.restored": "A version restored",
+  "demo.timeline.created": "Created",
+  "demo.timeline.current": "Current version",
+  "demo.timeline.asked": "You asked: “Make the conclusion shorter”",
+  "demo.timeline.showing": "Showing: {title}",
+
+  "section.timePicker.title": "Time picker",
+  "section.timePicker.lead":
+    "A field that opens the day's times, four to a row under the part of the day they fall in. Times are written in the interface's language and digits; a form receives HH:MM.",
+  "timePicker.default": "A time of day",
+  "timePicker.default.caption":
+    "It opens on the chosen time. The arrow keys move by time and by row, Page Up and Page Down by part of the day, Home and End to the day's first and last time. Enter chooses.",
+  "timePicker.languages": "In both languages",
+  "timePicker.languages.caption":
+    "A time between the half hours is kept in its place among them. In Arabic, left and right follow the reading direction.",
+  "timePicker.states": "States",
+  "timePicker.state.placeholder": "Nothing chosen",
+  "timePicker.state.invalid": "Invalid",
+  "timePicker.state.readOnly": "Read only",
+  "timePicker.state.disabled": "Disabled",
+  "demo.timePicker.label": "Time",
+  "demo.timePicker.description": "In your time zone.",
+  "demo.timePicker.error": "Choose a time for the reminder.",
 } as const;
 
 type PreviewMessageId = keyof typeof en;
@@ -3465,6 +3518,59 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.drop.hint.one": "ملف تصدير واحد من EndNote، بامتداد ris أو bib أو xml، حتى ٢٠ م.ب",
   "demo.drop.list": "الملفات المضافة",
   "demo.drop.full": "أرفقت ١٠ ملفات، وهو أقصى عدد لرسالة واحدة.",
+
+  "section.facts.title": "الحقائق",
+  "section.facts.lead":
+    "حقائق مُسمّاة عن شيء واحد تُقرأ بنظرة: كل تسمية بجانب قيمتها، أو فوقها حين تضيق القائمة؛ وأرقام قليلة بخط كبير تتدحرج حين تتغير.",
+  "facts.rows": "صفوف",
+  "facts.rows.caption":
+    "التسميات بالحاشية الثانوية، والقيم مصطفّة في عمود واحد. الكلمات التي كتبها أحد تأخذ اتجاهها، وتبقى العناوين والرموز من اليسار إلى اليمين.",
+  "facts.narrow": "ضيّقة",
+  "facts.narrow.caption": "حين يقل عرض القائمة عن ٢٤ rem، تأتي كل تسمية فوق قيمتها.",
+  "facts.figures": "أرقام",
+  "facts.figures.caption":
+    "أرقام قليلة بأرقام الواجهة. حين تتغير، تتدحرج الأرقام المتغيرة وحدها بلا صوت؛ وما يسمعه قارئ الشاشة هو القيمة الدقيقة.",
+  "demo.facts.schedule": "الجدول",
+  "demo.facts.schedule.value": "كل يوم عمل الساعة ٩:٠٠ ص",
+  "demo.facts.page": "الصفحة",
+  "demo.facts.zone": "المنطقة الزمنية",
+  "demo.facts.created": "تاريخ الإنشاء",
+  "demo.facts.actions": "الإجراءات",
+  "demo.facts.credits": "الأرصدة المستخدمة",
+  "demo.facts.add": "أضف نشاطًا",
+
+  "section.timeline.title": "الخط الزمني",
+  "section.timeline.lead":
+    "النقاط التي مرّ بها شيء ما، الأحدث أولًا، على خط واحد: يمكن اختيار أي منها للاطلاع عليها. نقطة تركيز واحدة؛ وتنتقل مفاتيح الأسهم وHome وEnd بين النقاط.",
+  "timeline.versions": "نسخ مستند",
+  "timeline.versions.caption":
+    "ما صنع كل نسخة في خرزتها؛ والنسخة المختارة مضاءة بالحبر. لاختيار نسخة صوت اختيار هادئ؛ ونقل التركيز لا يختار شيئًا.",
+  "demo.timeline.label": "النسخ",
+  "demo.timeline.mine": "تعديلاتك",
+  "demo.timeline.eulen": "تعديل Eulen",
+  "demo.timeline.restored": "استعادة نسخة",
+  "demo.timeline.created": "الإنشاء",
+  "demo.timeline.current": "النسخة الحالية",
+  "demo.timeline.asked": "طلبت: «اجعل الخاتمة أقصر»",
+  "demo.timeline.showing": "المعروض: {title}",
+
+  "section.timePicker.title": "منتقي الوقت",
+  "section.timePicker.lead":
+    "حقل يفتح أوقات اليوم، أربعة في كل صف تحت الجزء الذي تقع فيه من اليوم. تُكتب الأوقات بلغة الواجهة وأرقامها، ويتلقى النموذج الوقت بصيغة HH:MM.",
+  "timePicker.default": "وقت من اليوم",
+  "timePicker.default.caption":
+    "يُفتح على الوقت المختار. تنتقل مفاتيح الأسهم وقتًا وصفًّا، وPage Up وPage Down جزءًا من اليوم، وHome وEnd إلى أول وقت وآخره. ويختار Enter.",
+  "timePicker.languages": "باللغتين",
+  "timePicker.languages.caption":
+    "الوقت الذي يقع بين أنصاف الساعات يبقى في مكانه بينها. وفي العربية يتبع اليمين واليسار اتجاه القراءة.",
+  "timePicker.states": "الحالات",
+  "timePicker.state.placeholder": "لم يُختر شيء",
+  "timePicker.state.invalid": "غير صالح",
+  "timePicker.state.readOnly": "للقراءة فقط",
+  "timePicker.state.disabled": "معطّل",
+  "demo.timePicker.label": "الوقت",
+  "demo.timePicker.description": "حسب منطقتك الزمنية.",
+  "demo.timePicker.error": "اختر وقتًا للتذكير.",
 };
 
 /** Any message the playground can show: the app's and its own. */

@@ -6,6 +6,7 @@ import { BarChart } from "../../components/bar-chart";
 import { Button, ButtonLink, LinkButton } from "../../components/button";
 import { firstDayOfWeek, instantOf } from "../../components/date-picker/calendar-date";
 import { Disclosure } from "../../components/disclosure";
+import { Facts } from "../../components/facts";
 import { StartConversationIllustration } from "../../components/illustration";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
@@ -506,46 +507,47 @@ function RecapSection({ recap }: { recap: Recap }) {
       </p>
       {facts === null ? null : (
         <Disclosure label={t("dashboard.recap.facts")}>
-          <dl className="eulen-dashboard-facts">
-            <Fact term={t("dashboard.recap.daysStudied")}>
-              {t("dashboard.recap.daysStudied.value", { days: facts.days_studied, total: 7 })}
-            </Fact>
-            <Fact term={t("dashboard.recap.turns")}>{intl.formatNumber(facts.turns)}</Fact>
-            {facts.streak_days > 0 ? (
-              <Fact term={t("dashboard.recap.streak")}>
-                {t("dashboard.streak.days", { days: facts.streak_days })}
-              </Fact>
-            ) : null}
-            {facts.topics.length > 0 ? (
-              <Fact term={t("dashboard.recap.topics")}>
-                <Items items={facts.topics} />
-              </Fact>
-            ) : null}
-            {facts.task_results.length > 0 ? (
-              <Fact term={t("dashboard.recap.findings")}>
-                <Items items={facts.task_results} />
-              </Fact>
-            ) : null}
-            {facts.milestones.length > 0 ? (
-              <Fact term={t("dashboard.recap.milestones")}>
-                <Items
-                  items={facts.milestones.map((days) => t("dashboard.streak.days", { days }))}
-                />
-              </Fact>
-            ) : null}
-          </dl>
+          <Facts
+            className="eulen-dashboard-facts"
+            facts={[
+              {
+                id: "days",
+                label: t("dashboard.recap.daysStudied"),
+                value: t("dashboard.recap.daysStudied.value", {
+                  days: facts.days_studied,
+                  total: 7,
+                }),
+              },
+              { id: "turns", label: t("dashboard.recap.turns"), value: facts.turns },
+              facts.streak_days > 0 && {
+                id: "streak",
+                label: t("dashboard.recap.streak"),
+                value: t("dashboard.streak.days", { days: facts.streak_days }),
+              },
+              facts.topics.length > 0 && {
+                id: "topics",
+                label: t("dashboard.recap.topics"),
+                value: <Items items={facts.topics} />,
+              },
+              facts.task_results.length > 0 && {
+                id: "findings",
+                label: t("dashboard.recap.findings"),
+                value: <Items items={facts.task_results} />,
+              },
+              facts.milestones.length > 0 && {
+                id: "milestones",
+                label: t("dashboard.recap.milestones"),
+                value: (
+                  <Items
+                    items={facts.milestones.map((days) => t("dashboard.streak.days", { days }))}
+                  />
+                ),
+              },
+            ]}
+          />
         </Disclosure>
       )}
     </Section>
-  );
-}
-
-function Fact({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="eulen-dashboard-fact">
-      <dt className="eulen-dashboard-muted">{term}</dt>
-      <dd>{children}</dd>
-    </div>
   );
 }
 

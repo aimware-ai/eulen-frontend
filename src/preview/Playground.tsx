@@ -43,6 +43,7 @@ import { ModalSection } from "./ModalSection";
 import { PopoverSection } from "./PopoverSection";
 import { ProgressBarSection } from "./ProgressBarSection";
 import { DatePickerSection } from "./DatePickerSection";
+import { FactsSection } from "./FactsSection";
 import { NumberFieldSection } from "./NumberFieldSection";
 import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./GroupSections";
 import { SelectSection } from "./SelectSections";
@@ -52,6 +53,8 @@ import { SplitBarSection } from "./SplitBarSection";
 import { useT } from "./Specimen";
 import { SwitchSection } from "./SwitchSection";
 import { TabsSection } from "./TabsSection";
+import { TimelineSection } from "./TimelineSection";
+import { TimePickerSection } from "./TimePickerSection";
 import { UsageMeterSection } from "./UsageMeterSection";
 import { FoundationsSection, ThreadListSection, WorkspaceSection } from "./WorkspaceSections";
 import { ToastSection } from "./ToastSection";
@@ -82,14 +85,17 @@ const SECTIONS = [
   { id: "switch", title: "section.switch.title" },
   { id: "slider", title: "section.slider.title" },
   { id: "date-picker", title: "section.datePicker.title" },
+  { id: "time-picker", title: "section.timePicker.title" },
   { id: "badge", title: "section.badge.title" },
   { id: "kbd", title: "section.kbd.title" },
   { id: "chip", title: "section.chip.title" },
   { id: "avatar", title: "section.avatar.title" },
   { id: "card", title: "section.card.title" },
+  { id: "facts", title: "section.facts.title" },
   { id: "announcement", title: "section.announcement.title" },
   { id: "action-card", title: "section.actionCard.title" },
   { id: "data-table", title: "section.dataTable.title" },
+  { id: "timeline", title: "section.timeline.title" },
   { id: "modal", title: "section.modal.title" },
   { id: "tabs", title: "section.tabs.title" },
   { id: "bar-chart", title: "section.barChart.title" },
@@ -342,14 +348,17 @@ export function Playground() {
               <SwitchSection />
               <SliderSection />
               <DatePickerSection />
+              <TimePickerSection />
               <BadgeSection />
               <KbdSection />
               <ChipSection />
               <AvatarSection />
               <CardSection />
+              <FactsSection />
               <AnnouncementSection />
               <ActionCardSection />
               <DataTableSection />
+              <TimelineSection />
               <ModalSection />
               <TabsSection />
               <BarChartSection />

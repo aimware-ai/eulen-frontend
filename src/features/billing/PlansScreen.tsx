@@ -6,6 +6,7 @@ import { Badge } from "../../components/badge";
 import { Banner } from "../../components/banner";
 import { Button, LinkButton } from "../../components/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "../../components/card";
+import { Facts } from "../../components/facts";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { Tabs, TabsList, TabsTab } from "../../components/tabs";
@@ -271,17 +272,15 @@ function Plans() {
                           </p>
                         )}
                         {rows.length > 0 ? (
-                          <dl
+                          <Facts
                             className="eulen-plan-includes"
                             aria-label={t("plans.includes", { plan: name })}
-                          >
-                            {rows.map((row) => (
-                              <div key={row.id} className="eulen-plan-include">
-                                <dt>{row.label}</dt>
-                                <dd>{row.values[tier]}</dd>
-                              </div>
-                            ))}
-                          </dl>
+                            facts={rows.map((row) => ({
+                              id: row.id,
+                              label: row.label,
+                              value: row.values[tier],
+                            }))}
+                          />
                         ) : null}
                       </CardContent>
                       {open.has(tier) && offer !== undefined ? (

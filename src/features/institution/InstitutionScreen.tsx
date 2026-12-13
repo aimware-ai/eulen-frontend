@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "rea
 import { FormattedMessage, useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
+import { Facts } from "../../components/facts";
 import {
   createDataTableColumnHelper,
   DataTable,
@@ -289,7 +290,6 @@ function Students({
   onRetryUsage: () => void;
 }) {
   const t = useT();
-  const intl = useIntl();
   const columns = useColumns();
   const rows = useMemo(() => holderRows(seats, usage), [seats, usage]);
   const visibility = useMemo(
@@ -315,16 +315,18 @@ function Students({
       ) : null}
       {usage === undefined ? null : (
         <>
-          <dl className="eulen-institution-totals">
-            <div>
-              <dt>{t("institution.actions")}</dt>
-              <dd>{intl.formatNumber(usage.total_actions)}</dd>
-            </div>
-            <div>
-              <dt>{t("institution.credits")}</dt>
-              <dd>{intl.formatNumber(Number(usage.total_credits_spent), CREDITS)}</dd>
-            </div>
-          </dl>
+          <Facts
+            layout="figures"
+            facts={[
+              { id: "actions", label: t("institution.actions"), value: usage.total_actions },
+              {
+                id: "credits",
+                label: t("institution.credits"),
+                value: Number(usage.total_credits_spent),
+                format: CREDITS,
+              },
+            ]}
+          />
           <p className="eulen-institution-caption">{t("institution.actions.hint")}</p>
         </>
       )}

@@ -5,6 +5,7 @@ import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink, LinkButton } from "../../components/button";
+import { Facts } from "../../components/facts";
 import { ConfirmModal } from "../../components/modal";
 import { PagedList } from "../../components/paged-list";
 import { Placeholder } from "../../components/placeholder";
@@ -269,50 +270,42 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
         ) : null}
       </div>
 
-      <dl className="eulen-tasks-facts">
-        <div>
-          <dt>{t("tasks.fact.schedule")}</dt>
-          <dd>{scheduleWords(intl, t, task)}</dd>
-        </div>
-        {task.status === "active" ? (
-          <div>
-            <dt>{t("tasks.fact.next")}</dt>
-            <dd>{instantWords(intl, task.next_run_at, task.timezone)}</dd>
-          </div>
-        ) : null}
-        {task.monitoring_target_url === null ? null : (
-          <div>
-            <dt>{t("tasks.fact.page")}</dt>
-            <dd>
+      <Facts
+        facts={[
+          { id: "schedule", label: t("tasks.fact.schedule"), value: scheduleWords(intl, t, task) },
+          task.status === "active" && {
+            id: "next",
+            label: t("tasks.fact.next"),
+            value: instantWords(intl, task.next_run_at, task.timezone),
+          },
+          task.monitoring_target_url !== null && {
+            id: "page",
+            label: t("tasks.fact.page"),
+            dir: "ltr",
+            value: (
               <a
                 href={task.monitoring_target_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                dir="ltr"
                 className="eulen-tasks-url"
               >
                 {task.monitoring_target_url}
               </a>
-            </dd>
-          </div>
-        )}
-        {styles.length === 0 ? null : (
-          <div>
-            <dt>{t("tasks.fact.style")}</dt>
-            <dd>{intl.formatList(styles, { type: "conjunction" })}</dd>
-          </div>
-        )}
-        <div>
-          <dt>{t("tasks.fact.zone")}</dt>
-          <dd dir="ltr">{task.timezone}</dd>
-        </div>
-        {task.created_at === null ? null : (
-          <div>
-            <dt>{t("tasks.fact.created")}</dt>
-            <dd>{instantWords(intl, task.created_at, task.timezone)}</dd>
-          </div>
-        )}
-      </dl>
+            ),
+          },
+          styles.length > 0 && {
+            id: "style",
+            label: t("tasks.fact.style"),
+            value: intl.formatList(styles, { type: "conjunction" }),
+          },
+          { id: "zone", label: t("tasks.fact.zone"), dir: "ltr", value: task.timezone },
+          task.created_at !== null && {
+            id: "created",
+            label: t("tasks.fact.created"),
+            value: instantWords(intl, task.created_at, task.timezone),
+          },
+        ]}
+      />
 
       <History task={task} scroller={scroller} />
     </article>
