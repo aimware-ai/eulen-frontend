@@ -1671,6 +1671,77 @@ const en = {
   "demo.state.unavailable": "This conversation isn’t available",
   "demo.state.unavailable.description": "It was archived by the person who started it.",
   "demo.state.failed": "Couldn’t open this conversation",
+  "section.popover.title": "Popover",
+  "section.popover.lead":
+    "A few words, or one small task, beside the control that opened it: on the menus’ surface, closed with Escape or a press outside, with focus back where it was.",
+  "popover.explain": "Explaining in place",
+  "popover.explain.caption":
+    "A control the plan doesn’t include stays on the page, and says why where the student reached for it, with the one way forward.",
+  "popover.task": "One small task",
+  "popover.task.caption":
+    "Focus moves to the field. Enter saves; an empty name is refused under the field and nothing is lost; Cancel or Escape returns to the button.",
+  "popover.sides": "Sides",
+  "popover.sides.caption":
+    "It grows from its control on the side asked for, and turns to the other side when there’s no room. The inline sides follow the reading direction.",
+  "popover.side.top": "Above",
+  "popover.side.bottom": "Below",
+  "popover.side.inline-start": "At the start",
+  "popover.side.inline-end": "At the end",
+  "demo.popover.slides": "Slides",
+  "demo.popover.slides.locked": "Slides, not in your plan",
+  "demo.popover.locked.title": "Not in your plan",
+  "demo.popover.locked.body":
+    "Slides aren’t part of your plan. You can write documents on any plan.",
+  "demo.popover.seePlans": "See plans",
+  "demo.popover.plans": "In the app, this opens Plans.",
+  "demo.popover.setName": "Cell biology, chapter 4",
+  "demo.popover.rename": "Rename",
+  "demo.popover.rename.title": "Rename this set",
+  "demo.popover.rename.label": "Name",
+  "demo.popover.rename.empty": "Give the set a name.",
+  "demo.popover.cancel": "Cancel",
+  "demo.popover.save": "Save",
+  "demo.popover.side.title": "Sources",
+  "demo.popover.side.body": "Every quote in this answer links to the page it came from.",
+
+  "section.progressBar.title": "Progress Bar",
+  "section.progressBar.lead":
+    "One piece of work you’re waiting on, exactly as far as it has got: nothing drawn before it’s known, never 100% before it’s done, and it ends in place.",
+  "progress.live": "Watch it run",
+  "progress.live.caption":
+    "The size isn’t known at first, so the ring turns and the words shimmer; then the ink follows each report. It ends with a drawn check, or stops where it was with the reason and Try again.",
+  "progress.live.succeeds": "Finishes",
+  "progress.live.fails": "Loses the connection",
+  "progress.states": "States",
+  "progress.states.caption":
+    "Not yet known, under way, done, and stopped. The share is floored: 99.6% reads 99%.",
+  "demo.progress.start": "Upload lecture-notes.pdf",
+  "demo.progress.startFailing": "Upload that fails",
+  "demo.progress.uploading": "Uploading lecture-notes.pdf",
+  "demo.progress.uploaded": "Uploaded lecture-notes.pdf",
+  "demo.progress.failed": "Couldn’t upload lecture-notes.pdf",
+  "demo.progress.failed.detail": "The connection was lost. Check it, then try again.",
+  "demo.progress.ofSize": "{sent} of {size}",
+  "demo.progress.cancel": "Cancel",
+  "demo.progress.retry": "Try again",
+  "demo.progress.again": "Start over",
+  "demo.progress.getting": "Getting your file",
+  "demo.progress.exported": "Exported your flashcards",
+
+  "section.dropZone.title": "Drop Zone",
+  "section.dropZone.lead":
+    "A place to add files: drag them onto it, or choose them. What may be added is said before anything is chosen, and the files go on to become attachments.",
+  "drop.files": "Several files",
+  "drop.files.caption":
+    "Drag files anywhere over the page and its edge turns to ink; over it, the edge doubles and the words change. Choose files is the way for the keyboard and touch.",
+  "drop.one": "One file",
+  "drop.one.caption": "Several dropped at once are refused in place, and nothing is added.",
+  "drop.disabled": "Nothing more can be added",
+  "drop.disabled.caption": "The words say why; files dragged over it are not taken.",
+  "demo.drop.hint": "PDF, Word or pictures, up to 25 MB each",
+  "demo.drop.hint.one": "One EndNote export, .ris, .bib or .xml, up to 20 MB",
+  "demo.drop.list": "Files added",
+  "demo.drop.full": "You’ve attached 10 files, the most for one message.",
 } as const;
 
 type PreviewMessageId = keyof typeof en;
@@ -3324,6 +3395,76 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.state.unavailable": "هذه المحادثة غير متاحة",
   "demo.state.unavailable.description": "أرشفها الشخص الذي بدأها.",
   "demo.state.failed": "تعذّر فتح هذه المحادثة",
+  "section.popover.title": "النافذة المنبثقة",
+  "section.popover.lead":
+    "كلمات قليلة، أو مهمة صغيرة واحدة، بجانب عنصر التحكم الذي فتحها: على سطح القوائم نفسه، وتُغلق بمفتاح Escape أو بالضغط خارجها، ويعود التركيز إلى حيث كان.",
+  "popover.explain": "شرح في مكانه",
+  "popover.explain.caption":
+    "عنصر التحكم غير المشمول في الخطة يبقى في الصفحة، ويشرح السبب حيث مدّ الطالب يده إليه، مع الطريق الوحيد إلى الأمام.",
+  "popover.task": "مهمة صغيرة واحدة",
+  "popover.task.caption":
+    "ينتقل التركيز إلى الحقل. يحفظ مفتاح Enter؛ ويُرفض الاسم الفارغ تحت الحقل دون أن يضيع شيء؛ ويعيدك «إلغاء» أو Escape إلى الزر.",
+  "popover.sides": "الجهات",
+  "popover.sides.caption":
+    "تنبثق من عنصر التحكم في الجهة المطلوبة، وتنتقل إلى الجهة الأخرى حين لا تتسع. وجهتا البداية والنهاية تتبعان اتجاه القراءة.",
+  "popover.side.top": "في الأعلى",
+  "popover.side.bottom": "في الأسفل",
+  "popover.side.inline-start": "عند البداية",
+  "popover.side.inline-end": "عند النهاية",
+  "demo.popover.slides": "الشرائح",
+  "demo.popover.slides.locked": "الشرائح، ليست ضمن خطتك",
+  "demo.popover.locked.title": "ليست ضمن خطتك",
+  "demo.popover.locked.body": "الشرائح ليست ضمن خطتك. ويمكنك كتابة المستندات على أي خطة.",
+  "demo.popover.seePlans": "عرض الخطط",
+  "demo.popover.plans": "في التطبيق، يفتح هذا صفحة الخطط.",
+  "demo.popover.setName": "علم الأحياء الخلوي، الفصل الرابع",
+  "demo.popover.rename": "إعادة التسمية",
+  "demo.popover.rename.title": "إعادة تسمية هذه المجموعة",
+  "demo.popover.rename.label": "الاسم",
+  "demo.popover.rename.empty": "أعطِ المجموعة اسمًا.",
+  "demo.popover.cancel": "إلغاء",
+  "demo.popover.save": "حفظ",
+  "demo.popover.side.title": "المصادر",
+  "demo.popover.side.body": "كل اقتباس في هذه الإجابة يرتبط بالصفحة التي جاء منها.",
+
+  "section.progressBar.title": "شريط التقدّم",
+  "section.progressBar.lead":
+    "عمل واحد تنتظره، بقدر ما وصل إليه تمامًا: لا يُرسم شيء قبل أن يُعرف، ولا يبلغ ١٠٠٪ قبل أن يكتمل، وينتهي في مكانه.",
+  "progress.live": "شاهده يعمل",
+  "progress.live.caption":
+    "لا يكون الحجم معروفًا في البداية، فتدور الحلقة وتلمع الكلمات؛ ثم يتبع الحبر كل تقرير. وينتهي بعلامة صح تُرسم، أو يتوقف حيث كان مع السبب وزر «إعادة المحاولة».",
+  "progress.live.succeeds": "يكتمل",
+  "progress.live.fails": "ينقطع الاتصال",
+  "progress.states": "الحالات",
+  "progress.states.caption":
+    "غير معروف بعد، وقيد التنفيذ، ومكتمل، ومتوقف. وتُقرَّب النسبة إلى الأدنى: ٩٩٫٦٪ تُقرأ ٩٩٪.",
+  "demo.progress.start": "رفع lecture-notes.pdf",
+  "demo.progress.startFailing": "رفع يفشل",
+  "demo.progress.uploading": "جارٍ رفع lecture-notes.pdf",
+  "demo.progress.uploaded": "تم رفع lecture-notes.pdf",
+  "demo.progress.failed": "تعذّر رفع lecture-notes.pdf",
+  "demo.progress.failed.detail": "انقطع الاتصال. تحقّق منه، ثم حاول مرة أخرى.",
+  "demo.progress.ofSize": "{sent} من أصل {size}",
+  "demo.progress.cancel": "إلغاء",
+  "demo.progress.retry": "إعادة المحاولة",
+  "demo.progress.again": "البدء من جديد",
+  "demo.progress.getting": "جارٍ جلب ملفك",
+  "demo.progress.exported": "تم تصدير بطاقاتك التعليمية",
+
+  "section.dropZone.title": "منطقة الإفلات",
+  "section.dropZone.lead":
+    "مكان لإضافة الملفات: اسحبها إليه، أو اخترها. ويُذكر ما يمكن إضافته قبل اختيار أي شيء، ثم تصبح الملفات مرفقات.",
+  "drop.files": "عدة ملفات",
+  "drop.files.caption":
+    "اسحب ملفات فوق أي مكان في الصفحة فتتحول حافتها إلى الحبر؛ وفوقها، تتضاعف الحافة وتتغيّر الكلمات. وزر «اختر ملفات» هو الطريق للوحة المفاتيح واللمس.",
+  "drop.one": "ملف واحد",
+  "drop.one.caption": "تُرفض عدة ملفات مُفلَتة معًا في مكانها، ولا يُضاف شيء.",
+  "drop.disabled": "لا يمكن إضافة المزيد",
+  "drop.disabled.caption": "تقول الكلمات السبب؛ ولا تُؤخذ الملفات المسحوبة فوقها.",
+  "demo.drop.hint": "ملفات PDF أو Word أو صور، حتى ٢٥ م.ب لكل منها",
+  "demo.drop.hint.one": "ملف تصدير واحد من EndNote، بامتداد ris أو bib أو xml، حتى ٢٠ م.ب",
+  "demo.drop.list": "الملفات المضافة",
+  "demo.drop.full": "أرفقت ١٠ ملفات، وهو أقصى عدد لرسالة واحدة.",
 };
 
 /** Any message the playground can show: the app's and its own. */

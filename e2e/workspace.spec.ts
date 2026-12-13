@@ -195,7 +195,7 @@ test.describe("foundations", () => {
       .locator("#chat-foundations")
       .getByRole("button", { name: "Deep research, not in your plan" })
       .click();
-    const explanation = page.locator(".eulen-composer-locked");
+    const explanation = page.getByRole("dialog", { name: "Deep research, not in your plan" });
     await expect(explanation).toContainText(
       "Deep research isn’t part of your plan. See which plans include it.",
     );

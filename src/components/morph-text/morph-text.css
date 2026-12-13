@@ -1,7 +1,8 @@
 /*
  * Text that changes in place (docs/design/09-motion.md §4.3, `motion.text`): only the words that changed
  * resolve in from a subtle blur, staggered in reading order, at most four steps. Used by the Toast's
- * title and description and the chat's turn status line. Reduced motion swaps the words at once.
+ * title and description, the chat's turn status line, an attachment's reading line, the run status
+ * card, the Progress Bar's label and the Drop Zone's title. Reduced motion swaps the words at once.
  */
 
 @import "../../styles/visually-hidden.css";
@@ -9,10 +10,19 @@
 .eulen-morph-word[data-changed] {
   --word-stagger: 0;
   display: inline-block;
-  animation: eulen-word-in var(--motion-text-in) var(--ease-out-strong) both;
+  /* Backwards only: once a word has resolved, no animation stays on it. A finished animation held with
+     `both` keeps the word on a layer of its own, which a shimmer's text-clipped light cannot paint, so
+     a changed word in a shimmering label stayed invisible (found 2026-12-13 with the Progress Bar). */
+  animation: eulen-word-in var(--motion-text-in) var(--ease-out-strong) backwards;
   animation-delay: calc(
     var(--motion-text-delay) + var(--word-stagger) * var(--motion-text-stagger)
   );
+}
+
+/* In a shimmering label the light already says it is changing, and a word on a layer of its own would
+   not be painted while it resolved: its words change at once. */
+[data-shimmer] .eulen-morph-word[data-changed] {
+  animation: none;
 }
 
 .eulen-morph-word[data-stagger="1"] {

@@ -74,7 +74,7 @@ Placeholder: `color.text.secondary`. **Invalid:** the edge and focus ring in `co
 
 ## Motion
 
-The list's motion is the Dropdown's (`components/Dropdown.md` §Motion): in from 95% scale and a 2 px blur over 150 ms, out 4 px down over 100 ms, the sliding highlight, and the check fading in. The trigger's colors change over 300 ms (`motion.control`) and its chevron turns over 200 ms. Reduced form: opacity only; no sliding highlight; colors change at once.
+The list's motion is the Dropdown's (`components/Dropdown.md` §Motion): in from 95% scale and a 2 px blur over 150 ms, out 4 px down over 100 ms, the sliding highlight, and the check fading in. The trigger's colors change over 300 ms (`motion.control`) and its chevron turns over 200 ms. Reduced motion: the surface fades in and out on opacity alone (`motion.reduced-fade`, 150 ms, 09-motion.md §5); nothing travels, scales or blurs; the highlight and checks change at once (no sliding highlight); the trigger's colors change at once.
 
 ## Sound
 

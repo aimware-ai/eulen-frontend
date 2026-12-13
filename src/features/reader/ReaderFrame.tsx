@@ -3,6 +3,7 @@ import { lazy, type ReactNode, Suspense, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
+import { ProgressBar } from "../../components/progress-bar";
 import { Spinner } from "../../components/spinner/Spinner";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
@@ -54,22 +55,14 @@ function NewTab({ href }: { href: string | null }) {
 /** Getting the file: its share once the storage has said how big it is. */
 export function Arriving({ received, total }: { received: number; total: number | null }) {
   const intl = useIntl();
-  const share = total === null || total === 0 ? null : Math.min(1, received / total);
   return (
     <div className="eulen-reader-arriving">
       <Placeholder variant="block" ratio={1.3} />
-      <div className="eulen-reader-arriving-status">
-        <output>
-          {share === null
-            ? intl.formatMessage({ id: "reader.loading" })
-            : intl.formatMessage({ id: "reader.loading.progress" }, { percent: share })}
-        </output>
-        <progress
-          className="eulen-reader-progress"
-          aria-label={intl.formatMessage({ id: "reader.loading" })}
-          {...(share === null ? {} : { value: share, max: 1 })}
-        />
-      </div>
+      <ProgressBar
+        label={intl.formatMessage({ id: "reader.loading" })}
+        value={total === null || total === 0 ? null : received}
+        max={total ?? 1}
+      />
     </div>
   );
 }

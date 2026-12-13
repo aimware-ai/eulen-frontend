@@ -37,8 +37,11 @@ import { CheckboxSection, RadioSection } from "./ChoiceSections";
 import { DataTableSection } from "./DataTableSection";
 import { ChipSection } from "./ChipSection";
 import { DropdownSection } from "./DropdownSections";
+import { DropZoneSection } from "./DropZoneSection";
 import { InputSection, TextareaSection } from "./FieldSections";
 import { ModalSection } from "./ModalSection";
+import { PopoverSection } from "./PopoverSection";
+import { ProgressBarSection } from "./ProgressBarSection";
 import { DatePickerSection } from "./DatePickerSection";
 import { NumberFieldSection } from "./NumberFieldSection";
 import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./GroupSections";
@@ -70,6 +73,7 @@ const SECTIONS = [
   { id: "link-button", title: "section.linkButton.title" },
   { id: "dropdown", title: "section.dropdown.title" },
   { id: "select", title: "section.select.title" },
+  { id: "popover", title: "section.popover.title" },
   { id: "input", title: "section.input.title" },
   { id: "textarea", title: "section.textarea.title" },
   { id: "number-field", title: "section.numberField.title" },
@@ -94,6 +98,8 @@ const SECTIONS = [
   { id: "answer", title: "section.answer.title" },
   { id: "composer", title: "section.composer.title" },
   { id: "attachment", title: "section.attachment.title" },
+  { id: "progress-bar", title: "section.progressBar.title" },
+  { id: "drop-zone", title: "section.dropZone.title" },
   { id: "message", title: "section.message.title" },
   { id: "message-list", title: "section.messageList.title" },
   { id: "source", title: "section.source.title" },
@@ -327,6 +333,7 @@ export function Playground() {
               <LinkButtonSection />
               <DropdownSection />
               <SelectSection />
+              <PopoverSection />
               <InputSection />
               <TextareaSection />
               <NumberFieldSection />
@@ -351,6 +358,8 @@ export function Playground() {
               <AnswerSection />
               <ComposerSection />
               <AttachmentSection />
+              <ProgressBarSection />
+              <DropZoneSection />
               <MessageSection />
               <MessageListSection />
               <SourceSection />

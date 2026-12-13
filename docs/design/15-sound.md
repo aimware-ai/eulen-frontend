@@ -78,6 +78,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Checked row in a menu turns on / off | `toggle` / `toggle`, back |
 | Submenu opens / closes (by hover, click or keyboard) | `select` / `close`, subtle |
 | Dialog or drawer opens / closes | `open` / `close` (silent when the app closes it) |
+| Popover opens / closes (`components/Popover.md`) | `open` / `close`, subtle; silent when the page closes it or cancels the change |
 | Disclosure, accordion expands / collapses | `open` / `close`, subtle |
 | Destructive confirm (delete, remove) | `close`, strong |
 | Page, route or step change; back | `navigate`; `navigate`, back |
@@ -94,6 +95,8 @@ Pick the cue by the job, then the emphasis by the consequence.
 | …finished | `success` (a file to open: `ready`) |
 | …finished while the student was in another part of Eulen | `ready`, strong |
 | …failed | `error` |
+| A progress bar's work ends well / fails / starts again after it ended (`components/ProgressBar.md`) | `success`, subtle / `error` / `loading`, subtle; changes only: silent for a bar that appears already working or settled, and for a caller whose control sounds the work (`silent`) |
+| Files dropped on or chosen from a drop zone (`components/DropZone.md`) | none of its own: the button's `tap`, then the attachments' own `loading`, `success` or `error`; a drop of several where one is asked for is shown and said, not heard |
 | Partial failure, connection retrying, a limit approaching | `warning` |
 | Form rejected, permission refused | `error` |
 | Field fails validation | `error`, subtle |
@@ -159,6 +162,9 @@ Pick the cue by the job, then the emphasis by the consequence.
 - **Tabs and Bar Chart:** a tab chosen, with its direction; a scroll button; a chart's summary rolling (`components/Tabs.md` §Sound, `components/BarChart.md` §Sound).
 - **Usage Meter:** its figure rolling, and a status that grows more urgent (`components/UsageMeter.md` §Sound).
 - **Split Bar:** a legend press, "Show all", the long legend opening and closing, and the total rolling (`components/SplitBar.md` §Sound).
+- **Progress Bar:** `success`, subtle, or `error` when the work ends, and `loading`, subtle, when it starts again, for changes only, with `silent` to defer to the control that began it (`components/ProgressBar.md` §Sound).
+- **Popover:** `open` and `close`, subtle, from its open state, none when the page closes it or cancels the change; the Writer's locked kinds and the Composer's locked Deep research use it (`components/Popover.md` §Sound).
+- **Drop Zone:** silent by design; its button and the attachments it produces sound (`components/DropZone.md` §Sound).
 - **The chat's components:** the Composer (Send `tap`, Stop `close`), attachments (`loading`, `success`, `error` for changes only; remove `close`), messages (`ready`, subtle, for a finish seen here; a notice's `error` or `warning`; copy `success`; versions `navigate`), Jump to latest (`navigate`), sources (`open`), the run status card (`loading`, `success` or `ready` strong, `error`; Cancel `close`) and the Banner (`warning`, `error`) (`components/Composer.md`, `Attachment.md`, `Message.md`, `MessageList.md`, `Source.md`, `RunStatus.md`, `Banner.md`). The workspace (2026-12-06, `20-chat.md` §8): a thread or surface chosen `navigate`, subtle; a sheet `open` and `close`, subtle; archive and withdraw `close`, subtle; a disclosure `toggle`, subtle, with direction; a choice from the composer's lists `select`, subtle; the usage hint `warning`, subtle, once; tooltips, placeholders, state messages and the source panel silent.
 - **Design playground:** every control sounds as in the product, its settings bar included. The Sound section plays every cue at each emphasis and direction in each material, with a field for typing.
 

@@ -1,9 +1,6 @@
-import { useDirection } from "@base-ui/react/direction-provider";
-import { Popover } from "@base-ui/react/popover";
 import { Brain, Lock, Shapes, Telescope } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useIntl } from "react-intl";
-import { cue } from "../../lib/sound/sound";
 import { Badge } from "../badge";
 import { Button } from "../button";
 import { useComposerCompact } from "../composer/compact";
@@ -25,6 +22,7 @@ import {
   ModalHeader,
   ModalTitle,
 } from "../modal";
+import { Popover, PopoverContent, PopoverTrigger } from "../popover";
 import { Tooltip } from "../tooltip";
 import "./composer-controls.css";
 
@@ -287,7 +285,6 @@ export function DeepResearchControl({
 }: DeepResearchControlProps) {
   const intl = useIntl();
   const compact = useComposerCompact();
-  const direction = useDirection();
   const [ownOpen, setOwnOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const isOpen = open ?? ownOpen;
@@ -323,35 +320,22 @@ export function DeepResearchControl({
       </Button>
     );
     return (
-      <Popover.Root onOpenChange={(next) => cue(next ? "open" : "close", { emphasis: "subtle" })}>
+      <Popover>
         <Tooltip label={name} disabled={!compact}>
-          <Popover.Trigger render={trigger} />
+          <PopoverTrigger render={trigger} />
         </Tooltip>
-        <Popover.Portal>
-          <Popover.Positioner
-            className="eulen-menu-positioner"
-            side="top"
-            align="start"
-            sideOffset={8}
-            collisionPadding={12}
-          >
-            <Popover.Popup
-              className="eulen-menu eulen-composer-locked"
-              lang={new Intl.Locale(intl.locale).language}
-              dir={direction}
-            >
-              <Popover.Description className="eulen-composer-locked-text" dir="auto">
-                {intl.formatMessage({ id: "composerControls.research.locked" })}
-              </Popover.Description>
-              {onSeePlans ? (
-                <Button variant="outline" size="sm" onClick={onSeePlans}>
-                  {intl.formatMessage({ id: "composerControls.seePlans" })}
-                </Button>
-              ) : null}
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
+        <PopoverContent
+          side="top"
+          aria-label={name}
+          description={intl.formatMessage({ id: "composerControls.research.locked" })}
+        >
+          {onSeePlans ? (
+            <Button variant="outline" size="sm" onClick={onSeePlans}>
+              {intl.formatMessage({ id: "composerControls.seePlans" })}
+            </Button>
+          ) : null}
+        </PopoverContent>
+      </Popover>
     );
   }
 
