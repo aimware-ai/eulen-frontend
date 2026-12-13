@@ -1,4 +1,3 @@
-import { Popover } from "@base-ui/react/popover";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Ellipsis, Lock, Plus, Presentation, Sheet, Trash2 } from "lucide-react";
@@ -12,13 +11,12 @@ import {
   DropdownTrigger,
 } from "../../components/dropdown";
 import { Placeholder } from "../../components/placeholder";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/popover";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
 import { ApiError, useApiClient } from "../../lib/api";
-import { useDirection } from "@base-ui/react/direction-provider";
 import { useOnline } from "../../lib/network/online";
-import { cue } from "../../lib/sound/sound";
 import { useCapabilities } from "../capabilities";
 import { when } from "../cards/format";
 import { useRouterAnchor } from "../chat/anchor";
@@ -142,13 +140,11 @@ const LABELS = {
  */
 function LockedNewButton({ kind }: { kind: "sheet" | "slides" }) {
   const t = useT();
-  const intl = useIntl();
-  const direction = useDirection();
   const renderLink = useRouterAnchor();
   const label = t(LABELS[kind]);
   return (
-    <Popover.Root onOpenChange={(next) => cue(next ? "open" : "close", { emphasis: "subtle" })}>
-      <Popover.Trigger
+    <Popover>
+      <PopoverTrigger
         render={
           <Button
             variant="outline"
@@ -160,32 +156,15 @@ function LockedNewButton({ kind }: { kind: "sheet" | "slides" }) {
           </Button>
         }
       />
-      <Popover.Portal>
-        <Popover.Positioner
-          className="eulen-menu-positioner"
-          side="bottom"
-          align="start"
-          sideOffset={8}
-          collisionPadding={12}
-        >
-          <Popover.Popup
-            className="eulen-menu eulen-writer-locked-pop"
-            lang={new Intl.Locale(intl.locale).language}
-            dir={direction}
-          >
-            <Popover.Title className="eulen-writer-locked-pop-title">
-              {t("writer.new.locked.title")}
-            </Popover.Title>
-            <Popover.Description className="eulen-writer-locked-pop-text">
-              {t("writer.new.locked.body")}
-            </Popover.Description>
-            <ButtonLink href="/plans" render={renderLink} variant="outline" size="sm">
-              {t("writer.ask.locked.plans")}
-            </ButtonLink>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      <PopoverContent
+        title={t("writer.new.locked.title")}
+        description={t("writer.new.locked.body")}
+      >
+        <ButtonLink href="/plans" render={renderLink} variant="outline" size="sm">
+          {t("writer.ask.locked.plans")}
+        </ButtonLink>
+      </PopoverContent>
+    </Popover>
   );
 }
 

@@ -30,18 +30,3 @@
   line-height: var(--type-footnote-leading);
   color: var(--color-text-secondary);
 }
-
-/* The explanation of a locked capability, on the menu surface. */
-.eulen-composer-locked {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  inline-size: 18rem;
-  padding: var(--space-3);
-}
-
-.eulen-composer-locked-text {
-  margin: 0;
-  font-size: var(--type-callout-size);
-  line-height: var(--type-callout-leading);
-}
