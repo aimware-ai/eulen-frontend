@@ -49,7 +49,7 @@ import { failureToast, inToast } from "./failures";
 import { useComposerField } from "./focus";
 import { type ChatItem, conversationItems, shownRuns, turnsOfExchange } from "./items";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
-import { StudiesNudge } from "./StudiesNudge";
+import { StudiesNudge, type StudiesNudgeView } from "./StudiesNudge";
 import { useOpenSource } from "./Workspace";
 
 /** A stored file's chip: its name, size and how its reading ended. */
@@ -173,8 +173,11 @@ export function Conversation({
    */
   const [studiesAnswer, setStudiesAnswer] = useState<string | null>(null);
   const [studiesClosed, setStudiesClosed] = useState(false);
-  /** What the nudge said once saved (undefined until then), kept here: its row can be redrawn. */
-  const [studiesSaid, setStudiesSaid] = useState<string | null | undefined>(undefined);
+  /**
+   * The nudge as the student left it (the form as typed, or what it said once saved), kept here: its
+   * row can be redrawn. Undefined until the student does something with it.
+   */
+  const [studiesView, setStudiesView] = useState<StudiesNudgeView | undefined>(undefined);
 
   const shared = detail.thread.study_group_id !== null;
 
@@ -404,11 +407,11 @@ export function Conversation({
       !studiesClosed &&
       me !== undefined &&
       // Saved already, or still missing: a profile completed elsewhere meanwhile needs no nudge.
-      (studiesSaid !== undefined || missingStudies(me)) ? (
+      (studiesView?.step === "saved" || missingStudies(me)) ? (
         <StudiesNudge
           me={me}
-          saved={studiesSaid}
-          onSaved={setStudiesSaid}
+          view={studiesView}
+          onViewChange={setStudiesView}
           onSkip={() => {
             setStudiesClosed(true);
             // The button that held focus is gone: the composer is where the student goes on.
