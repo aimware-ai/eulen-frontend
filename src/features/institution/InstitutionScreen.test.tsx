@@ -227,7 +227,7 @@ describe("InstitutionScreen", () => {
     expect(screen.getByText(`${window.location.origin}/key#KEY`)).toBeInTheDocument();
 
     // Totals as the backend summed them.
-    const totals = screen.getByText("Actions", { selector: "dt" }).closest("dl")!;
+    const totals = screen.getByText("Actions", { selector: "dt span" }).closest("dl")!;
     expect(within(totals).getByText("52")).toBeInTheDocument();
     expect(within(totals).getByText("24.8")).toBeInTheDocument();
 
@@ -310,11 +310,11 @@ describe("InstitutionScreen", () => {
     ).toBeInTheDocument();
     const table = screen.getByRole("table", { name: "Students on a seat" });
     expect(within(table).queryByRole("columnheader", { name: /Actions/ })).toBeNull();
-    expect(screen.queryByText("Actions", { selector: "dt" })).toBeNull();
+    expect(screen.queryByText("Actions", { selector: "dt span" })).toBeNull();
 
     usageAnswer = () => json(200, USAGE);
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Actions", { selector: "dt" })).toBeInTheDocument();
+    expect(await screen.findByText("Actions", { selector: "dt span" })).toBeInTheDocument();
   });
 
   it("says nobody has activated a seat yet", async () => {
@@ -397,7 +397,7 @@ describe("InstitutionScreen", () => {
     );
     expect(within(table).getByText("lina@example.edu")).toBeInTheDocument();
     expect(within(table).queryByRole("columnheader", { name: /Actions/ })).toBeNull();
-    expect(screen.queryByText("Actions", { selector: "dt" })).toBeNull();
+    expect(screen.queryByText("Actions", { selector: "dt span" })).toBeNull();
     expect(
       screen.queryByText("How much students use couldn’t load, so it isn’t shown."),
     ).toBeNull();

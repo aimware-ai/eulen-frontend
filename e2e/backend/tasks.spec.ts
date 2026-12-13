@@ -179,8 +179,11 @@ test.describe("Tasks", () => {
     await expect(page).toHaveURL(new RegExp(`/tasks/${task.id}/edit$`, "u"));
     const changed = `Watch the reading list ${randomUUID()}`;
     await page.getByRole("textbox", { name: "What should I look for on this page?" }).fill(changed);
-    await page.getByRole("combobox", { name: "Time" }).click();
-    await page.getByRole("option", { name: "6:30 PM" }).click();
+    await page.getByRole("button", { name: /^Time, / }).click();
+    await page
+      .getByRole("listbox", { name: "Time" })
+      .getByRole("option", { name: "6:30 PM" })
+      .click();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`/tasks/${task.id}$`, "u"));
     await expect(page.getByRole("heading", { name: changed })).toBeVisible();

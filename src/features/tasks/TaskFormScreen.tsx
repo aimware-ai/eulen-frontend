@@ -13,6 +13,7 @@ import { Radio, RadioGroup } from "../../components/radio";
 import { Select } from "../../components/select";
 import { StateMessage } from "../../components/state-message";
 import { Textarea } from "../../components/textarea";
+import { TimePicker } from "../../components/time-picker";
 import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
 import { surfaceAccess, useCapabilities } from "../capabilities";
@@ -42,7 +43,6 @@ import {
   MODES,
   type Repeat,
   timeChoices,
-  timeWords,
   type When,
   wallClock,
   WEEKDAYS,
@@ -281,10 +281,7 @@ function TaskForm({
   const today = todayIn(timeZone);
   const currentTime =
     when.mode === "repeat" ? when.repeat.time : when.mode === "now" ? null : when.time;
-  const times = timeChoices(currentTime).map((time) => ({
-    value: time,
-    label: timeWords(intl, time),
-  }));
+  const times = timeChoices(currentTime);
 
   const chooseKind = (next: TaskKind) => {
     setKind(next);
@@ -449,14 +446,12 @@ function TaskForm({
           </CheckboxGroup>
         </div>
       ) : null}
-      <Select
+      <TimePicker
         label={t("tasks.form.time")}
         id={`${prefix}-time`}
         value={repeat.time}
-        options={times}
-        onValueChange={(value) => {
-          if (value !== null) setRepeat((current) => ({ ...current, time: value }));
-        }}
+        times={times}
+        onValueChange={(value) => setRepeat((current) => ({ ...current, time: value }))}
       />
     </>
   );
@@ -485,13 +480,11 @@ function TaskForm({
           onValueChange={(date) => setWhen({ ...when, date: date ?? "" })}
           {...(errors.date === undefined ? {} : { error: errors.date })}
         />
-        <Select
+        <TimePicker
           label={t("tasks.form.time")}
           value={when.time}
-          options={times}
-          onValueChange={(value) => {
-            if (value !== null) setWhen({ ...when, time: value });
-          }}
+          times={times}
+          onValueChange={(value) => setWhen({ ...when, time: value })}
         />
       </>
     );
@@ -507,13 +500,11 @@ function TaskForm({
           onValueChange={(date) => setWhen({ ...when, date: date ?? "" })}
           {...(errors.date === undefined ? {} : { error: errors.date })}
         />
-        <Select
+        <TimePicker
           label={t("tasks.form.deadlineTime")}
           value={when.time}
-          options={times}
-          onValueChange={(value) => {
-            if (value !== null) setWhen({ ...when, time: value });
-          }}
+          times={times}
+          onValueChange={(value) => setWhen({ ...when, time: value })}
         />
         <Checkbox
           label={t("tasks.form.prepRepeat")}

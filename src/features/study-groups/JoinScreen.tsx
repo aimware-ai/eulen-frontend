@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
+import { Facts } from "../../components/facts";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
@@ -147,35 +148,35 @@ export function JoinScreen() {
             { group },
           )}
         </h2>
-        <dl className="eulen-groups-facts">
-          <div>
-            <dt>{intl.formatMessage({ id: "groups.join.owner" })}</dt>
-            <dd dir="auto">
-              {invite.owner_display_name ?? intl.formatMessage({ id: "groups.member.unnamed" })}
-            </dd>
-          </div>
-          <div>
-            <dt>{intl.formatMessage({ id: "groups.join.members" })}</dt>
-            <dd>
-              {intl.formatMessage(
+        <Facts
+          facts={[
+            {
+              id: "owner",
+              label: intl.formatMessage({ id: "groups.join.owner" }),
+              dir: "auto",
+              value:
+                invite.owner_display_name ?? intl.formatMessage({ id: "groups.member.unnamed" }),
+            },
+            {
+              id: "members",
+              label: intl.formatMessage({ id: "groups.join.members" }),
+              value: intl.formatMessage(
                 { id: "groups.join.memberCount" },
                 { count: invite.member_count },
-              )}
-            </dd>
-          </div>
-          {invite.already_member ? null : (
-            <>
-              <div>
-                <dt>{intl.formatMessage({ id: "groups.join.role" })}</dt>
-                <dd>{roleWords(invite.role, intl)}</dd>
-              </div>
-              <div>
-                <dt>{intl.formatMessage({ id: "groups.join.expires" })}</dt>
-                <dd>{intl.formatDate(new Date(invite.expires_at), EXPIRY)}</dd>
-              </div>
-            </>
-          )}
-        </dl>
+              ),
+            },
+            !invite.already_member && {
+              id: "role",
+              label: intl.formatMessage({ id: "groups.join.role" }),
+              value: roleWords(invite.role, intl),
+            },
+            !invite.already_member && {
+              id: "expires",
+              label: intl.formatMessage({ id: "groups.join.expires" }),
+              value: intl.formatDate(new Date(invite.expires_at), EXPIRY),
+            },
+          ]}
+        />
         {invite.already_member ? null : (
           <p className="eulen-groups-note">
             {intl.formatMessage({ id: "groups.join.consequence" })}

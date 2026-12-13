@@ -46,27 +46,9 @@
   color: var(--color-text-secondary);
 }
 
+/* What a plan includes, under its price. */
 .eulen-plan-includes {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
   margin-block-start: var(--space-4);
-}
-
-.eulen-plan-include {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.eulen-plan-include dt {
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
-  color: var(--color-text-secondary);
-}
-
-.eulen-plan-include dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .eulen-plan-refusal {

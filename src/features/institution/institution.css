@@ -68,32 +68,6 @@
   color: var(--color-text-secondary);
 }
 
-.eulen-institution-totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  margin: 0;
-}
-
-.eulen-institution-totals div {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.eulen-institution-totals dt {
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
-  color: var(--color-text-secondary);
-}
-
-.eulen-institution-totals dd {
-  margin: 0;
-  font-size: var(--type-title-2-size);
-  line-height: var(--type-title-2-leading);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
 .eulen-institution-email {
   overflow-wrap: anywhere;
 }

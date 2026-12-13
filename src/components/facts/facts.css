@@ -1,0 +1,70 @@
+/*
+ * Facts (Facts.tsx; docs/design/components/Facts.md): a description list. Every label is the
+ * secondary footnote; a value keeps the text around it (rows) or is set large in SemiBold with
+ * tabular figures (figures). Grouped by spacing alone: no rules, no cards, no fills.
+ */
+
+.eulen-facts {
+  margin: 0;
+}
+
+.eulen-fact-label {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-fact-value {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Rows: each label beside its value, the values lined up in one column ---------- */
+
+.eulen-facts[data-layout="rows"] {
+  display: grid;
+  gap: var(--space-3);
+  /* The list is the container its rows measure, so it cannot size itself from them: it takes the
+     width it is given, whatever lays it out (a flex row, a grid that aligns its items to the start). */
+  inline-size: 100%;
+  container-type: inline-size;
+}
+
+.eulen-facts[data-layout="rows"] .eulen-fact {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Where the list is narrow (a card, a column), each label sits above its value. */
+@container (inline-size < 24rem) {
+  .eulen-facts[data-layout="rows"] .eulen-fact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}
+
+/* ---------- Figures: a few numbers set large, each under its label ---------- */
+
+.eulen-facts[data-layout="figures"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+}
+
+.eulen-facts[data-layout="figures"] .eulen-fact {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-facts[data-layout="figures"] .eulen-fact-value {
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
