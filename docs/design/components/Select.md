@@ -7,8 +7,8 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.3.2, 4.
 
 ## Purpose and admission
 
-**Used for:** choosing one value from a known list in a form or a setting: a citation style, an export format, a course, a reminder time; a compact choice in a toolbar ("Sort by").
-**Not for:** actions (use `Dropdown`), several values at once (checkboxes, or a future multi-select), a long list that needs searching (a future combobox), or two or three options that fit on screen (a `ButtonGroup` or radio buttons show them without a click).
+**Used for:** choosing one value from a known list in a form or a setting: a citation style, an export format, a course; a compact choice in a toolbar ("Sort by").
+**Not for:** actions (use `Dropdown`), several values at once (checkboxes, or a future multi-select), a long list that needs searching (a future combobox), a time of day (the Time Picker, `TimePicker.md`), or two or three options that fit on screen (a `ButtonGroup` or radio buttons show them without a click).
 **Primitive:** Base UI Select: a button with the `combobox` role that opens a `listbox`, typeahead, keyboard choice, focus return and a hidden input that submits the value under `name`.
 **Why a component:** required by the design language for every form and settings page (Settings → Preferences, export, research options); drawn on the Dropdown's surface so a list looks and moves the same wherever it opens.
 
