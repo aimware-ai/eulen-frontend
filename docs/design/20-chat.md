@@ -118,7 +118,8 @@ The Composer as built (`components/Composer.md`), with the controls the blueprin
 - **Thinking** (reasoning): a ghost button naming the current level, opening a menu "How much should Eulen think first?" with the levels the backend publishes (`ReasoningResponse.levels`, in its order). A level outside `capabilities.reasoning_levels` is shown locked: a lock icon and "Not in your plan" on the row, not choosable, its reason in its description, and the menu ends with "See plans". The words for the configured levels (`none`, `low`, `high`, `max`) are in §10; a level with no words yet shows the backend's identifier rather than a guessed name.
 - **Deep research:** a ghost button with the telescope icon and its name. On a plan that has it, it opens the confirmation that names the cost: "Deep research pulls from more sources and takes a few minutes. It uses your deep research allowance for this window." with "Start" and "Never mind" (blueprint §6.3). On a plan without it (the backend's `deep_research` entitlement, never a client list of plans) it is shown locked; pressing it opens a small popover: "Deep research isn’t part of your plan. See which plans include it." with "See plans".
 - **Skills:** a ghost button "Skills" opening a menu with one group per category (`SkillLibraryResponse`), each skill with its description, and "None" first in each group: one per category, as the backend requires. Chosen skills show as removable chips above the field, beside the scope chip. The slash command (`/apa`) opens the same choice as a list under the field while typing; and when `POST /v1/skills/match` suggests one for what is typed, a quiet suggestion line above the field offers it ("Use APA 7 for this message?" with "Use" and a close button).
-- **Narrowing to a source:** typing `@` opens a list of what the turn can be narrowed to (this thread's ready files, then the student's Library items matching what is typed, since the Library was built on 2026-12-08: `26-library.md` §4.6), and choosing one sets the scope chip (blueprint §6.7). The paperclip's menu is not overloaded with it.
+- **Sources** (2026-12-14, §18): a ghost button "Sources", last in the bar after Skills, opening a panel that chooses what the next answer comes from: this chat's ready files, the Library, or "My studies" where the profile declares them. Any number of one kind, up to the backend's limit; each choice shows as a removable chip above the field. Nothing chosen is automatic, the default.
+- **Narrowing to a source by typing:** typing `@` opens a list of what the turn can be narrowed to (this thread's ready files, then the student's Library items matching what is typed, since the Library was built on 2026-12-08: `26-library.md` §4.6), and choosing one **adds** it to the sources chosen, as the panel does (revised 2026-12-14, §18; it had replaced the one source) (blueprint §6.7). The paperclip's menu is not overloaded with it.
 - **The two lists** (`/` and `@`) are one component: a list box under the field, the field keeping focus (`aria-activedescendant`), the sliding highlight on its rows, Enter or Tab to choose, Escape to close, nothing chosen on its own.
 - **Usage:** within the allowance nothing is shown. Near (the backend's `near` on a window, §11): a quiet line under the composer, "You've used most of your messages for now." or "…of your web searches for now." Out: the Composer's block with the reset and the backend's offer (§5.6). Never a countdown or a pressure line (`CLAUDE.md` §6 item 3).
 - **Under 30 rem** the controls keep their icons and lose their visible words (their names stay as accessible names and tooltips), so the bar fits one line at 320 px; nothing is moved behind a menu (`05-layout.md` §1 item 5).
@@ -154,6 +155,9 @@ Every component below is specified in `components/` and live in the design playg
 | Placeholder | `Placeholder.md` | new | holding a list's or a page's place while it loads |
 | State message | `StateMessage.md` | new | an empty, unavailable or failed view, in place |
 | Composer controls (Thinking, Deep research, Skills, the plan lock) | `ComposerControls.md` | new | the capabilities beside the composer |
+| Sources | `SourcePicker.md` | new (2026-12-14) | choosing what the next answer comes from (§18) |
+| Answer feedback | `AnswerFeedback.md` | new (2026-12-14) | Helpful and Not helpful, with what went wrong (§18) |
+| Follow-up questions | `FollowUps.md` | new (2026-12-14) | the questions to ask next under the newest answer (§18) |
 | Composer suggestions (`/`, `@`, a skill suggestion) | `Composer.md` | extended | choosing skills and scope while typing |
 | Usage hint | `UsageHint.md` | new | near a limit, under the composer |
 | Research suggestion | `RunStatus.md` | extended | the in-thread "Go deeper" suggestion |
@@ -173,6 +177,7 @@ Unchanged and used as built: Button family, Toast, Dropdown, Select, Modal (the 
 | The status line, the thinking label | the pending shimmer and the text morph, as `Message.md` | still words |
 | A thread moves to the top of the list | none: the list re-renders in its new order; a moving row in a virtualized list would carry the eye away from the conversation | — |
 | The composer's suggestion line, the usage hint | fade in (`motion.feedback`) | instant |
+| The feedback form, the follow-up questions (§18) | fade in (`motion.feedback`) | instant |
 | Tooltips | appear after the platform delay with a fade (`motion.feedback`); none on touch | instant |
 
 The working light stays on the Run status card only (D8).
@@ -188,6 +193,9 @@ The working light stays on the Run status card only (D8).
 | Archive | `close`, subtle; Undo `navigate`, subtle, back |
 | A disclosure opens / closes | `toggle`, subtle / back |
 | A suggestion (`/`, `@`, skill) chosen | `select`, subtle |
+| The Sources panel opens / closes; a source chosen or taken away | `open` / `close`, subtle; the checkbox's `toggle`, subtle (§18) |
+| Helpful or Not helpful pressed / pressed again | `toggle`, subtle / back; the feedback sent `success`, subtle; Not now and Escape `close`, subtle (§18) |
+| A follow-up question sent | `tap`, subtle, as Send (§18) |
 | A waiting message withdrawn | `close`, subtle |
 | A message deleted / Undo | `close`, subtle / the toast action's own |
 | A report's file handed to the downloads | `success`, subtle; a failure's toast its own `error` |
@@ -231,6 +239,9 @@ Every string exists in English and Arabic, whole messages with named placeholder
 | Show thinking | Show thinking / Hide thinking | عرض التفكير / إخفاء التفكير |
 | Skills on a message | Skills: {skills} | المهارات: {skills} |
 | Near a limit | You've used most of your messages for now. | استخدمتَ معظم رسائلك المتاحة حاليًا. |
+| Sources control (§18) | Sources | المصادر |
+| Rating an answer (§18) | Helpful / Not helpful | مفيدة / غير مفيدة |
+| Follow-ups' heading (§18) | Ask next | أسئلة للمتابعة |
 
 Plan names (Idle, Plus, Pro, Max) are never translated (`CLAUDE.md` §1), and no copy lists which plans include a capability: that is the backend's to say (`CLAUDE.md` §1.1), on the plans surface. Each component's spec lists its full set of keys.
 
@@ -340,3 +351,27 @@ The onboarding brief this document deferred to, for Chat's part of it (blueprint
 - **How it looks.** Under the answer, with its sources: a quiet disclosure, "Used 2 memories", closed by default (the disclosure of `components/Disclosure.md`, as thinking is). Open, each fact in its own direction, and **Manage memory**, which leads to Settings' Memory section (`/settings#memory`, owned by the Settings work).
 - **Words:** "Used {count} memories" (ICU plural, all six Arabic forms: "استُخدمت ذكريان"), "Manage memory" / "إدارة الذاكرة".
 
+## 18. Sources, answer feedback and follow-up questions (2026-12-14)
+
+Three components from TUFFUI's sidebar, chosen and decided by the founders on 2026-12-14 (`research/2026-12-14-sources-feedback-follow-ups-study.md`): each built, documented, in the playground and used here in the same change.
+
+### 18.1 Sources
+
+- **Why.** The backend narrows a turn to up to 50 sources of one kind, or to the student's course (`ScopeRequest`, `MAX_SCOPE_IDS`), but the chat offered one source, only to whoever knew to type `@`. **Founder decision:** extend the narrowing into a visible Sources control; `@` stays as the shortcut. This revises §5.5's `@`-only narrowing.
+- **What.** `components/SourcePicker.md`: a ghost button in the composer's bar after Skills, showing how many are chosen; its panel's tabs are the kinds the backend takes (this chat's files, the Library, "My studies" only where the profile declares a major or university); any number of one kind; choosing in another kind says first that it replaces the choice. Choices apply at once and show as chips above the field, one per source, each removable; Clear returns to automatic.
+- **Backend.** Unchanged: `scope { kind, ids }` on `POST /v1/threads/{id}/messages`. A scope the student can no longer use is refused at submission (`unavailable_scope_ids`), and the words come back with why (§5.6, "conversation.error.material").
+
+### 18.2 Answer feedback
+
+- **Why.** A student had no way to say an answer was wrong, and Eulen no way to learn which answers fail.
+- **Founder decision: rating, reasons and a note.** Helpful or Not helpful; with Not helpful, optional reasons and a short note. Stored per answer and per account; changeable and removable by the student; read only by the Eulen team, for answer quality; never shown to other members of a group.
+- **What.** `components/AnswerFeedback.md`: two toggles after Copy among the answer's actions, on every finished answer the reader can see; pressing one rates at once, pressing it again takes the rating back. Not helpful opens a form under the actions: "What went wrong?" (Incorrect, Not what I asked, Hard to follow, Sources don't back it up, Too long), "Anything else? (optional)", who reads it, Send and Not now.
+- **Backend** (`eulen-backend`, added for this): `PUT /v1/messages/{id}/feedback` (`rating`, `reasons` only with `not_helpful`, `note` up to 1,000 characters; replaces the reader's rating whole) and `DELETE` (idempotent); `MessageResponse.feedback`, the reader's own only.
+- **States.** Saving shows the new rating at once; a failure puts the old one back with a toast and Try again. Sending the details waits in place; a failure keeps the form and what was written.
+
+### 18.3 Follow-up questions
+
+- **Why.** After an answer the student faced an empty field.
+- **Founder decision: generated with each answer.** The backend writes up to three short questions after each finished answer and stores them on it; it is a platform cost, not the student's allowance.
+- **What.** `components/FollowUps.md`: under the newest answer only, once nothing is running, "Ask next" and up to three rows; pressing one sends it as the student's next message and returns focus to the composer. Offline, they stay readable and cannot be pressed.
+- **Backend** (`eulen-backend`, added for this): `MessageResponse.follow_ups`, empty until written; the thread's activity announces them (`follow_ups`, `{ message_id, questions }`), and the client writes them onto the cached answer. None on a stopped or failed answer.

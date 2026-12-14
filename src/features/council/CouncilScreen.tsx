@@ -262,11 +262,14 @@ function Ask({ threadId, onRemoveThread }: CouncilScreenProps) {
         {...(threadId === null || threadTitle === null
           ? {}
           : {
-              scope: {
-                kind: "conversation" as const,
-                label: t("council.about", { title: threadTitle }),
-                onRemove: onRemoveThread,
-              },
+              scopes: [
+                {
+                  id: threadId,
+                  kind: "conversation" as const,
+                  label: t("council.about", { title: threadTitle }),
+                  onRemove: onRemoveThread,
+                },
+              ],
             })}
         {...(sending ? { blocked: { reason: t("council.sending") } } : {})}
         controls={

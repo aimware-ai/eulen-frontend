@@ -17,6 +17,11 @@ import {
 import { SoundProvider } from "../lib/sound/sound";
 import { ActionCardSection } from "./ActionCardSection";
 import { AnswerSection } from "./AnswerSection";
+import {
+  AnswerFeedbackSection,
+  FollowUpsSection,
+  SourcePickerSection,
+} from "./AnswerToolsSections";
 import { AnnouncementSection } from "./AnnouncementSection";
 import { AvatarSection } from "./AvatarSection";
 import { BadgeSection } from "./BadgeSection";
@@ -103,10 +108,13 @@ const SECTIONS = [
   { id: "split-bar", title: "section.splitBar.title" },
   { id: "answer", title: "section.answer.title" },
   { id: "composer", title: "section.composer.title" },
+  { id: "source-picker", title: "section.sourcePicker.title" },
   { id: "attachment", title: "section.attachment.title" },
   { id: "progress-bar", title: "section.progressBar.title" },
   { id: "drop-zone", title: "section.dropZone.title" },
   { id: "message", title: "section.message.title" },
+  { id: "answer-feedback", title: "section.answerFeedback.title" },
+  { id: "follow-ups", title: "section.followUps.title" },
   { id: "message-list", title: "section.messageList.title" },
   { id: "source", title: "section.source.title" },
   { id: "run-status", title: "section.runStatus.title" },
@@ -366,10 +374,13 @@ export function Playground() {
               <SplitBarSection />
               <AnswerSection />
               <ComposerSection />
+              <SourcePickerSection />
               <AttachmentSection />
               <ProgressBarSection />
               <DropZoneSection />
               <MessageSection />
+              <AnswerFeedbackSection />
+              <FollowUpsSection />
               <MessageListSection />
               <SourceSection />
               <RunStatusSection />

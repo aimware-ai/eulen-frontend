@@ -32,6 +32,8 @@ function message(
     skills: [],
     report: null,
     memories: [],
+    feedback: null,
+    follow_ups: [],
     created_at: AT,
   };
 }

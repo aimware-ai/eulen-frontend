@@ -6,12 +6,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createContext, type ReactNode, use, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { type ApiClient, type StreamTarget, useApiClient } from "../../lib/api";
 import { logger } from "../../lib/log/log";
+import { z } from "../../lib/api/zod";
 import { USAGE_KEY } from "../capabilities/queries";
 import {
   isActive,
@@ -20,11 +21,16 @@ import {
   type ResearchRun,
 } from "../research/api";
 import {
+  type AnswerFeedback,
+  type AnswerFeedbackInput,
   archiveThread,
   createThread,
+  deleteFeedback,
   deleteMessage,
   fetchThread,
   listThreads,
+  type Message,
+  putFeedback,
   renameThread,
   restoreMessage,
   restoreThread,
@@ -90,6 +96,104 @@ function updateReadings(
   queryClient.setQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) }, (detail) =>
     detail === undefined ? detail : update(detail),
   );
+}
+
+/** Changes one message in every reading of its thread; a reading without it is left as it is. */
+function setMessage(
+  queryClient: QueryClient,
+  threadId: string,
+  messageId: string,
+  update: (message: Message) => Message,
+) {
+  updateReadings(queryClient, threadId, (detail) =>
+    detail.messages.some((message) => message.id === messageId)
+      ? {
+          ...detail,
+          messages: detail.messages.map((message) =>
+            message.id === messageId ? update(message) : message,
+          ),
+        }
+      : detail,
+  );
+}
+
+/** `follow_ups` on a thread's activity: the questions written under one finished answer. */
+const followUpsEventSchema = z.object({
+  message_id: z.uuid(),
+  questions: z.array(z.string()),
+});
+
+/**
+ * Rates an answer, or takes the rating back (`rating: null`). The new rating shows at once in every
+ * reading of the thread; when saving fails, the one before is put back and the error is the caller's
+ * to say.
+ *
+ * Saves run one at a time, so the backend keeps the last choice made, and only the newest save of an
+ * answer writes what it got back: an earlier one answering while a later one waits would otherwise
+ * show a choice the student already changed. Offline, a save fails at once rather than waiting
+ * unseen for the connection.
+ */
+export function useAnswerFeedback(threadId: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  /** Per answer: the newest save's number, saves still running, and what the backend last held. */
+  const saves = useRef(
+    new Map<string, { latest: number; running: number; held: AnswerFeedback | null }>(),
+  );
+  return useMutation({
+    scope: { id: `answer-feedback:${threadId}` },
+    networkMode: "always",
+    mutationFn: async ({
+      messageId,
+      input,
+    }: {
+      messageId: string;
+      input: AnswerFeedbackInput | null;
+    }): Promise<AnswerFeedback | null> =>
+      input === null
+        ? deleteFeedback(client, messageId).then(() => null)
+        : putFeedback(client, messageId, input),
+    onMutate: async ({ messageId, input }) => {
+      // A read of the thread already on its way may answer from before this choice and land after it.
+      await queryClient.cancelQueries({ queryKey: threadKey(threadId) });
+      const shown =
+        queryClient
+          .getQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) })
+          .flatMap(([, detail]) => detail?.messages ?? [])
+          .find((message) => message.id === messageId)?.feedback ?? null;
+      const entry = saves.current.get(messageId);
+      const save =
+        entry === undefined || entry.running === 0
+          ? { latest: (entry?.latest ?? 0) + 1, running: 1, held: shown }
+          : { ...entry, latest: entry.latest + 1, running: entry.running + 1 };
+      saves.current.set(messageId, save);
+      setMessage(queryClient, threadId, messageId, (message) => ({
+        ...message,
+        feedback:
+          input === null
+            ? null
+            : {
+                rating: input.rating,
+                reasons: [...input.reasons],
+                note: input.note,
+                updated_at: message.feedback?.updated_at ?? new Date().toISOString(),
+              },
+      }));
+      return { number: save.latest };
+    },
+    onSettled: (stored, error, { messageId }, context) => {
+      const save = saves.current.get(messageId);
+      if (save === undefined || context === undefined) return;
+      save.running -= 1;
+      if (error === null) save.held = stored ?? null;
+      // A later save is on its way: what it shows stays until it answers.
+      if (context.number !== save.latest) return;
+      setMessage(queryClient, threadId, messageId, (message) => ({
+        ...message,
+        feedback: save.held,
+      }));
+    },
+  });
 }
 
 /**
@@ -412,7 +516,7 @@ export function useThread(threadId: string, branch: string | null = null) {
     const stream = client.stream({
       path: `/v1/threads/${encodeURIComponent(threadId)}/activity`,
       onEvent: ({ event, data }) => {
-        if (event !== "turns" && event !== "research_progress") {
+        if (event !== "turns" && event !== "research_progress" && event !== "follow_ups") {
           log.debug("Ignored a thread activity event: {event}", { event });
           return;
         }
@@ -421,6 +525,18 @@ export function useThread(threadId: string, branch: string | null = null) {
           payload = JSON.parse(data);
         } catch {
           log.warn("A thread activity event was not JSON");
+          return;
+        }
+        if (event === "follow_ups") {
+          const written = followUpsEventSchema.safeParse(payload);
+          if (!written.success) {
+            log.warn("A thread's follow-up questions were not in the expected shape");
+            return;
+          }
+          setMessage(queryClient, threadId, written.data.message_id, (message) => ({
+            ...message,
+            follow_ups: written.data.questions,
+          }));
           return;
         }
         if (event === "research_progress") {

@@ -13,13 +13,21 @@ const scopeItemSchema = z.object({
   ingest_status: z.string().nullable().default(null),
 });
 
-/** The student's items matching `query`, newest first; files still being read or failed left out. */
+/** A file read and ready to answer from; items that are not files carry no status. */
+function ready(status: string | null): boolean {
+  return status === null || status === "ready";
+}
+
+/**
+ * The student's items matching `query`, newest first; files still being read or failed left out, and
+ * `waiting` when one still being read was, so a list left empty by them does not claim to be empty.
+ */
 export async function searchScope(
   client: ApiClient,
   query: string,
   limit: number,
   signal: AbortSignal,
-): Promise<{ id: string; kind: string; title: string }[]> {
+): Promise<{ items: { id: string; kind: string; title: string }[]; waiting: boolean }> {
   const params = new URLSearchParams({ limit: String(limit) });
   if (query.trim() !== "") params.set("query", query.trim());
   const page = await client.requestPage({
@@ -28,7 +36,12 @@ export async function searchScope(
     schema: z.array(scopeItemSchema),
     signal,
   });
-  return page.body
-    .filter((item) => item.ingest_status === null || item.ingest_status === "ready")
-    .map(({ id, kind, title }) => ({ id, kind, title }));
+  return {
+    items: page.body
+      .filter((item) => ready(item.ingest_status))
+      .map(({ id, kind, title }) => ({ id, kind, title })),
+    waiting: page.body.some(
+      (item) => !ready(item.ingest_status) && item.ingest_status !== "failed",
+    ),
+  };
 }

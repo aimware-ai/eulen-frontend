@@ -81,6 +81,9 @@ Pick the cue by the job, then the emphasis by the consequence.
 | A time picker opens / a row pressed changes the time / it closes (`components/TimePicker.md`) | `select` / `select` / `close`, subtle |
 | A timeline point other than the chosen one is chosen (`components/Timeline.md`) | `select`, subtle; nothing for the chosen one again or for moving focus |
 | Popover opens / closes (`components/Popover.md`) | `open` / `close`, subtle; silent when the page closes it or cancels the change |
+| An answer rated Helpful or Not helpful / the rating taken back (`components/AnswerFeedback.md`) | `toggle`, subtle / `toggle`, subtle, back |
+| What went wrong with an answer sent / Not now (`components/AnswerFeedback.md`) | `success`, subtle / `close`, subtle |
+| A follow-up question sent (`components/FollowUps.md`) | `tap`, subtle, as Send; nothing when the questions appear |
 | Disclosure, accordion expands / collapses | `open` / `close`, subtle |
 | Destructive confirm (delete, remove) | `close`, strong |
 | Page, route or step change; back | `navigate`; `navigate`, back |
@@ -169,6 +172,9 @@ Pick the cue by the job, then the emphasis by the consequence.
 - **Time Picker:** as the Date Picker: `select` to open and for a row pressed that changes the time, `close`, subtle, whenever it closes; the arrow keys are silent, as moving through a list is; the Tasks form uses it (`components/TimePicker.md` §Sound).
 - **Timeline:** `select`, subtle, for a new point chosen; the Writer's history uses it (`components/Timeline.md` §Sound).
 - **Facts:** silent; a changed number rolls without a `count` (`components/Facts.md` §Sound).
+- **Sources:** the Popover's, the Tabs' and the Checkbox's own cues; nothing of its own (`components/SourcePicker.md` §Sound).
+- **Answer feedback:** `toggle`, subtle, for a rating and back for taking it back; `success`, subtle, when what went wrong is sent; `close`, subtle, for Not now and Escape (`components/AnswerFeedback.md` §Sound).
+- **Follow-up questions:** `tap`, subtle, for a question sent; silent when they appear (`components/FollowUps.md` §Sound).
 - **Drop Zone:** silent by design; its button and the attachments it produces sound (`components/DropZone.md` §Sound).
 - **The chat's components:** the Composer (Send `tap`, Stop `close`), attachments (`loading`, `success`, `error` for changes only; remove `close`), messages (`ready`, subtle, for a finish seen here; a notice's `error` or `warning`; copy `success`; versions `navigate`), Jump to latest (`navigate`), sources (`open`), the run status card (`loading`, `success` or `ready` strong, `error`; Cancel `close`) and the Banner (`warning`, `error`) (`components/Composer.md`, `Attachment.md`, `Message.md`, `MessageList.md`, `Source.md`, `RunStatus.md`, `Banner.md`). The workspace (2026-12-06, `20-chat.md` §8): a thread or surface chosen `navigate`, subtle; a sheet `open` and `close`, subtle; archive and withdraw `close`, subtle; a disclosure `toggle`, subtle, with direction; a choice from the composer's lists `select`, subtle; the usage hint `warning`, subtle, once; tooltips, placeholders, state messages and the source panel silent.
 - **Design playground:** every control sounds as in the product, its settings bar included. The Sound section plays every cue at each emphasis and direction in each material, with a field for typing.

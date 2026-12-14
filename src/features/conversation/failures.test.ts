@@ -38,6 +38,19 @@ describe("what a turn's end says", () => {
     ).toBe("Something went wrong with this answer. Try again.");
   });
 
+  it("asks for the question again when a re-asked message's sources are gone", () => {
+    const refusal = { code: "scope_unavailable", details: { ids: ["i-1"] }, error: null };
+    expect(turnNotice(failed(refusal), intl)?.message).toBe(
+      "Some of what you chose isn’t available. Choose again, then send.",
+    );
+    for (const kind of ["edit", "regenerate"] as const) {
+      const turn = { ...failed(refusal), kind };
+      expect(turnNotice(turn, intl)?.message).toBe(
+        "Some sources chosen for this question aren’t available anymore. Ask it again and choose its sources.",
+      );
+    }
+  });
+
   it("names when the student can go on, when the refusal says", () => {
     const notice = turnNotice(
       failed({

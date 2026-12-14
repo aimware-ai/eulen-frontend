@@ -90,6 +90,52 @@ describe("drafts", () => {
     expect(Object.keys(store.getState().drafts)).toEqual(["t2"]);
   });
 
+  it("keeps several sources across a reload, and the course with none", () => {
+    const storage = memoryStorage();
+    const first = createDraftsStore(USER, storage);
+    first.getState().update("t1", (draft) => ({
+      ...draft,
+      scope: {
+        kind: "library_item",
+        items: [
+          { id: "l1", label: "Campbell Biology" },
+          { id: "l2", label: "Enzyme kinetics" },
+        ],
+      },
+    }));
+    first.getState().update("t2", (draft) => ({
+      ...draft,
+      scope: { kind: "course_context", items: [] },
+    }));
+
+    const reloaded = createDraftsStore(USER, storage).getState().drafts;
+    expect(reloaded["t1"]?.scope?.items.map((item) => item.id)).toEqual(["l1", "l2"]);
+    expect(reloaded["t2"]?.scope).toEqual({ kind: "course_context", items: [] });
+  });
+
+  it("reads a draft kept with one source as narrowed to that source, words and all", () => {
+    const storage = memoryStorage({
+      [draftsStorageKey(USER)]: JSON.stringify({
+        state: {
+          drafts: {
+            t1: {
+              ...EMPTY_DRAFT,
+              text: "Explain figure 3",
+              scope: { kind: "attachment", id: "f1", label: "Lecture 7.pdf" },
+            },
+          },
+        },
+        version: 0,
+      }),
+    });
+    const draft = createDraftsStore(USER, storage).getState().drafts["t1"];
+    expect(draft?.text).toBe("Explain figure 3");
+    expect(draft?.scope).toEqual({
+      kind: "attachment",
+      items: [{ id: "f1", label: "Lecture 7.pdf" }],
+    });
+  });
+
   it("changes one file wherever its draft is, and clears everything on sign-out", () => {
     const store = createDraftsStore(USER, memoryStorage());
     store.getState().update(NEW_DRAFT, (draft) => ({

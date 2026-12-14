@@ -1,6 +1,7 @@
 import {
   ArrowUp,
   BookOpen,
+  GraduationCap,
   Info,
   MessageSquare,
   Paperclip,
@@ -37,18 +38,32 @@ import "../field/text-field.css";
 import "../menu/menu.css";
 import "./composer.css";
 
-/** The one thing a turn is narrowed to (eulen-backend `ScopeRequest`), shown as a removable chip. */
+/**
+ * One source a turn is narrowed to (eulen-backend `ScopeRequest`), shown as a removable chip. A turn
+ * names several of one kind, so the chips come as a list (`scopes`), in the order they were chosen.
+ */
 export interface ComposerScope {
-  /** What the student sees: the Library item's or the file's name. */
+  /** Tells the chips apart: the source's own identifier. */
+  id: string;
+  /** What the student sees: the Library item's or the file's name, or "My course". */
   label: string;
   /**
-   * Decides the chip's icon and the group's name: a file or a Library item narrows the answer to it; a
-   * conversation goes with a question as its context (Council, 30-council-and-tasks.md K4).
+   * Decides the chip's icon and the group's name: a file, a Library item or the student's course
+   * narrows the answer to it; a conversation goes with a question as its context (Council,
+   * 30-council-and-tasks.md K4).
    */
-  kind: "library_item" | "attachment" | "conversation";
-  /** Goes back to automatic scope. */
+  kind: "library_item" | "attachment" | "course_context" | "conversation";
+  /** Takes this source away; with the last one gone, the answer is scoped automatically again. */
   onRemove: () => void;
 }
+
+/** Each kind of source's chip icon: the same glyphs as the Sources panel's tabs (`SourcePicker`). */
+const SCOPE_ICONS: Record<ComposerScope["kind"], ReactNode> = {
+  attachment: <Paperclip strokeWidth={2} />,
+  library_item: <BookOpen strokeWidth={2} />,
+  course_context: <GraduationCap strokeWidth={2} />,
+  conversation: <MessageSquare strokeWidth={2} />,
+};
 
 /** A skill chosen for the next message, shown as a removable chip beside the scope (blueprint §7.5). */
 export interface ComposerSkill {
@@ -171,8 +186,8 @@ export interface ComposerProps {
   attachments?: readonly AttachmentItem[] | undefined;
   onRemoveAttachment?: ((id: string) => void) | undefined;
   onRetryAttachment?: ((id: string) => void) | undefined;
-  /** The turn's narrowing, if the student chose one. */
-  scope?: ComposerScope | undefined;
+  /** The sources the turn is narrowed to, if the student chose any: all of one kind. */
+  scopes?: readonly ComposerScope[] | undefined;
   /** Skills chosen for this message, one per category. */
   skills?: readonly ComposerSkill[] | undefined;
   /** The capabilities beside the field, after Attach: Thinking, Deep research, Skills. */
@@ -213,7 +228,7 @@ function hasFiles(event: DragEvent): boolean {
 /**
  * Where the student writes to Eulen: a field that grows with its text, then scrolls; one primary
  * action, Send, which gives way to Stop while an answer runs and the draft is empty; files attached by
- * the picker or by dropping them; the turn's narrowing as a removable chip; and, while an answer runs,
+ * the picker or by dropping them; the turn's narrowing as removable chips; and, while an answer runs,
  * a choice of whether the next message waits or goes now. The draft is never lost: not when sending is
  * blocked, not offline.
  */
@@ -234,7 +249,7 @@ export function Composer({
   attachments,
   onRemoveAttachment,
   onRetryAttachment,
-  scope,
+  scopes,
   skills,
   controls,
   suggestion,
@@ -413,7 +428,8 @@ export function Composer({
     </>
   ) : null;
 
-  const chipsShown = scope !== undefined || (skills !== undefined && skills.length > 0);
+  const scoped = scopes !== undefined && scopes.length > 0;
+  const chipsShown = scoped || (skills !== undefined && skills.length > 0);
 
   return (
     <ComposerCompactContext value={compact}>
@@ -465,30 +481,29 @@ export function Composer({
         >
           {chipsShown ? (
             <div className="eulen-composer-scope">
-              {scope ? (
+              {scoped ? (
                 <ChipGroup
                   aria-label={intl.formatMessage({
-                    id: scope.kind === "conversation" ? "composer.scope.context" : "composer.scope",
+                    id:
+                      scopes[0]?.kind === "conversation"
+                        ? "composer.scope.context"
+                        : "composer.scope",
                   })}
                 >
-                  <Chip
-                    variant="outline"
-                    leadingIcon={
-                      scope.kind === "attachment" ? (
-                        <Paperclip strokeWidth={2} />
-                      ) : scope.kind === "conversation" ? (
-                        <MessageSquare strokeWidth={2} />
-                      ) : (
-                        <BookOpen strokeWidth={2} />
-                      )
-                    }
-                    onRemove={() => {
-                      scope.onRemove();
-                      focusField();
-                    }}
-                  >
-                    {scope.label}
-                  </Chip>
+                  {scopes.map((scope) => (
+                    <Chip
+                      key={`${scope.kind}:${scope.id}`}
+                      variant="outline"
+                      leadingIcon={SCOPE_ICONS[scope.kind]}
+                      onRemove={() => {
+                        scope.onRemove();
+                        // The chip that takes its place keeps focus (Chip); the field, once none is left.
+                        if (scopes.length === 1) focusField();
+                      }}
+                    >
+                      {scope.label}
+                    </Chip>
+                  ))}
                 </ChipGroup>
               ) : null}
               {skills && skills.length > 0 ? (

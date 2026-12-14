@@ -45,8 +45,7 @@ export function useAskAboutPassage() {
         text: withQuotation(draft.text, heading, passage.text),
         scope: {
           kind: file.kind === "library" ? "library_item" : "attachment",
-          id: file.id,
-          label: file.title,
+          items: [{ id: file.id, label: file.title }],
         },
       }));
       if (threadId === null) {

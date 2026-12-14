@@ -175,13 +175,16 @@ function ComposerStates() {
         value={scoped}
         onValueChange={setScoped}
         onSend={() => setScoped("")}
-        scope={
+        scopes={
           scope
-            ? {
-                label: t("demo.chat.scopeFile"),
-                kind: "attachment",
-                onRemove: () => setScope(false),
-              }
+            ? [
+                {
+                  id: "lecture",
+                  label: t("demo.chat.scopeFile"),
+                  kind: "attachment",
+                  onRemove: () => setScope(false),
+                },
+              ]
             : undefined
         }
       />

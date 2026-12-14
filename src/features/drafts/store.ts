@@ -41,12 +41,19 @@ export interface DraftAttachment {
   failure: AttachmentFailure | null;
 }
 
-/** What the message is narrowed to (`ScopeRequest`), with the name the student chose it by. */
-export interface DraftScope {
-  kind: "attachment" | "library_item";
+/** One source a message is narrowed to, with the name the student chose it by. */
+export interface DraftSource {
   id: string;
   label: string;
 }
+
+/**
+ * What the message is narrowed to (`ScopeRequest`): sources of one kind, in the order chosen, at
+ * least one; none for the student's course, which takes no ids.
+ */
+export type DraftScope =
+  | { kind: "attachment" | "library_item"; items: readonly DraftSource[] }
+  | { kind: "course_context"; items: readonly [] };
 
 export interface Draft {
   text: string;
@@ -133,7 +140,17 @@ const storedDraftSchema = z.object({
     }),
   ),
   scope: z
-    .object({ kind: z.enum(["attachment", "library_item"]), id: z.string(), label: z.string() })
+    .union([
+      z.object({
+        kind: z.enum(["attachment", "library_item"]),
+        items: z.array(z.object({ id: z.string(), label: z.string() })).min(1),
+      }),
+      z.object({ kind: z.literal("course_context"), items: z.tuple([]) }),
+      // A draft kept before a message could be narrowed to several sources: its one source.
+      z
+        .object({ kind: z.enum(["attachment", "library_item"]), id: z.string(), label: z.string() })
+        .transform(({ kind, id, label }) => ({ kind, items: [{ id, label }] })),
+    ])
     .nullable(),
   skills: z.record(z.string(), z.string().nullable()),
   mode: z.enum(["queue", "steer"]),

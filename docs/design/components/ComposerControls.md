@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-Small ghost buttons in the Composer's bar, each an icon and its words: Thinking (a brain; the level's name), Deep research (a telescope), Skills (shapes). A locked control carries a lock after its words. Under 30 rem of Composer width they show their icons only, named and with tooltips.
+Small ghost buttons in the Composer's bar, each an icon and its words: Thinking (a brain; the level's name), Deep research (a telescope), Skills (shapes), and since 2026-12-14 Sources, last (a library; `components/SourcePicker.md`). A locked control carries a lock after its words. Under 30 rem of Composer width they show their icons only, named and with tooltips.
 
 ## API
 

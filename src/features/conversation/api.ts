@@ -69,6 +69,19 @@ export const messageAttachmentSchema = z.object({
 export type MessageAttachment = z.output<typeof messageAttachmentSchema>;
 
 /**
+ * `AnswerFeedbackResponse`: the reader's own rating of one answer (20-chat.md §18). `reasons` holds
+ * eulen-backend `FeedbackReason` values; the list may grow, so one this client does not know is kept
+ * and shown as nothing.
+ */
+export const answerFeedbackSchema = z.object({
+  rating: z.enum(["helpful", "not_helpful"]),
+  reasons: z.array(z.string()),
+  note: z.string().nullable(),
+  updated_at: timestamp,
+});
+export type AnswerFeedback = z.output<typeof answerFeedbackSchema>;
+
+/**
  * `MessageResponse`. While a turn runs, the last message is its answer with `content` still empty;
  * the words arrive on the turn's stream and are written here when it finishes.
  */
@@ -102,6 +115,13 @@ export const messageSchema = z.object({
    * that its question touched; a fact since deleted is no longer named. Empty otherwise.
    */
   memories: z.array(z.object({ id: z.uuid(), content: z.string() })).default([]),
+  /** The reader's own rating of this answer, or null: never anyone else's. */
+  feedback: answerFeedbackSchema.nullable().default(null),
+  /**
+   * Up to three questions the student might ask next, written after the answer finished and
+   * announced on the thread's activity (`follow_ups`). Shown under the newest answer only.
+   */
+  follow_ups: z.array(z.string()).default([]),
   created_at: timestamp,
 });
 export type Message = z.output<typeof messageSchema>;
@@ -395,6 +415,37 @@ export async function restoreMessage(client: ApiClient, messageId: string): Prom
   await client.request({
     method: "POST",
     path: `/v1/messages/${encodeURIComponent(messageId)}/restore`,
+    schema: z.undefined(),
+  });
+}
+
+/** What the student says about one answer: replaces any rating they gave it before, whole. */
+export interface AnswerFeedbackInput {
+  rating: AnswerFeedback["rating"];
+  /** Only with `not_helpful`. */
+  reasons: readonly string[];
+  note: string | null;
+}
+
+/** Rates an answer (`PUT /v1/messages/{id}/feedback`) and resolves with the rating as stored. */
+export async function putFeedback(
+  client: ApiClient,
+  messageId: string,
+  input: AnswerFeedbackInput,
+): Promise<AnswerFeedback> {
+  return client.request({
+    method: "PUT",
+    path: `/v1/messages/${encodeURIComponent(messageId)}/feedback`,
+    body: { rating: input.rating, reasons: input.reasons, note: input.note },
+    schema: answerFeedbackSchema,
+  });
+}
+
+/** Takes the reader's rating of an answer back. Idempotent. */
+export async function deleteFeedback(client: ApiClient, messageId: string): Promise<void> {
+  await client.request({
+    method: "DELETE",
+    path: `/v1/messages/${encodeURIComponent(messageId)}/feedback`,
     schema: z.undefined(),
   });
 }

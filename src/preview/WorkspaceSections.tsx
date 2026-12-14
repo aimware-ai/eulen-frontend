@@ -554,8 +554,10 @@ export function ComposerSuggestionsSpecimen() {
         skills={
           chosen ? [{ id: chosen.id, label: chosen.name, onRemove: () => setSkill(null) }] : []
         }
-        scope={
-          scope ? { label: scope, kind: "attachment", onRemove: () => setScope(null) } : undefined
+        scopes={
+          scope
+            ? [{ id: scope, label: scope, kind: "attachment", onRemove: () => setScope(null) }]
+            : undefined
         }
         suggestion={
           typedApa
