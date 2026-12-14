@@ -8,16 +8,6 @@ import { Row, Section, Specimen, useT } from "./Specimen";
  * Demo values for the playground only: this file is compiled out of production builds (vite.config.ts).
  */
 
-/** Every half hour of the day, as the Tasks form offers. */
-const HALF_HOURS = Array.from(
-  { length: 48 },
-  (_, index) =>
-    `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 === 0 ? "00" : "30"}`,
-);
-
-/** A task's own time between the half hours, kept among them as the Tasks form keeps it. */
-const WITH_OWN = [...HALF_HOURS, "07:05"];
-
 /** A time chosen, and what a form would receive. */
 function Choosing() {
   const t = useT();
@@ -27,7 +17,6 @@ function Choosing() {
       <TimePicker
         label={t("demo.timePicker.label")}
         description={t("demo.timePicker.description")}
-        times={HALF_HOURS}
         value={time}
         onValueChange={setTime}
       />
@@ -53,11 +42,12 @@ function Languages() {
   );
 }
 
+/** On a time between the five-minute steps, as a task saved at 7:07 is: its minute kept among them. */
 function LanguageColumn() {
   const t = useT();
   return (
     <div className="pg-form">
-      <TimePicker label={t("demo.timePicker.label")} times={WITH_OWN} defaultValue="07:05" />
+      <TimePicker label={t("demo.timePicker.label")} defaultValue="07:07" />
     </div>
   );
 }
@@ -74,30 +64,16 @@ export function TimePickerSection() {
       </Specimen>
       <Specimen title="timePicker.states" layout="stack">
         <Row label={t("timePicker.state.placeholder")}>
-          <TimePicker label={t("demo.timePicker.label")} times={HALF_HOURS} />
+          <TimePicker label={t("demo.timePicker.label")} />
         </Row>
         <Row label={t("timePicker.state.invalid")}>
-          <TimePicker
-            label={t("demo.timePicker.label")}
-            times={HALF_HOURS}
-            error={t("demo.timePicker.error")}
-          />
+          <TimePicker label={t("demo.timePicker.label")} error={t("demo.timePicker.error")} />
         </Row>
         <Row label={t("timePicker.state.readOnly")}>
-          <TimePicker
-            label={t("demo.timePicker.label")}
-            times={HALF_HOURS}
-            defaultValue="18:30"
-            readOnly
-          />
+          <TimePicker label={t("demo.timePicker.label")} defaultValue="18:30" readOnly />
         </Row>
         <Row label={t("timePicker.state.disabled")}>
-          <TimePicker
-            label={t("demo.timePicker.label")}
-            times={HALF_HOURS}
-            defaultValue="18:30"
-            disabled
-          />
+          <TimePicker label={t("demo.timePicker.label")} defaultValue="18:30" disabled />
         </Row>
       </Specimen>
     </Section>

@@ -4,15 +4,7 @@ import { LOCALES } from "../../lib/i18n/locales";
 import { MESSAGES as APP_MESSAGES } from "../../lib/i18n/messages";
 import type { Task } from "./api";
 import { TASKS_MESSAGES, type MessageId } from "./messages";
-import {
-  definitionOf,
-  repeatOf,
-  ruleOf,
-  scheduleWords,
-  timeChoices,
-  wallClock,
-  whenOf,
-} from "./schedule";
+import { definitionOf, repeatOf, ruleOf, scheduleWords, wallClock, whenOf } from "./schedule";
 
 function intlFor(locale: "en" | "ar") {
   return createIntl({
@@ -219,15 +211,5 @@ describe("in words", () => {
     const ar = wordsFor("ar");
     expect(scheduleWords(en.intl, en.format, prep)).toMatch(/^Once, 1 day before Jan 12, 2027/u);
     expect(scheduleWords(ar.intl, ar.format, prep)).toMatch(/^مرة واحدة، قبل يوم من/u);
-  });
-});
-
-describe("the times offered", () => {
-  it("offers every half hour, and keeps a task's own time when it is not one of them", () => {
-    expect(timeChoices(null)).toHaveLength(48);
-    const withOwn = timeChoices("07:05");
-    expect(withOwn).toHaveLength(49);
-    expect(withOwn.indexOf("07:05")).toBe(withOwn.indexOf("07:00") + 1);
-    expect(timeChoices("09:30")).toHaveLength(48);
   });
 });

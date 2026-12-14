@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,22 +9,20 @@ const cue = vi.fn<(name: string, options?: { direction?: string; emphasis?: stri
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
 
 const { TimePicker } = await import("./TimePicker");
-const { daySlots, minutesOf, partOfDay } = await import("./time-of-day");
+const { clockFace, minuteChoices, minutesOf, timeOf } = await import("./time-of-day");
 
 function renderIn(ui: ReactNode, locale: Locale = "en") {
   return render(<I18nProvider locale={locale}>{ui}</I18nProvider>);
 }
 
-/** Every half hour of the day, as the Tasks form offers. */
-const HALF_HOURS = Array.from(
-  { length: 48 },
-  (_, index) =>
-    `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 === 0 ? "00" : "30"}`,
-);
+/** A column of the open picker, by its name. */
+function column(name: string) {
+  return screen.getByRole("listbox", { name });
+}
 
-/** A time in the open picker, by its words. */
-function option(name: string) {
-  return screen.getByRole("option", { name });
+/** A row of a column, by its words. */
+function row(columnName: string, name: string) {
+  return within(column(columnName)).getByRole("option", { name });
 }
 
 beforeEach(() => {
@@ -32,164 +30,197 @@ beforeEach(() => {
 });
 
 describe("time-of-day", () => {
-  it("reads only real HH:MM times", () => {
+  it("reads only real HH:MM times, and writes them back", () => {
     expect(minutesOf("18:30")).toBe(1110);
     expect(minutesOf("00:00")).toBe(0);
     expect(minutesOf("24:00")).toBeNull();
     expect(minutesOf("9:30")).toBeNull();
     expect(minutesOf("12:60")).toBeNull();
+    expect(timeOf(1110)).toBe("18:30");
+    expect(timeOf(5)).toBe("00:05");
   });
 
-  it("splits the day into four parts of six hours", () => {
-    expect([0, 359, 360, 719, 720, 1079, 1080, 1439].map(partOfDay)).toEqual([
-      "night",
-      "night",
-      "morning",
-      "morning",
-      "afternoon",
-      "afternoon",
-      "evening",
-      "evening",
+  it("reads the locale's clock: its hours, AM and PM and where they go, and its digits", () => {
+    const en = clockFace("en-u-ca-gregory-nu-latn");
+    expect(en.hours.map((hour) => hour.words)).toEqual([
+      "12",
+      ...Array.from({ length: 11 }, (_, index) => String(index + 1)),
     ]);
+    expect(en.periods).toEqual([
+      { value: 0, words: "AM" },
+      { value: 1, words: "PM" },
+    ]);
+    expect(en.periodFirst).toBe(false);
+    expect(en.minute(5)).toBe("05");
+    expect(en.words(1110)).toBe("6:30 PM");
+
+    const ar = clockFace("ar-u-ca-gregory-nu-arab");
+    expect(ar.hours[9]?.words).toBe("٩");
+    expect(ar.periods?.map((period) => period.words)).toEqual(["ص", "م"]);
+    expect(ar.minute(5)).toBe("٠٥");
+
+    // A 24-hour clock has no AM or PM, and all 24 hours.
+    const de = clockFace("de");
+    expect(de.periods).toBeNull();
+    expect(de.hours).toHaveLength(24);
+    expect(de.words(1110)).toBe("18:30");
   });
 
-  it("orders, dedupes and groups the times, leaving out what is not a time and empty parts", () => {
-    const formatter = new Intl.DateTimeFormat("en", { timeStyle: "short", timeZone: "UTC" });
-    const sections = daySlots(["18:30", "07:05", "nonsense", "07:05", "06:00"], formatter);
-    expect(sections.map((section) => section.part)).toEqual(["morning", "evening"]);
-    expect(sections[0]?.slots).toEqual([
-      { time: "06:00", words: "6:00 AM" },
-      { time: "07:05", words: "7:05 AM" },
-    ]);
+  it("offers minutes in fives, keeping a chosen minute between them in its place", () => {
+    expect(minuteChoices(null)).toEqual([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+    expect(minuteChoices(30)).toHaveLength(12);
+    const withOwn = minuteChoices(7);
+    expect(withOwn).toHaveLength(13);
+    expect(withOwn.slice(0, 4)).toEqual([0, 5, 7, 10]);
   });
 });
 
 describe("TimePicker", () => {
   it("is a button named by its label and the time it holds, described by its hint", () => {
-    renderIn(
-      <TimePicker
-        label="Time"
-        description="In your time zone."
-        times={HALF_HOURS}
-        defaultValue="09:00"
-      />,
-    );
+    renderIn(<TimePicker label="Time" description="In your time zone." defaultValue="09:00" />);
     const trigger = screen.getByRole("button", { name: "Time, 9:00 AM" });
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
     expect(trigger).toHaveAccessibleDescription("In your time zone.");
   });
 
   it("shows its placeholder while nothing is chosen", () => {
-    renderIn(<TimePicker aria-label="Reminder" times={HALF_HOURS} />);
+    renderIn(<TimePicker aria-label="Reminder" />);
     expect(screen.getByRole("button", { name: "Reminder, Choose a time" })).toBeInTheDocument();
   });
 
-  it("opens the day's times by part of the day, on the chosen time, and chooses one", async () => {
+  it("opens an hour, a minute and an AM or PM column on the chosen time", async () => {
     const user = userEvent.setup();
-    const onValueChange = vi.fn<(value: string) => void>();
-    renderIn(
-      <TimePicker
-        label="Time"
-        times={HALF_HOURS}
-        defaultValue="09:00"
-        onValueChange={onValueChange}
-      />,
-    );
+    renderIn(<TimePicker label="Time" defaultValue="09:00" />);
     await user.click(screen.getByRole("button", { name: "Time, 9:00 AM" }));
     expect(cue).toHaveBeenCalledWith("select");
     expect(screen.getByRole("dialog", { name: "Choose a time" })).toBeInTheDocument();
-    const list = screen.getByRole("listbox", { name: "Time" });
-    expect(within(list).getAllByRole("group")).toHaveLength(4);
-    expect(within(list).getByRole("group", { name: "Morning" })).toBeInTheDocument();
-    expect(within(list).getAllByRole("option")).toHaveLength(48);
-    const nine = within(list).getByRole("option", { name: "9:00 AM" });
-    expect(nine).toHaveAttribute("aria-selected", "true");
-    expect(nine).toHaveFocus();
-    // One tab stop.
-    expect(
-      within(list)
-        .getAllByRole("option")
-        .filter((each) => each.tabIndex === 0),
-    ).toEqual([nine]);
-
-    cue.mockClear();
-    await user.click(within(list).getByRole("option", { name: "6:30 PM" }));
-    expect(onValueChange).toHaveBeenLastCalledWith("18:30");
-    expect(cue.mock.calls).toEqual([["select"]]);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "Time, 6:30 PM" })).toHaveFocus();
+    expect(screen.getAllByRole("listbox")).toHaveLength(3);
+    expect(within(column("Hour")).getAllByRole("option")).toHaveLength(12);
+    expect(within(column("Minute")).getAllByRole("option")).toHaveLength(12);
+    expect(within(column("AM or PM")).getAllByRole("option")).toHaveLength(2);
+    // Each column is read with the time it makes.
+    expect(column("Minute")).toHaveAccessibleDescription("9:00 AM");
+    expect(row("Hour", "9")).toHaveAttribute("aria-selected", "true");
+    expect(row("Minute", "00")).toHaveAttribute("aria-selected", "true");
+    expect(row("AM or PM", "AM")).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => expect(row("Hour", "9")).toHaveFocus());
+    // One tab stop in each column: its chosen row.
+    for (const name of ["Hour", "Minute", "AM or PM"]) {
+      expect(
+        within(column(name))
+          .getAllByRole("option")
+          .filter((each) => each.tabIndex === 0),
+      ).toEqual([within(column(name)).getByRole("option", { selected: true })]);
+    }
   });
 
-  it("moves by time, by row and by part of the day from the keyboard, and chooses with Enter", async () => {
+  it("applies a pressed row at once, staying open, with a select only when the time changes", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn<(value: string) => void>();
-    renderIn(
-      <TimePicker
-        label="Time"
-        times={HALF_HOURS}
-        defaultValue="05:00"
-        onValueChange={onValueChange}
-      />,
-    );
+    renderIn(<TimePicker label="Time" defaultValue="09:00" onValueChange={onValueChange} />);
+    await user.click(screen.getByRole("button", { name: "Time, 9:00 AM" }));
+    cue.mockClear();
+    await user.click(row("Minute", "30"));
+    expect(onValueChange).toHaveBeenLastCalledWith("09:30");
+    expect(cue.mock.calls).toEqual([["select"]]);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Time, 9:30 AM" })).toBeInTheDocument();
+    await user.click(row("AM or PM", "PM"));
+    expect(onValueChange).toHaveBeenLastCalledWith("21:30");
+    await user.click(row("Hour", "6"));
+    expect(onValueChange).toHaveBeenLastCalledWith("18:30");
+    // The chosen row again: nothing changes, nothing sounds.
+    cue.mockClear();
+    await user.click(row("Hour", "6"));
+    expect(onValueChange).toHaveBeenCalledTimes(3);
+    expect(cue).not.toHaveBeenCalled();
+  });
+
+  it("chooses with the arrow keys, Home and End, moves between columns, and closes with Enter", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(value: string) => void>();
+    renderIn(<TimePicker label="Time" defaultValue="09:00" onValueChange={onValueChange} />);
     await user.click(screen.getByRole("button", { name: /Time/ }));
-    expect(option("5:00 AM")).toHaveFocus();
-    await user.keyboard("{ArrowRight}");
-    expect(option("5:30 AM")).toHaveFocus();
-    // Down from the night's last row, into the same column of the morning's first.
+    await waitFor(() => expect(row("Hour", "9")).toHaveFocus());
+    cue.mockClear();
     await user.keyboard("{ArrowDown}");
-    expect(option("7:30 AM")).toHaveFocus();
-    await user.keyboard("{ArrowUp}");
-    expect(option("5:30 AM")).toHaveFocus();
-    await user.keyboard("{PageDown}");
-    expect(option("11:30 AM")).toHaveFocus();
-    expect(cue).toHaveBeenCalledWith("navigate", { emphasis: "subtle", direction: "forward" });
+    expect(onValueChange).toHaveBeenLastCalledWith("10:00");
+    expect(row("Hour", "10")).toHaveFocus();
     await user.keyboard("{End}");
-    expect(option("11:30 PM")).toHaveFocus();
+    expect(onValueChange).toHaveBeenLastCalledWith("11:00");
     await user.keyboard("{Home}");
-    expect(option("12:00 AM")).toHaveFocus();
-    // Past the first time, focus stays.
-    await user.keyboard("{ArrowLeft}{ArrowUp}");
-    expect(option("12:00 AM")).toHaveFocus();
-    await user.keyboard("{ArrowRight}{Enter}");
-    expect(onValueChange).toHaveBeenLastCalledWith("00:30");
-  });
-
-  it("moves by the row that is drawn, where the popup holds fewer than four times to a row", async () => {
-    const user = userEvent.setup();
-    renderIn(<TimePicker label="Time" times={HALF_HOURS} defaultValue="09:00" />);
-    await user.click(screen.getByRole("button", { name: /Time/ }));
-    // As time-picker.css draws it on a phone's width: three to a row.
-    for (const grid of document.querySelectorAll<HTMLElement>(".eulen-time-grid")) {
-      grid.style.gridTemplateColumns = "88px 88px 88px";
-    }
-    expect(option("9:00 AM")).toHaveFocus();
-    await user.keyboard("{ArrowDown}");
-    expect(option("10:30 AM")).toHaveFocus();
-    await user.keyboard("{ArrowRight}{ArrowRight}");
-    expect(option("11:30 AM")).toHaveFocus();
-    // Down from the morning's last row, into the same column of the afternoon's first.
-    await user.keyboard("{ArrowDown}");
-    expect(option("1:00 PM")).toHaveFocus();
+    expect(onValueChange).toHaveBeenLastCalledWith("00:00");
+    expect(row("Hour", "12")).toHaveFocus();
+    // Past the first row, nothing changes.
     await user.keyboard("{ArrowUp}");
-    expect(option("11:30 AM")).toHaveFocus();
+    expect(onValueChange).toHaveBeenCalledTimes(3);
+    await user.keyboard("{ArrowRight}");
+    expect(row("Minute", "00")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(onValueChange).toHaveBeenLastCalledWith("00:05");
+    await user.keyboard("{ArrowRight}{ArrowDown}");
+    expect(onValueChange).toHaveBeenLastCalledWith("12:05");
+    expect(row("AM or PM", "PM")).toHaveFocus();
+    // Past the last column, focus stays.
+    await user.keyboard("{ArrowRight}");
+    expect(row("AM or PM", "PM")).toHaveFocus();
+    // Moving through the time makes no sound; closing is a quiet close.
+    expect(cue).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(cue.mock.calls).toEqual([["close", { emphasis: "subtle" }]]);
+    expect(screen.getByRole("button", { name: "Time, 12:05 PM" })).toHaveFocus();
   });
 
-  it("mirrors left and right in Arabic, and writes times in Arabic-Indic digits", async () => {
+  it("keeps a minute between the steps in its place until another is chosen", async () => {
     const user = userEvent.setup();
-    renderIn(<TimePicker label="الوقت" times={HALF_HOURS} defaultValue="09:00" />, "ar");
-    await user.click(screen.getByRole("button", { name: /الوقت/ }));
+    renderIn(<TimePicker label="Time" defaultValue="07:07" />);
+    await user.click(screen.getByRole("button", { name: "Time, 7:07 AM" }));
+    const minutes = within(column("Minute")).getAllByRole("option");
+    expect(minutes).toHaveLength(13);
+    expect(minutes.map((each) => each.textContent).slice(0, 4)).toEqual(["00", "05", "07", "10"]);
+    expect(row("Minute", "07")).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => expect(row("Hour", "7")).toHaveFocus());
+    await user.keyboard("{ArrowRight}{ArrowDown}");
+    expect(screen.getByRole("button", { name: "Time, 7:10 AM" })).toBeInTheDocument();
+    expect(within(column("Minute")).getAllByRole("option")).toHaveLength(12);
+    expect(row("Minute", "10")).toHaveFocus();
+  });
+
+  it("with nothing chosen, opens on the first hour, and the first key chooses the row it is on", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(value: string) => void>();
+    renderIn(<TimePicker label="Time" onValueChange={onValueChange} />);
+    await user.click(screen.getByRole("button", { name: "Time, Choose a time" }));
+    await waitFor(() => expect(row("Hour", "12")).toHaveFocus());
+    expect(screen.queryAllByRole("option", { selected: true })).toEqual([]);
+    await user.keyboard("{ArrowDown}");
+    expect(onValueChange).toHaveBeenLastCalledWith("00:00");
+    expect(row("Hour", "12")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("in Arabic, writes Arabic-Indic digits and puts AM or PM where the time is read last", async () => {
+    const user = userEvent.setup();
+    renderIn(<TimePicker label="الوقت" defaultValue="21:30" />, "ar");
+    await user.click(screen.getByRole("button", { name: "الوقت، ٩:٣٠ م" }));
     const dialog = screen.getByRole("dialog", { name: "اختر وقتًا" });
     expect(dialog).toHaveAttribute("lang", "ar");
-    expect(within(dialog).getByRole("group", { name: "الصباح" })).toBeInTheDocument();
-    const focused = document.activeElement;
-    expect(focused?.textContent).toMatch(/٩:٠٠/u);
-    await user.keyboard("{ArrowLeft}");
-    expect(document.activeElement?.textContent).toMatch(/٩:٣٠/u);
+    expect(dialog).toHaveAttribute("dir", "rtl");
+    // Base UI moves focus in once the popup is drawn.
+    await waitFor(() => expect(row("الساعة", "٩")).toHaveFocus());
+    expect(row("الدقيقة", "٣٠")).toHaveAttribute("aria-selected", "true");
+    expect(row("صباحًا أو مساءً", "م")).toHaveAttribute("aria-selected", "true");
+    // The hour and the minute read left to right; AM or PM sit at the line's end, on the left.
+    expect(dialog.querySelector(".eulen-time-clock")).toHaveAttribute("dir", "ltr");
+    await user.keyboard("{ArrowRight}");
+    expect(row("الدقيقة", "٣٠")).toHaveFocus();
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(row("صباحًا أو مساءً", "م")).toHaveFocus();
   });
 
   it("closes on Escape with a quiet close, and focus back on the button", async () => {
     const user = userEvent.setup();
-    renderIn(<TimePicker label="Time" times={HALF_HOURS} defaultValue="09:00" />);
+    renderIn(<TimePicker label="Time" defaultValue="09:00" />);
     await user.click(screen.getByRole("button", { name: /Time/ }));
     cue.mockClear();
     await user.keyboard("{Escape}");
@@ -200,7 +231,7 @@ describe("TimePicker", () => {
 
   it("read only: shows the time, does not open, and says it is read only", async () => {
     const user = userEvent.setup();
-    renderIn(<TimePicker label="Time" times={HALF_HOURS} defaultValue="09:00" readOnly />);
+    renderIn(<TimePicker label="Time" defaultValue="09:00" readOnly />);
     const trigger = screen.getByRole("button", { name: "Time, 9:00 AM" });
     expect(trigger).toHaveAccessibleDescription("Read only");
     await user.click(trigger);
@@ -211,13 +242,7 @@ describe("TimePicker", () => {
     const user = userEvent.setup();
     const { container } = renderIn(
       <form>
-        <TimePicker
-          label="Time"
-          name="time"
-          times={HALF_HOURS}
-          defaultValue="09:00"
-          error="Choose a time."
-        />
+        <TimePicker label="Time" name="time" defaultValue="09:00" error="Choose a time." />
         <button type="reset">Reset</button>
       </form>,
     );
@@ -227,15 +252,16 @@ describe("TimePicker", () => {
     const hidden = container.querySelector<HTMLInputElement>('input[name="time"]');
     expect(hidden?.value).toBe("09:00");
     await user.click(trigger);
-    await user.click(screen.getByRole("option", { name: "10:30 AM" }));
-    expect(hidden?.value).toBe("10:30");
+    await user.click(row("Minute", "30"));
+    await user.keyboard("{Escape}");
+    expect(hidden?.value).toBe("09:30");
     await user.click(screen.getByRole("button", { name: "Reset" }));
     expect(hidden?.value).toBe("09:00");
   });
 
   it("is disabled: it does not open", async () => {
     const user = userEvent.setup();
-    renderIn(<TimePicker label="Time" times={HALF_HOURS} defaultValue="09:00" disabled />);
+    renderIn(<TimePicker label="Time" defaultValue="09:00" disabled />);
     await user.click(screen.getByRole("button", { name: "Time, 9:00 AM" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });

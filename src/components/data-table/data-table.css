@@ -490,6 +490,8 @@ th[data-align="end"] .eulen-data-table-sort {
   .eulen-data-table-body > tr[data-selected] > td {
     color: HighlightText;
     background-color: Highlight;
+    /* The system's text backplate would cover HighlightText with Canvas. */
+    forced-color-adjust: none;
   }
 
   .eulen-data-table-sort:focus-visible,

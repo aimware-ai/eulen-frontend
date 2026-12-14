@@ -1,9 +1,10 @@
 /*
  * The Time Picker (docs/design/components/TimePicker.md). Its button is the Select's trigger
  * (src/components/select/select.css) with a clock at its start, as the Date Picker's has a calendar;
- * its times sit on the shared menu surface (src/components/menu/menu.css), four to a row (fewer where
- * the popup is narrow or the text is large), under the name of their part of the day. A time is drawn as a calendar's day is: round, 44 px tall, the chosen
- * one in ink, with the sliding highlight beneath.
+ * its columns (the hour, the minute and, where the clock has them, AM and PM) sit side by side on the
+ * shared menu surface (src/components/menu/menu.css), each five rows tall, holding its chosen row in
+ * the middle. A row is drawn as a calendar's day is: round, 44 px tall, the chosen one in ink, with the
+ * sliding highlight beneath.
  */
 
 .eulen-time-picker-trigger .eulen-select-icon {
@@ -17,79 +18,63 @@
 /* ---------- The popover ---------- */
 
 .eulen-menu.eulen-time-picker-popup {
-  /* As wide as four times and their gaps (.eulen-time-parts), its padding and, where scrollbars take
-     room (classic scrollbars on a desktop), a gutter kept for one: the day usually scrolls inside the
-     menu surface's height limit, and a scrollbar then widens the popup rather than narrowing the
-     times. It never passes the room the positioner leaves (the viewport less its 12 px collision
-     padding, without the page's own scrollbar). */
+  /* As wide as its columns, never wider than the room the positioner leaves. */
   inline-size: fit-content;
   max-inline-size: var(--available-width);
-  padding: 12px;
-  scrollbar-gutter: stable;
+  padding: 6px;
 }
 
-/* The times and their sliding highlight (09-motion.md §4.10), in a layer of their own. */
-.eulen-time-list {
+.eulen-time-columns,
+.eulen-time-clock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A column: five rows and their gaps, scrolling within itself, every column as tall, so the chosen
+   rows (held in the middle, TimePicker.tsx) read across as one time. Its scrollbar is not drawn: the
+   rows scroll under the pointer's wheel, a finger and the arrow keys, and a classic scrollbar would
+   take the width of a digit from every column. The sliding highlight (09-motion.md §4.10) sits in its
+   own layer, under the rows. */
+.eulen-time-column {
+  --time-row: calc(var(--target-min) + 2px);
+
   position: relative;
   isolation: isolate;
+  inline-size: 3.5rem;
+  block-size: calc(5 * var(--time-row) - 2px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y proximity;
+  scrollbar-width: none;
 }
 
-.eulen-time-parts {
+.eulen-time-column::-webkit-scrollbar {
+  display: none;
+}
+
+.eulen-time-options {
   display: grid;
-  gap: 8px;
-  /* Four 4.5 rem times and their three gaps; less where the popup has less room. */
-  inline-size: calc(4 * 4.5rem + 3 * 4px);
-  max-inline-size: 100%;
-  container-type: inline-size;
+  gap: 2px;
+  /* Two rows of room above the first and below the last, so any row can sit in the middle, and room
+     beside the rows for the focus ring, which the column would otherwise clip. */
+  padding-block: calc(2 * var(--time-row));
+  padding-inline: 3px;
 }
 
-.eulen-time-part {
-  display: grid;
-  gap: 4px;
-}
-
-.eulen-time-part-label {
-  padding-inline: 8px;
-  padding-block: 4px 0;
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-secondary);
-}
-
-.eulen-time-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-}
-
-/* A time needs about 4.5 rem ("12:30 AM" and its padding). Where four do not fit (a phone's width, large
-   text), the row holds three, then two; the arrow keys move by the row that is drawn (TimePicker.tsx). */
-@container (inline-size < 18.5rem) {
-  .eulen-time-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@container (inline-size < 14rem) {
-  .eulen-time-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ---------- Times ---------- */
+/* ---------- Rows ---------- */
 
 .eulen-time-option {
   position: relative;
   /* Its own layer, so its hit area (below) stays within it. */
   isolation: isolate;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
   min-block-size: var(--target-min);
   padding-inline: 4px;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
@@ -104,16 +89,17 @@
   user-select: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  scroll-snap-align: center;
   transition-property: background-color, border-color, color, scale;
   transition-duration: var(--motion-row), var(--motion-row), var(--motion-row), var(--motion-press);
   transition-timing-function: var(--ease-standard);
 }
 
 .eulen-time-option:lang(ar) {
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
-/* The time's own round shape, under the times. The chosen time's ink covers it. */
+/* The row's own round shape, under the rows. The chosen row's ink covers it. */
 .eulen-time-highlight {
   z-index: -1;
   border-radius: var(--radius-pill);
@@ -124,7 +110,7 @@
   scale: var(--motion-press-scale-choice);
 }
 
-/* The time's own area, as a hit area that keeps it while pressed (09-motion.md §4.8): it grows back by
+/* The row's own area, as a hit area that keeps it while pressed (09-motion.md §4.8): it grows back by
    the press's scale, in step with it. */
 .eulen-time-option::after {
   content: "";
@@ -147,6 +133,7 @@
   border-color: var(--color-text-primary);
 }
 
+/* Outside the row, as a calendar's day has it: the focus color is the chosen row's ink. */
 .eulen-time-option:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
@@ -194,6 +181,8 @@
     color: HighlightText;
     background-color: Highlight;
     border-color: Highlight;
+    /* The system's text backplate would cover HighlightText with Canvas. */
+    forced-color-adjust: none;
   }
 
   .eulen-time-option:focus-visible {

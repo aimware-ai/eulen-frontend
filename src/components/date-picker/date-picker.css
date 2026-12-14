@@ -363,6 +363,8 @@
     color: HighlightText;
     background-color: Highlight;
     border-color: Highlight;
+    /* The system's text backplate would cover HighlightText with Canvas. */
+    forced-color-adjust: none;
   }
 
   .eulen-calendar-day[data-unavailable] {

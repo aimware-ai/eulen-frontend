@@ -120,11 +120,20 @@ test.describe("announcement dismissal, against the backend's contract", () => {
     const card = figure.getByRole("region", { name: NOTICE.title });
     await expect(card).toHaveAttribute("data-state", "open");
 
+    // The card leaves as soon as its transitions settle, which in Firefox can be within a frame, so
+    // its closed drawing is recorded the moment it changes rather than looked for afterwards.
+    await card.evaluate((element) => {
+      const specimen = element.closest("figure");
+      new MutationObserver(() => {
+        if (element.dataset["state"] === "closed" && specimen) {
+          specimen.dataset["closedInert"] = String(element.hasAttribute("inert"));
+        }
+      }).observe(element, { attributes: true, attributeFilter: ["data-state", "inert"] });
+    });
     await card.getByRole("button", { name: "Close" }).focus();
     await page.keyboard.press("Enter");
 
-    await expect(card).toHaveAttribute("data-state", "closed", { timeout: 150 });
-    await expect(card).toHaveAttribute("inert", "");
+    await expect(figure).toHaveAttribute("data-closed-inert", "true", { timeout: 150 });
     await expect(page.locator(":focus")).not.toHaveCount(0);
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
     await expect(card).toHaveCount(0);

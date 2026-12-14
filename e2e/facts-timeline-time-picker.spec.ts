@@ -133,8 +133,26 @@ test.describe("timeline", () => {
 
 // ---------- Time Picker ----------
 
+/** Where a column's chosen row sits: its middle, against the middle of its column. */
+async function chosenRow(dialog: Locator, column: string) {
+  return dialog
+    .getByRole("listbox", { name: column })
+    .getByRole("option", { selected: true })
+    .evaluate((row) => {
+      const box = row.getBoundingClientRect();
+      const frame = row.closest(".eulen-time-column")?.getBoundingClientRect();
+      return {
+        middle: box.top + box.height / 2,
+        offCenter: frame
+          ? Math.abs(box.top + box.height / 2 - (frame.top + frame.height / 2))
+          : NaN,
+        height: box.height,
+      };
+    });
+}
+
 test.describe("time picker", () => {
-  test("opens on the chosen time, moves by row and part of the day, and chooses with Enter", async ({
+  test("opens on the chosen time, holds the choice in the middle, and chooses with the keys", async ({
     page,
   }) => {
     await openPlayground(page, "en", { section: "time-picker", timeout: 15_000 });
@@ -143,53 +161,70 @@ test.describe("time picker", () => {
     await field.getByRole("button", { name: "Time, 9:00 AM" }).click();
     const dialog = page.getByRole("dialog", { name: "Choose a time" });
     await settle(dialog);
-    const list = dialog.getByRole("listbox", { name: "Time" });
-    await expect(list.getByRole("group")).toHaveCount(4);
-    await expect(list.getByRole("option", { name: "9:00 AM" })).toBeFocused();
-    await expect(list.getByRole("option", { name: "9:00 AM" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    // Every time is at least 44 px tall.
-    const box = await list.getByRole("option", { name: "9:00 AM" }).boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expect(dialog.getByRole("listbox")).toHaveCount(3);
+    const hours = dialog.getByRole("listbox", { name: "Hour" });
+    await expect(hours.getByRole("option", { name: "9", exact: true })).toBeFocused();
+    // Every row is at least 44 px tall, and the three chosen rows read across as one time, in the
+    // middle of their columns: the first minute too.
+    for (const column of ["Hour", "Minute", "AM or PM"]) {
+      const row = await chosenRow(dialog, column);
+      expect(row.height).toBeGreaterThanOrEqual(44);
+      expect(row.offCenter).toBeLessThan(1);
+    }
 
     await page.keyboard.press("ArrowDown");
-    await expect(list.getByRole("option", { name: "11:00 AM" })).toBeFocused();
-    await page.keyboard.press("PageDown");
-    await expect(list.getByRole("option", { name: "5:00 PM" })).toBeFocused();
     await page.keyboard.press("ArrowRight");
+    for (let step = 0; step < 6; step += 1) await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    const trigger = field.getByRole("button", { name: "Time, 10:30 PM" });
+    await expect(trigger).toBeVisible();
+    // The columns glide to the new choice, which settles in the middle again.
+    await expect
+      .poll(async () =>
+        Math.max(
+          ...(await Promise.all(
+            ["Hour", "Minute"].map(async (column) => (await chosenRow(dialog, column)).offCenter),
+          )),
+        ),
+      )
+      .toBeLessThan(1);
     await page.keyboard.press("Enter");
     await expect(dialog).toBeHidden();
-    const trigger = field.getByRole("button", { name: "Time, 5:30 PM" });
     await expect(trigger).toBeFocused();
-    await expect(field.getByText("17:30", { exact: true })).toBeVisible();
+    await expect(field.getByText("22:30", { exact: true })).toBeVisible();
   });
 
-  test("in Arabic, mirrors left and right and writes Arabic-Indic digits", async ({ page }) => {
+  test("in Arabic, writes Arabic-Indic digits, and puts AM or PM where the time is read last", async ({
+    page,
+  }) => {
     await openPlayground(page, "ar", { section: "time-picker", timeout: 15_000 });
     const field = specimen(page, "time-picker", "وقت من اليوم");
     await centerInView(field);
-    await field.getByRole("button", { name: /^الوقت، / }).click();
+    await field.getByRole("button", { name: "الوقت، ٩:٠٠ ص" }).click();
     const dialog = page.getByRole("dialog", { name: "اختر وقتًا" });
     await settle(dialog);
     await expect(dialog).toHaveAttribute("dir", "rtl");
-    const focused = dialog.locator(":focus");
-    await expect(focused).toContainText("٩:٠٠");
+    const hour = dialog
+      .getByRole("listbox", { name: "الساعة" })
+      .getByRole("option", { name: "٩", exact: true });
+    await expect(hour).toBeFocused();
+    // From left to right: AM or PM, then the hour and the minute, as "٩:٠٠ ص" is drawn.
+    const [period, hours, minutes] = await Promise.all(
+      ["صباحًا أو مساءً", "الساعة", "الدقيقة"].map((name) =>
+        dialog.getByRole("listbox", { name }).boundingBox(),
+      ),
+    );
+    if (!period || !hours || !minutes) throw new Error("not on screen");
+    expect(period.x).toBeLessThan(hours.x);
+    expect(hours.x).toBeLessThan(minutes.x);
     await page.keyboard.press("ArrowLeft");
-    await expect(dialog.locator(":focus")).toContainText("٩:٣٠");
-    // The next time sits to the left of the one before it.
-    const [nine, half] = await Promise.all([
-      dialog.getByRole("option", { name: "٩:٠٠ ص" }).boundingBox(),
-      dialog.getByRole("option", { name: "٩:٣٠ ص" }).boundingBox(),
-    ]);
-    if (!nine || !half) throw new Error("not on screen");
-    expect(half.x).toBeLessThan(nine.x);
+    await expect(
+      dialog.getByRole("listbox", { name: "صباحًا أو مساءً" }).getByRole("option", { name: "ص" }),
+    ).toBeFocused();
   });
 
-  test("on a phone's width, draws three times to a row, each whole, and moves by that row", async ({
-    page,
-  }) => {
+  test("on a phone's width, fits the screen with every row read whole", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openPlayground(page, "en", { section: "time-picker", timeout: 15_000 });
     const field = specimen(page, "time-picker", "A time of day");
@@ -197,15 +232,13 @@ test.describe("time picker", () => {
     await field.getByRole("button", { name: "Time, 9:00 AM" }).click();
     const dialog = page.getByRole("dialog", { name: "Choose a time" });
     await settle(dialog);
-    const list = dialog.getByRole("listbox", { name: "Time" });
-    const tracks = await list
-      .locator(".eulen-time-grid")
-      .first()
-      .evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
-    expect(tracks).toBe(3);
-    // No time is wider than its cell: every one is read whole. Its text is measured, not its box, which
-    // its hit area (::after) overhangs by a pixel.
-    const clipped = await list.getByRole("option").evaluateAll((options) =>
+    const box = await dialog.boundingBox();
+    if (!box) throw new Error("not on screen");
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    // No row is wider than its cell. Its text is measured, not its box, which its hit area (::after)
+    // overhangs by a pixel.
+    const clipped = await dialog.getByRole("option").evaluateAll((options) =>
       options
         .filter((option) => {
           const text = document.createRange();
@@ -215,9 +248,6 @@ test.describe("time picker", () => {
         .map((option) => option.textContent),
     );
     expect(clipped).toEqual([]);
-    await expect(list.getByRole("option", { name: "9:00 AM" })).toBeFocused();
-    await page.keyboard.press("ArrowDown");
-    await expect(list.getByRole("option", { name: "10:30 AM" })).toBeFocused();
   });
 
   test("open, it meets WCAG 2.2 AA", async ({ page, browserName }) => {

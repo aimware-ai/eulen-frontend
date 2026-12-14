@@ -45,7 +45,7 @@ At the default text size:
 
 Rows use the text color on the background; the highlight is `color.fill`. Destructive rows use `color.status.failure` with a 10% tint of it for their highlight, and always carry an icon and words. Disabled rows are drawn at 40% opacity. Secondary text (labels, shortcuts, chevrons) is `color.text.secondary`. All values come from the four appearances in `tokens-color.css`, so the surface follows light, dark and both increased-contrast appearances; every pairing passes axe's contrast checks in all four (`e2e/menus.spec.ts`, `e2e/appearance.spec.ts`).
 
-**Forced colors:** the surface keeps a `CanvasText` edge; the highlight and the segmented indicator give way to a `Highlight` outline; the chosen segment is drawn in `Highlight` / `HighlightText`.
+**Forced colors:** the surface keeps a `CanvasText` edge; the highlight and the segmented indicator give way to a `Highlight` outline; the chosen segment is drawn in `Highlight` / `HighlightText`, kept from the system's text backplate (`forced-color-adjust: none`), which would cover its label with `Canvas`.
 
 ## States
 

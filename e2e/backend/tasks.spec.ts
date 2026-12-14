@@ -180,10 +180,21 @@ test.describe("Tasks", () => {
     const changed = `Watch the reading list ${randomUUID()}`;
     await page.getByRole("textbox", { name: "What should I look for on this page?" }).fill(changed);
     await page.getByRole("button", { name: /^Time, / }).click();
-    await page
-      .getByRole("listbox", { name: "Time" })
-      .getByRole("option", { name: "6:30 PM" })
+    const columns = page.getByRole("dialog", { name: "Choose a time" });
+    await columns
+      .getByRole("listbox", { name: "Hour" })
+      .getByRole("option", { name: "6", exact: true })
       .click();
+    await columns
+      .getByRole("listbox", { name: "Minute" })
+      .getByRole("option", { name: "30" })
+      .click();
+    await columns
+      .getByRole("listbox", { name: "AM or PM" })
+      .getByRole("option", { name: "PM" })
+      .click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Time, 6:30 PM" })).toBeVisible();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`/tasks/${task.id}$`, "u"));
     await expect(page.getByRole("heading", { name: changed })).toBeVisible();

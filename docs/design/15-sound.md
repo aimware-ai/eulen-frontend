@@ -78,7 +78,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Checked row in a menu turns on / off | `toggle` / `toggle`, back |
 | Submenu opens / closes (by hover, click or keyboard) | `select` / `close`, subtle |
 | Dialog or drawer opens / closes | `open` / `close` (silent when the app closes it) |
-| A time picker opens / a time is chosen / it closes without one / Page Up or Page Down to another part of the day (`components/TimePicker.md`) | `select` / `select` / `close`, subtle / `navigate`, subtle, with direction |
+| A time picker opens / a row pressed changes the time / it closes (`components/TimePicker.md`) | `select` / `select` / `close`, subtle |
 | A timeline point other than the chosen one is chosen (`components/Timeline.md`) | `select`, subtle; nothing for the chosen one again or for moving focus |
 | Popover opens / closes (`components/Popover.md`) | `open` / `close`, subtle; silent when the page closes it or cancels the change |
 | Disclosure, accordion expands / collapses | `open` / `close`, subtle |
@@ -166,7 +166,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 - **Split Bar:** a legend press, "Show all", the long legend opening and closing, and the total rolling (`components/SplitBar.md` §Sound).
 - **Progress Bar:** `success`, subtle, or `error` when the work ends, and `loading`, subtle, when it starts again, for changes only, with `silent` to defer to the control that began it (`components/ProgressBar.md` §Sound).
 - **Popover:** `open` and `close`, subtle, from its open state, none when the page closes it or cancels the change; the Writer's locked kinds and the Composer's locked Deep research use it (`components/Popover.md` §Sound).
-- **Time Picker:** as the Date Picker: `select` to open and for a time, `close`, subtle, without one, `navigate`, subtle, between parts of the day; the Tasks form uses it (`components/TimePicker.md` §Sound).
+- **Time Picker:** as the Date Picker: `select` to open and for a row pressed that changes the time, `close`, subtle, whenever it closes; the arrow keys are silent, as moving through a list is; the Tasks form uses it (`components/TimePicker.md` §Sound).
 - **Timeline:** `select`, subtle, for a new point chosen; the Writer's history uses it (`components/Timeline.md` §Sound).
 - **Facts:** silent; a changed number rolls without a `count` (`components/Facts.md` §Sound).
 - **Drop Zone:** silent by design; its button and the attachments it produces sound (`components/DropZone.md` §Sound).

@@ -42,7 +42,6 @@ import {
   definitionOf,
   MODES,
   type Repeat,
-  timeChoices,
   type When,
   wallClock,
   WEEKDAYS,
@@ -279,9 +278,6 @@ function TaskForm({
     [firstDay],
   );
   const today = todayIn(timeZone);
-  const currentTime =
-    when.mode === "repeat" ? when.repeat.time : when.mode === "now" ? null : when.time;
-  const times = timeChoices(currentTime);
 
   const chooseKind = (next: TaskKind) => {
     setKind(next);
@@ -450,7 +446,6 @@ function TaskForm({
         label={t("tasks.form.time")}
         id={`${prefix}-time`}
         value={repeat.time}
-        times={times}
         onValueChange={(value) => setRepeat((current) => ({ ...current, time: value }))}
       />
     </>
@@ -483,7 +478,6 @@ function TaskForm({
         <TimePicker
           label={t("tasks.form.time")}
           value={when.time}
-          times={times}
           onValueChange={(value) => setWhen({ ...when, time: value })}
         />
       </>
@@ -503,7 +497,6 @@ function TaskForm({
         <TimePicker
           label={t("tasks.form.deadlineTime")}
           value={when.time}
-          times={times}
           onValueChange={(value) => setWhen({ ...when, time: value })}
         />
         <Checkbox

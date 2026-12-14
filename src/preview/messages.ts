@@ -1780,13 +1780,13 @@ const en = {
 
   "section.timePicker.title": "Time picker",
   "section.timePicker.lead":
-    "A field that opens the day's times, four to a row under the part of the day they fall in. Times are written in the interface's language and digits; a form receives HH:MM.",
+    "A field that opens a short column for the hour, the minute and AM or PM. A choice in a column applies at once. Times are written in the interface's language and digits; a form receives HH:MM.",
   "timePicker.default": "A time of day",
   "timePicker.default.caption":
-    "It opens on the chosen time. The arrow keys move by time and by row, Page Up and Page Down by part of the day, Home and End to the day's first and last time. Enter chooses.",
+    "Each column holds its choice in the middle. Up and Down choose within a column, Home and End its first and last, Left and Right move between columns. Enter or a press outside closes it.",
   "timePicker.languages": "In both languages",
   "timePicker.languages.caption":
-    "A time between the half hours is kept in its place among them. In Arabic, left and right follow the reading direction.",
+    "Minutes come in fives; a time between them is kept in its place among them. In Arabic, AM or PM sits where the time is read last, and the hour and minute still read left to right.",
   "timePicker.states": "States",
   "timePicker.state.placeholder": "Nothing chosen",
   "timePicker.state.invalid": "Invalid",
@@ -3556,13 +3556,13 @@ const ar: Record<PreviewMessageId, string> = {
 
   "section.timePicker.title": "منتقي الوقت",
   "section.timePicker.lead":
-    "حقل يفتح أوقات اليوم، أربعة في كل صف تحت الجزء الذي تقع فيه من اليوم. تُكتب الأوقات بلغة الواجهة وأرقامها، ويتلقى النموذج الوقت بصيغة HH:MM.",
+    "حقل يفتح عمودًا قصيرًا للساعة وآخر للدقيقة وثالثًا للصباح أو المساء. ويُطبَّق الاختيار في أي عمود فورًا. تُكتب الأوقات بلغة الواجهة وأرقامها، ويتلقى النموذج الوقت بصيغة HH:MM.",
   "timePicker.default": "وقت من اليوم",
   "timePicker.default.caption":
-    "يُفتح على الوقت المختار. تنتقل مفاتيح الأسهم وقتًا وصفًّا، وPage Up وPage Down جزءًا من اليوم، وHome وEnd إلى أول وقت وآخره. ويختار Enter.",
+    "يُبقي كل عمود اختياره في وسطه. يختار السهمان لأعلى ولأسفل داخل العمود، وHome وEnd أوله وآخره، وينتقل السهمان الأيمن والأيسر بين الأعمدة. ويُغلقه Enter أو الضغط خارجه.",
   "timePicker.languages": "باللغتين",
   "timePicker.languages.caption":
-    "الوقت الذي يقع بين أنصاف الساعات يبقى في مكانه بينها. وفي العربية يتبع اليمين واليسار اتجاه القراءة.",
+    "تأتي الدقائق خمسًا خمسًا، والوقت الذي يقع بينها يبقى في مكانه بينها. وفي العربية يقع الصباح أو المساء حيث يُقرأ الوقت أخيرًا، وتبقى الساعة والدقيقة من اليسار إلى اليمين.",
   "timePicker.states": "الحالات",
   "timePicker.state.placeholder": "لم يُختر شيء",
   "timePicker.state.invalid": "غير صالح",

@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { playgroundShown } from "./playground";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openPlayground, playgroundShown } from "./playground";
 import { wcagViolations } from "./axe";
 
 /**
@@ -173,5 +173,51 @@ test.describe("appearance", () => {
     await expect(page.locator("html")).toHaveAttribute("data-contrast", "more");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 9, 7)");
     await expect(page.locator('.eulen-toast[data-status="failure"]')).toHaveCount(1);
+  });
+});
+
+/** How a chosen item is drawn: its own system colors, kept from the system's text backplate. */
+async function drawn(item: Locator) {
+  await expect(item).toBeVisible();
+  return item.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { adjust: style.forcedColorAdjust, color: style.color, fill: style.backgroundColor };
+  });
+}
+
+test.describe("forced colors", () => {
+  // The backplate is Canvas: under HighlightText on a Highlight fill, the item's words would vanish.
+  test("keeps the words of a chosen time, day, row and segment", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "forced colors are emulated in Chromium only");
+    await page.emulateMedia({ forcedColors: "active" });
+    await openPlayground(page, "en", { section: "time-picker" });
+    const chosen = [];
+
+    await page.locator("#time-picker").getByRole("button", { name: "Time, 9:00 AM" }).click();
+    chosen.push(
+      await drawn(
+        page.getByRole("listbox", { name: "Minute" }).getByRole("option", { selected: true }),
+      ),
+    );
+    await page.keyboard.press("Escape");
+
+    await page
+      .locator("#date-picker")
+      // One holding a date ("Exam day, Dec 18, 2026"), not the empty one.
+      .getByRole("button", { name: /^Exam day, [A-Z][a-z]{2} \d/u })
+      .first()
+      .click();
+    chosen.push(await drawn(page.locator(".eulen-calendar-day[data-selected]").first()));
+    await page.keyboard.press("Escape");
+
+    await page.locator("#data-table tbody tr").first().getByRole("checkbox").click();
+    chosen.push(await drawn(page.locator("#data-table tbody tr[data-selected] > td").nth(1)));
+
+    await page.locator("#dropdown").getByRole("button", { name: "Reading" }).first().click();
+    chosen.push(await drawn(page.locator(".eulen-menu-segment[data-checked]").first()));
+
+    for (const item of chosen) expect(item.adjust).toBe("none");
+    // One pair of system colors for every chosen item.
+    expect(new Set(chosen.map((item) => `${item.color} on ${item.fill}`)).size).toBe(1);
   });
 });
