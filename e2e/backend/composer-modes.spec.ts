@@ -108,13 +108,17 @@ test.describe("sending with a capability", () => {
     await (
       await chooser
     ).setFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Gradients.\n") });
+    const note =
+      "Council doesn’t read attached files or chosen sources. They stay here for your next message.";
     await page.getByRole("button", { name: "Council", exact: true }).click();
-    await expect(
-      page.getByText(
-        "Council doesn’t read attached files or chosen sources. They stay here for your next message.",
-      ),
-    ).toBeVisible();
+    // Shown under the field, describing Send, and said once politely.
+    await expect(page.locator(".eulen-composer-reason-text")).toHaveText(note);
+    await expect(page.getByRole("button", { name: "Ask Council" })).toHaveAccessibleDescription(
+      note,
+    );
+    await expect(page.getByRole("status").filter({ hasText: note })).toBeAttached();
     await page.getByRole("button", { name: "Council", exact: true }).click();
-    await expect(page.getByText("Council doesn’t read attached files")).toHaveCount(0);
+    await expect(page.locator(".eulen-composer-reason-text")).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: note })).toHaveCount(0);
   });
 });
