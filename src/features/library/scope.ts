@@ -19,8 +19,17 @@ export interface ScopeItem {
   title: string;
 }
 
-/** The items matching `query` (what follows `@`); nothing while the list is closed (`null`). */
-export function useLibraryScope(query: string | null): { items: ScopeItem[]; pending: boolean } {
+/** How many matches the Sources panel lists: it is for choosing several. */
+export const PICKER_RESULTS = 20;
+
+/**
+ * The items matching `query` (what follows `@`, or what is typed in the Sources panel's search);
+ * nothing while the list is closed (`null`).
+ */
+export function useLibraryScope(
+  query: string | null,
+  limit: number = SCOPE_RESULTS,
+): { items: ScopeItem[]; pending: boolean; failed: boolean; retry: () => void } {
   const client = useApiClient();
   const [settled, setSettled] = useState<string | null>(query);
   useEffect(() => {
@@ -28,19 +37,22 @@ export function useLibraryScope(query: string | null): { items: ScopeItem[]; pen
     return () => clearTimeout(timer);
   }, [query]);
   const search = useQuery({
-    queryKey: ["library", "scope", settled],
+    queryKey: ["library", "scope", settled, limit],
     queryFn: async ({ signal }) => {
       const { searchScope } = await import("./scopeSearch");
-      return searchScope(client, settled ?? "", SCOPE_RESULTS, signal);
+      return searchScope(client, settled ?? "", limit, signal);
     },
     enabled: settled !== null && query !== null,
     staleTime: 30_000,
     // The last matches stay while the next search runs, so the rows do not blink as the student types.
     placeholderData: (previous) => previous,
   });
-  if (query === null) return { items: [], pending: false };
+  const retry = () => void search.refetch();
+  if (query === null) return { items: [], pending: false, failed: false, retry };
   return {
     items: search.data ?? [],
     pending: settled !== query || search.isFetching,
+    failed: search.isError && !search.isFetching,
+    retry,
   };
 }

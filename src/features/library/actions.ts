@@ -150,7 +150,7 @@ export function useItemActions() {
   function askAbout(item: LibraryItem) {
     drafts.update(NEW_DRAFT, (draft) => ({
       ...draft,
-      scope: { kind: "library_item", id: item.id, label: titleOf(item, intl) },
+      scope: { kind: "library_item", items: [{ id: item.id, label: titleOf(item, intl) }] },
     }));
     void navigate({ to: "/" });
   }

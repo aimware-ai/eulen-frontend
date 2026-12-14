@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -137,9 +137,29 @@ describe("Composer", () => {
     expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute("aria-disabled", "true");
   });
 
+  it("shows each source the turn is narrowed to as its own chip, removed one at a time", async () => {
+    const removeFirst = vi.fn<() => void>();
+    const removeSecond = vi.fn<() => void>();
+    renderIn(
+      <Harness
+        scopes={[
+          { id: "l1", label: "Campbell Biology", kind: "library_item", onRemove: removeFirst },
+          { id: "l2", label: "Enzyme kinetics", kind: "library_item", onRemove: removeSecond },
+        ]}
+      />,
+    );
+    const group = screen.getByRole("group", { name: "Answer only from" });
+    expect(within(group).getAllByRole("button", { name: /^Remove / })).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Remove Enzyme kinetics" }));
+    expect(removeSecond).toHaveBeenCalledTimes(1);
+    expect(removeFirst).not.toHaveBeenCalled();
+  });
+
   it("shows the turn's narrowing as a chip, and gives focus back to the field when it goes", async () => {
     const onRemove = vi.fn<() => void>();
-    renderIn(<Harness scope={{ label: "Lecture 7.pdf", kind: "attachment", onRemove }} />);
+    renderIn(
+      <Harness scopes={[{ id: "f1", label: "Lecture 7.pdf", kind: "attachment", onRemove }]} />,
+    );
     expect(screen.getByRole("group", { name: "Answer only from" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Remove Lecture 7.pdf" }));
     expect(onRemove).toHaveBeenCalledTimes(1);
