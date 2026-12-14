@@ -92,12 +92,14 @@ export function AnswersSection({ me }: { me: Me }) {
         checked={me.web_search_enabled}
         onCheckedChange={(checked) => setWebSearch(checked)}
       />
-      <Switch
-        label={t("settings.autoResume.label")}
-        description={t("settings.autoResume.description")}
-        checked={me.auto_resume}
-        onCheckedChange={(checked) => setAutoResume(checked)}
-      />
+      {me.auto_resume === undefined ? null : (
+        <Switch
+          label={t("settings.autoResume.label")}
+          description={t("settings.autoResume.description")}
+          checked={me.auto_resume}
+          onCheckedChange={(checked) => setAutoResume(checked)}
+        />
+      )}
       <SettingsRow
         label={t("settings.timezone.label")}
         value={

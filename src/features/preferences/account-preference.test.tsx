@@ -156,3 +156,12 @@ describe("a preference the backend acts on, when its saves fail", () => {
     expect(result.current.me.data?.web_search_enabled).toBe(false);
   });
 });
+
+describe("auto-resume, from a backend that has not published it", () => {
+  it("reads the account without it, so nothing offers a switch the backend would not honour", async () => {
+    const { meSchema } = await import("./api");
+    const { auto_resume: _, ...older } = ME;
+    expect(meSchema.parse(older).auto_resume).toBeUndefined();
+    expect(meSchema.parse(ME).auto_resume).toBe(true);
+  });
+});
