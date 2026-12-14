@@ -296,6 +296,12 @@ test("6. a paying student out of messages adds credits from the thread, and the 
 }) => {
   const student = await newStudent();
   onPlan(student, "plus");
+  // With auto-resume on (the backend's default) a message past the window waits for it; off, it is
+  // refused, which is what offers extra credits.
+  const resumeOff = await apiCall(student, "PATCH", "/v1/me/preferences", {
+    body: { auto_resume: false },
+  });
+  expect(resumeOff.status, await resumeOff.clone().text()).toBe(200);
   spendWindow(student);
   await openApp(page, student);
   const words = `A question past the window (${randomUUID()})`;
