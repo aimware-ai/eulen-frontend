@@ -9,6 +9,12 @@ import { wcagViolations } from "./axe";
  * appearance and both languages, cover them too (buttons.spec.ts, appearance.spec.ts).
  */
 
+// WebKit is slow to load the playground on a slow machine (see tabs-bar-chart.spec.ts), and several of
+// these tests load it twice, in each language.
+test.beforeEach(({ browserName }) => {
+  if (browserName === "webkit") test.setTimeout(test.info().timeout * 3);
+});
+
 function specimen(page: Page, section: string, title: string): Locator {
   return page
     .locator(`#${section} figure.pg-specimen`)
