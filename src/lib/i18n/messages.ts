@@ -251,6 +251,8 @@ const en = {
   "conversation.error.steer": "This chat doesn’t allow moving a message ahead of others.",
   "conversation.error.notEditable": "You can only change your own messages.",
   "conversation.error.material": "Some of what you chose isn’t available. Choose again, then send.",
+  "conversation.error.material.reasked":
+    "Some sources chosen for this question aren’t available anymore. Ask it again and choose its sources.",
   "conversation.error.option":
     "One of the options you chose isn’t available. Change it, then send.",
   "conversation.error.optionConflict":
@@ -1301,6 +1303,8 @@ const ar: Record<MessageId, string> = {
   "conversation.error.steer": "لا تسمح هذه المحادثة بتقديم رسالة على غيرها.",
   "conversation.error.notEditable": "يمكنك تعديل رسائلك فقط.",
   "conversation.error.material": "بعض ما اخترته غير متاح. اختر مرة أخرى ثم أرسل.",
+  "conversation.error.material.reasked":
+    "بعض المصادر التي اختيرت لهذا السؤال لم تعد متاحة. اطرحه مرة أخرى واختر مصادره.",
   "conversation.error.option": "أحد الخيارات التي اخترتها غير متاح. غيّره ثم أرسل.",
   "conversation.error.optionConflict": "لا يمكن استخدام خيارين مما اخترت معًا. غيّر أحدهما ثم أرسل.",
   "conversation.error.emailUnverified": "أكّد بريدك الإلكتروني لترسل الرسائل.",

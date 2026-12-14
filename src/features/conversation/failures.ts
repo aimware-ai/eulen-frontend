@@ -37,6 +37,14 @@ const CODES: Readonly<Record<string, MessageId>> = {
   email_unverified: "conversation.error.emailUnverified",
 };
 
+/**
+ * Codes whose words differ when the turn re-asks an earlier message (`edit` or `regenerate`): it is
+ * sent with the sources that message was limited to, and there is nothing to choose again in place.
+ */
+const WHEN_REASKED: Readonly<Record<string, MessageId>> = {
+  scope_unavailable: "conversation.error.material.reasked",
+};
+
 /** Codes whose words name when the student can go on, from the refusal's `reset_at`. */
 const WITH_RESET: Readonly<Record<string, MessageId>> = {
   window_exhausted: "conversation.error.allowance.until",
@@ -85,7 +93,8 @@ export function turnNotice(turn: LiveTurn, intl: IntlShape): TurnNotice | null {
     if (withReset !== undefined && time !== null) {
       return { message: intl.formatMessage({ id: withReset }, { time }), reference };
     }
-    const id = CODES[code];
+    const reasked = turn.kind === "edit" || turn.kind === "regenerate";
+    const id = (reasked ? WHEN_REASKED[code] : undefined) ?? CODES[code];
     if (id !== undefined) return { message: intl.formatMessage({ id }), reference };
   }
   return { message: intl.formatMessage({ id: "conversation.error.generic" }), reference };
