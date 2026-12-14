@@ -1795,6 +1795,52 @@ const en = {
   "demo.timePicker.label": "Time",
   "demo.timePicker.description": "In your time zone.",
   "demo.timePicker.error": "Choose a time for the reminder.",
+  "section.sourcePicker.title": "Sources",
+  "section.sourcePicker.lead":
+    "A control beside the composer that chooses what the next answer comes from: files in this chat, items in the Library, or what the student studies. Nothing chosen is automatic.",
+  "sourcePicker.default": "Choosing sources",
+  "sourcePicker.default.caption":
+    "One kind at a time, any number up to the limit. A choice applies at once and shows on the control as a count; choosing in another kind says first that it replaces the choice.",
+  "sourcePicker.new": "A new chat",
+  "sourcePicker.new.caption":
+    "With no files yet, the panel opens on the Library; with nothing declared, My studies is not offered.",
+  "sourcePicker.failed": "When the Library can’t be searched",
+  "sourcePicker.failed.caption":
+    "Said in place, with Try again; the rest of the panel still works.",
+  "demo.sources.file1": "Lecture 7 – Enzymes.pdf",
+  "demo.sources.file2": "Lab notes week 3.docx",
+  "demo.sources.item1": "Campbell Biology, chapter 8",
+  "demo.sources.item2": "Michaelis–Menten kinetics",
+  "demo.sources.item3": "Nature review: enzyme regulation",
+  "demo.sources.studies": "Biology · First year",
+
+  "section.answerFeedback.title": "Answer feedback",
+  "section.answerFeedback.lead":
+    "Helpful and Not helpful among an answer's actions. A rating is saved at once and taken back with a second press; Not helpful opens a short form for what went wrong.",
+  "answerFeedback.default": "Rating an answer",
+  "answerFeedback.default.caption":
+    "The chosen thumb fills. The form's reasons and note are optional, and Send waits for one of them; who reads it is said plainly.",
+  "answerFeedback.failed": "When sending fails",
+  "answerFeedback.failed.caption":
+    "The form stays open with what was written, and a toast says what happened.",
+  "demo.feedback.answer":
+    "An enzyme works fastest at its optimum temperature. Above it, the active site loses its shape and the rate falls quickly.",
+
+  "section.followUps.title": "Follow-up questions",
+  "section.followUps.lead":
+    "Up to three questions the student might ask next, under the newest answer once it has finished. Pressing one sends it.",
+  "followUps.default": "Under an answer",
+  "followUps.default.caption":
+    "Quiet rows grouped by spacing, each ending in the send arrow; they fade in, and appear at once with reduced motion.",
+  "followUps.offline": "Offline",
+  "followUps.offline.caption":
+    "The questions stay readable; they can be sent again once back online.",
+  "demo.followUps.answer":
+    "Competitive inhibitors bind the active site, so more substrate can outcompete them; non-competitive ones bind elsewhere and lower the maximum rate.",
+  "demo.followUps.q1": "How can I tell the two apart on a Lineweaver–Burk plot?",
+  "demo.followUps.q2": "Is penicillin a competitive inhibitor?",
+  "demo.followUps.q3": "What happens to Km with a non-competitive inhibitor?",
+  "demo.followUps.sent": "Sent: {question}",
 } as const;
 
 type PreviewMessageId = keyof typeof en;
@@ -3571,6 +3617,50 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.timePicker.label": "الوقت",
   "demo.timePicker.description": "حسب منطقتك الزمنية.",
   "demo.timePicker.error": "اختر وقتًا للتذكير.",
+  "section.sourcePicker.title": "المصادر",
+  "section.sourcePicker.lead":
+    "عنصر تحكم بجانب مربع الكتابة يحدد ما تُبنى عليه الإجابة التالية: ملفات هذه المحادثة، أو عناصر المكتبة، أو ما يدرسه الطالب. وإن لم يُختر شيء فالاختيار تلقائي.",
+  "sourcePicker.default": "اختيار المصادر",
+  "sourcePicker.default.caption":
+    "نوع واحد في كل مرة، وأي عدد حتى الحد الأقصى. يُطبَّق الاختيار فورًا ويظهر عدده على عنصر التحكم، والاختيار في نوع آخر يُنبِّه أولًا إلى أنه يحلّ محلّ الاختيار السابق.",
+  "sourcePicker.new": "محادثة جديدة",
+  "sourcePicker.new.caption":
+    "إن لم تكن هناك ملفات بعد، تُفتح اللوحة على المكتبة؛ وإن لم يُذكر ما يدرسه الطالب، لا يُعرض خيار دراستي.",
+  "sourcePicker.failed": "حين يتعذّر البحث في المكتبة",
+  "sourcePicker.failed.caption":
+    "يُقال ذلك في مكانه مع خيار المحاولة مرة أخرى، ويبقى باقي اللوحة يعمل.",
+  "demo.sources.file1": "المحاضرة 7 – الإنزيمات.pdf",
+  "demo.sources.file2": "ملاحظات المختبر الأسبوع 3.docx",
+  "demo.sources.item1": "علم الأحياء لكامبل، الفصل 8",
+  "demo.sources.item2": "حركية ميكايليس–منتن",
+  "demo.sources.item3": "مراجعة علمية: تنظيم الإنزيمات",
+  "demo.sources.studies": "الأحياء · السنة الأولى",
+
+  "section.answerFeedback.title": "تقييم الإجابة",
+  "section.answerFeedback.lead":
+    "مفيدة وغير مفيدة بين إجراءات الإجابة. يُحفظ التقييم فورًا ويُسحب بضغطة ثانية، وتفتح «غير مفيدة» نموذجًا قصيرًا لما كان خطأً.",
+  "answerFeedback.default": "تقييم إجابة",
+  "answerFeedback.default.caption":
+    "يمتلئ الإبهام المختار. الأسباب والملاحظة في النموذج اختيارية، ولا يُتاح الإرسال إلا بأحدها، ويُذكر بوضوح من يقرؤه.",
+  "answerFeedback.failed": "حين يتعذّر الإرسال",
+  "answerFeedback.failed.caption": "يبقى النموذج مفتوحًا بما كُتب فيه، وتقول رسالة منبثقة ما حدث.",
+  "demo.feedback.answer":
+    "يعمل الإنزيم بأقصى سرعته عند درجة حرارته المثلى. وفوقها يفقد الموقع النشط شكله فتنخفض السرعة بسرعة.",
+
+  "section.followUps.title": "أسئلة للمتابعة",
+  "section.followUps.lead":
+    "ما يصل إلى ثلاثة أسئلة قد يطرحها الطالب بعد ذلك، تحت أحدث إجابة بعد أن تكتمل. والضغط على أحدها يرسله.",
+  "followUps.default": "تحت إجابة",
+  "followUps.default.caption":
+    "صفوف هادئة مجمّعة بالمسافات، ينتهي كل منها بسهم الإرسال؛ تظهر تدريجيًا، وفورًا عند تقليل الحركة.",
+  "followUps.offline": "دون اتصال",
+  "followUps.offline.caption": "تبقى الأسئلة مقروءة، ويمكن إرسالها حين يعود الاتصال.",
+  "demo.followUps.answer":
+    "ترتبط المثبطات التنافسية بالموقع النشط، فتستطيع زيادة الركيزة التغلب عليها؛ أما غير التنافسية فترتبط بموقع آخر وتخفض السرعة القصوى.",
+  "demo.followUps.q1": "كيف أميّز بينهما في مخطط لاينويفر–بيرك؟",
+  "demo.followUps.q2": "هل البنسلين مثبط تنافسي؟",
+  "demo.followUps.q3": "ماذا يحدث لثابت Km مع مثبط غير تنافسي؟",
+  "demo.followUps.sent": "أُرسل: {question}",
 };
 
 /** Any message the playground can show: the app's and its own. */
