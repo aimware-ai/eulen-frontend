@@ -160,7 +160,7 @@ test.describe("composer", () => {
     await openPlayground(page, "en", { section: "workspace" });
     await openFullWindow(page);
     const frame = page.locator(".pg-workspace-full");
-    const research = frame.getByRole("button", { name: "Deep research" });
+    const research = frame.getByRole("button", { name: "Deep research", exact: true });
     const field = frame.getByRole("textbox", { name: "Message" });
     const dialog = page.getByRole("dialog", { name: "Start deep research?" });
 

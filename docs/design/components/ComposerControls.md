@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-Small ghost buttons in the Composer's bar, each an icon and its words: Thinking (a brain; the level's name), Deep research (a telescope), Skills (shapes), and since 2026-12-14 Sources, last (a library; `components/SourcePicker.md`). A locked control carries a lock after its words. Under 30 rem of Composer width they show their icons only, named and with tooltips.
+Small ghost buttons in the Composer's bar, each an icon and its words: Thinking (a brain; the level's name), Deep research (a telescope) and Council (people), toggles since 2026-12-14, after Attach; Skills (shapes) and Sources (a library; `components/SourcePicker.md`) at the bar's other end, beside Send (`Composer.md`, `trailingControls`). A locked control carries a lock after its words. Under 30 rem of Composer width they show their icons only, named and with tooltips.
 
 ## API
 
@@ -25,7 +25,7 @@ Small ghost buttons in the Composer's bar, each an icon and its words: Thinking 
 |---|---|
 | Thinking | a level checked; a level the plan does not include locked (a lock and "Not in your plan", not choosable, its reason in its name); "See plans" last when any is locked |
 | Skills | "None" first in each category; one skill per category checked; the trigger's name lists what is chosen |
-| Deep research | available: a confirmation naming the cost, with Never mind and Start (pending while the run starts); locked: a Popover (`Popover.md`) named "Deep research, not in your plan", saying "Deep research isn’t part of your plan. See which plans include it." with See plans |
+| Deep research | available: a toggle (`aria-pressed`) for the next message, filled while on (2026-12-14, `20-chat.md` §19); the confirmation naming the cost, with Never mind and Start (pending while the run starts), is `DeepResearchConfirm`, opened by the screen when the message is sent; locked: a Popover (`Popover.md`) named "Deep research, not in your plan", saying "Deep research isn’t part of your plan. See which plans include it." with See plans |
 
 ## Behavior
 
@@ -53,4 +53,4 @@ Mirrors with the bar; icons do not mirror.
 
 ## Tests
 
-`ComposerControls.test.tsx` (levels, locked and See plans; skills one per category; the confirmation, pending and Never mind; locked deep research; icons only under 30 rem). `e2e/workspace.spec.ts` (the confirmation; the locked explanation).
+`ComposerControls.test.tsx` (levels, locked and See plans; skills one per category; the toggles, one at a time, with the toggle cue, in both languages; the confirmation, pending and Never mind; locked Deep research and Council; icons only under 30 rem). `e2e/workspace.spec.ts` (Deep research turned on before and after the question, the confirmation on Send; the bar's order; the locked explanation).
