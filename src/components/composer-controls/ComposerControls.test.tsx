@@ -12,7 +12,8 @@ vi.mock("../../lib/sound/sound", () => ({
   TYPING_FIELD_PROPS: {},
 }));
 
-const { DeepResearchControl, SkillsControl, ThinkingControl } = await import("./index");
+const { CouncilControl, DeepResearchConfirm, DeepResearchControl, SkillsControl, ThinkingControl } =
+  await import("./index");
 const { Composer } = await import("../composer");
 const { ResearchSuggestion } = await import("../run-status");
 const { UsageHint } = await import("../usage-hint");
@@ -113,13 +114,95 @@ describe("SkillsControl", () => {
   });
 });
 
-describe("DeepResearchControl", () => {
+/** A toggle whose state the test reads, as the composer holds it. */
+function Toggles({ initial = "message" }: { initial?: "message" | "research" | "council" }) {
+  const [sendWith, setSendWith] = useState(initial);
+  return (
+    <>
+      <DeepResearchControl
+        state="available"
+        active={sendWith === "research"}
+        onActiveChange={(on) => setSendWith(on ? "research" : "message")}
+      />
+      <CouncilControl
+        state="available"
+        active={sendWith === "council"}
+        onActiveChange={(on) => setSendWith(on ? "council" : "message")}
+      />
+      <output data-testid="with">{sendWith}</output>
+    </>
+  );
+}
+
+function Confirm({ onStart }: { onStart: () => void | Promise<unknown> }) {
+  const [open, setOpen] = useState(true);
+  return <DeepResearchConfirm open={open} onOpenChange={setOpen} onStart={onStart} />;
+}
+
+describe("DeepResearchControl and CouncilControl", () => {
+  it("turns on and off, one at a time, with the toggle cue, and starts nothing by itself", async () => {
+    const user = userEvent.setup();
+    renderIn(<Toggles />);
+    const research = screen.getByRole("button", { name: "Deep research" });
+    const council = screen.getByRole("button", { name: "Council" });
+    expect(research).toHaveAttribute("aria-pressed", "false");
+    await user.click(research);
+    expect(research).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(council);
+    expect(council).toHaveAttribute("aria-pressed", "true");
+    expect(research).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("with")).toHaveTextContent("council");
+    await user.click(council);
+    expect(screen.getByTestId("with")).toHaveTextContent("message");
+    expect(
+      cue.mock.calls.filter(([name]) => name === "toggle").map(([, o]) => o?.["direction"]),
+    ).toEqual(["forward", "forward", "back"]);
+  });
+
+  it("is shown locked where the plan has neither, explaining itself with See plans", async () => {
+    const user = userEvent.setup();
+    const onActiveChange = vi.fn<(on: boolean) => void>();
+    const onSeePlans = vi.fn<() => void>();
+    renderIn(
+      <>
+        <DeepResearchControl
+          state="locked"
+          active={false}
+          onActiveChange={onActiveChange}
+          onSeePlans={onSeePlans}
+        />
+        <CouncilControl state="locked" active={false} onActiveChange={onActiveChange} />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "Deep research, not in your plan" }));
+    expect(
+      await screen.findByText("Deep research isn’t part of your plan. See which plans include it."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "See plans" }));
+    expect(onSeePlans).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Council, not in your plan" })).not.toHaveAttribute(
+      "aria-pressed",
+    );
+    expect(onActiveChange).not.toHaveBeenCalled();
+  });
+
+  it("names itself in Arabic", () => {
+    renderIn(<Toggles initial="council" />, "ar");
+    expect(screen.getByRole("button", { name: "المجلس" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "بحث معمّق" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+});
+
+describe("DeepResearchConfirm", () => {
   it("asks first, naming the cost, and keeps Start pending until the run starts", async () => {
     const user = userEvent.setup();
     const { promise: started, resolve: finish } = Promise.withResolvers<void>();
     const onStart = vi.fn<() => Promise<void>>(() => started);
-    renderIn(<DeepResearchControl state="available" onStart={onStart} />);
-    await user.click(screen.getByRole("button", { name: "Deep research" }));
+    renderIn(<Confirm onStart={onStart} />);
     const dialog = await screen.findByRole("dialog", { name: "Start deep research?" });
     expect(dialog).toHaveAccessibleDescription(
       "Deep research pulls from more sources and takes a few minutes. It uses your deep research allowance for this window.",
@@ -134,24 +217,9 @@ describe("DeepResearchControl", () => {
   it("closes on Never mind without starting", async () => {
     const user = userEvent.setup();
     const onStart = vi.fn<() => void>();
-    renderIn(<DeepResearchControl state="available" onStart={onStart} />);
-    await user.click(screen.getByRole("button", { name: "Deep research" }));
+    renderIn(<Confirm onStart={onStart} />);
     await user.click(await screen.findByRole("button", { name: "Never mind" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(onStart).not.toHaveBeenCalled();
-  });
-
-  it("is shown locked on Idle and explains itself with See plans, never starting", async () => {
-    const user = userEvent.setup();
-    const onStart = vi.fn<() => void>();
-    const onSeePlans = vi.fn<() => void>();
-    renderIn(<DeepResearchControl state="locked" onStart={onStart} onSeePlans={onSeePlans} />);
-    await user.click(screen.getByRole("button", { name: "Deep research, not in your plan" }));
-    expect(
-      await screen.findByText("Deep research isn’t part of your plan. See which plans include it."),
-    ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "See plans" }));
-    expect(onSeePlans).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
   });
 });

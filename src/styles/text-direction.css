@@ -1,0 +1,11 @@
+/*
+* An empty field that takes its direction from what is typed in it (`dir="auto"`) has nothing to take
+* it from. Every engine then lays it out left to right (measured in Chromium, Firefox and WebKit,
+* 2026-12-14), so in the Arabic interface its placeholder, its caret and the first letter typed
+* started at the left. While the placeholder shows, the field follows the page's direction instead;
+* the first strong letter typed gives it its own again (CLAUDE.md §5: each input resolves direction
+* from its own content). A field set to one direction (`dir="ltr"`, an address) is left as it is.
+*/
+:where(input, textarea)[dir="auto" i]:placeholder-shown {
+  direction: inherit;
+}

@@ -190,8 +190,20 @@ export interface ComposerProps {
   scopes?: readonly ComposerScope[] | undefined;
   /** Skills chosen for this message, one per category. */
   skills?: readonly ComposerSkill[] | undefined;
-  /** The capabilities beside the field, after Attach: Thinking, Deep research, Skills. */
+  /**
+   * The capabilities beside the field, after Attach: how the answer is made (Thinking, Deep research,
+   * Council).
+   */
   controls?: ReactNode;
+  /**
+   * The choices about what goes with the message (Skills, Sources), at the end of the bar beside Send,
+   * where the student's last look before sending already is (20-chat.md §5.5).
+   */
+  trailingControls?: ReactNode;
+  /** Send's name when the message goes another way ("Start deep research"). Default "Send". */
+  sendLabel?: string | undefined;
+  /** Something true about this message that blocks nothing, said under the field. */
+  note?: ReactNode;
   /** A suggestion for what is being typed, above the field. */
   suggestion?: ComposerSuggestion | null | undefined;
   /** Lists the field opens while typing: `/` and `@`. */
@@ -252,6 +264,9 @@ export function Composer({
   scopes,
   skills,
   controls,
+  trailingControls,
+  sendLabel,
+  note,
   suggestion,
   menus = NO_MENUS,
   floating = false,
@@ -348,6 +363,7 @@ export function Composer({
   const stopIsPrimary = showStop && !hasWords;
   const offerMode = running && onModeChange !== undefined;
   const focusField = () => requestAnimationFrame(() => field.current?.focus());
+  const sendName = sendLabel ?? intl.formatMessage({ id: "composer.send" });
 
   const send = () => {
     if (!canSend) return;
@@ -425,6 +441,11 @@ export function Composer({
     <>
       <Info className="eulen-composer-reason-icon" strokeWidth={2} aria-hidden="true" />
       <span dir="auto">{blocked.reason}</span>
+    </>
+  ) : note ? (
+    <>
+      <Info className="eulen-composer-reason-icon" strokeWidth={2} aria-hidden="true" />
+      <span dir="auto">{note}</span>
     </>
   ) : null;
 
@@ -651,6 +672,7 @@ export function Composer({
               <SendModeMenu mode={mode} onModeChange={onModeChange} />
             ) : null}
             <span className="eulen-composer-spacer" />
+            {trailingControls}
             {showStop ? (
               <Tooltip label={intl.formatMessage({ id: "composer.stop" })}>
                 <IconButton
@@ -668,10 +690,10 @@ export function Composer({
               </Tooltip>
             ) : null}
             {stopIsPrimary ? null : (
-              <Tooltip label={intl.formatMessage({ id: "composer.send" })}>
+              <Tooltip label={sendName}>
                 <IconButton
                   variant="primary"
-                  label={intl.formatMessage({ id: "composer.send" })}
+                  label={sendName}
                   className="eulen-composer-send"
                   disabled={!canSend}
                   focusableWhenDisabled={hasWords && held}

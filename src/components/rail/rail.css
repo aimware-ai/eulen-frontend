@@ -53,6 +53,11 @@
   list-style: none;
 }
 
+/* A new group of surfaces starts after a space: proximity groups them, with no rule or heading. */
+.eulen-rail-list > li[data-group-start] {
+  margin-block-start: var(--space-3);
+}
+
 .eulen-rail-item {
   display: flex;
   align-items: center;

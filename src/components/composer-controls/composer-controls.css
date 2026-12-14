@@ -4,6 +4,23 @@
  * lock and "Not in your plan".
  */
 
+/*
+ * A capability the next message goes with (Deep research, Council), turned on: filled as a chosen
+ * group item is (components/Button.md, Selected), so it reads as on at a glance; the state is also
+ * `aria-pressed`, and forced colors draw it with the system's highlight.
+ */
+.eulen-composer-control[aria-pressed="true"]:not([data-disabled]) {
+  background-color: var(--color-fill);
+  color: var(--color-text-primary);
+}
+
+@media (forced-colors: active) {
+  .eulen-composer-control[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 .eulen-composer-control-lock {
   inline-size: 0.875rem;
   block-size: 0.875rem;

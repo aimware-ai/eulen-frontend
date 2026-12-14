@@ -1,7 +1,7 @@
 /*
  * The studies nudge (docs/design/20-chat.md §16): a quiet inline offer, as a suggestion under an answer
  * is (components/RunStatus.md §Suggestion): callout size, the secondary color, a hairline above, and its
- * actions beside it; its form opens in place: the university and the major, then "More about you".
+ * actions beside it; its steps open in place, one question each (§16, N12), with where the student is.
  */
 
 .eulen-studies-nudge {
@@ -61,10 +61,20 @@
 }
 
 .eulen-studies-nudge-form > .eulen-studies-nudge-actions,
+.eulen-studies-nudge-wide,
+.eulen-studies-nudge-progress,
 .eulen-studies-nudge-why,
-.eulen-studies-nudge-more,
 .eulen-studies-nudge-refused {
   grid-column: 1 / -1;
+}
+
+/* Which step of how many: quiet, above the question, in the interface's digits. */
+.eulen-studies-nudge-progress {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
 }
 
 /* The university's and the major's one why, under both, as a field's description reads. */
@@ -75,12 +85,6 @@
   font-size: var(--type-footnote-size);
   line-height: var(--type-footnote-leading);
   color: var(--color-text-secondary);
-}
-
-/* Under the disclosure, one field to a line: each carries its own why. */
-.eulen-studies-nudge-more-fields {
-  display: grid;
-  gap: var(--space-3);
 }
 
 .eulen-studies-nudge-refused {

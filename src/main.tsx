@@ -11,6 +11,7 @@ import { applyReducedMotion } from "./lib/motion/reduced-motion";
 import { createAppRouter } from "./router";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
+import "./styles/text-direction.css";
 
 // First, before anything can log, report or render: take the one-time values an auth redirect carries
 // out of the address bar (FRONTEND_TECH_STACK.md §8.2, "One-time parameters").

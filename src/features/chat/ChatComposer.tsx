@@ -65,7 +65,7 @@ import {
   useUploads,
 } from "../drafts";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
-import { useSetReasoningDefault } from "../preferences";
+import { useSetAccountPreference, useSetReasoningDefault } from "../preferences";
 import { startResearch } from "../research/api";
 import { PICKER_RESULTS, useLibraryScope } from "../library/scope";
 import { useSkillLibrary, useSkillMatch } from "../skills";
@@ -78,6 +78,13 @@ import { UnverifiedBanner } from "./UnverifiedBanner";
 const ComposerCapabilities = lazy(async () => ({
   default: (await import("./ComposerCapabilities")).ComposerCapabilities,
 }));
+// The same chunk: Skills and Sources sit at the bar's other end, beside Send (20-chat.md §5.5).
+const ComposerChoices = lazy(async () => ({
+  default: (await import("./ComposerCapabilities")).ComposerChoices,
+}));
+
+/** What the next message is sent with: a plain message, Deep research or Council (20-chat.md §19). */
+type SendWith = "message" | "research" | "council";
 
 /** The refusals that stop sending until a limit resets: the Composer's block (20-chat.md §5.6). */
 const LIMITS: ReadonlySet<string> = new Set([
@@ -263,6 +270,7 @@ export function ChatComposer({
   const [leaving, setLeaving] = useBusyUntilShown();
   const library = useSkillLibrary().data;
   const setReasoning = useSetReasoningDefault();
+  const setCouncilReasoning = useSetAccountPreference("council_reasoning_default");
 
   const draftKey = threadId ?? NEW_DRAFT;
   const draft = useDraft(draftKey);
@@ -369,6 +377,15 @@ export function ChatComposer({
     const taken = store.getState().drafts[draftKey] ?? EMPTY_DRAFT;
     const content = taken.text.trim();
     if (content === "") return;
+    // Deep research asks first, naming its cost; Start in that dialog sends the draft (startRun).
+    if (sendWith === "research") {
+      onResearchChange({ open: true, question: null });
+      return;
+    }
+    if (sendWith === "council") {
+      await convene(content, taken);
+      return;
+    }
     setRefusal(null);
     let id = threadId;
     if (id === null) {
@@ -419,11 +436,8 @@ export function ChatComposer({
   // ---------- Deep research ----------
 
   const startRun = async () => {
+    // The answer's own question from "Go deeper", or the draft a send with Deep research on carried.
     const question = research.question ?? store.getState().drafts[draftKey]?.text.trim() ?? "";
-    if (question === "") {
-      toast({ status: "failure", title: t("chat.research.needsQuestion") });
-      throw new Error("Deep research needs a question");
-    }
     let id = threadId;
     try {
       if (id === null) {
@@ -445,7 +459,11 @@ export function ChatComposer({
           : { ...current, research_runs: [...current.research_runs, run] },
       );
       void queryClient.invalidateQueries({ queryKey: threadKey(id) });
-      if (research.question === null) actions.update(id, (current) => ({ ...current, text: "" }));
+      // Files and sources stay for the next message: the run reads neither (they were said to stay).
+      if (research.question === null) {
+        actions.update(id, (current) => ({ ...current, text: "" }));
+        setSendWith({ key: id, value: "message" });
+      }
       onResearchChange({ open: false, question: null });
       if (threadId === null) {
         void navigate({ to: "/chat/$threadId", params: { threadId: id }, replace: true });
@@ -453,6 +471,65 @@ export function ChatComposer({
     } catch (error) {
       toast(failureToast(error, intl, t("chat.research.failed"), null, "research-start"));
       throw error;
+    }
+  };
+
+  // ---------- What the next message is sent with ----------
+
+  // Chosen before or after the question is written, kept for this draft until it is sent or turned off.
+  const [sendWithState, setSendWith] = useState<{ key: string; value: SendWith }>({
+    key: draftKey,
+    value: "message",
+  });
+  const researchState =
+    capabilities?.capabilities.deep_research === "none" ? "locked" : "available";
+  const councilState = capabilities?.capabilities.council === true ? "available" : "locked";
+  const chosenWith = sendWithState.key === draftKey ? sendWithState.value : "message";
+  // A capability the plan no longer has is not used, even if it was on.
+  const sendWith: SendWith =
+    (chosenWith === "research" && researchState === "locked") ||
+    (chosenWith === "council" && councilState === "locked")
+      ? "message"
+      : chosenWith;
+
+  /** One key per question until the backend takes it: Try again never convenes Council twice. */
+  const councilKey = useRef<{ text: string; value: string } | null>(null);
+  const [convening, setConvening] = useState(false);
+
+  /**
+   * Convenes Council on the draft, with this conversation as its context, and opens its session
+   * (30-council-and-tasks.md). Files and sources stay for the next message: Council reads neither.
+   */
+  const convene = async (question: string, taken: Draft) => {
+    if (councilKey.current === null || councilKey.current.text !== question) {
+      councilKey.current = { text: question, value: crypto.randomUUID() };
+    }
+    const skills = Object.values(taken.skills).filter(
+      (skill): skill is string => typeof skill === "string",
+    );
+    setConvening(true);
+    try {
+      const [{ startSession }, { sessionKey, SESSIONS_KEY }] = await Promise.all([
+        import("../council/api"),
+        import("../council/queries"),
+      ]);
+      const convened = await startSession(
+        client,
+        { question, threadId, skills },
+        councilKey.current.value,
+      );
+      councilKey.current = null;
+      actions.update(draftKey, (current) => ({ ...current, text: "" }));
+      setSendWith({ key: draftKey, value: "message" });
+      queryClient.setQueryData(sessionKey(convened.id), convened);
+      void queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
+      void navigate({ to: "/council/$sessionId", params: { sessionId: convened.id } });
+    } catch (error) {
+      toast(
+        failureToast(error, intl, t("chat.council.failed"), () => void send(), "council-start"),
+      );
+    } finally {
+      setConvening(false);
     }
   };
 
@@ -743,6 +820,10 @@ export function ChatComposer({
               ),
       action: limitAction(shownRefusal),
     };
+  } else if (convening) {
+    blocked = { reason: t("chat.council.sending") };
+  } else if (sendWith !== "message") {
+    // Deep research and Council read neither files nor sources: nothing to wait for (note below).
   } else if (attachments.some((attachment) => attachment.status === "failed")) {
     // Sending waits on the files; adding another does not (doc 19 §14).
     blocked = { reason: t("chat.block.failedFile"), allowAttach: true };
@@ -780,6 +861,12 @@ export function ChatComposer({
       askRef.current = null;
     };
   });
+
+  const leavesFiles = draft.attachments.length > 0 || draft.scope !== null;
+  const note =
+    sendWith === "message" || !leavesFiles
+      ? undefined
+      : t(sendWith === "research" ? "chat.research.leavesFiles" : "chat.council.leavesFiles");
 
   const near: UsagePool[] =
     usage === undefined || limited
@@ -851,7 +938,26 @@ export function ChatComposer({
         }
         stopping={ownRunning?.stopRequested === true}
         mode={draft.mode}
-        onModeChange={running ? (mode) => update((current) => ({ ...current, mode })) : undefined}
+        onModeChange={
+          running && sendWith === "message"
+            ? (mode) => update((current) => ({ ...current, mode }))
+            : undefined
+        }
+        placeholder={
+          sendWith === "research"
+            ? t("chat.research.placeholder")
+            : sendWith === "council"
+              ? t("chat.council.placeholder")
+              : undefined
+        }
+        sendLabel={
+          sendWith === "research"
+            ? t("composer.send.research")
+            : sendWith === "council"
+              ? t("composer.send.council")
+              : undefined
+        }
+        note={note}
         onAttach={
           registry === undefined
             ? undefined
@@ -900,16 +1006,31 @@ export function ChatComposer({
             <Suspense fallback={null}>
               <ComposerCapabilities
                 levels={levels}
-                level={me.reasoning_default}
-                onLevelChange={setReasoning}
-                research={
-                  capabilities.capabilities.deep_research === "none" ? "locked" : "available"
+                // Council thinks at its own level (Settings, "How much Eulen thinks in Council").
+                level={
+                  sendWith === "council"
+                    ? (me.council_reasoning_default ?? capabilities.reasoning.default)
+                    : me.reasoning_default
                 }
+                onLevelChange={sendWith === "council" ? setCouncilReasoning : setReasoning}
+                research={researchState}
+                council={councilState}
+                sendWith={sendWith}
+                onSendWithChange={(value) => setSendWith({ key: draftKey, value })}
                 onStartResearch={startRun}
                 researchOpen={research.open}
                 onResearchOpenChange={(open) =>
                   onResearchChange({ open, question: open ? research.question : null })
                 }
+                onSeePlans={() => void navigate({ to: "/plans" })}
+              />
+            </Suspense>
+          )
+        }
+        trailingControls={
+          capabilities === undefined || me === undefined ? null : (
+            <Suspense fallback={null}>
+              <ComposerChoices
                 categories={categories}
                 skills={draft.skills}
                 onSkillChange={(category, skill) =>
@@ -918,7 +1039,6 @@ export function ChatComposer({
                     skills: { ...current.skills, [category]: skill },
                   }))
                 }
-                onSeePlans={() => void navigate({ to: "/plans" })}
                 sources={{
                   value: draft.scope,
                   onValueChange: (scope) =>

@@ -49,4 +49,34 @@ describe("Rail", () => {
     const link = screen.getByRole("link", { name: "Notifications" });
     expect(link.querySelector(".eulen-rail-badge")).toBeNull();
   });
+
+  it("sets a new group apart by space, keeping one list in order", () => {
+    render(
+      <I18nProvider locale="en">
+        <Rail
+          newChatHref="/"
+          surfaces={[
+            { id: "search", group: "find", label: "Search", icon: null, href: "/search" },
+            { id: "chat", group: "chat", label: "Chat", icon: null, href: "/" },
+            { id: "dashboard", group: "chat", label: "Dashboard", icon: null, href: "/dashboard" },
+            { id: "library", group: "material", label: "Library", icon: null, href: "/library" },
+          ]}
+          threads={null}
+        />
+      </I18nProvider>,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Search",
+      "Chat",
+      "Dashboard",
+      "Library",
+    ]);
+    expect(items.map((item) => item.hasAttribute("data-group-start"))).toEqual([
+      false,
+      true,
+      false,
+      true,
+    ]);
+  });
 });

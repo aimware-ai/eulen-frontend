@@ -133,8 +133,13 @@ function Row() {
   );
 }
 
+/** Presses Next (or Done on the last step) and waits for the step to change. */
+async function next(name = "Next") {
+  await userEvent.click(screen.getByRole("button", { name }));
+}
+
 describe("the studies nudge", () => {
-  it("never sends back a field changed elsewhere while the form was open", async () => {
+  it("never sends back a field changed elsewhere while the steps were open", async () => {
     answerWith({ ...ME, display_name: "Lina", university: { id: ME.id, name: "JUST" } });
     const { wrap } = providers();
     const { rerender } = render(wrap(<StudiesNudge me={ME} onSkip={() => undefined} />));
@@ -142,9 +147,13 @@ describe("the studies nudge", () => {
     // The name is set in Settings, in another tab, and the account is read again here.
     rerender(wrap(<StudiesNudge me={{ ...ME, display_name: "Lina" }} onSkip={() => undefined} />));
     await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await next();
+    await screen.findByText("Step 2 of 4");
+    await next();
+    await next();
+    await next("Done");
     await screen.findByRole("status");
-    // Only what the student changed in this form: the name is not cleared.
+    // Only what the student changed in these steps: the name is not cleared.
     expect(bodies).toEqual([{ university: "JUST" }]);
   });
 
@@ -153,123 +162,89 @@ describe("the studies nudge", () => {
     const { rerender } = render(wrap(<StudiesNudge me={ME} onSkip={() => undefined} />));
     rerender(wrap(<StudiesNudge me={{ ...ME, display_name: "Lina" }} onSkip={() => undefined} />));
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.click(screen.getByRole("button", { name: "More about you" }));
+    await next();
+    await next();
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Lina");
   });
 
-  it("Try again sends the form as it is then, edits made after the failure included", async () => {
-    // Unavailable through the client's own retries, so the toast offers Try again.
-    fetchMock.mockImplementation(async () =>
-      json({ error: { code: "service_unavailable", message: null } }, 503),
-    );
+  it("asks one thing at a time, in the blueprint's order, saying which step of four", async () => {
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(toastMock).toHaveBeenCalledOnce(), { timeout: 4_000 });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
-    expect(toastMock.mock.calls[0]?.[0].action?.label).toBe("Try again");
+    const form = screen.getByText("Step 1 of 4").closest("form");
+    expect(form).toHaveAccessibleDescription("Step 1 of 4");
+    // The studies first: the university and the major, with their one why read with each.
+    const university = screen.getByRole("textbox", { name: "University" });
+    expect(university).toHaveFocus();
+    expect(university).toHaveAccessibleDescription(
+      "I use your university and major to find what fits your courses.",
+    );
+    expect(screen.getByRole("textbox", { name: "Major" })).toHaveValue("Biology");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 
-    answerWith({
-      ...ME,
-      university: { id: ME.id, name: "JUST" },
-      major: { id: ME.id, name: "Chemistry" },
-    });
-    const major = screen.getByRole("textbox", { name: "Major" });
-    await userEvent.clear(major);
-    await userEvent.type(major, "Chemistry");
-    act(() => toastMock.mock.calls[0]?.[0].action?.onAction());
-    await screen.findByRole("status");
-    expect(bodies).toEqual([{ university: "JUST", major: "Chemistry" }]);
+    // Nothing changed on a step: Next moves on and sends nothing.
+    await next();
+    expect(screen.getByText("Step 2 of 4")).toBeVisible();
+    const role = screen.getByRole("radiogroup", { name: "You use Eulen" });
+    expect(role).toHaveAccessibleDescription("This only changes how I explain things.");
+    expect(within(role).getByRole("radio", { name: "To study" })).toHaveFocus();
+    expect(screen.queryByRole("textbox", { name: "University" })).toBeNull();
+
+    await next();
+    expect(screen.getByText("Step 3 of 4")).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveAccessibleDescription(
+      "What I’ll call you. People you study with see it too.",
+    );
+    await next();
+    expect(screen.getByText("Step 4 of 4")).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Where you live" })).toHaveAccessibleDescription(
+      "So practical answers fit where you live.",
+    );
+    expect(screen.getByRole("button", { name: "Done" })).toBeVisible();
+
+    // Back returns to the step before, with what it held.
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("Step 3 of 4")).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("offers to add the studies, then saves the university in place, and says so", async () => {
+  it("saves each step as it goes, sending only that step's changes, then says so", async () => {
     answerWith({ ...ME, university: { id: "7f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f", name: "JUST" } });
     const { queryClient } = renderNudge();
     expect(
       screen.getByText("Tell me what you’re studying and I’ll get sharper about it."),
     ).toBeInTheDocument();
-
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    const university = screen.getByRole("textbox", { name: "University" });
-    expect(university).toHaveFocus();
-    // Why they are asked for, in what they do for the student: read with each of the two.
-    expect(university).toHaveAccessibleDescription(
-      "I use your university and major to find what fits your courses.",
-    );
-    expect(screen.getByRole("textbox", { name: "Major" })).toHaveAccessibleDescription(
-      "I use your university and major to find what fits your courses.",
-    );
-    // What the profile already holds is there to correct, not typed again.
-    expect(screen.getByRole("textbox", { name: "Major" })).toHaveValue("Biology");
-
-    await userEvent.type(university, "JUST");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    expect(await screen.findByText("Saved. You can change it any time in Settings.")).toBeVisible();
-    // Only what changed is sent; the major the profile holds is left as it is.
+    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
+    await next();
+    await screen.findByText("Step 2 of 4");
     expect(bodies).toEqual([{ university: "JUST" }]);
     expect(queryClient.getQueryData<Me>(ME_KEY)?.university?.name).toBe("JUST");
-    // Answered, even with one of the two: never offered again on this device.
+    // Answered once a step is saved, even with the rest left: never offered again on this device.
     expect(studiesNudgeState(ME.id)).toBe("answered");
-    // Focus moves from the form that left to what it said.
-    expect(screen.getByRole("status")).toHaveFocus();
-  });
 
-  it("keeps the rest of the profile behind one closed disclosure, each field saying what it does", async () => {
-    renderNudge();
-    await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    const more = screen.getByRole("button", { name: "More about you" });
-    expect(more).toHaveAttribute("aria-expanded", "false");
-    // University and major are what the form leads with; nothing else is drawn until asked for.
-    expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
-
-    await userEvent.click(more);
-    expect(more).toHaveAttribute("aria-expanded", "true");
-    const role = screen.getByRole("radiogroup", { name: "You use Eulen" });
-    expect(role).toHaveAccessibleDescription("This only changes how I explain things.");
-    expect(within(role).getByRole("radio", { name: "To study" })).not.toBeChecked();
-    expect(within(role).getByRole("radio", { name: "To teach" })).not.toBeChecked();
-    expect(screen.getByRole("textbox", { name: "Name" })).toHaveAccessibleDescription(
-      "What I’ll call you. People you study with see it too.",
-    );
-    expect(screen.getByRole("textbox", { name: "Where you live" })).toHaveAccessibleDescription(
-      "So practical answers fit where you live.",
-    );
-    // The blueprint's order (§9.2): university, major, then role, then name, then where they live.
-    const order = [
-      screen.getByRole("textbox", { name: "University" }),
-      screen.getByRole("textbox", { name: "Major" }),
-      role,
-      screen.getByRole("textbox", { name: "Name" }),
-      screen.getByRole("textbox", { name: "Where you live" }),
-    ];
-    for (const [index, element] of order.slice(1).entries()) {
-      expect(
-        (order[index]?.compareDocumentPosition(element) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    }
-  });
-
-  it("saves the role, the name and where the student lives, sending only those", async () => {
-    answerWith({ ...ME, role: "teacher", display_name: "Lina", residence: "Amman" });
-    const { queryClient } = renderNudge();
-    await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.click(screen.getByRole("button", { name: "More about you" }));
+    answerWith({ ...ME, role: "teacher" });
     await userEvent.click(screen.getByRole("radio", { name: "To teach" }));
+    await next();
+    await screen.findByText("Step 3 of 4");
+    answerWith({ ...ME, display_name: "Lina" });
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "  Lina ");
+    await next();
+    await screen.findByText("Step 4 of 4");
+    answerWith({ ...ME, residence: "Amman" });
     await userEvent.type(screen.getByRole("textbox", { name: "Where you live" }), "Amman");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await next("Done");
 
     expect(await screen.findByText("Saved. You can change it any time in Settings.")).toBeVisible();
-    expect(bodies).toEqual([{ role: "teacher", display_name: "Lina", residence: "Amman" }]);
-    const cached = queryClient.getQueryData<Me>(ME_KEY);
-    expect([cached?.role, cached?.display_name, cached?.residence]).toEqual([
-      "teacher",
-      "Lina",
-      "Amman",
+    expect(bodies).toEqual([
+      { university: "JUST" },
+      { role: "teacher" },
+      { display_name: "Lina" },
+      { residence: "Amman" },
     ]);
+    // Focus moves from the form that left to what it said.
+    expect(screen.getByRole("status")).toHaveFocus();
   });
 
   it("clears a field the student empties, as Settings does", async () => {
@@ -277,12 +252,13 @@ describe("the studies nudge", () => {
     answerWith({ ...named, display_name: null });
     renderNudge({ me: named });
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.click(screen.getByRole("button", { name: "More about you" }));
+    await next();
+    await next();
     const name = screen.getByRole("textbox", { name: "Name" });
     expect(name).toHaveValue("Lina");
     await userEvent.clear(name);
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await screen.findByRole("status");
+    await next();
+    await screen.findByText("Step 4 of 4");
     expect(bodies).toEqual([{ display_name: null }]);
   });
 
@@ -295,9 +271,10 @@ describe("the studies nudge", () => {
           onSkip={() => undefined}
           view={{
             step: "saved",
+            at: 3,
             fields: { ...emptyFields, major: "Biology" },
             from: { ...emptyFields, major: "Biology" },
-            more: false,
+            savedAny: true,
             said: null,
           }}
         />,
@@ -307,77 +284,108 @@ describe("the studies nudge", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("comes back as the student left it when its row is drawn again", async () => {
+  it("comes back on the step the student left, with what was typed, when its row is drawn again", async () => {
     const { wrap } = providers();
     render(wrap(<Row />));
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
-    await userEvent.click(screen.getByRole("button", { name: "More about you" }));
+    await next();
+    await next();
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Lina");
 
     await userEvent.click(screen.getByRole("button", { name: "redraw" }));
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "redraw" }));
-    expect(screen.getByRole("textbox", { name: "University" })).toHaveValue("JUST");
-    expect(screen.getByRole("button", { name: "More about you" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(screen.getByText("Step 3 of 4")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Lina");
   });
 
-  it("shows Eulen's own words when the backend says the studies moved", async () => {
+  it("shows Eulen's own words when the backend says the studies moved, at the end", async () => {
     answerWith(ME, [
       { name: "profile.context_changed", message: "Got it — new course, new focus." },
     ]);
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
     await userEvent.type(screen.getByRole("textbox", { name: "University" }), "MIT");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await next();
+    await screen.findByText("Step 2 of 4");
+    answerWith(ME);
+    await next();
+    await next();
+    await next("Done");
     expect(await screen.findByText("Got it — new course, new focus.")).toBeVisible();
   });
 
-  it("asks for a change before saving nothing, and Cancel lets go of what was typed", async () => {
+  it("says nothing was added at Done with nothing given, and Not now lets go of what was typed", async () => {
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await next();
+    await next();
+    await next();
+    await next("Done");
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Nothing’s changed yet. Add or change something, or cancel.",
+      "Nothing’s been added yet. Add something, or choose Not now.",
     );
     expect(fetchMock).not.toHaveBeenCalled();
 
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Where you live" }), "Amman");
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.getByRole("button", { name: "Add it" })).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    expect(screen.getByRole("textbox", { name: "University" })).toHaveValue("");
+    expect(screen.getByText("Step 1 of 4")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("says a field the backend would not take under the form, as Settings does", async () => {
+  it("keeps what earlier steps saved when the student leaves part-way", async () => {
+    answerWith({ ...ME, university: { id: ME.id, name: "JUST" } });
+    renderNudge();
+    await userEvent.click(screen.getByRole("button", { name: "Add it" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
+    await next();
+    await screen.findByText("Step 2 of 4");
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Saved. You can change it any time in Settings.",
+    );
+    expect(bodies).toEqual([{ university: "JUST" }]);
+  });
+
+  it("says a field the backend would not take under the step, as Settings does", async () => {
     fetchMock.mockResolvedValue(json({ detail: [{ type: "string_too_long" }] }, 422));
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
     await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await next();
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save your changes");
     expect(toastMock).not.toHaveBeenCalled();
+    expect(screen.getByText("Step 1 of 4")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "University" })).toHaveValue("JUST");
   });
 
-  it("keeps the student's words and offers Try again when saving fails", async () => {
-    fetchMock.mockResolvedValue(json({ error: { code: "internal", message: null } }, 500));
+  it("Try again sends the step as it is then, edits made after the failure included", async () => {
+    // Unavailable through the client's own retries, so the toast offers Try again.
+    fetchMock.mockImplementation(async () =>
+      json({ error: { code: "service_unavailable", message: null } }, 503),
+    );
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
     await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    // After the client's own retries (three attempts, `retry.ts`).
+    await next();
     await waitFor(() => expect(toastMock).toHaveBeenCalledOnce(), { timeout: 4_000 });
-    const failure = toastMock.mock.calls[0]?.[0];
-    expect(failure?.title).toBe("Couldn’t save your changes");
-    expect(failure?.action?.label).toBe("Try again");
-    expect(screen.getByRole("textbox", { name: "University" })).toHaveValue("JUST");
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toBeEnabled());
+    expect(toastMock.mock.calls[0]?.[0].action?.label).toBe("Try again");
+
+    answerWith({
+      ...ME,
+      university: { id: ME.id, name: "JUST" },
+      major: { id: ME.id, name: "Chemistry" },
+    });
+    const major = screen.getByRole("textbox", { name: "Major" });
+    await userEvent.clear(major);
+    await userEvent.type(major, "Chemistry");
+    act(() => toastMock.mock.calls[0]?.[0].action?.onAction());
+    await screen.findByText("Step 2 of 4");
+    expect(bodies.at(-1)).toEqual({ university: "JUST", major: "Chemistry" });
   });
 
   it("Skip for now hands back to its caller", async () => {
@@ -388,47 +396,50 @@ describe("the studies nudge", () => {
 });
 
 describe("the studies nudge in Arabic", () => {
-  it("offers, opens, explains every field, refuses nothing changed, and saves, in Arabic", async () => {
+  it("offers, steps through every question, refuses nothing given, and saves, in Arabic", async () => {
     answerWith({ ...ME, residence: "عمّان" });
     renderNudge({ locale: "ar" });
     expect(screen.getByText("أخبرني بما تدرسه، وسأصبح أدقّ في مساعدتك.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "تخطَّ مؤقتًا" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "أضِفه" }));
+    // The step in the interface's digits.
+    expect(screen.getByText("الخطوة ١ من ٤")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "الجامعة" })).toHaveAccessibleDescription(
       "أستخدم جامعتك وتخصصك لأجد ما يناسب مقرراتك.",
     );
     expect(screen.getByRole("textbox", { name: "التخصص" })).toHaveValue("Biology");
 
-    await userEvent.click(screen.getByRole("button", { name: "حفظ" }));
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "لم يتغيّر شيء بعد. أضف شيئًا أو غيّره، أو ألغِ.",
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "المزيد عنك" }));
+    await next("التالي");
     expect(screen.getByRole("radiogroup", { name: "تستخدم Eulen" })).toHaveAccessibleDescription(
       "هذا يغيّر طريقة شرحي فقط.",
     );
     expect(screen.getByRole("radio", { name: "للدراسة" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "للتدريس" })).toBeInTheDocument();
+    await next("التالي");
     expect(screen.getByRole("textbox", { name: "الاسم" })).toHaveAccessibleDescription(
       "الاسم الذي سأناديك به، ويراه أيضًا من تدرس معهم.",
+    );
+    await next("التالي");
+    await next("تم");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "لم تُضِف شيئًا بعد. أضِف شيئًا، أو اختر «ليس الآن».",
     );
     const residence = screen.getByRole("textbox", { name: "مكان الإقامة" });
     expect(residence).toHaveAccessibleDescription("لتناسب الإجابات العملية مكان إقامتك.");
     await userEvent.type(residence, "عمّان");
-    await userEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await next("تم");
     expect(await screen.findByText("تم الحفظ. يمكنك تغييره في أي وقت من الإعدادات.")).toBeVisible();
     expect(bodies).toEqual([{ residence: "عمّان" }]);
   });
 
-  it("says a refusal in Arabic under the form, and Cancel returns to the offer", async () => {
+  it("says a refusal in Arabic under the step, and Not now returns to the offer", async () => {
     fetchMock.mockResolvedValue(json({ detail: [] }, 422));
     renderNudge({ locale: "ar" });
     await userEvent.click(screen.getByRole("button", { name: "أضِفه" }));
     await userEvent.type(screen.getByRole("textbox", { name: "الجامعة" }), "JUST");
-    await userEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await next("التالي");
     expect(await screen.findByRole("alert")).toHaveTextContent("تعذّر حفظ تغييراتك");
-    await userEvent.click(screen.getByRole("button", { name: "إلغاء" }));
+    await userEvent.click(screen.getByRole("button", { name: "ليس الآن" }));
     expect(screen.getByRole("button", { name: "أضِفه" })).toHaveFocus();
   });
 });
