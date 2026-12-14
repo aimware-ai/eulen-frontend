@@ -54,6 +54,8 @@ import {
 } from "../conversation";
 import {
   type Draft,
+  type DraftScope,
+  type DraftSource,
   type DraftAttachment,
   EMPTY_DRAFT,
   NEW_DRAFT,
@@ -65,7 +67,7 @@ import {
 import { ME_KEY, useMe } from "../preferences/usePreferences";
 import { useSetReasoningDefault } from "../preferences";
 import { startResearch } from "../research/api";
-import { useLibraryScope } from "../library/scope";
+import { PICKER_RESULTS, useLibraryScope } from "../library/scope";
 import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
 import { useComposerField } from "./focus";
@@ -117,6 +119,31 @@ const CREDIT_WORDS: Readonly<Record<string, MessageId>> = {
 
 /** How a Library item's row is told apart from a file's in the `@` list. */
 const LIBRARY_ROW = "library:";
+
+/** The most sources one message can be narrowed to (eulen-backend `MAX_SCOPE_IDS`; more is `422`). */
+const MAX_SCOPE_IDS = 50;
+
+/**
+ * Adds a source to what the message is narrowed to. A source of another kind starts a new choice: a
+ * message is narrowed to sources of one kind. Past the limit, nothing more is added.
+ */
+function withSource(
+  scope: DraftScope | null,
+  kind: "attachment" | "library_item",
+  source: DraftSource,
+): DraftScope {
+  if (scope === null || scope.kind !== kind) return { kind, items: [source] };
+  if (scope.items.some((item) => item.id === source.id)) return scope;
+  if (scope.items.length >= MAX_SCOPE_IDS) return scope;
+  return { kind, items: [...scope.items, source] };
+}
+
+/** Takes one source away; with none left, the message is scoped automatically again. */
+function withoutSource(scope: DraftScope | null, id: string): DraftScope | null {
+  if (scope === null || scope.kind === "course_context") return scope;
+  const items = scope.items.filter((item) => item.id !== id);
+  return items.length === 0 ? null : { kind: scope.kind, items };
+}
 
 /** An item's kind, as the `@` list names it. */
 function scopeKindWords(kind: string): MessageId {
@@ -367,7 +394,9 @@ export function ChatComposer({
       ...(ready.length > 0
         ? { attachment_ids: ready.map((attachment) => attachment.serverId ?? "") }
         : {}),
-      ...(taken.scope === null ? {} : { scope: { kind: taken.scope.kind, ids: [taken.scope.id] } }),
+      ...(taken.scope === null
+        ? {}
+        : { scope: { kind: taken.scope.kind, ids: taken.scope.items.map((item) => item.id) } }),
       ...(skills.length > 0 ? { skills } : {}),
       ...(running ? { mode: taken.mode } : {}),
       ...(through === undefined ? {} : { through_message_id: through }),
@@ -507,8 +536,24 @@ export function ChatComposer({
   // The Library's items matching what follows `@`, searched while that list is open.
   const [libraryQuery, setLibraryQuery] = useState<string | null>(null);
   const libraryMatches = useLibraryScope(libraryQuery);
+  // The Library as the Sources panel searches it, while the panel is open.
+  const [pickerQuery, setPickerQuery] = useState<string | null>(null);
+  const pickerMatches = useLibraryScope(pickerQuery, PICKER_RESULTS);
 
   // What the message can be narrowed to: the student's ready files in this thread and in this draft.
+  /**
+   * What the student studies, in their profile's words, for the Sources panel's "My studies"; null when
+   * they have declared neither, and the choice is not offered.
+   */
+  const studiesOf = (person: typeof me): string | null => {
+    const major = person?.major?.name ?? null;
+    const university = person?.university?.name ?? null;
+    if (major !== null && university !== null) {
+      return t("sourcePicker.course.both", { major, university });
+    }
+    return major ?? university;
+  };
+
   const files = useMemo(() => {
     const ready = new Map<string, string>();
     for (const message of detail?.messages ?? []) {
@@ -557,13 +602,18 @@ export function ChatComposer({
       ],
       onQuery: setLibraryQuery,
       pending: libraryMatches.pending ? t("library.scope.searching") : undefined,
+      // Adds to what is chosen, as the Sources panel does; another kind starts a new choice.
       onChoose: (item) =>
-        update((current) => ({
-          ...current,
-          scope: item.id.startsWith(LIBRARY_ROW)
-            ? { kind: "library_item", id: item.id.slice(LIBRARY_ROW.length), label: item.label }
-            : { kind: "attachment", id: item.id, label: item.label },
-        })),
+        update((current) => {
+          const fromLibrary = item.id.startsWith(LIBRARY_ROW);
+          return {
+            ...current,
+            scope: withSource(current.scope, fromLibrary ? "library_item" : "attachment", {
+              id: fromLibrary ? item.id.slice(LIBRARY_ROW.length) : item.id,
+              label: item.label,
+            }),
+          };
+        }),
     },
   ];
 
@@ -586,7 +636,9 @@ export function ChatComposer({
         ...current,
         attachments: current.attachments.filter((attachment) => attachment.localId !== localId),
         scope:
-          removed !== undefined && current.scope?.id === removed.serverId ? null : current.scope,
+          removed === undefined || removed.serverId === null
+            ? current.scope
+            : withoutSource(current.scope, removed.serverId),
       };
     });
   };
@@ -790,14 +842,28 @@ export function ChatComposer({
         attachments={attachments}
         onRemoveAttachment={removeAttachment}
         onRetryAttachment={(localId) => uploads.retry(localId)}
-        scope={
+        scopes={
           draft.scope === null
             ? undefined
-            : {
-                label: draft.scope.label,
-                kind: draft.scope.kind,
-                onRemove: () => update((current) => ({ ...current, scope: null })),
-              }
+            : draft.scope.kind === "course_context"
+              ? [
+                  {
+                    id: "course_context",
+                    label: t("sourcePicker.course"),
+                    kind: "course_context",
+                    onRemove: () => update((current) => ({ ...current, scope: null })),
+                  },
+                ]
+              : draft.scope.items.map((item) => ({
+                  id: item.id,
+                  label: item.label,
+                  kind: draft.scope?.kind ?? "attachment",
+                  onRemove: () =>
+                    update((current) => ({
+                      ...current,
+                      scope: withoutSource(current.scope, item.id),
+                    })),
+                }))
         }
         skills={chosenSkills}
         suggestion={suggestion}
@@ -826,6 +892,38 @@ export function ChatComposer({
                   }))
                 }
                 onSeePlans={() => void navigate({ to: "/plans" })}
+                sources={{
+                  value: draft.scope,
+                  onValueChange: (scope) =>
+                    update((current) => ({
+                      ...current,
+                      scope:
+                        scope === null
+                          ? null
+                          : scope.kind === "course_context"
+                            ? { kind: "course_context", items: [] }
+                            : {
+                                kind: scope.kind,
+                                items: scope.items.map(({ id, label }) => ({ id, label })),
+                              },
+                    })),
+                  files,
+                  library: {
+                    query: pickerQuery ?? "",
+                    onQueryChange: setPickerQuery,
+                    results: pickerMatches.items.map((item) => ({
+                      id: item.id,
+                      label: item.title,
+                      description: t(scopeKindWords(item.kind)),
+                    })),
+                    pending: pickerMatches.pending,
+                    failed: pickerMatches.failed,
+                    onRetry: pickerMatches.retry,
+                  },
+                  course: studiesOf(me),
+                  max: MAX_SCOPE_IDS,
+                  onOpenChange: (open) => setPickerQuery(open ? "" : null),
+                }}
               />
             </Suspense>
           )

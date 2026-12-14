@@ -5,6 +5,7 @@ import {
   ThinkingControl,
   type ThinkingLevel,
 } from "../../components/composer-controls";
+import { SourcePicker, type SourcePickerProps } from "../../components/source-picker";
 
 export interface ComposerCapabilitiesProps {
   levels: readonly ThinkingLevel[];
@@ -19,10 +20,13 @@ export interface ComposerCapabilitiesProps {
   onSkillChange: (category: string, skill: string | null) => void;
   /** Where "See plans" leads from a locked level or capability (21-plans-usage-billing-architecture.md §12). */
   onSeePlans: () => void;
+  /** What the next answer comes from (20-chat.md §18): after Skills, the last control. */
+  sources: SourcePickerProps;
 }
 
 /**
- * The capabilities beside the composer (20-chat.md §5.5): Thinking, Deep research and Skills. Their
+ * The capabilities beside the composer (20-chat.md §5.5, §18): Thinking, Deep research, Skills and
+ * Sources. Their
  * menus and dialog load in their own chunk, just after the composer paints, so they stay out of the
  * first signed-in page's JavaScript (FRONTEND_TECH_STACK.md §8.1 D); they join the bar after Attach,
  * where nothing else moves for them.
@@ -39,6 +43,7 @@ export function ComposerCapabilities({
   skills,
   onSkillChange,
   onSeePlans,
+  sources,
 }: ComposerCapabilitiesProps) {
   return (
     <>
@@ -58,6 +63,7 @@ export function ComposerCapabilities({
       {categories.length > 0 ? (
         <SkillsControl categories={categories} value={skills} onValueChange={onSkillChange} />
       ) : null}
+      <SourcePicker {...sources} />
     </>
   );
 }
