@@ -112,7 +112,6 @@ export function StudiesNudge({ me, onSkip, view, onViewChange }: StudiesNudgePro
   const [refused, setRefused] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const whyId = useId();
-  const progressId = useId();
   const add = useRef<HTMLButtonElement>(null);
   const savedLine = useRef<HTMLOutputElement>(null);
   const moved = useRef(false);
@@ -223,17 +222,19 @@ export function StudiesNudge({ me, onSkip, view, onViewChange }: StudiesNudgePro
         <form
           ref={form}
           className="eulen-studies-nudge-form"
-          aria-describedby={progressId}
           onSubmit={(event) => void advance(event)}
           noValidate
         >
-          {/* Where the student is: real progress, the step on screen of the four (CLAUDE.md §4.2). */}
-          <p id={progressId} className="eulen-studies-nudge-progress">
+          {/*
+           * Where the student is: real progress, the step on screen of the four (CLAUDE.md §4.2). The
+           * same line changes in place, so each new step is said politely as focus moves into it.
+           */}
+          <output className="eulen-studies-nudge-progress">
             {intl.formatMessage(
               { id: "chat.studies.progress" },
               { step: shown.at + 1, total: STEPS.length },
             )}
-          </p>
+          </output>
           {step === "studies" ? (
             <>
               <Input
@@ -308,15 +309,6 @@ export function StudiesNudge({ me, onSkip, view, onViewChange }: StudiesNudgePro
             </p>
           )}
           <div className="eulen-studies-nudge-actions">
-            <Button
-              type="submit"
-              variant="outline"
-              size="sm"
-              loading={pending}
-              loadingLabel={t("settings.profile.saving")}
-            >
-              {t(last ? "chat.studies.done" : "chat.studies.next")}
-            </Button>
             {shown.at > 0 ? (
               <Button
                 variant="ghost"
@@ -327,6 +319,15 @@ export function StudiesNudge({ me, onSkip, view, onViewChange }: StudiesNudgePro
                 {t("chat.studies.back")}
               </Button>
             ) : null}
+            <Button
+              type="submit"
+              variant="outline"
+              size="sm"
+              loading={pending}
+              loadingLabel={t("settings.profile.saving")}
+            >
+              {t(last ? "chat.studies.done" : "chat.studies.next")}
+            </Button>
             <Button
               variant="ghost"
               size="sm"

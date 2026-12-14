@@ -711,6 +711,18 @@ export function Composer({
             </p>
           ) : null}
         </div>
+        {/*
+         * Said politely when it appears or changes (going offline, a block, a note): a region always on
+         * the page, since one inserted with its words is not reliably read. The visible line describes
+         * the field and Send.
+         */}
+        <output className="eulen-visually-hidden">
+          {offline
+            ? intl.formatMessage({ id: "composer.offline" })
+            : blocked
+              ? blocked.reason
+              : (note ?? null)}
+        </output>
         {reason === null ? null : (
           <div className="eulen-composer-reason">
             <p id={reasonId} className="eulen-composer-reason-text">

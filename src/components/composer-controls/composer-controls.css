@@ -6,12 +6,20 @@
 
 /*
  * A capability the next message goes with (Deep research, Council), turned on: filled as a chosen
- * group item is (components/Button.md, Selected), so it reads as on at a glance; the state is also
- * `aria-pressed`, and forced colors draw it with the system's highlight.
+ * group item is (components/Button.md, Selected), and edged in the control border, which keeps 3:1
+ * against the composer (WCAG 1.4.11) and tells "on" apart from a ghost button's hover, which is the
+ * same fill. Under the pointer it darkens as any press does. The state is also `aria-pressed`, and
+ * forced colors draw it with the system's highlight.
  */
 .eulen-composer-control[aria-pressed="true"]:not([data-disabled]) {
+  --button-hover: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 6%);
   background-color: var(--color-fill);
   color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--color-border-control);
+}
+
+.eulen-composer-control[aria-pressed="true"]:not([data-disabled]):hover {
+  background-color: var(--button-hover);
 }
 
 @media (forced-colors: active) {

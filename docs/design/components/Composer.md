@@ -94,6 +94,7 @@ Typing sounds `type` (`TYPING_FIELD_PROPS`; never during composition). Send by b
 ## Accessibility contract
 
 - **Field:** a `textarea` named "Message" (or `label`), described by the reason while one shows.
+- **Reasons and notes are said:** going offline, a block and a note are also put in a polite status region that is always on the page (2026-12-14), so they are read when they appear or change, not only when the field or Send is reached.
 - **Buttons:** named "Send", "Stop answering", "Attach files"; the mode trigger "When to send: After this answer", a name that contains its visible words and says what they choose (WCAG 2.5.3).
 - **Blocked Send** stays a focus stop (`aria-disabled`) so its description is reachable; an empty draft's Send is natively disabled, as the platform's convention.
 - **Scope and skills:** groups named "Answer only from" and "Skills for this message"; removing one returns focus to the field.

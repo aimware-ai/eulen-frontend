@@ -36,7 +36,7 @@ function textOf(node: TNode): string {
  * direction (`src/styles/text-direction.css` does the same for fields).
  */
 function withDirection(props: PlateElementProps): PlateElementProps["attributes"] {
-  if (textOf(props.element) === "") return props.attributes;
+  if (textOf(props.element).trim() === "") return props.attributes;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Plate types `dir` as "rtl" only; "auto" is valid HTML and what each block needs.
   return { ...props.attributes, dir: "auto" } as unknown as PlateElementProps["attributes"];
 }

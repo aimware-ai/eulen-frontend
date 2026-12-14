@@ -1,4 +1,4 @@
-# Component spec: Composer controls (Thinking, Deep research, Skills)
+# Component spec: Composer controls (Thinking, Deep research, Council, Skills)
 
 status: approved by the founders on 2026-12-06 with the Chat brief (`20-chat.md`, D34). Built 2026-12-06, in `src/components/composer-controls/`, live in the design playground at `/preview#workspace` and `/preview#chat-foundations` (locked).
 inputs: `20-chat.md` §5.5 and §11 (C9, R1, R2); blueprint §6.3, §6.5, §7.5; eulen-backend `ReasoningResponse` (`levels`, `default`), `CapabilitiesResponse.capabilities.reasoning_levels` and `deep_research`, `DeepResearchRequest.confirmed`, `SkillLibraryResponse`, `config.base.inference_reasoning_levels` (`none`, `low`, `high`, `max`); `Dropdown.md`, `Modal.md`
@@ -17,7 +17,8 @@ Small ghost buttons in the Composer's bar, each an icon and its words: Thinking 
 
 - `ThinkingControl`: `levels: { id, label, description?, locked? }[]` (the backend's order), `value`, `onValueChange`, `onSeePlans?`.
 - `SkillsControl`: `categories: { id, name, skills: { id, name, description? }[] }[]`, `value: Record<category, skill | null>`, `onValueChange(category, skill | null)`.
-- `DeepResearchControl`: `state: "available" | "locked"`, `onStart()` (a promise keeps Start pending), `onSeePlans?`, `open?`, `onOpenChange?` (opened by the in-thread suggestion).
+- `DeepResearchControl` and `CouncilControl` (2026-12-14): `state: "available" | "locked"`, `active`, `onActiveChange(active)`, `onSeePlans?`. A toggle (`aria-pressed`) with the `toggle` cue; on, filled and edged in the control border (3:1, and unlike a ghost button's hover).
+- `DeepResearchConfirm`: `open`, `onOpenChange(open)`, `onStart()` (a promise keeps Start pending): the cost asked first, opened by the screen when a message is sent with Deep research on, or by an answer's "Go deeper".
 
 ## States
 
@@ -25,7 +26,8 @@ Small ghost buttons in the Composer's bar, each an icon and its words: Thinking 
 |---|---|
 | Thinking | a level checked; a level the plan does not include locked (a lock and "Not in your plan", not choosable, its reason in its name); "See plans" last when any is locked |
 | Skills | "None" first in each category; one skill per category checked; the trigger's name lists what is chosen |
-| Deep research | available: a toggle (`aria-pressed`) for the next message, filled while on (2026-12-14, `20-chat.md` §19); the confirmation naming the cost, with Never mind and Start (pending while the run starts), is `DeepResearchConfirm`, opened by the screen when the message is sent; locked: a Popover (`Popover.md`) named "Deep research, not in your plan", saying "Deep research isn’t part of your plan. See which plans include it." with See plans |
+| Council | available: a toggle for the next message, as Deep research; locked: a Popover named "Council, not in your plan", saying "Council isn’t part of your plan. See which plans include it." with See plans |
+| Deep research | available: a toggle (`aria-pressed`) for the next message, filled and edged while on (2026-12-14, `20-chat.md` §19); the confirmation naming the cost, with Never mind and Start (pending while the run starts), is `DeepResearchConfirm`, opened by the screen when the message is sent; locked: a Popover (`Popover.md`) named "Deep research, not in your plan", saying "Deep research isn’t part of your plan. See which plans include it." with See plans |
 
 ## Behavior
 

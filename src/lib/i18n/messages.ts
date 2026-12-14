@@ -1070,7 +1070,7 @@ const en = {
   "chat.studies.back": "Back",
   "chat.studies.done": "Done",
   "chat.studies.progress": "Step {step, number} of {total, number}",
-  "chat.studies.empty": "Nothing’s been added yet. Add something, or choose Not now.",
+  "chat.studies.empty": "Nothing’s changed yet. Add or change something, or choose Not now.",
   "chat.studies.saved": "Saved. You can change it any time in Settings.",
   "chat.studies.failed": "Couldn’t save your changes",
   "chat.studies.studies.description":
@@ -2143,7 +2143,7 @@ const ar: Record<MessageId, string> = {
   "chat.studies.back": "رجوع",
   "chat.studies.done": "تم",
   "chat.studies.progress": "الخطوة {step, number} من {total, number}",
-  "chat.studies.empty": "لم تُضِف شيئًا بعد. أضِف شيئًا، أو اختر «ليس الآن».",
+  "chat.studies.empty": "لم يتغيّر شيء بعد. أضِف شيئًا أو غيّره، أو اختر «ليس الآن».",
   "chat.studies.saved": "تم الحفظ. يمكنك تغييره في أي وقت من الإعدادات.",
   "chat.studies.failed": "تعذّر حفظ تغييراتك",
   "chat.studies.studies.description": "أستخدم جامعتك وتخصصك لأجد ما يناسب مقرراتك.",

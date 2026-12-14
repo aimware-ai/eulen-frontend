@@ -170,8 +170,8 @@ describe("the studies nudge", () => {
   it("asks one thing at a time, in the blueprint's order, saying which step of four", async () => {
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    const form = screen.getByText("Step 1 of 4").closest("form");
-    expect(form).toHaveAccessibleDescription("Step 1 of 4");
+    // Said politely, in place, as each step comes.
+    expect(screen.getByRole("status")).toHaveTextContent("Step 1 of 4");
     // The studies first: the university and the major, with their one why read with each.
     const university = screen.getByRole("textbox", { name: "University" });
     expect(university).toHaveFocus();
@@ -323,7 +323,7 @@ describe("the studies nudge", () => {
     await next();
     await next("Done");
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Nothing’s been added yet. Add something, or choose Not now.",
+      "Nothing’s changed yet. Add or change something, or choose Not now.",
     );
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -422,7 +422,7 @@ describe("the studies nudge in Arabic", () => {
     await next("التالي");
     await next("تم");
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "لم تُضِف شيئًا بعد. أضِف شيئًا، أو اختر «ليس الآن».",
+      "لم يتغيّر شيء بعد. أضِف شيئًا أو غيّره، أو اختر «ليس الآن».",
     );
     const residence = screen.getByRole("textbox", { name: "مكان الإقامة" });
     expect(residence).toHaveAccessibleDescription("لتناسب الإجابات العملية مكان إقامتك.");

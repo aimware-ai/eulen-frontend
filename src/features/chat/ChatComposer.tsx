@@ -16,7 +16,7 @@ import type { SkillCategory, ThinkingLevel } from "../../components/composer-con
 import { toast } from "../../components/toast/toast";
 import { UsageHint, type UsagePool } from "../../components/usage-hint";
 import { WorkspaceDock } from "../../components/workspace-frame";
-import { useApiClient } from "../../lib/api";
+import { RequestKey, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
 import type { MessageId } from "../../lib/i18n/messages";
 import { useOnline } from "../../lib/network/online";
@@ -435,24 +435,35 @@ export function ChatComposer({
 
   // ---------- Deep research ----------
 
+  /** A thread made for a run on the new chat that then failed to start: Try again uses it. */
+  const researchThread = useRef<string | null>(null);
+  const researchKey = useRef(new RequestKey());
+
   const startRun = async () => {
     // The answer's own question from "Go deeper", or the draft a send with Deep research on carried.
     const question = research.question ?? store.getState().drafts[draftKey]?.text.trim() ?? "";
-    let id = threadId;
+    if (question === "") {
+      // Nothing to research: the dialog closes and the field is where the question goes.
+      onResearchChange({ open: false, question: null });
+      requestAnimationFrame(() => field.current?.focus());
+      return;
+    }
+    const chosen = Object.values(draft.skills).filter(
+      (skill): skill is string => typeof skill === "string",
+    );
+    let id = threadId ?? researchThread.current;
+    const key = researchKey.current.for(JSON.stringify([threadId, question, chosen]));
     try {
       if (id === null) {
         id = (await createThread.mutateAsync()).id;
-        actions.move(NEW_DRAFT, id);
+        researchThread.current = id;
       }
-      const chosen = Object.values(draft.skills).filter(
-        (skill): skill is string => typeof skill === "string",
-      );
-      const run = await startResearch(
-        client,
-        id,
-        { query: question, skills: chosen },
-        crypto.randomUUID(),
-      );
+      const run = await startResearch(client, id, { query: question, skills: chosen }, key);
+      researchKey.current.done();
+      researchThread.current = null;
+      // The new chat's draft moves to its thread only once the run has started: refused, the words
+      // stay on screen in the new chat, where Start again finds them.
+      if (threadId === null) actions.move(NEW_DRAFT, id);
       queryClient.setQueriesData<ThreadDetail>({ queryKey: threadKey(id) }, (current) =>
         current === undefined || current.research_runs.some((each) => each.id === run.id)
           ? current
@@ -469,6 +480,7 @@ export function ChatComposer({
         void navigate({ to: "/chat/$threadId", params: { threadId: id }, replace: true });
       }
     } catch (error) {
+      researchKey.current.failed(error);
       toast(failureToast(error, intl, t("chat.research.failed"), null, "research-start"));
       throw error;
     }
@@ -476,7 +488,8 @@ export function ChatComposer({
 
   // ---------- What the next message is sent with ----------
 
-  // Chosen before or after the question is written, kept for this draft until it is sent or turned off.
+  // Chosen before or after the question is written, for the draft on screen until it is sent or turned
+  // off; it is the composer's, not the draft's, so a reload starts with a plain message.
   const [sendWithState, setSendWith] = useState<{ key: string; value: SendWith }>({
     key: draftKey,
     value: "message",
@@ -493,7 +506,7 @@ export function ChatComposer({
       : chosenWith;
 
   /** One key per question until the backend takes it: Try again never convenes Council twice. */
-  const councilKey = useRef<{ text: string; value: string } | null>(null);
+  const councilKey = useRef(new RequestKey());
   const [convening, setConvening] = useState(false);
 
   /**
@@ -501,32 +514,34 @@ export function ChatComposer({
    * (30-council-and-tasks.md). Files and sources stay for the next message: Council reads neither.
    */
   const convene = async (question: string, taken: Draft) => {
-    if (councilKey.current === null || councilKey.current.text !== question) {
-      councilKey.current = { text: question, value: crypto.randomUUID() };
-    }
     const skills = Object.values(taken.skills).filter(
       (skill): skill is string => typeof skill === "string",
     );
+    const key = councilKey.current.for(JSON.stringify([threadId, question, skills]));
     setConvening(true);
     try {
       const [{ startSession }, { sessionKey, SESSIONS_KEY }] = await Promise.all([
         import("../council/api"),
         import("../council/queries"),
       ]);
-      const convened = await startSession(
-        client,
-        { question, threadId, skills },
-        councilKey.current.value,
-      );
-      councilKey.current = null;
+      const convened = await startSession(client, { question, threadId, skills }, key);
+      councilKey.current.done();
       actions.update(draftKey, (current) => ({ ...current, text: "" }));
       setSendWith({ key: draftKey, value: "message" });
       queryClient.setQueryData(sessionKey(convened.id), convened);
       void queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
       void navigate({ to: "/council/$sessionId", params: { sessionId: convened.id } });
     } catch (error) {
+      councilKey.current.failed(error);
+      // Try again asks for exactly what failed, whatever the composer holds by then.
       toast(
-        failureToast(error, intl, t("chat.council.failed"), () => void send(), "council-start"),
+        failureToast(
+          error,
+          intl,
+          t("chat.council.failed"),
+          () => void convene(question, taken),
+          "council-start",
+        ),
       );
     } finally {
       setConvening(false);
@@ -1007,11 +1022,7 @@ export function ChatComposer({
               <ComposerCapabilities
                 levels={levels}
                 // Council thinks at its own level (Settings, "How much Eulen thinks in Council").
-                level={
-                  sendWith === "council"
-                    ? (me.council_reasoning_default ?? capabilities.reasoning.default)
-                    : me.reasoning_default
-                }
+                level={sendWith === "council" ? me.council_reasoning_default : me.reasoning_default}
                 onLevelChange={sendWith === "council" ? setCouncilReasoning : setReasoning}
                 research={researchState}
                 council={councilState}
