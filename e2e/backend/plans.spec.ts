@@ -349,7 +349,7 @@ test("6b. with auto-resume on, the backend's default, a message past the window 
   await send(page, words);
 
   const waiting = page.getByRole("article", { name: "Your message" }).filter({ hasText: words });
-  await expect(waiting.getByText(/^Waiting for your allowance · Sends at .+/)).toBeVisible();
+  await expect(waiting.getByText(/^Waiting for your allowance · Sends after .+/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add credits" })).toHaveCount(0);
   // It can still be taken back while it waits.
   await expect(waiting.getByRole("button", { name: "Withdraw" })).toBeVisible();

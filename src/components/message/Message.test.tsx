@@ -152,7 +152,7 @@ describe("QueuedMessage", () => {
       <QueuedMessage content="And osmosis?" position={1} resumes={{ at, own: true }} />,
     );
     expect(
-      screen.getByText(`Waiting for your allowance · Sends at ${when(LOCALES.en.intlLocale)}`),
+      screen.getByText(`Waiting for your allowance · Sends after ${when(LOCALES.en.intlLocale)}`),
     ).toBeInTheDocument();
     expect(screen.queryByText(/in line/)).not.toBeInTheDocument();
     unmount();
@@ -160,13 +160,23 @@ describe("QueuedMessage", () => {
       <QueuedMessage content="And osmosis?" position={1} resumes={{ at, own: false }} />,
     );
     expect(
-      screen.getByText(`Waiting · Sends at ${when(LOCALES.en.intlLocale)}`),
+      screen.getByText(`Waiting · Sends after ${when(LOCALES.en.intlLocale)}`),
     ).toBeInTheDocument();
     other.unmount();
-    renderIn(<QueuedMessage content="والتناضح؟" position={1} resumes={{ at, own: true }} />, "ar");
+    const arabic = renderIn(
+      <QueuedMessage content="والتناضح؟" position={1} resumes={{ at, own: true }} />,
+      "ar",
+    );
     expect(
-      screen.getByText(`بانتظار تجدّد رصيدك · تُرسَل في ${when(LOCALES.ar.intlLocale)}`),
+      screen.getByText(`بانتظار تجدّد رصيدك · تُرسَل بعد ${when(LOCALES.ar.intlLocale)}`),
     ).toBeInTheDocument();
+    arabic.unmount();
+    renderIn(<QueuedMessage content="والتناضح؟" position={1} resumes={{ at, own: false }} />, "ar");
+    expect(
+      screen.getByText(`في الانتظار · تُرسَل بعد ${when(LOCALES.ar.intlLocale)}`),
+    ).toBeInTheDocument();
+    // Arabic-Indic digits, never Latin ones, in the time.
+    expect(screen.getByText(/تُرسَل بعد/).textContent).not.toMatch(/[0-9]/);
   });
 
   it("rewords in place and withdraws, for its author", async () => {
