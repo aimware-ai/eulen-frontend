@@ -272,13 +272,3 @@ export function scheduleWords(intl: IntlShape, format: Format, task: Task): stri
         : format("tasks.when.before", { lead: leadWords(format, when.lead), deadline });
   }
 }
-
-/** Times of day the form offers: every half hour, plus `extra` where a task already has another. */
-export function timeChoices(extra: TimeOfDay | null): TimeOfDay[] {
-  const times = Array.from(
-    { length: 48 },
-    (_, index) => `${pad(Math.floor(index / 2))}:${index % 2 === 0 ? "00" : "30"}`,
-  );
-  if (extra !== null && partsOf(extra) !== null && !times.includes(extra)) times.push(extra);
-  return times.toSorted();
-}

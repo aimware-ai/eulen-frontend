@@ -6,6 +6,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,23 +16,29 @@ import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
 import { FieldMessages, joinIds, ReadOnlyNote } from "../field/Field";
 import { ItemHighlight } from "../highlight/ItemHighlight";
-import { daySlots, type TimeOfDay } from "./time-of-day";
+import {
+  type Choice,
+  clockFace,
+  minuteChoices,
+  minutesOf,
+  type TimeOfDay,
+  timeOf,
+} from "./time-of-day";
 import "../field/field.css";
 import "../menu/menu.css";
 import "../select/select.css";
 import "./time-picker.css";
 
 /**
- * Time Picker: a field-like button that opens the day's times on the menu surface, grouped into the
- * four parts of the day, for one time of day (docs/design/components/TimePicker.md). Built on Base UI
- * Popover, as the Date Picker beside it is (focus moves in and back to the button, Escape and a press
- * outside close it). Times are written in the interface's language and digits, and a form receives
- * them as "HH:MM".
+ * Time Picker: a field-like button that opens a short column for each part of a time (the hour, the
+ * minute and, where the interface's clock has them, AM and PM) on the menu surface, for one time of
+ * day (docs/design/components/TimePicker.md). Built on Base UI Popover, as the Date Picker beside it is
+ * (focus moves in and back to the button, Escape and a press outside close it). A choice in a column
+ * applies at once; times are written in the interface's language and digits, and a form receives them
+ * as "HH:MM".
  */
 
 interface TimePickerCommonProps {
-  /** The times that can be chosen, as "HH:MM" on the 24-hour clock; shown in the day's order. */
-  times: readonly TimeOfDay[];
   value?: TimeOfDay | null;
   defaultValue?: TimeOfDay | null;
   onValueChange?: (value: TimeOfDay) => void;
@@ -40,7 +47,7 @@ interface TimePickerCommonProps {
   /** Submits the time ("18:30") under this name. */
   name?: string;
   disabled?: boolean;
-  /** Shows the time, which cannot be changed: the times do not open. */
+  /** Shows the time, which cannot be changed: the columns do not open. */
   readOnly?: boolean;
   /** A hint under the button, read as its description. */
   description?: ReactNode;
@@ -51,86 +58,36 @@ interface TimePickerCommonProps {
   className?: string;
 }
 
-/**
- * Four times to a row: an hour and its halves read as pairs, and two hours as one row. Where the popup
- * is narrow or the text is large, the grid has fewer (time-picker.css), and the keys follow what is
- * drawn (`columnsOf`).
- */
-const COLUMNS = 4;
-
-/** How many times the grid draws to a row: its resolved tracks, or four where it is not laid out. */
-function columnsOf(grid: Element | null): number {
-  if (!grid) return COLUMNS;
-  const tracks = getComputedStyle(grid)
-    .gridTemplateColumns.split(" ")
-    .filter((track) => track.endsWith("px"));
-  return tracks.length > 0 ? tracks.length : COLUMNS;
-}
-
-const OPTIONS = ".eulen-time-option";
-
 /** A time picker is named by a visible `label` or, where the context labels it, `aria-label`. */
 export type TimePickerProps = TimePickerCommonProps &
   ({ label: string; "aria-label"?: never } | { label?: never; "aria-label": string });
 
-/** Where the arrow keys take focus in the grid of times: by row and column, across parts of the day. */
-function moveWithin(
-  sections: readonly { slots: readonly unknown[] }[],
-  flat: number,
-  key: string,
-  ahead: 1 | -1,
-  columns: number,
-): number | null {
-  let section = 0;
-  let position = flat;
-  while (section < sections.length && position >= (sections[section]?.slots.length ?? 0)) {
-    position -= sections[section]?.slots.length ?? 0;
-    section += 1;
-  }
-  const length = (at: number) => sections[at]?.slots.length ?? 0;
-  const startOf = (at: number) => sections.slice(0, at).reduce((sum, s) => sum + s.slots.length, 0);
-  const total = startOf(sections.length);
-  const column = position % columns;
-  switch (key) {
-    case "ArrowRight":
-      return flat + ahead;
-    case "ArrowLeft":
-      return flat - ahead;
-    case "Home":
-      return 0;
-    case "End":
-      return total - 1;
-    case "ArrowDown": {
-      const lastRow = Math.floor((length(section) - 1) / columns);
-      const row = Math.floor(position / columns);
-      if (position + columns < length(section)) return flat + columns;
-      // A short last row below: its last time.
-      if (row < lastRow) return startOf(section) + length(section) - 1;
-      if (section + 1 >= sections.length) return null;
-      return startOf(section + 1) + Math.min(column, length(section + 1) - 1);
-    }
-    case "ArrowUp": {
-      if (position - columns >= 0) return flat - columns;
-      if (section === 0) return null;
-      const previous = length(section - 1);
-      const lastRowStart = Math.floor((previous - 1) / columns) * columns;
-      return startOf(section - 1) + Math.min(lastRowStart + column, previous - 1);
-    }
-    case "PageDown":
-    case "PageUp": {
-      const to = section + (key === "PageDown" ? 1 : -1);
-      if (to < 0 || to >= sections.length) return null;
-      return startOf(to) + Math.min(position, length(to) - 1);
-    }
-    default:
-      return null;
-  }
+/** The parts of a time, each a column. */
+type Unit = "hour" | "minute" | "period";
+
+interface Column {
+  unit: Unit;
+  choices: readonly Choice[];
+  /** The value chosen in this column, or `null` while no time is chosen. */
+  selected: number | null;
 }
 
-/** A labeled button that opens the day's times, for one time of day. */
+const OPTIONS = ".eulen-time-option";
+
+/** The time after choosing `value` in the `unit` column of `time` (midnight while none is chosen). */
+function withChoice(time: number | null, unit: Unit, value: number, twelve: boolean): number {
+  const base = time ?? 0;
+  let hour = Math.floor(base / 60);
+  let minute = base % 60;
+  if (unit === "minute") minute = value;
+  else if (unit === "period") hour = (hour % 12) + value * 12;
+  else hour = twelve ? value + (hour >= 12 ? 12 : 0) : value;
+  return hour * 60 + minute;
+}
+
+/** A labeled button that opens the hour, minute and AM or PM columns, for one time of day. */
 export function TimePicker(props: TimePickerProps) {
   const {
-    times,
     placeholder,
     name,
     disabled = false,
@@ -145,38 +102,59 @@ export function TimePicker(props: TimePickerProps) {
   const intl = useIntl();
   const reduced = useReducedMotion();
   const direction = useDirection();
-  const rtl = direction === "rtl";
   const descriptionId = useId();
   const errorId = useId();
   const readOnlyId = useId();
-  const listId = useId();
+  const readoutId = useId();
   const generatedTriggerId = useId();
   const triggerId = id ?? generatedTriggerId;
   const invalid = error !== undefined && error !== "";
   const triggerRef = useRef<HTMLButtonElement>(null);
   const focusRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
+  // The popup, once Base UI has drawn it (a render after it opens), and `null` while it is closed.
+  const [popup, setPopup] = useState<HTMLDivElement | null>(null);
 
   const [own, setOwn] = useState<TimeOfDay | null>(props.defaultValue ?? null);
   const controlled = props.value !== undefined;
   const value = controlled ? (props.value ?? null) : own;
+  const time = value === null ? null : minutesOf(value);
   const [open, setOpen] = useState(false);
 
-  const formatter = useMemo(
-    () => new Intl.DateTimeFormat(intl.locale, { timeStyle: "short", timeZone: "UTC" }),
-    [intl.locale],
+  const face = useMemo(() => clockFace(intl.locale), [intl.locale]);
+  const twelve = face.periods !== null;
+  const minute = time === null ? null : time % 60;
+  const columns: Column[] = [
+    {
+      unit: "hour",
+      choices: face.hours,
+      selected: time === null ? null : Math.floor(time / 60) % (twelve ? 12 : 24),
+    },
+    {
+      unit: "minute",
+      choices: minuteChoices(minute).map((each) => ({ value: each, words: face.minute(each) })),
+      selected: minute,
+    },
+    ...(face.periods === null
+      ? []
+      : [
+          {
+            unit: "period" as const,
+            choices: face.periods,
+            selected: time === null ? null : +(time >= 720),
+          },
+        ]),
+  ];
+  /*
+   * The columns from left to right as drawn: the hour and the minute always read in that order, left to
+   * right, as the digits of a time do in either language; AM or PM go where the language writes them,
+   * before or after the time, at the start or end of the line in its own direction.
+   */
+  const period = columns.find((column) => column.unit === "period");
+  const line: (Column | "clock")[] =
+    period === undefined ? ["clock"] : face.periodFirst ? [period, "clock"] : ["clock", period];
+  const drawn = (direction === "rtl" ? line.toReversed() : line).flatMap((part) =>
+    part === "clock" ? columns.slice(0, 2) : [part],
   );
-  const sections = useMemo(() => daySlots(times, formatter), [times, formatter]);
-  const slots = useMemo(() => sections.flatMap((section) => section.slots), [sections]);
-  const chosen = slots.find((slot) => slot.time === value) ?? null;
-
-  // The time holding the one tab stop: the chosen one when it opens, or the first.
-  const [focused, setFocused] = useState(0);
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) setFocused(chosen === null ? 0 : slots.indexOf(chosen));
-  }
 
   // A form's reset button brings back the first value, as it does for native fields.
   const defaultTime = useRef(own);
@@ -188,46 +166,153 @@ export function TimePicker(props: TimePickerProps) {
     return () => form.removeEventListener("reset", onReset);
   }, [controlled]);
 
-  const choose = (time: TimeOfDay) => {
-    cue("select");
-    if (!controlled) setOwn(time);
-    props.onValueChange?.(time);
+  /*
+   * After a choice from the keys, the option to focus: its column's rows may have been redrawn (a minute
+   * between the steps leaves its column once another is chosen). A pressed row has focus already.
+   */
+  const pending = useRef<{ unit: Unit; value: number } | null>(null);
+  /** The time the columns were last centered on while open; `undefined` while closed. */
+  const centered = useRef<number | null | undefined>(undefined);
+
+  // Each column holds its chosen row in the middle, where its rows above and below allow: at once when
+  // it opens, gliding when the time changes (at once under reduced motion).
+  useLayoutEffect(() => {
+    if (!open || !popup) {
+      centered.current = undefined;
+      return;
+    }
+    if (centered.current === time) return;
+    const opening = centered.current === undefined;
+    centered.current = time;
+    const behavior: ScrollBehavior = opening || reduced ? "auto" : "smooth";
+    for (const column of popup.querySelectorAll<HTMLElement>(".eulen-time-column")) {
+      const row =
+        column.querySelector<HTMLElement>('[aria-selected="true"]') ??
+        column.querySelector<HTMLElement>(OPTIONS);
+      if (!row) continue;
+      const top = row.offsetTop - (column.clientHeight - row.offsetHeight) / 2;
+      if (typeof column.scrollTo === "function") column.scrollTo({ top, behavior });
+      else column.scrollTop = top;
+    }
+    const target = opening ? null : pending.current;
+    pending.current = null;
+    if (target) {
+      popup
+        .querySelector<HTMLElement>(
+          `.eulen-time-column[data-unit="${target.unit}"] [data-value="${target.value}"]`,
+        )
+        ?.focus({ preventScroll: true, focusVisible: true });
+    }
+  }, [popup, open, time, reduced]);
+
+  const choose = (unit: Unit, choice: number, byKey: boolean) => {
+    const next = withChoice(time, unit, choice, twelve);
+    if (next === time) return false;
+    if (byKey) pending.current = { unit, value: choice };
+    if (!controlled) setOwn(timeOf(next));
+    props.onValueChange?.(timeOf(next));
+    return true;
+  };
+
+  const close = () => {
+    cue("close", { emphasis: "subtle" });
     setOpen(false);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, index: number, time: TimeOfDay) => {
-    if (event.key === "Enter" || event.key === " ") {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, column: Column, index: number) => {
+    const { key } = event;
+    const last = column.choices.length - 1;
+    const here = column.choices[index]?.value ?? 0;
+    if (key === "Enter") {
       event.preventDefault();
-      choose(time);
+      // Nothing chosen yet: the row holding focus is the choice.
+      if (column.selected === null) choose(column.unit, here, true);
+      close();
       return;
     }
-    const columns = columnsOf(event.currentTarget.parentElement);
-    const next = moveWithin(sections, index, event.key, rtl ? -1 : 1, columns);
-    if (next === null) {
-      // At an edge the key does nothing, and the page does not scroll under the popup.
-      if (event.key.startsWith("Arrow") || event.key.startsWith("Page")) event.preventDefault();
+    if (key === " ") {
+      event.preventDefault();
+      choose(column.unit, here, true);
       return;
     }
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      event.preventDefault();
+      const at = drawn.indexOf(column) + (key === "ArrowRight" ? 1 : -1);
+      const to = drawn[at];
+      if (!to) return;
+      popup
+        ?.querySelector<HTMLElement>(`.eulen-time-column[data-unit="${to.unit}"] [tabindex="0"]`)
+        ?.focus({ preventScroll: true, focusVisible: true });
+      return;
+    }
+    let to: number | null = null;
+    // In a column with nothing chosen, the first arrow chooses the row holding focus.
+    const step = column.selected === null ? 0 : 1;
+    if (key === "ArrowDown") to = Math.min(index + step, last);
+    else if (key === "ArrowUp") to = Math.max(index - step, 0);
+    else if (key === "Home") to = 0;
+    else if (key === "End") to = last;
+    if (to === null) return;
+    // At an edge the key does nothing, and the page does not scroll under the popup.
     event.preventDefault();
-    if (event.key === "PageUp" || event.key === "PageDown") {
-      cue("navigate", {
-        emphasis: "subtle",
-        direction: event.key === "PageDown" ? "forward" : "back",
-      });
-    }
-    const to = Math.min(Math.max(next, 0), slots.length - 1);
-    if (to === index) return;
-    setFocused(to);
-    listRef.current?.querySelectorAll<HTMLElement>(OPTIONS).item(to)?.focus({ focusVisible: true });
+    const choice = column.choices[to];
+    if (choice && (to !== index || column.selected === null))
+      choose(column.unit, choice.value, true);
   };
 
   const shown =
-    chosen?.words ?? placeholder ?? intl.formatMessage({ id: "timePicker.placeholder" });
+    time === null
+      ? (placeholder ?? intl.formatMessage({ id: "timePicker.placeholder" }))
+      : face.words(time);
+
+  const renderColumn = (column: Column) => {
+    // The row holding the column's one tab stop: the chosen one, or the first.
+    const stop = column.selected ?? column.choices[0]?.value;
+    return (
+      <div key={column.unit} className="eulen-time-column" data-unit={column.unit}>
+        <ItemHighlight items={OPTIONS} className="eulen-time-highlight" />
+        {/* A WAI-ARIA list box per part of the time, the choice following the arrow keys as a native
+            time field's does: a native <select> cannot draw a short column that holds its choice in the
+            middle, as these must. */}
+        <div
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- see above.
+          role="listbox"
+          aria-label={intl.formatMessage({ id: `timePicker.${column.unit}` })}
+          aria-describedby={readoutId}
+          className="eulen-time-options"
+        >
+          {column.choices.map((choice) => {
+            const selected = choice.value === column.selected;
+            const tabStop = choice.value === stop;
+            return (
+              <div
+                key={choice.value}
+                ref={tabStop && column.unit === "hour" ? focusRef : undefined}
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an option of the list box above.
+                role="option"
+                tabIndex={tabStop ? 0 : -1}
+                aria-selected={selected}
+                className="eulen-time-option"
+                data-value={choice.value}
+                data-selected={selected ? "" : undefined}
+                onKeyDown={(event) => onKeyDown(event, column, column.choices.indexOf(choice))}
+                onClick={() => {
+                  if (choose(column.unit, choice.value, false)) cue("select");
+                }}
+              >
+                {choice.words}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className={["eulen-select", "eulen-time-picker", className].filter(Boolean).join(" ")}>
       {label ? (
-        // As on the Select: a press on the label focuses the button without opening the times.
+        // As on the Select: a press on the label focuses the button without opening the columns.
         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the button it focuses is the keyboard path.
         <div
           className="eulen-field-label"
@@ -240,13 +325,13 @@ export function TimePicker(props: TimePickerProps) {
       <BasePopover.Root
         open={open}
         onOpenChange={(next, details) => {
-          // A read-only time is shown, not offered: the times stay closed.
+          // A read-only time is shown, not offered: the columns stay closed.
           if (next && readOnly) {
             details.cancel();
             return;
           }
           // As the Select and the Date Picker (15-sound.md §4): opening sounds like picking, closing
-          // is a quiet `close`; a chosen time closes it with its own `select`.
+          // is a quiet `close`.
           if (next) cue("select");
           else cue("close", { emphasis: "subtle" });
           setOpen(next);
@@ -278,7 +363,7 @@ export function TimePicker(props: TimePickerProps) {
           </span>
           <span
             className="eulen-select-value"
-            data-placeholder={chosen === null ? "" : undefined}
+            data-placeholder={time === null ? "" : undefined}
             dir="auto"
           >
             {shown}
@@ -293,8 +378,9 @@ export function TimePicker(props: TimePickerProps) {
             collisionPadding={12}
           >
             <BasePopover.Popup
+              ref={setPopup}
               className="eulen-menu eulen-time-picker-popup"
-              // The times render at the end of the page: they keep the language and direction of
+              // The columns render at the end of the page: they keep the language and direction of
               // the field that opened them, which may differ from the page's.
               lang={new Intl.Locale(intl.locale).language}
               dir={direction}
@@ -302,59 +388,22 @@ export function TimePicker(props: TimePickerProps) {
               aria-label={intl.formatMessage({ id: "timePicker.dialog" })}
               initialFocus={focusRef}
             >
-              <div className="eulen-time-list">
-                <ItemHighlight items={OPTIONS} className="eulen-time-highlight" />
-                {/* The WAI-ARIA list box, its times grouped by part of the day: a native <select> cannot lay
-                    its options out as a grid or group them under these names, as this one must. */}
-                <div
-                  ref={listRef}
-                  id={listId}
-                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- see above.
-                  role="listbox"
-                  aria-label={label ?? ariaLabel}
-                  className="eulen-time-parts"
-                >
-                  {sections.map((section) => {
-                    const headingId = `${listId}-${section.part}`;
-                    return (
-                      <div
-                        key={section.part}
-                        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a group of the list box's options.
-                        role="group"
-                        aria-labelledby={headingId}
-                        className="eulen-time-part"
-                      >
-                        <div id={headingId} className="eulen-time-part-label" dir="auto">
-                          {intl.formatMessage({ id: `timePicker.part.${section.part}` })}
-                        </div>
-                        <div className="eulen-time-grid">
-                          {section.slots.map((slot) => {
-                            const index = slots.indexOf(slot);
-                            const selected = slot.time === value;
-                            return (
-                              <div
-                                key={slot.time}
-                                ref={index === focused ? focusRef : undefined}
-                                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an option of the list box above.
-                                role="option"
-                                tabIndex={index === focused ? 0 : -1}
-                                aria-selected={selected}
-                                className="eulen-time-option"
-                                data-selected={selected ? "" : undefined}
-                                onKeyDown={(event) => onKeyDown(event, index, slot.time)}
-                                onFocus={() => setFocused(index)}
-                                onClick={() => choose(slot.time)}
-                              >
-                                {slot.words}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="eulen-time-columns">
+                {line.map((part) =>
+                  part === "clock" ? (
+                    <div key="clock" className="eulen-time-clock" dir="ltr">
+                      {columns.slice(0, 2).map(renderColumn)}
+                    </div>
+                  ) : (
+                    renderColumn(part)
+                  ),
+                )}
               </div>
+              {/* The whole time, as each column's description: a column's row alone ("30") is read
+                  with the time it makes. */}
+              <span id={readoutId} hidden>
+                {shown}
+              </span>
             </BasePopover.Popup>
           </BasePopover.Positioner>
         </BasePopover.Portal>
