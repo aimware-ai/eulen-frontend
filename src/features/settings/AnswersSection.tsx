@@ -43,7 +43,8 @@ function zoneName(zone: string, locale: string): string {
 
 /**
  * How Eulen answers (23-settings-account.md §4.3): how much it thinks first, Council's own level where
- * the plan has Council, whether it may search the web, and the account's time zone. Each saves at once.
+ * the plan has Council, whether it may search the web, whether what the allowance cannot hold waits for
+ * it, and the account's time zone. Each saves at once.
  */
 export function AnswersSection({ me }: { me: Me }) {
   const t = useT();
@@ -53,6 +54,7 @@ export function AnswersSection({ me }: { me: Me }) {
   const setCouncilThinking = useSetAccountPreference("council_reasoning_default");
   const setWebSearch = useSetAccountPreference("web_search_enabled");
   const setTimeZone = useSetAccountPreference("timezone");
+  const setAutoResume = useSetAccountPreference("auto_resume");
   const options = useLevelOptions(
     capabilities?.capabilities.reasoning_levels ?? [],
     capabilities?.reasoning.levels ?? [],
@@ -90,6 +92,14 @@ export function AnswersSection({ me }: { me: Me }) {
         checked={me.web_search_enabled}
         onCheckedChange={(checked) => setWebSearch(checked)}
       />
+      {me.auto_resume === undefined ? null : (
+        <Switch
+          label={t("settings.autoResume.label")}
+          description={t("settings.autoResume.description")}
+          checked={me.auto_resume}
+          onCheckedChange={(checked) => setAutoResume(checked)}
+        />
+      )}
       <SettingsRow
         label={t("settings.timezone.label")}
         value={

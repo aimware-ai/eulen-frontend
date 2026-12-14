@@ -239,6 +239,7 @@ describe("useUploadPicture", () => {
         web_search_enabled: false,
         sounds_enabled: true,
         reduce_motion: false,
+        auto_resume: true,
         reasoning_default: "medium",
         council_reasoning_default: "medium",
         timezone: null,

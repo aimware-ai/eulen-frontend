@@ -27,6 +27,12 @@ export const meSchema = z.object({
   web_search_enabled: z.boolean(),
   sounds_enabled: z.boolean(),
   reduce_motion: z.boolean(),
+  /**
+   * Whether a message the usage window cannot hold waits and is sent when it has room again, and a
+   * task's run is booked again then (founder decision 2026-12-13); off, they are refused or skipped.
+   * Absent from a backend that has not published it: nothing waits there, and Settings offers no switch.
+   */
+  auto_resume: z.boolean().optional(),
   reasoning_default: z.string(),
   council_reasoning_default: z.string(),
   timezone: z.string().nullable(),
@@ -106,10 +112,15 @@ export function updateLanguage(
  *   checked against the plan (blueprint §6.5);
  * - `council_reasoning_default`: Council's own level, settable only on a plan with Council;
  * - `web_search_enabled`: whether Eulen may search the web when it helps (§10.9);
- * - `timezone`: the IANA zone tasks and streak days are counted in, refused unless it is a real one.
+ * - `timezone`: the IANA zone tasks and streak days are counted in, refused unless it is a real one;
+ * - `auto_resume`: whether work the usage window cannot hold waits for it, with no gate.
  */
 export type AccountPreference =
-  "reasoning_default" | "council_reasoning_default" | "web_search_enabled" | "timezone";
+  | "reasoning_default"
+  | "council_reasoning_default"
+  | "web_search_enabled"
+  | "timezone"
+  | "auto_resume";
 
 /**
  * `PATCH /v1/me/profile`'s fields (`ProfilePatch`): each optional, and `null` clears one. University and

@@ -51,6 +51,7 @@ function request(id: string, status: string, content: string): TurnRequest {
     generation_id: status === "running" ? "generation" : null,
     skills: [],
     refusal: null,
+    resume_at: null,
     created_at: AT,
   };
 }

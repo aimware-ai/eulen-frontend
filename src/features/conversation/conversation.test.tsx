@@ -45,6 +45,7 @@ const RUNNING: TurnRequest = {
   generation_id: GENERATION,
   skills: [],
   refusal: null,
+  resume_at: null,
   created_at: AT,
 };
 

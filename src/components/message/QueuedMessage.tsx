@@ -12,6 +12,11 @@ export interface QueuedMessageProps {
   content: string;
   /** Its place in this thread's queue, from 1 (`position`). */
   position: number;
+  /**
+   * When it waits for its author's usage window to have room (auto-resume, `resume_at`): the instant it
+   * will start, and whether the reader is its author, whose allowance it waits for.
+   */
+  resumes?: { at: Date; own: boolean } | undefined;
   /** In a shared thread: who sent it. */
   author?: MessageAuthor | undefined;
   /**
@@ -30,13 +35,15 @@ export interface QueuedMessageProps {
 
 /**
  * A message waiting in the thread's queue (components/Message.md, 20-chat.md §5.4): the student's
- * bubble, quieter, with "Waiting" and its place in line in the interface's digits. Its author can
+ * bubble, quieter, with "Waiting" and its place in line in the interface's digits, or, when it waits
+ * for its author's allowance, the time it will be sent. Its author can
  * reword it in place or withdraw it; a member's is read-only. There is no "send now": the backend
  * cannot change a waiting message's mode (20-chat.md §11, Q1).
  */
 export function QueuedMessage({
   content,
   position,
+  resumes,
   author,
   onReword,
   onWithdraw,
@@ -45,7 +52,13 @@ export function QueuedMessage({
   const intl = useIntl();
   const [rewording, setRewording] = useState(false);
   const rewordButton = useRef<HTMLButtonElement>(null);
-  const status = intl.formatMessage({ id: "message.queued.status" }, { position });
+  const status =
+    resumes === undefined
+      ? intl.formatMessage({ id: "message.queued.status" }, { position })
+      : intl.formatMessage(
+          { id: resumes.own ? "message.queued.resumes" : "message.queued.resumes.other" },
+          { time: intl.formatDate(resumes.at, { dateStyle: "medium", timeStyle: "short" }) },
+        );
 
   const endReword = () => {
     setRewording(false);

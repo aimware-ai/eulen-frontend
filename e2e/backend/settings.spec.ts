@@ -27,6 +27,7 @@ const meSchema = z.object({
   major: z.object({ name: z.string() }).nullable(),
   role: z.string().nullable(),
   web_search_enabled: z.boolean(),
+  auto_resume: z.boolean(),
   presence_mode: z.string(),
   timezone: z.string().nullable(),
 });
@@ -75,6 +76,14 @@ test("keeps this device's time zone, and saves web search and presence at once",
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", String(!searching));
   await expect.poll(async () => (await me(student)).web_search_enabled).toBe(!searching);
+
+  // Auto-resume is on for a new account (the founder's default) and turns off here.
+  expect((await me(student)).auto_resume).toBe(true);
+  const resume = page.getByRole("switch", { name: "Continue when your allowance is back" });
+  await expect(resume).toHaveAttribute("aria-checked", "true");
+  await resume.click();
+  await expect(resume).toHaveAttribute("aria-checked", "false");
+  await expect.poll(async () => (await me(student)).auto_resume).toBe(false);
 
   await page.getByRole("radio", { name: "Busy" }).check();
   await expect.poll(async () => (await me(student)).presence_mode).toBe("busy");

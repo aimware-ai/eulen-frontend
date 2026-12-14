@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { LOCALES } from "../../lib/i18n/locales";
 import type { AssistantMessageProps } from "./Message";
 
 const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
@@ -141,6 +142,41 @@ describe("QueuedMessage", () => {
     unmount();
     renderIn(<QueuedMessage content="والتناضح؟" position={2} />, "ar");
     expect(screen.getByText("في الانتظار · الترتيب ٢")).toBeInTheDocument();
+  });
+
+  it("names when a message waiting for the allowance will be sent, for its author and for others", () => {
+    const at = new Date("2026-12-14T18:30:00Z");
+    const when = (locale: string) =>
+      new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(at);
+    const { unmount } = renderIn(
+      <QueuedMessage content="And osmosis?" position={1} resumes={{ at, own: true }} />,
+    );
+    expect(
+      screen.getByText(`Waiting for your allowance · Sends after ${when(LOCALES.en.intlLocale)}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/in line/)).not.toBeInTheDocument();
+    unmount();
+    const other = renderIn(
+      <QueuedMessage content="And osmosis?" position={1} resumes={{ at, own: false }} />,
+    );
+    expect(
+      screen.getByText(`Waiting · Sends after ${when(LOCALES.en.intlLocale)}`),
+    ).toBeInTheDocument();
+    other.unmount();
+    const arabic = renderIn(
+      <QueuedMessage content="والتناضح؟" position={1} resumes={{ at, own: true }} />,
+      "ar",
+    );
+    expect(
+      screen.getByText(`بانتظار تجدّد رصيدك · تُرسَل بعد ${when(LOCALES.ar.intlLocale)}`),
+    ).toBeInTheDocument();
+    arabic.unmount();
+    renderIn(<QueuedMessage content="والتناضح؟" position={1} resumes={{ at, own: false }} />, "ar");
+    expect(
+      screen.getByText(`في الانتظار · تُرسَل بعد ${when(LOCALES.ar.intlLocale)}`),
+    ).toBeInTheDocument();
+    // Arabic-Indic digits, never Latin ones, in the time.
+    expect(screen.getByText(/تُرسَل بعد/).textContent).not.toMatch(/[0-9]/);
   });
 
   it("rewords in place and withdraws, for its author", async () => {

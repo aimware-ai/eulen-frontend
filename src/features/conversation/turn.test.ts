@@ -30,6 +30,7 @@ function request(fields: Partial<TurnRequest> = {}): TurnRequest {
     generation_id: GENERATION,
     skills: [],
     refusal: null,
+    resume_at: null,
     created_at: "2026-12-05T01:00:00.000000+00:00",
     ...fields,
   };
@@ -58,6 +59,22 @@ describe("reading a turn's events", () => {
 });
 
 describe("a turn's state", () => {
+  it("knows when a turn waiting for its author's allowance will start, until it starts", () => {
+    const at = "2026-12-14T18:30:00+00:00";
+    const pending = request({ status: "pending", position: 1, generation_id: null, resume_at: at });
+    const accepted = play(fresh(), read("accepted", { request: pending }));
+    expect(accepted).toMatchObject({ phase: "waiting", resumeAt: at });
+
+    // The stream's own word replaces the record's; a wait for the queue alone names no instant.
+    const later = "2026-12-14T19:00:00+00:00";
+    expect(play(accepted, read("waiting", { position: 1, resume_at: later })).resumeAt).toBe(later);
+    expect(play(accepted, read("waiting", { position: 2 })).resumeAt).toBeNull();
+    expect(play(accepted, read("queued", {}))).toMatchObject({
+      phase: "preparing",
+      resumeAt: null,
+    });
+  });
+
   it("follows a queued turn from waiting through its sources to its answer", () => {
     const pending = request({ status: "pending", position: 2, generation_id: null });
     const turn = play(

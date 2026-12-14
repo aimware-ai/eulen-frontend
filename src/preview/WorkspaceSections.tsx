@@ -608,6 +608,15 @@ export function MessageMoreSpecimens() {
   const t = useT();
   const [question, setQuestion] = useState(() => t("demo.chat.question"));
   const [waiting, setWaiting] = useState<string | null>(() => t("demo.workspace.waiting"));
+  const [allowance, setAllowance] = useState<string | null>(() =>
+    t("demo.workspace.waitingAllowance"),
+  );
+  // The next full hour, two hours on: when an allowance window might next have room.
+  const [resumeAt] = useState(() => {
+    const at = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    at.setMinutes(0, 0, 0);
+    return at;
+  });
   const [suggested, setSuggested] = useState(true);
   return (
     <>
@@ -628,6 +637,18 @@ export function MessageMoreSpecimens() {
               onReword={setWaiting}
               onWithdraw={() => {
                 setWaiting(null);
+                toast(t("demo.workspace.withdrawn"));
+              }}
+            />
+          )}
+          {allowance === null ? null : (
+            <QueuedMessage
+              content={allowance}
+              position={3}
+              resumes={{ at: resumeAt, own: true }}
+              onReword={setAllowance}
+              onWithdraw={() => {
+                setAllowance(null);
                 toast(t("demo.workspace.withdrawn"));
               }}
             />

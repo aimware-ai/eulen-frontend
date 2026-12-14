@@ -81,6 +81,8 @@ export interface LiveTurn {
   generationId: string | null;
   /** Place in the thread's queue, from 1, while `waiting`. */
   position: number | null;
+  /** While `waiting` for its author's usage window (auto-resume), the instant it will start. */
+  resumeAt: string | null;
   /** Attachments still being read before the answer can start. */
   attachmentsPending: number | null;
   skills: readonly string[];
@@ -127,6 +129,7 @@ export function newTurn(
     requestId: null,
     generationId: null,
     position: null,
+    resumeAt: null,
     attachmentsPending: null,
     skills: [],
     courseContextMissing: false,
@@ -167,6 +170,7 @@ export function applyRequest(turn: LiveTurn, request: TurnRequest): LiveTurn {
     content: request.content,
     generationId: request.generation_id ?? turn.generationId,
     position: request.status === "pending" ? request.position : null,
+    resumeAt: request.status === "pending" ? request.resume_at : null,
   };
   if (isFinished(turn.phase)) return next;
   if (request.status === "pending") return { ...next, phase: "waiting" };
@@ -191,9 +195,14 @@ export function applyTurnEvent(turn: LiveTurn, event: TurnEvent): LiveTurn {
     case "accepted":
       return applyRequest(turn, event.data.request);
     case "waiting":
-      return { ...turn, phase: "waiting", position: event.data.position };
+      return {
+        ...turn,
+        phase: "waiting",
+        position: event.data.position,
+        resumeAt: event.data.resume_at ?? null,
+      };
     case "queued":
-      return { ...turn, phase: started(turn), position: null };
+      return { ...turn, phase: started(turn), position: null, resumeAt: null };
     case "attachments_pending":
       return { ...turn, phase: started(turn), attachmentsPending: event.data.count };
     case "skills":

@@ -53,7 +53,7 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 | One version | no navigator |
 | A step not available | that step off (`disabled`): at an end, or without its callback |
 | Editing | the editor in the bubble's place; Enter or Send sends the new words (forking), Escape or Cancel restores; unchanged words are a cancel |
-| Waiting | its place in line; Reword (in place) and Withdraw for its author; read-only for another member; no "send now" (Q1) |
+| Waiting | its place in line, or, waiting for its author's allowance (`resumes`), when it sends; Reword (in place) and Withdraw for its author; read-only for another member; no "send now" (Q1) |
 | Thinking streaming / done | "Thinking" shimmering / "Show thinking", closed by default |
 | Deletable | Delete (a bin) after Edit, named "Delete message and its answer"; the screen hides the exchange and offers Undo (`20-chat.md` D35) |
 | Reportable | Report (a flag) last, named "Report to the group's owner": another student's message in a shared thread; the screen opens the report (`24-study-groups.md` §4.6) |

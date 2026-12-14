@@ -338,6 +338,23 @@ test("6. a paying student out of messages adds credits from the thread, and the 
   await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
 });
 
+test("6b. with auto-resume on, the backend's default, a message past the window waits and says when it sends", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  onPlan(student, "plus");
+  spendWindow(student);
+  await openApp(page, student);
+  const words = `A question that waits for the window (${randomUUID()})`;
+  await send(page, words);
+
+  const waiting = page.getByRole("article", { name: "Your message" }).filter({ hasText: words });
+  await expect(waiting.getByText(/^Waiting for your allowance · Sends after .+/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add credits" })).toHaveCount(0);
+  // It can still be taken back while it waits.
+  await expect(waiting.getByRole("button", { name: "Withdraw" })).toBeVisible();
+});
+
 test("7. a change made in billing settings is found after the return, announced, and reaches another tab", async ({
   page,
   context,
