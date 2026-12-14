@@ -226,7 +226,9 @@ function HistoryTab({ setId, timeZone }: { setId: string; timeZone: string | und
                 total: attempt.total,
               })}
             </span>
-            <span className="eulen-cards-row-details">{scopeWords(t, attempt.scope)}</span>
+            {scopeWords(t, attempt.scope) === null ? null : (
+              <span className="eulen-cards-row-details">{scopeWords(t, attempt.scope)}</span>
+            )}
           </Link>
         </li>
       ))}
