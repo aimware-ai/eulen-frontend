@@ -62,8 +62,8 @@ The fill means the choice reads by shape as well as by color (WCAG 1.4.1). In fo
 - **Helpful** rates at once; pressing it again takes the rating back. **Not helpful** rates at once and opens the form, focus on its first reason. Pressing it again takes the rating back and closes the form.
 - **Send** waits for a reason or a note, and for a change from what was sent; the note is trimmed, and a blank note is none.
 - **Not now**, and Escape in the note, close the form and keep the rating; focus returns to Not helpful.
-- The form goes when the rating changes elsewhere (another tab, a save that failed).
-- **The screen** (`useAnswerFeedback`) writes the rating into every reading of the thread at once, keeps what the backend stored, and on failure puts back the one before, with a toast and Try again.
+- The form goes when the rating changes elsewhere (another tab, a save that failed), and focus that was in it returns to Not helpful; it does not reopen by itself if the rating comes back.
+- **The screen** (`useAnswerFeedback`) writes the rating into every reading of the thread at once and keeps what the backend stored. Saves run one at a time, so the backend keeps the last choice, and only the newest save of an answer writes what it got back. On failure the rating the backend last held comes back, with a toast and Try again; offline, a save fails at once rather than waiting unseen.
 
 ## Words
 
@@ -98,7 +98,7 @@ The panel fades in (`motion.feedback`, `ease.out`); the thumb's fill follows the
 
 ## Accessibility contract
 
-- The toggles are a named group of real buttons with `aria-pressed`; Not helpful has `aria-expanded` and `aria-controls` while rated.
+- The toggles are a named group of real buttons with `aria-pressed`; Not helpful has `aria-expanded` and `aria-controls` while the form shows; closed, pressing it takes the rating back, so it does not claim to expand.
 - Each change of rating is said through the polite `output`.
 - The reasons' group is named by the form's title; the note has a visible label.
 - Focus moves to the first reason when the form opens, and back to Not helpful when it closes.

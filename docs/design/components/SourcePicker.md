@@ -22,7 +22,7 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | `value` | `SourceSelection \| null` | required | what the next message is narrowed to: `{ kind, items }`, items in the order chosen, none for `course_context`; `null` is automatic |
 | `onValueChange` | `(next: SourceSelection \| null) => void` | required | a choice, applied at once |
 | `files` | `readonly SourceOption[]` | required | the student's ready files in this conversation and the draft |
-| `library` | `LibrarySearch` | required | the Library as the screen searches it: `query`, `onQueryChange`, `results`, `pending`, `failed`, `onRetry` |
+| `library` | `LibrarySearch` | required | the Library as the screen searches it: `query`, `onQueryChange`, `results`, `waiting` (files that would be listed are still being read), `pending`, `failed`, `onRetry` |
 | `course` | `string \| null` | required | what the profile declares the student studies ("Biology · King Saud University"), or `null`, which leaves the choice out |
 | `max` | `number` | required | the most sources one message takes (the backend's `MAX_SCOPE_IDS`, 50) |
 | `onOpenChange` | `(open: boolean) => void` | none | the Library is searched only while the panel is open |
@@ -52,9 +52,10 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | Some chosen | "Sources" and the count; the chips above the field |
 | No files in this chat | the panel opens on the Library; Chat files says: "Files you add to this chat show up here once they’re ready." |
 | Library empty / no match | "Your Library is empty. Save sources there to answer from them." / "Nothing in your Library matches that." |
+| Library items still being read, none to list | "Files you saved are still being read. They show up here once they’re ready." (never "empty" while they are there) |
 | Library searching | a spinner and "Searching your Library"; the last results stay |
 | Library search failed | an alert, "Couldn’t search your Library.", with Try again |
-| At the limit | the note; unchosen rows disabled, chosen ones still changeable |
+| At the limit | in the chosen kind: the note, unchosen rows disabled, chosen ones still changeable; another kind's rows stay free, since choosing there starts anew |
 | Another kind's tab | the replacing note before anything is chosen there |
 
 ## Behavior

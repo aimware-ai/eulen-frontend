@@ -64,10 +64,43 @@ function Rated({
   );
 }
 
+// The screen's part when saving fails: the rating shown goes back to none.
+function Failing() {
+  const [value, setValue] = useState<FeedbackValue | null>(null);
+  return (
+    <AnswerFeedback
+      value={value}
+      reasons={REASONS}
+      onRate={(rating) => {
+        setValue(rating === null ? null : { rating, reasons: [], note: null });
+        if (rating !== null) setTimeout(() => setValue(null), 0);
+      }}
+      onDetails={() => Promise.resolve()}
+    />
+  );
+}
+
 const helpful = () => screen.getByRole("button", { name: "Helpful" });
 const notHelpful = () => screen.getByRole("button", { name: "Not helpful" });
 
 describe("AnswerFeedback", () => {
+  it("returns focus to Not helpful when a failed save takes the form away", async () => {
+    renderIn(<Failing />);
+    await userEvent.click(notHelpful());
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await waitFor(() => expect(notHelpful()).toHaveFocus());
+    expect(notHelpful()).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("does not claim to expand while rated Not helpful with the form closed", async () => {
+    renderIn(<Rated />);
+    await userEvent.click(notHelpful());
+    expect(notHelpful()).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(notHelpful()).toHaveAttribute("aria-pressed", "true");
+    expect(notHelpful()).not.toHaveAttribute("aria-expanded");
+  });
+
   it("offers Helpful and Not helpful as a named pair of toggles, neither pressed", () => {
     renderIn(<Rated />);
     expect(screen.getByRole("group", { name: "Rate this answer" })).toBeInTheDocument();

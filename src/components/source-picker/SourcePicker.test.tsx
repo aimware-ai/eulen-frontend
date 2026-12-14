@@ -42,6 +42,7 @@ function library(overrides: Partial<LibrarySearch> = {}): LibrarySearch {
     query: "",
     onQueryChange: vi.fn<(query: string) => void>(),
     results: ITEMS,
+    waiting: false,
     pending: false,
     failed: false,
     onRetry: vi.fn<() => void>(),
@@ -189,6 +190,19 @@ describe("SourcePicker", () => {
     );
     expect(await screen.findByText("Nothing in your Library matches that.")).toBeInTheDocument();
 
+    // Files that would be listed are still being read: the Library is not empty, nor without a match.
+    rerender(
+      <I18nProvider locale="en">
+        <Picker files={[]} search={library({ results: [], query: "x", waiting: true })} />
+      </I18nProvider>,
+    );
+    expect(
+      await screen.findByText(
+        "Files you saved are still being read. They show up here once they’re ready.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Nothing in your Library matches that.")).toBeNull();
+
     rerender(
       <I18nProvider locale="en">
         <Picker files={[]} search={library({ results: [], pending: true })} />
@@ -238,6 +252,17 @@ describe("SourcePicker", () => {
       "aria-disabled",
       "true",
     );
+  });
+
+  it("leaves another kind free at the limit, since choosing there starts anew", async () => {
+    renderIn(<Picker max={1} initial={{ kind: "attachment", items: [LECTURE] }} />);
+    const panel = await open("Sources 1");
+    await userEvent.click(within(panel).getByRole("tab", { name: "Library" }));
+    expect(within(panel).getByRole("checkbox", { name: /Campbell Biology/ })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(within(panel).queryByText("You can choose up to 1 source.")).toBeNull();
   });
 
   it("opens again on the kind that is chosen", async () => {

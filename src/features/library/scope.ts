@@ -29,7 +29,7 @@ export const PICKER_RESULTS = 20;
 export function useLibraryScope(
   query: string | null,
   limit: number = SCOPE_RESULTS,
-): { items: ScopeItem[]; pending: boolean; failed: boolean; retry: () => void } {
+): { items: ScopeItem[]; waiting: boolean; pending: boolean; failed: boolean; retry: () => void } {
   const client = useApiClient();
   const [settled, setSettled] = useState<string | null>(query);
   useEffect(() => {
@@ -48,9 +48,10 @@ export function useLibraryScope(
     placeholderData: (previous) => previous,
   });
   const retry = () => void search.refetch();
-  if (query === null) return { items: [], pending: false, failed: false, retry };
+  if (query === null) return { items: [], waiting: false, pending: false, failed: false, retry };
   return {
-    items: search.data ?? [],
+    items: search.data?.items ?? [],
+    waiting: search.data?.waiting ?? false,
     pending: settled !== query || search.isFetching,
     failed: search.isError && !search.isFetching,
     retry,

@@ -54,18 +54,12 @@ import type { Member, StudyGroup } from "../study-groups/api";
 import { ReportModal } from "../study-groups/ReportModal";
 import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
-import { useComposerField } from "./focus";
+import { useComposerAsk, useComposerField } from "./focus";
 import { type ChatItem, conversationItems, shownRuns, turnsOfExchange } from "./items";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 import { StudiesNudge, type StudiesNudgeView } from "./StudiesNudge";
 import { useOpenSource } from "./Workspace";
 
-/** A stored file's chip: its name, size and how its reading ended. */
-/**
- * A file a sent message carries. The student's own ready PDF opens in the reader (35-reader.md §4.3);
- * another member's file in a shared conversation is only named, as the backend reads it to its owner
- * alone.
- */
 /**
  * Why an answer did not help, by eulen-backend `FeedbackReason`, in the order offered. A reason the
  * backend adds later is kept on a stored rating and shown as nothing until it is listed here.
@@ -78,6 +72,11 @@ const FEEDBACK_REASONS = [
   ["too_long", "answerFeedback.reason.tooLong"],
 ] as const satisfies readonly (readonly [string, MessageId])[];
 
+/**
+ * The chip of a file a sent message carries: its name, size and how its reading ended. The student's
+ * own ready PDF opens in the reader (35-reader.md §4.3); another member's file in a shared
+ * conversation is only named, as the backend reads it to its owner alone.
+ */
 function storedAttachment(
   attachment: MessageAttachment,
   words: (reason: string | null) => string,
@@ -171,6 +170,7 @@ export function Conversation({
   const restoreMessage = useRestoreMessage();
   const exports = useExportsInWorkspace();
   const field = useComposerField();
+  const askRef = useComposerAsk();
   const me = useMe().data;
   const library = useSkillLibrary();
   const names = useMemo(() => skillNames(library.data), [library.data]);
@@ -226,6 +226,14 @@ export function Conversation({
   const mayManageQueue =
     me !== undefined &&
     (detail.thread.creator_user_id === me.id || (group !== null && group.owner_user_id === me.id));
+
+  // A reader in a shared thread they did not start writes nothing, so follow-ups are not offered to
+  // them; ChatScreen shows no composer for the same reader (24-study-groups.md G11).
+  const readOnly =
+    group !== null &&
+    me !== undefined &&
+    detail.thread.creator_user_id !== me.id &&
+    group.role === "reader";
 
   const items = useMemo(
     () =>
@@ -490,15 +498,12 @@ export function Conversation({
 
   /** Follow-up questions go under the newest answer only, once nothing is running. */
   const followUpsFor = (message: Message, index: number) =>
-    index !== items.length - 1 || running || message.follow_ups.length === 0 ? null : (
+    index !== items.length - 1 || running || readOnly || message.follow_ups.length === 0 ? null : (
       <FollowUps
         questions={message.follow_ups}
         disabled={!online}
         onAsk={(question) => {
-          conversation.send(threadId, {
-            content: question,
-            ...(branch === null ? {} : { through_message_id: branch }),
-          });
+          askRef.current?.(question);
           requestAnimationFrame(() => field.current?.focus());
         }}
       />

@@ -44,7 +44,8 @@ Grouped by spacing: rows draw nothing at rest, a fill on hover, a deeper fill an
 ## Behavior
 
 - Shown only under the newest item of the conversation, when it is a finished answer and nothing is running; another message sent hides them.
-- Pressing a row sends the question (on the branch being read), and focus returns to the composer.
+- Pressing a row sends the question through the composer's own send (on the branch being read), and focus returns to the composer: refused, the composer says why and holds the question. While the composer is blocked (a limit reached, an unverified address), the question goes into its empty field beside the reason rather than being sent to be refused.
+- Not offered to a reader in a shared thread they did not start, who has no composer (24-study-groups.md G11).
 - **The screen** writes the questions onto the cached answer when the thread's activity announces them (`follow_ups`); a malformed announcement is logged and ignored.
 
 ## Words

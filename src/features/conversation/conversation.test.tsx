@@ -92,7 +92,10 @@ function fakeClient(handlers: Handlers = {}) {
       const handler = handlers[name];
       if (handler !== undefined) {
         try {
-          return Promise.resolve(call.schema.parse(handler(call.body)));
+          const answer = handler(call.body);
+          // An answer held back by the test arrives when it resolves.
+          if (answer instanceof Promise) return answer.then((value) => call.schema.parse(value));
+          return Promise.resolve(call.schema.parse(answer));
         } catch (error) {
           return Promise.reject(error instanceof Error ? error : new Error(name));
         }
@@ -620,10 +623,75 @@ describe("An answer's follow-up questions and the reader's rating", () => {
         input: { rating: "not_helpful", reasons: ["too_long"], note: null },
       }),
     );
-    expect(shownAnswer(queryClient)?.feedback?.rating).toBe("not_helpful");
+    // Shown before the backend answers: the save waits only for reads it cancels.
+    await expect.poll(() => shownAnswer(queryClient)?.feedback?.rating).toBe("not_helpful");
     await saving;
     expect(shownAnswer(queryClient)?.feedback).toEqual(stored);
     expect(fake.calls).toContain(`PUT /v1/messages/${MESSAGE}/feedback`);
+  });
+
+  it("saves one choice at a time and shows the newest while an earlier one answers", async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    const { view, queryClient, fake } = await opened({
+      [`PUT /v1/messages/${MESSAGE}/feedback`]: () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    });
+    const put = `PUT /v1/messages/${MESSAGE}/feedback`;
+    let helpful: Promise<unknown> = Promise.resolve();
+    let notHelpful: Promise<unknown> = Promise.resolve();
+    act(() => {
+      helpful = view.result.current.feedback.mutateAsync({
+        messageId: MESSAGE,
+        input: { rating: "helpful", reasons: [], note: null },
+      });
+      notHelpful = view.result.current.feedback.mutateAsync({
+        messageId: MESSAGE,
+        input: { rating: "not_helpful", reasons: [], note: null },
+      });
+    });
+    await expect.poll(() => answers.length).toBe(1);
+    expect(shownAnswer(queryClient)?.feedback?.rating).toBe("not_helpful");
+    // The first save answers; the second has not been sent, and the newest choice stays shown.
+    await act(async () => {
+      answers[0]?.({ rating: "helpful", reasons: [], note: null, updated_at: AT });
+      await helpful;
+    });
+    expect(shownAnswer(queryClient)?.feedback?.rating).toBe("not_helpful");
+    await expect.poll(() => answers.length).toBe(2);
+    expect(fake.calls.filter((call) => call === put)).toHaveLength(2);
+    await act(async () => {
+      answers[1]?.({ rating: "not_helpful", reasons: [], note: null, updated_at: AT });
+      await notHelpful;
+    });
+    expect(shownAnswer(queryClient)?.feedback?.rating).toBe("not_helpful");
+  });
+
+  it("puts back what the backend last held when the newest save fails", async () => {
+    let calls = 0;
+    const { view, queryClient } = await opened({
+      [`PUT /v1/messages/${MESSAGE}/feedback`]: () => {
+        calls += 1;
+        if (calls === 1) return { rating: "helpful", reasons: [], note: null, updated_at: AT };
+        throw new Error("refused");
+      },
+    });
+    await act(() =>
+      view.result.current.feedback.mutateAsync({
+        messageId: MESSAGE,
+        input: { rating: "helpful", reasons: [], note: null },
+      }),
+    );
+    await act(() =>
+      view.result.current.feedback
+        .mutateAsync({
+          messageId: MESSAGE,
+          input: { rating: "not_helpful", reasons: [], note: null },
+        })
+        .catch(() => undefined),
+    );
+    expect(shownAnswer(queryClient)?.feedback?.rating).toBe("helpful");
   });
 
   it("puts the rating before back when saving fails", async () => {

@@ -38,6 +38,8 @@ export interface LibrarySearch {
   query: string;
   onQueryChange: (query: string) => void;
   results: readonly SourceOption[];
+  /** Files that would match are still being read: not offered yet, and the list is not empty. */
+  waiting: boolean;
   /** A search is under way: the last results stay while it runs. */
   pending: boolean;
   /** The search failed; `onRetry` asks again. */
@@ -160,7 +162,12 @@ export function SourcePicker({
         )
       : null;
 
-  const full = value !== null && value.kind !== "course_context" && value.items.length >= max;
+  /** At the limit in the kind chosen; another kind's rows stay free, as choosing there starts anew. */
+  const fullIn = (kind: SourceKind) =>
+    value !== null &&
+    value.kind === kind &&
+    value.kind !== "course_context" &&
+    value.items.length >= max;
 
   /** The rows of one kind: the chosen ones first, then the others offered, each once. */
   const rows = (kind: "attachment" | "library_item", offered: readonly SourceOption[]) => {
@@ -198,7 +205,7 @@ export function SourcePicker({
             value={option.id}
             label={<bdi>{option.label}</bdi>}
             description={option.description}
-            disabled={full && !chosenIds.includes(option.id)}
+            disabled={fullIn(kind) && !chosenIds.includes(option.id)}
           />
         ))}
       </CheckboxGroup>
@@ -295,7 +302,11 @@ export function SourcePicker({
               ) : libraryRows.length === 0 ? (
                 <p className="eulen-source-picker-empty">
                   {intl.formatMessage({
-                    id: searching ? "sourcePicker.library.none" : "sourcePicker.library.empty",
+                    id: library.waiting
+                      ? "sourcePicker.library.waiting"
+                      : searching
+                        ? "sourcePicker.library.none"
+                        : "sourcePicker.library.empty",
                   })}
                 </p>
               ) : null}
@@ -315,7 +326,7 @@ export function SourcePicker({
             </TabsPanel>
           )}
         </Tabs>
-        {full ? (
+        {fullIn(shown) ? (
           <output className="eulen-source-picker-note">
             {intl.formatMessage({ id: "sourcePicker.full" }, { max })}
           </output>

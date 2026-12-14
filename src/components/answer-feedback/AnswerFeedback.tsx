@@ -81,8 +81,15 @@ export function AnswerFeedback({ value, onRate, onDetails, reasons }: AnswerFeed
   const focusReason = useRef(false);
 
   const rating = value?.rating ?? null;
-  // Rated otherwise elsewhere (another tab, a save that failed): the form goes with the rating.
+  // Rated otherwise elsewhere (another tab, a save that failed): the form goes with the rating, and
+  // does not come back by itself if the rating returns.
+  const [ratingSeen, setRatingSeen] = useState(rating);
+  if (ratingSeen !== rating) {
+    setRatingSeen(rating);
+    if (rating !== "not_helpful") setOpen(false);
+  }
   const open = opened && rating === "not_helpful";
+  const wasOpen = useRef(false);
 
   // The form opened from the Not helpful press: focus goes to its first reason, where the student
   // continues, once it is on the page.
@@ -90,6 +97,16 @@ export function AnswerFeedback({ value, onRate, onDetails, reasons }: AnswerFeed
     if (!open || !focusReason.current) return;
     focusReason.current = false;
     firstReason.current?.querySelector<HTMLElement>("button")?.focus();
+  }, [open]);
+
+  // The form went while focus was in it (a save that failed took the rating back): focus returns to
+  // Not helpful rather than to the page.
+  useEffect(() => {
+    const closed = wasOpen.current && !open;
+    wasOpen.current = open;
+    if (closed && (document.activeElement === null || document.activeElement === document.body)) {
+      notHelpfulButton.current?.focus();
+    }
   }, [open]);
 
   const helpfulLabel = intl.formatMessage({ id: "answerFeedback.helpful" });
@@ -172,7 +189,8 @@ export function AnswerFeedback({ value, onRate, onDetails, reasons }: AnswerFeed
             size="xs"
             label={notHelpfulLabel}
             aria-pressed={rating === "not_helpful"}
-            aria-expanded={rating === "not_helpful" ? open : undefined}
+            // Only while the form shows: closed, pressing it takes the rating back, never expands.
+            aria-expanded={open ? true : undefined}
             aria-controls={open ? formId : undefined}
             className="eulen-answer-feedback-toggle"
             onClick={(event) => rate("not_helpful", event)}

@@ -948,6 +948,8 @@ const en = {
   "sourcePicker.search": "Search your Library",
   "sourcePicker.library.empty": "Your Library is empty. Save sources there to answer from them.",
   "sourcePicker.library.none": "Nothing in your Library matches that.",
+  "sourcePicker.library.waiting":
+    "Files you saved are still being read. They show up here once they’re ready.",
   "sourcePicker.library.failed": "Couldn’t search your Library.",
   "sourcePicker.retry": "Try again",
   "sourcePicker.full": "You can choose up to {max, plural, one {# source} other {# sources}}.",
@@ -1996,6 +1998,8 @@ const ar: Record<MessageId, string> = {
   "sourcePicker.search": "ابحث في مكتبتك",
   "sourcePicker.library.empty": "مكتبتك فارغة. احفظ فيها مصادر لتُبنى الإجابات عليها.",
   "sourcePicker.library.none": "لا شيء في مكتبتك يطابق ذلك.",
+  "sourcePicker.library.waiting":
+    "ما زالت الملفات التي حفظتها قيد القراءة، وستظهر هنا حين تصبح جاهزة.",
   "sourcePicker.library.failed": "تعذّر البحث في مكتبتك.",
   "sourcePicker.retry": "حاول مرة أخرى",
   "sourcePicker.full":

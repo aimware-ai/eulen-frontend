@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createContext, type ReactNode, use, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -127,11 +127,22 @@ const followUpsEventSchema = z.object({
  * Rates an answer, or takes the rating back (`rating: null`). The new rating shows at once in every
  * reading of the thread; when saving fails, the one before is put back and the error is the caller's
  * to say.
+ *
+ * Saves run one at a time, so the backend keeps the last choice made, and only the newest save of an
+ * answer writes what it got back: an earlier one answering while a later one waits would otherwise
+ * show a choice the student already changed. Offline, a save fails at once rather than waiting
+ * unseen for the connection.
  */
 export function useAnswerFeedback(threadId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  /** Per answer: the newest save's number, saves still running, and what the backend last held. */
+  const saves = useRef(
+    new Map<string, { latest: number; running: number; held: AnswerFeedback | null }>(),
+  );
   return useMutation({
+    scope: { id: `answer-feedback:${threadId}` },
+    networkMode: "always",
     mutationFn: async ({
       messageId,
       input,
@@ -142,12 +153,20 @@ export function useAnswerFeedback(threadId: string) {
       input === null
         ? deleteFeedback(client, messageId).then(() => null)
         : putFeedback(client, messageId, input),
-    onMutate: ({ messageId, input }) => {
-      const before =
+    onMutate: async ({ messageId, input }) => {
+      // A read of the thread already on its way may answer from before this choice and land after it.
+      await queryClient.cancelQueries({ queryKey: threadKey(threadId) });
+      const shown =
         queryClient
           .getQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) })
           .flatMap(([, detail]) => detail?.messages ?? [])
           .find((message) => message.id === messageId)?.feedback ?? null;
+      const entry = saves.current.get(messageId);
+      const save =
+        entry === undefined || entry.running === 0
+          ? { latest: (entry?.latest ?? 0) + 1, running: 1, held: shown }
+          : { ...entry, latest: entry.latest + 1, running: entry.running + 1 };
+      saves.current.set(messageId, save);
       setMessage(queryClient, threadId, messageId, (message) => ({
         ...message,
         feedback:
@@ -160,16 +179,19 @@ export function useAnswerFeedback(threadId: string) {
                 updated_at: message.feedback?.updated_at ?? new Date().toISOString(),
               },
       }));
-      return { before };
+      return { number: save.latest };
     },
-    onError: (_error, { messageId }, context) => {
+    onSettled: (stored, error, { messageId }, context) => {
+      const save = saves.current.get(messageId);
+      if (save === undefined || context === undefined) return;
+      save.running -= 1;
+      if (error === null) save.held = stored ?? null;
+      // A later save is on its way: what it shows stays until it answers.
+      if (context.number !== save.latest) return;
       setMessage(queryClient, threadId, messageId, (message) => ({
         ...message,
-        feedback: context?.before ?? null,
+        feedback: save.held,
       }));
-    },
-    onSuccess: (stored, { messageId }) => {
-      setMessage(queryClient, threadId, messageId, (message) => ({ ...message, feedback: stored }));
     },
   });
 }

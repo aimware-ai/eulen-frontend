@@ -70,7 +70,7 @@ import { startResearch } from "../research/api";
 import { PICKER_RESULTS, useLibraryScope } from "../library/scope";
 import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
-import { useComposerField } from "./focus";
+import { useComposerAsk, useComposerField } from "./focus";
 import { resetTime } from "./limits";
 import { StudiesLine } from "./StudiesLine";
 import { UnverifiedBanner } from "./UnverifiedBanner";
@@ -540,7 +540,6 @@ export function ChatComposer({
   const [pickerQuery, setPickerQuery] = useState<string | null>(null);
   const pickerMatches = useLibraryScope(pickerQuery, PICKER_RESULTS);
 
-  // What the message can be narrowed to: the student's ready files in this thread and in this draft.
   /**
    * What the student studies, in their profile's words, for the Sources panel's "My studies"; null when
    * they have declared neither, and the choice is not offered.
@@ -554,6 +553,7 @@ export function ChatComposer({
     return major ?? university;
   };
 
+  // What the message can be narrowed to: the student's ready files in this thread and in this draft.
   const files = useMemo(() => {
     const ready = new Map<string, string>();
     for (const message of detail?.messages ?? []) {
@@ -754,6 +754,33 @@ export function ChatComposer({
     blocked = { reason: t("chat.block.uploading"), allowAttach: true };
   }
 
+  // A follow-up pressed under an answer is sent as this composer sends: refused, the composer says why
+  // and holds the question. While a refusal or an unverified address blocks sending, the question is
+  // put in the empty field beside the reason instead of being sent to be refused again.
+  const askRef = useComposerAsk();
+  useEffect(() => {
+    // Follow-ups exist only under a thread's answers.
+    if (threadId === null) return undefined;
+    askRef.current = (question) => {
+      if (unverified || limited) {
+        const current = store.getState().drafts[draftKey] ?? EMPTY_DRAFT;
+        if (current.text.trim() === "")
+          actions.update(draftKey, () => ({ ...current, text: question }));
+        return;
+      }
+      setRefusal(null);
+      conversation.send(
+        threadId,
+        { content: question, ...(branch === null ? {} : { through_message_id: branch }) },
+        [],
+        onEnded(threadId, { ...EMPTY_DRAFT, text: question }),
+      );
+    };
+    return () => {
+      askRef.current = null;
+    };
+  });
+
   const near: UsagePool[] =
     usage === undefined || limited
       ? []
@@ -916,6 +943,7 @@ export function ChatComposer({
                       label: item.title,
                       description: t(scopeKindWords(item.kind)),
                     })),
+                    waiting: pickerMatches.waiting,
                     pending: pickerMatches.pending,
                     failed: pickerMatches.failed,
                     onRetry: pickerMatches.retry,
