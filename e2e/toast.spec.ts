@@ -110,11 +110,16 @@ test.describe("toast", () => {
   });
 
   test("sits at inline-end: bottom right in English, bottom left in Arabic", async ({ page }) => {
+    // Two page loads, in two languages: more than the default 30 s in WebKit (main's CI timed out in
+    // this test's click twice, runs 49265416980 and 49323477795).
+    test.slow();
     for (const language of ["en", "ar"] as const) {
       await openPlayground(page, language);
       await page
         .getByRole("button", { name: language === "en" ? "Copy a link" : "نسخ رابط" })
         .click();
+      // Measured once it is on screen: a box read before the toast renders is null.
+      await expect(cards(page).first()).toBeVisible();
       const box = await cards(page).first().boundingBox();
       const width = page.viewportSize()?.width ?? 0;
       expect(box).not.toBeNull();
