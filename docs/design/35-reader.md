@@ -1,6 +1,6 @@
 # The reader: design brief
 
-- **Status:** written, approved and built on 2026-12-10 under the founder's instruction to deliver the Document reader end to end (`34-reader-architecture.md`, "A §n" below, names the conflict with `CLAUDE.md` §4.1 once). Every decision is open to the founders' review.
+- **Status:** written, approved and built on 2026-12-10 under the founder's instruction to deliver the Document reader end to end (`34-reader-architecture.md`, "A §n" below, names the conflict with `CLAUDE.md` §4.1 once). Every decision is approved by the founders 2026-12-14 (D37).
 - **Builds on:** the direction "Quiet Editorial" (`02-direction.md`: the PDF viewer is a content-first surface, and Royal Blue marks evidence, "the highlight for quoted passages in the PDF viewer"), the identity (`04-type.md`, `06-color.md`), the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`), the workspace (`19-workspace-architecture.md`, `20-chat.md` §5.7), the Library (`25-library-architecture.md`, `26-library.md`). Two new colour tokens for marks on the student's own page, which is light paper in every appearance (`06-color.md` §5.9, D36). One new component (`components/Reader.md`); two extended (`components/SourcePanel.md`: the passage's area and the document slot; `components/Attachment.md`: a ready file as a link).
 - **Sources:** `EULEN_UX_BLUEPRINT.md` §4.2, §6.2; the backend contract in A §6 and §11.
 

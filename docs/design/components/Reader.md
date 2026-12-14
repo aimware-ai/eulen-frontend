@@ -1,6 +1,6 @@
 # Component spec: Reader
 
-status: built 2026-12-10 with the reader (`35-reader.md`, `34-reader-architecture.md`) under the founder's delivery instruction of that day; open to the founders' review. In `src/features/reader/ReaderView.tsx` (the viewer, loaded on demand) and `ReaderFrame.tsx` (the states before a file is on screen); live at `/preview/reader` in the development server and design-preview builds (`?file=`, `?lang=ar`, `?mode=panel`, `?page=`, `?cite=sentence|area`).
+status: built 2026-12-10 with the reader (`35-reader.md`, `34-reader-architecture.md`) under the founder's delivery instruction of that day; approved by the founders 2026-12-14 (D37). In `src/features/reader/ReaderView.tsx` (the viewer, loaded on demand) and `ReaderFrame.tsx` (the states before a file is on screen); live at `/preview/reader` in the development server and design-preview builds (`?file=`, `?lang=ar`, `?mode=panel`, `?page=`, `?cite=sentence|area`).
 inputs: `35-reader.md` §4–§11; `34-reader-architecture.md` §7–§10; Lector 3.17.2 on pdfjs-dist 5.5.207 (`FRONTEND_TECH_STACK.md` §3.8); `components/SourcePanel.md` (where it sits beside a conversation)
 unknowns: none
 

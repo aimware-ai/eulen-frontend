@@ -1,6 +1,6 @@
 # Component spec: Timeline
 
-status: built 2026-12-13, in `src/components/timeline/`, live in the design playground at `/preview#timeline`; open to the founders' review. Used by the Writer's history (`src/features/writer/HistoryPanel.tsx`, the list of versions), replacing the list it had built by hand and its CSS (`.eulen-writer-history`, `.eulen-writer-history-*`).
+status: built 2026-12-13, in `src/components/timeline/`, live in the design playground at `/preview#timeline`; approved by the founders 2026-12-14 (D37). Used by the Writer's history (`src/features/writer/HistoryPanel.tsx`, the list of versions), replacing the list it had built by hand and its CSS (`.eulen-writer-history`, `.eulen-writer-history-*`).
 inputs: `research/2026-12-13-facts-timeline-time-picker-study.md` (TUFFUI's Checkpoint Timeline); 32-writer.md §6, §7 (the history and its forced-colors form); `src/components/highlight/` (D31, 09-motion.md §4.10); 02-direction §7.3 (icons); 15-sound.md §4; CLAUDE.md §4.2, §5
 unknowns: none
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.8, 4.1.2), WAI-ARIA 1.2 `aria-current`, the roving tabindex pattern (APG)

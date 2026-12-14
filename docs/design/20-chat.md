@@ -1,6 +1,6 @@
 # Chat: design brief
 
-- **Status:** **approved by the founders on 2026-12-06** (§12). Written the same day under their instruction to complete the component library and the Chat screen's design brief before the screen is built (`CLAUDE.md` §4.1). **Extended on 2026-12-09** with finding a conversation again (§15), the studies nudge (§16) and memory under an answer (§17), founder-authorized in advance (2026-12-09 delivery assignment).
+- **Status:** **approved by the founders on 2026-12-06** (§12). Written the same day under their instruction to complete the component library and the Chat screen's design brief before the screen is built (`CLAUDE.md` §4.1). **Extended on 2026-12-09** with finding a conversation again (§15), the studies nudge (§16) and memory under an answer (§17), founder-authorized in advance (2026-12-09 delivery assignment). N5–N11 (§16, added 2026-12-13) were approved by the founders 2026-12-14 (D37); the founders chose to keep the context line under the composer (N8).
 - **Within:** the accepted direction "Quiet Editorial" (`02-direction.md`), the approved identity (`04-type.md`, `06-color.md`, `16-brand.md`, `17-illustration.md`), the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, `12-design-system.md`) and the approved workspace architecture (`19-workspace-architecture.md`), whose addresses, state ownership and backend contract this brief does not change except where §11 says so.
 - **Sources, read for this brief:** `eulen-backend` at `79494b01`: `EULEN_UX_BLUEPRINT.md` §4, §4.6, §6.1–§6.7, §7.5, §7.7, §9.8, §10.3–§10.5, §13.1; `eulen/chat/schemas.py` (`MessageResponse`: `author_user_id`, `reasoning_content`, `skills`; `ThreadResponse`; `TurnRequestPatch`), `eulen/chat/turn.py` and `streaming.py` (`deep_research_suggested`, `skills`), `eulen/agent/schemas.py` (`DeepResearchRequest`, `DeepResearchResponse`, `SkillLibraryResponse`), `eulen/accounts/capabilities.py` (`ReasoningResponse`, `BudgetResponse`, `UsageResponse`), `eulen/accounts/reasoning.py`, `config/base.py` (`inference_reasoning_levels`).
 - **Builds nothing itself.** The screen is assembled later from the components this brief names (§6), each specified in `components/` and live in the design playground.
@@ -249,7 +249,7 @@ Plan names (Idle, Plus, Pro, Max) are never translated (`CLAUDE.md` §1), and no
 
 ## 11. Decisions
 
-Made by the lead on 2026-12-06 under the founders' instruction of that day to resolve every decision this work needs; open to the founders' review like any lead decision.
+Made by the lead on 2026-12-06 under the founders' instruction of that day to resolve every decision this work needs; approved by the founders on 2026-12-06 (§12).
 
 | # | Question | Decision | Why |
 |---|---|---|---|

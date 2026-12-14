@@ -328,13 +328,13 @@ Arabic follows `FRONTEND_TECH_STACK.md` §5.4: simple, clear Modern Standard Ara
 | the seat | your institution's plan; "seat" only inside the backend's own words | اشتراكك عبر مؤسستك (as the approved emails and the consent wording say it, `AuthEmail.md` §7, `copy.py:866-868`) | licence |
 | Idle's one free turn | free answer | إجابة مجانية | free chat (it is one question and its answer, `capabilities.py:232-239`), free trial |
 
-D5 (A §19) records where the approved emails call the allowance «حصة»; changing approved email copy is the founders' call.
+D5 (A §19) records where the approved emails call the allowance «حصة»; the founders decided on 2026-12-14 (D37) that they change to «رصيد», which eulen-backend's email copy does not do yet.
 
 No string names Stripe, a provider, webhooks or confirmation mechanics (`CLAUDE.md` §6.1). The payment page itself is Stripe's, outside Eulen's words.
 
 ## 11. Decisions
 
-**Lead decisions** (open to review):
+**Lead decisions** (approved by the founders 2026-12-14, D37):
 - two pages, outside the rail (A §3);
 - one primary action per view (§4);
 - paying students see the comparison without Choose (§5.3);
@@ -384,7 +384,7 @@ No string names Stripe, a provider, webhooks or confirmation mechanics (`CLAUDE.
 
 ## 14. Approval
 
-Reviewed with `21-plans-usage-billing-architecture.md`. Approval covers this brief's composition, behavior and words, and the answers to P1–P9. Building waits for the founders' instruction. When built, the slice is verified as A §16 sets out, and through `visual-qa`.
+Reviewed with `21-plans-usage-billing-architecture.md`. Approval covers this brief's composition, behavior and words, and the answers to P1–P9. Built on 2026-12-07 at the founders' instruction (A §21). When built, the slice is verified as A §16 sets out, and through `visual-qa`.
 
 ## 15. Backend changes this relies on
 

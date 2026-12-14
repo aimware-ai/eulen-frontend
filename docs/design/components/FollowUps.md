@@ -1,6 +1,6 @@
 # Component spec: Follow-up questions
 
-status: built 2026-12-14, in `src/components/follow-ups/`, live in the design playground at `/preview#follow-ups`; open to the founders' review. Used under the newest answer in a conversation (`src/features/chat/Conversation.tsx`), in the Message's `after` slot.
+status: built 2026-12-14, in `src/components/follow-ups/`, live in the design playground at `/preview#follow-ups`; approved by the founders 2026-12-14 (D37). Used under the newest answer in a conversation (`src/features/chat/Conversation.tsx`), in the Message's `after` slot.
 inputs: `research/2026-12-14-sources-feedback-follow-ups-study.md` (TUFFUI's Prompt Suggestions); 20-chat.md §18.3 (the founders' decision); `eulen-backend` `MessageResponse.follow_ups` and the thread activity's `follow_ups` event; `components/RunStatus.md` (the research suggestion's quiet line); 09-motion.md; 15-sound.md §4; CLAUDE.md §4.2, §5, §6
 unknowns: none
 grounding: WCAG 2.2 (1.3.1, 1.4.10, 2.1.1, 2.5.8, 4.1.2)
