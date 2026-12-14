@@ -65,4 +65,4 @@ The Time Picker was first built from the Slot Picker's idea, as the day's times 
 
 ## 7. What Eulen adds
 
-The sliding highlight (D31) on the Timeline and the Time Picker; Eulen's sounds (`select`, `close`, `navigate`) and their silence where nothing happened; Arabic as an equal language, with Arabic-Indic digits, the Arabic comma in names, keys that follow what is drawn and AM or PM where Arabic writes them; forced-colors forms; 44 px targets throughout.
+The sliding highlight (D31) on the Timeline and the Time Picker; Eulen's sounds (`select`, `close`) and their silence where nothing happened; Arabic as an equal language, with Arabic-Indic digits, the Arabic comma in names, keys that follow what is drawn and AM or PM where Arabic writes them; forced-colors forms; 44 px targets throughout.

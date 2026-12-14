@@ -207,8 +207,9 @@ export function TimePicker(props: TimePickerProps) {
 
   const choose = (unit: Unit, choice: number, byKey: boolean) => {
     const next = withChoice(time, unit, choice, twelve);
+    // Replaced on every choice, so a change a controlling parent declined leaves no target behind.
+    pending.current = byKey ? { unit, value: choice } : null;
     if (next === time) return false;
-    if (byKey) pending.current = { unit, value: choice };
     if (!controlled) setOwn(timeOf(next));
     props.onValueChange?.(timeOf(next));
     return true;
