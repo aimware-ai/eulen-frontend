@@ -36,11 +36,15 @@ export function kindWords(t: T, kind: string): string | null {
   return null;
 }
 
-/** What a past session covered (`AttemptScope`). */
-export function scopeWords(t: T, scope: string): string {
+/**
+ * What a past session covered (`AttemptScope`); null for a scope this app has no words for (the backend
+ * reports `"unknown"` for a value it cannot read), which is then left unsaid rather than misnamed.
+ */
+export function scopeWords(t: T, scope: string): string | null {
+  if (scope === "set") return t("cards.scope.set");
   if (scope === "retake") return t("cards.scope.retake");
   if (scope === "cards") return t("cards.scope.cards");
-  return t("cards.scope.set");
+  return null;
 }
 
 /**

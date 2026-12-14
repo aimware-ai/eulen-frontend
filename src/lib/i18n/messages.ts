@@ -837,6 +837,7 @@ const en = {
   "groups.reports.dismissFailed": "The report wasn't closed",
   "groups.reports.removed": "Closed: the member was removed.",
   "groups.reports.dismissed": "Closed: you kept the member.",
+  "groups.reports.closed": "Closed.",
   "groups.settings.heading": "Settings",
   "groups.settings.steer": "Members can stop or redirect each other's answers",
   "groups.settings.steer.description":
@@ -1843,6 +1844,7 @@ const ar: Record<MessageId, string> = {
   "groups.reports.dismissFailed": "لم يُغلق البلاغ",
   "groups.reports.removed": "مغلق: أُزيل العضو.",
   "groups.reports.dismissed": "مغلق: أبقيت العضو.",
+  "groups.reports.closed": "مغلق.",
   "groups.settings.heading": "الإعدادات",
   "groups.settings.steer": "يمكن للأعضاء إيقاف إجابات بعضهم أو توجيهها",
   "groups.settings.steer.description":
