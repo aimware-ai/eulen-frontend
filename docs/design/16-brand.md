@@ -52,16 +52,24 @@ The source's orange is not used: it is not one of the founders' colors, it sits 
 | `brand/eulen-mark-small.svg` | The small version, for 28 px and below and the browser tab |
 | `brand/eulen-app-icon.svg` | The app icon |
 | `brand/eulen-mark-one-color.svg` | The open-eyed shape in `currentColor`, for single-color use inline |
+| `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-*.png`, `manifest.webmanifest` | The browser and app icons (§6), made from the masters by `build-tools/icons.ts` (`pnpm icons`) |
 
 ## 5. Verification
 
 - **Verified:** contrast of every treatment (computed, `06-color.md`); the mark, its sizes from 16 to 48 px, the app icon, the browser tab, grayscale and forced-color simulations rendered on the review board in Chromium on 2026-11-22; the mark and the small version re-rendered in light, dark and dark with more contrast with the new dark colors in Chromium on 2026-11-23.
-- **Not yet verified:** the favicon in real browser chrome across Chromium, WebKit and Firefox, and the app icon under platform masks. Both need the raster sets.
+- **Verified on 2026-12-14** (§6): the icon files rendered in Chromium on light and dark grounds, the tab icon in both color schemes, the maskable icons under a circular mask; every linked icon served, by type, in Chromium, Firefox and WebKit (`e2e/app-shell.spec.ts`).
+- **Not yet verified:** the tab in the browsers' own chrome (Playwright draws no tab strip), and the app icon under iOS's and Android's own masks on a device.
 
-## 6. Deferred: the favicon
+## 6. The favicon and the app's icons
 
-**Recorded 2026-12-02 by founder instruction. Deferred, not blocking.** **Decided by the founders on 2026-12-14 (D37), as recommended:** the browser tab shows the small mark on a clear ground, Royal Blue `#0035D0` on light chrome and `#4F90F5` on dark (an SVG icon following `prefers-color-scheme`, as §3's Browser tab row says); every icon file that cannot follow the appearance (`favicon.ico` at 16, 32 and 48 px, the 180 px Apple touch icon, the 192 and 512 px web-app icons and their maskable variants) is the app icon, an Ivory mascot on a Royal Blue tile, which reads on any chrome. The files are not made yet; the steps below still apply.
+**Decided by the founders on 2026-12-14** (`12-design-system.md` D37), as recommended; it closes the deferral recorded on 2026-12-02. Made by `build-tools/icons.ts` (`pnpm icons`) into `public/`, linked from `index.html`:
 
-- **What is missing:** no approved favicon exists. The founders approved the small mark (`brand/eulen-mark-small.svg`) as the drawing for the browser tab. They have not approved the files a browser loads for it: the ICO and PNG sizes, the Apple touch icon, the maskable web-app icons, or which of them the page links. Until they do, nothing is invented in its place.
-- **What it causes:** `index.html` links no icon. Browsers that look for `/favicon.ico` on their own, such as branded Chrome, get a 404. They log it as a console error and show a generic tab icon. Nothing else is affected, and Playwright's bundled browsers do not request the file. So the end-to-end test "loads the production build without errors" (`e2e/app-shell.spec.ts`) passes in CI but fails when run locally in installed Chrome.
-- **To close it:** the founders approve a raster set made from `brand/eulen-mark-small.svg` and `brand/eulen-app-icon.svg`. Then put the files in `public/` and link them from `index.html`. Finally, verify the tab in Chromium, WebKit and Firefox, in light and dark (§5).
+| File | What it shows | Where it is used |
+|---|---|---|
+| `favicon.svg` | the small mark on a clear ground: Royal Blue `#0035D0` on light chrome, `#4F90F5` on dark (`#869EFC` with more contrast), by its own `prefers-color-scheme` rules; it is `brand/eulen-mark-small.svg` itself | the tab, in every browser that takes an SVG icon |
+| `favicon.ico` (16, 32, 48 px) | the app icon, an Ivory mascot on a rounded Royal Blue tile, the small mark at 16 and 32 px | browsers without SVG icons, and those that ask for `/favicon.ico` on their own; linked with `sizes="32x32"` so the others keep the SVG |
+| `apple-touch-icon.png` (180 px) | the app icon, full-bleed: iOS rounds the corners itself and fills transparency with black | the home screen on iOS and iPadOS |
+| `icon-192.png`, `icon-512.png` | the app icon on its rounded tile | `manifest.webmanifest`, `purpose: any` |
+| `icon-maskable-192.png`, `icon-maskable-512.png` | the app icon, full-bleed, the mark at half the tile's height so it stays inside the circle every mask leaves | `manifest.webmanifest`, `purpose: maskable` |
+
+The manifest names the app and lists its icons, and nothing else: how an installed app opens (`display`, colors) is not decided here. Every file that cannot follow the appearance is the app icon, because a mark alone in Royal Blue fails 3:1 on dark chrome (§3, Accessibility).

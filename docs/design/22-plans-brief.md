@@ -328,7 +328,7 @@ Arabic follows `FRONTEND_TECH_STACK.md` §5.4: simple, clear Modern Standard Ara
 | the seat | your institution's plan; "seat" only inside the backend's own words | اشتراكك عبر مؤسستك (as the approved emails and the consent wording say it, `AuthEmail.md` §7, `copy.py:866-868`) | licence |
 | Idle's one free turn | free answer | إجابة مجانية | free chat (it is one question and its answer, `capabilities.py:232-239`), free trial |
 
-D5 (A §19) records where the approved emails call the allowance «حصة»; the founders decided on 2026-12-14 (D37) that they change to «رصيد», which eulen-backend's email copy does not do yet.
+D5 (A §19) records where the approved emails call the allowance «حصة»; the founders decided on 2026-12-14 (D37) that they say «رصيد», which eulen-backend's email copy has done since 2026-12-07 (796eea9f).
 
 No string names Stripe, a provider, webhooks or confirmation mechanics (`CLAUDE.md` §6.1). The payment page itself is Stripe's, outside Eulen's words.
 

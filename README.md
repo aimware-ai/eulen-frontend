@@ -62,6 +62,7 @@ The first start builds the backend's image (about 1.9 GB) and takes minutes; lat
 |---|---|
 | `pnpm typecheck` | TypeScript 7 in strict mode, for the app (`tsconfig.app.json`) and for config and end-to-end files (`tsconfig.node.json`). |
 | `pnpm lint` | Oxlint with type-aware rules; warnings fail. It also enforces the stack's import rules (`FRONTEND_TECH_STACK.md` §2.1). Then Stylelint over `src/**/*.css`: logical sides only, and no raw colors, durations or easing curves outside `src/styles/` (§3.14). |
+| `pnpm icons` | Redraws the browser and app icons in `public/` from the brand masters (`docs/design/16-brand.md` §6); a unit test checks them. |
 | `pnpm fonts:fallbacks` | Regenerates `src/styles/font-fallbacks.css` from the installed fonts, after a font update; a unit test fails until it is run (`docs/design/04-type.md` §4). |
 | `pnpm format:check` | Prettier. `pnpm format` fixes formatting. Markdown and `docs/` are not formatted. |
 | `pnpm test` | Unit and component tests (Vitest, jsdom, Testing Library). `pnpm test:watch` reruns on change; `pnpm test:coverage` adds a coverage report. |
@@ -93,7 +94,8 @@ The first start builds the backend's image (about 1.9 GB) and takes minutes; lat
 | `src/lib/sound/` | Interface sounds: the fourteen cues (Cuelume), their timing rules, the on/off setting, and `cue()`. |
 | `src/styles/` | The design tokens (written once, here), the fonts and their metric-matched fallbacks. |
 | `src/preview/` | Design previews (development and `design-preview` builds only), with the playground's own message catalog. |
-| `build-tools/` | The build's configuration checks, the CSP and precompression. |
+| `build-tools/` | The build's configuration checks, the CSP, precompression and the icons. |
+| `public/` | The icons and the web app manifest, copied to the build's root as they are. |
 | `server/` | The Caddy configuration of the production image. |
 | `src/test/setup.ts` | Shared setup for unit tests. |
 | `e2e/` | Playwright tests: the playground's at the top, the whole app's in `e2e/app`, the conversation engine's against a real backend in `e2e/backend`, the local sign-in stack in `e2e/auth-server` and the real-backend stack in `e2e/backend-stack`. |
