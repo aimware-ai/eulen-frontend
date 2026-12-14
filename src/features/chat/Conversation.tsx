@@ -70,6 +70,7 @@ const FEEDBACK_REASONS = [
   ["hard_to_follow", "answerFeedback.reason.hardToFollow"],
   ["sources_dont_support", "answerFeedback.reason.sourcesDontSupport"],
   ["too_long", "answerFeedback.reason.tooLong"],
+  ["unsafe", "answerFeedback.reason.unsafe"],
 ] as const satisfies readonly (readonly [string, MessageId])[];
 
 /**

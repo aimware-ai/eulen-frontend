@@ -107,6 +107,7 @@ function RatedAnswer({ failing }: { failing: boolean }) {
             { id: "hard_to_follow", label: t("answerFeedback.reason.hardToFollow") },
             { id: "sources_dont_support", label: t("answerFeedback.reason.sourcesDontSupport") },
             { id: "too_long", label: t("answerFeedback.reason.tooLong") },
+            { id: "unsafe", label: t("answerFeedback.reason.unsafe") },
           ]}
           onRate={(rating) =>
             setValue(rating === null ? null : { rating, reasons: [], note: null })

@@ -394,3 +394,45 @@ test("pressing Send twice on a new chat makes one thread and sends once", async 
   expect(threads).toHaveLength(1);
   expect((await storedThread(student, threadIdOf(page))).messages).toHaveLength(2);
 });
+
+const feedbackSchema = z.object({
+  messages: z.array(
+    z.object({
+      role: z.string(),
+      feedback: z.object({ rating: z.string(), reasons: z.array(z.string()) }).nullable(),
+    }),
+  ),
+});
+
+test("an answer marked Not helpful as unsafe or harmful is stored with that reason", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  await openApp(page, student);
+  await send(page, `Is this safe? (${randomUUID()})`);
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  const threadId = threadIdOf(page);
+  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+
+  // The founders' decision of 2026-12-14 (12-design-system.md D37): a sixth reason, offered last.
+  await page.getByRole("button", { name: "Not helpful" }).click();
+  const reasons = page.getByRole("group", { name: "What went wrong?" });
+  await expect(reasons.getByRole("button")).toHaveText([
+    "Incorrect",
+    "Not what I asked",
+    "Hard to follow",
+    "Sources don’t back it up",
+    "Too long",
+    "Unsafe or harmful",
+  ]);
+  await reasons.getByRole("button", { name: "Unsafe or harmful" }).click();
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Thanks for telling us.")).toBeVisible();
+
+  await expect
+    .poll(async () => {
+      const thread = feedbackSchema.parse(await apiGet(student, `/v1/threads/${threadId}`));
+      return thread.messages.find((message) => message.role === "assistant")?.feedback ?? null;
+    })
+    .toEqual({ rating: "not_helpful", reasons: ["unsafe"] });
+});
