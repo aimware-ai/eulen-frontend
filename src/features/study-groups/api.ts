@@ -73,7 +73,8 @@ const reportSchema = z.object({
   reporter_user_id: z.uuid(),
   reported_user_id: z.uuid(),
   note: z.string().nullable(),
-  resolution: z.enum(["member_removed", "dismissed"]).nullable(),
+  /** How a closed report ended; "unknown" where the backend stored an outcome it cannot read. */
+  resolution: z.enum(["member_removed", "dismissed", "unknown"]).nullable(),
   resolved_at: timestamp.nullable(),
   created_at: timestamp,
   /** The reported words as the owner can read them now; null where the message was hidden. */

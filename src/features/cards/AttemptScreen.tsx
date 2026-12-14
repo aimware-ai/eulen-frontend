@@ -124,7 +124,9 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
             {[
               t("cards.summary.score", { score: session.score, total: session.total }),
               scopeWords(t, session.scope),
-            ].join(" · ")}
+            ]
+              .filter((part) => part !== null)
+              .join(" · ")}
           </p>
         </header>
         {missed === 0 ? null : (

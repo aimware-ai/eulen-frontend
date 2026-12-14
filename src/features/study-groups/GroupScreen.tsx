@@ -410,7 +410,9 @@ function ReportRow({
                 id:
                   report.resolution === "member_removed"
                     ? "groups.reports.removed"
-                    : "groups.reports.dismissed",
+                    : report.resolution === "dismissed"
+                      ? "groups.reports.dismissed"
+                      : "groups.reports.closed",
               })}
         </span>
         {open ? (
