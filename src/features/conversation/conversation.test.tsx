@@ -9,12 +9,13 @@ import {
   type TurnStreamOptions,
 } from "../../lib/api";
 import type { z } from "../../lib/api/zod";
-import type { ThreadDetail, TurnRequest } from "./api";
+import { messageSchema, type ThreadDetail, type TurnRequest } from "./api";
 import { USAGE_KEY } from "../capabilities/queries";
 import {
   ConversationProvider,
   endedRunsKey,
   threadViewKey,
+  useAnswerFeedback,
   useAnswerSignals,
   useArchiveThread,
   useConversation,
@@ -149,6 +150,7 @@ function setup({
         reword: useRewordTurn(),
         threads: useThreads(),
         signals: useAnswerSignals(),
+        feedback: useAnswerFeedback(THREAD),
       };
     },
     { wrapper },
@@ -550,5 +552,87 @@ describe("Deep research in a thread", () => {
     ]);
     // The report is an answer in the thread now: it is read again.
     await expect.poll(() => fake.thread.reads).toBeGreaterThan(reads);
+  });
+});
+
+describe("An answer's follow-up questions and the reader's rating", () => {
+  const ANSWER = messageSchema.parse({
+    id: MESSAGE,
+    parent_message_id: null,
+    role: "assistant",
+    author_user_id: STUDENT,
+    content: "Enzymes slow down above their optimum.",
+    reasoning_content: null,
+    branch_position: 1,
+    branch_total: 1,
+    created_at: AT,
+  });
+
+  const shownAnswer = (queryClient: ReturnType<typeof setup>["queryClient"]) =>
+    queryClient
+      .getQueryData<ThreadDetail>(threadViewKey(THREAD, null))
+      ?.messages.find((message) => message.id === MESSAGE);
+
+  async function opened(handlers: Handlers = {}) {
+    const result = setup({ open: true, handlers });
+    result.fake.thread.current = { ...detail(null), messages: [ANSWER] };
+    await expect.poll(() => result.view.result.current.shown?.data).toBeDefined();
+    await act(() => result.view.result.current.shown?.refetch());
+    return result;
+  }
+
+  it("writes the questions onto the answer when the thread announces them", async () => {
+    const { fake, queryClient } = await opened();
+    expect(shownAnswer(queryClient)?.follow_ups).toEqual([]);
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "follow_ups",
+        data: JSON.stringify({ message_id: MESSAGE, questions: ["Why above the optimum?"] }),
+      }),
+    );
+    expect(shownAnswer(queryClient)?.follow_ups).toEqual(["Why above the optimum?"]);
+  });
+
+  it("ignores an announcement that is not in the expected shape", async () => {
+    const { fake, queryClient } = await opened();
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "follow_ups",
+        data: JSON.stringify({ message_id: MESSAGE, questions: "one" }),
+      }),
+    );
+    expect(shownAnswer(queryClient)?.follow_ups).toEqual([]);
+  });
+
+  it("shows a rating at once and keeps the one the backend stored", async () => {
+    const stored = {
+      rating: "not_helpful",
+      reasons: ["too_long"],
+      note: null,
+      updated_at: AT,
+    };
+    const { view, queryClient, fake } = await opened({
+      [`PUT /v1/messages/${MESSAGE}/feedback`]: () => stored,
+    });
+    const saving = act(() =>
+      view.result.current.feedback.mutateAsync({
+        messageId: MESSAGE,
+        input: { rating: "not_helpful", reasons: ["too_long"], note: null },
+      }),
+    );
+    expect(shownAnswer(queryClient)?.feedback?.rating).toBe("not_helpful");
+    await saving;
+    expect(shownAnswer(queryClient)?.feedback).toEqual(stored);
+    expect(fake.calls).toContain(`PUT /v1/messages/${MESSAGE}/feedback`);
+  });
+
+  it("puts the rating before back when saving fails", async () => {
+    const { view, queryClient } = await opened();
+    await act(() =>
+      view.result.current.feedback
+        .mutateAsync({ messageId: MESSAGE, input: { rating: "helpful", reasons: [], note: null } })
+        .catch(() => undefined),
+    );
+    expect(shownAnswer(queryClient)?.feedback).toBeNull();
   });
 });

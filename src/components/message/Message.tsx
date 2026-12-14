@@ -168,6 +168,11 @@ export interface AssistantMessageProps {
   notice?: TurnNoticeProps | null | undefined;
   /** The answer's text as written, for Copy. Without it, no Copy. */
   copyText?: string | undefined;
+  /**
+   * Whether the answer helped: an `AnswerFeedback`, after Copy among the actions once the answer has
+   * finished (20-chat.md §18). Its form takes the actions' whole width below them.
+   */
+  feedback?: ReactNode;
   /** Gives another answer to the same message (`TurnKind` `regenerate`). */
   onRegenerate?: (() => void) | undefined;
   /** Its other versions, when it was answered again. */
@@ -258,6 +263,7 @@ export function AssistantMessage({
   status,
   notice,
   copyText,
+  feedback,
   onRegenerate,
   branch,
   footer,
@@ -308,6 +314,7 @@ export function AssistantMessage({
   const showBar =
     !running &&
     (copyText !== undefined ||
+      feedback !== undefined ||
       onRegenerate !== undefined ||
       onExport !== undefined ||
       onMakeCards !== undefined ||
@@ -354,6 +361,7 @@ export function AssistantMessage({
               <output className="eulen-visually-hidden">{copied ? copyLabel : null}</output>
             </>
           )}
+          {feedback}
           {onMakeCards ? (
             <Tooltip label={makeCardsLabel}>
               <IconButton variant="ghost" size="xs" label={makeCardsLabel} onClick={onMakeCards}>

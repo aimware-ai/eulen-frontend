@@ -2,7 +2,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
+import {
+  AnswerFeedback,
+  type FeedbackRating,
+  type FeedbackReason,
+} from "../../components/answer-feedback";
 import { AttachmentList, type AttachmentItem } from "../../components/attachment";
+import { FollowUps } from "../../components/follow-ups";
 import {
   AssistantMessage,
   MemoryReferences,
@@ -16,6 +22,7 @@ import { ResearchSuggestion, RunStatusCard } from "../../components/run-status";
 import { SourceList } from "../../components/source";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
+import { useOnline } from "../../lib/network/online";
 import type { MessageId } from "../../lib/i18n/messages";
 import { Answer } from "../answer";
 import { reasonWords } from "../attachments";
@@ -30,6 +37,7 @@ import {
   turnNotice,
   useAnswerSignals,
   useConversation,
+  useAnswerFeedback,
   useDeleteMessage,
   useLiveTurns,
   useRestoreMessage,
@@ -58,6 +66,18 @@ import { useOpenSource } from "./Workspace";
  * another member's file in a shared conversation is only named, as the backend reads it to its owner
  * alone.
  */
+/**
+ * Why an answer did not help, by eulen-backend `FeedbackReason`, in the order offered. A reason the
+ * backend adds later is kept on a stored rating and shown as nothing until it is listed here.
+ */
+const FEEDBACK_REASONS = [
+  ["incorrect", "answerFeedback.reason.incorrect"],
+  ["not_what_i_asked", "answerFeedback.reason.notWhatIAsked"],
+  ["hard_to_follow", "answerFeedback.reason.hardToFollow"],
+  ["sources_dont_support", "answerFeedback.reason.sourcesDontSupport"],
+  ["too_long", "answerFeedback.reason.tooLong"],
+] as const satisfies readonly (readonly [string, MessageId])[];
+
 function storedAttachment(
   attachment: MessageAttachment,
   words: (reason: string | null) => string,
@@ -146,6 +166,8 @@ export function Conversation({
   const reword = useRewordTurn();
   const withdraw = useWithdrawTurn();
   const deleteMessage = useDeleteMessage();
+  const feedback = useAnswerFeedback(threadId);
+  const online = useOnline();
   const restoreMessage = useRestoreMessage();
   const exports = useExportsInWorkspace();
   const field = useComposerField();
@@ -428,6 +450,60 @@ export function Conversation({
     );
   };
 
+  /** The reasons an unhelpful answer can be given, in the backend's identifiers (20-chat.md §18). */
+  const feedbackReasons: FeedbackReason[] = FEEDBACK_REASONS.map(([id, words]) => ({
+    id,
+    label: intl.formatMessage({ id: words }),
+  }));
+
+  /** Rates an answer at once; when saving fails, the rating before comes back and the toast says so. */
+  const rate = (message: Message, rating: FeedbackRating | null) => {
+    const input =
+      rating === null ? null : { rating, reasons: [] as string[], note: null as string | null };
+    feedback.mutateAsync({ messageId: message.id, input }).catch((error: unknown) => {
+      toast(
+        failureToast(error, intl, intl.formatMessage({ id: "answerFeedback.failed" }), () =>
+          rate(message, rating),
+        ),
+      );
+    });
+  };
+
+  /** Sends why an answer did not help: a rejection keeps the form open, with what was written. */
+  const explain = (message: Message, details: { reasons: string[]; note: string | null }) =>
+    feedback
+      .mutateAsync({
+        messageId: message.id,
+        input: { rating: "not_helpful", reasons: details.reasons, note: details.note },
+      })
+      .catch((error: unknown) => {
+        toast(
+          failureToast(
+            error,
+            intl,
+            intl.formatMessage({ id: "answerFeedback.detailsFailed" }),
+            null,
+          ),
+        );
+        throw error;
+      });
+
+  /** Follow-up questions go under the newest answer only, once nothing is running. */
+  const followUpsFor = (message: Message, index: number) =>
+    index !== items.length - 1 || running || message.follow_ups.length === 0 ? null : (
+      <FollowUps
+        questions={message.follow_ups}
+        disabled={!online}
+        onAsk={(question) => {
+          conversation.send(threadId, {
+            content: question,
+            ...(branch === null ? {} : { through_message_id: branch }),
+          });
+          requestAnimationFrame(() => field.current?.focus());
+        }}
+      />
+    );
+
   const renderItem = (item: ChatItem, index: number) => {
     const previous = index > 0 ? items[index - 1] : undefined;
     const author = userOf(item);
@@ -498,6 +574,16 @@ export function Conversation({
         return (
           <AssistantMessage
             copyText={message.content}
+            feedback={
+              message.content.trim() === "" ? undefined : (
+                <AnswerFeedback
+                  value={message.feedback}
+                  reasons={feedbackReasons}
+                  onRate={(rating) => rate(message, rating)}
+                  onDetails={(details) => explain(message, details)}
+                />
+              )
+            }
             onRegenerate={mayRegenerate ? () => regenerate(parent.id, live) : undefined}
             branch={branchNav}
             notice={
@@ -535,7 +621,12 @@ export function Conversation({
                 </>
               )
             }
-            after={suggestionsFor(message.id, parent?.content, mayRegenerate)}
+            after={
+              <>
+                {suggestionsFor(message.id, parent?.content, mayRegenerate)}
+                {followUpsFor(message, index)}
+              </>
+            }
             // A finished answer with words to make cards from (28-flashcards-architecture.md §11).
             onMakeCards={
               message.content.trim() === ""

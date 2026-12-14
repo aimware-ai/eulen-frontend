@@ -22,6 +22,7 @@ export {
   useConversation,
   useCreateThread,
   useArchiveThread,
+  useAnswerFeedback,
   useDeleteMessage,
   useRestoreMessage,
   useLiveTurns,
