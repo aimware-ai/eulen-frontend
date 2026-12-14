@@ -426,7 +426,8 @@ test("an answer marked Not helpful as unsafe or harmful is stored with that reas
     "Unsafe or harmful",
   ]);
   await reasons.getByRole("button", { name: "Unsafe or harmful" }).click();
-  await page.getByRole("button", { name: "Send" }).click();
+  // The form's own Send, not the composer's.
+  await page.locator("form", { has: reasons }).getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("Thanks for telling us.")).toBeVisible();
 
   await expect
