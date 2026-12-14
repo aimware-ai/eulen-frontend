@@ -37,7 +37,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2
 
 ## Color and states
 
-The trigger's are the Select's (outline, focus ring, invalid, disabled, dashed read-only). Days: the sliding highlight (`color.fill`, a step darker on a range's band) under the day the pointer or the keyboard is on, the press scale, the 2 px focus ring. The highlight lies under a chosen day's ink and today's ring, and the pointer passes over unavailable days. Forced colors: `Highlight` for chosen days, `CanvasText` edges for today and the band, `GrayText` for unavailable days.
+The trigger's are the Select's (outline, focus ring, invalid, disabled, dashed read-only). Days: the sliding highlight (`color.fill`, a step darker on a range's band) under the day the pointer or the keyboard is on, the press scale, the 2 px focus ring. The highlight lies under a chosen day's ink and today's ring, and the pointer passes over unavailable days. Forced colors: `Highlight` for chosen days, their numbers in `HighlightText` kept from the system's text backplate (`forced-color-adjust: none`), `CanvasText` edges for today and the band, `GrayText` for unavailable days.
 
 ## Behavior
 

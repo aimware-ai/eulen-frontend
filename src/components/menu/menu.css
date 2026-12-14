@@ -403,6 +403,8 @@ a.eulen-menu-item {
   .eulen-menu-segment[data-checked] {
     color: HighlightText;
     background: Highlight;
+    /* The system's text backplate would cover HighlightText with Canvas. */
+    forced-color-adjust: none;
   }
 
   .eulen-menu-segment[data-highlighted] {

@@ -95,7 +95,7 @@ The glide is driven by Motion's `animate` on a number, and each row is drawn fro
 - **Keyboard:** Tab reaches the search, the filters, the columns menu, each sort button, each checkbox, the scroll area when it scrolls, and the footer's controls, in reading order; Enter or Space sorts (Shift adds a column); Escape clears the search.
 - **Focus:** clearing a search from the no-results state returns focus to the search; a row reached by keyboard is never hidden under the header (`scroll-padding`).
 - **Direction:** each cell's content resolves its own direction (`dir="auto"`) while keeping the table's alignment; numbers keep to the logical end; the page arrows mirror in RTL; the sort arrows (vertical) do not.
-- **Forced colors:** the outline and hairlines in `CanvasText`, selected rows in `Highlight`, focus in `Highlight`.
+- **Forced colors:** the outline and hairlines in `CanvasText`, selected rows in `Highlight` with `HighlightText`, kept from the system's text backplate (`forced-color-adjust: none`), which would cover their words with `Canvas`; focus in `Highlight`.
 - **Targets:** every control 44 px.
 
 ## Copy keys
