@@ -1,8 +1,9 @@
-import { Brain, Lock, Shapes, Telescope } from "lucide-react";
+import { Brain, Lock, Shapes, Telescope, Users } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useIntl } from "react-intl";
 import { Badge } from "../badge";
 import { Button } from "../button";
+import { cue, soundInput } from "../../lib/sound/sound";
 import { useComposerCompact } from "../composer/compact";
 import {
   Dropdown,
@@ -246,56 +247,54 @@ export function SkillsControl({ categories, value, onValueChange }: SkillsContro
   );
 }
 
-// ---------- Deep research ----------
+// ---------- Deep research and Council: capabilities a message can be sent with ----------
 
-interface DeepResearchControlOwnProps {
-  /** `available` on a plan that has it; `locked` on Idle (blueprint §6.3). */
+interface CapabilityToggleProps {
+  /** `available` on a plan that has it; `locked` where the plan does not (C9). */
   state: "available" | "locked";
-  /**
-   * Starts the run once the student confirms (`POST /v1/threads/{id}/deep-research` with
-   * `confirmed: true`). A promise keeps the dialog open with Start pending until it settles; it closes
-   * when it resolves and stays open when it rejects, so the screen can say why.
-   */
-  onStart: () => void | Promise<unknown>;
+  /** On: the next message is sent with this capability (Send starts it). */
+  active: boolean;
+  onActiveChange: (active: boolean) => void;
   /** Where "See plans" leads, from the locked explanation. */
   onSeePlans?: (() => void) | undefined;
 }
 
-/**
- * Opened from outside too (the in-thread suggestion's "Go deeper", `ResearchSuggestion`): `open`
- * and `onOpenChange` come together, so a dialog the caller opens can always be closed.
- */
-export type DeepResearchControlProps = DeepResearchControlOwnProps &
-  (
-    | { open?: undefined; onOpenChange?: ((open: boolean) => void) | undefined }
-    | { open: boolean; onOpenChange: (open: boolean) => void }
-  );
+interface ToggleLook {
+  icon: ReactNode;
+  text: string;
+  lockedName: string;
+  locked: string;
+}
 
 /**
- * Deep research's door beside the Composer (components/ComposerControls.md, blueprint §6.3): always
- * there. On a plan that has it, it asks first, naming the cost, with Start and Never mind; on Idle it is
- * locked and explains itself in a small popover with "See plans".
+ * A capability the next message is sent with, beside the Composer: pressed, it stays on (`aria-pressed`)
+ * until it is pressed again or the message goes, so it can be chosen before the question is written or
+ * after (20-chat.md §19). On a plan without it, it is locked and explains itself in a small popover with
+ * "See plans" (C9).
  */
-export function DeepResearchControl({
+function CapabilityToggle({
+  look,
   state,
-  onStart,
+  active,
+  onActiveChange,
   onSeePlans,
-  open,
-  onOpenChange,
-}: DeepResearchControlProps) {
+}: CapabilityToggleProps & { look: ToggleLook }) {
   const intl = useIntl();
   const compact = useComposerCompact();
-  const [ownOpen, setOwnOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const isOpen = open ?? ownOpen;
-  const setOpen = (next: boolean) => {
-    if (open === undefined) setOwnOpen(next);
-    onOpenChange?.(next);
-  };
-  const text = intl.formatMessage({ id: "composerControls.research.trigger" });
   const locked = state === "locked";
-  const name = locked ? intl.formatMessage({ id: "composerControls.research.lockedName" }) : text;
-  const icon = <Telescope strokeWidth={2} />;
+  const name = locked ? look.lockedName : look.text;
+  const content = compact ? (
+    <span className="eulen-button-icon" aria-hidden="true">
+      {look.icon}
+    </span>
+  ) : (
+    <>
+      <span dir="auto">{look.text}</span>
+      {locked ? (
+        <Lock className="eulen-composer-control-lock" strokeWidth={2} aria-hidden="true" />
+      ) : null}
+    </>
+  );
 
   if (locked) {
     const trigger = (
@@ -303,20 +302,11 @@ export function DeepResearchControl({
         variant="ghost"
         size="sm"
         iconOnly={compact}
-        leadingIcon={compact ? undefined : icon}
+        leadingIcon={compact ? undefined : look.icon}
         aria-label={name}
         className="eulen-composer-control"
       >
-        {compact ? (
-          <span className="eulen-button-icon" aria-hidden="true">
-            {icon}
-          </span>
-        ) : (
-          <>
-            <span dir="auto">{text}</span>
-            <Lock className="eulen-composer-control-lock" strokeWidth={2} aria-hidden="true" />
-          </>
-        )}
+        {content}
       </Button>
     );
     return (
@@ -324,11 +314,7 @@ export function DeepResearchControl({
         <Tooltip label={name} disabled={!compact}>
           <PopoverTrigger render={trigger} />
         </Tooltip>
-        <PopoverContent
-          side="top"
-          aria-label={name}
-          description={intl.formatMessage({ id: "composerControls.research.locked" })}
-        >
+        <PopoverContent side="top" aria-label={name} description={look.locked}>
           {onSeePlans ? (
             <Button variant="outline" size="sm" onClick={onSeePlans}>
               {intl.formatMessage({ id: "composerControls.seePlans" })}
@@ -339,85 +325,141 @@ export function DeepResearchControl({
     );
   }
 
+  return (
+    <Tooltip label={name} disabled={!compact}>
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly={compact}
+        leadingIcon={compact ? undefined : look.icon}
+        aria-label={name}
+        aria-pressed={active}
+        className="eulen-composer-control"
+        onClick={(event) => {
+          // A choice that stays outranks the press (components/Button.md, Sound).
+          event.preventDefault();
+          cue("toggle", {
+            input: soundInput(event),
+            emphasis: "subtle",
+            direction: active ? "back" : "forward",
+          });
+          onActiveChange(!active);
+        }}
+      >
+        {content}
+      </Button>
+    </Tooltip>
+  );
+}
+
+export type DeepResearchControlProps = CapabilityToggleProps;
+
+/** Deep research (blueprint §6.3): on, Send asks to confirm its cost, then starts the run. */
+export function DeepResearchControl(props: DeepResearchControlProps) {
+  const intl = useIntl();
+  return (
+    <CapabilityToggle
+      {...props}
+      look={{
+        icon: <Telescope strokeWidth={2} />,
+        text: intl.formatMessage({ id: "composerControls.research.trigger" }),
+        lockedName: intl.formatMessage({ id: "composerControls.research.lockedName" }),
+        locked: intl.formatMessage({ id: "composerControls.research.locked" }),
+      }}
+    />
+  );
+}
+
+export type CouncilControlProps = CapabilityToggleProps;
+
+/** Council (30-council-and-tasks.md): on, Send convenes it on the question and opens its session. */
+export function CouncilControl(props: CouncilControlProps) {
+  const intl = useIntl();
+  return (
+    <CapabilityToggle
+      {...props}
+      look={{
+        icon: <Users strokeWidth={2} />,
+        text: intl.formatMessage({ id: "composerControls.council.trigger" }),
+        lockedName: intl.formatMessage({ id: "composerControls.council.lockedName" }),
+        locked: intl.formatMessage({ id: "composerControls.council.locked" }),
+      }}
+    />
+  );
+}
+
+export interface DeepResearchConfirmProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /**
+   * Starts the run once the student confirms (`POST /v1/threads/{id}/deep-research` with
+   * `confirmed: true`). A promise keeps the dialog open with Start pending until it settles; it closes
+   * when it resolves and stays open when it rejects, so the screen can say why.
+   */
+  onStart: () => void | Promise<unknown>;
+}
+
+/**
+ * Deep research asks first, naming its cost, with Start and Never mind (blueprint §6.3): when a message
+ * is sent with Deep research on, and from an answer's "Go deeper" (`ResearchSuggestion`).
+ */
+export function DeepResearchConfirm({ open, onOpenChange, onStart }: DeepResearchConfirmProps) {
+  const intl = useIntl();
+  const [pending, setPending] = useState(false);
+
   const start = () => {
     const result = onStart();
     if (!(result instanceof Promise)) {
-      setOpen(false);
+      onOpenChange(false);
       return;
     }
     setPending(true);
     result.then(
       () => {
         setPending(false);
-        setOpen(false);
+        onOpenChange(false);
       },
       () => setPending(false),
     );
   };
 
   return (
-    <>
-      <Tooltip label={name} disabled={!compact}>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly={compact}
-          leadingIcon={compact ? undefined : icon}
-          aria-label={name}
-          aria-haspopup="dialog"
-          className="eulen-composer-control"
-          onClick={(event) => {
-            // The dialog's own `open` cue stands for this press.
-            event.preventDefault();
-            setOpen(true);
-          }}
-        >
-          {compact ? (
-            <span className="eulen-button-icon" aria-hidden="true">
-              {icon}
-            </span>
-          ) : (
-            <span dir="auto">{text}</span>
-          )}
-        </Button>
-      </Tooltip>
-      <Modal
-        open={isOpen}
-        onOpenChange={(next, details) => {
-          // While the run is being started it cannot be called back, so the dialog stays.
-          if (!next && pending) {
-            details.cancel();
-            return;
-          }
-          setOpen(next);
-        }}
-      >
-        <ModalContent size="sm" showClose={false}>
-          <ModalHeader>
-            <ModalTitle>{intl.formatMessage({ id: "composerControls.research.title" })}</ModalTitle>
-            <ModalDescription>
-              {intl.formatMessage({ id: "composerControls.research.cost" })}
-            </ModalDescription>
-          </ModalHeader>
-          <ModalFooter>
-            <ModalClose disabled={pending}>
-              {intl.formatMessage({ id: "composerControls.research.cancel" })}
-            </ModalClose>
-            <Button
-              variant="primary"
-              loading={pending}
-              loadingLabel={intl.formatMessage({ id: "composerControls.research.starting" })}
-              onClick={(event) => {
-                // The run's own `loading` cue (the Run status card) stands for this press.
-                event.preventDefault();
-                start();
-              }}
-            >
-              {intl.formatMessage({ id: "composerControls.research.start" })}
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
-    </>
+    <Modal
+      open={open}
+      onOpenChange={(next, details) => {
+        // While the run is being started it cannot be called back, so the dialog stays.
+        if (!next && pending) {
+          details.cancel();
+          return;
+        }
+        onOpenChange(next);
+      }}
+    >
+      <ModalContent size="sm" showClose={false}>
+        <ModalHeader>
+          <ModalTitle>{intl.formatMessage({ id: "composerControls.research.title" })}</ModalTitle>
+          <ModalDescription>
+            {intl.formatMessage({ id: "composerControls.research.cost" })}
+          </ModalDescription>
+        </ModalHeader>
+        <ModalFooter>
+          <ModalClose disabled={pending}>
+            {intl.formatMessage({ id: "composerControls.research.cancel" })}
+          </ModalClose>
+          <Button
+            variant="primary"
+            loading={pending}
+            loadingLabel={intl.formatMessage({ id: "composerControls.research.starting" })}
+            onClick={(event) => {
+              // The run's own `loading` cue (the Run status card) stands for this press.
+              event.preventDefault();
+              start();
+            }}
+          >
+            {intl.formatMessage({ id: "composerControls.research.start" })}
+          </Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   );
 }

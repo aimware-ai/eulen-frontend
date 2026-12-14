@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
-import { API, apiGet, LINK, type Session } from "./backend";
+import { API, apiGet, LINK, repeatableFetch, type Session } from "./backend";
 
 /**
  * Plans and billing against the real backend (21-plans-usage-billing-architecture.md §16.3): the Stripe
@@ -22,7 +22,7 @@ const stackEnv = readFileSync(new URL("../backend-stack/.env", import.meta.url),
 const adminSecret = /^ADMIN_API_SECRET=(.+)$/m.exec(stackEnv)?.[1];
 
 async function control(path: string, body?: unknown): Promise<unknown> {
-  const response = await fetch(`${STRIPE}${path}`, {
+  const response = await repeatableFetch(`${STRIPE}${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: { "Content-Type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -185,7 +185,7 @@ export function apiCall(
   path: string,
   init: { body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<Response> {
-  return fetch(`${API}${path}`, {
+  return repeatableFetch(`${API}${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${session.accessToken}`,

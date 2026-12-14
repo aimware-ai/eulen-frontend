@@ -19,7 +19,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | Chips | the scope (an outline removable Chip under the name "Answer only from", with a book or a paperclip) and the chosen skills (outline removable Chips with the shapes icon, under "Skills for this message"), sharing one wrapping row |
 | Attachments | the `AttachmentList` (`Attachment.md`) |
 | Field | the textarea: body text (17 px English, Arabic's own size), one line at rest, growing to 10 lines, then scrolling; `dir="auto"` and `unicode-bidi: plaintext` through the text field control, so each line takes its own direction |
-| Bar | attach (ghost icon button), the caller's controls (Thinking, Deep research, Skills: `ComposerControls.md`), the send mode (ghost small Dropdown trigger, only while an answer runs), then at the inline end Stop and Send (icon buttons, 36 px drawn, 44 px reach, each with a tooltip) |
+| Bar | attach (ghost icon button), the caller's controls (Thinking, Deep research, Council: `ComposerControls.md`), the send mode (ghost small Dropdown trigger, only while an answer runs), then at the inline end the caller's trailing controls (Skills, Sources), Stop and Send (icon buttons, 36 px drawn, 44 px reach, each with a tooltip) |
 | List | while a word starting with `/` or `@` is under the caret: the menu surface above the frame (at most 22 rem by 18 rem), its rows with a name and a description, on the sliding highlight; or the list's empty words |
 | Drop hint | over the whole frame while files are held over it: "Drop files to attach them" |
 | Reason | under the frame, when sending must wait: an icon, the words, and the caller's action |
@@ -38,6 +38,9 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | `scopes` | `readonly { id, label, kind, onRemove }[]` | the sources the turn is narrowed to, all of one kind, a chip each in the order chosen (several since 2026-12-14, `20-chat.md` §18.1; it was one `scope`); `kind` is `attachment` (a paperclip), `library_item` (a book) or `course_context` (a graduation cap, "My studies"), the group named "Answer only from", or `conversation` (speech bubbles), named "Sent with your question": a conversation that goes with a Council question as its context (`30-council-and-tasks.md` K4, added 2026-12-09). Removing a chip moves focus to the chip that takes its place, and to the field once none is left |
 | `skills` | `{ id, label, onRemove }[]` | the skills chosen for this message, one per category |
 | `controls` | node | the capabilities in the bar, after attach |
+| `trailingControls` | node | what goes with the message, at the bar's end before Stop and Send (2026-12-14) |
+| `sendLabel` | string | Send's name and tooltip when the message goes another way ("Start deep research"); default "Send" |
+| `note` | node | something true about this message that blocks nothing, said under the field where a block's reason is, and describing Send |
 | `suggestion` | `{ key, message, acceptLabel, onAccept, onDismiss } | null` | a suggestion for what is typed (a skill `POST /v1/skills/match` found) |
 | `menus` | `{ trigger: "/" | "@", label, items(query), onChoose(item), empty, onQuery?, pending? }[]` | the lists a word opens; a list fed by a search hears what follows its character (`onQuery(query)`, `null` once it closes) and says `pending` under its rows while the search runs, in place of `empty` (added 2026-12-08 for the Library's items, `26-library.md` §4.6) |
 | `floating` | boolean | on the one elevation, at the conversation's foot |
@@ -91,6 +94,7 @@ Typing sounds `type` (`TYPING_FIELD_PROPS`; never during composition). Send by b
 ## Accessibility contract
 
 - **Field:** a `textarea` named "Message" (or `label`), described by the reason while one shows.
+- **Reasons and notes are said:** going offline, a block and a note are also put in a polite status region that is always on the page (2026-12-14), so they are read when they appear or change, not only when the field or Send is reached.
 - **Buttons:** named "Send", "Stop answering", "Attach files"; the mode trigger "When to send: After this answer", a name that contains its visible words and says what they choose (WCAG 2.5.3).
 - **Blocked Send** stays a focus stop (`aria-disabled`) so its description is reachable; an empty draft's Send is natively disabled, as the platform's convention.
 - **Scope and skills:** groups named "Answer only from" and "Skills for this message"; removing one returns focus to the field.

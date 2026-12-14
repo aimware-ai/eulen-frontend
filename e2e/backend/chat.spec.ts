@@ -113,9 +113,10 @@ test("a file is uploaded to storage, read, and sent with the message; a disguise
   // Retrying cannot change what the file is: only Remove is offered.
   await expect(page.getByRole("button", { name: "Try picture.txt again" })).toHaveCount(0);
   // Sending waits until the failed file is gone, and says so.
-  await expect(
-    page.getByText("To send, remove the file that couldn’t be added, or try it again."),
-  ).toBeVisible();
+  // Under the field, where it is drawn; the same words are also said once in the composer's status.
+  await expect(page.locator(".eulen-composer-reason-text")).toHaveText(
+    "To send, remove the file that couldn’t be added, or try it again.",
+  );
 
   await page.getByRole("button", { name: "Remove picture.txt" }).click();
   await expect(page.getByText("To send, remove the file", { exact: false })).toHaveCount(0);

@@ -24,7 +24,7 @@ grounding: WCAG 2.2 (1.3.1, 1.3.5, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.
 | `error` | string | — | what is wrong and how to fix it; marks the field invalid and is read as its description |
 | `leadingIcon`, `trailingIcon` | node | — | decorative icons inside the field, hidden from assistive technology |
 | `prefix`, `suffix` | string | — | fixed text inside the field (`https://`, `@example.org`), read with the field's description |
-| `showCount` | boolean | on with `maxLength` | the character count under the field; without `maxLength` it counts with no limit |
+| `showCount` | boolean | on with `maxLength`, except for `type="search"` | the character count under the field; without `maxLength` it counts with no limit. A search field's limit guards the request, so it shows no count unless asked (2026-12-14: in a toolbar the count's line lifted the field off the buttons beside it) |
 | `ref` | `Ref<HTMLInputElement>` | — | the native input |
 | native props | — | — | `name`, `required`, `disabled`, `readOnly`, `maxLength`, `autoComplete`, `placeholder`, `dir`… |
 

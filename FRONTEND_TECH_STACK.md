@@ -570,6 +570,7 @@ Tests: `src/lib/api/client.test.ts` stubs `fetch` and `XMLHttpRequest` (§3.13) 
 ### 5.2 Mixed-direction content
 
 - Each message, paragraph, list item and input resolves direction from its own content: `dir="auto"` on blocks, `<bdi>` around interpolated values and names.
+- **Empty, it follows the page.** A field or a block with `dir="auto"` and nothing in it has nothing to resolve from, and Chromium, Firefox and WebKit all lay it out left to right (measured 2026-12-14), so in Arabic a placeholder, the caret and the first letter started at the left. A field showing its placeholder takes the page's direction (`src/styles/text-direction.css`); the Writer's empty blocks carry no `dir` until they hold text (`src/features/writer/schema.tsx`). Never fix one field's placeholder by hand.
 - Code blocks, inline code, formulas and URLs are `dir="ltr"` inside Arabic text.
 - Streamdown output follows the same rules, and every block has its own `dir="auto"`.
 

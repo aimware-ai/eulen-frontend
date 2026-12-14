@@ -160,7 +160,6 @@ function SearchPage() {
             leadingIcon={<Search strokeWidth={2} />}
             value={typed}
             maxLength={MAX_SEARCH_LENGTH}
-            showCount={false}
             onValueChange={setTyped}
             dir="auto"
             onKeyDown={(event) => {

@@ -437,8 +437,10 @@ export function Conversation({
       studiesAnswer === answerId &&
       !studiesClosed &&
       me !== undefined &&
-      // Saved already, or still missing: a profile completed elsewhere meanwhile needs no nudge.
-      (studiesView?.step === "saved" || missingStudies(me)) ? (
+      // Opened (its steps under way, or saved), or still missing: a profile completed elsewhere
+      // meanwhile needs no offer, but steps already opened stay until the student leaves them, since
+      // saving the first step is what completes it.
+      ((studiesView !== undefined && studiesView.step !== "offer") || missingStudies(me)) ? (
         <StudiesNudge
           me={me}
           view={studiesView}
