@@ -188,7 +188,8 @@ test.describe("attachments", () => {
     const [steps = "", shares = ""] = ((await chip.getAttribute("data-seen")) ?? "").split("|");
     expect(steps).toMatch(/^(pending )?uploading processing ready$/);
     expect(shares).toContain("100");
-    await expect(writing.getByRole("status")).toHaveText(
+    // The files' own announcement, beside the composer's status for its reasons (Composer.md).
+    await expect(writing.locator(".eulen-attachment-list").getByRole("status")).toHaveText(
       "Lecture notes on membrane transport.pdf is ready.",
     );
     // The extension stays whole however short the name is cut.

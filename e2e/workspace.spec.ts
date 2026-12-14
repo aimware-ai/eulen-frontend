@@ -153,16 +153,56 @@ test.describe("composer", () => {
     await expect(specimen.getByRole("button", { name: "Remove IEEE" })).toBeVisible();
   });
 
-  test("asks before deep research, naming the cost", async ({ page }) => {
+  test("turns deep research on before or after the question, and asks on Send, naming the cost", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1480, height: 900 });
     await openPlayground(page, "en", { section: "workspace" });
     await openFullWindow(page);
-    await page.locator(".pg-workspace-full").getByRole("button", { name: "Deep research" }).click();
+    const frame = page.locator(".pg-workspace-full");
+    const research = frame.getByRole("button", { name: "Deep research", exact: true });
+    const field = frame.getByRole("textbox", { name: "Message" });
     const dialog = page.getByRole("dialog", { name: "Start deep research?" });
+
+    // Turned on first, then the question: nothing is asked until it is sent.
+    await research.click();
+    await expect(research).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog).toHaveCount(0);
+    await field.fill("How do membranes keep their gradient?");
+    await frame.getByRole("button", { name: "Start deep research" }).click();
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("It uses your deep research allowance for this window.");
     await dialog.getByRole("button", { name: "Never mind" }).click();
     await expect(dialog).toHaveCount(0);
+    await expect(field).toHaveValue("How do membranes keep their gradient?");
+
+    // The question first, then turned on (here, off and on again): Enter sends it the same way.
+    await research.click();
+    await expect(research).toHaveAttribute("aria-pressed", "false");
+    await research.click();
+    await field.press("Enter");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Start" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(field).toHaveValue("");
+    await expect(research).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("puts Skills at the bar's end, beside Send, and Council after Deep research", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1480, height: 900 });
+    await openPlayground(page, "en", { section: "workspace" });
+    await openFullWindow(page);
+    const bar = page.locator(".pg-workspace-full .eulen-composer-bar");
+    const names = await bar
+      .getByRole("button")
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
+    const at = (name: string) => names.indexOf(name);
+    expect(at("Deep research")).toBeGreaterThan(-1);
+    expect(at("Council")).toBe(at("Deep research") + 1);
+    expect(at("Skills")).toBeGreaterThan(at("Council"));
+    expect(at("Send")).toBeGreaterThan(at("Skills"));
   });
 });
 

@@ -175,7 +175,11 @@ describe("WorkspaceRail", () => {
     expect(dashboard).toHaveAttribute("href", "/dashboard");
     expect(dashboard).toHaveAttribute("aria-current", "page");
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(links.indexOf("/dashboard")).toBe(links.indexOf("/search") - 1);
+    // Search under New chat; then Chat with its Dashboard; then the student's material.
+    expect(links.indexOf("/search")).toBeLessThan(links.indexOf("/dashboard"));
+    expect(links.indexOf("/dashboard")).toBe(links.indexOf("/library") - 1);
+    const chat = screen.getByRole("link", { name: "Chat" });
+    expect(chat.compareDocumentPosition(dashboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();
     // Idle, and a plan paused on one that has it: the backend has no dashboard to give, so no link.
     plan = planOf({ held_tier: "plus", status: "paused", dormant: true });

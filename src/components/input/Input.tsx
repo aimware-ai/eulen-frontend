@@ -59,7 +59,11 @@ interface InputOwnProps extends NativeInputProps {
   prefix?: string;
   /** Text fixed after the value. Read as part of the description. */
   suffix?: string;
-  /** Shows the character count under the field. On by default when `maxLength` is set. */
+  /**
+   * Shows the character count under the field. On by default when `maxLength` is set, except in a
+   * search field, whose limit guards the request rather than budgets the writing: a count there is
+   * noise, and the line it takes under a field in a toolbar lifts the field off its buttons' line.
+   */
   showCount?: boolean;
   /** Classes on the field (label, shell and messages). */
   className?: string;
@@ -105,7 +109,7 @@ export function Input({
   const prefixId = useId();
   const suffixId = useId();
   const invalid = error !== undefined && error !== "";
-  const counting = showCount ?? maxLength !== undefined;
+  const counting = showCount ?? (maxLength !== undefined && type !== "search");
   const { length, onText } = useCharacterCount(value, defaultValue, shell);
 
   // The shell answers to presses around the text (its padding, icons, affixes and 44 px hit area) by

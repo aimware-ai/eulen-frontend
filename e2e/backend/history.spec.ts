@@ -234,7 +234,10 @@ test("the studies nudge: offered on the new chat, skipped, then once under a cou
   await expect(university).toBeFocused();
   await university.fill(`Test University ${nonce}`);
   await page.getByRole("textbox", { name: "Major" }).fill("Chemistry");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Step 2 of 4")).toBeVisible();
+  // The other steps are optional: leaving keeps what the first one saved.
+  await page.getByRole("button", { name: "Not now" }).click();
   // Saved in place: Eulen's own words where the backend sent them, else the plain confirmation.
   const studies = page.getByRole("region", { name: "Your studies" });
   await expect(studies.getByRole("status")).toBeVisible();

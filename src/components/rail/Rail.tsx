@@ -24,6 +24,11 @@ export interface RailSurface {
    * notifications. Drawn only when `count` is above zero.
    */
   badge?: { count: number; label: string } | undefined;
+  /**
+   * The kind of place it is ("find", "study"): a run of surfaces in one group is set apart from the
+   * next by space alone (CLAUDE.md §4.2, grouping by proximity), in one list for assistive technology.
+   */
+  group?: string | undefined;
 }
 
 export interface RailProps {
@@ -33,7 +38,7 @@ export interface RailProps {
   newChatHref: string;
   /** New chat was pressed. When a new chat is already open, the screen moves focus to its composer. */
   onNewChat?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
-  /** The surfaces the student's plan has, in the blueprint's order (20-chat.md §5.1). */
+  /** The surfaces the student's plan has, in their groups' order (components/Rail.md, Order). */
   surfaces: readonly RailSurface[];
   /** Renders your router's link instead of a plain anchor, for client-side navigation. */
   renderLink?: useRender.RenderProp | undefined;
@@ -136,8 +141,13 @@ export function Rail({
         <div className="eulen-rail-surfaces">
           <ItemHighlight items=".eulen-rail-item" className="eulen-rail-highlight" />
           <ul className="eulen-rail-list">
-            {surfaces.map((surface) => (
-              <li key={surface.id}>
+            {surfaces.map((surface, index) => (
+              <li
+                key={surface.id}
+                data-group-start={
+                  index > 0 && surface.group !== surfaces[index - 1]?.group ? "" : undefined
+                }
+              >
                 <SurfaceLink surface={surface} renderLink={renderLink} onNavigate={onNavigate} />
               </li>
             ))}

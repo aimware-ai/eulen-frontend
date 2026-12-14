@@ -5,7 +5,7 @@ import { Button } from "../button";
 import "./research-suggestion.css";
 
 export interface ResearchSuggestionProps {
-  /** Opens Deep research's confirmation, which names the cost (`DeepResearchControl`). */
+  /** Opens Deep research's confirmation, which names the cost (`DeepResearchConfirm`). */
   onAccept: () => void;
   /** Removes the suggestion. The answer is not affected: it continues regardless. */
   onDismiss: () => void;

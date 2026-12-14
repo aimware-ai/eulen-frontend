@@ -44,7 +44,7 @@ async function openApp(page: Page, session: Session, path = "/"): Promise<void> 
 
 const line = (page: Page) => page.locator(".eulen-studies-line");
 
-test("the nudge's whole form saves the profile, and the line under the composer names the studies", async ({
+test("the nudge's steps save the profile as they go, and the line under the composer names the studies", async ({
   page,
   browserName,
 }) => {
@@ -61,16 +61,21 @@ test("the nudge's whole form saves the profile, and the line under the composer 
 
   await page.getByRole("button", { name: "Add it" }).click();
   await expect(page.getByRole("textbox", { name: "University" })).toBeFocused();
-  const more = page.getByRole("button", { name: "More about you" });
-  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByText("Step 1 of 4")).toBeVisible();
   await page.getByRole("textbox", { name: "University" }).fill(`Test University ${nonce}`);
   await page.getByRole("textbox", { name: "Major" }).fill("Chemistry");
-  await more.click();
-  await page.getByRole("radio", { name: "To teach" }).check();
-  await page.getByRole("textbox", { name: "Name" }).fill("Lina");
-  await page.getByRole("textbox", { name: "Where you live" }).fill("Amman");
   expect(await wcagViolations(page)).toEqual([]);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Step 2 of 4")).toBeVisible();
+  await page.getByRole("radio", { name: "To teach" }).check();
+  expect(await wcagViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("textbox", { name: "Name" })).toBeFocused();
+  await page.getByRole("textbox", { name: "Name" }).fill("Lina");
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("textbox", { name: "Where you live" })).toBeFocused();
+  await page.getByRole("textbox", { name: "Where you live" }).fill("Amman");
+  await page.getByRole("button", { name: "Done" }).click();
 
   const studies = page.getByRole("region", { name: "Your studies" });
   await expect(studies.getByRole("status")).toBeFocused();
@@ -106,7 +111,7 @@ test("the nudge's whole form saves the profile, and the line under the composer 
   );
 });
 
-test("in Arabic, right to left: the form, a name in either script, and the line", async ({
+test("in Arabic, right to left: the steps, a name in either script, and the line", async ({
   page,
   browserName,
 }) => {
@@ -123,10 +128,11 @@ test("in Arabic, right to left: the form, a name in either script, and the line"
   await page.getByRole("button", { name: "أضِفه" }).click();
   await expect(page.getByRole("textbox", { name: "التخصص" })).toHaveValue("Mechanical Engineering");
   await page.getByRole("textbox", { name: "الجامعة" }).fill("جامعة العلوم والتكنولوجيا");
-  await page.getByRole("button", { name: "المزيد عنك" }).click();
+  await expect(page.getByText("الخطوة ١ من ٤")).toBeVisible();
+  await page.getByRole("button", { name: "التالي" }).click();
   await expect(page.getByRole("radiogroup", { name: "تستخدم Eulen" })).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);
-  await page.getByRole("button", { name: "حفظ" }).click();
+  await page.getByRole("button", { name: "ليس الآن" }).click();
   await expect(page.getByRole("region", { name: "دراستك" }).getByRole("status")).toBeFocused();
   await expect(line(page)).toHaveText(
     "أضع في اعتباري: Mechanical Engineering في جامعة العلوم والتكنولوجياتغيير",
@@ -159,14 +165,14 @@ for (const at of LOOKS) {
     await shoot(page, `${at.name}-offer`, big, forced);
 
     await page.getByRole("button", { name: ar ? "أضِفه" : "Add it" }).click();
-    await page.getByRole("button", { name: ar ? "المزيد عنك" : "More about you" }).click();
-    await expect(page.getByRole("radiogroup")).toBeVisible();
-    await shoot(page, `${at.name}-form`, big, forced);
-
     await page
       .getByRole("textbox", { name: ar ? "الجامعة" : "University" })
       .fill(ar ? "University of Jordan" : "جامعة العلوم والتكنولوجيا");
-    await page.getByRole("button", { name: ar ? "حفظ" : "Save" }).click();
+    await shoot(page, `${at.name}-form`, big, forced);
+    await page.getByRole("button", { name: ar ? "التالي" : "Next" }).click();
+    await expect(page.getByRole("radiogroup")).toBeVisible();
+    await shoot(page, `${at.name}-step-2`, big, forced);
+    await page.getByRole("button", { name: ar ? "ليس الآن" : "Not now" }).click();
     await expect(
       page.getByRole("region", { name: ar ? "دراستك" : "Your studies" }).getByRole("status"),
     ).toBeVisible();

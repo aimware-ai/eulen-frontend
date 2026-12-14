@@ -1,7 +1,11 @@
 export {
+  CouncilControl,
+  DeepResearchConfirm,
   DeepResearchControl,
   SkillsControl,
   ThinkingControl,
+  type CouncilControlProps,
+  type DeepResearchConfirmProps,
   type DeepResearchControlProps,
   type SkillCategory,
   type SkillOption,

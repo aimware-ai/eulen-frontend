@@ -231,9 +231,27 @@ export async function dropConnection(ms: number): Promise<number> {
   return z.object({ cut: z.number() }).parse(await response.json()).cut;
 }
 
+/**
+ * `fetch` from the tests, sent once more when the connection it was given had been closed under it: a
+ * test idle past the server's keep-alive (a payment page, a long wait) gets a pooled socket the server
+ * already closed, and Node fails it with "other side closed" before any answer. Only a request that may
+ * be repeated is: a read, a `PUT`, `PATCH` or `DELETE`, or a write carrying an `Idempotency-Key`.
+ */
+export async function repeatableFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const keyed = new Headers(init.headers).has("Idempotency-Key");
+  const repeatable = ["GET", "HEAD", "PUT", "PATCH", "DELETE"].includes(method) || keyed;
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (!repeatable || !(error instanceof TypeError)) throw error;
+    return fetch(url, init);
+  }
+}
+
 /** Reads the API as `session`'s student, outside the page. */
 export async function apiGet(session: Session, path: string): Promise<unknown> {
-  const response = await fetch(`${API}${path}`, {
+  const response = await repeatableFetch(`${API}${path}`, {
     headers: { Authorization: `Bearer ${session.accessToken}` },
   });
   expect(response.status, await response.clone().text()).toBe(200);

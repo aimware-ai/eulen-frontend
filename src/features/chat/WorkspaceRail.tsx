@@ -57,6 +57,7 @@ function useGroupsSurface(place: WorkspacePlace) {
   return [
     {
       id: "groups",
+      group: "together",
       label: intl.formatMessage({ id: "groups.title" }),
       icon: <Users strokeWidth={2} />,
       href: "/groups",
@@ -80,6 +81,7 @@ function useMaxSurfaces(place: WorkspacePlace) {
       ? [
           {
             id: "council",
+            group: "together",
             label: intl.formatMessage({ id: "council.title" }),
             icon: <MessagesSquare strokeWidth={2} />,
             href: "/council",
@@ -91,6 +93,7 @@ function useMaxSurfaces(place: WorkspacePlace) {
       ? [
           {
             id: "tasks",
+            group: "together",
             label: intl.formatMessage({ id: "tasks.title" }),
             icon: <ListChecks strokeWidth={2} />,
             href: "/tasks",
@@ -111,6 +114,7 @@ function useInstitutionSurface(place: WorkspacePlace) {
   return [
     {
       id: "institution",
+      group: "updates",
       label: intl.formatMessage({ id: "institution.title" }),
       icon: <Building2 strokeWidth={2} />,
       href: "/institution",
@@ -131,6 +135,7 @@ function useDashboardSurface(place: WorkspacePlace) {
   return [
     {
       id: "dashboard",
+      group: "chat",
       label: intl.formatMessage({ id: "dashboard.title" }),
       icon: <LayoutDashboard strokeWidth={2} />,
       href: "/dashboard",
@@ -140,10 +145,10 @@ function useDashboardSurface(place: WorkspacePlace) {
 }
 
 /**
- * The workspace's rail (20-chat.md §5.1): New chat, the surfaces that are built (Chat, the Dashboard,
- * Search, the Library, the Writer, Flashcards, Council, Tasks and Study groups, the Dashboard and the last three by
- * the plan's entitlements, Notifications, and Institution for its admin; the others join as each is),
- * the threads, and the account at the foot.
+ * The workspace's rail (20-chat.md §5.1, components/Rail.md): New chat and Search; Chat and the
+ * Dashboard; the Library, the Writer and Flashcards; Council, Tasks and Study groups; Notifications and
+ * Institution. The Dashboard, Council, Tasks, Study groups and Institution only where the plan or the
+ * account has them. Then the threads, and the account at the foot.
  */
 export function WorkspaceRail({
   place,
@@ -174,9 +179,22 @@ export function WorkspaceRail({
           requestAnimationFrame(() => field.current?.focus());
         }
       }}
+      // Grouped by what the student came to do, the most frequent first (components/Rail.md, Order):
+      // finding a conversation, beside New chat; Chat and its overview; their own material; working with
+      // Eulen and with others; what has happened since.
       surfaces={[
         {
+          // Finding a conversation again: search, and from there the archived ones (20-chat.md §15).
+          id: "search",
+          group: "find",
+          label: intl.formatMessage({ id: "rail.search" }),
+          icon: <Search strokeWidth={2} />,
+          href: "/search",
+          current: place.page === "search" || place.page === "archived",
+        },
+        {
           id: "chat",
+          group: "chat",
           label: intl.formatMessage({ id: "chat.surface" }),
           icon: <MessageSquare strokeWidth={2} />,
           href: "/",
@@ -184,16 +202,9 @@ export function WorkspaceRail({
         },
         ...dashboardSurface,
         {
-          // Finding a conversation again: search, and from there the archived ones (20-chat.md §15).
-          id: "search",
-          label: intl.formatMessage({ id: "rail.search" }),
-          icon: <Search strokeWidth={2} />,
-          href: "/search",
-          current: place.page === "search" || place.page === "archived",
-        },
-        {
           // On every plan: the backend gates nothing about the Library (25-library-architecture.md §3).
           id: "library",
+          group: "material",
           label: intl.formatMessage({ id: "library.title" }),
           icon: <LibraryBig strokeWidth={2} />,
           href: "/library",
@@ -203,6 +214,7 @@ export function WorkspaceRail({
           // On every plan: every plan has the document canvas (`writer`, 31-writer-architecture.md W1);
           // Chat, the Library and the Writer are the coequal surfaces (blueprint §4).
           id: "writer",
+          group: "material",
           label: intl.formatMessage({ id: "writer.title" }),
           icon: <PenLine strokeWidth={2} />,
           href: "/writer",
@@ -212,6 +224,7 @@ export function WorkspaceRail({
           // On every plan, with no count (28-flashcards-architecture.md F1, F8): what is due is said on
           // the surface, when the student comes to study, never as pressure from every screen.
           id: "cards",
+          group: "material",
           label: intl.formatMessage({ id: "cards.title" }),
           icon: <GalleryVerticalEnd strokeWidth={2} />,
           href: "/cards",
@@ -222,6 +235,7 @@ export function WorkspaceRail({
         {
           // On every plan: every plan can be told about its usage and billing (27-notifications.md §3).
           id: "notifications",
+          group: "updates",
           label: intl.formatMessage({ id: "notifications.title" }),
           icon: <Bell strokeWidth={2} />,
           href: "/notifications",

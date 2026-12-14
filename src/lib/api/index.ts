@@ -13,6 +13,7 @@ export {
   type UploadOptions,
 } from "./client";
 export { ApiError, isAbortError, isRetryable, type ApiErrorKind } from "./errors";
+export { RequestKey } from "./requestKey";
 export { BACKGROUND_ROUNDS, backgroundDelay } from "./retry";
 export {
   type EventStream,

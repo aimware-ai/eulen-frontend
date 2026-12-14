@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { Button, IconButton } from "../components/button";
 import { Composer } from "../components/composer";
 import {
+  CouncilControl,
+  DeepResearchConfirm,
   DeepResearchControl,
   SkillsControl,
   ThinkingControl,
@@ -134,6 +136,8 @@ function Workspace() {
   const [level, setLevel] = useState("low");
   const [skills, setSkills] = useState<Record<string, string | null>>({});
   const [near, setNear] = useState<readonly UsagePool[]>([]);
+  const [sendWith, setSendWith] = useState<"message" | "research" | "council">("message");
+  const [confirming, setConfirming] = useState(false);
   const levels = useThinkingLevels(false);
   const categories = useSkillCategories();
   const shown = items.find((item) => item.id === current);
@@ -318,27 +322,56 @@ function Workspace() {
             value={draft}
             onValueChange={setDraft}
             onSend={() => {
-              toast(t("demo.workspace.sent"));
+              if (sendWith === "research") {
+                setConfirming(true);
+                return;
+              }
+              toast(
+                t(sendWith === "council" ? "demo.workspace.councilAsked" : "demo.workspace.sent"),
+              );
               setDraft("");
+              setSendWith("message");
             }}
+            sendLabel={
+              sendWith === "research"
+                ? t("composer.send.research")
+                : sendWith === "council"
+                  ? t("composer.send.council")
+                  : undefined
+            }
             skills={chosenSkills}
             controls={
               <>
                 <ThinkingControl levels={levels} value={level} onValueChange={setLevel} />
                 <DeepResearchControl
                   state="available"
+                  active={sendWith === "research"}
+                  onActiveChange={(on) => setSendWith(on ? "research" : "message")}
+                />
+                <CouncilControl
+                  state="available"
+                  active={sendWith === "council"}
+                  onActiveChange={(on) => setSendWith(on ? "council" : "message")}
+                />
+                <DeepResearchConfirm
+                  open={confirming}
+                  onOpenChange={setConfirming}
                   onStart={() => {
                     toast(t("demo.workspace.researchStarted"));
+                    setDraft("");
+                    setSendWith("message");
                   }}
                 />
-                <SkillsControl
-                  categories={categories}
-                  value={skills}
-                  onValueChange={(category, skill) =>
-                    setSkills((all) => ({ ...all, [category]: skill }))
-                  }
-                />
               </>
+            }
+            trailingControls={
+              <SkillsControl
+                categories={categories}
+                value={skills}
+                onValueChange={(category, skill) =>
+                  setSkills((all) => ({ ...all, [category]: skill }))
+                }
+              />
             }
           />
           <UsageHint near={near} />
@@ -521,7 +554,14 @@ export function FoundationsSection() {
         />
         <DeepResearchControl
           state="locked"
-          onStart={() => undefined}
+          active={false}
+          onActiveChange={() => undefined}
+          onSeePlans={() => toast(t("demo.workspace.plans"))}
+        />
+        <CouncilControl
+          state="locked"
+          active={false}
+          onActiveChange={() => undefined}
           onSeePlans={() => toast(t("demo.workspace.plans"))}
         />
       </Specimen>

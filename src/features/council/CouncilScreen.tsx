@@ -16,7 +16,7 @@ import { PagedList } from "../../components/paged-list";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
-import { ApiError, useApiClient } from "../../lib/api";
+import { ApiError, RequestKey, useApiClient } from "../../lib/api";
 import { isPlainClick } from "../../lib/layout/click";
 import { useOnline } from "../../lib/network/online";
 import { surfaceAccess, useCapabilities } from "../capabilities";
@@ -158,8 +158,9 @@ function Ask({ threadId, onRemoveThread }: CouncilScreenProps) {
   const thread = useThreadDetail(threadId);
   const [draft, setDraft] = useCouncilDraft();
   const [sending, setSending] = useState(false);
-  // One key per question until the backend accepts it: Try again can never convene Council twice.
-  const key = useRef<{ text: string; value: string } | null>(null);
+  // One key per question while its outcome is unknown: Try again can never convene Council twice, and
+  // after the server refused, it is a real second attempt (`RequestKey`).
+  const key = useRef(new RequestKey());
 
   const levels = useMemo<ThinkingLevel[]>(() => {
     if (capabilities === undefined) return [];
@@ -209,16 +210,14 @@ function Ask({ threadId, onRemoveThread }: CouncilScreenProps) {
   const send = () => {
     const question = draft.text.trim();
     if (question === "" || sending) return;
-    if (key.current === null || key.current.text !== question) {
-      key.current = { text: question, value: crypto.randomUUID() };
-    }
     const skills = Object.values(draft.skills).filter(
       (skill): skill is string => typeof skill === "string",
     );
     setSending(true);
-    startSession(client, { question, threadId, skills }, key.current.value).then(
+    const requestKey = key.current.for(JSON.stringify([threadId, question, skills]));
+    startSession(client, { question, threadId, skills }, requestKey).then(
       (session) => {
-        key.current = null;
+        key.current.done();
         clearDraft();
         setDraft(() => ({ text: "", skills: {} }));
         queryClient.setQueryData(sessionKey(session.id), session);
@@ -226,6 +225,7 @@ function Ask({ threadId, onRemoveThread }: CouncilScreenProps) {
         void navigate({ to: "/council/$sessionId", params: { sessionId: session.id } });
       },
       (error: unknown) => {
+        key.current.failed(error);
         setSending(false);
         toast(failureToast(error, intl, t("council.start.failed"), send, "council-start"));
       },
