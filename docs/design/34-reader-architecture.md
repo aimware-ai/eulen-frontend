@@ -1,6 +1,6 @@
 # The reader: architecture
 
-- **Status:** written, approved and built on 2026-12-10 under the founder's instruction to deliver the Document reader (audit area #17) end to end.  The founders decided F1–F4 the same day (§12). That instruction is the approval to build; it overrides `CLAUDE.md` §4.1's requirement that a new surface's brief be approved before UI is built (`CLAUDE.md` §2, named once here). Every decision in §12 stays open to the founders' review. The design brief is `35-reader.md` ("B §n" below).
+- **Status:** written, approved and built on 2026-12-10 under the founder's instruction to deliver the Document reader (audit area #17) end to end.  The founders decided F1–F4 the same day (§12). That instruction is the approval to build; it overrides `CLAUDE.md` §4.1's requirement that a new surface's brief be approved before UI is built (`CLAUDE.md` §2, named once here). Every decision in §12 is approved by the founders 2026-12-14 (D37). The design brief is `35-reader.md` ("B §n" below).
 - **Resolves:** `25-library-architecture.md` L5, which deferred an in-app PDF viewer until there was "something to do inside the file (highlights, citations)". There now is: a citation of the student's own file is shown at its sentence, and a passage selected can be asked about.
 - **Extends:** `19-workspace-architecture.md` (the frame, `?source=`), `20-chat.md` §5.7 (the source panel), `25-library-architecture.md` / `26-library.md` (an item's page), `components/SourcePanel.md`, `components/Attachment.md`.
 - **Sources, read for this document:** `eulen-backend` at `152b69e7` and branch `feat/reader`: `eulen/chat/router.py` (`read_cited_page`), `service.py` (`cited_page_image`, `readable`), `schemas.py` (`CitationResponse`, `PageImageResponse`, `ScopeRequest`), `eulen/workspace/library_router.py`, `library.py`, `models.py` (`LibraryItem.id` is the corpus document's), `eulen/chat/attachment_router.py`, `eulen/knowledge/geometry.py` (stored rectangles), `ingestion/upload.py` (`_store_page_images`: a born-digital upload keeps no page picture), `ingestion/registry.py` (25 MB for a document), `eulen/data/objects.py` (`presigned_read_url`, 300 s), `tools/bucket_cors.py`; `EULEN_UX_BLUEPRINT.md` §4.2, §6.2; `EULEN_BACKEND_ARCHITECTURE.md` §10.4, §32.38. This repository: `build-tools/csp.ts`, `server/Caddyfile`, `src/lib/security/trusted-types.ts`, `src/lib/api/client.ts`, `src/features/chat/`, `src/features/library/`, `src/components/source/`. Lector 3.17.2 and pdfjs-dist 5.5.207 as installed.
@@ -127,7 +127,7 @@ Made by a subagent in `eulen-backend` under `CLAUDE.md` §1.3, reviewed by the l
 
 ## 12. Decisions
 
-Approved by the founder's delivery instruction of 2026-12-10, each open to review.
+Approved by the founder's delivery instruction of 2026-12-10, each approved by the founders 2026-12-14 (D37).
 
 | # | Question | Decision | Why |
 |---|---|---|---|
@@ -136,7 +136,7 @@ Approved by the founder's delivery instruction of 2026-12-10, each open to revie
 | R3 | Other sources | The page's picture with the passage's rectangle drawn | The backend already sends the rectangle; drawing it turns a page into "here, exactly". |
 | R4 | Finding the sentence | The quote matched in a folded form; its opening; else the backend's rectangle; else the page | Two readings of one file never agree to the character; a wrong highlight is worse than an area. |
 | R5 | Getting the file | The whole file with determinate progress; no range requests | §7: a 300 s address, a 25 MB cap, and no bucket change. |
-| R6 | Coming back to a file | The address follows the page (`replace`); this device remembers each file's page per account (100 files); a toast says so, with "Start from page 1" | Restorable and honest; nothing is stored on the server for it (F4). |
+| R6 | Coming back to a file | The address follows the page (`replace`); this device remembers each file's page per account (100 files); a toast says so, with "Start from page 1" | Restorable and honest; since F4 the place is kept on the server, this device's memory staying the offline fallback. |
 | R7 | Size | Fit to width, never above 150%; Fit whole page; zoom in steps from 50% to 400% | A page across a wide screen is a line too long to read. |
 | R8 | Pages in dark appearance and forced colours | Drawn as the file draws them, on a plate (D19) | A student's file is evidence; recolouring it changes figures and photographs. Lector's recolouring is not used (F3). |
 | R9 | Selection's actions | Docked at the reader's foot, not floating | One place for pointer, touch and keyboard, large targets, and no floating-positioning library. |

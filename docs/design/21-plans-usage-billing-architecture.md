@@ -183,7 +183,7 @@ The payment page sends the student back before Eulen knows the outcome. The back
 
 ### 9.1 The decision: polling the plan, not a plan-changed event
 
-**Decision (lead, for founder review): poll `GET /v1/capabilities` (or `GET /v1/usage` for credits) on a bounded schedule after a return. Do not add a plan-changed event for this.**
+**Decision (lead; approved by the founders 2026-12-14, D37): poll `GET /v1/capabilities` (or `GET /v1/usage` for credits) on a bounded schedule after a return. Do not add a plan-changed event for this.**
 
 | | Polling the existing reads | A `plan_changed` event on `GET /v1/events` |
 |---|---|---|
@@ -265,7 +265,7 @@ The follower lives in `_app.tsx` (§4), so leaving `/plan` or returning to the t
 
 - **Allowance** on `/plan`: one Usage Meter per pool, each showing both windows (5 hours, 5 days), with `total` = capacity and `used` = capacity − remaining, and no forecast or `startsAt`, because a window refills continuously (`components/UsageMeter.md` §"eulen-backend", line 133). Two pools, never summed. `near` comes from the backend, never from a client threshold.
 - **Idle:** the free answer's state from `free_allowance.session_used`, not the windows ("Idle's limit is this, not the windows above", `capabilities.py:256-258`).
-- **Extra credits:** `overage_credits` "reported plainly and never used as a prompt" (`capabilities.py:252-254`). Shown on `/plan` only when greater than zero, in units the founders choose (open decision P4). Never offered there: buying is offered only at a block (§12).
+- **Extra credits:** `overage_credits` "reported plainly and never used as a prompt" (`capabilities.py:252-254`). Shown on `/plan` only when greater than zero, in units the founders chose (P4, §18). Never offered there: buying is offered only at a block (§12).
 - **Out:** a pool's block names its reset from the refusal's `reset_at` (existing, `failures.ts`).
 
 ### 11.2 Paused and past due
@@ -277,7 +277,7 @@ The follower lives in `_app.tsx` (§4), so leaving `/plan` or returning to the t
 
 - **`institutional`**: the plan is the institution's. `/plan` names the plan and the institution, and "paid through {date}" (gap G2: `institution_name` and `current_period_end` are not readable today; `RedeemResponse` carries them once, at redemption).
 - **The fallback card** appears only where `GET /v1/billing/seat-fallback` says `available`. Its words are the server's `wording`, shown whole and unedited, in the account's language with its digits, because the consent is to those exact words (`billing/router.py:186-191`). "Agree and save a card" sends `wording_version`. Turning it off is always offered once consented, and needs no confirmation: it is reversible by agreeing again, and it ends no access (the seat is untouched).
-- **Buying a personal plan while on a seat**: the backend allows it (a creation event may take an account off a seat as a standing fallback, `service.py:959-972`; the seat resumes when the personal plan ends, `_resume_seat`). Whether the comparison offers it is open decision P5.
+- **Buying a personal plan while on a seat**: the backend allows it (a creation event may take an account off a seat as a standing fallback, `service.py:959-972`; the seat resumes when the personal plan ends, `_resume_seat`). Whether the comparison offers it is P5, decided (§18).
 
 ### 11.4 Activation keys
 
@@ -414,7 +414,7 @@ Each is checked by the step named, or stays an assumption in this document.
 
 ## 18. Decisions
 
-**Lead decisions** (open to the founders' review): polling over a plan-changed event, with the schedule and bound of §9; one return route dispatching by the pending purchase (§3, §8); the pending purchase in session storage (§6); the same tab (§8.2); `https:`-only validation of payment addresses (§7.2); a new key per action, kept as the reference (§7.2); no activation key in a URL (§5); the follower in `_app.tsx`, lazily loaded (§4); other tabs told through `storage` events (§13.2); `/plans` and `/plan` outside the rail (§3); no confirmation dialog for turning the fallback card off (§11.3).
+**Lead decisions** (approved by the founders 2026-12-14, D37): polling over a plan-changed event, with the schedule and bound of §9; one return route dispatching by the pending purchase (§3, §8); the pending purchase in session storage (§6); the same tab (§8.2); `https:`-only validation of payment addresses (§7.2); a new key per action, kept as the reference (§7.2); no activation key in a URL (§5); the follower in `_app.tsx`, lazily loaded (§4); other tabs told through `storage` events (§13.2); `/plans` and `/plan` outside the rail (§3); no confirmation dialog for turning the fallback card off (§11.3).
 
 **Founder decisions** (decided 2026-12-07: each recommendation below adopted; the brief, `22-plans-brief.md` §11, carries each one's options and consequences):
 
@@ -441,7 +441,7 @@ These are escalated, not fixed: the founders' instruction for this work is that 
 | D3 | **One place, named the same everywhere.** The backend's refusals (`copy.py:820-823`, `860-868`) and the founder-approved notification emails (`components/AuthEmail.md` §7, lines 162-166) send the student to "billing settings" / "إعدادات الفوترة". The interface has no place by that name yet, and the emails' button leads to the home page until "the client serves those routes" (`AuthEmail.md` line 200). | `eulen/accounts/copy.py`; `AuthEmail.md` §7 | the interface adopts the approved words rather than changing them: the action that opens the portal is "Open billing settings" / "فتح إعدادات الفوترة", and the `/plan` section holding it is "Billing settings" / "إعدادات الفوترة" (`22-plans-brief.md` §10). The backend's billing emails link to `<client origin>/plan` once it exists (one line in the backend change carrying G2) |
 
 | D4 | **A limit's reset is shown as a time with no day.** The composer's block formats `reset_at` with `formatTime` only (`ChatComposer.tsx:518-520`). The 5-day window's reset can be days away, so "You can go on at 4:20 PM" can name the wrong day (`CLAUDE.md` §6.3). Found by reading code; not run. | `src/features/chat/ChatComposer.tsx:518-520` | the time alone when the reset is today; the day and time otherwise (`22-plans-brief.md` §9, `{time}`) |
-| D5 | **Three Arabic words for the allowance and the credits.** The app's catalog calls the allowance «رصيد» (`messages.ts:641`). The approved emails call it «حصة» (`AuthEmail.md` line 159). The backend calls bought credits «أرصدة إضافية» (`copy.py:425`). | as named | the brief adopts «رصيد» for the allowance and «أرصدة إضافية» for bought credits (`22-plans-brief.md` §10); whether the emails' «حصة» changes is the founders' call, since that copy is approved |
+| D5 | **Three Arabic words for the allowance and the credits.** The app's catalog calls the allowance «رصيد» (`messages.ts:641`). The approved emails call it «حصة» (`AuthEmail.md` line 159). The backend calls bought credits «أرصدة إضافية» (`copy.py:425`). | as named | the brief adopts «رصيد» for the allowance and «أرصدة إضافية» for bought credits (`22-plans-brief.md` §10); the founders decided on 2026-12-14 (D37) that the emails change to «رصيد»; eulen-backend's email copy is not changed yet |
 
 ## 20. Essential and optional
 
@@ -461,7 +461,7 @@ These are escalated, not fixed: the founders' instruction for this work is that 
 
 ## 21. As built (2026-12-07)
 
-Built at the founders' instruction of 2026-12-07, in `src/features/billing/`, with the composer, the account menu and Settings wired to it. What the build settled that this document left open, and what it corrected, as lead decisions open to review:
+Built at the founders' instruction of 2026-12-07, in `src/features/billing/`, with the composer, the account menu and Settings wired to it. What the build settled that this document left open, and what it corrected, as lead decisions (approved by the founders 2026-12-14, D37):
 
 - **The plans pages carry their own words.** The 88 strings only Plans and Plan and usage show are in `src/features/billing/messages.ts`, merged over the app's catalog by `BillingI18n`, as the design playground adds its own (`src/preview/messages.ts`). The words the rest of the app shows about billing stay in the app's catalog: the composer's block, the follower's toasts, the bar's headings, the plan names. Measured reason: with every string in the app's catalog, the first signed-in page's JavaScript was 343 kB against its 340 kB budget (`FRONTEND_TECH_STACK.md` §8.1 D; `main` was 330.9 kB). It is now 339.6 kB. The budget has since been raised to 400 kB (founder decision, 2026-12-08, `FRONTEND_TECH_STACK.md` §8.1 D).
 - **One module for the state the first page reads.** The pending purchase, the follower's state, the return's notice and restored block, the busy button and the other-tab signal are one module (`state.ts`), for the same budget: one small chunk rather than five. The code that leaves for a payment page (`leave.ts`) loads when "Add credits" is pressed, not with the composer.

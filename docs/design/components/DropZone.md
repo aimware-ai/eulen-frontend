@@ -1,6 +1,6 @@
 # Component spec: Drop Zone
 
-status: built 2026-12-13, in `src/components/drop-zone/`, live in the design playground at `/preview#drop-zone`; open to the founders' review. No product screen uses it yet: the Composer and the Library keep their own whole-surface drop handling (below).
+status: built 2026-12-13, in `src/components/drop-zone/`, live in the design playground at `/preview#drop-zone`; approved by the founders 2026-12-14 (D37). No product screen uses it yet: the Composer and the Library keep their own whole-surface drop handling (below).
 inputs: `research/2026-12-13-progress-drop-popover-study.md` (TUFFUI's Drop Zone); `components/Composer.md` (attach by picker or drop, dropping an accelerator), `Attachment.md` (the chip that says why a file was refused), `Button.md`; 26-library.md §4.4 (the EndNote import) and §5 (adding files); 06-color.md §1, §4 rules 1, 3 and 9; 09-motion.md §4.3 and §5; 15-sound.md §4; 08-interaction.md §3; CLAUDE.md §1.1, §4.2 (targets, input tolerance), §4.3 (accelerators), §5
 unknowns: the first screen to place one, and so its words and rules, are that screen's
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.5.7, 2.5.8, 4.1.2, 4.1.3); the HTML drag-and-drop model (`dragenter`, `dragover`, `dragleave`, `drop`, `dropEffect`)

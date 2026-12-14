@@ -1,6 +1,6 @@
 # Component spec: Avatar
 
-status: approved by the founders on 2026-12-06 (D33). Built (founder instructions of 2026-12-02 and 2026-12-03; picture and presence decisions by the lead on 2026-12-03, revisitable by the founders), in `src/components/avatar/`, live in the design playground at `/preview#avatar`. Pictures and presence added on 2026-12-03 (D29), with `eulen-backend` §16.6 serving both; the people module that feeds them is `src/features/people/`.
+status: approved by the founders on 2026-12-06 (D33). Built (founder instructions of 2026-12-02 and 2026-12-03; picture and presence decisions by the lead on 2026-12-03, approved by the founders 2026-12-14 (D37)), in `src/components/avatar/`, live in the design playground at `/preview#avatar`. Pictures and presence added on 2026-12-03 (D29), with `eulen-backend` §16.6 serving both; the people module that feeds them is `src/features/people/`.
 inputs: founder instructions of 2026-12-02 and 2026-12-03; `research/2026-12-02-badge-chip-avatar-study.md`; `components/Button.md` (the drawing style); 06-color.md §2, §4; 09-motion.md (M5); CLAUDE.md §1.1, §4–§6; `eulen-backend` `EULEN_BACKEND_ARCHITECTURE.md` §16.6
 unknowns: where people and groups appear in the product (03-ia-map.md)
 grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.3, 1.4.11, 2.3.3), HIG-PRINCIPLES
@@ -64,7 +64,7 @@ A mark at the lower inline-end corner, ringed in the surface it sits on (`--avat
 
 The foregrounds, not the solids: every one clears 3:1 against the ring in all four appearances (06-color.md §2; the warning solid would not). The state is read with the name ("Lina Farah, online"; "لينا فرح، متصل"), one whole message per state. **A group never draws it**: the next avatar would cover the corner, and what is shown is what is read. Presence is the backend's: `PresenceProvider` keeps the stream open, reports the student's activity, and keeps for each person the state with the highest version (`eulen-backend` §16.6). A colour change is instant: presence changes rarely, and a fade would only delay the news.
 
-**Decided by the lead, 2026-12-03, revisitable by the founders:**
+**Decided by the lead, 2026-12-03; approved by the founders 2026-12-14 (D37), who kept presence on by default for co-members:**
 
 - Presence is on by default and shown only to people who share a study group.
 - Students may choose to appear offline (`invisible`).

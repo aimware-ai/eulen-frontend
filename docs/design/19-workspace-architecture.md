@@ -230,7 +230,7 @@ Both languages and both directions in every row. Each message, paragraph and inp
 - **The words the engine does not give:** a status phrase for each turn phase ("Searching your sources" while preparing); a stopped turn's notice (`turnNotice` returns none for `stopped`; who stopped it comes from `stopped_by_user_id`); and the completion announcement for `MessageList.announcement`.
 - **`RunStatusCard.away`** is true when the run's own surface is not on screen or the tab is hidden (`document.visibilityState`), so `ready` sounds only when the student is elsewhere (`15-sound.md`).
 
-**Lead decisions** (made under `CLAUDE.md` §1.3 and the founders' delegation of this architecture; open to review):
+**Lead decisions** (made under `CLAUDE.md` §1.3 and the founders' delegation of this architecture; approved by the founders 2026-12-14, D37):
 - Provider placement (§4), URL state (§5), state ownership (§6), the hand-off (§8), the attachment flow and its client-layer and CSP changes (§9.2).
 - The Composer and the chat components are general components that take data and callbacks (`docs/design/components/`); only the routes and feature modules know the engine. A screen is assembled from them only after this document is approved.
 
@@ -271,7 +271,7 @@ Built in PR #53 (`e2e/backend-stack/`, `e2e/backend/`; `README.md`, "Testing aga
 
 ## 14. As built (2026-12-06)
 
-Built at the founders' instruction of 2026-12-06 to implement the complete Chat experience (`src/features/chat`, with `attachments`, `drafts`, `capabilities`, `skills`, `research` and the engine's contract changes in `conversation`). What the build settled that this document left open, as lead decisions open to review:
+Built at the founders' instruction of 2026-12-06 to implement the complete Chat experience (`src/features/chat`, with `attachments`, `drafts`, `capabilities`, `skills`, `research` and the engine's contract changes in `conversation`). What the build settled that this document left open, as lead decisions (approved by the founders 2026-12-14, D37):
 
 - **One Chat layout for two addresses.** `/` and `/chat/$threadId` are children of a pathless layout (`_app._chat.tsx`) that holds the conversation and the composer, so replacing the new chat's address with its thread's (§3) redraws nothing the student is typing into or watching stream. The frame, rail and engine are in `_app.tsx` as §4 places them; the bar's header and the source panel are chosen by the frame from the address and the query cache (no portals between routes).
 - **A send's end is a callback, not an effect.** `useConversation().send` takes an `onEnded(turn)` the engine calls once, from the stream, when the submission finishes: a submission refused before it was accepted puts the draft (words, files, narrowing) back into the composer if it is still empty, and says why beside it (§7). A limit (`window_exhausted`, the free allowance) becomes the Composer's block, naming the reset in the student's time and digits, and lifts at the reset; without a reset it lifts when the allowance, read after the refusal, has some again.
@@ -282,7 +282,7 @@ Built at the founders' instruction of 2026-12-06 to implement the complete Chat 
 - **A shared copy** says so in a Banner of a new information tone (`components/Banner.md`).
 - **Deep research in the thread.** The thread read lists its runs still waiting or working, with whose they are (eulen-backend PR #156), and the activity stream's `research_progress` updates them; a run that ends here keeps its card with how it ended, and its report is read into the thread. Cancel is offered to the run's owner only. Started from the composer, its question is the draft; from an answer's suggestion, the question that answer answered.
 - **What is not shown.** `system_note` and `tool` messages are not drawn. No brief designs them, and none is needed yet: eulen-backend writes no `system_note` (checked 2026-12-07; the context-change acknowledgement is a signal of the profile edit, `20-chat.md` §11), and `tool` rows are the model's own.
-- **Where "See plans" and "Add credits" lead** belongs to the plans brief (`20-chat.md` §11), which is not built: until it is, locked controls explain themselves without those actions, rather than offering a button that leads nowhere.
+- **Where "See plans" and "Add credits" lead** belongs to the plans brief (`20-chat.md` §11), built on 2026-12-07 (`21-plans-usage-billing-architecture.md`, `22-plans-brief.md`): a locked control offers See plans, and a limit's block Add credits where the plan allows it.
 
 **W9, status.** No Eulen bucket is hosted yet (no Eulen project on Railway), and the development bucket's only credential is object-scoped, which cannot set CORS. Applying the rule needs an R2 token with Admin Read & Write on the bucket, used for that one command (eulen-backend `OPERATIONS.md`, "The attachment bucket's CORS rule"). Until then a browser upload to a hosted environment is refused by its storage.
 
