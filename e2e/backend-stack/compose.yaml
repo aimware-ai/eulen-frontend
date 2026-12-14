@@ -178,6 +178,10 @@ services:
         "stripe:12112",
         "--internal-certs",
       ]
+    # An init process as PID 1: the health check's BusyBox wget starts an ssl_client for https,
+    # which Caddy, as PID 1, never reaps. One zombie a second filled the PID limit in about 4.5 h
+    # (16,036 on 2026-12-14) and every container's exec health check then failed to spawn.
+    init: true
     depends_on:
       stripe:
         condition: service_healthy
