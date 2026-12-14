@@ -174,6 +174,11 @@ export const turnRequestSchema = z.object({
   generation_id: z.uuid().nullable(),
   skills: z.array(z.string()).default([]),
   refusal: refusalSchema.nullable(),
+  /**
+   * Where it waits because its author's usage window is full and they keep auto-resume on
+   * (`users.auto_resume`), the instant it will start; null otherwise.
+   */
+  resume_at: timestamp.nullable().default(null),
   created_at: timestamp,
 });
 export type TurnRequest = z.output<typeof turnRequestSchema>;
@@ -223,7 +228,10 @@ function event<Kind extends string, Data extends z.ZodType>(kind: Kind, data: Da
 /** Each event a turn's stream carries: its kind, and the data that kind promises. */
 const turnEventSchema = z.discriminatedUnion("kind", [
   event("accepted", z.object({ request: turnRequestSchema })),
-  event("waiting", z.object({ position: z.number().int().positive() })),
+  event(
+    "waiting",
+    z.object({ position: z.number().int().positive(), resume_at: timestamp.optional() }),
+  ),
   event("queued", z.object({})),
   event("attachments_pending", z.object({ count: z.number().int().nonnegative() })),
   event("skills", z.object({ skills: z.array(z.string()) })),

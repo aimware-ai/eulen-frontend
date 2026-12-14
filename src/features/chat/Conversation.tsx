@@ -731,10 +731,13 @@ export function Conversation({
         const { request } = item;
         const mine = me !== undefined && request.author_user_id === me.id;
         const followed = turns.find((turn) => turn.requestId === request.id);
+        // The live stream's word on when it starts is the newer one, while it is followed.
+        const resumeAt = followed?.phase === "waiting" ? followed.resumeAt : request.resume_at;
         return (
           <QueuedMessage
             content={request.content}
             position={request.position ?? 1}
+            resumes={resumeAt === null ? undefined : { at: new Date(resumeAt), own: mine }}
             author={authorLine}
             onReword={
               mine

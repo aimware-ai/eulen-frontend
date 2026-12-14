@@ -38,6 +38,7 @@ const ME = {
   web_search_enabled: true,
   sounds_enabled: true,
   reduce_motion: false,
+  auto_resume: true,
   reasoning_default: "low",
   council_reasoning_default: "low",
   timezone: null,

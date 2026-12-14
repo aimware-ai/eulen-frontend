@@ -106,6 +106,7 @@ The page keeps its single column at the reading width, with an `h2` per section.
   - It writes `reasoning_default`, the same value the composer's Thinking control shows, so the two always agree.
 - **Council's level** (`council_reasoning_default`) appears only where the plan has Council (`capabilities.council`): absent otherwise, never greyed (blueprint §4.6).
 - **Search the web when it helps** (`web_search_enabled`). A Switch, with the line "Web searches have their own allowance." The allowance itself is the plans brief's to show.
+- **Continue when your allowance is back** (`auto_resume`, on for every account by the founder's decision of 2026-12-13). A Switch, with the line "If you’ve used your allowance, a message you send waits and is sent when there’s room again, and tasks run then too. Turn this off to be told right away instead." On, a message the window cannot hold waits in its thread's queue and names when it sends (20-chat.md §5.4); off, it is refused and the student is offered extra credits where the plan allows. No gate: it changes when the allowance is used, never how much there is.
 - **Time zone** (§5).
 
 ### 4.4 Study groups

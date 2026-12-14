@@ -1603,7 +1603,7 @@ const en = {
     "Type / for a skill or @ for one of this thread's files. Write “APA” to be offered the skill. The field keeps focus while a list is open.",
   "message.editing": "Editing and waiting messages",
   "message.editing.caption":
-    "Edit opens the words in place; Send answers them again as a new version. A message waiting in the queue can be reworded or withdrawn by its author.",
+    "Edit opens the words in place; Send answers them again as a new version. A message waiting in the queue can be reworded or withdrawn by its author. One waiting for the allowance says when it sends.",
   "message.thinking": "Thinking, skills and a suggestion",
   "message.thinking.caption":
     "Eulen's thinking behind a disclosure, the skills an answer followed, and deep research suggested under it.",
@@ -1651,6 +1651,7 @@ const en = {
   "demo.workspace.menu.scope": "Answer only from",
   "demo.workspace.menu.noFiles": "No files match",
   "demo.workspace.waiting": "And how does temperature change the rate?",
+  "demo.workspace.waitingAllowance": "Give me three practice questions on enzymes.",
   "demo.workspace.withdrawn": "Message withdrawn",
   "demo.workspace.reasoning":
     "The question is about water crossing a membrane.\n\nI'll define osmosis first, then explain what sets its direction.",
@@ -3428,7 +3429,7 @@ const ar: Record<PreviewMessageId, string> = {
     "اكتب / لاختيار مهارة أو @ لاختيار أحد ملفات هذه المحادثة. اكتب «APA» ليُقترح عليك أسلوبه. يبقى التركيز في الحقل أثناء فتح القائمة.",
   "message.editing": "التعديل والرسائل المنتظِرة",
   "message.editing.caption":
-    "يفتح «تعديل» الكلمات في مكانها، ويعيد «إرسال» الإجابة عنها كنسخة جديدة. ويمكن لصاحب الرسالة المنتظِرة في الطابور إعادة صياغتها أو سحبها.",
+    "يفتح «تعديل» الكلمات في مكانها، ويعيد «إرسال» الإجابة عنها كنسخة جديدة. ويمكن لصاحب الرسالة المنتظِرة في الطابور إعادة صياغتها أو سحبها. والرسالة التي تنتظر تجدّد الرصيد تذكر متى تُرسَل.",
   "message.thinking": "التفكير والمهارات والاقتراح",
   "message.thinking.caption":
     "تفكير Eulen خلف جزء قابل للإظهار، والمهارات التي اتبعتها الإجابة، واقتراح البحث المعمّق تحتها.",
@@ -3475,6 +3476,7 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.workspace.menu.scope": "الإجابة فقط من",
   "demo.workspace.menu.noFiles": "لا ملفات مطابقة",
   "demo.workspace.waiting": "وكيف تغيّر الحرارة السرعة؟",
+  "demo.workspace.waitingAllowance": "أعطني ثلاثة أسئلة تدريبية عن الإنزيمات.",
   "demo.workspace.withdrawn": "سُحبت الرسالة",
   "demo.workspace.reasoning":
     "السؤال عن مرور الماء عبر غشاء.\n\nسأعرّف الخاصية الأسموزية أولًا، ثم أشرح ما يحدد اتجاهها.",

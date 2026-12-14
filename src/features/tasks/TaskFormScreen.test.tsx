@@ -37,6 +37,7 @@ const ME: Me = {
   web_search_enabled: false,
   sounds_enabled: false,
   reduce_motion: true,
+  auto_resume: true,
   reasoning_default: "low",
   council_reasoning_default: "low",
   timezone: "Asia/Amman",

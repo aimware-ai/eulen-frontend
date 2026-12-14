@@ -454,6 +454,10 @@ const ACCOUNT_COPY: Record<AccountPreference, { saved: MessageId; failed: Messag
     failed: "preferences.failed.webSearch",
   },
   timezone: { saved: "preferences.saved.timezone", failed: "preferences.failed.timezone" },
+  auto_resume: {
+    saved: "preferences.saved.autoResume",
+    failed: "preferences.failed.autoResume",
+  },
 };
 
 /**
