@@ -387,7 +387,7 @@ At the founders' instruction of 2026-12-14 to make the composer's capabilities n
 
 - **Why.** Deep research was a button that started at once: pressed before the question was written, it refused with "Write your question first, then start deep research.", which made the student do things in one order for no reason of theirs. Council had no way in from the composer at all.
 - **How.** Both are **toggles** of the next message, as a research mode is in most assistants: on or off, before the question or after, one at a time. Nothing starts until the message is sent. While one is on, Send says what will happen ("Start deep research", "Ask Council") and the field's placeholder asks for that question.
-- **What happens on Send.** Deep research asks first, naming its cost (the confirmation of §5.5, unchanged), then starts the run on the draft; the draft's words leave, the toggle turns off. Council starts a session on the draft, with this conversation as its context (`POST /v1/council/sessions`, `thread_id`), and opens it; the composer says "Asking Council…" meanwhile, and a failure keeps the words with Try again ("Council couldn’t start"). An answer's "Go deeper" still opens the confirmation directly, with that answer's question.
+- **What happens on Send.** Deep research asks first, naming its cost (the confirmation of §5.5, unchanged), then starts the run on the draft; the draft's words leave, the toggle turns off. Council starts a session on the draft in this conversation (`POST /v1/council/sessions`, `thread_id`; a new chat gets its thread first, as Deep research does), and the student stays in the thread, where its deliberation and then its answer appear (§21, D40); the composer says "Asking Council…" meanwhile, and a failure keeps the words with Try again ("Council couldn’t start"). Until 2026-12-15 it opened a Council page of its own. An answer's "Go deeper" still opens the confirmation directly, with that answer's question.
 - **What they do not take.** Neither reads attached files or chosen sources (eulen-backend `DeepResearchRequest`, `CouncilRequest`). They stay in the draft for the next message, and while either is on with files or sources present, a line under the field says so: "Deep research doesn’t read attached files or chosen sources. They stay here for your next message." Waiting on a file never holds them back.
 
 | # | Decision | Why |
@@ -448,4 +448,49 @@ At the founders' approved feature brief of 2026-12-15, with eulen-backend PR #19
 | T10 | A watching member sees the Run status card with what to expect, never an empty trail | The backend gives them only `research_progress` (#195, decided there: a student's sources may be their own files). |
 | T11 | A null sentence is said by the part's `state` alone: neutral ("Looked into.") where the state says nothing more, "Nothing solid yet" only for `open`, a negative only for `unresolved` | The backend withholds the sentence for many reasons, findings kept included (a quotation or figure check, wording about the work, an unfinished task), and a look at the whole question has no state of its own while it may mark parts supported; a negative there would claim what the data does not say (`CLAUDE.md` §6 item 3). |
 | T12 | A run is followed (its trail read and its stream opened) only while it works, or while it was already followed here; a stopped or failed run keeps its trail while the conversation stays open, and once it is left or reloaded the run shows as it ended, without its steps | The thread lists only working runs (`research_runs`), and a stopped run has no message to carry it; reading an ended run's trail and stream again on every return would cost requests for steps the student already saw. Recorded rather than patched in the client. |
+
+## 21. Council in the thread (2026-12-15)
+
+At the founder's decision of 2026-12-15 (`12-design-system.md` D40). Supersedes `30-council-and-tasks.md` §5 and §7: Council has no screens of its own; it is a mode of Chat, as Deep research is (§19, §20).
+
+- **Why.** Council took the student out of the conversation to a page of its own, and back again for the answer. A question asked in a conversation should be answered there; and a deliberation that takes minutes needs the same honest, calm progress Deep research shows (§20).
+- **How.** Council turned on, the student sends a question and stays in the thread. Its deliberation appears there as the Council trail (`components/CouncilTrail.md`), on the Run status card's surface: one row per view of the question (`components/PerspectiveRow.md`), each resolving to its conclusion in one sentence as it lands; then each view's review of the others attaches under it; then Eulen writes the answer, the views fold into one line ("Weighed 4 views and their reviews."), and the answer is revealed below, in the answer's place, then the thread's stored message takes over without a move. The student's question is the trail's heading, as a research run's is: the session's question is not posted as a message of the student's. Once finished, each view's full take is one disclosure away ("Read the full view").
+- **What the backend gives** (eulen-backend, D40; provisional until its PR merges): sessions belong to a thread (`thread_id`); the thread lists those waiting or working (`ThreadDetail.council_sessions`) and its activity stream carries `council_progress` (a stage finished, or the session ended) for every member; the session's own stream (`GET /v1/council/sessions/{id}/stream`) carries `council_trail` steps with contiguous positions (`convened` with the views and their labels, `take` with a view's one-sentence conclusion or null, `review` with its note or null, `writing`), `council_trail_reset`, then the answer as `delta`s right before `done`; `GET /v1/council/sessions/{id}/trail` for a page opened later; `GET /v1/council/sessions/{id}` for the full takes; and the answer's message names its session and question to its student (`council_session_id`, `council_question`). All of it to the session's student alone; unknown kinds and fields are ignored. The completion notification leads to the thread.
+- **One engine.** The client rule is Deep research's, and its code (`src/features/run-trail`): keep the highest position held; ignore one at or below it; apply the next; on a gap, read the trail again while holding what arrives; read it once more at the end; on `done` the stored message is authoritative; resume is the trail read, then the stream from its start, without `Last-Event-ID`.
+
+### 21.1 States
+
+| State | What the student sees |
+|---|---|
+| Queued | the trail's card, "Waiting to start", Cancel |
+| Starting (running, no step yet) | "Bringing the views together", Step 1 of 3 |
+| Views forming | "Forming independent views", Step 1 of 3; four rows, each "Taking shape" until its view lands |
+| A view lands | its row shows its conclusion in one sentence, coming in quietly; said once ("The skeptical view is formed.") |
+| A view's sentence withheld | "Formed." Nothing invented |
+| Reviewing | "Reviewing each other’s views", Step 2 of 3; under each formed view "Reviewing the other views", replaced by "On review" and its note as it lands, or "Reviewed the other views." when withheld |
+| Writing | "Writing the answer", Step 3 of 3, the views folded into the summary |
+| The answer arriving | revealed in place over 1.2–4 s at word ends; at once when motion is reduced or the tab is hidden |
+| Completed | "Finished", folded above the answer; each view's full take behind "Read the full view", read when first opened; the stored message takes over once the thread holds it and the reveal has ended |
+| Cancelling / cancelled | Cancel's spinner, then "Stopped", folded, the views kept while the conversation stays open; a view that never formed says "Didn’t take shape." |
+| Failed | "Didn’t finish", folded, the views kept |
+| Offline or dropped connection | "Reconnecting. Council goes on meanwhile." under the status; the stream resumes after its last event, and a report-time replay is matched against what is shown (§20 T8) |
+| Page reopened mid-session | the trail read, then the stream followed from its start, skipping what the read held |
+| Page reopened after completion | above the answer, its session folded (owner only, `council_session_id`); its place kept from the first frame by a placeholder of the same geometry with its question (`council_question`), busy; kept, saying so, if it cannot be read; "The steps of this Council weren’t kept." for a session from before steps were kept |
+| A full view that cannot be read | "This view couldn’t be opened." with Try again; "This view wasn’t kept." when the session holds no take for it |
+| Watched by another member | the Run status card: its step ("Reviewing each other’s views", Step 2 of 3), "The answer will appear here when it’s ready.", no Cancel, never an empty trail |
+| A trail that cannot be read (refused, signed out) | the Run status card, as a watcher sees it |
+| Old links | `/council` opens a new chat; `/council/<id>` (an older notification, a bookmark) opens the session's thread, or a new chat for a session that has none |
+
+### 21.2 Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| V1 | Council is a mode of Chat; its screens, its rail entry and the thread menu's "Ask Council about this" are removed | The founder's decision (D40). The menu item led to a page that no longer exists; turning Council on in the thread's composer is the one way in, as Deep research has one. |
+| V2 | One row per view, never a log of the views' work | Four views work at once; grouping keeps parallel work calm to read and to hear (§20 T1). |
+| V3 | Three honest stages, counted "Step 1 of 3": forming, reviewing, writing | The stages are fixed and known in advance, so a total never goes backwards (unlike research's parts, T3). Review is entered on the first review, or once every convened view has formed, never before the convening says how many views there are. |
+| V4 | A withheld sentence is said neutrally ("Formed.", "Reviewed the other views.") | The backend withholds a sentence for reasons of its own; a negative or a guess would claim what the data does not say (`CLAUDE.md` §6 item 3). |
+| V5 | Announce each view forming, once and politely; the stage changes are the card's status line; never each review | Four views and four reviews in a minute would be noise; what changes for the student is a view landing and the stage moving on. |
+| V6 | The full take is offered only once the session has finished, and read only when first opened | The trail carries one sentence per view; the full takes are read with the session (`GET /v1/council/sessions/{id}`), which is complete only at the end. |
+| V7 | Views are named in the interface's words ("The precise view", "The skeptical view"), and by their place where the interface has no words for a label ("View 3") | Never an internal name ("panelist", "agent", "model"); a label the client does not know is never given a guessed meaning. |
+| V8 | The engine is Deep research's, shared, not copied (`src/features/run-trail`) | One protocol, tested once, for two jobs; Deep research's behaviour and tests are unchanged. |
 
