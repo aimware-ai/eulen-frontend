@@ -225,6 +225,28 @@ describe("ResearchTrail", () => {
     expect(statusLine()).toHaveTextContent("Researching your question");
   });
 
+  it("says a stored run kept no steps in the summary's place, offering nothing to open", () => {
+    const { container, unmount } = render(
+      inIntl(trail({ status: "completed", stored: true, questions: [] })),
+    );
+    expect(screen.getByText("The steps of this research weren’t kept.")).toBeVisible();
+    // The disclosure's height is kept, holding no control and nothing read aloud.
+    expect(container.querySelector(".eulen-trail-unkept-space")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    unmount();
+
+    render(inIntl(trail({ status: "completed", stored: true, questions: [] }), "ar"));
+    expect(screen.getByText("لم تُحفظ خطوات هذا البحث.")).toBeVisible();
+  });
+
+  it("draws no body for a run followed here that has no steps yet", () => {
+    const { container } = render(inIntl(trail({ status: "cancelled", questions: [] })));
+    expect(container.querySelector(".eulen-trail-body")).toBeNull();
+  });
+
   it("names an unplanned run's work as the question as a whole", () => {
     render(inIntl(trail({ questions: [part(null, "working", { query: "osmosis" })] })));
     expect(statusLine()).toHaveTextContent("Researching your question");

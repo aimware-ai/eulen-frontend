@@ -222,6 +222,16 @@ export function ResearchTrailSection() {
           writing={all.writing}
           sources={all.sources}
         />
+        {/* A run from before steps were kept: the same place, saying so, with nothing to open. */}
+        <ResearchTrail
+          status="completed"
+          question={t("demo.trail.question")}
+          questions={[]}
+          planned={false}
+          writing={false}
+          sources={0}
+          stored
+        />
       </Specimen>
       <Specimen title="researchTrail.ended" caption="researchTrail.ended.caption" layout="stack">
         <ResearchTrail

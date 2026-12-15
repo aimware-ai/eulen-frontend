@@ -20,6 +20,12 @@
   color: var(--color-text-secondary);
 }
 
+/* A stored run that kept no steps: the disclosure's height, holding nothing to open. */
+.eulen-trail-unkept-space {
+  display: block;
+  block-size: var(--target-min);
+}
+
 /* The steps' disclosure fills the card's width, so its rows do. */
 .eulen-trail-disclosure {
   align-items: stretch;

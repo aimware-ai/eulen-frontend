@@ -243,8 +243,12 @@ describe("following a run", () => {
         new ApiError("busy", { kind: "http", status: 503, code: null, retryable: true }),
       ),
     );
-    // Not given up on: reconnecting, what was held of the report let go (the replay carries it).
-    expect(run()).toMatchObject({ connection: "reconnecting", unavailable: false, report: "" });
+    // Not given up on: reconnecting, what is shown of the report kept (the replay is matched to it).
+    expect(run()).toMatchObject({
+      connection: "reconnecting",
+      unavailable: false,
+      report: "Partial ",
+    });
     expect(streams[0]?.closed).toBe(true);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
@@ -252,6 +256,77 @@ describe("following a run", () => {
     // The trail read first, then the stream from its start.
     await vi.waitFor(() => expect(streams).toHaveLength(2));
     expect(reads).toBe(2);
+  });
+
+  it("keeps the report shown when the stream drops before its end, revealing on from where it was", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "performance"] });
+    const { streams } = follow(() => ({ run_id: RUN, status: "running", items: [], last_seq: 0 }));
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    send(streams, "delta", { text: "Mitosis separates " });
+    const revealFrom = run()?.revealFrom;
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    act(() =>
+      streams[0]?.options.onStatus?.(
+        "closed",
+        new ApiError("busy", { kind: "http", status: 503, code: null, retryable: true }),
+      ),
+    );
+    expect(run()).toMatchObject({ report: "Mitosis separates ", revealFrom });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(2));
+    const replay = (data: unknown) =>
+      act(() => {
+        streams[1]?.options.onEvent({
+          event: "delta",
+          data: JSON.stringify(data),
+          lastEventId: "1",
+        });
+      });
+    // The replay's words up to what is shown change nothing: it neither goes nor starts again.
+    replay({ text: "Mitosis " });
+    expect(run()).toMatchObject({ report: "Mitosis separates ", revealFrom });
+    // Past it, the rest is added, revealed on from the same start.
+    replay({ text: "separates the chromosomes." });
+    expect(run()).toMatchObject({ report: "Mitosis separates the chromosomes.", revealFrom });
+    act(() => {
+      streams[1]?.options.onEvent({
+        event: "done",
+        data: JSON.stringify({ message_id: MESSAGE }),
+        lastEventId: "2",
+      });
+    });
+    expect(run()?.outcome).toEqual({ kind: "done", messageId: MESSAGE });
+  });
+
+  it("reveals a replay that differs from what was shown from its start", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "performance"] });
+    const { streams } = follow(() => ({ run_id: RUN, status: "running", items: [], last_seq: 0 }));
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    send(streams, "delta", { text: "Mitosis separates " });
+    const revealFrom = run()?.revealFrom ?? 0;
+    act(() =>
+      streams[0]?.options.onStatus?.(
+        "closed",
+        new ApiError("busy", { kind: "http", status: 503, code: null, retryable: true }),
+      ),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(2));
+    act(() => {
+      streams[1]?.options.onEvent({
+        event: "delta",
+        data: JSON.stringify({ text: "Meiosis halves them." }),
+        lastEventId: "1",
+      });
+    });
+    expect(run()?.report).toBe("Meiosis halves them.");
+    expect(run()?.revealFrom).toBeGreaterThan(revealFrom);
   });
 
   it("follows again at once when the device comes back online", async () => {

@@ -13,6 +13,7 @@ vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: 
 const { ReportTrail, ResearchRunItem, runStatus } = await import("./ResearchRun");
 const { followStore } = await import("./follow");
 const { runKey, stepsOf, trailKey } = await import("./trail");
+const { focusAtHandOver } = await import("./follow-store");
 
 const RUN: ResearchRun = {
   id: "6d1f0000-0000-4000-8000-000000000001",
@@ -54,7 +55,10 @@ function followed(fields: Partial<FollowedRun>): FollowedRun {
 
 const inIntl = (ui: ReactNode) => <I18nProvider locale="en">{ui}</I18nProvider>;
 
-afterEach(() => followStore.reset());
+afterEach(() => {
+  followStore.reset();
+  focusAtHandOver.clear();
+});
 
 describe("a run in its thread", () => {
   it("shows a member who did not start it where it stands, never an empty trail", () => {
@@ -129,6 +133,35 @@ function clientOf(answer: () => Promise<unknown>): ApiClient {
   };
 }
 
+/** A thread's view of the run: its row while it works, then, handed over, its stored report's trail. */
+function handOverView(fields: Partial<FollowedRun>) {
+  followStore.set({ [RUN.id]: followed(fields) });
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(runKey(RUN.id), { ...RUN, status: "completed" });
+  queryClient.setQueryData(trailKey(RUN.id), {
+    runId: RUN.id,
+    status: "completed",
+    steps: followed({}).trail?.steps ?? [],
+    lastSeq: 1,
+  });
+  return (shown: "row" | "report" | "nothing") => (
+    <ApiProvider client={clientOf(() => new Promise(() => undefined))} queryClient={queryClient}>
+      {inIntl(
+        shown === "report" ? (
+          <ReportTrail runId={RUN.id} />
+        ) : shown === "row" ? (
+          <ResearchRunItem
+            run={{ ...RUN, status: "completed" }}
+            own
+            cancelling={false}
+            away={false}
+          />
+        ) : null,
+      )}
+    </ApiProvider>
+  );
+}
+
 describe("a stored report's run", () => {
   it("keeps its place, busy, until the run is read, and says so in place if it cannot be", async () => {
     const queryClient = createQueryClient();
@@ -172,6 +205,24 @@ describe("a stored report's run", () => {
     expect(refused.container.querySelector("section.eulen-run")).not.toHaveAttribute("aria-busy");
   });
 
+  it("says in its kept place that a run from before steps were kept has none", () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(runKey(RUN.id), { ...RUN, status: "completed" });
+    queryClient.setQueryData(trailKey(RUN.id), {
+      runId: RUN.id,
+      status: "completed",
+      steps: [],
+      lastSeq: 0,
+    });
+    render(
+      <ApiProvider client={clientOf(() => new Promise(() => undefined))} queryClient={queryClient}>
+        {inIntl(<ReportTrail runId={RUN.id} />)}
+      </ApiProvider>,
+    );
+    expect(screen.getByText("The steps of this research weren’t kept.")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("takes the focus the run's card held when it handed over", async () => {
     followStore.set({
       [RUN.id]: followed({
@@ -208,5 +259,49 @@ describe("a stored report's run", () => {
     expect(screen.getByRole("button", { name: "Hide the research steps" })).toHaveFocus();
     rerender(view(true));
     expect(screen.getByRole("button", { name: "Show the research steps" })).toHaveFocus();
+  });
+  it("passes no focus on when its row leaves before the run is done", async () => {
+    const view = handOverView({ outcome: null });
+    const { rerender } = render(view("row"));
+    await userEvent.click(screen.getByRole("button", { name: "Show the research steps" }));
+    // The row scrolled away, or the conversation left, with focus in it: nothing is passed on.
+    rerender(view("nothing"));
+    expect(focusAtHandOver.has(RUN.id)).toBe(false);
+    rerender(view("report"));
+    expect(screen.getByRole("button", { name: "Show the research steps" })).not.toHaveFocus();
+  });
+
+  it("takes back the focus it passed on when its row is drawn again", async () => {
+    const view = handOverView({
+      outcome: { kind: "done", messageId: "6d1f0000-0000-4000-8000-0000000000aa" },
+    });
+    const { rerender } = render(view("row"));
+    await userEvent.click(screen.getByRole("button", { name: "Show the research steps" }));
+    rerender(view("nothing"));
+    expect(focusAtHandOver.has(RUN.id)).toBe(true);
+    rerender(view("row"));
+    expect(focusAtHandOver.has(RUN.id)).toBe(false);
+  });
+
+  it("takes the hand-over's focus on its first draw only, never on a later one", async () => {
+    const view = handOverView({
+      outcome: { kind: "done", messageId: "6d1f0000-0000-4000-8000-0000000000aa" },
+    });
+    const { rerender } = render(view("row"));
+    await userEvent.click(screen.getByRole("button", { name: "Show the research steps" }));
+    // Handed over to a report's trail whose run is still being read: the hand-over is its.
+    rerender(
+      <ApiProvider
+        client={clientOf(() => new Promise(() => undefined))}
+        queryClient={createQueryClient()}
+      >
+        {inIntl(<ReportTrail runId={RUN.id} />)}
+      </ApiProvider>,
+    );
+    expect(focusAtHandOver.has(RUN.id)).toBe(false);
+    // That trail left before it was read; drawn again later (scrolled back to), it takes no focus.
+    rerender(view("nothing"));
+    rerender(view("report"));
+    expect(screen.getByRole("button", { name: "Show the research steps" })).not.toHaveFocus();
   });
 });

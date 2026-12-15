@@ -423,11 +423,11 @@ At the founders' approved feature brief of 2026-12-15, with eulen-backend PR #19
 | Completed | "Finished", folded above the report; the stored message takes over once the thread holds it and the reveal has ended |
 | Cancelling / cancelled | Cancel's spinner, then "Stopped", folded, the steps kept while the conversation stays open, no report (T12) |
 | Failed | "Didn’t finish", folded, the steps kept |
-| Offline or dropped connection | "Reconnecting. The research goes on meanwhile." under the status; the stream resumes after its last event |
+| Offline or dropped connection | "Reconnecting. The research goes on meanwhile." under the status; the stream resumes after its last event. Lost for good mid-report, it is followed again from its start, and the report shown stays: the replay's words are matched against it, and only what goes past it is added, revealed on from where it was; a replay that differs is revealed from its start, and the stored message takes over at the end (T8) |
 | Page reopened mid-run | the trail read, then the stream followed from its start, skipping what the read held: the same rows, then live |
 | Page reopened mid-report | the stream's replay holds the whole report: revealed again, then handed over |
 | Stream buffer expired | the stream ends at once; the report is read from the thread |
-| Page reopened after completion | above the report, its run folded: "Finished", the summary, "Show the research steps" (owner only, `research_run_id`); its place is kept from the first frame by a placeholder of the same geometry, its question drawn from the report (`research_query`), busy, so the report never moves (a summary that wraps to a second line excepted), and it keeps that place, saying so, if the run cannot be read |
+| Page reopened after completion | above the report, its run folded: "Finished", the summary, "Show the research steps" (owner only, `research_run_id`); its place is kept from the first frame by a placeholder of the same geometry, its question drawn from the report (`research_query`), busy, so the report never moves (a summary that wraps to a second line excepted), and it keeps that place, saying so, if the run cannot be read, or, once read, if the run kept no steps (one from before steps were kept): "The steps of this research weren’t kept.", with nothing to open |
 | Watched by another member | the Run status card: "2 rounds done", "The report will appear here when it’s ready.", no Cancel, never an empty trail; it leaves once the report is in the thread |
 | Two runs in one thread | each its own card and stream; at most one working light on the page (D8) |
 | A trail that cannot be read (refused, signed out) | the Run status card, as a watcher sees it |

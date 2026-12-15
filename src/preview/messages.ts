@@ -1553,7 +1553,7 @@ const en = {
   "researchTrail.folded.caption": "Finished: the steps folded above the report, a press away.",
   "researchTrail.loading": "Before its run is read",
   "researchTrail.loading.caption":
-    "A stored report's run keeps its place from the first frame, line for line as it will be folded, its question included however it wraps, so the report never moves; and keeps it, saying so, if the run cannot be read.",
+    "A stored report's run keeps its place from the first frame, line for line as it will be folded, its question included however it wraps, so the report never moves; and keeps it, saying so, if the run cannot be read or kept no steps.",
   "researchTrail.ended": "Stopped, and without a plan",
   "researchTrail.ended.caption":
     "A stopped run keeps its steps. A run that could not set sub-questions shows its work as the question as a whole.",
@@ -3419,7 +3419,7 @@ const ar: Record<PreviewMessageId, string> = {
   "researchTrail.folded.caption": "اكتمل: الخطوات مطوية فوق التقرير، على بُعد ضغطة.",
   "researchTrail.loading": "قبل قراءة البحث",
   "researchTrail.loading.caption":
-    "يحتفظ البحث الخاص بتقرير محفوظ بمكانه منذ الإطار الأول، سطرًا بسطر كما سيُطوى، فلا يتحرك التقرير أبدًا؛ ويبقى في مكانه، ذاكرًا ذلك، إن تعذّرت قراءته.",
+    "يحتفظ البحث الخاص بتقرير محفوظ بمكانه منذ الإطار الأول، سطرًا بسطر كما سيُطوى، فلا يتحرك التقرير أبدًا؛ ويبقى في مكانه، ذاكرًا ذلك، إن تعذّرت قراءته أو لم تُحفظ خطواته.",
   "researchTrail.ended": "متوقف، ومن دون خطة",
   "researchTrail.ended.caption":
     "البحث المتوقف يحتفظ بخطواته. والبحث الذي لم يضع أسئلة فرعية يعرض عمله على السؤال كاملًا.",

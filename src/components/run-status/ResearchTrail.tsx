@@ -67,6 +67,11 @@ export interface ResearchTrailProps {
    */
   expanded?: boolean | undefined;
   onExpandedChange?: ((expanded: boolean) => void) | undefined;
+  /**
+   * A stored report's run (`ReportTrail`): its place is the loading placeholder's, line for line, so
+   * a run that kept no steps (one from before steps were kept) says so there, never drawing less.
+   */
+  stored?: boolean | undefined;
 }
 
 /** The trail's words over the app's, loaded with the component (`trail-messages.ts`). */
@@ -127,6 +132,7 @@ function Trail({
   away,
   expanded,
   onExpandedChange,
+  stored = false,
 }: ResearchTrailProps) {
   const intl = useIntl();
   const ended = status === "completed" || status === "cancelled" || status === "failed";
@@ -173,7 +179,18 @@ function Trail({
       onCancel={onCancel}
       away={away}
     >
-      {questions.length === 0 ? null : (
+      {questions.length === 0 ? (
+        stored ? (
+          // The summary's line and the disclosure's height, as the placeholder kept them; nothing to
+          // open, so no control is offered (ResearchTrail.md, Behavior 7).
+          <div className="eulen-trail-body">
+            <p className="eulen-trail-summary" dir="auto">
+              {intl.formatMessage({ id: "trail.unkept" })}
+            </p>
+            <span className="eulen-trail-unkept-space" aria-hidden="true" />
+          </div>
+        ) : null
+      ) : (
         <div className="eulen-trail-body">
           {folded ? (
             <p className="eulen-trail-summary" dir="auto">

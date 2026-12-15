@@ -15,6 +15,7 @@ import { revealedText, useFollowRuns } from "./follow";
 import {
   type FollowedRun,
   focusAtHandOver,
+  followed as followedStore,
   type RunOutcome,
   useFollowedRun,
   useFollowedRuns,
@@ -188,12 +189,16 @@ function FollowedRunItem({
   const view = trailView(followed.trail?.steps ?? []);
   const revealed = useRevealed(followed);
   // The row leaves at the hand-over: focus held in its card goes on, in the stored report's trail.
+  // Only a run that ended with its report hands over; a row leaving otherwise (the conversation
+  // left, the run stopped) passes nothing on, and a row drawn again takes back what it passed.
   const surface = useRef<HTMLDivElement>(null);
   const runId = run.id;
   useLayoutEffect(() => {
     const element = surface.current;
+    focusAtHandOver.delete(runId);
     return () => {
-      if (element !== null && element.contains(document.activeElement)) {
+      const done = followedStore.getState().runs[runId]?.outcome?.kind === "done";
+      if (done && element !== null && element.contains(document.activeElement)) {
         focusAtHandOver.add(runId);
       }
     };
@@ -261,11 +266,17 @@ export function ReportTrail({
   });
   const ready = run.data !== undefined && trail.data !== undefined;
   const surface = useRef<HTMLDivElement>(null);
-  // Focus that was in the run's card when it handed over comes to the same control here.
+  // Focus that was in the run's card when it handed over comes to the same control here: taken from
+  // the hand-over on this trail's first draw, so it never jumps here on a later one.
+  const handedFocus = useRef(false);
   useLayoutEffect(() => {
-    if (!ready || !focusAtHandOver.delete(runId)) return;
+    if (focusAtHandOver.delete(runId)) handedFocus.current = true;
+  }, [runId]);
+  useLayoutEffect(() => {
+    if (!ready || !handedFocus.current) return;
+    handedFocus.current = false;
     surface.current?.querySelector<HTMLElement>(".eulen-disclosure-trigger")?.focus();
-  }, [ready, runId]);
+  }, [ready]);
   if (run.data === undefined || trail.data === undefined) {
     // Its place is kept from the first frame, so the report never moves when the run arrives.
     return <ResearchTrailPlaceholder question={question} failed={run.isError || trail.isError} />;
@@ -283,6 +294,7 @@ export function ReportTrail({
         milestones={view.milestones}
         expanded={expanded}
         onExpandedChange={onExpandedChange}
+        stored
       />
     </div>
   );

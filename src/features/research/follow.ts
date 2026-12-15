@@ -201,9 +201,24 @@ function follow(client: ApiClient, runId: string): () => void {
           log.warn("A research report fragment was not in the expected shape");
           return;
         }
+        let words = read.data.text;
+        /** The replay's words differ from those shown: they are revealed from their start. */
+        let differs = false;
+        if (replayed !== null) {
+          replayed += words;
+          const shown = store.getState().runs[runId]?.report ?? "";
+          // Still within what is shown: nothing changes.
+          if (shown.startsWith(replayed)) return;
+          // Past it, the words go on from where the reveal is. Other words than those shown are
+          // revealed from the start, and the stored message takes over on `done`, as for any report
+          // that differs from it (20-chat.md §20, T8).
+          differs = !replayed.startsWith(shown);
+          words = differs ? replayed : replayed.slice(shown.length);
+          replayed = null;
+        }
         set(runId, (run) => {
-          const report = run.report + read.data.text;
-          const revealFrom = run.revealFrom ?? performance.now();
+          const report = differs ? words : run.report + words;
+          const revealFrom = (differs ? null : run.revealFrom) ?? performance.now();
           return {
             ...run,
             report,
@@ -260,20 +275,22 @@ function follow(client: ApiClient, runId: string): () => void {
   let onlineAgain: (() => void) | null = null;
 
   /**
+   * The report's words the stream has replayed since it was followed again, while they are still
+   * within what is shown; null when not replaying.
+   */
+  let replayed: string | null = null;
+
+  /**
    * The stream ended without the run's end, for a reason that can clear: follow again after a
    * backoff, or as soon as the device is back online, reading the trail first and the stream from
-   * its start, whose replay carries the report again, so what was held of it is let go first.
+   * its start, whose replay carries the report again. What is shown of it stays: the replay's words
+   * are matched against it and only what goes past it is added, revealed on from where it was.
    */
   const followAgain = () => {
     stream?.close();
     stream = null;
-    set(runId, (run) => ({
-      ...run,
-      connection: "reconnecting",
-      report: "",
-      revealFrom: null,
-      revealFor: 0,
-    }));
+    replayed = "";
+    set(runId, (run) => ({ ...run, connection: "reconnecting" }));
     const go = () => {
       window.clearTimeout(retryTimer);
       if (onlineAgain !== null) window.removeEventListener("online", onlineAgain);

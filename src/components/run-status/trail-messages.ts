@@ -21,6 +21,7 @@ const en = {
   "trail.hide": "Hide the research steps",
   "trail.summary":
     "{planned, select, yes {Looked into {questions, plural, one {# question} other {# questions}}} other {Looked into your question}}, {sources, plural, =0 {no sources read} one {read # source} other {read # sources}}.",
+  "trail.unkept": "The steps of this research weren’t kept.",
   "trail.whole": "Your question as a whole",
   "trail.part": "Another part of your question",
   "trail.q.waiting": "Up next",
@@ -63,6 +64,7 @@ const ar: Record<TrailMessageId, string> = {
   "trail.hide": "إخفاء خطوات البحث",
   "trail.summary":
     "{planned, select, yes {تناول البحث {questions, plural, zero {سؤالك} one {سؤالًا واحدًا} two {سؤالين} few {# أسئلة} many {# سؤالًا} other {# سؤال}}} other {تناول البحث سؤالك}}، {sources, plural, =0 {ولم يُقرأ أي مصدر} one {وقُرئ مصدر واحد} two {وقُرئ مصدران} few {وقُرئت # مصادر} many {وقُرئ # مصدرًا} other {وقُرئ # مصدر}}.",
+  "trail.unkept": "لم تُحفظ خطوات هذا البحث.",
   "trail.whole": "سؤالك كاملًا",
   "trail.part": "جزء آخر من سؤالك",
   "trail.q.waiting": "التالي",
