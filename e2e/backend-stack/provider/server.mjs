@@ -106,8 +106,12 @@ const HOLDABLE = new Set(["council_take", "council_review", "council_synthesis",
 const SCRIPTED = {
   router: ROUTING,
   skill_selection: { skills: [] },
-  council_take: "Council take: one way to see it.",
-  council_review: "Council review: what the other takes missed.",
+  // Each ends with the closing line Council asks for (`council.CONCLUSION_INSTRUCTION`), which the
+  // backend cuts off for the student's trail (`council_trail.split_conclusion`, D40).
+  council_take:
+    "Council take: one way to see it.\n\nSummary: Entropy counts the ways a state can come about.",
+  council_review:
+    "Council review: what the other takes missed.\n\nSummary: The question turns on what counts as a state.",
   council_synthesis: "Council answer: the takes, weighed and combined.",
   agent_task: "Task material: three practice questions and what to cover next.",
 };

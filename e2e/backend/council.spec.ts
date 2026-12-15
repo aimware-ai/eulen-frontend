@@ -124,8 +124,16 @@ test.describe("Council", () => {
     await expect(kept.locator(".eulen-run-question")).toHaveText(question);
     await kept.getByRole("button", { name: "Show the views" }).click();
     await expect(kept.getByRole("listitem")).toHaveCount(4);
+    // Each view's closing sentence, cut from its take by the backend, is its row's line, and its
+    // review's under it (the scripted provider, `SCRIPTED`).
+    await expect(kept.getByText("Entropy counts the ways a state can come about.")).toHaveCount(4);
     await kept.getByRole("button", { name: /^Read the full view.*The skeptical view/u }).click();
     await expect(kept.getByText("Council take: one way to see it.")).toBeVisible();
+    // The closing line goes to the trail alone, never into the full take.
+    await expect(kept.locator(".eulen-perspective-full-body")).not.toContainText("Summary:");
+    await expect(
+      kept.getByText("The question turns on what counts as a state.").first(),
+    ).toBeVisible();
   });
 
   test("stops a session that is still deliberating, and says so in the thread", async ({
