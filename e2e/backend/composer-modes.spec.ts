@@ -57,10 +57,30 @@ test.describe("sending with a capability", () => {
     const threadId = page.url().split("/").at(-1) ?? "";
     const trail = page.locator(".eulen-council-trail").first();
     await expect(trail.locator(".eulen-run-question")).toHaveText(question);
-    const thread = z
-      .object({ council_sessions: z.array(z.object({ question: z.string() })) })
-      .parse(await apiGet(student, `/v1/threads/${threadId}`));
-    expect(thread.council_sessions.map((each) => each.question)).toContain(question);
+    // The session is the thread's: listed while it works, then named by its answer. The list never
+    // carries its question, which is the student's alone (eulen-backend #198): its own read names it.
+    const threadSchema = z.object({
+      council_sessions: z.array(z.object({ id: z.uuid() })),
+      messages: z.array(z.object({ council_session_id: z.uuid().nullable() })),
+    });
+    let sessionId: string | undefined;
+    await expect
+      .poll(
+        async () => {
+          const thread = threadSchema.parse(await apiGet(student, `/v1/threads/${threadId}`));
+          sessionId =
+            thread.council_sessions[0]?.id ??
+            thread.messages.find((each) => each.council_session_id !== null)?.council_session_id ??
+            undefined;
+          return sessionId;
+        },
+        { timeout: 30_000 },
+      )
+      .toBeDefined();
+    const own = z
+      .object({ question: z.string(), thread_id: z.uuid() })
+      .parse(await apiGet(student, `/v1/council/sessions/${sessionId ?? ""}`));
+    expect(own).toEqual({ question, thread_id: threadId });
 
     // The question has left the composer and Council is off for the next message.
     await expect(field(page)).toHaveValue("");

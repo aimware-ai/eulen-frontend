@@ -1,8 +1,8 @@
 # Component spec: Council trail
 
 status: built 2026-12-15, in `src/components/run-status/CouncilTrail.tsx` (with the Run status card's surface, `RunCard.tsx`, and the Perspective row, `PerspectiveRow.md`), live in the design playground at `/preview#council-trail`; decided by the lead under the founder's decision D40. Used by the conversation for a Council session's own student (`src/features/council/CouncilRun.tsx`, `20-chat.md` §21).
-inputs: eulen-backend's Council-in-chat change (D40: `council_trail`, `council_trail_reset`, `GET /v1/council/sessions/{id}/trail`, `MessageResponse.council_session_id`, `council_question`; provisional until its PR merges); `ResearchTrail.md` (the same surface, engine and behaviour); `RunStatus.md` and D8; `Disclosure.md`; `09-motion.md` §4.6; `CLAUDE.md` §4.2, §5, §6
-unknowns: the backend's final field names (the client ignores unknown kinds and fields, and a missing sentence is said neutrally).
+inputs: eulen-backend #198 (D40: `POST /v1/threads/{id}/council`, `council_trail`, `GET /v1/council/sessions/{id}/trail`, `council_progress`, `MessageResponse.council_session_id`, `council_question`); `ResearchTrail.md` (the same surface, engine and behaviour); `RunStatus.md` and D8; `Disclosure.md`; `09-motion.md` §4.6; `CLAUDE.md` §4.2, §5, §6
+unknowns: none (the client ignores unknown kinds and fields, and a missing sentence is said neutrally).
 
 ## Purpose and admission
 

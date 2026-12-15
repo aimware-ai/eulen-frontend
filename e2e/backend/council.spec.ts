@@ -76,7 +76,7 @@ const threadSchema = z.object({
   ),
 });
 
-const field = (page: Page) => page.getByRole("textbox", { name: "Message" });
+const field = (page: Page) => page.getByRole("textbox", { name: /^(Message|الرسالة)$/u });
 
 /** Turns Council on in the composer and asks `question`; resolves to the thread it was asked in. */
 async function askCouncil(page: Page, question: string, send = "Ask Council"): Promise<string> {
