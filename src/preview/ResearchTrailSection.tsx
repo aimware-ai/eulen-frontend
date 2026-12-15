@@ -210,8 +210,18 @@ export function ResearchTrailSection() {
         caption="researchTrail.loading.caption"
         layout="stack"
       >
-        <ResearchTrailPlaceholder />
-        <ResearchTrailPlaceholder failed />
+        <ResearchTrailPlaceholder question={t("demo.trail.question")} />
+        <ResearchTrailPlaceholder question={t("demo.trail.question")} failed />
+        {/* A question that wraps: the place kept is still the folded card's, line for line. */}
+        <ResearchTrailPlaceholder question={t("demo.trail.questionLong")} />
+        <ResearchTrail
+          status="completed"
+          question={t("demo.trail.questionLong")}
+          questions={all.questions}
+          planned={all.planned}
+          writing={all.writing}
+          sources={all.sources}
+        />
       </Specimen>
       <Specimen title="researchTrail.ended" caption="researchTrail.ended.caption" layout="stack">
         <ResearchTrail

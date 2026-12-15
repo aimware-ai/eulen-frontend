@@ -238,9 +238,21 @@ test("keeps a stored report's run's place, line for line, before it is read", as
     const real = await folded.boundingBox();
     const busy = await kept.first().boundingBox();
     const failed = await kept.nth(1).boundingBox();
-    // The same height as the folded run with a one-line question, busy or not.
+    // The same height as the folded run, busy or not.
     expect(real && busy && Math.abs(busy.height - real.height)).toBeLessThan(1);
     expect(real && failed && Math.abs(failed.height - real.height)).toBeLessThan(1);
+    // A question that wraps: drawn from the report's own words, so still the same height.
+    const long = page.locator("#research-trail figure.pg-specimen").nth(2);
+    const longKept = await long.locator(".eulen-run-placeholder").nth(2).boundingBox();
+    const longReal = await long.locator(".eulen-trail").boundingBox();
+    const oneLine = await kept.first().locator(".eulen-run-question").boundingBox();
+    const wrapped = await long
+      .locator(".eulen-run-placeholder")
+      .nth(2)
+      .locator(".eulen-run-question")
+      .boundingBox();
+    expect(oneLine && wrapped && wrapped.height > oneLine.height * 1.5).toBe(true);
+    expect(longKept && longReal && Math.abs(longKept.height - longReal.height)).toBeLessThan(1);
     await expect(kept.first()).toHaveAttribute("aria-busy", "true");
   }
 });

@@ -3,6 +3,11 @@ import { useIntl } from "react-intl";
 import "./run-status.css";
 
 export interface ResearchTrailPlaceholderProps {
+  /**
+   * The run's question, where the report names it (`MessageResponse.research_query`): drawn as the
+   * folded card draws it, so the place kept is the card's however the question wraps.
+   */
+  question?: string | null | undefined;
   /** The run's steps could not be read: said in place of where it stands, nothing else drawn. */
   failed?: boolean | undefined;
 }
@@ -10,11 +15,15 @@ export interface ResearchTrailPlaceholderProps {
 /**
  * Where a stored report's folded run will be (components/ResearchTrail.md, "Loading"): the same
  * geometry as the folded Research trail, drawn at once with the report, so nothing moves when the
- * run's question and steps arrive. It states only what the report's presence proves (a Deep research
- * run, finished) and leaves the rest empty; it is busy while the reads are under way. Loaded with the
- * conversation, unlike the trail itself, so it can stand in for it before the trail's code arrives.
+ * run's steps arrive. It states only what the report proves (a Deep research run, finished, and its
+ * question where the report names it) and leaves the rest empty; it is busy while the reads are under
+ * way. Loaded with the conversation, unlike the trail itself, so it can stand in for it before the
+ * trail's code arrives.
  */
-export function ResearchTrailPlaceholder({ failed = false }: ResearchTrailPlaceholderProps) {
+export function ResearchTrailPlaceholder({
+  question = null,
+  failed = false,
+}: ResearchTrailPlaceholderProps) {
   const intl = useIntl();
   return (
     <section
@@ -32,8 +41,14 @@ export function ResearchTrailPlaceholder({ failed = false }: ResearchTrailPlaceh
         </span>
         <div className="eulen-run-heading">
           <p className="eulen-run-kind">{intl.formatMessage({ id: "run.research" })}</p>
-          {/* The question's line, kept until the run is read. */}
-          <p className="eulen-run-question eulen-run-placeholder-line" aria-hidden="true" />
+          {question === null ? (
+            // The question's line, kept until the run is read.
+            <p className="eulen-run-question eulen-run-placeholder-line" aria-hidden="true" />
+          ) : (
+            <p className="eulen-run-question" dir="auto">
+              {question}
+            </p>
+          )}
         </div>
       </div>
       <div className="eulen-run-progress">

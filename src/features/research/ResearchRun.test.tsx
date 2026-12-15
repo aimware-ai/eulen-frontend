@@ -144,6 +144,20 @@ describe("a stored report's run", () => {
     expect(kept).toHaveTextContent(/^Deep research\s*Finished$/u);
     waiting.unmount();
 
+    // Where the report names its run's question, it is drawn from the first frame, in its direction.
+    const named = render(
+      <ApiProvider
+        client={clientOf(() => new Promise(() => undefined))}
+        queryClient={createQueryClient()}
+      >
+        {inIntl(<ReportTrail runId={RUN.id} question="كيف تنقسم الخلية؟" />)}
+      </ApiProvider>,
+    );
+    const question = named.container.querySelector(".eulen-run-question");
+    expect(question).toHaveTextContent("كيف تنقسم الخلية؟");
+    expect(question).toHaveAttribute("dir", "auto");
+    named.unmount();
+
     const refused = render(
       <ApiProvider
         client={clientOf(() => Promise.reject(new Error("refused")))}

@@ -33,6 +33,7 @@ function message(
     skills: [],
     report: null,
     research_run_id: null,
+    research_query: null,
     memories: [],
     feedback: null,
     follow_ups: [],

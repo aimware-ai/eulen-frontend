@@ -645,9 +645,10 @@ export function Conversation({
             }
             lead={
               message.research_run_id === null ? undefined : (
-                <Suspense fallback={<ResearchTrailPlaceholder />}>
+                <Suspense fallback={<ResearchTrailPlaceholder question={message.research_query} />}>
                   <ReportTrail
                     runId={message.research_run_id}
+                    question={message.research_query}
                     expanded={trailOpen.get(message.research_run_id)}
                     onExpandedChange={keepTrailOpen(message.research_run_id)}
                   />

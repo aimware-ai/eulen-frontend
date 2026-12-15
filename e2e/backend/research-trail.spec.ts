@@ -85,8 +85,7 @@ test.describe("deep research's trail", () => {
     if (research === null) return;
     const student = await newStudent();
     onPlan(student, "max");
-    // Short, so the question stays one line in the run's heading.
-    const nonce = randomUUID().slice(0, 8);
+    const nonce = randomUUID();
     releases.push(await holdAnswers(nonce));
     const question = `How does photosynthesis store energy? ${nonce}`;
     const page = await openAs(browser, student, "/");
@@ -146,8 +145,10 @@ test.describe("deep research's trail", () => {
       await page.reload();
       const storedReport = page.locator(".eulen-answer").filter({ hasText: reportEnd });
       await expect(storedReport).toHaveCount(1, { timeout: 30_000 });
-      // Its run's place is kept, busy, from the first frame.
-      await expect(page.locator(".eulen-run-placeholder[aria-busy='true']")).toHaveCount(1);
+      // Its run's place is kept, busy, from the first frame, with the question the report names.
+      const kept = page.locator(".eulen-run-placeholder[aria-busy='true']");
+      await expect(kept).toHaveCount(1);
+      await expect(kept.locator(".eulen-run-question")).toHaveText(question);
       const before = await storedReport.boundingBox();
       const folded = trailOf(page, question);
       await expect(folded.locator(".eulen-run-status")).toHaveText(said("Finished"), {
@@ -172,8 +173,7 @@ test.describe("deep research's trail", () => {
     if (research === null) return;
     const student = await newStudent();
     onPlan(student, "max");
-    // Short, so the question stays one line in the run's heading.
-    const nonce = randomUUID().slice(0, 8);
+    const nonce = randomUUID();
     releases.push(await holdAnswers(nonce));
     const question = `Why do leaves change colour? ${nonce}`;
     const page = await openAs(browser, student, "/");

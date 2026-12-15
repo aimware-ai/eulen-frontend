@@ -116,6 +116,12 @@ export const messageSchema = z.object({
    */
   research_run_id: z.uuid().nullable().default(null),
   /**
+   * That run's question, as the student asked it, under the same rule (eulen-backend
+   * `MessageResponse.research_query`): the report's folded run is drawn with it from the first frame,
+   * before the run is read, so the report never moves.
+   */
+  research_query: z.string().nullable().default(null),
+  /**
    * The reader's memory facts this answer drew on, as they read now (eulen-backend
    * `MessageResponse.memories`): only on an answer to the reader's own turn, only facts in its context
    * that its question touched; a fact since deleted is no longer named. Empty otherwise.

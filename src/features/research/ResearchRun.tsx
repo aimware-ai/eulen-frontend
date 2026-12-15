@@ -238,10 +238,13 @@ function FollowedRunItem({
  */
 export function ReportTrail({
   runId,
+  question = null,
   expanded,
   onExpandedChange,
 }: {
   runId: string;
+  /** The run's question as the report names it, drawn while the run is read. */
+  question?: string | null | undefined;
   expanded?: boolean | undefined;
   onExpandedChange?: ((expanded: boolean) => void) | undefined;
 }) {
@@ -265,7 +268,7 @@ export function ReportTrail({
   }, [ready, runId]);
   if (run.data === undefined || trail.data === undefined) {
     // Its place is kept from the first frame, so the report never moves when the run arrives.
-    return <ResearchTrailPlaceholder failed={run.isError || trail.isError} />;
+    return <ResearchTrailPlaceholder question={question} failed={run.isError || trail.isError} />;
   }
   const view = trailView(trail.data.steps);
   return (

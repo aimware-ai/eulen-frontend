@@ -1553,7 +1553,7 @@ const en = {
   "researchTrail.folded.caption": "Finished: the steps folded above the report, a press away.",
   "researchTrail.loading": "Before its run is read",
   "researchTrail.loading.caption":
-    "A stored report's run keeps its place from the first frame, line for line as it will be folded, so the report never moves; and keeps it, saying so, if the run cannot be read.",
+    "A stored report's run keeps its place from the first frame, line for line as it will be folded, its question included however it wraps, so the report never moves; and keeps it, saying so, if the run cannot be read.",
   "researchTrail.ended": "Stopped, and without a plan",
   "researchTrail.ended.caption":
     "A stopped run keeps its steps. A run that could not set sub-questions shows its work as the question as a whole.",
@@ -1562,6 +1562,8 @@ const en = {
     "In a shared conversation the others see where the run stands, never its steps, and what to expect.",
   "demo.trail.next": "Next step",
   "demo.trail.question": "How does a cell divide in two?",
+  "demo.trail.questionLong":
+    "How does a cell divide in two, and why do the chromosomes it copies end up exactly the same in both of the new cells?",
   "demo.trail.sub1": "What separates the chromosomes during mitosis",
   "demo.trail.sub2": "How the two new nuclei form",
   "demo.trail.sub3": "Where mitosis differs in plant cells",
@@ -3426,6 +3428,8 @@ const ar: Record<PreviewMessageId, string> = {
     "في المحادثة المشتركة يرى الآخرون موضع البحث، لا خطواته، وما يمكنهم توقّعه.",
   "demo.trail.next": "الخطوة التالية",
   "demo.trail.question": "كيف تنقسم الخلية إلى خليتين؟",
+  "demo.trail.questionLong":
+    "كيف تنقسم الخلية إلى خليتين، ولماذا تنتهي الكروموسومات التي تنسخها متطابقة تمامًا في كلتا الخليتين الجديدتين؟",
   "demo.trail.sub1": "ما الذي يفصل الكروموسومات أثناء الانقسام المتساوي",
   "demo.trail.sub2": "كيف تتكوّن النواتان الجديدتان",
   "demo.trail.sub3": "أين يختلف الانقسام المتساوي في الخلايا النباتية",
