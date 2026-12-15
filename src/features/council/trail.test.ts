@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyResetEvent,
   applyStepEvent,
   type CouncilStep,
   EMPTY_TRAIL,
@@ -82,15 +81,6 @@ describe("Council's trail steps", () => {
     const read = fromSnapshot({ steps: stepsFrom(convened, take(2, "p1", "A")), lastSeq: 3 });
     expect(read).toMatchObject({ cursor: 3, stale: false });
     expect(applyStepEvent(read, take(3, "p2", "B"))).toBe(read);
-  });
-
-  it("drops what a resumed session redoes", () => {
-    let state = fromSnapshot({ steps: stepsFrom(convened, take(2, "p1", "A")), lastSeq: 2 });
-    state = applyResetEvent(state, { seq: 3, after_seq: 1 });
-    expect(state.steps.map((step) => step.seq)).toEqual([1]);
-    expect(state.cursor).toBe(3);
-    state = applyStepEvent(state, take(4, "p1", "A again"));
-    expect(trailView(state.steps).perspectives[0]?.conclusion).toBe("A again");
   });
 });
 

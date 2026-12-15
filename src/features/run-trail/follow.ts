@@ -47,9 +47,13 @@ export interface FollowerConfig<Step extends PositionedStep> {
   /** The job's own stream. */
   streamPath: (id: string) => string;
   readStep: StepReader<Step>;
-  /** The stream's event names for a step and a reset. */
+  /** The stream's event name for a step. */
   stepEvent: string;
-  resetEvent: string;
+  /**
+   * Its event name for a reset (a resumed job redoing steps), where it has one: Council's steps are
+   * written in the transaction that stores their work, so it never rewinds (eulen-backend #198).
+   */
+  resetEvent?: string | undefined;
   /** Events the stream carries that another part of the app reads: passed over quietly. */
   quiet?: ReadonlySet<string> | undefined;
 }

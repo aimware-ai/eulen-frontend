@@ -2,7 +2,6 @@ import type { ApiClient } from "../../lib/api";
 import { z } from "../../lib/api/zod";
 import { inlineDiagramSchema } from "../conversation/api";
 import {
-  applyReset,
   applyStep,
   emptyTrail,
   fromSnapshot as sharedFromSnapshot,
@@ -16,7 +15,7 @@ export { detailKey } from "./api";
 /**
  * A Council session's activity trail, as `eulen-backend` serves it (D40): the deliberation in the
  * student's terms, each step with a position (`seq`) that only rises. The steps arrive on the session's
- * own stream (`council_trail`, `council_trail_reset`) and are kept, so a page opened later reads the same
+ * own stream (`council_trail`) and are kept, so a page opened later reads the same
  * steps (`GET /v1/council/sessions/{id}/trail`) and picks the stream up after them (20-chat.md §21). Its
  * owner's alone. The order, the dedupe and the rewind are Deep research's (`features/run-trail`).
  *
@@ -36,7 +35,7 @@ function isLabel(label: string): label is PerspectiveLabel {
 interface StepBase {
   /** Stable for the step. */
   id: string;
-  /** Its position in the session's trail: unique, one higher than every step or reset before it. */
+  /** Its position in the session's trail: unique, one higher than the step before it. */
   seq: number;
 }
 
@@ -215,11 +214,6 @@ export function applyStepEvent(state: TrailState, payload: unknown): TrailState 
   return applyStep(readStep, state, payload, "council");
 }
 
-/** One `council_trail_reset` event's data: a resumed session is redoing what came after `after_seq`. */
-export function applyResetEvent(state: TrailState, payload: unknown): TrailState {
-  return applyReset(state, payload, "council");
-}
-
 // ------------------------------------------------------------------------------- the view ---
 
 /** Where the deliberation is, as the student reads it. */
@@ -250,7 +244,7 @@ export interface CouncilTrailView {
   reviewed: number;
   /**
    * Steps of real progress taken: the convening, each view, each review and the writing. Only ever
-   * rises within a session's life (a reset is handled by the card's peak), so the working light laps
+   * rises (a session never rewinds its steps), so the working light laps
    * on it alone (D8).
    */
   milestones: number;

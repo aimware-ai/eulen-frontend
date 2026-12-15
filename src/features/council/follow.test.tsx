@@ -113,7 +113,7 @@ describe("following a Council session", () => {
     expect(session()?.trail?.cursor).toBe(2);
   });
 
-  it("rewinds on a reset, reveals the answer, and ends on done with the stored message", async () => {
+  it("ignores a reset, reveals the answer, and ends on done with the stored message", async () => {
     const { streams, reads } = follow(() => ({
       session_id: SESSION,
       status: "running",
@@ -128,8 +128,9 @@ describe("following a Council session", () => {
       perspective_id: "p1",
       conclusion: null,
     });
+    // A reset is not Council's (its steps never rewind): it is passed over.
     send(streams, "council_trail_reset", { seq: 3, after_seq: 1 });
-    expect(session()?.trail?.steps).toHaveLength(1);
+    expect(session()?.trail?.steps).toHaveLength(2);
     send(streams, "delta", { text: "Weighed, " });
     send(streams, "delta", { text: "the answer." });
     expect(session()?.report).toBe("Weighed, the answer.");
