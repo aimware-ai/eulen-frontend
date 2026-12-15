@@ -14,9 +14,10 @@ import {
 } from "./backend";
 
 /**
- * Council against the real eulen-backend (30-council-and-tasks.md §5): a question asked and deliberated
- * to its answer, a session stopped while it runs, a conversation sent with a question, and a plan
- * without Council. The scripted provider answers each stage (`provider/server.mjs`, `SCRIPTED`).
+ * Council against the real eulen-backend, as a Chat mode (D40, 20-chat.md §21): a question asked in a
+ * thread, its views forming in the thread's trail, its answer revealed and stored as the thread's
+ * message, the trail kept above it on a reload; a session stopped while it runs; the old addresses; and
+ * Arabic. The scripted provider answers each stage (`provider/server.mjs`, `SCRIPTED`).
  */
 
 const script = await providerScript();
@@ -64,56 +65,70 @@ async function apiSend(session: Session, method: string, path: string, body?: un
   return response.status === 204 ? null : ((await response.json()) as unknown);
 }
 
-const sessionSchema = z.object({
-  id: z.uuid(),
-  status: z.string(),
-  takes: z.array(z.object({ stage: z.string() })),
+const threadSchema = z.object({
+  messages: z.array(
+    z.object({
+      role: z.string(),
+      content: z.string(),
+      council_session_id: z.uuid().nullable(),
+      council_question: z.string().nullable(),
+    }),
+  ),
 });
+
+const field = (page: Page) => page.getByRole("textbox", { name: "Message" });
+
+/** Turns Council on in the composer and asks `question`; resolves to the thread it was asked in. */
+async function askCouncil(page: Page, question: string, send = "Ask Council"): Promise<string> {
+  await page.getByRole("button", { name: /^(Council|المجلس)$/u }).click();
+  await field(page).fill(question);
+  await page.getByRole("button", { name: send }).click();
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/u, { timeout: 30_000 });
+  return page.url().split("/").at(-1) ?? "";
+}
 
 test.describe("Council", () => {
   test.skip(script === null, "needs the scripted provider of e2e/backend-stack");
 
-  test("asks a question and shows the deliberation to its answer, from the rail", async ({
+  test("asks in a chat, shows the views forming, reveals the answer, and keeps it on a reload", async ({
     browser,
   }) => {
     const student = await newStudent();
     onPlan(student, "max");
     const page = await openAs(browser, student, "/");
-    await page.getByRole("link", { name: "Council" }).click();
-    await expect(page).toHaveURL(/\/council$/u);
     const question = `Is entropy a statistical idea? ${randomUUID()}`;
-    await page.getByRole("textbox", { name: "Ask Council" }).fill(question);
-    await page.getByRole("button", { name: "Send" }).click();
+    const threadId = await askCouncil(page, question);
 
-    await expect(page).toHaveURL(/\/council\/[0-9a-f-]{36}$/u);
-    const id = page.url().split("/").at(-1) ?? "";
-    await expect(page.getByRole("heading", { name: question })).toBeVisible();
-    await expect(page.getByText("Council answer: the takes, weighed and combined.")).toBeVisible({
-      timeout: 60_000,
-    });
-    const takes = page.getByRole("tablist", { name: "Takes" });
-    await expect(takes.getByRole("tab")).toHaveText([
-      "Precise",
-      "Lateral",
-      "Practical",
-      "Skeptical",
-    ]);
-    await takes.getByRole("tab", { name: "Skeptical" }).click();
-    await expect(page.getByRole("heading", { name: "Take 4: Skeptical" })).toBeVisible();
-    await expect(page.getByRole("tablist", { name: "Reviews" }).getByRole("tab")).toHaveCount(4);
+    const trail = page.locator(".eulen-council-trail").first();
+    await expect(trail.locator(".eulen-run-question")).toHaveText(question);
+    const answer = "Council answer: the takes, weighed and combined.";
+    await expect(page.getByText(answer)).toBeVisible({ timeout: 60_000 });
+    await expect(trail.locator(".eulen-run-status")).toHaveText(/^Finished/u, { timeout: 30_000 });
+    await expect(trail).toContainText("Weighed 4 views");
+    // No internal names, ever (CLAUDE.md §6).
+    await expect(trail).not.toContainText(/panelist|agent|model/iu);
 
-    const stored = sessionSchema.parse(await apiGet(student, `/v1/council/sessions/${id}`));
-    expect(stored.status).toBe("completed");
-    expect(stored.takes.filter((take) => take.stage === "synthesis")).toHaveLength(1);
+    const stored = threadSchema.parse(await apiGet(student, `/v1/threads/${threadId}`));
+    const message = stored.messages.find((each) => each.council_session_id !== null);
+    expect(message?.content).toContain(answer);
+    expect(message?.council_question).toBe(question);
+    expect(stored.messages.some((each) => each.role === "user" && each.content === question)).toBe(
+      false,
+    );
     expect(await wcagViolations(page)).toEqual([]);
 
-    // Back on Council, the session is the newest of the past ones.
-    await page.getByRole("link", { name: "Ask another question" }).click();
-    const past = page.getByRole("list", { name: "Your Council sessions" });
-    await expect(past.getByRole("link").first()).toContainText(question);
+    // Reopened: the answer, with its session folded above it; each full view a disclosure away.
+    await page.reload();
+    await expect(page.getByText(answer)).toBeVisible();
+    const kept = page.locator(".eulen-council-trail").first();
+    await expect(kept.locator(".eulen-run-question")).toHaveText(question);
+    await kept.getByRole("button", { name: "Show the views" }).click();
+    await expect(kept.getByRole("listitem")).toHaveCount(4);
+    await kept.getByRole("button", { name: /^Read the full view.*The skeptical view/u }).click();
+    await expect(kept.getByText("Council take: one way to see it.")).toBeVisible();
   });
 
-  test("stops a session that is still deliberating, once its call under way has ended", async ({
+  test("stops a session that is still deliberating, and says so in the thread", async ({
     browser,
   }) => {
     const student = await newStudent();
@@ -121,15 +136,14 @@ test.describe("Council", () => {
     const nonce = randomUUID();
     const release = await holdAnswers(nonce);
     try {
-      const page = await openAs(browser, student, "/council");
-      await page.getByRole("textbox", { name: "Ask Council" }).fill(`Hold this one ${nonce}`);
-      await page.getByRole("button", { name: "Send" }).click();
-      await expect(page).toHaveURL(/\/council\/[0-9a-f-]{36}$/u);
-      await page.getByRole("button", { name: "Cancel" }).click();
+      const page = await openAs(browser, student, "/");
+      await askCouncil(page, `Hold this one ${nonce}`);
+      const trail = page.locator(".eulen-council-trail").first();
+      await trail.getByRole("button", { name: "Cancel" }).click();
       // The worker stops before its next call; the call under way (held here) ends first.
-      await expect(page.getByRole("button", { name: "Cancelling…" })).toBeVisible();
+      await expect(trail.getByRole("button", { name: "Cancelling…" })).toBeVisible();
       await release();
-      await expect(page.getByText("This session stopped before its answer.")).toBeVisible({
+      await expect(trail.locator(".eulen-run-status")).toHaveText(/^Stopped/u, {
         timeout: 60_000,
       });
     } finally {
@@ -137,31 +151,29 @@ test.describe("Council", () => {
     }
   });
 
-  test("sends a conversation with the question, from the thread's menu", async ({ browser }) => {
+  test("leads an old link to its session's thread, and Council's old address to Chat", async ({
+    browser,
+  }) => {
     const student = await newStudent();
     onPlan(student, "max");
     const thread = z
       .object({ id: z.uuid() })
       .parse(await apiSend(student, "POST", "/v1/threads", {}));
-    const page = await openAs(browser, student, `/chat/${thread.id}`);
-    await page
-      .getByRole("button", { name: /^More options for/u })
-      .first()
-      .click();
-    await page.getByRole("menuitem", { name: "Ask Council about this" }).click();
-    await expect(page).toHaveURL(new RegExp(`/council\\?thread=${thread.id}$`, "u"));
-    const chips = page.getByRole("group", { name: "Sent with your question" });
-    await expect(chips).toContainText("About:");
-    await page
-      .getByRole("textbox", { name: "Ask Council" })
-      .fill(`What did we decide? ${randomUUID()}`);
-    await page.getByRole("button", { name: "Send" }).click();
-    await expect(page).toHaveURL(/\/council\/[0-9a-f-]{36}$/u);
+    const session = z.object({ id: z.uuid() }).parse(
+      await apiSend(student, "POST", "/v1/council/sessions", {
+        question: `An old link ${randomUUID()}`,
+        thread_id: thread.id,
+        skills: [],
+      }),
+    );
+    const page = await openAs(browser, student, `/council/${session.id}`);
+    await expect(page).toHaveURL(new RegExp(`/chat/${thread.id}$`, "u"));
+    await page.goto("/council");
+    await expect(page).toHaveURL(/\/$/u);
+    await expect(field(page)).toBeVisible();
   });
 
-  test("is absent from the rail on a plan without it, and says so at its address", async ({
-    browser,
-  }) => {
+  test("keeps Council locked in the composer on a plan without it", async ({ browser }) => {
     const student = await newStudent();
     onPlan(student, "plus");
     const page = await openAs(browser, student, "/");
@@ -169,18 +181,18 @@ test.describe("Council", () => {
     await expect(page.getByRole("navigation").getByRole("link", { name: "Council" })).toHaveCount(
       0,
     );
-    await page.goto("/council");
-    await expect(page.getByRole("heading", { name: "Council isn’t in your plan" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/plans");
+    await expect(page.getByRole("button", { name: "Council, not in your plan" })).toBeVisible();
   });
 
-  test("words the page in Arabic, right to left", async ({ browser }) => {
+  test("words the trail in Arabic, right to left", async ({ browser }) => {
     const student = await newStudent();
     onPlan(student, "max");
     await apiSend(student, "PATCH", "/v1/me/preferences", { preferred_language: "ar" });
-    const page = await openAs(browser, student, "/council");
+    const page = await openAs(browser, student, "/");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { name: "اسأل المجلس" })).toBeVisible();
+    await askCouncil(page, `هل الإنتروبيا فكرة إحصائية؟ ${randomUUID()}`, "اسأل المجلس");
+    const trail = page.locator(".eulen-council-trail").first();
+    await expect(trail.locator(".eulen-run-status")).toHaveText(/^اكتمل/u, { timeout: 90_000 });
     expect(await wcagViolations(page)).toEqual([]);
   });
 });

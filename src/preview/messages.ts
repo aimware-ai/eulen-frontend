@@ -1529,7 +1529,7 @@ const en = {
     "Start it, then finish rounds. Research has no known total, so only rounds done are shown. A round sooner than 15 seconds after the last lap changes the words only.",
   "runStatus.council": "Council",
   "runStatus.council.caption":
-    "Three steps: independent takes, a review of each, the final answer.",
+    "Three steps: independent views, a review of each other’s, then the answer. As a member watching it sees it.",
   "runStatus.outcomes": "Outcomes",
   "runStatus.outcomes.caption": "Finished, stopped and failed.",
   "demo.run.question.research": "How do coral reefs recover after a bleaching event?",
@@ -3423,9 +3423,10 @@ const ar: Record<PreviewMessageId, string> = {
   "runStatus.research.caption":
     "ابدأه، ثم أكمل الجولات. ليس للبحث عدد معروف من الجولات، فيظهر ما اكتمل منها فقط. والجولة التي تكتمل قبل مرور ١٥ ثانية على آخر دورة تغيّر الكلمات فقط.",
   "runStatus.council": "المجلس",
-  "runStatus.council.caption": "ثلاث خطوات: آراء مستقلة، ثم مراجعة كل رأي، ثم الإجابة النهائية.",
+  "runStatus.council.caption":
+    "ثلاث خطوات: آراء مستقلة، ثم مراجعة كل رأي للآراء الأخرى، ثم الإجابة. كما يراه عضو يتابعه.",
   "runStatus.outcomes": "النتائج",
-  "runStatus.outcomes.caption": "اكتمل، وأُوقف، وفشل.",
+  "runStatus.outcomes.caption": "اكتمل، وتوقّف، وفشل.",
   "demo.run.question.research": "كيف تتعافى الشعاب المرجانية بعد ابيضاضها؟",
   "demo.run.question.council": "هل يتخصّص طالب السنة الأولى مبكرًا أم يستكشف مجالات كثيرة؟",
   "demo.run.start": "ابدأ",
