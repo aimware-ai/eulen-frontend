@@ -36,6 +36,7 @@ function followed(fields: Partial<FollowedRun>): FollowedRun {
         },
       ]),
       cursor: 1,
+      stale: false,
     },
     report: "",
     revealFrom: null,

@@ -97,6 +97,31 @@ function follow(client: ApiClient, runId: string): () => void {
     else revealTimer = window.setTimeout(finishReveal, left);
   };
 
+  /**
+   * A position the stream skipped (a step that was never published): the trail is read again and
+   * followed on from there, as the backend's resume protocol says. One read at a time.
+   */
+  let rereading = false;
+  const rereadIfStale = () => {
+    if (rereading || store.getState().runs[runId]?.trail?.stale !== true) return;
+    rereading = true;
+    fetchTrail(client, runId, controller.signal)
+      .then(
+        (snapshot) => set(runId, (run) => ({ ...run, trail: fromSnapshot(snapshot) })),
+        (error: unknown) => {
+          if (isAbortError(error) || controller.signal.aborted) return;
+          // The steps held stay shown; the next skipped position asks again.
+          set(runId, (run) =>
+            run.trail === null ? run : { ...run, trail: { ...run.trail, stale: false } },
+          );
+          log.info("A research run's trail could not be read again");
+        },
+      )
+      .finally(() => {
+        rereading = false;
+      });
+  };
+
   const onEvent = (event: string, data: string) => {
     switch (event) {
       case "research_trail":
@@ -104,12 +129,14 @@ function follow(client: ApiClient, runId: string): () => void {
           ...run,
           trail: applyStepEvent(run.trail ?? EMPTY_TRAIL, parse(data)),
         }));
+        rereadIfStale();
         return;
       case "research_trail_reset":
         set(runId, (run) => ({
           ...run,
           trail: applyResetEvent(run.trail ?? EMPTY_TRAIL, parse(data)),
         }));
+        rereadIfStale();
         return;
       case "delta": {
         const read = deltaSchema.safeParse(parse(data));

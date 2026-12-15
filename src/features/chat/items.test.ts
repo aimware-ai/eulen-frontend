@@ -347,7 +347,7 @@ describe("a report handed over from its run to its stored message", () => {
   };
   const follow = (fields: Partial<FollowedRun>): Record<string, FollowedRun> => ({
     run: {
-      trail: { steps: [], cursor: 0 },
+      trail: { steps: [], cursor: 0, stale: false },
       report: REPORT,
       revealFrom: 0,
       revealFor: 1_200,

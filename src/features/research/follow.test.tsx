@@ -106,6 +106,28 @@ describe("following a run", () => {
     expect(run()?.trail?.steps.map((each) => each.seq)).toEqual([1, 5]);
   });
 
+  it("reads the trail again when the stream skips a position, then goes on from the read", async () => {
+    let reads = 0;
+    const { streams } = follow(() => {
+      reads += 1;
+      return {
+        run_id: RUN,
+        status: "running",
+        items:
+          reads === 1
+            ? []
+            : [step(1, "searching", { query: "a" }), step(2, "searching", { query: "b" })],
+        last_seq: reads === 1 ? 0 : 2,
+      };
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    send(streams, "research_trail", step(2, "searching", { query: "b" }));
+    await vi.waitFor(() => expect(reads).toBe(2));
+    await vi.waitFor(() => expect(run()?.trail?.cursor).toBe(2));
+    send(streams, "research_trail", step(3, "searching", { query: "c" }));
+    expect(run()?.trail?.steps.map((each) => each.seq)).toEqual([1, 2, 3]);
+  });
+
   it("reveals the report, then lets the stored message take over once its time is up", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "performance"] });
     const { streams } = follow(() => ({ run_id: RUN, status: "running", items: [], last_seq: 0 }));

@@ -115,7 +115,7 @@ describe("the resume protocol", () => {
       ["step", source(3, "1", "Cell Biology")],
       ["reset", { seq: 4, after_seq: 1 }],
       ["step", search(5, "1", "second try")],
-      // A replay of the reset, or a stale executor's step after it: both are behind the cursor.
+      // A replay of the reset, or a replaced executor's late step: both are behind the cursor.
       ["reset", { seq: 4, after_seq: 1 }],
       ["step", search(3, "1", "stale")],
     ]);
@@ -123,12 +123,27 @@ describe("the resume protocol", () => {
     expect(live.cursor).toBe(5);
   });
 
+  it("marks the trail stale when a position is skipped, and applies nothing until it is read again", () => {
+    const live = apply(EMPTY_TRAIL, [
+      ["step", plan(1, "A")],
+      ["step", search(3, "1", "after a step never published")],
+      ["step", search(4, "1", "still waiting for the read")],
+    ]);
+    expect(live).toMatchObject({ cursor: 1, stale: true });
+    expect(seqs(live)).toEqual([1]);
+    const reread = fromSnapshot({
+      steps: stepsOf([plan(1, "A"), search(2, "1", "a"), search(3, "1", "b")]),
+      lastSeq: 3,
+    });
+    expect(seqs(apply(reread, [["step", search(4, "1", "c")]]))).toEqual([1, 2, 3, 4]);
+  });
+
   it("moves past an unknown kind without showing it", () => {
     const live = apply(EMPTY_TRAIL, [
       ["step", step(1, "future")],
       ["step", step(1, "future")],
     ]);
-    expect(live).toEqual({ steps: [], cursor: 1 });
+    expect(live).toEqual({ steps: [], cursor: 1, stale: false });
   });
 
   it("ignores a reset or step not in its shape", () => {
@@ -200,7 +215,7 @@ describe("the view", () => {
     ]);
   });
 
-  it("keeps a whole-question look apart from the planned parts, and applies the states it reports", () => {
+  it("keeps a whole-question look apart from the planned parts, and sets every part it lists", () => {
     const view = trailView(
       stepsOf([
         plan(1, "A", "B", "C"),
@@ -214,8 +229,9 @@ describe("the view", () => {
     expect(view.questions.map((each) => [each.id, each.state])).toEqual([
       ["1", "supported"],
       ["2", "waiting"],
-      // Still being searched: it keeps working until its own look ends.
-      ["3", "working"],
+      // Every row the map names is set from it, a part still searched included (#195: one round's
+      // notes are counted together).
+      ["3", "unresolved"],
       [null, "settled"],
     ]);
   });

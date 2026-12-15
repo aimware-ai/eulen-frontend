@@ -208,22 +208,32 @@ export function stepsOf(items: readonly unknown[]): TrailStep[] {
 
 /**
  * The trail held for one run: its steps in position order, and the position everything held accounts
- * for. A step or reset at or below `cursor` is one the client already has (in a snapshot, or seen on
- * this stream) and is ignored: a snapshot followed by the stream from its start is the backend's
- * resume protocol, and a replayed event must never be applied twice (a reset applied again would drop
- * the steps that replaced what it dropped).
+ * for. Positions are contiguous across steps and resets (eulen-backend #195,
+ * `DeepResearchTrailResponse`), so only the event at the next position is applied: one at or below
+ * `cursor` the client already has (in a read, or seen on this stream), or is a late copy from an
+ * executor that has since lost the run, and is ignored, so a replayed reset never drops what replaced
+ * what it dropped; one past the next position means a step was never published, and the trail is
+ * `stale` until it is read again (`fromSnapshot`).
  */
 export interface TrailState {
   steps: readonly TrailStep[];
   cursor: number;
+  /** A position was skipped: read the trail again, and apply nothing until then. */
+  stale: boolean;
 }
 
-export const EMPTY_TRAIL: TrailState = { steps: [], cursor: 0 };
+export const EMPTY_TRAIL: TrailState = { steps: [], cursor: 0, stale: false };
 
-/** The trail from a snapshot: what the stream then replays up to `lastSeq` is ignored. */
+/** The trail from a read: what the stream then replays up to `lastSeq` is ignored. */
 export function fromSnapshot(snapshot: Pick<TrailSnapshot, "steps" | "lastSeq">): TrailState {
   const last = snapshot.steps.at(-1)?.seq ?? 0;
-  return { steps: snapshot.steps, cursor: Math.max(snapshot.lastSeq, last) };
+  return { steps: snapshot.steps, cursor: Math.max(snapshot.lastSeq, last), stale: false };
+}
+
+/** Whether an event at `seq` is the next to apply; marks the trail stale when one was skipped. */
+function next(state: TrailState, seq: number): "apply" | "ignore" | "gap" {
+  if (state.stale || seq <= state.cursor) return "ignore";
+  return seq === state.cursor + 1 ? "apply" : "gap";
 }
 
 /** One `research_trail` event's data. */
@@ -233,11 +243,18 @@ export function applyStepEvent(state: TrailState, payload: unknown): TrailState 
     log.warn("A research trail step was not in the expected shape");
     return state;
   }
-  if (read.seq <= state.cursor) return state;
-  return {
-    steps: read.step === null ? state.steps : [...state.steps, read.step],
-    cursor: read.seq,
-  };
+  switch (next(state, read.seq)) {
+    case "ignore":
+      return state;
+    case "gap":
+      return { ...state, stale: true };
+    default:
+      return {
+        steps: read.step === null ? state.steps : [...state.steps, read.step],
+        cursor: read.seq,
+        stale: false,
+      };
+  }
 }
 
 /** One `research_trail_reset` event's data: a resumed run is redoing what came after `after_seq`. */
@@ -247,11 +264,18 @@ export function applyResetEvent(state: TrailState, payload: unknown): TrailState
     log.warn("A research trail reset was not in the expected shape");
     return state;
   }
-  if (read.data.seq <= state.cursor) return state;
-  return {
-    steps: state.steps.filter((step) => step.seq <= read.data.after_seq),
-    cursor: read.data.seq,
-  };
+  switch (next(state, read.data.seq)) {
+    case "ignore":
+      return state;
+    case "gap":
+      return { ...state, stale: true };
+    default:
+      return {
+        steps: state.steps.filter((step) => step.seq <= read.data.after_seq),
+        cursor: read.data.seq,
+        stale: false,
+      };
+  }
 }
 
 // ------------------------------------------------------------------------------- the view ---
@@ -349,12 +373,11 @@ export function trailView(steps: readonly TrailStep[]): TrailView {
           query: null,
           note: step.text,
         });
-        // A look at the whole question can settle sub-questions too; one still being searched keeps
-        // working until its own look ends.
+        // Where every listed part stands once this round is counted: a look at the question as a
+        // whole can move any of them, and nothing else would say so (#195, `NoteStep.states`).
         for (const [id, state] of Object.entries(step.states)) {
-          if (id === step.subQuestionId) continue;
-          const other = byId.get(id);
-          if (other !== undefined && other.state !== "working") update(id, { state });
+          if (id === step.subQuestionId || !byId.has(id)) continue;
+          update(id, { state, query: null });
         }
         break;
       case "writing":
