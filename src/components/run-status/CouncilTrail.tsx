@@ -132,8 +132,8 @@ function Trail({
   let step: string | null = null;
   if (status === "queued") words = intl.formatMessage({ id: "run.queued" });
   else if (status === "failed") words = intl.formatMessage({ id: "run.failed" });
-  else if (status === "cancelled") words = intl.formatMessage({ id: "council.trail.stopped" });
-  else if (status === "completed") words = intl.formatMessage({ id: "council.trail.done" });
+  else if (status === "cancelled") words = intl.formatMessage({ id: "run.council.stopped" });
+  else if (status === "completed") words = intl.formatMessage({ id: "run.council.done" });
   else {
     const current = reading && phase === "starting" ? "forming" : phase;
     words = intl.formatMessage({ id: `council.trail.${current}` });

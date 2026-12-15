@@ -55,7 +55,11 @@ export function ResearchTrailPlaceholder({
         </div>
       </div>
       <div className="eulen-run-progress">
-        <p className="eulen-run-status">{intl.formatMessage({ id: `run.${kind}.finished` })}</p>
+        <p className="eulen-run-status">
+          {intl.formatMessage({
+            id: kind === "research" ? "run.research.finished" : "run.council.done",
+          })}
+        </p>
       </div>
       <div className="eulen-run-placeholder-body">
         <p className="eulen-run-placeholder-summary eulen-run-placeholder-line" dir="auto">

@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
-  applyStepEvent,
-  type CouncilStep,
-  EMPTY_TRAIL,
-  fromSnapshot,
-  readStep,
-  stepsOf,
-  trailView,
-} from "./trail";
+import { applyStep, emptyTrail, fromSnapshot, type TrailState } from "../run-trail/reducer";
+import { type CouncilStep, readStep, stepsOf, trailView } from "./trail";
+
+/** Council's steps through the shared reducer, as its follower applies them (`follow.ts`). */
+const EMPTY_TRAIL = emptyTrail<CouncilStep>();
+const applyStepEvent = (state: TrailState<CouncilStep>, payload: unknown) =>
+  applyStep(readStep, state, payload, "council");
 
 const convened = {
   id: "s1",

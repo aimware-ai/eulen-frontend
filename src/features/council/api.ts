@@ -9,9 +9,6 @@ import type { ApiClient } from "../../lib/api";
  * runs in the background, is cancelled by its owner, and is followed by its own stream (`follow.ts`).
  */
 
-/** `CouncilStatus`. Kept as a string where read, so a status the backend adds is not a failed read. */
-export type CouncilStatus = "queued" | "running" | "completed" | "cancelled" | "failed";
-
 /**
  * A session as a thread lists those still waiting or working (`ThreadDetail.council_sessions`,
  * `CouncilSessionSummary`: no question, which is its student's alone) and as starting or cancelling

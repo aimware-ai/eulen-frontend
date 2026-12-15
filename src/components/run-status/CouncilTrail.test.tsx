@@ -194,6 +194,42 @@ describe("CouncilTrail", () => {
     expect(screen.queryByRole("button", { name: /Read the full view/u })).toBeNull();
   });
 
+  it("sums up a session stopped early honestly, with no view or one, in both languages", () => {
+    const { rerender } = render(inIntl(trail({ status: "cancelled", perspectives: views() })));
+    expect(screen.getByText("No view formed.")).toBeVisible();
+    rerender(
+      inIntl(
+        trail({
+          status: "cancelled",
+          perspectives: views((index) => (index === 0 ? { formed: true } : {})),
+        }),
+      ),
+    );
+    expect(screen.getByText("One view formed.")).toBeVisible();
+    rerender(
+      inIntl(
+        trail({
+          status: "cancelled",
+          perspectives: views((index) => (index === 0 ? { formed: true } : {})),
+        }),
+        "ar",
+      ),
+    );
+    expect(screen.getByText("اكتمل رأي واحد.")).toBeVisible();
+    rerender(inIntl(trail({ status: "cancelled", perspectives: views() }), "ar"));
+    expect(screen.getByText("لم يكتمل أي رأي.")).toBeVisible();
+    rerender(
+      inIntl(
+        trail({
+          status: "completed",
+          perspectives: views(() => ({ formed: true, reviewed: true })),
+        }),
+        "ar",
+      ),
+    );
+    expect(screen.getByText("وازن المجلس بين ٤ آراء ومراجعاتها.")).toBeVisible();
+  });
+
   it("names a view the interface has no words for by its place", () => {
     render(inIntl(trail({ perspectives: [{ ...views()[0]!, label: null, position: 3 }] })));
     expect(screen.getByText("View 3")).toBeInTheDocument();

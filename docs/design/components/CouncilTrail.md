@@ -23,7 +23,7 @@ Council takes minutes, and said only "Step 2 of 3". What the student can picture
 | Header | "Council" and the student's question |
 | Status line | where it stands, in words, with "Step N of 3" at the inline end while it runs |
 | Detail | a quiet footnote line, only while the stream reconnects |
-| Summary | once folded: "Weighed 4 views and their reviews." |
+| Summary | once folded: "Weighed 4 views and their reviews."; stopped early, "One view formed." or "No view formed." (never "Weighed 1 view") |
 | Views disclosure | "Show the views" / "Hide the views" (44 px trigger) |
 | Row | a Perspective row (`PerspectiveRow.md`) per view, in the order convened |
 | Announcer | a visually hidden `output` that says a view formed |
@@ -81,7 +81,7 @@ Logical sides only; no icon is directional. The question, each conclusion and ea
 
 ## Copy keys
 
-`council.trail.*`, `council.view.*`, `council.announce.*` in `src/components/run-status/council-trail-messages.ts`, merged over the app's by `CouncilTrailI18n` (`MergedMessages`), loading with the component. The placeholder's `run.council.loading`, `run.council.finished`, `run.council.unreadable` are in the app's catalog, since it loads with the conversation.
+`council.trail.*`, `council.view.*`, `council.announce.*` in `src/components/run-status/council-trail-messages.ts`, merged over the app's by `CouncilTrailI18n` (`MergedMessages`), loading with the component. The card's ends ("Finished", "Stopped") are the Run status card's own keys (`run.council.done`, `run.council.stopped`), one term each everywhere; the placeholder's `run.council.loading` and `run.council.unreadable` are in the app's catalog, since it loads with the conversation.
 
 ## Tests
 

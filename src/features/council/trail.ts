@@ -1,13 +1,7 @@
 import type { ApiClient } from "../../lib/api";
 import { z } from "../../lib/api/zod";
 import { inlineDiagramSchema } from "../conversation/api";
-import {
-  applyStep,
-  emptyTrail,
-  fromSnapshot as sharedFromSnapshot,
-  stepsOf as sharedStepsOf,
-  type TrailState as SharedTrailState,
-} from "../run-trail/reducer";
+import { stepsOf as sharedStepsOf } from "../run-trail/reducer";
 import { councilSessionSchema, councilTrailPath, sessionPath } from "./api";
 
 export { detailKey } from "./api";
@@ -24,7 +18,7 @@ export { detailKey } from "./api";
  */
 
 /** The perspectives the client has words for; another label is shown by its place alone. */
-export type PerspectiveLabel = "precision" | "lateral" | "practical" | "skeptic";
+type PerspectiveLabel = "precision" | "lateral" | "practical" | "skeptic";
 
 const LABELS: ReadonlySet<string> = new Set(["precision", "lateral", "practical", "skeptic"]);
 
@@ -178,7 +172,6 @@ const takeSchema = z.object({
   content: z.string(),
   diagrams: z.array(inlineDiagramSchema).default([]),
 });
-export type CouncilTake = z.output<typeof takeSchema>;
 
 const councilDetailSchema = councilSessionSchema.extend({
   takes: z.array(takeSchema).default([]),
@@ -197,21 +190,6 @@ export function fetchCouncil(
     schema: councilDetailSchema,
     ...(signal === undefined ? {} : { signal }),
   });
-}
-
-// --------------------------------------------------------------------------- the reducer ---
-
-export type TrailState = SharedTrailState<CouncilStep>;
-
-export const EMPTY_TRAIL: TrailState = emptyTrail<CouncilStep>();
-
-export function fromSnapshot(snapshot: Pick<TrailSnapshot, "steps" | "lastSeq">): TrailState {
-  return sharedFromSnapshot(snapshot);
-}
-
-/** One `council_trail` event's data. */
-export function applyStepEvent(state: TrailState, payload: unknown): TrailState {
-  return applyStep(readStep, state, payload, "council");
 }
 
 // ------------------------------------------------------------------------------- the view ---
@@ -235,7 +213,7 @@ export interface TrailPerspective {
   note: string | null;
 }
 
-export interface CouncilTrailView {
+interface CouncilTrailView {
   phase: CouncilPhase;
   perspectives: readonly TrailPerspective[];
   /** Views formed so far. */

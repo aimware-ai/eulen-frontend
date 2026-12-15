@@ -421,6 +421,7 @@ At the founders' approved feature brief of 2026-12-15, with eulen-backend PR #19
 | Writing | "Writing the report", steps folded into the summary |
 | The report arriving | revealed in place over 1.2–4 s at word ends, as a streamed answer is; at once when motion is reduced or the tab is hidden |
 | Completed | "Finished", folded above the report; the stored message takes over once the thread holds it and the reveal has ended |
+| Finished, its answer still to be delivered (`done` naming no message) | "Finished", folded; the thread is read again and the answer appears when its delivery lands; never "Didn’t finish" |
 | Cancelling / cancelled | Cancel's spinner, then "Stopped", folded, the steps kept while the conversation stays open, no report (T12) |
 | Failed | "Didn’t finish", folded, the steps kept |
 | Offline or dropped connection | "Reconnecting. The research goes on meanwhile." under the status; the stream resumes after its last event. Lost for good mid-report, it is followed again from its start, and the report shown stays: the replay's words are matched against it, and only what goes past it is added, revealed on from where it was; a replay that differs is revealed from its start, and the stored message takes over at the end (T8) |
@@ -471,12 +472,12 @@ At the founder's decision of 2026-12-15 (`12-design-system.md` D40). Supersedes 
 | Writing | "Writing the answer", Step 3 of 3, the views folded into the summary |
 | The answer arriving | revealed in place over 1.2–4 s at word ends; at once when motion is reduced or the tab is hidden |
 | Completed | "Finished", folded above the answer; each view's full take behind "Read the full view", read when first opened; the stored message takes over once the thread holds it and the reveal has ended |
-| Cancelling / cancelled | Cancel's spinner, then "Stopped", folded, the views kept while the conversation stays open; a view that never formed says "Didn’t take shape." |
+| Cancelling / cancelled | Cancel's spinner, then "Stopped", folded, the views kept while the conversation stays open; a view that never formed says "Didn’t take shape."; the summary says "One view formed." or "No view formed." when it stopped that early |
 | Failed | "Didn’t finish", folded, the views kept |
 | Offline or dropped connection | "Reconnecting. Council goes on meanwhile." under the status; the stream resumes after its last event, and a report-time replay is matched against what is shown (§20 T8) |
 | Page reopened mid-session | the trail read, then the stream followed from its start, skipping what the read held |
 | Page reopened after completion | above the answer, its session folded (owner only, `council_session_id`); its place kept from the first frame by a placeholder of the same geometry with its question (`council_question`), busy; kept, saying so, if it cannot be read; "The steps of this Council weren’t kept." for a session from before steps were kept |
-| A full view that cannot be read | "This view couldn’t be opened." with Try again; "This view wasn’t kept." when the session holds no take for it |
+| A full view that cannot be read | "This view couldn’t be opened." with Try again; "This view wasn’t kept." only when the session, read after it ended, holds no take for it (a read taken while it worked is read again, never trusted) |
 | Watched by another member | the Run status card titled by whose it is ("Sara’s question": the question is its student's alone), "Weighing the question" with no step (the backend tells members only that it started and ended), "The answer will appear here when it’s ready.", no Cancel, never an empty trail |
 | Reopened mid-session by its student | the question read with the session (`GET /v1/council/sessions/{id}`), its line kept meanwhile, since the thread's list does not carry it |
 | A trail that cannot be read (refused, signed out) | the Run status card, as a watcher sees it |
