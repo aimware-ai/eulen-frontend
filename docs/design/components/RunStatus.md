@@ -45,7 +45,7 @@ with `status: "queued" | "running" | "completed" | "cancelled" | "failed"`, `que
 
 ## Behavior: the working light (D8)
 
-1. One lap when the run starts (queued to running) and one each time real progress arrives (`rounds` rises; `completedStage` changes).
+1. One lap when the run starts (queued to running) and one each time real progress arrives (`rounds` rises; for the Council trail, its steps).
 2. At most one lap every 15 s on a card: progress inside that gap changes the words only.
 3. Never two laps on the page: a lap due while another card's runs is skipped (`working-light.ts`, one lap per page).
 4. A card that appears with its work already running (a page opened again) holds still until real progress arrives.
