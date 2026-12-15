@@ -58,21 +58,23 @@ jobs:
         run: pnpm build --mode design-preview && pnpm size
 
   e2e:
-    name: End-to-end (${{ matrix.browser }}, ${{ matrix.shard }}/4)
+    name: End-to-end (${{ matrix.browser }}, ${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
-    # Each browser's suite runs in four shards: WebKit reached 25 of 30 minutes in one job as the
+    # Each browser's suite runs in six shards: WebKit reached 25 of 30 minutes in one job as the
     # playground grew, then a WebKit shard of two ran past its 20 minutes (20.2, 2026-12-05) with every
     # test passing, and a shard of three did the same as the chat's tests joined it (run 47911983159,
-    # 2026-12-07, after 18 and 19 minute shards on main). A quarter of the work keeps every job well
-    # inside the limit. The browser install and the tests each have their own limit below, so a stall
-    # fails the step it happens in, by name; this ceiling sits above their sum and only catches what
-    # they cannot.
+    # 2026-12-07, after 18 and 19 minute shards on main). Four shards then held until the research
+    # trail's specs joined: WebKit's first shard ran 15.4, 19.2, then past 20 minutes (2026-12-15, PR
+    # #106) while its third took 8, because shards split by test count and the heaviest specs sort
+    # first. A sixth of the work keeps every job well inside the limit. The browser install and the
+    # tests each have their own limit below, so a stall fails the step it happens in, by name; this
+    # ceiling sits above their sum and only catches what they cannot.
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -130,7 +132,7 @@ jobs:
           key: ${{ steps.deps-collect.outputs.key }}
       - name: End-to-end tests
         timeout-minutes: 20
-        run: pnpm test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4
+        run: pnpm test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/6
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
