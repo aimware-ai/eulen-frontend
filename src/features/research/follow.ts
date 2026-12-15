@@ -1,5 +1,13 @@
 import { useEffect, useRef } from "react";
-import { type ApiClient, ApiError, isAbortError, useApiClient } from "../../lib/api";
+import {
+  type ApiClient,
+  ApiError,
+  BACKGROUND_ROUNDS,
+  backgroundDelay,
+  isAbortError,
+  isRetryable,
+  useApiClient,
+} from "../../lib/api";
 import { z } from "../../lib/api/zod";
 import { logger } from "../../lib/log/log";
 import { prefersReducedMotion } from "../../lib/motion/reduced-motion";
@@ -187,39 +195,57 @@ function follow(client: ApiClient, runId: string): () => void {
     }
   };
 
-  fetchTrail(client, runId, controller.signal).then(
-    (snapshot) => {
-      if (controller.signal.aborted) return;
-      set(runId, (run) => ({ ...run, trail: fromSnapshot(snapshot) }));
-      stream = client.turnStream({
-        // From the beginning, without `Last-Event-ID`: what the read holds is ignored by position.
-        // A reconnection within this stream resumes after the last id it saw, as every stream does.
-        target: () => ({
-          method: "GET",
-          path: `/v1/deep-research/${encodeURIComponent(runId)}/stream`,
-        }),
-        isTerminal: ({ event }) => TERMINAL.has(event),
-        onEvent: ({ event, data }) => onEvent(event, data),
-        onStatus: (status, error) => {
-          set(runId, (run) => ({
-            ...run,
-            connection: status,
-            unavailable: run.unavailable || (status === "closed" && error !== null),
-          }));
-        },
-      });
-    },
-    (error: unknown) => {
-      if (isAbortError(error) || controller.signal.aborted) return;
-      log.info("A research run's trail could not be read: {kind}", {
-        kind: error instanceof ApiError ? error.kind : "unknown",
-      });
-      set(runId, (run) => ({ ...run, unavailable: true, connection: "closed" }));
-    },
-  );
+  /**
+   * Reads the trail, then follows the stream. A read that fails for a reason that can clear (no
+   * connection, the server briefly unavailable) is tried again in the background, the run shown as
+   * reconnecting meanwhile; one refused for good (not the reader's run, signed out) shows the run as
+   * its progress only.
+   */
+  let failedRounds = 0;
+  let retryTimer: number | undefined;
+  const start = (): void => {
+    fetchTrail(client, runId, controller.signal).then(
+      (snapshot) => {
+        if (controller.signal.aborted) return;
+        set(runId, (run) => ({ ...run, trail: fromSnapshot(snapshot) }));
+        stream = client.turnStream({
+          // From the beginning, without `Last-Event-ID`: what the read holds is ignored by position.
+          // A reconnection within this stream resumes after the last id it saw, as every stream does.
+          target: () => ({
+            method: "GET",
+            path: `/v1/deep-research/${encodeURIComponent(runId)}/stream`,
+          }),
+          isTerminal: ({ event }) => TERMINAL.has(event),
+          onEvent: ({ event, data }) => onEvent(event, data),
+          onStatus: (status, error) => {
+            set(runId, (run) => ({
+              ...run,
+              connection: status,
+              unavailable: run.unavailable || (status === "closed" && error !== null),
+            }));
+          },
+        });
+      },
+      (error: unknown) => {
+        if (isAbortError(error) || controller.signal.aborted) return;
+        log.info("A research run's trail could not be read: {kind}", {
+          kind: error instanceof ApiError ? error.kind : "unknown",
+        });
+        if (isRetryable(error) && failedRounds < BACKGROUND_ROUNDS) {
+          set(runId, (run) => ({ ...run, connection: "reconnecting" }));
+          retryTimer = window.setTimeout(start, backgroundDelay(failedRounds));
+          failedRounds += 1;
+          return;
+        }
+        set(runId, (run) => ({ ...run, unavailable: true, connection: "closed" }));
+      },
+    );
+  };
+  start();
 
   return () => {
     controller.abort();
+    window.clearTimeout(retryTimer);
     stream?.close();
     window.clearTimeout(revealTimer);
     store.setState(({ runs }) => {

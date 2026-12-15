@@ -181,6 +181,22 @@ describe("following a run", () => {
     expect(streams).toHaveLength(0);
   });
 
+  it("tries a read that failed for want of a connection again, saying it reconnects meanwhile", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    let reads = 0;
+    const { streams } = follow(() => {
+      reads += 1;
+      if (reads === 1) throw new ApiError("offline", { kind: "network", retryable: true });
+      return { run_id: RUN, status: "running", items: [], last_seq: 0 };
+    });
+    await vi.waitFor(() => expect(run()?.connection).toBe("reconnecting"));
+    expect(run()?.unavailable).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+  });
+
   it("says when the connection is being made again, and gives up only for good", async () => {
     const { streams } = follow(() => ({ run_id: RUN, status: "running", items: [], last_seq: 0 }));
     await vi.waitFor(() => expect(streams).toHaveLength(1));

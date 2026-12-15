@@ -261,23 +261,23 @@ function isDraft(text) {
  * A Deep Research run (eulen-backend `eulen/agent/deep_research.py`), every call of it scripted, so a run
  * in the stack completes with a known activity trail and a known report. Its calls, all `stream: false`:
  *
- * - `deep_research_plan` asked for a `DeepResearchPlan` (`_planning_request`, :521; last user message
- *   `PLANNING_INSTRUCTION`, :285): `RESEARCH.angles`, two sub-questions, and one task for each
+ * - `deep_research_plan` asked for a `DeepResearchPlan` (`_planning_request`, :540; last user message
+ *   `PLANNING_INSTRUCTION`, :287): `RESEARCH.angles`, two sub-questions, and one task for each
  *   (`findings.ResearchTask`), no skill. The same purpose asked for `NextTasks` between rounds
- *   (`_set_tasks`, :1307; `REPLANNING_INSTRUCTION`, :298) sets nothing new, so the backend takes the
+ *   (`_set_tasks`, :1326; `REPLANNING_INSTRUCTION`, :300) sets nothing new, so the backend takes the
  *   sub-questions still owed a look (`findings.tasks_for_gaps`), then the question as a whole.
- * - `deep_research_round`, one tool loop per task (`_run_task`, :1646; `toolloop.run_tool_loop`), named
- *   by its brief (`task_brief`, :437), the loop's last user message. Its first call, offered the
+ * - `deep_research_round`, one tool loop per task (`_run_task`, :1670; `toolloop.run_tool_loop`), named
+ *   by its brief (`task_brief`, :439), the loop's last user message. Its first call, offered the
  *   `search` tool (`research_tools.SEARCH_TOOL_NAME`), searches once: a first-round task its query in
  *   `RESEARCH.queries`, a later one its follow-up in `RESEARCH.followUps`. The call after the search's
- *   results (a `tool` message) is the task's note (`NOTE_INSTRUCTION`, :313, read by
- *   `findings.read_note`): one finding quoting `RESEARCH.quotes`, `Missing: nothing.`, and
+ *   results (a `tool` message) is the task's note (`NOTE_INSTRUCTION`, :315, read by
+ *   `findings.read_note`): one finding quoting `RESEARCH.quotes`, `Missing: nothing.`, and a last line
  *   `Summary:` with `RESEARCH.summaries`. A quotation is kept only when it is word for word in a passage
- *   the task was shown, and the trail shows the summary only over a kept finding (`_investigate`,
- *   :1610): so a note's text is `null` unless the student's own uploads hold `RESEARCH.material`. A task
- *   that takes the question as a whole (`BATCH_INSTRUCTION_TEMPLATE`, :332) writes its note without
- *   searching.
- * - `deep_research_synthesis` (`_report`, :1691): `RESEARCH.report`, with no citation markers, which the
+ *   the task was shown, and the trail shows the summary only where the check kept a finding and dropped
+ *   no line (`_sentence`, :462): so a note's text is `null` unless the student's own uploads hold
+ *   `RESEARCH.material`. A task that takes the question as a whole (`BATCH_INSTRUCTION_TEMPLATE`, :334)
+ *   writes its note without searching.
+ * - `deep_research_synthesis` (`_report`, :1715): `RESEARCH.report`, with no citation markers, which the
  *   citation check passes as it is (`citations.Verification.passed`) and `strip_bare` leaves whole.
  *
  * A held match holds a round's call once it carries its search's results (`researchHeld`): the trail
