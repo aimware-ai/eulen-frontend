@@ -241,6 +241,44 @@ describe("a stored answer's session", () => {
     expect(queryClient.getQueryData(detailKey(SESSION.id))).toBeDefined();
   });
 
+  it("reads a full view again where the session's read was taken while it still worked", async () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(trailKey(SESSION.id), {
+      sessionId: SESSION.id,
+      status: "completed",
+      steps: STEPS,
+      lastSeq: 3,
+    });
+    // As the composer seeds it at the start, or a reload's read of the question leaves it.
+    queryClient.setQueryData(detailKey(SESSION.id), { ...SESSION, status: "queued", takes: [] });
+    const reads: string[] = [];
+    render(
+      <ApiProvider
+        client={clientOf((path) => {
+          reads.push(path);
+          return Promise.resolve({
+            ...SESSION,
+            status: "completed",
+            takes: [
+              { stage: "take", position: 0, agent_role: "precision", content: "The precise take." },
+              { stage: "take", position: 1, agent_role: "skeptic", content: "The skeptical take." },
+            ],
+          });
+        })}
+        queryClient={queryClient}
+      >
+        {inIntl(<CouncilAnswerTrail sessionId={SESSION.id} question={SESSION.question} />)}
+      </ApiProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Show the views" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Read the full view.*The precise view/u }),
+    );
+    expect(await screen.findByText("The precise take.")).toBeVisible();
+    expect(screen.queryByText("This view wasn’t kept.")).toBeNull();
+    expect(reads).toEqual([`/v1/council/sessions/${SESSION.id}`]);
+  });
+
   it("takes the focus the session's card held when it handed over", async () => {
     followSessionStore.set({
       [SESSION.id]: followed({

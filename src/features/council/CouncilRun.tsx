@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type Query, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
@@ -18,7 +18,7 @@ import { useApiClient } from "../../lib/api";
 import { Answer } from "../answer";
 import { runStatus } from "../run-trail/status";
 import { useRevealed } from "../run-trail/useRevealed";
-import type { CouncilSession } from "./api";
+import { type CouncilSession, isActive } from "./api";
 import { useFollowSessions } from "./follow";
 import {
   type FollowedSession,
@@ -42,6 +42,16 @@ import {
  * has one: its student sees the deliberation as it happens and its answer revealed in place; anyone else
  * in a shared thread sees where it stands, as the backend shows them.
  */
+
+/**
+ * How long a session's read stays fresh: for good once the session has ended, never while it worked,
+ * since its takes were still being written (a read seeded at the start, or taken on a reload for the
+ * question). A view is never said to be missing from a read that could not yet hold it.
+ */
+function untilEnded(query: Query<CouncilDetail>): number {
+  const read = query.state.data;
+  return read !== undefined && isActive(read.status) ? 0 : Number.POSITIVE_INFINITY;
+}
 
 /**
  * Follows the student's own sessions of the thread shown, and once one is done, keeps its trail in the
@@ -265,7 +275,7 @@ export function CouncilAnswerTrail({
   const detail = useQuery({
     queryKey: detailKey(sessionId),
     queryFn: ({ signal }) => fetchCouncil(client, sessionId, signal),
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime: untilEnded,
     enabled: question === null,
   });
   const asked = question ?? (detail.data === undefined ? undefined : (detail.data.question ?? ""));
@@ -329,7 +339,7 @@ function FullView({
   const detail = useQuery({
     queryKey: detailKey(sessionId),
     queryFn: ({ signal }) => fetchCouncil(client, sessionId, signal),
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime: untilEnded,
   });
   if (detail.isError) {
     return (
