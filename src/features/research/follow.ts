@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { type ApiClient, ApiError, isAbortError, useApiClient } from "../../lib/api";
 import { z } from "../../lib/api/zod";
 import { logger } from "../../lib/log/log";
@@ -212,18 +212,33 @@ const followers = new Map<string, () => void>();
 export function useFollowRuns(runIds: readonly string[]): void {
   const client = useApiClient();
   const key = runIds.toSorted().join(",");
+  /** The runs this component follows: a change of the list touches only the runs that changed. */
+  const mine = useRef(new Set<string>());
   useEffect(() => {
     const wanted = new Set(key === "" ? [] : key.split(","));
-    for (const id of wanted) {
-      if (!followers.has(id)) followers.set(id, follow(client, id));
+    for (const id of mine.current) {
+      if (wanted.has(id)) continue;
+      followers.get(id)?.();
+      followers.delete(id);
+      mine.current.delete(id);
     }
+    for (const id of wanted) {
+      if (followers.has(id)) continue;
+      followers.set(id, follow(client, id));
+      mine.current.add(id);
+    }
+  }, [client, key]);
+  // Leaving stops following, never the run.
+  useEffect(() => {
+    const held = mine.current;
     return () => {
-      for (const id of wanted) {
+      for (const id of held) {
         followers.get(id)?.();
         followers.delete(id);
       }
+      held.clear();
     };
-  }, [client, key]);
+  }, []);
 }
 
 /** For tests: the store, and a way to empty it. */

@@ -173,6 +173,19 @@ describe("following a run", () => {
     expect(run()?.unavailable).toBe(true);
   });
 
+  it("keeps following a run when another joins the list, never replaying it", async () => {
+    const { streams, hook } = follow(() => ({
+      run_id: RUN,
+      status: "running",
+      items: [],
+      last_seq: 0,
+    }));
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    hook.rerender({ ids: [RUN, "6d1f0000-0000-4000-8000-000000000002"] });
+    expect(streams[0]?.closed).toBe(false);
+    expect(run()).toBeDefined();
+  });
+
   it("stops following a run that leaves the list, and forgets it", async () => {
     const { streams, hook } = follow(() => ({
       run_id: RUN,

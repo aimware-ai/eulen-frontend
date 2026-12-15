@@ -165,6 +165,11 @@ describe("ResearchTrail", () => {
     expect(screen.getByText("Looked into 1 question, no sources read.")).toBeVisible();
   });
 
+  it("says it researches, never that it plans, while a reopened run's steps are read", () => {
+    render(inIntl(trail({ reading: true })));
+    expect(statusLine()).toHaveTextContent("Researching your question");
+  });
+
   it("names an unplanned run's work as the question as a whole", () => {
     render(inIntl(trail({ questions: [part(null, "working", { query: "osmosis" })] })));
     expect(statusLine()).toHaveTextContent("Researching your question");

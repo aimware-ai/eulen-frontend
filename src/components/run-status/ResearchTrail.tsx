@@ -44,6 +44,11 @@ export interface ResearchTrailProps {
   writing: boolean;
   /** Sources read in all. */
   sources: number;
+  /**
+   * The run's steps so far are still being read (a page opened while it runs): it says it researches,
+   * never that it is planning, which it may be long past.
+   */
+  reading?: boolean | undefined;
   /** The connection to the run was lost and is being made again; the run goes on regardless. */
   reconnecting?: boolean | undefined;
   cancelling?: boolean | undefined;
@@ -111,6 +116,7 @@ function Trail({
   planned,
   writing,
   sources,
+  reading = false,
   reconnecting = false,
   cancelling,
   onCancel,
@@ -145,7 +151,8 @@ function Trail({
       { id: "trail.researching" },
       { count: questions.filter((each) => each.id !== null).length },
     );
-  else if (questions.length > 0) words = intl.formatMessage({ id: "trail.researchingWhole" });
+  else if (questions.length > 0 || reading)
+    words = intl.formatMessage({ id: "trail.researchingWhole" });
   else words = intl.formatMessage({ id: "trail.planning" });
 
   const settled = questions.filter((each) => SETTLED.has(each.state)).length;

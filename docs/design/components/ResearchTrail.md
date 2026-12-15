@@ -31,7 +31,7 @@ A run takes minutes. "2 rounds done" told the student nothing they could picture
 
 ## API
 
-`ResearchTrailProps`: `status` (`queued | running | completed | cancelled | failed`), `question`, `questions: ResearchTrailQuestion[]`, `planned`, `writing`, `sources`, `reconnecting?`, `cancelling?`, `onCancel?`, `failureMessage?`, `away?`, `expanded?`, `onExpandedChange?`.
+`ResearchTrailProps`: `status` (`queued | running | completed | cancelled | failed`), `question`, `questions: ResearchTrailQuestion[]`, `planned`, `writing`, `sources`, `reading?`, `reconnecting?`, `cancelling?`, `onCancel?`, `failureMessage?`, `away?`, `expanded?`, `onExpandedChange?`.
 
 `ResearchTrailQuestion`: `{ id: string | null, text: string | null, state, query: string | null, sources: string[], note: string | null }`, built from the steps by `features/research/trail.ts` (`trailView`). `id` null is the question as a whole.
 
@@ -43,6 +43,7 @@ A run takes minutes. "2 rounds done" told the student nothing they could picture
 |---|---|
 | Queued | "Waiting to start" |
 | Running, nothing yet | "Planning the research" |
+| Running, its steps still being read (a page opened mid-run, `reading`) | "Researching your question": never "Planning", which it may be long past |
 | Running, planned | "Looking into 3 questions" (the parts the plan set so far; a later plan can add parts, so it is never a fraction or a total) |
 | Running, no plan (the backend could not set sub-questions) | "Researching your question" |
 | Writing (the `writing` step, or the report arriving) | "Writing the report"; the steps fold |

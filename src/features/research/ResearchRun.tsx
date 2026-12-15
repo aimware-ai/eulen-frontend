@@ -180,6 +180,7 @@ function FollowedRunItem({
           // The report arriving is the writing's end: the steps stay folded.
           writing={view.writing || followed.report !== ""}
           sources={view.sources}
+          reading={followed.trail === null}
           reconnecting={followed.connection === "reconnecting"}
           cancelling={cancelling || run.cancel_requested}
           onCancel={onCancel}
