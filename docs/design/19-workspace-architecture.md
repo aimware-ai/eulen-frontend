@@ -26,7 +26,7 @@ Continuing a thread and reading an answer dominate. They are kept where the atte
 
 ## 3. Addresses and the route tree
 
-The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the Writer are coequal top-level surfaces, with the Dashboard and Council where the student's plan includes them (the backend's `dashboard` and `council` entitlements; absent from the rail otherwise, not greyed out) and Settings from the account area. (Corrected 2026-12-06: this line named plans from the blueprint, which the backend's entitlements no longer match: Council is Max's today, `eulen/accounts/entitlements.py`. The client reads the entitlement and never a list of plans, `CLAUDE.md` §1.1.) Chat is the default landing surface.
+The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the Writer are coequal top-level surfaces, with the Dashboard and Council where the student's plan includes them (the backend's `dashboard` and `council` entitlements; absent from the rail otherwise, not greyed out) and Settings from the account area. (Amended 2026-12-15, D40: Council is a mode of Chat, turned on in the composer, and has no rail entry or surface of its own; `20-chat.md` §19, §21.) (Corrected 2026-12-06: this line named plans from the blueprint, which the backend's entitlements no longer match: Council is Max's today, `eulen/accounts/entitlements.py`. The client reads the entitlement and never a list of plans, `CLAUDE.md` §1.1.) Chat is the default landing surface.
 
 | Address | Purpose | Built by | Guard |
 |---|---|---|---|
@@ -36,8 +36,8 @@ The founders' model (`EULEN_UX_BLUEPRINT.md` §4, §4.6): Chat, Library and the 
 | `/library`, `/library/$itemId`, `/library/import` | Library | `25-library-architecture.md`, `26-library.md` (built 2026-12-08) | signed in |
 | `/writer`, `/writer/$documentId` | the Writer: the documents, and one document with Ask Eulen, its history and download | `31-writer-architecture.md`, `32-writer.md` (built 2026-12-10) | signed in; Writer in the rail after the Library on every plan (W1) |
 | `/dashboard` | the Dashboard: what needs the student now, their conversations, study days, the week's recap, the allowance | `33-dashboard.md` (built 2026-12-10) | signed in; in the rail right after Chat where the plan's `dashboard` entitlement is `basic` or `full`; absent on Idle and while a plan is paused (D1) |
-| `/council`, `/council/$sessionId` | Council | `30-council-and-tasks.md` (built 2026-12-09) | signed in; in the rail where the plan's `council` entitlement is true, or while the account is paused on a plan where it is (K1) |
-| `/tasks`, `/tasks/new`, `/tasks/$taskId`, `/tasks/$taskId/edit` | Tasks: the student's agent tasks, their history and controls | `30-council-and-tasks.md` (built 2026-12-09; K2 gives tasks their own surface, which the Dashboard links to, `33-dashboard.md` §6.1) | signed in; in the rail as Council is, by `agent_tasks` |
+| `/council`, `/council/$sessionId` | Redirects since D40 (2026-12-15), when Council became a mode of Chat (`20-chat.md` §19, §21): `/council` goes to `/`; `/council/$sessionId` reads the session and goes to `/chat/<thread_id>`, or to `/` for a session with no thread or one that cannot be read | `30-council-and-tasks.md` (built 2026-12-09; screens superseded by D40) | signed in; no rail entry |
+| `/tasks`, `/tasks/new`, `/tasks/$taskId`, `/tasks/$taskId/edit` | Tasks: the student's agent tasks, their history and controls | `30-council-and-tasks.md` (built 2026-12-09; K2 gives tasks their own surface, which the Dashboard links to, `33-dashboard.md` §6.1) | signed in; in the rail where the plan's `agent_tasks` entitlement is true, or while the account is paused on a plan where it is (K1) |
 | `/groups`, `/groups/$groupId`, `/groups/join` | the student's study groups, a group, an invite before it is used | `24-study-groups.md` | signed in; Study groups in the rail for a plan that joins groups, or anyone in one |
 | `/notifications` | the student's notifications, newest first | `27-notifications.md` (built 2026-12-09) | signed in; Notifications in the rail on every plan, with the count of new ones |
 | `/cards`, `/cards/new`, `/cards/review`, `/cards/$setId`, `/cards/$setId/study`, `/cards/$setId/attempts/$attemptId` | Flashcards: the sets, making one, a review across sets, a set, a session, a past session | `28-flashcards-architecture.md`, `29-flashcards.md` (built 2026-12-09) | signed in; Flashcards in the rail after the Library on every plan, with no count (F1, F8) |
@@ -59,6 +59,7 @@ _app.search.tsx                "/search" — searching conversations; validates 
 _app.archived.tsx              "/archived" — the archived conversations (20-chat.md §15)
 _app.cards.*.tsx               "/cards" and below — Flashcards (28-flashcards-architecture.md §3)
 _app.writer.*.tsx              "/writer" and "/writer/$documentId" — the Writer (31-writer-architecture.md §3)
+_app.council.*.tsx             "/council" and "/council/$sessionId" — redirects only, no screen (D40)
 ```
 
 **Moving between them.**
@@ -78,7 +79,7 @@ _app.writer.*.tsx              "/writer" and "/writer/$documentId" — the Write
 | Thread-list query (`useThreads`) | the rail | Query only; no engine needed. |
 | Thread query and activity stream (`useThread`) | `/chat/$threadId` only | The activity stream is per thread and is held only while that thread is shown. |
 | Capabilities and usage queries (§9.4) | the rail and the composer, from one query key each | Read by several places; fetched once. |
-| The notification stream (`GET /v1/events`) | `SignedInScope`, loaded when the page is idle (as Sentry is, `FRONTEND_TECH_STACK.md` §2.3) | One long-lived stream per signed-in tab: usage warnings, research and Council progress, recap. It updates query caches; it renders nothing itself. Built with Notifications (`27-notifications.md` §7), which owns the connection; every event it does not handle itself is handed to the tab's listeners (`src/lib/api/account-events.ts`), where Council's page hears its stages (`30-council-and-tasks.md` §7.3). |
+| The notification stream (`GET /v1/events`) | `SignedInScope`, loaded when the page is idle (as Sentry is, `FRONTEND_TECH_STACK.md` §2.3) | One long-lived stream per signed-in tab: usage warnings, research progress, recap. It updates query caches; it renders nothing itself. Built with Notifications (`27-notifications.md` §7), which owns the connection and ignores every event that is not a notification. Until D40 it handed the rest to a listener registry (`src/lib/api/account-events.ts`) for Council's page; both are gone, and a Council session's progress shows in its thread (`20-chat.md` §21). |
 
 **The constraint this placement must meet, measured:** the engine's code and schema construction must not reach the public routes' first paint. The 2026-12-05 measurement that moved the provider out of `SignedInScope` (205 ms Total Blocking Time on `/sign-in`, `FRONTEND_TECH_STACK.md` §4.5) applies: `_app.tsx`'s component is its own chunk, loaded only for a signed-in address, and the slice (§13) must show `/sign-in`'s initial JavaScript (`pnpm size`) and Lighthouse budgets unchanged. If they move, the provider goes into a pathless `_app/_workspace` layout instead, and this section is corrected.
 
@@ -178,7 +179,7 @@ Every rule here is the backend's; the client renders it and never recalculates i
 
 ### 9.4 Capability and usage gating
 
-- **What a student may do** is read from `GET /v1/capabilities` (plan, entitlements matrix, reasoning levels, limits) and **refused by the backend** regardless. The client uses it only to choose between shown, shown locked and absent, following the blueprint's rule: a capability the plan does not have at all is absent (Council or the Dashboard, by their entitlements); a control that exists on every plan with a locked level or allowance is shown locked (reasoning, deep research).
+- **What a student may do** is read from `GET /v1/capabilities` (plan, entitlements matrix, reasoning levels, limits) and **refused by the backend** regardless. The client uses it only to choose between shown, shown locked and absent, following the blueprint's rule: a capability the plan does not have at all is absent (the Dashboard, by its entitlement); a control that exists on every plan with a locked level or allowance is shown locked (reasoning, deep research, and the composer's Council toggle, `20-chat.md` §19).
 - **How much is left** is `GET /v1/usage` (`general` and `web_search` windows, each `fraction_remaining`, overage credits, the free allowance), refreshed by a turn's `usage` and `budget` events. The composer shows it only when it matters (near or out, blueprint §10.3), with the reset instant in the student's time zone and digits. It uses the Usage Meter (D30) where a full view is needed.
 - **When it runs out,** `window_exhausted` carries the binding window and its exact reset (`EULEN_BACKEND_ARCHITECTURE.md` §18.8): the composer keeps the words, says when the student can go on, and offers what the backend offers (overage, upgrade), never a countdown or a pressure line (`CLAUDE.md` §6, item 3).
 

@@ -123,11 +123,11 @@ The ring spinner, Eulen's one loading indicator (a faint full ring with a rounde
 ### 4.6 Working (long, genuine work)
 The one expressive moment the direction allows: a slow light travelling around the border of the surface doing the work. It is a CSS port of the `border-beam` technique (MIT, notice kept; `FRONTEND_TECH_STACK.md` §6.2): a conic gradient masked to the border and animated through a registered custom property, in Eulen's palette (never rainbow).
 
-**Where (D8).** Only on deep research runs and Council sessions, on the work's own surface: the research card in its thread and the Council session view. Anyone viewing that surface sees it, including the other participants of a shared thread, because the backend broadcasts research progress to all of them. It never appears on toasts, agent tasks (which run on a schedule and show a still working state), uploads, exports, chat or navigation.
+**Where (D8).** Only on deep research runs and Council sessions, on the work's own surface: the research card or trail in its thread and, since D40, the Council trail or card in its thread. Anyone viewing that surface sees it, including the other participants of a shared thread, because the backend broadcasts research and Council progress to all of them. It never appears on toasts, agent tasks (which run on a schedule and show a still working state), uploads, exports, chat or navigation.
 
 **When it moves (D8).**
 1. One lap when the run starts.
-2. One lap each time real progress arrives: a research round completes (`research_progress` reports a higher `batches_completed`), or a Council stage advances (`council_stage`).
+2. One lap each time real progress arrives: a research round completes (`research_progress` reports a higher `batches_completed`), or a Council stage advances (`council_progress` for a member watching, the trail's steps for its student since D40; `council_stage` before).
 3. At most one lap every 15 s. Progress that arrives inside that gap updates the status text only.
 4. Never two laps at once on screen. The backend lets a student run up to three jobs at once; a lap due while another is running is skipped.
 5. Between laps, the surface keeps a still edge in the working color (Royal Blue, `color.brand`, `06-color.md` §1), and the status badge holds still.

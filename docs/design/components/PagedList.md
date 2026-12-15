@@ -5,7 +5,7 @@ inputs: `FRONTEND_TECH_STACK.md` §3.7 (virtualization of any list without a fix
 
 ## Purpose and admission
 
-**Used for:** a list of rows read a page at a time from a cursor, with no total, inside a page that scrolls: Council's past sessions, the tasks, a task's history.
+**Used for:** a list of rows read a page at a time from a cursor, with no total, inside a page that scrolls: the tasks, a task's history (and, until D40, Council's past sessions).
 **Not for:** the conversation (the Message list), the thread list (its own keyboard model and day groups), a list the caller knows is short.
 
 ## Anatomy

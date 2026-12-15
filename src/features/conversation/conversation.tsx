@@ -272,7 +272,7 @@ export function endedSessionsKey(threadId: string) {
 }
 
 /**
- * A stage of a thread's Council session finished, or the session ended (`council_progress`, D40): the
+ * A thread's Council session started or ended (`council_progress`, D40): the
  * session is updated in every reading of its thread; one that ended leaves the thread's sessions for
  * its ended ones, and a finished one's answer is read into the thread.
  */
@@ -289,7 +289,6 @@ function applyCouncilProgress(
   const update = (session: CouncilSession): CouncilSession => ({
     ...session,
     status: progress.status,
-    stage: progress.stage ?? session.stage,
     message_id: progress.message_id ?? session.message_id,
   });
   updateReadings(queryClient, threadId, (detail) => {

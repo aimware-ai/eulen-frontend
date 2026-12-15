@@ -159,14 +159,16 @@ function LiveTrail() {
 }
 
 function WatchedSession() {
-  const t = useT();
   const intl = useIntl();
   return (
     <RunStatusCard
       kind="council"
       status="running"
-      completedStage="take"
-      question={t("demo.council.question")}
+      // The question and the steps are the asker's alone: a member sees whose it is and that it works.
+      question={intl.formatMessage(
+        { id: "run.council.asked" },
+        { name: intl.formatMessage({ id: "person.unnamed" }) },
+      )}
       detail={intl.formatMessage({ id: "council.trail.watching" })}
     />
   );

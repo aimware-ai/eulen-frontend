@@ -12,18 +12,10 @@ import type { ApiClient } from "../../lib/api";
 /** `CouncilStatus`. Kept as a string where read, so a status the backend adds is not a failed read. */
 export type CouncilStatus = "queued" | "running" | "completed" | "cancelled" | "failed";
 
-/** `CouncilStage`, in the order a deliberation runs. */
-export const STAGES = ["take", "review", "synthesis"] as const;
-export type CouncilStage = (typeof STAGES)[number];
-
-/** A stage the backend names, or null for one this client does not know. */
-export function stageOf(value: string | null): CouncilStage | null {
-  return STAGES.find((stage) => stage === value) ?? null;
-}
-
 /**
- * `CouncilResponse`, as a thread lists its sessions still waiting or working (`ThreadDetail
- * .council_sessions`) and as starting or cancelling one answers.
+ * A session as a thread lists those still waiting or working (`ThreadDetail.council_sessions`,
+ * `CouncilSessionSummary`: no question, which is its student's alone) and as starting or cancelling
+ * one answers (`CouncilResponse`, with its question).
  */
 export const councilSessionSchema = z.object({
   id: z.uuid(),
@@ -31,20 +23,18 @@ export const councilSessionSchema = z.object({
   /** Who started it; only they may follow its trail and stop it. */
   user_id: z.uuid().nullable().default(null),
   status: z.string(),
-  question: z.string(),
-  /** The last stage whose work is all stored, or null before the first. */
-  stage: z.string().nullable().default(null),
+  /** The student's question: on their own reads only, never on the thread's list. */
+  question: z.string().nullable().default(null),
   /** The answer in the thread, once delivered. */
   message_id: z.uuid().nullable().default(null),
   cancel_requested: z.boolean().default(false),
 });
 export type CouncilSession = z.output<typeof councilSessionSchema>;
 
-/** `council_progress` on a thread's activity stream: a stage finished, or the session ended. */
+/** `council_progress` on a thread's activity stream: a session started or ended. */
 export const councilProgressSchema = z.object({
   session_id: z.uuid(),
   status: z.string(),
-  stage: z.string().nullable().default(null),
   message_id: z.uuid().nullable().optional(),
 });
 export type CouncilProgress = z.output<typeof councilProgressSchema>;

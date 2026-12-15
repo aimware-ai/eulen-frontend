@@ -3,7 +3,6 @@ import {
   BookOpen,
   GraduationCap,
   Info,
-  MessageSquare,
   Paperclip,
   Shapes,
   Square,
@@ -47,12 +46,8 @@ export interface ComposerScope {
   id: string;
   /** What the student sees: the Library item's or the file's name, or "My course". */
   label: string;
-  /**
-   * Decides the chip's icon and the group's name: a file, a Library item or the student's course
-   * narrows the answer to it; a conversation goes with a question as its context (Council,
-   * 30-council-and-tasks.md K4).
-   */
-  kind: "library_item" | "attachment" | "course_context" | "conversation";
+  /** Decides the chip's icon: a file, a Library item or the student's course narrows the answer to it. */
+  kind: "library_item" | "attachment" | "course_context";
   /** Takes this source away; with the last one gone, the answer is scoped automatically again. */
   onRemove: () => void;
 }
@@ -62,7 +57,6 @@ const SCOPE_ICONS: Record<ComposerScope["kind"], ReactNode> = {
   attachment: <Paperclip strokeWidth={2} />,
   library_item: <BookOpen strokeWidth={2} />,
   course_context: <GraduationCap strokeWidth={2} />,
-  conversation: <MessageSquare strokeWidth={2} />,
 };
 
 /** A skill chosen for the next message, shown as a removable chip beside the scope (blueprint §7.5). */
@@ -503,14 +497,7 @@ export function Composer({
           {chipsShown ? (
             <div className="eulen-composer-scope">
               {scoped ? (
-                <ChipGroup
-                  aria-label={intl.formatMessage({
-                    id:
-                      scopes[0]?.kind === "conversation"
-                        ? "composer.scope.context"
-                        : "composer.scope",
-                  })}
-                >
+                <ChipGroup aria-label={intl.formatMessage({ id: "composer.scope" })}>
                   {scopes.map((scope) => (
                     <Chip
                       key={`${scope.kind}:${scope.id}`}

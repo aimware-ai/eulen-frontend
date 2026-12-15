@@ -952,6 +952,7 @@ export function Conversation({
             <CouncilRunItem
               session={session}
               own={own}
+              askedBy={own ? undefined : authorOf(session.user_id)?.name}
               cancelling={session.cancel_requested || cancelling.has(session.id)}
               away={typeof document !== "undefined" && document.visibilityState === "hidden"}
               expanded={trailOpen.get(session.id)}

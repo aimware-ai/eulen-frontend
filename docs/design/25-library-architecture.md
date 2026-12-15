@@ -62,7 +62,7 @@ Server data is never copied into Zustand. The uploads store holds only what the 
 
 ## 6. Paging
 
-`GET /v1/library/items` returns a JSON array and names the next page in `X-Next-Cursor` (exposed to browsers, `eulen/security/headers.py`). The client gains one operation, `ApiClient.requestPage`, which parses the body like `request` and also returns the `X-Next-Cursor` header (`null` on the last page). The cursor is opaque. Council sessions use the same headers and will use the same operation.
+`GET /v1/library/items` returns a JSON array and names the next page in `X-Next-Cursor` (exposed to browsers, `eulen/security/headers.py`). The client gains one operation, `ApiClient.requestPage`, which parses the body like `request` and also returns the `X-Next-Cursor` header (`null` on the last page). The cursor is opaque. Council sessions use the same headers; the client no longer lists them since D40 (a session is found in its thread).
 
 ## 7. The backend contract, as the screens use it
 

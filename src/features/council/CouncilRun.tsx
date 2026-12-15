@@ -18,7 +18,7 @@ import { useApiClient } from "../../lib/api";
 import { Answer } from "../answer";
 import { runStatus } from "../run-trail/status";
 import { useRevealed } from "../run-trail/useRevealed";
-import { type CouncilSession, stageOf } from "./api";
+import type { CouncilSession } from "./api";
 import { useFollowSessions } from "./follow";
 import {
   type FollowedSession,
@@ -70,6 +70,11 @@ export interface CouncilRunItemProps {
   session: CouncilSession;
   /** The reader started it: only they may follow its trail and cancel it. */
   own: boolean;
+  /**
+   * Who asked, for a member watching: the question is its student's alone, so the card is titled
+   * by whose it is. Unnamed, "A member's question".
+   */
+  askedBy?: string | undefined;
   cancelling: boolean;
   onCancel?: (() => void) | undefined;
   /** The student is elsewhere when it finishes (15-sound.md §4). */
@@ -87,9 +92,27 @@ export function CouncilRunItem(props: CouncilRunItemProps) {
   );
 }
 
+/**
+ * The session's question, for its own student: from the session as started here, or read with the
+ * session (`GET /v1/council/sessions/{id}`) where the thread's list, which never carries it, is all
+ * this page has (a reload). Null until read.
+ */
+function useOwnQuestion(session: CouncilSession, own: boolean): string | null {
+  const client = useApiClient();
+  const detail = useQuery({
+    queryKey: detailKey(session.id),
+    queryFn: ({ signal }) => fetchCouncil(client, session.id, signal),
+    // The takes grow while it works; this read is for the question, which never changes.
+    staleTime: Number.POSITIVE_INFINITY,
+    enabled: own && session.question === null,
+  });
+  return session.question ?? detail.data?.question ?? null;
+}
+
 function RunItem({
   session,
   own,
+  askedBy,
   cancelling,
   onCancel,
   away,
@@ -98,6 +121,7 @@ function RunItem({
 }: CouncilRunItemProps) {
   const intl = useIntl();
   const followed = useFollowedSession(session.id);
+  const question = useOwnQuestion(session, own);
   const status = runStatus(
     session.status,
     followed?.outcome ?? null,
@@ -111,8 +135,14 @@ function RunItem({
       <RunStatusCard
         kind="council"
         status={status}
-        question={session.question}
-        completedStage={stageOf(session.stage)}
+        question={
+          own
+            ? (question ?? "")
+            : intl.formatMessage(
+                { id: "run.council.asked" },
+                { name: askedBy ?? intl.formatMessage({ id: "person.unnamed" }) },
+              )
+        }
         cancelling={cancelling}
         onCancel={onCancel}
         away={away}
@@ -127,6 +157,7 @@ function RunItem({
   return (
     <FollowedItem
       session={session}
+      question={question ?? ""}
       followed={followed}
       status={status}
       cancelling={cancelling}
@@ -140,6 +171,7 @@ function RunItem({
 
 function FollowedItem({
   session,
+  question,
   followed,
   status,
   cancelling,
@@ -147,7 +179,11 @@ function FollowedItem({
   away,
   expanded,
   onExpandedChange,
-}: Omit<CouncilRunItemProps, "own"> & { followed: FollowedSession; status: RunStatus }) {
+}: Omit<CouncilRunItemProps, "own" | "askedBy"> & {
+  question: string;
+  followed: FollowedSession;
+  status: RunStatus;
+}) {
   const view = trailView(followed.trail?.steps ?? []);
   const revealed = useRevealed(followed);
   // The row leaves at the hand-over: focus held in its card goes on, in the stored answer's trail.
@@ -169,7 +205,7 @@ function FollowedItem({
         lead={
           <CouncilTrail
             status={status}
-            question={session.question}
+            question={question}
             // The answer arriving is the writing's end: the views stay folded.
             phase={followed.report === "" ? view.phase : "writing"}
             perspectives={view.perspectives}
@@ -224,7 +260,7 @@ export function CouncilAnswerTrail({
     staleTime: Number.POSITIVE_INFINITY,
     enabled: question === null,
   });
-  const asked = question ?? detail.data?.question;
+  const asked = question ?? (detail.data === undefined ? undefined : (detail.data.question ?? ""));
   const ready = trail.data !== undefined && asked !== undefined;
   const surface = useRef<HTMLDivElement>(null);
   const handedFocus = useRef(false);
@@ -265,12 +301,11 @@ export function CouncilAnswerTrail({
   );
 }
 
-/** The take a view wrote: by its label where it has one, by its place otherwise. */
+/** The take a view wrote: a view's id is its take's `position` in the session's read. */
 function takeOf(detail: CouncilDetail, perspective: CouncilTrailPerspective) {
-  const takes = detail.takes.filter((take) => take.stage === "take");
-  return perspective.label === null
-    ? takes.find((take) => take.position === perspective.position - 1)
-    : takes.find((take) => take.agent_role === perspective.label);
+  return detail.takes.find(
+    (take) => take.stage === "take" && String(take.position) === perspective.id,
+  );
 }
 
 /** One view's full take, read with the session when first opened (`GET /v1/council/sessions/{id}`). */

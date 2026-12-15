@@ -38,8 +38,11 @@ export interface ResearchRunProps extends RunStatusCardBase {
 
 export interface CouncilRunProps extends RunStatusCardBase {
   kind: "council";
-  /** The last step that finished (`council_stage` event), or `null` before the first. */
-  completedStage: CouncilStage | null;
+  /**
+   * The last step that finished, or `null` before the first; absent where the backend does not say
+   * (a member watching another's session in a shared thread): then no step is claimed.
+   */
+  completedStage?: CouncilStage | null | undefined;
 }
 
 export type RunStatusCardProps = ResearchRunProps | CouncilRunProps;
@@ -77,8 +80,10 @@ export function RunStatusCard(props: RunStatusCardProps) {
           ? "run.research.done"
           : "run.research.stopped";
     words = intl.formatMessage({ id }, { rounds: props.rounds });
+  } else if (status === "running" && props.completedStage === undefined) {
+    words = intl.formatMessage({ id: "run.council.running" });
   } else if (status === "running") {
-    const current = councilStep(props.completedStage);
+    const current = councilStep(props.completedStage ?? null);
     const stage = STAGES[current - 1] ?? "synthesis";
     words = intl.formatMessage({ id: `run.council.${stage}` });
     step = intl.formatMessage({ id: "run.council.step" }, { step: current, total: STAGES.length });

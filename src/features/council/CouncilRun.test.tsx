@@ -21,7 +21,6 @@ const SESSION: CouncilSession = {
   user_id: "6d1f0000-0000-4000-8000-000000000003",
   status: "running",
   question: "Should I learn statistics first?",
-  stage: "take",
   message_id: null,
   cancel_requested: false,
 };
@@ -32,12 +31,12 @@ const STEPS = stepsOf([
     seq: 1,
     kind: "convened",
     perspectives: [
-      { id: "p1", label: "precision" },
-      { id: "p2", label: "skeptic" },
+      { id: "0", label: "precision" },
+      { id: "1", label: "skeptic" },
     ],
   },
-  { id: "t1", seq: 2, kind: "take", perspective_id: "p1", conclusion: "Statistics first." },
-  { id: "t2", seq: 3, kind: "take", perspective_id: "p2", conclusion: null },
+  { id: "t1", seq: 2, kind: "take", perspective_id: "0", conclusion: "Statistics first." },
+  { id: "t2", seq: 3, kind: "take", perspective_id: "1", conclusion: null },
 ]);
 
 function followed(fields: Partial<FollowedSession>): FollowedSession {
@@ -77,17 +76,34 @@ const inIntl = (ui: ReactNode, locale: "en" | "ar" = "en") => (
   <I18nProvider locale={locale}>{ui}</I18nProvider>
 );
 
+/** In the app's words, with a client that never answers. */
+const inThread = (ui: ReactNode) => (
+  <ApiProvider client={clientOf(never)} queryClient={createQueryClient()}>
+    {inIntl(ui)}
+  </ApiProvider>
+);
+
 afterEach(() => {
   followSessionStore.reset();
   sessionFocusAtHandOver.clear();
 });
 
 describe("a Council session in its thread", () => {
-  it("shows a member who did not start it where it stands, never an empty trail", () => {
+  it("shows a member who did not start it where it stands, never its question or a step", () => {
     render(
-      inIntl(<CouncilRunItem session={SESSION} own={false} cancelling={false} away={false} />),
+      inThread(
+        <CouncilRunItem
+          session={{ ...SESSION, question: null }}
+          own={false}
+          askedBy="Sara"
+          cancelling={false}
+          away={false}
+        />,
+      ),
     );
-    expect(screen.getByText("Reviewing each other’s views")).toBeInTheDocument();
+    expect(screen.getByText("Sara’s question")).toBeVisible();
+    expect(document.querySelector(".eulen-run-status")).toHaveTextContent("Weighing the question");
+    expect(screen.queryByText(/Step d of 3/u)).toBeNull();
     expect(screen.getByText("The answer will appear here when it’s ready.")).toBeVisible();
     expect(screen.queryByRole("list")).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
@@ -97,7 +113,7 @@ describe("a Council session in its thread", () => {
     followSessionStore.set({ [SESSION.id]: followed({}) });
     const onCancel = vi.fn<() => void>();
     const { rerender } = render(
-      inIntl(
+      inThread(
         <CouncilRunItem
           session={SESSION}
           own
@@ -114,7 +130,7 @@ describe("a Council session in its thread", () => {
       [SESSION.id]: followed({ report: "Learn statistics first.", revealed: true }),
     });
     rerender(
-      inIntl(
+      inThread(
         <CouncilRunItem
           session={SESSION}
           own
@@ -130,9 +146,33 @@ describe("a Council session in its thread", () => {
 
   it("falls back to where it stands when its trail cannot be read", () => {
     followSessionStore.set({ [SESSION.id]: followed({ unavailable: true, trail: null }) });
-    render(inIntl(<CouncilRunItem session={SESSION} own cancelling={false} away={false} />));
+    render(inThread(<CouncilRunItem session={SESSION} own cancelling={false} away={false} />));
     expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByText("Reviewing each other’s views")).toBeInTheDocument();
+  });
+
+  it("reads its own question where the thread's list does not carry it", async () => {
+    followSessionStore.set({ [SESSION.id]: followed({}) });
+    const reads: string[] = [];
+    render(
+      <ApiProvider
+        client={clientOf((path) => {
+          reads.push(path);
+          return Promise.resolve({ ...SESSION, takes: [] });
+        })}
+        queryClient={createQueryClient()}
+      >
+        {inIntl(
+          <CouncilRunItem
+            session={{ ...SESSION, question: null }}
+            own
+            cancelling={false}
+            away={false}
+          />,
+        )}
+      </ApiProvider>,
+    );
+    expect(await screen.findByText(SESSION.question ?? "")).toBeVisible();
+    expect(reads).toEqual([`/v1/council/sessions/${SESSION.id}`]);
   });
 });
 
