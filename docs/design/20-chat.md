@@ -429,7 +429,7 @@ At the founders' approved feature brief of 2026-12-15, with eulen-backend PR #19
 | Stream buffer expired | the stream ends at once; the report is read from the thread |
 | Page reopened after completion | above the report, its run folded: "Finished", the summary, "Show the research steps" (owner only, `research_run_id`); its place is kept from the first frame by a placeholder of the same geometry, its question drawn from the report (`research_query`), busy, so the report never moves (a summary that wraps to a second line excepted), and it keeps that place, saying so, if the run cannot be read, or, once read, if the run kept no steps (one from before steps were kept): "The steps of this research weren’t kept.", with nothing to open |
 | Watched by another member | the Run status card: "2 rounds done", "The report will appear here when it’s ready.", no Cancel, never an empty trail; it leaves once the report is in the thread |
-| Two runs in one thread | each its own card and stream; at most one working light on the page (D8) |
+| Two runs in one thread | each its own card and stream, in the order they were asked for, mixed with Council sessions (§21); at most one working light on the page (D8) |
 | A trail that cannot be read (refused, signed out) | the Run status card, as a watcher sees it |
 
 ### 20.2 Decisions

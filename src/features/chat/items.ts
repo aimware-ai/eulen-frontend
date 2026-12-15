@@ -149,18 +149,36 @@ export function conversationItems({
 
   for (const request of queue) items.push({ kind: "queued", key: request.id, request });
 
+  // Deep research runs and Council sessions in the order they were asked for, whatever their kind.
   const seen = new Set<string>();
+  const jobs: { at: number; item: ChatItem }[] = [];
   for (const run of runs) {
     if (seen.has(run.id)) continue;
     seen.add(run.id);
-    items.push({ kind: "run", key: `run:${run.id}`, run });
+    jobs.push({
+      at: startedAt(run.created_at ?? run.started_at),
+      item: { kind: "run", key: `run:${run.id}`, run },
+    });
   }
   for (const session of sessions) {
     if (seen.has(session.id)) continue;
     seen.add(session.id);
-    items.push({ kind: "council", key: `council:${session.id}`, session });
+    jobs.push({
+      at: startedAt(session.created_at),
+      item: { kind: "council", key: `council:${session.id}`, session },
+    });
   }
+  // A stable sort: jobs with no time (a research run still queued, before the backend gives one)
+  // keep their place after those with one, in the order the thread lists them.
+  for (const job of jobs.toSorted((a, b) => (a.at === b.at ? 0 : a.at - b.at)))
+    items.push(job.item);
   return items;
+}
+
+/** A job's time for ordering, or the end of the line where it has none. */
+function startedAt(time: string | null | undefined): number {
+  const at = time === null || time === undefined ? Number.NaN : Date.parse(time);
+  return Number.isNaN(at) ? Number.POSITIVE_INFINITY : at;
 }
 
 /**

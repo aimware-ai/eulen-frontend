@@ -18,6 +18,9 @@ export const researchRunSchema = z.object({
   batches_completed: z.number().int().nonnegative(),
   message_id: z.uuid().nullable(),
   cancel_requested: z.boolean().default(false),
+  /** When it was asked for, where the backend says; else when it started (null while queued). */
+  created_at: z.iso.datetime({ offset: true }).nullish(),
+  started_at: z.iso.datetime({ offset: true }).nullish(),
 });
 export type ResearchRun = z.output<typeof researchRunSchema>;
 

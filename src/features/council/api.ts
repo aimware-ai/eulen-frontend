@@ -28,6 +28,8 @@ export const councilSessionSchema = z.object({
   /** The answer in the thread, once delivered. */
   message_id: z.uuid().nullable().default(null),
   cancel_requested: z.boolean().default(false),
+  /** When it was asked. */
+  created_at: z.iso.datetime({ offset: true }).nullish(),
 });
 export type CouncilSession = z.output<typeof councilSessionSchema>;
 
