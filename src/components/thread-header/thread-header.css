@@ -1,0 +1,37 @@
+/*
+ * The thread header (docs/design/components/ThreadHeader.md, 20-chat.md §5.3): the title in the headline
+ * role, cut at one line; the members and the More button after it, at the inline end.
+ */
+
+.eulen-thread-header {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: var(--target-min);
+}
+
+.eulen-thread-header-title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+.eulen-thread-header-title[data-untitled] {
+  color: var(--color-text-secondary);
+}
+
+.eulen-thread-header-members {
+  display: flex;
+  flex: none;
+}

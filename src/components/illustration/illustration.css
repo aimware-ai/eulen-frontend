@@ -1,0 +1,54 @@
+/*
+ * Illustrations drawn inline, in the tokens (docs/design/17-illustration.md §2–§3): pages and ground in
+ * the fill, text lines in the control border, the mascot and evidence in the brand color, the eyes in
+ * the background so the mascot can stand in front of things. In forced colors every object keeps an
+ * outline so nothing vanishes.
+ */
+
+.eulen-illustration .eulen-ill-page,
+.eulen-illustration .eulen-ill-ground {
+  fill: var(--color-fill);
+}
+
+.eulen-illustration .eulen-ill-sheet {
+  fill: var(--color-border-hairline);
+}
+
+.eulen-illustration .eulen-ill-rule {
+  fill: var(--color-border-control);
+}
+
+.eulen-illustration .eulen-ill-ink {
+  fill: var(--color-text-primary);
+}
+
+.eulen-illustration .eulen-ill-brand,
+.eulen-illustration .eulen-ill-evidence {
+  fill: var(--color-brand);
+}
+
+.eulen-illustration .eulen-ill-eye {
+  fill: var(--color-background);
+}
+
+/* On a filled surface the pages would vanish into it, so the drawing sits on the background. */
+.eulen-illustration {
+  display: block;
+  background-color: var(--color-background);
+}
+
+@media (forced-colors: active) {
+  .eulen-illustration :is(.eulen-ill-page, .eulen-ill-sheet, .eulen-ill-ground) {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 4;
+  }
+
+  .eulen-illustration :is(.eulen-ill-rule, .eulen-ill-ink, .eulen-ill-evidence, .eulen-ill-brand) {
+    fill: CanvasText;
+  }
+
+  .eulen-illustration .eulen-ill-eye {
+    fill: Canvas;
+  }
+}

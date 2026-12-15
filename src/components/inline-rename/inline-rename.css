@@ -1,0 +1,9 @@
+/*
+ * Inline rename (docs/design/components/InlineRename.md): the Input, filling the place of the name it
+ * edits, so the row or header around it keeps its size.
+ */
+
+.eulen-inline-rename {
+  flex: 1;
+  min-inline-size: 0;
+}

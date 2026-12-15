@@ -1,0 +1,472 @@
+/*
+ * The reader (35-reader.md §4; components/Reader.md): a toolbar, Find when open, the pages on the fill,
+ * and the selection's actions docked at the foot. The chrome follows the interface's direction; the
+ * pages keep the file's own geometry and never mirror (CLAUDE.md §5). Content-first (02-direction.md):
+ * the chrome is quiet and the page is the brightest thing on screen.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-reader-root {
+  block-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.eulen-reader {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  block-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
+  position: relative;
+  background: var(--color-fill);
+}
+
+/* The toolbar: page, zoom, and find with the rest under More. */
+.eulen-reader-toolbar {
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-background);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-reader-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-reader-toolbar-end {
+  margin-inline-start: auto;
+}
+
+.eulen-reader-page-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eulen-reader-page-input {
+  min-block-size: var(--target-min);
+  min-inline-size: 3.5rem;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.eulen-reader-page-input:focus-visible,
+.eulen-reader-find-input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-reader-zoom-value {
+  min-inline-size: 3.5rem;
+  color: var(--color-text-secondary);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Narrow: the zoom steps move to More, where they always are too. */
+@container (max-width: 34rem) {
+  .eulen-reader-zoom {
+    display: none;
+  }
+}
+
+/* Find: a field across the reader's width, its count, previous and next, close. */
+.eulen-reader-find {
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-background);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-reader-find-field {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: var(--target-min);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+}
+
+.eulen-reader-find-field:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-reader-find-icon {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.eulen-reader-find-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: calc(var(--target-min) - 2px);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.eulen-reader-find-input:focus-visible {
+  outline: none;
+}
+
+.eulen-reader-find-status {
+  flex: none;
+  max-inline-size: 60%;
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The pages: the file's own sheets on the fill, each on its own plate. */
+.eulen-reader-root .eulen-reader-pages {
+  grid-row: 3;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.eulen-reader-pages:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-reader-page {
+  background: var(--color-background);
+  box-shadow: 0 0 0 1px var(--color-border-hairline);
+}
+
+/*
+ * A page is a picture of the file and is not repainted: in forced colors it keeps its own ground, as an
+ * answer's picture does (06-color.md §5.4, D19), and stands on a plate the system draws a line around.
+ */
+@media (forced-colors: active) {
+  .eulen-reader-page {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+}
+
+.eulen-reader-opening {
+  display: grid;
+  place-items: start center;
+  block-size: 100%;
+  padding: var(--space-4);
+}
+
+.eulen-reader-opening > * {
+  inline-size: min(100%, 40rem);
+}
+
+/* PDF.js's text layer (pdfjs-dist web/pdf_viewer.css, Apache 2.0): transparent text over the canvas, so
+   it can be selected, searched by the eye and read by a screen reader. */
+.eulen-reader .textLayer {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 0;
+}
+
+.eulen-reader .textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.eulen-reader .textLayer > :not(.markedContent),
+.eulen-reader .textLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.eulen-reader .textLayer .markedContent {
+  display: contents;
+}
+
+.eulen-reader .textLayer span[role="img"] {
+  user-select: none;
+  cursor: default;
+}
+
+/* The selection, in the evidence color's tint; Lector draws its own while it drives the selection. */
+.eulen-reader .textLayer ::selection {
+  background: color-mix(in srgb, var(--color-evidence-on-paper) 28%, transparent);
+}
+
+.eulen-reader .textLayer br::selection,
+.eulen-reader .textLayer[data-lector-selection-active] ::selection {
+  background: transparent;
+}
+
+.eulen-reader .textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.eulen-reader .textLayer.selecting .endOfContent {
+  top: 0;
+}
+
+/* Links in the file (PDF.js's annotation layer, links only: forms are not drawn). */
+.eulen-reader .annotationLayer {
+  color-scheme: only light;
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.eulen-reader .annotationLayer section {
+  position: absolute;
+  text-align: initial;
+  pointer-events: auto;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+  user-select: none;
+}
+
+.eulen-reader .textLayer.selecting ~ .annotationLayer section {
+  pointer-events: none;
+}
+
+.eulen-reader .annotationLayer .linkAnnotation > a {
+  position: absolute;
+  inset: 0;
+  font-size: 1em;
+  border-radius: var(--radius-link);
+}
+
+.eulen-reader .annotationLayer .linkAnnotation > a:hover {
+  background: color-mix(in srgb, var(--color-evidence-on-paper) 12%, transparent);
+}
+
+.eulen-reader .annotationLayer .linkAnnotation > a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.eulen-reader .annotationLayer .popupAnnotation,
+.eulen-reader .annotationLayer .annotationContent {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .eulen-reader .annotationLayer .linkAnnotation {
+    outline: 1.5px solid LinkText;
+  }
+}
+
+/* Marks over a page: the cited passage in the evidence color, Find's matches in a neutral tint. */
+.eulen-reader-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.eulen-reader-passage,
+.eulen-reader-match {
+  position: absolute;
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+}
+
+.eulen-reader-passage {
+  background: color-mix(in srgb, var(--color-evidence-on-paper) 22%, transparent);
+  box-shadow: 0 2px 0 0 var(--color-evidence-on-paper);
+}
+
+.eulen-reader-match {
+  background: color-mix(in srgb, var(--color-find-on-paper) 22%, transparent);
+}
+
+.eulen-reader-match[data-current] {
+  background: color-mix(in srgb, var(--color-find-on-paper) 45%, transparent);
+  box-shadow: 0 0 0 1px var(--color-find-on-paper);
+}
+
+@media (forced-colors: active) {
+  .eulen-reader-passage,
+  .eulen-reader-match {
+    mix-blend-mode: normal;
+    background: transparent;
+    box-shadow: none;
+    outline: 2px solid Highlight;
+  }
+
+  .eulen-reader-match:not([data-current]) {
+    outline-style: dashed;
+  }
+}
+
+/* What can be done with selected text, docked at the reader's foot. */
+.eulen-reader-selection {
+  grid-row: 4;
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-background);
+  border-block-start: 1px solid var(--color-border-hairline);
+  animation: eulen-reader-selection-in var(--motion-enter) var(--ease-standard);
+}
+
+@keyframes eulen-reader-selection-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-travel));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-reader-selection {
+    animation: eulen-reader-fade-in var(--motion-reduced-fade) linear;
+  }
+}
+
+:root[data-reduce-motion] .eulen-reader-selection {
+  animation: eulen-reader-fade-in var(--motion-reduced-fade) linear;
+}
+
+@keyframes eulen-reader-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The file's contents, in a sheet from the inline start. */
+.eulen-reader-outline-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-reader-outline-list .eulen-reader-outline-list {
+  padding-inline-start: var(--space-4);
+}
+
+.eulen-reader-outline-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  text-align: start;
+}
+
+button.eulen-reader-outline-entry {
+  cursor: pointer;
+}
+
+button.eulen-reader-outline-entry:hover {
+  background: var(--color-fill);
+}
+
+button.eulen-reader-outline-entry:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-reader-outline-page {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The file's title and the way back, at the toolbar's start on the reader's own address. */
+.eulen-reader-heading {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-reader-title {
+  margin: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--type-subhead-size);
+  font-weight: 600;
+  line-height: var(--type-subhead-leading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

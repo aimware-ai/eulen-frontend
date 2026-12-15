@@ -1,0 +1,43 @@
+/*
+ * Kbd (docs/design/components/Kbd.md): a keycap in the button family's quiet language: a hairline
+ * border, the fill colour, the caption size, tabular digits. It sits inside a control's label and takes
+ * its place in the row from the interface's direction; the key's own name is isolated and set left to
+ * right, as keys are printed, so "Enter" or a digit never reorders the words around it.
+ */
+
+.eulen-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 1.375rem;
+  block-size: 1.375rem;
+  padding-inline: 0.3125rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-link);
+  background: var(--color-fill);
+  color: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--type-caption-size);
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
+/* A touch screen with nothing to press: the cap would promise a key that is not there. */
+@media (hover: none) and (pointer: coarse) {
+  .eulen-kbd {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .eulen-kbd {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

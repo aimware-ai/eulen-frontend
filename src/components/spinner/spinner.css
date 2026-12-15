@@ -1,0 +1,53 @@
+/*
+ * The ring spinner (docs/design/09-motion.md §4.5): a faint track and a rounded arc a quarter of the
+ * ring long, turning once every `motion.spinner`, linear. Reduced motion holds it still.
+ */
+
+.eulen-spinner {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  animation: eulen-spinner-turn var(--motion-spinner) linear infinite;
+}
+
+.eulen-spinner circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.eulen-spinner-track {
+  opacity: 0.22;
+}
+
+/* The ring is 59.7 units round; the arc covers a quarter of it. */
+.eulen-spinner-arc {
+  stroke-dasharray: 15 45;
+  stroke-linecap: round;
+}
+
+:root[data-contrast="more"] .eulen-spinner-track {
+  opacity: 0.4;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-contrast]) .eulen-spinner-track {
+    opacity: 0.4;
+  }
+}
+
+@keyframes eulen-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-spinner {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-spinner {
+  animation: none;
+}

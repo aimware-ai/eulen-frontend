@@ -1,0 +1,48 @@
+/*
+ * The tooltip (docs/design/components/Tooltip.md): a floating layer on the one elevation, like the menu
+ * surface, in the footnote size. It fades in and out on `motion.feedback`; nothing moves.
+ */
+
+.eulen-tooltip-positioner {
+  isolation: isolate;
+  z-index: 60;
+}
+
+.eulen-tooltip {
+  box-sizing: border-box;
+  max-inline-size: min(20rem, calc(100vw - 16px));
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+  box-shadow: var(--elevation-float);
+  transition: opacity var(--motion-feedback) var(--ease-standard);
+}
+
+.eulen-tooltip[data-starting-style],
+.eulen-tooltip[data-ending-style] {
+  opacity: 0;
+}
+
+.eulen-tooltip[data-instant],
+.eulen-tooltip[data-reduced-motion] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-tooltip {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .eulen-tooltip {
+    border-color: CanvasText;
+  }
+}

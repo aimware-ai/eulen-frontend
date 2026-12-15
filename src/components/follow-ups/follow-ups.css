@@ -1,0 +1,146 @@
+/*
+ * Follow-up questions (docs/design/components/FollowUps.md): a footnote label, then up to three quiet
+ * rows, each a question in the callout size and the send arrow at its end. The rows are grouped by
+ * spacing and drawn only on hover, press and focus, so the answer above stays the page's content.
+ * Every side is logical; the arrow points up and does not mirror.
+ */
+
+.eulen-follow-ups {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  max-inline-size: var(--reading-measure);
+  padding-block-start: var(--space-2);
+  font-family: var(--font-ui);
+  animation: eulen-follow-ups-in var(--motion-feedback) var(--ease-out) both;
+}
+
+@keyframes eulen-follow-ups-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.eulen-follow-ups-label {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-follow-ups-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  /* The rows' own padding lines their words up with the label above. */
+  margin-inline: calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-follow-up {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  margin: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  font: inherit;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  text-align: start;
+  color: var(--color-text-primary);
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  transition-property: background-color, color, scale;
+  transition-duration: var(--motion-control-color);
+  transition-timing-function: var(--ease-standard);
+}
+
+.eulen-follow-up-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.eulen-follow-up-icon {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--color-text-secondary);
+  transition: color var(--motion-control-color) var(--ease-standard);
+}
+
+.eulen-follow-up:not(:disabled):hover {
+  background-color: var(--color-fill);
+}
+
+.eulen-follow-up:not(:disabled):hover .eulen-follow-up-icon,
+.eulen-follow-up:focus-visible .eulen-follow-up-icon {
+  color: var(--color-text-primary);
+}
+
+.eulen-follow-up:not(:disabled):active {
+  background-color: color-mix(in oklch, var(--color-fill), var(--color-text-primary) 8%);
+  scale: var(--motion-press-scale);
+}
+
+.eulen-follow-up:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-follow-up:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+/* ---------- Reduced motion (09-motion.md §5): it appears at once; colors still change ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-follow-ups {
+    animation: none;
+  }
+
+  .eulen-follow-up:not(:disabled):active {
+    scale: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-follow-ups,
+.eulen-follow-ups[data-reduced-motion] {
+  animation: none;
+}
+
+:root[data-reduce-motion] .eulen-follow-up:not(:disabled):active,
+.eulen-follow-ups[data-reduced-motion] .eulen-follow-up:not(:disabled):active {
+  scale: none;
+}
+
+/* ---------- Forced colors: each row is a button with an edge ---------- */
+
+@media (forced-colors: active) {
+  .eulen-follow-up {
+    border: 1px solid ButtonText;
+  }
+
+  .eulen-follow-up-icon {
+    color: ButtonText;
+  }
+
+  .eulen-follow-up:disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}

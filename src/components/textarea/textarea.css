@@ -1,0 +1,34 @@
+/*
+ * The Textarea's shell (docs/design/components/Textarea.md): the Input's shell grown taller. Its corners
+ * keep the Input's radius at the same size (half the single-line height), and its first line sits where
+ * the Input's text sits, so at one row the two are the same drawing.
+ */
+
+.eulen-text-field.eulen-textarea {
+  /* The grip and the scrollbar live in this inset, inside the curve of the corner. */
+  --textarea-inset: 4px;
+
+  align-items: stretch;
+  padding: var(--textarea-inset);
+  border-radius: var(--field-radius);
+}
+
+.eulen-textarea .eulen-text-field-control {
+  display: block;
+  /* Dragged smaller, it stops at one line: the Input's height. */
+  min-block-size: calc(var(--field-height) - 2px - 2 * var(--textarea-inset));
+  padding-block: calc((var(--field-height) - 1lh) / 2 - 1px - var(--textarea-inset));
+  padding-inline: calc(var(--field-padding) - var(--textarea-inset));
+  line-height: var(--field-leading);
+  overflow-wrap: break-word;
+  resize: vertical;
+  scrollbar-width: thin;
+}
+
+.eulen-textarea .eulen-text-field-control[data-resize="none"] {
+  resize: none;
+}
+
+.eulen-textarea .eulen-text-field-control:is(:disabled, :read-only) {
+  resize: none;
+}

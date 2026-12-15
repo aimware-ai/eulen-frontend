@@ -1,0 +1,52 @@
+/*
+ * The activation key's form and `/activate` (docs/design/36-institution.md §6.3): one column, the
+ * field, what activating means, then the actions in a row that wraps.
+ */
+
+.eulen-key-form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.eulen-key-form .eulen-field {
+  inline-size: 100%;
+  max-inline-size: 24rem;
+}
+
+/* In sign-up's column every field takes its width, and a whole key fits on one line there. */
+.eulen-key-form[data-place="sign-up"] .eulen-field {
+  max-inline-size: none;
+}
+
+.eulen-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.eulen-key-note {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.eulen-key-success {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+}
+
+.eulen-key-success:focus {
+  outline: none;
+}
+
+.eulen-key-success:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

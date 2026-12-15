@@ -1,0 +1,63 @@
+/*
+ * The State message (docs/design/components/StateMessage.md): one centered column, at most 26 rem, in
+ * the space the missing content would take. An empty view's heading is a title-2, the size of the
+ * view's one line of welcome; an unavailable or failed view's is a title-3.
+ */
+
+.eulen-state-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  margin-inline: auto;
+  padding-block: var(--space-6);
+  text-align: center;
+}
+
+.eulen-state-message-illustration {
+  inline-size: min(100%, 15rem);
+  margin-block-end: var(--space-2);
+}
+
+.eulen-state-message-illustration > svg {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 3 / 2;
+}
+
+.eulen-state-message-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-state-message[data-tone="empty"] .eulen-state-message-title {
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+}
+
+.eulen-state-message-description {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-state-message-description > p {
+  margin: 0;
+}
+
+.eulen-state-message-action {
+  margin-block-start: var(--space-2);
+}
+
+.eulen-state-message-reference {
+  text-align: start;
+}

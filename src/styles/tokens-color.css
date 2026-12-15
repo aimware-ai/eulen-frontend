@@ -1,0 +1,301 @@
+/*
+ * Color values for the four approved appearances (docs/design/06-color.md): light (Ivory), dark, and
+ * each with increased contrast. Two attributes on <html> choose them explicitly and override the
+ * device: `data-appearance="light" | "dark"` and `data-contrast="standard" | "more"`. Where an
+ * attribute is absent, the device setting (`prefers-color-scheme`, `prefers-contrast`) decides.
+ *
+ * Every block that applies dark with increased contrast sets each property the light
+ * increased-contrast block sets, so whichever combination applies, the last matching block wins whole.
+ */
+
+:root {
+  color-scheme: light;
+
+  --color-background: #faf9f7;
+  --color-fill: #efece8;
+  --color-border-hairline: #dedcd8;
+  --color-border-control: #82807b;
+  --color-text-primary: #1f1e1b;
+  --color-text-secondary: #5d5a56;
+  --color-focus: #1f1e1b;
+  --color-status-success-solid: #2b7440;
+  --color-status-success-on-solid: #faf9f7;
+  --color-status-failure-solid: #ba2b28;
+  --color-status-failure-on-solid: #faf9f7;
+  --color-status-failure: #ba2b28;
+  --color-status-failure-subtle: #feebe9;
+  --color-status-success: #2b7440;
+  --color-status-success-subtle: #e3f6e6;
+  --color-status-warning: #895709;
+  --color-status-warning-subtle: #feefcb;
+  --color-status-info: #046f87;
+  --color-status-info-subtle: #e1f4fa;
+  --color-brand: #0035d0;
+  --color-brand-on: #faf9f7;
+  /*
+   * Marks drawn on a student's own file in the reader (35-reader.md §4, B1–B2). A PDF's page is its own
+   * paper, light in every appearance, so these keep their light values in every appearance and are not
+   * overridden below: the evidence colour (8.7:1 on white) and Find's warning hue (6.1:1 on white).
+   */
+  --color-evidence-on-paper: #0035d0;
+  --color-find-on-paper: #895709;
+  /* The ground a modal dims the page with (components/Modal.md). */
+  --color-scrim: rgb(31 30 27 / 0.32);
+  --elevation-float: 0 1px 2px rgb(31 30 27 / 0.06), 0 8px 24px rgb(31 30 27 / 0.1);
+
+  /* Charts the client draws (06-color.md §5, D30). Each role is its source token, so it follows all
+     four appearances; the pale track takes a visible rule only with more contrast (below). */
+  --color-chart-series-1: var(--color-brand);
+  --color-chart-track: var(--color-fill);
+  --color-chart-track-edge: transparent;
+  --color-chart-label: var(--color-text-secondary);
+  /* Series 2 to 6 (06-color.md §5.1, D17), in their fixed order after Royal Blue; one value per color
+     scheme, so the more-contrast appearances keep them. */
+  --color-chart-series-2: #d36495;
+  --color-chart-series-3: #521e8d;
+  --color-chart-series-4: #6189f0;
+  --color-chart-series-5: #7e2f80;
+  --color-chart-series-6: #9e76bb;
+  /* The gap between neighbouring marks and a texture's stripes (§5.2, §5.3): the page itself. */
+  --color-chart-surface: var(--color-background);
+  /* A reference line a value is read against, such as an allowance (§5.2). */
+  --color-chart-axis: var(--color-border-control);
+
+  /* Code in answers (06-color.md §5.8): roles, each its source token, so they follow all four
+     appearances. The palette has no hue for code (brand, state and chart colors each keep their one
+     job, §4), so code is drawn in the neutrals: comments recede, keywords carry weight instead. */
+  --color-code-surface: var(--color-fill);
+  --color-code-text: var(--color-text-primary);
+  --color-code-keyword: var(--color-text-primary);
+  --color-code-string: var(--color-text-primary);
+  --color-code-constant: var(--color-text-primary);
+  --color-code-comment: var(--color-text-secondary);
+}
+
+/* ---------- Dark ---------- */
+
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+
+  --color-background: #171613;
+  --color-fill: #242320;
+  --color-border-hairline: #302f2c;
+  --color-border-control: #7c7a75;
+  --color-text-primary: #faf9f7;
+  --color-text-secondary: #bab7b2;
+  --color-focus: #faf9f7;
+  --color-status-success-solid: #76cf8a;
+  --color-status-success-on-solid: #171613;
+  --color-status-failure-solid: #f6857a;
+  --color-status-failure-on-solid: #171613;
+  --color-status-failure: #f6857a;
+  --color-status-failure-subtle: #47211d;
+  --color-status-success: #76cf8a;
+  --color-status-success-subtle: #1a321f;
+  --color-status-warning: #f1bf5b;
+  --color-status-warning-subtle: #3b2b0d;
+  --color-status-info: #71c5df;
+  --color-status-info-subtle: #113039;
+  --color-brand: #4f90f5;
+  --color-brand-on: #171613;
+  --color-chart-series-2: #c3518d;
+  --color-chart-series-3: #cd99fe;
+  --color-chart-series-4: #2663c9;
+  --color-chart-series-5: #d56fcb;
+  --color-chart-series-6: #7c5792;
+  --color-scrim: rgb(0 0 0 / 0.56);
+  --elevation-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) {
+    color-scheme: dark;
+
+    --color-background: #171613;
+    --color-fill: #242320;
+    --color-border-hairline: #302f2c;
+    --color-border-control: #7c7a75;
+    --color-text-primary: #faf9f7;
+    --color-text-secondary: #bab7b2;
+    --color-focus: #faf9f7;
+    --color-status-success-solid: #76cf8a;
+    --color-status-success-on-solid: #171613;
+    --color-status-failure-solid: #f6857a;
+    --color-status-failure-on-solid: #171613;
+    --color-status-failure: #f6857a;
+    --color-status-failure-subtle: #47211d;
+    --color-status-success: #76cf8a;
+    --color-status-success-subtle: #1a321f;
+    --color-status-warning: #f1bf5b;
+    --color-status-warning-subtle: #3b2b0d;
+    --color-status-info: #71c5df;
+    --color-status-info-subtle: #113039;
+    --color-brand: #4f90f5;
+    --color-brand-on: #171613;
+    --color-chart-series-2: #c3518d;
+    --color-chart-series-3: #cd99fe;
+    --color-chart-series-4: #2663c9;
+    --color-chart-series-5: #d56fcb;
+    --color-chart-series-6: #7c5792;
+    --color-scrim: rgb(0 0 0 / 0.56);
+    --elevation-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
+  }
+}
+
+/* ---------- Light, increased contrast ---------- */
+
+:root[data-contrast="more"] {
+  --color-fill: #eae8e3;
+  --color-chart-track-edge: var(--color-border-control);
+  --color-border-hairline: #94928d;
+  --color-border-control: #54524e;
+  --color-text-primary: #110f0c;
+  --color-text-secondary: #423f3b;
+  --color-focus: #110f0c;
+  --color-status-success-solid: #115126;
+  --color-status-failure-solid: #8a1616;
+  --color-status-failure: #8a1616;
+  --color-status-failure-subtle: #fde9e7;
+  --color-status-success: #115126;
+  --color-status-success-subtle: #e1f5e4;
+  --color-status-warning: #6e4108;
+  --color-status-warning-subtle: #fdedc9;
+  --color-status-info: #0c4b5c;
+  --color-status-info-subtle: #dff2f9;
+  --color-scrim: rgb(17 15 12 / 0.48);
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-contrast]) {
+    --color-fill: #eae8e3;
+    --color-chart-track-edge: var(--color-border-control);
+    --color-border-hairline: #94928d;
+    --color-border-control: #54524e;
+    --color-text-primary: #110f0c;
+    --color-text-secondary: #423f3b;
+    --color-focus: #110f0c;
+    --color-status-success-solid: #115126;
+    --color-status-failure-solid: #8a1616;
+    --color-status-failure: #8a1616;
+    --color-status-failure-subtle: #fde9e7;
+    --color-status-success: #115126;
+    --color-status-success-subtle: #e1f5e4;
+    --color-status-warning: #6e4108;
+    --color-status-warning-subtle: #fdedc9;
+    --color-status-info: #0c4b5c;
+    --color-status-info-subtle: #dff2f9;
+    --color-scrim: rgb(17 15 12 / 0.48);
+  }
+}
+
+/* ---------- Dark, increased contrast ---------- */
+
+:root[data-appearance="dark"][data-contrast="more"] {
+  --color-background: #0a0907;
+  --color-chart-track-edge: var(--color-border-control);
+  --color-fill: #1a1815;
+  --color-border-hairline: #74716c;
+  --color-border-control: #b3b1ab;
+  --color-text-primary: #faf9f7;
+  --color-text-secondary: #dcdad6;
+  --color-focus: #faf9f7;
+  --color-status-success-solid: #9ce6ab;
+  --color-status-success-on-solid: #0a0907;
+  --color-status-failure-solid: #fbb7af;
+  --color-status-failure-on-solid: #0a0907;
+  --color-status-failure: #fbb7af;
+  --color-status-failure-subtle: #421c18;
+  --color-status-success: #9ce6ab;
+  --color-status-success-subtle: #152d1a;
+  --color-status-warning: #f9d280;
+  --color-status-warning-subtle: #362607;
+  --color-status-info: #9ddcf1;
+  --color-status-info-subtle: #0b2b34;
+  --color-brand: #869efc;
+  --color-brand-on: #0a0907;
+  --color-scrim: rgb(0 0 0 / 0.72);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance])[data-contrast="more"] {
+    --color-background: #0a0907;
+    --color-chart-track-edge: var(--color-border-control);
+    --color-fill: #1a1815;
+    --color-border-hairline: #74716c;
+    --color-border-control: #b3b1ab;
+    --color-text-primary: #faf9f7;
+    --color-text-secondary: #dcdad6;
+    --color-focus: #faf9f7;
+    --color-status-success-solid: #9ce6ab;
+    --color-status-success-on-solid: #0a0907;
+    --color-status-failure-solid: #fbb7af;
+    --color-status-failure-on-solid: #0a0907;
+    --color-status-failure: #fbb7af;
+    --color-status-failure-subtle: #421c18;
+    --color-status-success: #9ce6ab;
+    --color-status-success-subtle: #152d1a;
+    --color-status-warning: #f9d280;
+    --color-status-warning-subtle: #362607;
+    --color-status-info: #9ddcf1;
+    --color-status-info-subtle: #0b2b34;
+    --color-brand: #869efc;
+    --color-brand-on: #0a0907;
+    --color-scrim: rgb(0 0 0 / 0.72);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root[data-appearance="dark"]:not([data-contrast]) {
+    --color-background: #0a0907;
+    --color-chart-track-edge: var(--color-border-control);
+    --color-fill: #1a1815;
+    --color-border-hairline: #74716c;
+    --color-border-control: #b3b1ab;
+    --color-text-primary: #faf9f7;
+    --color-text-secondary: #dcdad6;
+    --color-focus: #faf9f7;
+    --color-status-success-solid: #9ce6ab;
+    --color-status-success-on-solid: #0a0907;
+    --color-status-failure-solid: #fbb7af;
+    --color-status-failure-on-solid: #0a0907;
+    --color-status-failure: #fbb7af;
+    --color-status-failure-subtle: #421c18;
+    --color-status-success: #9ce6ab;
+    --color-status-success-subtle: #152d1a;
+    --color-status-warning: #f9d280;
+    --color-status-warning-subtle: #362607;
+    --color-status-info: #9ddcf1;
+    --color-status-info-subtle: #0b2b34;
+    --color-brand: #869efc;
+    --color-brand-on: #0a0907;
+    --color-scrim: rgb(0 0 0 / 0.72);
+  }
+}
+
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+  :root:not([data-appearance]):not([data-contrast]) {
+    --color-background: #0a0907;
+    --color-chart-track-edge: var(--color-border-control);
+    --color-fill: #1a1815;
+    --color-border-hairline: #74716c;
+    --color-border-control: #b3b1ab;
+    --color-text-primary: #faf9f7;
+    --color-text-secondary: #dcdad6;
+    --color-focus: #faf9f7;
+    --color-status-success-solid: #9ce6ab;
+    --color-status-success-on-solid: #0a0907;
+    --color-status-failure-solid: #fbb7af;
+    --color-status-failure-on-solid: #0a0907;
+    --color-status-failure: #fbb7af;
+    --color-status-failure-subtle: #421c18;
+    --color-status-success: #9ce6ab;
+    --color-status-success-subtle: #152d1a;
+    --color-status-warning: #f9d280;
+    --color-status-warning-subtle: #362607;
+    --color-status-info: #9ddcf1;
+    --color-status-info-subtle: #0b2b34;
+    --color-brand: #869efc;
+    --color-brand-on: #0a0907;
+    --color-scrim: rgb(0 0 0 / 0.72);
+  }
+}

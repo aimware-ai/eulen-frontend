@@ -1,0 +1,97 @@
+import { useQuery } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import { Button } from "../../components/button";
+import { useApiClient } from "../../lib/api";
+import { previewDiagram } from "../answer/api";
+import { useT } from "./words";
+
+/**
+ * A diagram: the server's picture of its source (FRONTEND_TECH_STACK.md §3.6, never drawn by the
+ * client), and the source itself under a disclosure, editable, so a student can correct what a diagram
+ * says (31-writer-architecture.md §10.4). Where it cannot be drawn, the source is what is shown. Shared
+ * by a document's diagram block (`schema.tsx`) and a slide's diagram (`SlidesEditor.tsx`).
+ *
+ * The source being edited starts from `spec`: a caller whose `spec` can change from outside (an undo)
+ * remounts it with a `key` naming the spec.
+ */
+export function DiagramPicture({
+  format,
+  spec,
+  readOnly,
+  onUpdate,
+}: {
+  format: string;
+  spec: string;
+  readOnly: boolean;
+  /** The student chose Update diagram with a source other than `spec`. */
+  onUpdate: (spec: string) => void;
+}) {
+  const t = useT();
+  const client = useApiClient();
+  const [draft, setDraft] = useState(spec);
+  const sourceId = useId();
+  const preview = useQuery({
+    queryKey: ["writer", "diagram", format, spec],
+    queryFn: ({ signal }) => previewDiagram(client, format, spec, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return data?.status === "valid" && !data.pictures && data.retry_after_seconds
+        ? data.retry_after_seconds * 1000
+        : false;
+    },
+  });
+  const pictures = preview.data?.status === "valid" ? preview.data.pictures : null;
+  const name = t(format === "chart" ? "writer.diagram.chart" : "writer.diagram.mermaid");
+  return (
+    <figure contentEditable={false} className="eulen-writer-diagram-figure">
+      {pictures ? (
+        <div className="eulen-answer-diagram-plate">
+          {(["light", "dark"] as const).map((scheme) => (
+            <img
+              key={scheme}
+              className="eulen-answer-diagram-picture"
+              data-scheme={scheme}
+              src={pictures[scheme]}
+              width={pictures.width}
+              height={pictures.height}
+              alt={name}
+              decoding="async"
+            />
+          ))}
+        </div>
+      ) : preview.data?.status === "invalid" ? (
+        <figcaption className="eulen-writer-muted">{t("writer.diagram.notDrawn")}</figcaption>
+      ) : null}
+      <details className="eulen-writer-diagram-source" open={preview.data?.status === "invalid"}>
+        <summary>{t("writer.diagram.source")}</summary>
+        <label htmlFor={sourceId} className="eulen-visually-hidden">
+          {t("writer.diagram.source")}
+        </label>
+        <textarea
+          id={sourceId}
+          dir="ltr"
+          className="eulen-writer-diagram-code"
+          value={draft}
+          readOnly={readOnly}
+          spellCheck={false}
+          rows={Math.min(16, Math.max(3, draft.split("\n").length))}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        {readOnly ? null : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="eulen-writer-diagram-update"
+            disabled={draft === spec}
+            onClick={() => {
+              if (draft !== spec) onUpdate(draft);
+            }}
+          >
+            {t("writer.diagram.update")}
+          </Button>
+        )}
+      </details>
+    </figure>
+  );
+}

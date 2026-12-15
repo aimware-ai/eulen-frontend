@@ -1,0 +1,49 @@
+/*
+ * The usage hint (docs/design/components/UsageHint.md): footnote text in the secondary color under the
+ * Composer, with a gauge. Limits are a warning, never red (12-design-system.md §8), and here not even
+ * tinted: the line is information until the backend refuses.
+ */
+
+.eulen-usage-hint {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline: var(--space-3);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-usage-hint:empty {
+  display: none;
+}
+
+.eulen-usage-hint-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  animation: eulen-usage-hint-in var(--motion-feedback) var(--ease-out) both;
+}
+
+.eulen-usage-hint-icon {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  /* The icon sits on the first line's middle. */
+  margin-block-start: calc((var(--type-footnote-leading) - 1rem) / 2);
+}
+
+@keyframes eulen-usage-hint-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-usage-hint-line {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-usage-hint-line {
+  animation: none;
+}

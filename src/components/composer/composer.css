@@ -1,0 +1,274 @@
+/*
+ * The Composer (docs/design/components/Composer.md): the text field's shell (field/text-field.css) grown
+ * into the place a student writes to Eulen. Its edge, focus ring and colors are the field's; its corner
+ * is the large field's (half its 48 px height), so at one line it reads as the same family. The field
+ * grows with its text (textarea/grow.ts); the bar below it holds attach, the send mode and the one
+ * primary action.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-composer-frame {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-composer {
+  /* The Composer's own geometry (Composer.md §Anatomy). */
+  --composer-radius: 1.5rem;
+  --composer-padding: var(--space-2);
+  /* Body text (17 px in English), so a phone never zooms the page when it takes focus (05 §5). */
+  --field-font-size: var(--type-body-size);
+  --field-leading: var(--type-body-leading);
+
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--composer-padding);
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--composer-radius);
+  corner-shape: var(--corner-shape);
+  transition-property: border-color, background-color;
+  transition-duration: var(--motion-control-color);
+  transition-timing-function: var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-composer:hover {
+    border-color: var(--color-text-secondary);
+  }
+}
+
+.eulen-composer:has(.eulen-composer-input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-color: var(--color-text-secondary);
+}
+
+/* Files held over it: the edge turns to ink (06-color.md §4 rule 1: Royal Blue is only where Eulen is), and
+   the drop hint covers the field. */
+.eulen-composer[data-dragging] {
+  border-color: var(--color-text-primary);
+  background-color: var(--color-fill);
+}
+
+.eulen-composer-scope,
+.eulen-composer-attachments {
+  padding-inline: var(--space-1);
+  padding-block-start: var(--space-1);
+}
+
+/* The scope and the skills share one row of chips, wrapping as the space requires. */
+.eulen-composer-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Floating at the conversation's foot (20-chat.md §4.2): the one elevation, opaque. */
+.eulen-composer-frame[data-floating] .eulen-composer {
+  box-shadow: var(--elevation-float);
+}
+
+/* ---------- A suggestion for what is being typed ---------- */
+
+.eulen-composer-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding-inline: var(--space-3) var(--space-1);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  animation: eulen-composer-suggestion-in var(--motion-feedback) var(--ease-out) both;
+}
+
+.eulen-composer-suggestion[data-reduced-motion] {
+  animation: none;
+}
+
+@keyframes eulen-composer-suggestion-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.eulen-composer-suggestion-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+
+.eulen-composer-suggestion-text {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+/* ---------- The list a word opens (`/`, `@`) ---------- */
+
+.eulen-composer-menu {
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-2));
+  inset-inline-start: 0;
+  z-index: 20;
+  inline-size: min(22rem, 100%);
+  max-block-size: min(18rem, 50dvh);
+}
+
+.eulen-composer-menu-row {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.eulen-composer-menu-description {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-composer-menu-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- The field ---------- */
+
+.eulen-composer-field {
+  display: flex;
+  min-inline-size: 0;
+  cursor: text;
+}
+
+.eulen-composer-input {
+  display: block;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  font-size: var(--field-font-size);
+  line-height: var(--field-leading);
+  overflow-wrap: break-word;
+  resize: none;
+  scrollbar-width: thin;
+}
+
+/* ---------- The bar ---------- */
+
+.eulen-composer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.eulen-composer-spacer {
+  flex: 1 1 0;
+}
+
+/* The send mode's label stays on one line and gives way before the buttons do. */
+.eulen-composer-mode {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* ---------- Dropping files ---------- */
+
+.eulen-composer-drop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  color: var(--color-text-primary);
+  background-color: color-mix(in oklch, var(--color-fill) 92%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: eulen-composer-drop-in var(--motion-feedback) var(--ease-out) both;
+}
+
+@keyframes eulen-composer-drop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Why it cannot send ---------- */
+
+.eulen-composer-reason {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-inline: var(--space-3);
+}
+
+.eulen-composer-reason-text {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.eulen-composer-reason-icon {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1lh;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-composer {
+    transition: none;
+  }
+
+  .eulen-composer-drop {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-composer {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-composer-drop {
+  animation: none;
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .eulen-composer {
+    border-color: ButtonText;
+  }
+
+  .eulen-composer:has(.eulen-composer-input:focus-visible) {
+    outline-color: Highlight;
+  }
+
+  .eulen-composer[data-dragging] {
+    border-color: Highlight;
+  }
+
+  .eulen-composer-drop {
+    color: CanvasText;
+    background-color: Canvas;
+  }
+}

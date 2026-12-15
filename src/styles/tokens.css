@@ -1,0 +1,218 @@
+/*
+ * Eulen's shared design values: the one place they are written (docs/design/12-design-system.md §6,
+ * D32). Components use them by role through `var()`, and lint refuses raw colors, durations and easing curves
+ * anywhere else (stylelint.config.mjs). Colors, and the elevation that changes with them, are in
+ * tokens-color.css: light, dark and both increased-contrast appearances, chosen by attribute or by the
+ * device. A value that script needs (Motion takes seconds) is read from here with getComputedStyle, or,
+ * for a component's own animation, kept beside it with its spec named (button/motion.ts,
+ * data-table/glide.ts).
+ *
+ * Sources: colors from docs/design/06-color.md; type from 04-type.md §2.1; motion from 09-motion.md §3
+ * to §5; space, radii, targets and elevation from 05-layout.md; each component's own values from its
+ * spec in docs/design/components/.
+ */
+
+@import "./tokens-color.css";
+
+/*
+ * Type (04-type.md §2.1, §3) by the language of the text, not only of the page: each element whose
+ * `lang` is stated takes its own script's family, sizes and leading, so Arabic inside the English
+ * interface (an announcement in the account's language, the backend's message in a toast) reads at
+ * Arabic sizes, and English inside the Arabic interface at Latin ones. Latin is the default, for the
+ * page and for any element whose language is English; Arabic values follow. A component that sizes
+ * text on an element with its own `lang` gets that language's values with no change of its own; one
+ * whose text sits inside such an element re-applies its role there (`announcement-slot.css`).
+ *
+ * Reading text whose language no one states (model output, inside `[data-reading-text]`) takes its script's
+ * values from the direction each of its blocks resolves to (`dir="auto"`, 04-type.md §3): an Arabic
+ * paragraph in an English answer reads at Arabic sizes in Rubik, and the reverse.
+ */
+:root,
+[lang]:lang(en),
+:where([data-reading-text] :dir(ltr)) {
+  --font-ui: "Inter", "Inter Fallback", "Rubik", "Rubik Fallback", system-ui, sans-serif;
+  /* Reading (04-type.md §2.2): answers and documents, their quoted passages and headings. */
+  --type-reading-body-size: 1.125rem;
+  --type-reading-body-leading: 1.75rem;
+  --type-reading-quote-size: 1.0625rem;
+  --type-reading-quote-leading: 1.65rem;
+  --type-reading-heading-1-size: 1.625rem;
+  --type-reading-heading-1-leading: 2.125rem;
+  --type-reading-heading-2-size: 1.375rem;
+  --type-reading-heading-2-leading: 1.875rem;
+  --type-reading-heading-3-size: 1.1875rem;
+  --type-reading-heading-3-leading: 1.625rem;
+  --type-headline-size: 1.0625rem;
+  --type-headline-leading: 1.375rem;
+  --type-subhead-size: 0.9375rem;
+  --type-subhead-leading: 1.25rem;
+  --type-caption-size: 0.75rem;
+  --type-caption-leading: 1rem;
+  /* Further roles of 04-type.md §2.1, for the cards (components/Card.md). */
+  --type-title-3-size: 1.25rem;
+  --type-title-3-leading: 1.5625rem;
+  --type-body-size: 1.0625rem;
+  --type-body-leading: 1.375rem;
+  --type-callout-size: 1rem;
+  --type-callout-leading: 1.3125rem;
+  --type-footnote-size: 0.8125rem;
+  --type-footnote-leading: 1.125rem;
+  /* Dialog titles (04-type.md §2.1, title-2), for the Modal (components/Modal.md). */
+  --type-title-2-size: 1.375rem;
+  --type-title-2-leading: 1.75rem;
+  /* A usage meter's figure (04-type.md §2.1, title-1; components/UsageMeter.md). */
+  --type-title-1-size: 1.75rem;
+  --type-title-1-leading: 2.125rem;
+}
+
+/* The face follows a stated language too, where a component has not set its own (a code face). */
+:where([lang]:not(:root)) {
+  font-family: var(--font-ui);
+}
+
+/* Only the drawn weights and styles: no faux bold, and no synthetic italic on Arabic (04-type.md §4). */
+:root {
+  font-synthesis: none;
+}
+
+:root {
+  --weight-regular: 400;
+  --weight-semibold: 600;
+
+  /* Code and formulas (04-type.md §2.3): the system's monospace, nothing to download, in either
+     language, always left to right; sized relative to the text around it. */
+  --font-code:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --type-code-size: 0.9375em;
+  /* Reading text's longest line (04-type.md §2.2): about 70 Latin characters. */
+  --reading-measure: 40rem;
+
+  /* Motion (09-motion.md §3) */
+  --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --motion-feedback: 120ms;
+  --motion-enter: 320ms;
+  --motion-enter-travel: 12px;
+  --motion-exit: 200ms;
+  --motion-exit-travel: 8px;
+  --motion-resize: 240ms;
+  --motion-stack: 320ms;
+  --motion-stack-dim: 0.08;
+  --motion-stack-shrink: 0.03;
+  --motion-outcome: 450ms;
+  /* The pending shimmer (09-motion.md §4.5, src/styles/shimmer.css): one loop is a 1.6 s sweep, eased in
+     and out, then 0.8 s of rest; the band is 5em wide, so it keeps its size relative to the words; a
+     label that starts shimmering on its own sweeps twice (4.8 s), inside WCAG 2.2.2's 5 s. */
+  --motion-pending: 2400ms;
+  --motion-pending-band: 5em;
+  --motion-pending-brief-runs: 2;
+  --ease-sweep: cubic-bezier(0.45, 0, 0.55, 1);
+  --motion-spinner: 800ms;
+  /* The working light (09-motion.md §4.6, D8): one lap of about 3 s, linear, fading in and out; the
+     still working edge fades out over 300 ms when the work settles. Laps are rationed in script
+     (src/components/run-status/working-light.ts): at most one every 15 s, never two at once. */
+  --motion-working: 3000ms;
+  --motion-working-settle: 300ms;
+  --motion-text-in: 200ms;
+  /* motion.text's words leaving (09-motion.md §3), as a chart's reading takes its summary's place. */
+  --motion-text-out: 150ms;
+  --motion-text-delay: 60ms;
+  --motion-text-stagger: 40ms;
+  --motion-icon: 200ms;
+  /* A toast's check or cross drawing itself, after the badge settles; the cross's second stroke follows. */
+  --motion-draw: 280ms;
+  --motion-draw-stagger: 140ms;
+  --motion-blur: 2px;
+  --motion-reduced-fade: 150ms;
+
+  /* Buttons (09-motion.md §4.8–§4.9, components/Button.md) */
+  --motion-control-color: 300ms;
+  --motion-press: 150ms;
+  --motion-press-scale: 0.97;
+  /* A checkbox or radio is 14–16 px: at 0.97 its press would not be seen, so it settles further. */
+  --motion-press-scale-choice: 0.9;
+  --motion-link-color: 150ms;
+  --motion-chevron: 200ms;
+  --motion-menu-in: 150ms;
+  --motion-menu-out: 100ms;
+  /* A list row's hover fill and color, in a menu or a list of choices. */
+  --motion-row: 100ms;
+  --motion-highlight: 240ms;
+  --motion-highlight-fade: 120ms;
+  /* An indicator travelling to a new choice (09-motion.md, motion.toggle): 300 ms, landing with at most
+     1 px of overshoot across a menu's width (0.4% of the travel). */
+  --motion-toggle: 300ms;
+  --ease-toggle: cubic-bezier(0.3, 1, 0.3, 1.02);
+  /* A switch's thumb landing (motion.toggle): a small bounce of 0.52, 0.69 and 0.86 px over its 12, 16
+     and 20 px of travel, inside the 1 px the token allows. */
+  --ease-toggle-land: cubic-bezier(0.34, 1.36, 0.64, 1);
+  /* Surfaces (components/Badge.md, Chip.md, Avatar.md): a chip's colors and press, and a group of
+     avatars lifting under the pointer. */
+  --motion-chip: 150ms;
+  --motion-avatar-lift: 320ms;
+  /* A picture fading in over the initials once it has arrived (components/Avatar.md §Picture). */
+  --motion-avatar-picture: 200ms;
+  /* A number rolling to a new value (09-motion.md, motion.number; components/BarChart.md): each changed
+     digit turns on its own strip, the last digit first, 30 ms apart and at most 120 ms in all, so the
+     whole roll stays inside the 450 ms outcome budget. A chart's bars ease to new heights on
+     motion.resize. */
+  --motion-number: 320ms;
+  --motion-number-stagger: 30ms;
+  --motion-number-stagger-max: 120ms;
+  --ease-out: ease-out;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-highlight: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --radius-pill: 999px;
+  --radius-menu: 14px;
+  --radius-menu-item: 10px;
+  --radius-link: 4px;
+  /* Continuous (squircle-like) corners where the browser supports `corner-shape`. */
+  --corner-shape: superellipse(1.2);
+
+  /* Space, shape and targets (05-layout.md §3, §4, §7). */
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  /* A large card's padding (components/Card.md). */
+  --space-6: 24px;
+  --target-min: 44px;
+  /* A dialog's corners (components/Modal.md): a large floating surface. */
+  --radius-dialog: 20px;
+}
+
+[lang]:lang(ar),
+:where([data-reading-text] :dir(rtl)) {
+  --font-ui: "Rubik", "Rubik Fallback", "Inter", "Inter Fallback", system-ui, sans-serif;
+  /* Reading (04-type.md §2.2), Arabic. */
+  --type-reading-body-size: 1.1875rem;
+  --type-reading-body-leading: 2.0625rem;
+  --type-reading-quote-size: 1.125rem;
+  --type-reading-quote-leading: 2.1875rem;
+  --type-reading-heading-1-size: 1.625rem;
+  --type-reading-heading-1-leading: 2.5rem;
+  --type-reading-heading-2-size: 1.375rem;
+  --type-reading-heading-2-leading: 2.125rem;
+  --type-reading-heading-3-size: 1.25rem;
+  --type-reading-heading-3-leading: 1.875rem;
+  --type-headline-size: 1.125rem;
+  --type-headline-leading: 1.75rem;
+  --type-subhead-size: 1rem;
+  --type-subhead-leading: 1.625rem;
+  --type-caption-size: 0.8125rem;
+  --type-caption-leading: 1.25rem;
+  --type-title-3-size: 1.3125rem;
+  --type-title-3-leading: 2rem;
+  --type-body-size: 1.125rem;
+  --type-body-leading: 1.875rem;
+  --type-callout-size: 1.0625rem;
+  --type-callout-leading: 1.75rem;
+  --type-footnote-size: 0.875rem;
+  --type-footnote-leading: 1.375rem;
+  --type-title-2-size: 1.5rem;
+  --type-title-2-leading: 2.25rem;
+  --type-title-1-size: 1.875rem;
+  --type-title-1-leading: 2.75rem;
+}

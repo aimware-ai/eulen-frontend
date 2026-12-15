@@ -1,0 +1,58 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useIntl } from "react-intl";
+import { Button } from "../../components/button";
+import { ConfirmModal } from "../../components/modal";
+import { toast } from "../../components/toast/toast";
+import { useApiClient } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
+import { cue } from "../../lib/sound/sound";
+import { failureToast } from "../chat/failures";
+import type { Me } from "../preferences";
+import { deleteAccount } from "../preferences/api";
+import { ltr, SettingsSection, useT } from "./parts";
+
+/**
+ * Deleting the account (23-settings-account.md §4.6, S6): what happens, said plainly and true to
+ * `DELETE /v1/me`, then one destructive confirmation naming the account. On success Eulen signs out here
+ * and says so; there is no undo, because the backend offers none.
+ */
+export function DeleteAccountSection({ me }: { me: Me }) {
+  const t = useT();
+  const intl = useIntl();
+  const client = useApiClient();
+  const auth = useAuth();
+  const navigate = useNavigate();
+
+  async function remove() {
+    try {
+      await deleteAccount(client);
+    } catch (error) {
+      toast(failureToast(error, intl, t("settings.delete.failed"), null, "settings-delete"));
+      throw error;
+    }
+    cue("close", { emphasis: "strong" });
+    await auth.signOut();
+    await navigate({ to: "/sign-in", replace: true });
+    toast({ id: "settings-delete", status: "success", title: t("settings.delete.done") });
+  }
+
+  return (
+    <SettingsSection title={t("settings.delete.title")} note={t("settings.delete.body")}>
+      <div className="eulen-settings-actions">
+        <ConfirmModal
+          trigger={
+            <Button variant="destructive" size="sm">
+              {t("settings.delete.action")}
+            </Button>
+          }
+          title={t("settings.delete.confirm.title", { email: ltr(me.email) })}
+          description={t("settings.delete.confirm.body")}
+          confirmLabel={t("settings.delete.action")}
+          pendingLabel={t("settings.delete.confirm.pending")}
+          cancelLabel={t("settings.delete.keep")}
+          onConfirm={remove}
+        />
+      </div>
+    </SettingsSection>
+  );
+}

@@ -1,0 +1,17 @@
+# Only what the build needs reaches the image's context.
+.git
+.github
+.claude
+node_modules
+dist
+coverage
+playwright-report
+test-results
+blob-report
+server/generated
+e2e
+docs
+*.md
+.env
+.env.*
+!.env.example

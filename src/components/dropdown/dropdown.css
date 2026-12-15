@@ -1,0 +1,24 @@
+/*
+ * The Dropdown's trigger (docs/design/components/Dropdown.md). The surface, rows, checks, submenus and
+ * segmented rows are the shared menu surface (src/components/menu/menu.css).
+ */
+
+/* The chevron turns while the menu is open, as on the split button (Button.md §Motion). */
+.eulen-dropdown-chevron {
+  transition: rotate var(--motion-chevron) var(--ease-out-strong);
+}
+
+.eulen-dropdown-trigger[data-popup-open] .eulen-dropdown-chevron {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-dropdown-chevron {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-dropdown-chevron,
+.eulen-dropdown-trigger[data-reduced-motion] .eulen-dropdown-chevron {
+  transition: none;
+}

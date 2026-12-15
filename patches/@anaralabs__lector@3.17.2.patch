@@ -1,0 +1,50 @@
+diff --git a/dist/index.js b/dist/index.js
+index 2cbdb52bff6820015893fdda8ccc900ebece7b07..efa809829d9dd2818fe76d7408b64a1e41217659 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -636,10 +636,7 @@ var createSelectionBackground = () => {
+   const scheme = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : void 0;
+   scheme?.addEventListener("change", forget);
+   const ensureStyle = () => {
+-    if (style) return;
+-    style = document.createElement("style");
+-    style.textContent = ".textLayer[data-lector-selection-active] ::selection { background-color: transparent !important; }";
+-    document.head.append(style);
++    // Eulen patch: no injected <style> (the CSP refuses inline styles); the rule ships in the app's own stylesheet.
+     sheets?.takeRecords();
+   };
+   const selectionColor = (layer, element) => {
+@@ -2457,13 +2454,8 @@ var ensureAnnotationLayerStyles = () => {
+   if (typeof document === "undefined") {
+     return;
+   }
+-  if (document.getElementById(ANNOTATION_LAYER_STYLE_ID)) {
+-    return;
+-  }
+-  const style = document.createElement("style");
+-  style.id = ANNOTATION_LAYER_STYLE_ID;
+-  style.textContent = annotationLayerStyles;
+-  document.head.appendChild(style);
++  // Eulen patch: no injected <style> (the CSP refuses inline styles); the app's stylesheet styles the layer.
++  return;
+ };
+ var usePdfJump = () => {
+   const virtualizer = usePdf((state) => state.virtualizer);
+@@ -5284,7 +5276,7 @@ var useTextLayer = () => {
+     const build = () => {
+       building = true;
+       const gen = ++buildGen;
+-      textContainer.innerHTML = "";
++      textContainer.replaceChildren();
+       if (textLayerRef.current) {
+         textLayerRef.current.cancel();
+         textLayerRef.current = null;
+@@ -5344,7 +5336,7 @@ var useTextLayer = () => {
+           textLayerRef.current.cancel();
+           textLayerRef.current = null;
+         }
+-        textContainer.innerHTML = "";
++        textContainer.replaceChildren();
+       }
+       if (buildTimer) clearTimeout(buildTimer);
+       buildTimer = setTimeout(() => {

@@ -1,0 +1,76 @@
+# Eulen's web server (FRONTEND_TECH_STACK.md §8.3): the production build from /srv, precompressed,
+# with the §8.2 security headers on every response, the SPA fallback, and no access log, so the
+# one-time values that pass through the auth routes never enter a log.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT:8080} {
+	# Every response: the Content Security Policy for this build (generated: build-tools/csp.ts),
+	# under the header name the environment gives (`CSP_HEADER`: enforcing by default, report-only in
+	# staging and pull-request environments), and the rest of §8.3's headers.
+	import /etc/caddy/csp.caddy
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Content-Type-Options "nosniff"
+		Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), serial=(), usb=(), xr-spatial-tracking=()"
+		Cross-Origin-Opener-Policy "same-origin"
+	}
+	# Removing a header is applied as the response is written; kept apart, so the headers above are
+	# set at once and reach error responses too.
+	header -Server
+
+	# The two pages an auth redirect lands on carry a one-time value in their address until the app
+	# removes it. The browser fetches the page's files before the app runs, and would name that address
+	# in their Referer; these pages send none at all (§8.2, "One-time parameters").
+	@auth_redirect path /verify /verify/ /auth/callback /auth/callback/
+	header @auth_redirect {
+		Referrer-Policy "no-referrer"
+		defer
+	}
+
+	@www host www.eulen.ai
+	redir @www https://eulen.ai{uri} permanent
+
+	handle /health {
+		respond 200
+	}
+
+	root * /srv
+
+	# Hashed files: served only if they exist (a missing chunk is a 404, never the app's HTML) and
+	# kept for a year.
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# Everything else: a root file if it exists, otherwise the app (the SPA fallback). The app's HTML
+	# is revalidated on every load, so a deploy or a rollback reaches the next navigation.
+	handle {
+		route {
+			try_files {path} /index.html
+			@html path /index.html
+			header @html Cache-Control "no-cache"
+			@root not path /index.html
+			header @root Cache-Control "public, max-age=3600"
+			file_server {
+				precompressed br gzip
+			}
+		}
+	}
+
+	# Errors (a missing file): the status and its name, with the headers set above and no `Server`.
+	# Never cached: during a deploy a new file can be missing from an old replica for a moment, and a
+	# cached 404 would outlive that moment at the edge.
+	handle_errors {
+		header -Server
+		header Cache-Control "no-store"
+		respond "{err.status_code} {err.status_text}"
+	}
+}

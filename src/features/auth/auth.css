@@ -1,0 +1,184 @@
+/*
+ * The sign-in steps (docs/design/18-sign-in.md): one narrow column, the title as the page's one
+ * heading, the providers first, then the email form, with the step's one primary action last. Values
+ * come only from the tokens (src/styles/tokens.css, tokens-color.css). Logical properties only, so
+ * Arabic mirrors on its own.
+ */
+
+.eulen-auth-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  margin-inline: auto;
+}
+
+.eulen-auth-title {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  text-wrap: balance;
+}
+
+.eulen-auth-lead,
+.eulen-auth-lead > p {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.eulen-auth-providers,
+.eulen-auth-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.eulen-auth-form {
+  gap: var(--space-4);
+}
+
+/*
+ * At large text on a narrow screen, a step's full-width buttons grow taller and let their words wrap,
+ * rather than push the page wider than the screen (04-type.md §6: layouts hold at 200% text and 320 px
+ * without scrolling in two directions).
+ */
+.eulen-auth-panel .eulen-button[data-full-width] {
+  block-size: auto;
+  min-block-size: var(--button-height);
+  padding-block: var(--space-2);
+  /* Full width, its words centered: a fixed edge is enough, and it leaves the longest word room at
+     300% text (the button's own padding grows with the text). */
+  padding-inline: var(--space-3);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.eulen-auth-panel .eulen-button[data-full-width] .eulen-button-content,
+.eulen-auth-panel .eulen-button[data-full-width] .eulen-button-label {
+  flex-shrink: 1;
+  min-inline-size: 0;
+}
+
+/* With no room beside the words, a provider's mark goes above them. */
+.eulen-auth-panel .eulen-button[data-full-width] .eulen-button-content {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.eulen-auth-provider-mark {
+  display: block;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.eulen-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-auth-divider::before,
+.eulen-auth-divider::after {
+  content: "";
+  flex: 1;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-auth-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: calc(-1 * var(--space-2));
+}
+
+/* Usually empty: the check draws itself here only when it needs the student. */
+.eulen-auth-captcha:empty {
+  display: none;
+}
+
+.eulen-auth-notice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+
+.eulen-auth-notice[data-tone="failure"] {
+  background: var(--color-status-failure-subtle);
+}
+
+.eulen-auth-notice[data-tone="success"] {
+  background: var(--color-status-success-subtle);
+}
+
+@media (forced-colors: active) {
+  .eulen-auth-notice {
+    border-color: CanvasText;
+  }
+}
+
+.eulen-auth-followup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* The prompt takes the size of the Link Button beside it (link-button.css), so the line reads as one. */
+.eulen-auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Links inside a step's sentences wrap at large text, as the words around them do. */
+.eulen-auth-switch .eulen-link-button,
+.eulen-auth-followup .eulen-link-button,
+.eulen-auth-row .eulen-link-button {
+  flex-shrink: 1;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  text-align: start;
+}
+
+.eulen-auth-switch:lang(ar) {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+.eulen-auth-waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-auth-waiting > .eulen-spinner {
+  font-size: 1.25rem;
+}
