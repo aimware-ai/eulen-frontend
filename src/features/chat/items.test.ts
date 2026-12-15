@@ -377,6 +377,16 @@ describe("a job whose end named no answer (eulen-backend #198)", () => {
   });
 });
 
+/** A job followed to its end, its answer revealed or not yet. */
+function following(
+  id: string,
+  messageId: string,
+  report: string,
+  revealed: boolean,
+): Parameters<typeof handOver>[2] {
+  return { [id]: { outcome: { kind: "done", messageId }, report, revealed } };
+}
+
 describe("the thread's jobs, both kinds together", () => {
   it("keeps each in its place while its answer is revealed there, then hands over to the stored one", () => {
     const run = {
@@ -393,19 +403,12 @@ describe("the thread's jobs, both kinds together", () => {
       message("m1", "assistant", "The report.", null),
       message("m2", "assistant", "The answer.", null),
     ];
-    const revealing = (id: string) => ({
-      [id]: {
-        outcome: { kind: "done" as const, messageId: id === "r1" ? "m1" : "m2" },
-        report: id === "r1" ? "The report." : "The answer.",
-        revealed: false,
-      },
-    });
     const shown = jobsShown({
       messages: stored,
       runs: [run],
       sessions: [session],
-      followedRuns: revealing("r1"),
-      followedSessions: revealing("c1"),
+      followedRuns: following("r1", "m1", "The report.", false),
+      followedSessions: following("c1", "m2", "The answer.", false),
     });
     expect(shown.runs).toEqual([run]);
     expect(shown.sessions).toEqual([session]);
@@ -415,15 +418,12 @@ describe("the thread's jobs, both kinds together", () => {
       kinds(conversationItems({ ...NONE, messages: stored, ...shown, revealing: shown.revealing })),
     ).toEqual(["run:run:r1", "council:council:c1"]);
 
-    const done = (id: string) => ({
-      [id]: { ...revealing(id)[id], revealed: true } as Parameters<typeof handOver>[2][string],
-    });
     const handedOver = jobsShown({
       messages: stored,
       runs: [run],
       sessions: [session],
-      followedRuns: done("r1"),
-      followedSessions: done("c1"),
+      followedRuns: following("r1", "m1", "The report.", true),
+      followedSessions: following("c1", "m2", "The answer.", true),
     });
     expect(handedOver).toEqual({ runs: [], sessions: [], revealing: new Set() });
   });
