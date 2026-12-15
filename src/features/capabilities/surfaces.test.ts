@@ -36,17 +36,16 @@ describe("a Max surface's place (30-council-and-tasks.md K1)", () => {
       held_tier: "max",
       capabilities: matrix({ council: true, agent_tasks: true }),
     });
-    expect(surfaceAccess(max, "council")).toBe("entitled");
     expect(surfaceAccess(max, "agent_tasks")).toBe("entitled");
   });
 
   it("is paused, not gone, while the account is dormant on a plan that includes it", () => {
     const paused = capabilities({ held_tier: "max", status: "paused", dormant: true });
-    expect(surfaceAccess(paused, "council")).toBe("dormant");
+    expect(surfaceAccess(paused, "agent_tasks")).toBe("dormant");
   });
 
   it("is absent on any other plan, and unknown until the plan is read", () => {
     expect(surfaceAccess(capabilities({}), "agent_tasks")).toBe("none");
-    expect(surfaceAccess(undefined, "council")).toBeUndefined();
+    expect(surfaceAccess(undefined, "agent_tasks")).toBeUndefined();
   });
 });

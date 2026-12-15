@@ -51,10 +51,18 @@ export function CouncilFollower({ sessions }: { sessions: readonly CouncilSessio
   useFollowSessions(sessions.map((session) => session.id));
   const followed = useFollowedSessions();
   const queryClient = useQueryClient();
+  /** The sessions whose read was refreshed at their end: once each. */
+  const refreshed = useRef(new Set<string>());
   useEffect(() => {
     for (const session of sessions) {
       const state = followed[session.id];
       if (state?.outcome?.kind !== "done" || state.trail === null) continue;
+      // The session's read was taken while it worked (for its question): its takes are only now
+      // all stored, so "Read the full view" reads it again.
+      if (!refreshed.current.has(session.id)) {
+        refreshed.current.add(session.id);
+        void queryClient.invalidateQueries({ queryKey: detailKey(session.id) });
+      }
       queryClient.setQueryData<TrailSnapshot>(trailKey(session.id), {
         sessionId: session.id,
         status: "completed",
@@ -102,7 +110,7 @@ function useOwnQuestion(session: CouncilSession, own: boolean): string | null {
   const detail = useQuery({
     queryKey: detailKey(session.id),
     queryFn: ({ signal }) => fetchCouncil(client, session.id, signal),
-    // The takes grow while it works; this read is for the question, which never changes.
+    // Read for the question, which never changes; the follower refreshes it at the end for the takes.
     staleTime: Number.POSITIVE_INFINITY,
     enabled: own && session.question === null,
   });
@@ -346,6 +354,15 @@ function FullView({
     );
   }
   const take = takeOf(detail.data, perspective);
+  // A read taken while the session worked is being refreshed: no take is called missing meanwhile.
+  if (take === undefined && detail.isFetching) {
+    return (
+      <output className="eulen-perspective-full-status" dir="auto">
+        <Spinner />
+        {intl.formatMessage({ id: "council.view.loading" })}
+      </output>
+    );
+  }
   if (take === undefined) {
     return (
       <p className="eulen-perspective-full-status" dir="auto">

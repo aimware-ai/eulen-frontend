@@ -1,7 +1,6 @@
 import {
   createFollowStore,
   type FollowedRun as SharedFollowedRun,
-  newRun,
   useFollowedRunIn,
   useFollowedRunsIn,
 } from "../run-trail/follow-store";
@@ -19,8 +18,6 @@ export type { RunOutcome } from "../run-trail/follow-store";
 export type FollowedRun = SharedFollowedRun<TrailStep>;
 
 export const followed = createFollowStore<TrailStep>();
-
-export const NEW_RUN: FollowedRun = newRun<TrailStep>();
 
 /** One followed run's state, or undefined while it is not followed. */
 export function useFollowedRun(runId: string): FollowedRun | undefined {

@@ -52,15 +52,10 @@ describe("RunStatusCard", () => {
     expect(screen.getByRole("region", { name: QUESTION })).not.toHaveTextContent(/of \d/);
   });
 
-  it("reports Council by its step, in Arabic's digits and words", () => {
-    render(
-      inIntl(
-        <RunStatusCard kind="council" status="running" question="لماذا؟" completedStage="take" />,
-        "ar",
-      ),
-    );
-    expect(screen.getByRole("status")).toHaveTextContent("مراجعة كل رأي");
-    expect(screen.getByRole("status")).toHaveTextContent("الخطوة ٢ من ٣");
+  it("tells a member watching Council that it works, claiming no step, in Arabic", () => {
+    render(inIntl(<RunStatusCard kind="council" status="running" question="لماذا؟" />, "ar"));
+    expect(screen.getByRole("status")).toHaveTextContent("يوازن المجلس السؤال");
+    expect(screen.getByRole("status")).not.toHaveTextContent("الخطوة");
   });
 
   it("laps once at the start and on real progress, at most once every 15 s, and never on arrival", () => {
@@ -108,13 +103,9 @@ describe("RunStatusCard", () => {
   it("never runs two laps at once on the page", () => {
     vi.useFakeTimers();
     const a = render(inIntl(research({ status: "queued" })));
-    const b = render(
-      inIntl(<RunStatusCard kind="council" status="queued" question="Q" completedStage={null} />),
-    );
+    const b = render(inIntl(<RunStatusCard kind="council" status="queued" question="Q" />));
     a.rerender(inIntl(research({ status: "running" })));
-    b.rerender(
-      inIntl(<RunStatusCard kind="council" status="running" question="Q" completedStage={null} />),
-    );
+    b.rerender(inIntl(<RunStatusCard kind="council" status="running" question="Q" />));
     expect(document.querySelectorAll(".eulen-run-light")).toHaveLength(1);
   });
 

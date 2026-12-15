@@ -113,7 +113,7 @@ export function NotificationsStream() {
     const stream = client.stream({
       path: EVENTS_PATH,
       onEvent: ({ event, data }) => {
-        // The account's other events (a Council session's stage) are its thread's to show (D40).
+        // Only notifications are this stream's to show; a long job's progress is its thread's (D40).
         if (event !== "notification") return;
         let payload: unknown;
         try {

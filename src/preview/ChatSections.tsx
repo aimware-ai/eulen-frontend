@@ -6,7 +6,7 @@ import { Button } from "../components/button";
 import { Composer, type SendMode } from "../components/composer";
 import { AssistantMessage, UserMessage } from "../components/message";
 import { MessageList } from "../components/message-list";
-import { RunStatusCard, type CouncilStage, type RunStatus } from "../components/run-status";
+import { RunStatusCard, type RunStatus } from "../components/run-status";
 import { SourceChip, SourceList, type SourceItem } from "../components/source";
 import { toast } from "../components/toast/toast";
 import { Answer } from "../features/answer";
@@ -607,8 +607,6 @@ export function SourceSection() {
 
 // ---------- Deep research and Council ----------
 
-const STAGES: readonly CouncilStage[] = ["take", "review", "synthesis"];
-
 function ResearchDemo() {
   const t = useT();
   const [status, setStatus] = useState<RunStatus>("queued");
@@ -690,14 +688,6 @@ function ResearchDemo() {
 function CouncilDemo() {
   const t = useT();
   const [status, setStatus] = useState<RunStatus>("queued");
-  const [done, setDone] = useState<CouncilStage | null>(null);
-  const next = () => {
-    const index = done === null ? 0 : STAGES.indexOf(done) + 1;
-    const stage = STAGES[index];
-    if (stage === undefined) return;
-    setDone(stage);
-    if (stage === "synthesis") setStatus("completed");
-  };
   return (
     <div className="pg-chat-stack">
       <div className="pg-chat-row">
@@ -709,24 +699,21 @@ function CouncilDemo() {
         >
           {t("demo.run.start")}
         </Button>
-        <Button size="sm" variant="outline" disabled={status !== "running"} onClick={next}>
-          {t("demo.run.step")}
-        </Button>
         <Button
           size="sm"
-          variant="ghost"
-          onClick={() => {
-            setStatus("queued");
-            setDone(null);
-          }}
+          variant="outline"
+          disabled={status !== "running"}
+          onClick={() => setStatus("completed")}
         >
+          {t("demo.run.finish")}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setStatus("queued")}>
           {t("demo.run.reset")}
         </Button>
       </div>
       <RunStatusCard
         kind="council"
         status={status}
-        completedStage={done}
         question={t("demo.run.question.council")}
         onCancel={() => setStatus("cancelled")}
       />
@@ -754,7 +741,6 @@ export function RunStatusSection() {
         <RunStatusCard
           kind="council"
           status="cancelled"
-          completedStage="take"
           question={t("demo.run.question.council")}
         />
         <RunStatusCard

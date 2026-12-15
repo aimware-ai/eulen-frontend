@@ -66,7 +66,7 @@ import {
 } from "../drafts";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
 import { useSetAccountPreference, useSetReasoningDefault } from "../preferences";
-import { startCouncil } from "../council/api";
+import { detailKey as councilKey, startCouncil } from "../council/api";
 import { startResearch } from "../research/api";
 import { PICKER_RESULTS, useLibraryScope } from "../library/scope";
 import { useSkillLibrary, useSkillMatch } from "../skills";
@@ -507,7 +507,7 @@ export function ChatComposer({
       : chosenWith;
 
   /** One key per question until the backend takes it: Try again never convenes Council twice. */
-  const councilKey = useRef(new RequestKey());
+  const councilRequest = useRef(new RequestKey());
   /** A thread made for a session on the new chat that then failed to start: Try again uses it. */
   const councilThread = useRef<string | null>(null);
   const [convening, setConvening] = useState(false);
@@ -521,7 +521,7 @@ export function ChatComposer({
     const skills = Object.values(taken.skills).filter(
       (skill): skill is string => typeof skill === "string",
     );
-    const key = councilKey.current.for(JSON.stringify([threadId, question, skills]));
+    const key = councilRequest.current.for(JSON.stringify([threadId, question, skills]));
     let id = threadId ?? councilThread.current;
     setConvening(true);
     try {
@@ -530,7 +530,7 @@ export function ChatComposer({
         councilThread.current = id;
       }
       const convened = await startCouncil(client, id, { question, skills }, key);
-      councilKey.current.done();
+      councilRequest.current.done();
       councilThread.current = null;
       // The new chat's draft moves to its thread only once the session has started: refused, the
       // words stay on screen in the new chat, where Try again finds them.
@@ -542,12 +542,15 @@ export function ChatComposer({
           ? current
           : { ...current, council_sessions: [...current.council_sessions, convened] },
       );
+      // The thread's list never carries the question (it is the student's alone): their card reads
+      // it from the session's own read, seeded here so it never blanks while the thread is read again.
+      queryClient.setQueryData(councilKey(convened.id), { ...convened, takes: [] });
       void queryClient.invalidateQueries({ queryKey: threadKey(id) });
       if (threadId === null) {
         void navigate({ to: "/chat/$threadId", params: { threadId: id }, replace: true });
       }
     } catch (error) {
-      councilKey.current.failed(error);
+      councilRequest.current.failed(error);
       // Try again asks for exactly what failed, whatever the composer holds by then.
       toast(
         failureToast(

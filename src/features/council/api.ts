@@ -49,8 +49,8 @@ export function sessionPath(sessionId: string): string {
 }
 
 /**
- * Starts a session in a thread on the student's question. The key makes a repeat of this request the
- * same session, so it may be retried.
+ * Starts a session in a thread on the student's question (`POST /v1/threads/{id}/council`). The key
+ * makes a repeat of this request the same session, so it may be retried.
  */
 export function startCouncil(
   client: ApiClient,
@@ -60,8 +60,8 @@ export function startCouncil(
 ): Promise<CouncilSession> {
   return client.request({
     method: "POST",
-    path: "/v1/council/sessions",
-    body: { question: input.question, thread_id: threadId, skills: input.skills },
+    path: `/v1/threads/${encodeURIComponent(threadId)}/council`,
+    body: { question: input.question, skills: input.skills },
     schema: councilSessionSchema,
     idempotencyKey,
   });
@@ -74,6 +74,14 @@ export function cancelCouncil(client: ApiClient, sessionId: string): Promise<Cou
     path: `${sessionPath(sessionId)}/cancel`,
     schema: councilSessionSchema,
   });
+}
+
+/**
+ * The cache of a session's whole read (`GET /v1/council/sessions/{id}`): its question, and its views'
+ * full takes once it has ended. Here, not with the read, so starting a session can seed it.
+ */
+export function detailKey(sessionId: string) {
+  return ["council", "detail", sessionId] as const;
 }
 
 /** The session's own stream: its trail, then its answer, then its end. */

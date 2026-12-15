@@ -18,14 +18,14 @@ unknowns: none.
 | Light | one lap of the working light: a conic gradient masked to the border, 2 px |
 | Badge | 40 px: the kind's icon (a telescope, a group of people), the spinner while queued, a check, a stop square or a circled mark |
 | Heading | the kind ("Deep research", "Council") above the student's question |
-| Progress | where it stands, in words; for Council, "Step 2 of 3" at the inline end |
+| Progress | where it stands, in words; the Council trail adds "Step 2 of 3" at the inline end (`CouncilTrail.md`) |
 | Actions | Cancel while it waits or runs; the caller's action once it has ended |
 
 ## API
 
 `RunStatusCardProps` is one of:
 - `{ kind: "research", rounds: number, …common }`;
-- `{ kind: "council", completedStage?: "take" | "review" | "synthesis" | null, …common }` (absent where the backend does not say, as for a member watching: then no step is claimed);
+- `{ kind: "council", …common }`: a member watching another's session (the backend tells members that it started and ended, nothing more; its student sees the Council trail, `CouncilTrail.md`);
 
 with `status: "queued" | "running" | "completed" | "cancelled" | "failed"`, `question`, `cancelling?`, `onCancel?`, `failureMessage?`, `action?`, `away?`, `detail?` (a quiet footnote line under the status, added 2026-12-15: for a watching member, "The report will appear here when it’s ready.").
 
@@ -37,7 +37,7 @@ with `status: "queued" | "running" | "completed" | "cancelled" | "failed"`, `que
 |---|---|---|
 | `queued` | `pending` | "Waiting to start" |
 | `running`, research | `working` | "Starting the research", "1 round done", "4 rounds done"; never a total, which the backend does not know |
-| `running`, Council | `working` | "Forming independent views", "Reviewing each other’s views", "Writing the answer", with "Step n of 3" (worded alike since D40, 2026-12-15); without `completedStage`, "Weighing the question" and no step. A member watching sees it titled "{name}’s question" (`run.council.asked`): the question is its student's alone |
+| `running`, Council | `working` | "Weighing the question", no step (D40: members are told no stage). Titled "{name}’s question" (`run.council.asked`): the question is its student's alone |
 | `completed` | `success` | "Finished after 6 rounds"; "Finished" |
 | `cancelled` | `idle` | "Stopped after 2 rounds"; "Stopped" |
 | `failed` | `failure` | the caller's words (default "Didn't finish") |
@@ -70,7 +70,7 @@ A lap lasts `motion.working` (3 s), under WCAG 2.2.2's 5 s.
 ## Accessibility contract
 
 - **Card:** a `section` named by the question.
-- **Progress:** an `output` (polite), read at the start, at each step and at the end; Council's step is part of what is read.
+- **Progress:** an `output` (polite), read at the start, at each step and at the end.
 - **Light and edge** are decoration of words that already say the state; meaning is never color or motion alone.
 - **Cancel:** a button that stays focused while cancelling (`aria-busy`).
 - **Forced colors:** `CanvasText` edges; no light.
@@ -81,7 +81,7 @@ Logical sides; the lap runs counter-clockwise in Arabic (it mirrors). Numbers ar
 
 ## Copy keys
 
-`run.research`, `run.council`, `run.queued`, `run.research.running`, `run.research.done`, `run.research.stopped`, `run.council.running`, `run.council.asked`, `run.council.take`, `run.council.review`, `run.council.synthesis`, `run.council.step`, `run.council.done`, `run.council.stopped`, `run.failed`, `run.cancel`, `run.cancelling`.
+`run.research`, `run.council`, `run.queued`, `run.research.running`, `run.research.done`, `run.research.stopped`, `run.council.running`, `run.council.asked`, `run.council.step`, `run.council.done`, `run.council.stopped`, `run.failed`, `run.cancel`, `run.cancelling`.
 
 ## Tests
 

@@ -168,9 +168,8 @@ test.describe("Council", () => {
       .object({ id: z.uuid() })
       .parse(await apiSend(student, "POST", "/v1/threads", {}));
     const session = z.object({ id: z.uuid() }).parse(
-      await apiSend(student, "POST", "/v1/council/sessions", {
+      await apiSend(student, "POST", `/v1/threads/${thread.id}/council`, {
         question: `An old link ${randomUUID()}`,
-        thread_id: thread.id,
         skills: [],
       }),
     );

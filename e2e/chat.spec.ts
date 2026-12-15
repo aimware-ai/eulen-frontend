@@ -374,13 +374,18 @@ test.describe("deep research and council", () => {
     });
   });
 
-  test("reports Council by its step in Arabic", async ({ page }) => {
+  test("tells a member watching Council that it works, then that it finished, in Arabic", async ({
+    page,
+  }) => {
     await openPlayground(page, "ar", { section: "run-status" });
     const council = specimen(page, "run-status", "المجلس");
     await centerInView(council);
     await council.getByRole("button", { name: "ابدأ" }).click();
-    await council.getByRole("button", { name: "أكمل خطوة" }).click();
-    await expect(council.locator(".eulen-run-step")).toHaveText("الخطوة ٢ من ٣");
+    await expect(council.locator(".eulen-run-status")).toContainText("يوازن المجلس السؤال");
+    // The backend tells members no step: none is claimed.
+    await expect(council.locator(".eulen-run-step")).toHaveCount(0);
+    await council.getByRole("button", { name: "أنهِ" }).click();
+    await expect(council.locator(".eulen-run-status")).toContainText("اكتمل");
   });
 });
 

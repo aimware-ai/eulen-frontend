@@ -11,6 +11,8 @@ import {
 } from "../run-trail/reducer";
 import { councilSessionSchema, councilTrailPath, sessionPath } from "./api";
 
+export { detailKey } from "./api";
+
 /**
  * A Council session's activity trail, as `eulen-backend` serves it (D40): the deliberation in the
  * student's terms, each step with a position (`seq`) that only rises. The steps arrive on the session's
@@ -331,9 +333,4 @@ export function trailView(steps: readonly CouncilStep[]): CouncilTrailView {
 /** The cache of a session's trail read, for its stored answer (20-chat.md §21). */
 export function trailKey(sessionId: string) {
   return ["council", "trail", sessionId] as const;
-}
-
-/** The cache of a session's whole read: its question and its perspectives' full takes. */
-export function detailKey(sessionId: string) {
-  return ["council", "detail", sessionId] as const;
 }
