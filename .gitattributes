@@ -1,2 +1,0 @@
-# Normalize text files to LF in the repository and in every working tree.
-* text=auto eol=lf

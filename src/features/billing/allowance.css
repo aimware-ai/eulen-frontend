@@ -1,6 +1,0 @@
-/* The allowance's meters (AllowanceMeters.tsx), one per pool, stacked. */
-
-.eulen-allowance-meters {
-  display: grid;
-  gap: var(--space-4);
-}
