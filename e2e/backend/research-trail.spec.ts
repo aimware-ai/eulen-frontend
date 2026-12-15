@@ -165,7 +165,15 @@ test.describe("deep research's trail", () => {
 
     const card = trailOf(page, question);
     await expect(card.locator(".eulen-trail-row")).toHaveCount(2, { timeout: 60_000 });
+    // The Cancel is stored before the run goes on, so its next check sees it.
+    const cancelled = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        /\/v1\/deep-research\/[0-9a-f-]{36}\/cancel$/u.test(response.url()) &&
+        response.ok(),
+    );
     await card.getByRole("button", { name: "Cancel" }).click();
+    await cancelled;
     // The run stops at its next check, once the held searches are answered.
     await releases.pop()?.();
     await expect(card.locator(".eulen-run-status")).toHaveText(said("Stopped"), {
