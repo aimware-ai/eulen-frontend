@@ -1,15 +1,13 @@
 import { z } from "../../lib/api/zod";
-import type { ApiClient, Page } from "../../lib/api";
-import { inlineDiagramSchema } from "../conversation/api";
+import type { ApiClient } from "../../lib/api";
 
 /**
- * Council, as `eulen-backend` serves it (`eulen/agent/router.py`, `schemas.py`, `council.py`;
- * 30-council-and-tasks.md §4): a question deliberated in three stages (independent takes, each take's
- * review of the others, one synthesis in Eulen's voice), started once per `Idempotency-Key`, read
- * whole, cancelled by its owner, and followed by its own stream and the account's `council_stage` event.
+ * Council, as `eulen-backend` serves it (`eulen/agent/router.py`, `schemas.py`, `council.py`): a Chat
+ * mode, as Deep research is (D40, 20-chat.md §21). A session starts from a thread and belongs to it; four
+ * independent perspectives form their views, review each other's, and Eulen writes the answer, which is
+ * delivered into the thread as an assistant message (`council_session_id`, `council_question`). It
+ * runs in the background, is cancelled by its owner, and is followed by its own stream (`follow.ts`).
  */
-
-const timestamp = z.iso.datetime({ offset: true });
 
 /** `CouncilStatus`. Kept as a string where read, so a status the backend adds is not a failed read. */
 export type CouncilStatus = "queued" | "running" | "completed" | "cancelled" | "failed";
@@ -18,142 +16,82 @@ export type CouncilStatus = "queued" | "running" | "completed" | "cancelled" | "
 export const STAGES = ["take", "review", "synthesis"] as const;
 export type CouncilStage = (typeof STAGES)[number];
 
-/** `CouncilTakeResponse`: one take, one review, or the synthesis (`position` 0, no `agent_role`). */
-export const takeSchema = z.object({
-  stage: z.string(),
-  position: z.number().int().nonnegative(),
-  agent_role: z.string().nullable(),
-  content: z.string(),
-  /** Each diagram block's judgment, as a chat answer's (`MessageResponse.diagrams`). */
-  diagrams: z.array(inlineDiagramSchema).default([]),
-});
-export type CouncilTake = z.output<typeof takeSchema>;
+/** A stage the backend names, or null for one this client does not know. */
+export function stageOf(value: string | null): CouncilStage | null {
+  return STAGES.find((stage) => stage === value) ?? null;
+}
 
-/** `CouncilResponse`. */
-export const sessionSchema = z.object({
+/**
+ * `CouncilResponse`, as a thread lists its sessions still waiting or working (`ThreadDetail
+ * .council_sessions`) and as starting or cancelling one answers.
+ */
+export const councilSessionSchema = z.object({
   id: z.uuid(),
-  question: z.string(),
+  thread_id: z.uuid().nullable().default(null),
+  /** Who started it; only they may follow its trail and stop it. */
+  user_id: z.uuid().nullable().default(null),
   status: z.string(),
-  takes: z.array(takeSchema).default([]),
-  finished_at: timestamp.nullable(),
-  created_at: timestamp.nullable().default(null),
-  skills: z.array(z.string()).default([]),
+  question: z.string(),
+  /** The last stage whose work is all stored, or null before the first. */
+  stage: z.string().nullable().default(null),
+  /** The answer in the thread, once delivered. */
+  message_id: z.uuid().nullable().default(null),
   cancel_requested: z.boolean().default(false),
 });
-export type CouncilSession = z.output<typeof sessionSchema>;
+export type CouncilSession = z.output<typeof councilSessionSchema>;
 
-/** `CouncilSessionSummary`: a past session as the list shows it. */
-export const summarySchema = z.object({
-  id: z.uuid(),
-  question: z.string(),
+/** `council_progress` on a thread's activity stream: a stage finished, or the session ended. */
+export const councilProgressSchema = z.object({
+  session_id: z.uuid(),
   status: z.string(),
-  created_at: timestamp,
-  finished_at: timestamp.nullable(),
+  stage: z.string().nullable().default(null),
+  message_id: z.uuid().nullable().optional(),
 });
-export type CouncilSummary = z.output<typeof summarySchema>;
-
-const summariesSchema = z.array(summarySchema);
-
-/** `council_stage` on the account's stream: one stage of one session has all its rows stored. */
-export const stageEventSchema = z.object({ session_id: z.uuid(), stage: z.string() });
+export type CouncilProgress = z.output<typeof councilProgressSchema>;
 
 /** Whether a session is still waiting or working. */
 export function isActive(status: string): boolean {
   return status === "queued" || status === "running";
 }
 
-/** A page of past sessions, as the list asks for it. */
-export const PAGE_SIZE = 30;
-
-export function listSessions(
-  client: ApiClient,
-  cursor: string | null,
-  signal?: AbortSignal,
-): Promise<Page<CouncilSummary[]>> {
-  const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
-  if (cursor !== null) params.set("cursor", cursor);
-  return client.requestPage({
-    method: "GET",
-    path: `/v1/council/sessions?${params.toString()}`,
-    schema: summariesSchema,
-    ...(signal === undefined ? {} : { signal }),
-  });
-}
-
-export function fetchSession(
-  client: ApiClient,
-  sessionId: string,
-  signal?: AbortSignal,
-): Promise<CouncilSession> {
-  return client.request({
-    method: "GET",
-    path: `/v1/council/sessions/${encodeURIComponent(sessionId)}`,
-    schema: sessionSchema,
-    ...(signal === undefined ? {} : { signal }),
-  });
+export function sessionPath(sessionId: string): string {
+  return `/v1/council/sessions/${encodeURIComponent(sessionId)}`;
 }
 
 /**
- * Starts a deliberation. The key makes a repeat of this request the same session, so a draft keeps one
- * key until the backend accepts it and Try again can never convene Council twice.
+ * Starts a session in a thread on the student's question. The key makes a repeat of this request the
+ * same session, so it may be retried.
  */
-export function startSession(
+export function startCouncil(
   client: ApiClient,
-  input: { question: string; threadId: string | null; skills: readonly string[] },
+  threadId: string,
+  input: { question: string; skills: readonly string[] },
   idempotencyKey: string,
 ): Promise<CouncilSession> {
   return client.request({
     method: "POST",
     path: "/v1/council/sessions",
-    body: {
-      question: input.question,
-      ...(input.threadId === null ? {} : { thread_id: input.threadId }),
-      skills: input.skills,
-    },
-    schema: sessionSchema,
+    body: { question: input.question, thread_id: threadId, skills: input.skills },
+    schema: councilSessionSchema,
     idempotencyKey,
   });
 }
 
-/** Asks a session to stop; it ends `cancelled` once the work has stopped and what ran is settled. */
-export function cancelSession(client: ApiClient, sessionId: string): Promise<CouncilSession> {
+/** Asks a session to stop; it ends `cancelled` once it has. Its owner's alone. */
+export function cancelCouncil(client: ApiClient, sessionId: string): Promise<CouncilSession> {
   return client.request({
     method: "POST",
-    path: `/v1/council/sessions/${encodeURIComponent(sessionId)}/cancel`,
-    schema: sessionSchema,
+    path: `${sessionPath(sessionId)}/cancel`,
+    schema: councilSessionSchema,
   });
 }
 
-/** The session's own stream: its ending (`done`, `stopped`, `error`), resumable. */
-export function sessionStreamPath(sessionId: string): string {
-  return `/v1/council/sessions/${encodeURIComponent(sessionId)}/stream`;
+/** The session's own stream: its trail, then its answer, then its end. */
+export function councilStreamPath(sessionId: string): string {
+  return `${sessionPath(sessionId)}/stream`;
 }
 
-/**
- * The last stage known to have finished, from what the rows stored prove and the latest `council_stage`
- * event this page received. Each take and review is stored the moment it completes (`council.py`), so a
- * take on record does not mean the stage is over; a review does (reviews start only once every take is
- * in), and the synthesis means every stage is. An event says a stage is over outright. `null` before the
- * first stage is known to be over.
- */
-export function completedStage(
-  session: Pick<CouncilSession, "takes">,
-  announced: CouncilStage | null = null,
-): CouncilStage | null {
-  const stages = new Set(session.takes.map((take) => take.stage));
-  let proven: CouncilStage | null = null;
-  if (stages.has("synthesis")) proven = "synthesis";
-  else if (stages.has("review")) proven = "take";
-  if (announced === null) return proven;
-  if (proven === null) return announced;
-  return STAGES.indexOf(announced) > STAGES.indexOf(proven) ? announced : proven;
-}
-
-function isStage(value: string): value is CouncilStage {
-  return (STAGES as readonly string[]).includes(value);
-}
-
-/** A stage's name as the backend sends it, or `null` for one this app does not know. */
-export function stageOf(value: string): CouncilStage | null {
-  return isStage(value) ? value : null;
+/** The session's trail so far. */
+export function councilTrailPath(sessionId: string): string {
+  return `${sessionPath(sessionId)}/trail`;
 }

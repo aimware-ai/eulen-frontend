@@ -6,9 +6,10 @@ import {
   CircleSlash,
   Search,
 } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { IntlProvider, useIntl } from "react-intl";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useIntl } from "react-intl";
 import { Disclosure } from "../disclosure";
+import { MergedMessages } from "./MergedMessages";
 import { RunCard, type RunStatus } from "./RunCard";
 import { TRAIL_MESSAGES } from "./trail-messages";
 import "./research-trail.css";
@@ -76,22 +77,7 @@ export interface ResearchTrailProps {
 
 /** The trail's words over the app's, loaded with the component (`trail-messages.ts`). */
 export function TrailI18n({ children }: { children: ReactNode }) {
-  const intl = useIntl();
-  const language = intl.locale.startsWith("ar") ? "ar" : "en";
-  const messages = useMemo(
-    () => ({ ...intl.messages, ...TRAIL_MESSAGES[language] }),
-    [intl.messages, language],
-  );
-  return (
-    <IntlProvider
-      locale={intl.locale}
-      messages={messages}
-      defaultLocale={intl.defaultLocale}
-      {...(intl.timeZone === undefined ? {} : { timeZone: intl.timeZone })}
-    >
-      {children}
-    </IntlProvider>
-  );
+  return <MergedMessages catalog={TRAIL_MESSAGES}>{children}</MergedMessages>;
 }
 
 /**

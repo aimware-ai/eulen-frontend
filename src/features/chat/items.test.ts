@@ -34,6 +34,8 @@ function message(
     report: null,
     research_run_id: null,
     research_query: null,
+    council_session_id: null,
+    council_question: null,
     memories: [],
     feedback: null,
     follow_ups: [],

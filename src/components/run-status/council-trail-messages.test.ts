@@ -2,12 +2,12 @@ import { createIntl } from "react-intl";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "../../lib/i18n/locales";
 import { MESSAGES as APP_MESSAGES } from "../../lib/i18n/messages";
-import { COUNCIL_MESSAGES } from "./messages";
+import { COUNCIL_TRAIL_MESSAGES } from "./council-trail-messages";
 
-/** Council's words as their pages see them: the app's, with their own merged over them. */
+/** The Council trail's words as it sees them: the app's, with its own merged over them. */
 const MESSAGES = {
-  en: { ...APP_MESSAGES.en, ...COUNCIL_MESSAGES.en },
-  ar: { ...APP_MESSAGES.ar, ...COUNCIL_MESSAGES.ar },
+  en: { ...APP_MESSAGES.en, ...COUNCIL_TRAIL_MESSAGES.en },
+  ar: { ...APP_MESSAGES.ar, ...COUNCIL_TRAIL_MESSAGES.ar },
 };
 
 /**
@@ -26,7 +26,7 @@ function placeholders(message: string): string[] {
   return [...argumentsOf(message).keys()].toSorted((a, b) => a.localeCompare(b));
 }
 
-describe("Council's message catalogs", () => {
+describe("The Council trail's message catalogs", () => {
   it("have the same keys in English and Arabic, and no empty message", () => {
     expect(Object.keys(MESSAGES.ar).toSorted()).toEqual(Object.keys(MESSAGES.en).toSorted());
     for (const catalog of Object.values(MESSAGES)) {

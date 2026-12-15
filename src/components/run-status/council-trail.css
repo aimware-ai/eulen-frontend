@@ -1,0 +1,71 @@
+/*
+ * The Council trail (docs/design/components/CouncilTrail.md, PerspectiveRow.md): the Research trail's
+ * rows (research-trail.css), one per view of the question, each with its conclusion, its review attached
+ * once written (coming in as any trail line does, at once under reduced motion), and its full view behind a disclosure once the deliberation has ended. Logical sides
+ * throughout; every icon is non-directional, so nothing mirrors.
+ */
+
+.eulen-perspective[data-state="forming"] .eulen-trail-icon,
+.eulen-perspective[data-state="reviewing"] .eulen-trail-icon {
+  color: var(--color-brand);
+}
+
+.eulen-perspective[data-state="reviewed"] .eulen-trail-icon {
+  color: var(--color-status-success);
+}
+
+/* The view's own sentence reads as its words, not the interface's. */
+.eulen-perspective .eulen-trail-line bdi {
+  color: var(--color-text-primary);
+}
+
+/* The review attaches under the view's conclusion, set in from its start so the two read apart. */
+.eulen-perspective-review {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--color-border-hairline);
+}
+
+.eulen-perspective-review-label {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-perspective-full {
+  align-items: stretch;
+}
+
+.eulen-perspective-full > .eulen-disclosure-trigger {
+  align-self: flex-start;
+}
+
+.eulen-perspective-full-body {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-perspective-full-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Forced colors: the system's text and edge; shapes and words carry each state ---------- */
+
+@media (forced-colors: active) {
+  .eulen-perspective[data-state] .eulen-trail-icon,
+  .eulen-perspective .eulen-trail-line bdi,
+  .eulen-perspective-review-label,
+  .eulen-perspective-full-status {
+    color: CanvasText;
+  }
+
+  .eulen-perspective-review {
+    border-inline-start-color: CanvasText;
+  }
+}

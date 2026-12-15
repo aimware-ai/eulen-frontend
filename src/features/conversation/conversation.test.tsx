@@ -73,6 +73,7 @@ function detail(running: TurnRequest | null): ThreadDetail {
     messages: [],
     turns: { running, queue: [] },
     research_runs: [],
+    council_sessions: [],
   };
 }
 

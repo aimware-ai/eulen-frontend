@@ -81,7 +81,6 @@ export function createFollower<Step extends PositionedStep>(config: FollowerConf
     });
   }
 
-
   /** Follows one run until it ends or `close()`; its state is in the store under its id. */
   function follow(client: ApiClient, runId: string): () => void {
     const controller = new AbortController();
