@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Eulen</title>
     <!--
+      Icons (docs/design/16-brand.md §6, build-tools/icons.ts): the small mark for the tab, following
+      the browser's appearance; the ICO for browsers without SVG icons (its `sizes` keeps the others on
+      the SVG); the app icon for the home screen and an installed app.
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!--
       Boot (FRONTEND_TECH_STACK.md §7.2): before anything else loads, set the language, direction,
       appearance and contrast from what this browser stored (src/lib/i18n/preference.ts,
       src/lib/appearance/appearance.ts), so the first paint is already right. The production CSP allows
