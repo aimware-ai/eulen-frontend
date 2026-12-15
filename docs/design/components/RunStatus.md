@@ -6,7 +6,7 @@ unknowns: none for Chat. Council's own screen is its brief's.
 
 ## Purpose and admission
 
-**Used for:** a Deep research run's and a Council session's own surface, wherever the work is shown.
+**Used for:** a Deep research run's and a Council session's own surface, wherever the work is shown. Since 2026-12-15 (D39) a research run's own student sees it as the **Research trail** (`ResearchTrail.md`), the same surface holding the run's steps; this card's research form stays for a member watching another member's run in a shared conversation, who is not given the trail, and for a run whose trail cannot be read.
 **Not for:** an agent task (a still working state, no light), an upload, an export, a chat turn (D8).
 
 ## Anatomy
@@ -27,7 +27,9 @@ unknowns: none for Chat. Council's own screen is its brief's.
 - `{ kind: "research", rounds: number, …common }`;
 - `{ kind: "council", completedStage: "take" | "review" | "synthesis" | null, …common }`;
 
-with `status: "queued" | "running" | "completed" | "cancelled" | "failed"`, `question`, `cancelling?`, `onCancel?`, `failureMessage?`, `action?`, `away?`.
+with `status: "queued" | "running" | "completed" | "cancelled" | "failed"`, `question`, `cancelling?`, `onCancel?`, `failureMessage?`, `action?`, `away?`, `detail?` (a quiet footnote line under the status, added 2026-12-15: for a watching member, "The report will appear here when it’s ready.").
+
+**One surface (2026-12-15).** The card's drawing, header, status line, light, sounds, Cancel and action are `RunCard` (`RunCard.tsx`); the Run status card and the Research trail are both drawn on it, so the trail extends this card rather than adding a second look for long work.
 
 ## States
 
@@ -88,6 +90,10 @@ Logical sides; the lap runs counter-clockwise in Arabic (it mirrors). Numbers ar
 ## Suggestion (`ResearchSuggestion`)
 
 When a turn's stream reports `deep_research_suggested` (eulen-backend `streaming.deep_research_suggested`, sent only on a plan that has deep research, while the answer goes on regardless), the screen passes a `ResearchSuggestion` as the answer's `after`: a line behind a hairline in the callout size and the secondary color, with a telescope, "This looks like it needs more than a quick answer: a few minutes of deeper research across more sources.", and "Go deeper" (outline) and "Not now" (ghost). Go deeper opens the confirmation that names the cost (`DeepResearchControl`, `open`); Not now removes it. It is read politely (`output`) and silent: the answer's own finish is the moment's cue. It fades in on `motion.feedback`; reduced, instant. Keys: `researchSuggestion.text`, `.accept`, `.dismiss`. Tests: `ComposerControls.test.tsx`.
+
+## In a shared conversation (2026-12-15, D39)
+
+A member who did not start the run sees this card while it works: the question, "2 rounds done" ("Starting the research" before the first) in the backend’s terms (`research_progress`), no Cancel, and the detail "The report will appear here when it’s ready." Once the report is in the thread the card leaves; a stopped or failed run stays with how it ended. It never shows an empty trail: the trail is the run's student's alone (eulen-backend #195).
 
 ## Open items
 

@@ -71,6 +71,11 @@ x-backend-env: &backend-env
   INFERENCE_API_KEY: ${INFERENCE_API_KEY:-${PROVIDER_API_KEY}}
   INFERENCE_MODEL: ${INFERENCE_MODEL:-deepseek-flash}
   INFERENCE_PROVIDER: ${INFERENCE_PROVIDER:-deepseek}
+  # The academic sources that need no key (arXiv, DOAJ, Crossref, PubMed, DataCite, Semantic Scholar)
+  # are on in the `local` profile, and a Deep Research run's searches would reach the real services
+  # over the internet, adding real papers to a run's trail from one run to the next. Every academic
+  # source is off, so a run reads only what a test gave the student (`provider/server.mjs`, research).
+  DISABLED_RETRIEVAL_PROVIDERS: '["arxiv","doaj","pubmed","openalex","springer","crossref","datacite","core","semanticscholar"]'
   # Stripe, stood in at its boundary (`stripe`, below): its API in place of Stripe's (`STRIPE_API_BASE`,
   # which the `local` and `test` profiles alone accept), a fresh secret key and webhook signing secret
   # (`up.mjs`), and the stand-in's price ids for every plan and interval and for extra credits. The

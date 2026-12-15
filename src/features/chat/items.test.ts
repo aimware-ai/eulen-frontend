@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { LiveTurn, Message, TurnRequest } from "../conversation";
 import { newTurn } from "../conversation/turn";
 import type { ResearchRun } from "../research/api";
-import { conversationItems, shownRuns, turnsOfExchange } from "./items";
+import type { FollowedRun } from "../research/follow-store";
+import { conversationItems, handOver, shownRuns, turnsOfExchange } from "./items";
 
 const AT = "2026-12-06T10:00:00+00:00";
 const ME = "4fcdb152-8f5e-4a7d-9e95-a15dadad4e45";
@@ -31,6 +32,7 @@ function message(
     diagrams: [],
     skills: [],
     report: null,
+    research_run_id: null,
     memories: [],
     feedback: null,
     follow_ups: [],
@@ -322,6 +324,82 @@ describe("the runs shown", () => {
     expect(
       shownRuns([working], [ended, { ...working, status: "completed" }]).map((run) => run.id),
     ).toEqual(["a", "b"]);
+  });
+});
+
+const stored = (content: string) => [message("report", "assistant", content, null)];
+const shown = (result: ReturnType<typeof handOver>) => ({
+  runs: result.runs.map((each) => each.id),
+  revealing: [...result.revealing],
+});
+
+describe("a report handed over from its run to its stored message", () => {
+  const REPORT = "Mitosis separates the chromosomes.";
+  const run: ResearchRun = {
+    id: "run",
+    thread_id: "thread",
+    user_id: ME,
+    status: "completed",
+    query: "Q",
+    batches_completed: 2,
+    message_id: "report",
+    cancel_requested: false,
+  };
+  const follow = (fields: Partial<FollowedRun>): Record<string, FollowedRun> => ({
+    run: {
+      trail: { steps: [], cursor: 0 },
+      report: REPORT,
+      revealFrom: 0,
+      revealFor: 1_200,
+      revealed: false,
+      outcome: { kind: "done", messageId: "report" },
+      connection: "closed",
+      unavailable: false,
+      ...fields,
+    },
+  });
+
+  it("keeps the run in place, and its stored message behind it, while the report is revealed", () => {
+    expect(shown(handOver([run], stored(REPORT), follow({})))).toEqual({
+      runs: ["run"],
+      revealing: ["report"],
+    });
+    const items = conversationItems({
+      ...NONE,
+      messages: stored(REPORT),
+      runs: [run],
+      revealing: new Set(["report"]),
+    });
+    expect(kinds(items)).toEqual(["run:run:run"]);
+  });
+
+  it("hands over once the reveal has ended and the thread holds the report", () => {
+    expect(shown(handOver([run], stored(REPORT), follow({ revealed: true })))).toEqual({
+      runs: [],
+      revealing: [],
+    });
+    // Revealed, but the thread not read again yet: the run still shows it.
+    expect(shown(handOver([run], [], follow({ revealed: true })))).toEqual({
+      runs: ["run"],
+      revealing: ["report"],
+    });
+  });
+
+  it("hands over at once when the words that arrived are not the whole stored report", () => {
+    const partial = follow({ report: "Mitosis separates" });
+    expect(shown(handOver([run], stored(REPORT), partial))).toEqual({ runs: [], revealing: [] });
+  });
+
+  it("shows a finished run nobody here followed only until its report is in the thread", () => {
+    expect(shown(handOver([run], [], {}))).toEqual({ runs: ["run"], revealing: [] });
+    expect(shown(handOver([run], stored(REPORT), {}))).toEqual({ runs: [], revealing: [] });
+  });
+
+  it("keeps a run that stopped or failed, with its trail", () => {
+    const stopped = { ...run, status: "cancelled", message_id: null };
+    expect(
+      shown(handOver([stopped], [], follow({ report: "", outcome: { kind: "stopped" } }))),
+    ).toEqual({ runs: ["run"], revealing: [] });
   });
 });
 

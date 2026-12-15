@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
   AnswerFeedback,
@@ -18,7 +18,7 @@ import {
   UserMessage,
 } from "../../components/message";
 import { MessageList } from "../../components/message-list";
-import { ResearchSuggestion, RunStatusCard } from "../../components/run-status";
+import { ResearchSuggestion } from "../../components/run-status";
 import { SourceList } from "../../components/source";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
@@ -49,13 +49,14 @@ import { cue } from "../../lib/sound/sound";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
 import { cancelResearch, type ResearchRun } from "../research/api";
+import { useFollowedRuns } from "../research/follow-store";
 import { skillNames, useSkillLibrary } from "../skills";
 import type { Member, StudyGroup } from "../study-groups/api";
 import { ReportModal } from "../study-groups/ReportModal";
 import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
-import { type ChatItem, conversationItems, shownRuns, turnsOfExchange } from "./items";
+import { type ChatItem, conversationItems, handOver, shownRuns, turnsOfExchange } from "./items";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 import { StudiesNudge, type StudiesNudgeView } from "./StudiesNudge";
 import { useOpenSource } from "./Workspace";
@@ -112,6 +113,20 @@ function sentAttachment(attachment: SentAttachment, pending: boolean): Attachmen
     status: pending ? "processing" : "ready",
   };
 }
+
+/**
+ * A Deep research run's own parts (20-chat.md §20), loaded only when a thread shows a run or a report
+ * of one: the trail, its stream and its words never weigh on a conversation without them.
+ */
+const ResearchRunItem = lazy(async () => ({
+  default: (await import("../research/ResearchRun")).ResearchRunItem,
+}));
+const ResearchFollower = lazy(async () => ({
+  default: (await import("../research/ResearchRun")).ResearchFollower,
+}));
+const ReportTrail = lazy(async () => ({
+  default: (await import("../research/ResearchRun")).ReportTrail,
+}));
 
 /** What a live answer is doing, in the student's terms (doc 19 §11, "the words the engine does not give"). */
 function statusOf(turn: LiveTurn): MessageId | null {
@@ -189,6 +204,11 @@ export function Conversation({
   /** Suggestions of deeper research the student closed, by the answer they came with. */
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
   const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
+  /** Whether each run's steps are shown, as the student left them: its row can be drawn again. */
+  const [trailOpen, setTrailOpen] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const keepTrailOpen = (runId: string) => (open: boolean) =>
+    setTrailOpen((all) => new Map(all).set(runId, open));
+  const followedRuns = useFollowedRuns();
   /**
    * The answer the studies nudge's one second chance shows under (20-chat.md §16), chosen once: the
    * latest answer about a course Eulen does not know the student takes, while the profile still lacks
@@ -236,6 +256,19 @@ export function Conversation({
     detail.thread.creator_user_id !== me.id &&
     group.role === "reader";
 
+  const runs = useMemo(
+    () => handOver(shownRuns(detail.research_runs, ended.data), detail.messages, followedRuns),
+    [detail, ended.data, followedRuns],
+  );
+  /** The student's own runs shown here: followed live, trail and report (20-chat.md §20). */
+  const ownRuns = useMemo(
+    () =>
+      me === undefined
+        ? []
+        : runs.runs.filter((run) => run.user_id === null || run.user_id === me.id),
+    [runs, me],
+  );
+
   const items = useMemo(
     () =>
       conversationItems({
@@ -243,10 +276,11 @@ export function Conversation({
         turns,
         running: detail.turns.running,
         queue: detail.turns.queue,
-        runs: shownRuns(detail.research_runs, ended.data),
+        runs: runs.runs,
         edits,
+        revealing: runs.revealing,
       }),
-    [detail, turns, ended.data, edits],
+    [detail, turns, runs, edits],
   );
 
   const nameOf = useCallback(
@@ -602,6 +636,17 @@ export function Conversation({
             reasoning={
               message.reasoning_content === null ? null : { text: message.reasoning_content }
             }
+            lead={
+              message.research_run_id === null ? undefined : (
+                <Suspense fallback={null}>
+                  <ReportTrail
+                    runId={message.research_run_id}
+                    expanded={trailOpen.get(message.research_run_id)}
+                    onExpandedChange={keepTrailOpen(message.research_run_id)}
+                  />
+                </Suspense>
+              )
+            }
             skills={message.skills.length === 0 ? undefined : nameOf(message.skills)}
             answeredFor={
               shared && parent !== undefined ? authorOf(parent.author_user_id) : undefined
@@ -792,46 +837,42 @@ export function Conversation({
       }
       case "run": {
         const { run } = item;
-        const status =
-          run.status === "queued" ||
-          run.status === "running" ||
-          run.status === "completed" ||
-          run.status === "cancelled"
-            ? run.status
-            : "failed";
         const own = me !== undefined && (run.user_id === null || run.user_id === me.id);
+        const active = run.status === "queued" || run.status === "running";
         return (
-          <RunStatusCard
-            kind="research"
-            status={status}
-            question={run.query}
-            rounds={run.batches_completed}
-            cancelling={run.cancel_requested || cancelling.has(run.id)}
-            away={typeof document !== "undefined" && document.visibilityState === "hidden"}
-            onCancel={
-              own && (status === "queued" || status === "running")
-                ? () => {
-                    setCancelling((all) => new Set(all).add(run.id));
-                    cancelResearch(client, run.id).catch((error: unknown) => {
-                      setCancelling((all) => {
-                        const next = new Set(all);
-                        next.delete(run.id);
-                        return next;
+          <Suspense fallback={null}>
+            <ResearchRunItem
+              run={run}
+              own={own}
+              cancelling={run.cancel_requested || cancelling.has(run.id)}
+              away={typeof document !== "undefined" && document.visibilityState === "hidden"}
+              expanded={trailOpen.get(run.id)}
+              onExpandedChange={keepTrailOpen(run.id)}
+              onCancel={
+                own && active
+                  ? () => {
+                      setCancelling((all) => new Set(all).add(run.id));
+                      cancelResearch(client, run.id).catch((error: unknown) => {
+                        setCancelling((all) => {
+                          const next = new Set(all);
+                          next.delete(run.id);
+                          return next;
+                        });
+                        toast(
+                          failureToast(
+                            error,
+                            intl,
+                            intl.formatMessage({ id: "chat.research.cancelFailed" }),
+                            null,
+                            `research-${run.id}`,
+                          ),
+                        );
                       });
-                      toast(
-                        failureToast(
-                          error,
-                          intl,
-                          intl.formatMessage({ id: "chat.research.cancelFailed" }),
-                          null,
-                          `research-${run.id}`,
-                        ),
-                      );
-                    });
-                  }
-                : undefined
-            }
-          />
+                    }
+                  : undefined
+              }
+            />
+          </Suspense>
         );
       }
       default: {
@@ -848,6 +889,11 @@ export function Conversation({
 
   return (
     <>
+      {ownRuns.length === 0 ? null : (
+        <Suspense fallback={null}>
+          <ResearchFollower runs={ownRuns} />
+        </Suspense>
+      )}
       <MessageList
         // A new branch or thread is a new conversation: it opens at its latest message.
         key={`${threadId}:${branch ?? ""}`}

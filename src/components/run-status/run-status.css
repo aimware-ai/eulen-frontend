@@ -197,6 +197,14 @@
   color: var(--color-text-secondary);
 }
 
+/* A quiet line under where it stands: what a member watching a run should expect, a lost connection. */
+.eulen-run-detail {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
 .eulen-run-actions {
   display: flex;
   flex-wrap: wrap;

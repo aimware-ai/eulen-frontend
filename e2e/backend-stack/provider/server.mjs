@@ -20,12 +20,16 @@
  *   `agent_task` asked for a structure gets a `GeneratedSet` (`eulen/workspace/card_generation.py`), or,
  *   for a Writer suggestion, the document or part it changes (`draftFor`, below),
  *   flashcards or a quiz; `skill_selection`, Council's stages and `agent_task` asked for text get the
- *   answers in `SCRIPTED`. A purpose with no script is refused with a `400` naming it, and logged: a
- *   call the backend starts making is a contract change to script here, never something answered by
- *   guess. A held match holds Council's stages and a task's work too.
+ *   answers in `SCRIPTED`. A Deep Research run's plan, rounds and report (`deep_research_plan`,
+ *   `deep_research_round`, `deep_research_synthesis`) get `RESEARCH` (`researchFor`, below), a round's
+ *   search asked for as a tool call. A purpose with no script is refused with a `400` naming it, and
+ *   logged: a call the backend starts making is a contract change to script here, never something
+ *   answered by guess. A held match holds Council's stages, a task's work and a Deep Research round
+ *   after its searches too.
  *
  * Every request needs `Authorization: Bearer <PROVIDER_API_KEY>`, as the real provider's does.
- * `GET /_double/script` returns the answer and its tokens, and `GET /_double/calls` every call
+ * `GET /_double/script` returns the answer and its tokens, and `RESEARCH` as `research`;
+ * `GET /_double/calls` every call
  * received (purpose, whether streamed, the last user message, and how a stream ended), so the tests
  * can assert what the backend asked for and how often. `POST /_double/hold` `{ match }` holds every
  * answer whose last user message contains `match` after its first `HELD_AFTER` tokens, until
@@ -93,7 +97,10 @@ const ROUTING = {
  *   digest. Asked for a structure, `agent_task` is a set of cards (`cardsFor`, below). The weekly
  *   recap's phrasing is an `agent_task` call too (`eulen/retention/recap.py`): it gets `recapFor`.
  */
-/** The purposes a test's hold applies to when they are not streamed: Council's stages and a task's work. */
+/**
+ * The purposes a test's hold applies to when they are not streamed: Council's stages and a task's work.
+ * A Deep Research round's call is held too, but only once it carries a search's results (`researchHeld`).
+ */
 const HOLDABLE = new Set(["council_take", "council_review", "council_synthesis", "agent_task"]);
 
 const SCRIPTED = {
@@ -250,6 +257,175 @@ function isDraft(text) {
   return /Writer (doc|sheet|slides) document/.test(text);
 }
 
+/**
+ * A Deep Research run (eulen-backend `eulen/agent/deep_research.py`), every call of it scripted, so a run
+ * in the stack completes with a known activity trail and a known report. Its calls, all `stream: false`:
+ *
+ * - `deep_research_plan` asked for a `DeepResearchPlan` (`_planning_request`, :521; last user message
+ *   `PLANNING_INSTRUCTION`, :285): `RESEARCH.angles`, two sub-questions, and one task for each
+ *   (`findings.ResearchTask`), no skill. The same purpose asked for `NextTasks` between rounds
+ *   (`_set_tasks`, :1307; `REPLANNING_INSTRUCTION`, :298) sets nothing new, so the backend takes the
+ *   sub-questions still owed a look (`findings.tasks_for_gaps`), then the question as a whole.
+ * - `deep_research_round`, one tool loop per task (`_run_task`, :1646; `toolloop.run_tool_loop`), named
+ *   by its brief (`task_brief`, :437), the loop's last user message. Its first call, offered the
+ *   `search` tool (`research_tools.SEARCH_TOOL_NAME`), searches once: a first-round task its query in
+ *   `RESEARCH.queries`, a later one its follow-up in `RESEARCH.followUps`. The call after the search's
+ *   results (a `tool` message) is the task's note (`NOTE_INSTRUCTION`, :313, read by
+ *   `findings.read_note`): one finding quoting `RESEARCH.quotes`, `Missing: nothing.`, and
+ *   `Summary:` with `RESEARCH.summaries`. A quotation is kept only when it is word for word in a passage
+ *   the task was shown, and the trail shows the summary only over a kept finding (`_investigate`,
+ *   :1610): so a note's text is `null` unless the student's own uploads hold `RESEARCH.material`. A task
+ *   that takes the question as a whole (`BATCH_INSTRUCTION_TEMPLATE`, :332) writes its note without
+ *   searching.
+ * - `deep_research_synthesis` (`_report`, :1691): `RESEARCH.report`, with no citation markers, which the
+ *   citation check passes as it is (`citations.Verification.passed`) and `strip_bare` leaves whole.
+ *
+ * A held match holds a round's call once it carries its search's results (`researchHeld`): the trail
+ * then stands at the plan, the round's searches and the sources they read, before any note.
+ *
+ * A brief or a plan call that is none of these is refused, as an unscripted purpose is.
+ */
+const RESEARCH_PLAN = "The student wants a deep, multi-source research pass";
+const RESEARCH_REPLAN = "That is where the research stands.";
+const RESEARCH_WHOLE = "Continue researching the student's question using the search tool.";
+const RESEARCH_PURPOSES = new Set([
+  "deep_research_plan",
+  "deep_research_round",
+  "deep_research_synthesis",
+]);
+
+/**
+ * Marks a turn that asks for one search (`research_tools.SEARCH_TOOL_DEFINITION`) rather than answering:
+ * a key no scripted answer, which is sent as JSON, can carry.
+ */
+const SEARCH = Symbol("search");
+
+function search(query) {
+  return { [SEARCH]: query };
+}
+
+/**
+ * The material a test can give the student, as text attachments, for the searches to find: each file
+ * holds every word of its sub-question's first query and the words its note quotes, and none of the
+ * other sub-question's queries, so each is read by its own sub-question's task. The student's own
+ * uploads are searched by their words alone in the stack (no embedding model is configured), and a
+ * search names a document it read on the trail by its title, the file's name.
+ */
+const RESEARCH = {
+  angles: [
+    "What happens in the light-dependent reactions?",
+    "How does the Calvin cycle fix carbon dioxide?",
+  ],
+  tasks: [
+    {
+      angle: 1,
+      question: "How do the light-dependent reactions turn light into chemical energy?",
+      look_for: "The light-dependent reactions in the thylakoid membranes, and what they produce.",
+      boundary: "Leave carbon fixation to the other task.",
+      deliverable: "What goes into the light-dependent reactions and what comes out.",
+      scholarly_only: false,
+    },
+    {
+      angle: 2,
+      question: "How does the Calvin cycle use ATP and NADPH to fix carbon dioxide?",
+      look_for: "The Calvin cycle in the stroma, and the enzyme that fixes carbon.",
+      boundary: "Leave the light-dependent reactions to the other task.",
+      deliverable: "What the Calvin cycle takes in and what it builds.",
+      scholarly_only: false,
+    },
+  ],
+  queries: ["light dependent reactions thylakoid", "Calvin cycle carbon fixation"],
+  followUps: ["photosystem electron transport chain", "glucose synthesis in plant leaves"],
+  quotes: [
+    "light energy is converted into ATP and NADPH",
+    "the cycle spends ATP and NADPH to build sugar from carbon dioxide",
+  ],
+  summaries: [
+    "The light-dependent reactions turn light into ATP and NADPH.",
+    "The Calvin cycle spends ATP and NADPH to build sugar from carbon dioxide.",
+  ],
+  material: [
+    {
+      name: "light-reactions.txt",
+      text:
+        "Notes on the light-dependent reactions. The thylakoid membranes of the chloroplast " +
+        "capture sunlight, water is split and oxygen is released, and light energy is converted " +
+        "into ATP and NADPH.",
+    },
+    {
+      name: "calvin-cycle.txt",
+      text:
+        "Notes on the Calvin cycle. In the stroma, the enzyme rubisco performs carbon fixation, " +
+        "and the cycle spends ATP and NADPH to build sugar from carbon dioxide.",
+    },
+  ],
+  report: [
+    "Scripted research report. Photosynthesis turns light into the chemical energy a plant lives on, " +
+      "and it does so in two linked stages. This report follows the two sub-questions the research " +
+      "set: what happens in the light-dependent reactions, and how the Calvin cycle fixes carbon dioxide.",
+    "The light-dependent reactions take place in the thylakoid membranes of the chloroplast. There, " +
+      "light is captured, water is split and oxygen is released, and the energy is stored in two " +
+      "carrier molecules, ATP and NADPH. Nothing in this stage makes sugar: its whole product is the " +
+      "energy and the reducing power the second stage needs.",
+    "The Calvin cycle runs in the stroma, the fluid around the thylakoids. Its enzyme, rubisco, " +
+      "attaches carbon dioxide from the air to a sugar already in the cycle, and the cycle then " +
+      "spends the ATP and NADPH from the first stage to turn the result into a sugar the plant can " +
+      "build on. Part of that sugar leaves the cycle, and the rest rebuilds the molecule the cycle " +
+      "started from, so that it can turn again.",
+    "Taken together, the two stages explain why a plant needs light, water and carbon dioxide, and " +
+      "why it gives off oxygen. What this research could not settle is how the two stages are kept " +
+      "in balance from moment to moment, which would need sources on how photosynthesis is regulated.",
+  ].join("\n\n"),
+};
+
+/** A task's note on its sub-question (`NOTE_INSTRUCTION`): one quoted finding, nothing missing, and its summary. */
+function noteFor(index) {
+  return [
+    `- ${RESEARCH.summaries[index]} "${RESEARCH.quotes[index]}"`,
+    "Missing: nothing.",
+    `Summary: ${RESEARCH.summaries[index]}`,
+  ].join("\n");
+}
+
+/** The note of a task that took the question as a whole: no finding, so nothing the trail shows. */
+const WHOLE_NOTE = "Missing: nothing.\nSummary: Nothing new was found on the question as a whole.";
+
+/** Whether a request carries a tool's result, which in a round means its search has been made. */
+function hasToolResult(messages) {
+  return messages.some((message) => message?.role === "tool");
+}
+
+/** The answer to a Deep Research call, or `undefined` for one this script does not know. */
+function researchFor(purpose, body) {
+  const messages = body.messages ?? [];
+  if (purpose === "deep_research_synthesis") return RESEARCH.report;
+  if (purpose === "deep_research_plan") {
+    const text = allText(messages);
+    if (text.includes(RESEARCH_REPLAN)) return { angles: [], tasks: [] };
+    if (text.includes(RESEARCH_PLAN)) {
+      return { angles: RESEARCH.angles, tasks: RESEARCH.tasks, skills: [] };
+    }
+    return undefined;
+  }
+  // `deep_research_round`: the task is its brief, the loop's last user message.
+  const brief = lastUser(messages);
+  if (brief.startsWith(RESEARCH_WHOLE)) return WHOLE_NOTE;
+  const lines = brief.split("\n");
+  const index = RESEARCH.angles.findIndex((angle) =>
+    lines.includes(`This serves the sub-question: ${angle}`),
+  );
+  if (index < 0) return undefined;
+  const offered = (body.tools ?? []).some((tool) => tool?.function?.name === "search");
+  if (hasToolResult(messages) || !offered) return noteFor(index);
+  const first = lines.includes(`Find out: ${RESEARCH.tasks[index].question}`);
+  return search(first ? RESEARCH.queries[index] : RESEARCH.followUps[index]);
+}
+
+/** Whether a test's hold applies to a Deep Research call: a round's, once its search has been made. */
+function researchHeld(purpose, messages) {
+  return purpose === "deep_research_round" && hasToolResult(messages);
+}
+
 /** @type {{ at: string, purpose: string, stream: boolean, effort: unknown, user: string, outcome: string }[]} */
 const calls = [];
 let sequence = 0;
@@ -394,13 +570,15 @@ async function complete(response, body, purpose, call) {
   const script =
     purpose === "router"
       ? routingFor(allText(body.messages ?? []))
-      : purpose === "agent_task" && structured
-        ? isDraft(allText(body.messages ?? []))
-          ? draftFor(allText(body.messages ?? []))
-          : cardsFor(allText(body.messages ?? []))
-        : purpose === "agent_task" && isRecap(allText(body.messages ?? []))
-          ? recapFor(allText(body.messages ?? []))
-          : SCRIPTED[purpose];
+      : RESEARCH_PURPOSES.has(purpose)
+        ? researchFor(purpose, body)
+        : purpose === "agent_task" && structured
+          ? isDraft(allText(body.messages ?? []))
+            ? draftFor(allText(body.messages ?? []))
+            : cardsFor(allText(body.messages ?? []))
+          : purpose === "agent_task" && isRecap(allText(body.messages ?? []))
+            ? recapFor(allText(body.messages ?? []))
+            : SCRIPTED[purpose];
   if (script === undefined) {
     call.outcome = "refused: no script for this purpose";
     log("refused a call with no script", { purpose });
@@ -410,25 +588,43 @@ async function complete(response, body, purpose, call) {
   // A test holding work whose request names `match` keeps this answer until it releases it, as a held
   // stream waits: a Council session or a task's run stays running while the test acts on it. Only the
   // calls that are that work: a turn's router call is not held, so a held turn still starts streaming.
-  const held = HOLDABLE.has(purpose) ? holdFor(allText(body.messages ?? [])) : null;
+  // A Deep Research run is held once its round's searches are on its trail, before any task's note.
+  const holdable = HOLDABLE.has(purpose) || researchHeld(purpose, body.messages ?? []);
+  const held = holdable ? holdFor(allText(body.messages ?? [])) : null;
   if (held !== null) {
     call.outcome = "held";
     await held;
   }
-  const content = typeof script === "string" ? script : JSON.stringify(script);
+  const id = `chatcmpl-e2e-${++sequence}`;
+  // A search is asked for as the provider asks for any tool call: no text, the call's name and its
+  // arguments as JSON text, and `finish_reason: "tool_calls"` (`InferenceClient.complete` reads
+  // `choices[0].message.tool_calls`).
+  const query = typeof script === "object" ? script[SEARCH] : undefined;
+  const searching = query !== undefined;
+  const content = searching ? "" : typeof script === "string" ? script : JSON.stringify(script);
+  const message = searching
+    ? {
+        role: "assistant",
+        content: null,
+        tool_calls: [
+          {
+            id: `call-${id}`,
+            type: "function",
+            function: { name: "search", arguments: JSON.stringify({ query }) },
+          },
+        ],
+      }
+    : { role: "assistant", content };
   json(response, 200, {
-    id: `chatcmpl-e2e-${++sequence}`,
+    id,
     object: "chat.completion",
     created: Math.floor(Date.now() / 1000),
     model: MODEL,
-    choices: [
-      {
-        index: 0,
-        message: { role: "assistant", content },
-        finish_reason: "stop",
-      },
-    ],
-    usage: usage(promptTokens(body.messages ?? []), Math.ceil(content.length / 4)),
+    choices: [{ index: 0, message, finish_reason: searching ? "tool_calls" : "stop" }],
+    usage: usage(
+      promptTokens(body.messages ?? []),
+      Math.max(1, Math.ceil((searching ? query.length : content.length) / 4)),
+    ),
   });
   call.outcome = "complete";
 }
@@ -438,7 +634,12 @@ const server = createServer(async (request, response) => {
   try {
     if (request.method === "GET" && url.pathname === "/health") return json(response, 200, {});
     if (request.method === "GET" && url.pathname === "/_double/script")
-      return json(response, 200, { answer: ANSWER, tokens: TOKENS, tokenDelayMs: TOKEN_DELAY_MS });
+      return json(response, 200, {
+        answer: ANSWER,
+        tokens: TOKENS,
+        tokenDelayMs: TOKEN_DELAY_MS,
+        research: RESEARCH,
+      });
     if (request.method === "GET" && url.pathname === "/_double/calls")
       return json(response, 200, { calls });
     if (request.method === "POST" && url.pathname === "/_double/route") {

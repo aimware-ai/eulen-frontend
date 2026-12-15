@@ -110,6 +110,12 @@ export const messageSchema = z.object({
    */
   report: z.string().nullable().default(null),
   /**
+   * The Deep research run that wrote this report, named to that run's own student alone, who may read
+   * its trail (eulen-backend `MessageResponse.research_run_id`); null on every other message and for
+   * every other reader, and absent from a backend before it.
+   */
+  research_run_id: z.uuid().nullable().default(null),
+  /**
    * The reader's memory facts this answer drew on, as they read now (eulen-backend
    * `MessageResponse.memories`): only on an answer to the reader's own turn, only facts in its context
    * that its question touched; a fact since deleted is no longer named. Empty otherwise.

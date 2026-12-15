@@ -290,6 +290,35 @@ export async function providerScript(): Promise<z.output<typeof scriptSchema> | 
   }
 }
 
+const researchSchema = z.object({
+  research: z.object({
+    angles: z.array(z.string()),
+    tasks: z.array(z.object({ angle: z.number(), question: z.string() })),
+    queries: z.array(z.string()),
+    followUps: z.array(z.string()),
+    quotes: z.array(z.string()),
+    summaries: z.array(z.string()),
+    material: z.array(z.object({ name: z.string(), text: z.string() })),
+    report: z.string(),
+  }),
+});
+
+/**
+ * The scripted provider's Deep Research run (`provider/server.mjs` `RESEARCH`): its sub-questions, each
+ * task's search and follow-up, the summary each note shows over material the student gave, that
+ * material, and the report. `null` when the stack runs a real provider instead. A run whose question
+ * holds a match `holdAnswers` holds stops after its first round's searches, until released.
+ */
+export async function researchScript(): Promise<
+  z.output<typeof researchSchema>["research"] | null
+> {
+  try {
+    return researchSchema.parse(await (await fetch(`${PROVIDER}/_double/script`)).json()).research;
+  } catch {
+    return null;
+  }
+}
+
 const callsSchema = z.object({
   calls: z.array(
     z.object({ purpose: z.string(), stream: z.boolean(), user: z.string(), outcome: z.string() }),
