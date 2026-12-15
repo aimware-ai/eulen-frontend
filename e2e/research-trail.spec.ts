@@ -57,6 +57,8 @@ test("passes WCAG 2.2 AA in English and in Arabic, with its steps open", async (
 test("groups the work by part, says each look's end, folds once writing, and reveals the report", async ({
   page,
 }) => {
+  // A long walk through the playground: WebKit on CI needs more than the default 30 s.
+  test.slow();
   await openPlayground(page, "en", { section: "research-trail" });
   const live = specimen(page, "As it happens");
   await centerInView(live);
@@ -147,6 +149,8 @@ test("cancels, keeping the steps it took", async ({ page }) => {
 test("reads right to left in Arabic, keeping an English query whole in its line", async ({
   page,
 }) => {
+  // A long walk through the playground: WebKit on CI needs more than the default 30 s.
+  test.slow();
   await openPlayground(page, "ar", { section: "research-trail" });
   const live = specimen(page, "أثناء العمل");
   await centerInView(live);
@@ -179,6 +183,8 @@ test("reads right to left in Arabic, keeping an English query whole in its line"
 });
 
 test("fits a 320 px wide screen with no sideways scroll, in both languages", async ({ page }) => {
+  // A long walk through the playground: WebKit on CI needs more than the default 30 s.
+  test.slow();
   await page.setViewportSize({ width: 320, height: 720 });
   for (const language of ["en", "ar"] as const) {
     await openPlayground(page, language, { section: "research-trail" });
@@ -219,6 +225,8 @@ test.describe("with the device's reduced motion", () => {
 });
 
 test("keeps a stored report's run's place, line for line, before it is read", async ({ page }) => {
+  // A long walk through the playground: WebKit on CI needs more than the default 30 s.
+  test.slow();
   for (const language of ["en", "ar"] as const) {
     await openPlayground(page, language, { section: "research-trail" });
     const folded = page
