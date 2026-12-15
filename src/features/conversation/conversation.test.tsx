@@ -81,7 +81,10 @@ type Handlers = Record<string, (body: unknown) => unknown>;
 
 function fakeClient(handlers: Handlers = {}) {
   const streams: { options: TurnStreamOptions; closed: boolean }[] = [];
-  const activity: { onEvent?: (event: { event: string; data: string }) => void } = {};
+  const activity: {
+    onEvent?: (event: { event: string; data: string }) => void;
+    onStatus?: (status: "connecting" | "open" | "reconnecting" | "closed") => void;
+  } = {};
   /** What `GET /v1/threads/{id}` answers now, and how many times it was read. */
   const thread = { current: detail(null), reads: 0 };
   /** Every request made, as `"METHOD /path"`. */
@@ -113,6 +116,7 @@ function fakeClient(handlers: Handlers = {}) {
     readFileFromStorage: () => Promise.reject(new Error("unused")),
     stream: (options) => {
       activity.onEvent = (event) => options.onEvent({ ...event, lastEventId: null });
+      activity.onStatus = (status) => options.onStatus?.(status, null);
       return { close: () => undefined, lastEventId: null };
     },
     turnStream: (options) => {
@@ -321,6 +325,38 @@ describe("following a thread's running turns", () => {
     const named = view.result.current.turns.map((turn) => turn.requestId);
     expect(named).toHaveLength(2);
     expect(named).toEqual(expect.arrayContaining([QUEUED.id, REQUEST]));
+  });
+
+  it("reads the thread again when its activity opens while a deep research run is read as waiting", async () => {
+    const { fake, view } = setup({ open: true });
+    await settle();
+    act(() => fake.activity.onStatus?.("open"));
+    await settle();
+    // Nothing waits: no second read.
+    const reads = fake.thread.reads;
+    fake.thread.current = {
+      ...detail(null),
+      research_runs: [
+        {
+          id: "7c2d0000-0000-4000-8000-000000000001",
+          thread_id: THREAD,
+          user_id: STUDENT,
+          status: "queued",
+          query: "Why?",
+          batches_completed: 0,
+          message_id: null,
+          cancel_requested: false,
+        },
+      ],
+    };
+    await act(async () => {
+      await view.result.current.shown?.refetch();
+    });
+    const before = fake.thread.reads;
+    expect(before).toBe(reads + 1);
+    // Its start may have been told before the stream listened: read again.
+    act(() => fake.activity.onStatus?.("open"));
+    await expect.poll(() => fake.thread.reads).toBeGreaterThan(before);
   });
 
   it("reads the thread again for a turn it held that ended before this tab's submission was named", async () => {

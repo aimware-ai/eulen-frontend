@@ -181,6 +181,12 @@ export interface AssistantMessageProps {
   footer?: ReactNode;
   /** Eulen's thinking, for the turn's author only; absent when there is none. */
   reasoning?: MessageReasoning | null | undefined;
+  /**
+   * What comes before the answer itself: a Deep research report's run, with its steps folded
+   * (components/ResearchTrail.md). Drawn the same while the report is revealed and once it is stored,
+   * so the hand-over between the two never moves the words.
+   */
+  lead?: ReactNode;
   /** The skills it followed, by name (`MessageResponse.skills`, the stream's `skills` event). */
   skills?: readonly string[] | undefined;
   /** In a shared thread: whose turn it answered, named above it. */
@@ -268,6 +274,7 @@ export function AssistantMessage({
   branch,
   footer,
   reasoning,
+  lead,
   skills,
   answeredFor,
   after,
@@ -333,6 +340,9 @@ export function AssistantMessage({
               )}
         </p>
       ) : null}
+      {lead === undefined || lead === null ? null : (
+        <div className="eulen-message-lead">{lead}</div>
+      )}
       {reasoning && reasoning.text !== "" ? <ReasoningDisclosure reasoning={reasoning} /> : null}
       {running && status ? <TurnStatus label={status} /> : null}
       <div ref={body} className="eulen-message-answer">

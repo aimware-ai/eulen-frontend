@@ -107,7 +107,7 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 - **Reasoning:** when an answer carries its thinking (`reasoning_content`, sent to the turn's author only), a disclosure above the answer: "Thinking" with the pending shimmer while it streams, then "Show thinking", closed by default; opened, the reasoning in the secondary color at the reading body size, each paragraph in its own direction. Its state is the reader's and is not stored.
 - **Skills:** a line under a message when skills applied (`MessageResponse.skills`, named by `GET /v1/skills`): on the student's message, the chips they chose; on an answer, "Skills: APA 7" (the names joined in the interface's list format). The line is plain text with the skill's icon; it is information, not a control.
 - **Deep research suggested:** when a turn's stream reports `deep_research_suggested`, a quiet suggestion under the answer: "This looks like it needs more than a quick answer: a few minutes of deeper research across more sources." with "Go deeper" and "Not now". The answer continues regardless (the backend keeps answering); "Go deeper" opens the confirmation (§5.5); "Not now" removes the suggestion. It never fires on Idle (the backend's rule).
-- **Deep research runs** show as the Run status card in the thread, and the report arrives as an answer (`DeepResearchResponse.message_id`), drawn by the Answer.
+- **Deep research runs** show in the thread as their work happens: to their student, the Research trail, then the report revealed in its place; to a member watching, the Run status card (§20, which revises this line). The report is then an answer (`DeepResearchResponse.message_id`), drawn by the Answer.
 - **Deleting** (D35): Delete under a student's message hides it with Eulen's answers to it, at once, for everyone in the thread, and a toast offers Undo ("Message deleted", `POST /v1/messages/{id}/restore`). It is offered to the message's author and to whoever moderates the thread (its creator, a study group's owner), and not while an answer of the thread runs. What follows the exchange takes its place (W8).
 - **Exporting a report** (C16, amended 2026-12-07): a report (`MessageResponse.report`: a deep research write-up, or a task's result posted to the thread) carries Export in its actions, a menu of "Word document (.docx)" and "PDF (.pdf)". While the file is made the button shows its spinner and keeps focus; the workspace follows the file even if the student scrolls or opens another thread, then hands it to the browser's downloads (`success`, subtle). A file that could not be made, or has expired, says so in a failure toast with Try again. An ordinary answer has no Export.
 
@@ -397,3 +397,55 @@ At the founders' instruction of 2026-12-14 to make the composer's capabilities n
 | M3 | Send's name and the placeholder follow the mode | The one primary action says what it will do (`CLAUDE.md` §4.2, feedback); a pressed toggle alone is easy to miss. |
 | M4 | Files and sources are kept and said, never silently dropped | Honesty (`CLAUDE.md` §6.3): the request cannot carry them. |
 | M5 | While Council is on, Thinking is Council's level | Council thinks at its own level (Settings, "How much Eulen thinks in Council"); showing the chat's would describe what does not happen. |
+
+## 20. Deep research's activity trail (2026-12-15)
+
+At the founders' approved feature brief of 2026-12-15, with eulen-backend PR #195 (the trail) and its stacked PR #196 (`MessageResponse.research_run_id`). Revises §5.4's Deep research line.
+
+- **Why.** A run takes minutes and said only "2 rounds done". A student waiting that long needs to picture what is happening, trust that it is real, and see the result arrive; and at the end (peak-end), the report should arrive as the conversation's answers do, not appear all at once from nowhere.
+- **How.** The run's own student sees its work grouped by the parts of the question (`components/ResearchTrail.md`): the parts the plan set, the search each is making now, the sources read for it, and the sentence its look ended with. When the report starts being written the steps fold into one line ("Looked into 3 questions, read 7 sources."), and the report is revealed below it, in the answer's place, then the thread's stored message takes over without a move.
+- **What the backend gives** (#195): `research_trail` steps on the run's own stream (`GET /v1/deep-research/{id}/stream`), each with a position (`seq`) that only rises; `research_trail_reset` when a resumed run redoes work; `GET /v1/deep-research/{id}/trail` for a page opened later; the report as `delta`s after it is delivered, right before `done`. All of it to the run's student alone. Watchers keep `research_progress` on the thread's activity stream.
+
+### 20.1 States
+
+| State | What the student sees |
+|---|---|
+| Queued | the trail's card, "Waiting to start", Cancel |
+| Planning (running, no step yet) | "Planning the research" |
+| Running, planned | "Looking into 3 questions", each part a row: Up next, Searching for “…”, or how its look ended |
+| Running, no plan | "Researching your question", one row: "Your question as a whole" |
+| A part added by a later round | a new row at the end, coming in |
+| A resumed run redoing work (reset) | the dropped steps leave the rows they changed; the redone ones arrive as new |
+| A step the stream never carried (a skipped position) | the trail is read again, what arrives meanwhile is held and applied after it in order; nothing is guessed in between. The trail is read once more when the run ends, so its last step is never missing |
+| A look at the question as a whole that settles parts | each part it lists takes the state it reports (`states` on the note) |
+| Writing | "Writing the report", steps folded into the summary |
+| The report arriving | revealed in place over 1.2–4 s at word ends, as a streamed answer is; at once when motion is reduced or the tab is hidden |
+| Completed | "Finished", folded above the report; the stored message takes over once the thread holds it and the reveal has ended |
+| Cancelling / cancelled | Cancel's spinner, then "Stopped", folded, the steps kept while the conversation stays open, no report (T12) |
+| Failed | "Didn’t finish", folded, the steps kept |
+| Offline or dropped connection | "Reconnecting. The research goes on meanwhile." under the status; the stream resumes after its last event. Lost for good mid-report, it is followed again from its start, and the report shown stays: the replay's words are matched against it, and only what goes past it is added, revealed on from where it was; a replay that differs is revealed from its start, and the stored message takes over at the end (T8) |
+| Page reopened mid-run | the trail read, then the stream followed from its start, skipping what the read held: the same rows, then live |
+| Page reopened mid-report | the stream's replay holds the whole report: revealed again, then handed over |
+| Stream buffer expired | the stream ends at once; the report is read from the thread |
+| Page reopened after completion | above the report, its run folded: "Finished", the summary, "Show the research steps" (owner only, `research_run_id`); its place is kept from the first frame by a placeholder of the same geometry, its question drawn from the report (`research_query`), busy, so the report never moves (a summary that wraps to a second line excepted), and it keeps that place, saying so, if the run cannot be read, or, once read, if the run kept no steps (one from before steps were kept): "The steps of this research weren’t kept.", with nothing to open |
+| Watched by another member | the Run status card: "2 rounds done", "The report will appear here when it’s ready.", no Cancel, never an empty trail; it leaves once the report is in the thread |
+| Two runs in one thread | each its own card and stream; at most one working light on the page (D8) |
+| A trail that cannot be read (refused, signed out) | the Run status card, as a watcher sees it |
+
+### 20.2 Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| T1 | Group the trail by part of the question: one row per part with its latest search, its sources behind a disclosure, and its look's sentence; never a log of searches | Tasks run at once and interleave; a log would be noisy to read and to hear, and would bury where each part stands (Miller/Cowan, `CLAUDE.md` §4.2). |
+| T2 | The trail is the Run status card's research form (`RunCard`), not a new surface | D8 and D33: one surface and one expressive budget for long work. |
+| T3 | No fraction and no total: "Looking into 3 questions" counts the parts set so far | A later round can add parts; "2 of 3" would become "2 of 4", a progress that goes backwards (§4.2, goal gradient). |
+| T4 | The working light laps on the plan, each part's look ending, and the writing, never on a search | Searches arrive several a minute; the light means real progress (D8). |
+| T5 | Announce each part's look ending and the run's phases; never a search or a source; nothing on arrival | A live region that speaks several times a minute is noise; what changed for the student is a part settling. |
+| T6 | Fold the steps once the report is written, and keep them a press away | The steps' job ends when writing starts; the report is the outcome (peak-end). Kept, so the student can see how it was researched. |
+| T7 | The report is revealed calmly in the run's place (1.2–4 s, at word ends), then the stored message takes over in the same layout | The backend sends the verified report at once; a reveal reads as the answer arriving, as chat answers do, and the shared layout means no jump. Instant under reduced motion and in a hidden tab. |
+| T8 | The stored message is the report: if the words that arrived differ from it, it takes over at once | The backend may publish part of a report (a crash between delivery and publishing); a partial report is never left standing as the whole. |
+| T9 | After completion, the folded run sits **above** its report, with its question, for its student only; its place is kept from the first frame, the question included | Above, because it was there while the report arrived (no move at hand-over); with the question, because the run's question is in the thread nowhere else (delivery appends only Eulen's report, never a message of the student's); owner only, because only they may read the trail. The backend names the run and its question on the message for them (`research_run_id`, `research_query`, #196): without the run, a reload would lose the trail; without the question, the place kept before the run is read could not match a question that wraps. |
+| T10 | A watching member sees the Run status card with what to expect, never an empty trail | The backend gives them only `research_progress` (#195, decided there: a student's sources may be their own files). |
+| T11 | A null sentence is said by the part's `state` alone: neutral ("Looked into.") where the state says nothing more, "Nothing solid yet" only for `open`, a negative only for `unresolved` | The backend withholds the sentence for many reasons, findings kept included (a quotation or figure check, wording about the work, an unfinished task), and a look at the whole question has no state of its own while it may mark parts supported; a negative there would claim what the data does not say (`CLAUDE.md` §6 item 3). |
+| T12 | A run is followed (its trail read and its stream opened) only while it works, or while it was already followed here; a stopped or failed run keeps its trail while the conversation stays open, and once it is left or reloaded the run shows as it ended, without its steps | The thread lists only working runs (`research_runs`), and a stopped run has no message to carry it; reading an ended run's trail and stream again on every return would cost requests for steps the student already saw. Recorded rather than patched in the client. |
+

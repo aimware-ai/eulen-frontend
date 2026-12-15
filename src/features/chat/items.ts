@@ -1,5 +1,6 @@
 import { isFinished, type LiveTurn, type Message, type TurnRequest } from "../conversation";
 import { isActive, type ResearchRun } from "../research/api";
+import type { FollowedRun } from "../research/follow-store";
 
 /**
  * What the conversation shows, in order (19-workspace-architecture.md §8): the thread's stored messages
@@ -27,6 +28,11 @@ export interface ConversationSources {
   runs: readonly ResearchRun[];
   /** For a live edit, by its key: the message it changed, whose version and what followed are replaced. */
   edits: ReadonlyMap<string, string>;
+  /**
+   * Deep research reports still being revealed in their run's place (20-chat.md §20): the run's item
+   * shows them until the reveal ends, then the stored message takes over.
+   */
+  revealing?: ReadonlySet<string>;
 }
 
 /** Whether the live turn shows the student's words of its own (a regeneration answers stored words). */
@@ -44,6 +50,7 @@ export function conversationItems({
   queue,
   runs,
   edits,
+  revealing = new Set(),
 }: ConversationSources): ChatItem[] {
   const messages = path.filter((message) => SHOWN_ROLES.has(message.role));
   const queued = new Set(queue.map((request) => request.id));
@@ -68,7 +75,7 @@ export function conversationItems({
   );
 
   // Hidden from the stored path: what a live turn is still writing, and what an edit replaces.
-  const hidden = new Set<string>();
+  const hidden = new Set<string>(revealing);
   const last = messages.at(-1);
   if (running !== null && last !== undefined && last.role === "assistant" && last.content === "") {
     hidden.add(last.id);
@@ -183,4 +190,36 @@ export function shownRuns(
     ...active.filter((run) => isActive(run.status)),
     ...ended.filter((run) => !listed.has(run.id)),
   ];
+}
+
+/**
+ * Which runs still show in their own place, and which stored reports wait behind them (20-chat.md
+ * §20): a finished run's report is revealed in the run's place, then the stored message takes over
+ * once the thread holds it and the reveal has ended. The stored message is the report: where the words
+ * that arrived on the stream are not all of it, it takes over at once, so a partial report is never
+ * left standing as the whole.
+ */
+export function handOver(
+  runs: readonly ResearchRun[],
+  messages: readonly Message[],
+  followed: Readonly<Record<string, FollowedRun>>,
+): { runs: ResearchRun[]; revealing: Set<string> } {
+  const shown: ResearchRun[] = [];
+  const revealing = new Set<string>();
+  for (const run of runs) {
+    const follow = followed[run.id];
+    const outcome = follow?.outcome ?? null;
+    const reportId = outcome?.kind === "done" ? outcome.messageId : run.message_id;
+    const stored =
+      reportId === null ? undefined : messages.find((message) => message.id === reportId);
+    const held = stored !== undefined && stored.content !== "";
+    const finished = outcome?.kind === "done" || run.status === "completed";
+    const report = follow?.report ?? "";
+    const stillRevealing =
+      report !== "" && !(follow?.revealed ?? true) && (!held || stored.content === report);
+    if (finished && held && !stillRevealing) continue;
+    shown.push(run);
+    if (report !== "" && reportId !== null) revealing.add(reportId);
+  }
+  return { runs: shown, revealing };
 }

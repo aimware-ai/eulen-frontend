@@ -1543,6 +1543,43 @@ const en = {
   "demo.run.read": "Read the report",
   "demo.run.failed": "The research stopped before it could finish. Try again.",
 
+  "section.researchTrail.title": "Research trail",
+  "section.researchTrail.lead":
+    "A deep research run as its student sees it: each part of the question with where it stands, the search it is making now, the sources it read and how its look ended. Once the report is being written, the steps fold into a summary, and the report is revealed in place.",
+  "researchTrail.live": "As it happens",
+  "researchTrail.live.caption":
+    "Start it, then take each step the backend would send. Searches change one line in place; a part’s look ending is announced; a part a later plan adds comes in. Finish reveals the report.",
+  "researchTrail.folded": "With its report",
+  "researchTrail.folded.caption": "Finished: the steps folded above the report, a press away.",
+  "researchTrail.loading": "Before its run is read",
+  "researchTrail.loading.caption":
+    "A stored report's run keeps its place from the first frame, line for line as it will be folded, its question included however it wraps, so the report never moves; and keeps it, saying so, if the run cannot be read or kept no steps.",
+  "researchTrail.ended": "Stopped, and without a plan",
+  "researchTrail.ended.caption":
+    "A stopped run keeps its steps. A run that could not set sub-questions shows its work as the question as a whole.",
+  "researchTrail.watching": "Watched by another member",
+  "researchTrail.watching.caption":
+    "In a shared conversation the others see where the run stands, never its steps, and what to expect.",
+  "demo.trail.next": "Next step",
+  "demo.trail.question": "How does a cell divide in two?",
+  "demo.trail.questionLong":
+    "How does a cell divide in two, and why do the chromosomes it copies end up exactly the same in both of the new cells?",
+  "demo.trail.sub1": "What separates the chromosomes during mitosis",
+  "demo.trail.sub2": "How the two new nuclei form",
+  "demo.trail.sub3": "Where mitosis differs in plant cells",
+  "demo.trail.query1": "chromosome separation anaphase",
+  "demo.trail.query2": "nuclear envelope reformation telophase",
+  "demo.trail.query3": "spindle fibres kinetochore",
+  "demo.trail.query4": "cell plate plant mitosis",
+  "demo.trail.source1": "Introduction to Cell Biology",
+  "demo.trail.source2": "Molecular Biology of the Cell, 7th edition",
+  "demo.trail.source3": "Plant Cell Division",
+  "demo.trail.note1":
+    "Spindle fibres pull the sister chromatids to opposite poles during anaphase.",
+  "demo.trail.note3": "Plant cells build a cell plate where animal cells pinch in two.",
+  "demo.trail.report":
+    "## How a cell divides\n\nDuring **mitosis**, one nucleus becomes two with the same chromosomes. In anaphase, spindle fibres attached at each chromosome’s kinetochore pull the sister chromatids to opposite poles of the cell.\n\nIn telophase a nuclear envelope forms again around each set, and the chromosomes loosen. Plant cells then build a cell plate between the two nuclei, where animal cells pinch in two.\n\nOne point stayed open: the sources agree on what happens, but not on how long each phase takes.",
+
   "section.banner.title": "Banners",
   "section.banner.lead":
     "A limit or a connection problem, stated in place above what it affects. A limit is a warning, never red; a refusal is a failure.",
@@ -3371,6 +3408,43 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.run.reset": "أعد الضبط",
   "demo.run.read": "اقرأ التقرير",
   "demo.run.failed": "توقف البحث قبل أن يكتمل. حاول مرة أخرى.",
+
+  "section.researchTrail.title": "مسار البحث",
+  "section.researchTrail.lead":
+    "البحث المعمّق كما يراه صاحبه: كل جزء من السؤال وموضعه، والبحث الجاري فيه الآن، والمصادر التي قُرئت له، وكيف انتهى النظر فيه. وعند بدء كتابة التقرير تُطوى الخطوات في ملخص، ويظهر التقرير في مكانه.",
+  "researchTrail.live": "أثناء العمل",
+  "researchTrail.live.caption":
+    "ابدأه، ثم خذ كل خطوة كما يرسلها الخادم. يغيّر كل بحث سطرًا واحدًا في مكانه، ويُعلَن انتهاء النظر في كل جزء، ويدخل الجزء الذي تضيفه خطة لاحقة. «أنهِ» يُظهر التقرير.",
+  "researchTrail.folded": "مع تقريره",
+  "researchTrail.folded.caption": "اكتمل: الخطوات مطوية فوق التقرير، على بُعد ضغطة.",
+  "researchTrail.loading": "قبل قراءة البحث",
+  "researchTrail.loading.caption":
+    "يحتفظ البحث الخاص بتقرير محفوظ بمكانه منذ الإطار الأول، سطرًا بسطر كما سيُطوى، فلا يتحرك التقرير أبدًا؛ ويبقى في مكانه، ذاكرًا ذلك، إن تعذّرت قراءته أو لم تُحفظ خطواته.",
+  "researchTrail.ended": "متوقف، ومن دون خطة",
+  "researchTrail.ended.caption":
+    "البحث المتوقف يحتفظ بخطواته. والبحث الذي لم يضع أسئلة فرعية يعرض عمله على السؤال كاملًا.",
+  "researchTrail.watching": "يتابعه عضو آخر",
+  "researchTrail.watching.caption":
+    "في المحادثة المشتركة يرى الآخرون موضع البحث، لا خطواته، وما يمكنهم توقّعه.",
+  "demo.trail.next": "الخطوة التالية",
+  "demo.trail.question": "كيف تنقسم الخلية إلى خليتين؟",
+  "demo.trail.questionLong":
+    "كيف تنقسم الخلية إلى خليتين، ولماذا تنتهي الكروموسومات التي تنسخها متطابقة تمامًا في كلتا الخليتين الجديدتين؟",
+  "demo.trail.sub1": "ما الذي يفصل الكروموسومات أثناء الانقسام المتساوي",
+  "demo.trail.sub2": "كيف تتكوّن النواتان الجديدتان",
+  "demo.trail.sub3": "أين يختلف الانقسام المتساوي في الخلايا النباتية",
+  "demo.trail.query1": "chromosome separation anaphase",
+  "demo.trail.query2": "تكوّن الغلاف النووي في الطور النهائي",
+  "demo.trail.query3": "spindle fibres kinetochore",
+  "demo.trail.query4": "الصفيحة الخلوية في الخلايا النباتية",
+  "demo.trail.source1": "مدخل إلى علم الخلية",
+  "demo.trail.source2": "Molecular Biology of the Cell, 7th edition",
+  "demo.trail.source3": "انقسام الخلية النباتية",
+  "demo.trail.note1":
+    "تسحب ألياف المغزل الكروماتيدات الشقيقة إلى قطبين متقابلين في الطور الانفصالي.",
+  "demo.trail.note3": "تبني الخلايا النباتية صفيحة خلوية حيث تنقسم الخلايا الحيوانية بالاختناق.",
+  "demo.trail.report":
+    "## كيف تنقسم الخلية\n\nفي **الانقسام المتساوي** تصبح النواة الواحدة نواتين بالكروموسومات نفسها. وفي الطور الانفصالي تسحب ألياف المغزل المتصلة بالسنترومير الكروماتيدات الشقيقة إلى قطبين متقابلين.\n\nوفي الطور النهائي يتكوّن غلاف نووي من جديد حول كل مجموعة، وترتخي الكروموسومات. ثم تبني الخلايا النباتية صفيحة خلوية بين النواتين، بينما تنقسم الخلايا الحيوانية بالاختناق.\n\nبقيت نقطة واحدة مفتوحة: تتفق المصادر على ما يحدث، لكنها لا تتفق على مدة كل طور.",
 
   "section.banner.title": "الشرائط",
   "section.banner.lead":

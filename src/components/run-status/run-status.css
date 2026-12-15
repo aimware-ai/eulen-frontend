@@ -197,6 +197,14 @@
   color: var(--color-text-secondary);
 }
 
+/* A quiet line under where it stands: what a member watching a run should expect, a lost connection. */
+.eulen-run-detail {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
 .eulen-run-actions {
   display: flex;
   flex-wrap: wrap;
@@ -252,4 +260,30 @@
   .eulen-run[data-status="failure"] .eulen-run-status {
     color: CanvasText;
   }
+}
+
+/* ---------- A stored report's folded run, before it is read (ResearchTrailPlaceholder) ---------- */
+
+/* The folded Research trail's body, line for line (research-trail.css): its summary and its trigger. */
+.eulen-run-placeholder-body {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-run-placeholder-summary {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-run-placeholder-trigger {
+  display: block;
+  block-size: var(--target-min);
+}
+
+/* A line kept for words still to come: one line of its own size, holding nothing. */
+.eulen-run-placeholder-line:empty::before {
+  content: "\a0";
 }

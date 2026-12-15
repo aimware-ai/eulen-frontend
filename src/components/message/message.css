@@ -49,6 +49,17 @@
   min-inline-size: 0;
 }
 
+/* A report's run, above its words, with a little more room than the parts of one answer have. */
+.eulen-message-lead {
+  min-inline-size: 0;
+  margin-block-end: var(--space-2);
+}
+
+/* Nothing written yet (a run still researching): no empty space under its card. */
+.eulen-message-answer:empty {
+  display: none;
+}
+
 .eulen-message-footer {
   display: grid;
   gap: var(--space-2);

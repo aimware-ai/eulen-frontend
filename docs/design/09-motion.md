@@ -136,6 +136,8 @@ Each bout of motion lasts about 3 s and then stops, so the light stays under WCA
 
 **As built (2026-12-05, `src/components/run-status/`, `components/RunStatus.md`).** `run-status.css` draws a lap with `@property --eulen-working-angle` turned once over `motion.working` (`--motion-working`, 3 s; the edge settles over `--motion-working-settle`, 300 ms). `working-light.ts` holds the rules: a lap at the start and per progress step, at most one every 15 s per surface, one lap on the page at a time, none for a surface that appears with its work already running, none when motion is reduced. A lap is ended by its length, read from the token in either unit (a built stylesheet writes 3000ms as 3s), never by `animationend`, which does not fire where the light is not drawn.
 
+**The Research trail (2026-12-15, D39; `components/ResearchTrail.md`).** On a Deep research run's trail, "real progress" is the plan, each part of the question whose look ends, and the writing; a search, which arrives several times a minute, changes one line and never laps. A part a later plan adds comes in on `motion.enter` (4 px, opacity), and a part's line fades in on `motion.text` when it changes; neither moves on first draw. The report, which the backend sends whole, is revealed in place at word ends over 1.2–4 s (0.35 ms a character), the pace of reading its first lines, then handed to the stored answer in the same layout; it never makes the student wait for words that are there, and it is instant under reduced motion and in a hidden tab.
+
 ### 4.7 Stack
 Newer surfaces sit in front. Each step back dims and shrinks per `motion.stack`, and hover or keyboard focus spreads the stack. Swipe-to-dismiss follows the pointer 1:1, carries its release velocity, and goes toward inline-end or down.
 
@@ -210,6 +212,8 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Outcome | Instant badge and glyph change; the color still changes and the text still announces. |
 | Pending shimmer | No band: the words hold still in their resting color; the ring spinner held still. |
 | Working light | No laps; the still working edge, plus progress text. |
+| A research report's reveal (D39) | Instant: the whole report at once. |
+| A research trail's row or line arriving | Instant. |
 | Stack, toggle | Instant. |
 | Number roll, chart bars | Instant: the new value and heights at once. |
 

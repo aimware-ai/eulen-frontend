@@ -1,0 +1,163 @@
+/*
+ * The Research trail (docs/design/components/ResearchTrail.md): the run status card's surface, holding
+ * the run's work grouped by the parts of the question. Calm by construction: one line per part says
+ * where it stands, a new line comes in quietly, and nothing moves on its own beyond the card's working
+ * light (D8). Logical sides throughout; every icon is non-directional, so nothing mirrors.
+ */
+
+@import "../../styles/visually-hidden.css";
+
+.eulen-trail-body {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-trail-summary {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+}
+
+/* A stored run that kept no steps: the disclosure's height, holding nothing to open. */
+.eulen-trail-unkept-space {
+  display: block;
+  block-size: var(--target-min);
+}
+
+/* The steps' disclosure fills the card's width, so its rows do. */
+.eulen-trail-disclosure {
+  align-items: stretch;
+}
+
+.eulen-trail-disclosure > .eulen-disclosure-trigger {
+  align-self: flex-start;
+}
+
+.eulen-trail-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  list-style: none;
+}
+
+.eulen-trail-row {
+  --trail-icon: 1.25rem;
+
+  display: grid;
+  grid-template-columns: var(--trail-icon) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+/* A part the plan added while the student watched comes in. */
+.eulen-trail-row[data-entering] {
+  animation: eulen-trail-in var(--motion-enter) var(--ease-out-strong) backwards;
+}
+
+.eulen-trail-icon {
+  display: grid;
+  place-items: center;
+  /* Level with the first line of the part's words. */
+  block-size: calc(var(--type-callout-size) * 1.4);
+  color: var(--color-text-secondary);
+}
+
+.eulen-trail-icon svg {
+  inline-size: var(--trail-icon);
+  block-size: var(--trail-icon);
+}
+
+.eulen-trail-row[data-state="working"] .eulen-trail-icon {
+  color: var(--color-brand);
+}
+
+.eulen-trail-row[data-state="supported"] .eulen-trail-icon {
+  color: var(--color-status-success);
+}
+
+.eulen-trail-text {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.eulen-trail-question {
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-trail-line {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-trail-line[data-entering] {
+  animation: eulen-trail-line-in var(--motion-text-in) var(--ease-out) backwards;
+}
+
+/* A searched-for phrase reads as the run's words, not the interface's. */
+.eulen-trail-line bdi {
+  color: var(--color-text-primary);
+}
+
+.eulen-trail-source-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  padding-inline-start: var(--space-4);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+@keyframes eulen-trail-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes eulen-trail-line-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Reduced motion: rows and lines appear at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-trail-row[data-entering],
+  .eulen-trail-line[data-entering] {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] :is(.eulen-trail-row, .eulen-trail-line)[data-entering] {
+  animation: none;
+}
+
+/* ---------- Forced colors: the system's text; shapes and words carry each state ---------- */
+
+@media (forced-colors: active) {
+  .eulen-trail-icon,
+  .eulen-trail-row[data-state] .eulen-trail-icon,
+  .eulen-trail-line,
+  .eulen-trail-line bdi,
+  .eulen-trail-summary,
+  .eulen-trail-source-list {
+    color: CanvasText;
+  }
+}
