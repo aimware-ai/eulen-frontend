@@ -357,6 +357,26 @@ describe("the conversation's items", () => {
   });
 });
 
+describe("a job whose end named no answer (eulen-backend #198)", () => {
+  it("hands over to the answer the thread names for it once delivered, by its id", () => {
+    const session = council("c1", "2026-12-15T10:02:00Z");
+    const followed = {
+      c1: {
+        outcome: { kind: "done" as const, messageId: null },
+        report: "",
+        revealed: true,
+      },
+    };
+    // Not delivered yet: the session keeps its place.
+    expect(handOver([session], [], followed).runs).toEqual([session]);
+    const answer = {
+      ...message("a1", "assistant", "Weighed.", null),
+      council_session_id: "c1",
+    };
+    expect(handOver([session], [answer], followed).runs).toEqual([]);
+  });
+});
+
 describe("the runs shown", () => {
   const base: ResearchRun = {
     id: "a",
@@ -404,6 +424,7 @@ describe("a report handed over from its run to its stored message", () => {
       revealFor: 1_200,
       revealed: false,
       outcome: { kind: "done", messageId: "report" },
+      settled: true,
       connection: "closed",
       unavailable: false,
       ...fields,

@@ -10,9 +10,14 @@ import type { PositionedStep, TrailState } from "./reducer";
  * (Deep research, Council), each made here.
  */
 
-/** How a followed job ended on its stream. */
+/**
+ * How a followed job ended on its stream. `done` names its answer's message, or null where the job
+ * finished but its answer is still to be delivered (eulen-backend #198: a Council session completed
+ * before its delivery, which its recovery then makes): it is shown finished, and its answer arrives
+ * with the thread.
+ */
 export type RunOutcome =
-  { kind: "done"; messageId: string } | { kind: "stopped" } | { kind: "failed" };
+  { kind: "done"; messageId: string | null } | { kind: "stopped" } | { kind: "failed" };
 
 export interface FollowedRun<Step extends PositionedStep> {
   /** The trail, once its read has answered; null before. */
@@ -26,6 +31,11 @@ export interface FollowedRun<Step extends PositionedStep> {
   /** The reveal has ended: the stored message may take over. */
   revealed: boolean;
   outcome: RunOutcome | null;
+  /**
+   * The trail was read once more after the job ended (`follow.ts`): it holds every step, so it may
+   * stand as the stored answer's. Until then a step lost in a gap may still be missing.
+   */
+  settled: boolean;
   /** The stream's connection. */
   connection: StreamStatus;
   /**
@@ -50,6 +60,7 @@ export function newRun<Step extends PositionedStep>(): FollowedRun<Step> {
     revealFor: 0,
     revealed: false,
     outcome: null,
+    settled: false,
     connection: "connecting",
     unavailable: false,
   };
@@ -73,4 +84,19 @@ export function useFollowedRunsIn<Step extends PositionedStep>(
   store: FollowStoreApi<Step>,
 ): Readonly<Record<string, FollowedRun<Step>>> {
   return useStore(store, ({ runs }) => runs);
+}
+
+/**
+ * A finished job's trail as its stored answer may keep it, or null while it may still miss a step: the
+ * read at the job's end has not answered (`settled`), or a gap is still open. Then the stored answer
+ * reads the trail itself rather than freeze what this tab saw (a step lost in a gap would stand as never
+ * taken).
+ */
+export function settledTrail<Step extends PositionedStep>(
+  run: FollowedRun<Step> | undefined,
+): { steps: Step[]; lastSeq: number } | null {
+  if (run?.outcome?.kind !== "done" || !run.settled || run.trail === null || run.trail.stale) {
+    return null;
+  }
+  return { steps: [...run.trail.steps], lastSeq: run.trail.cursor };
 }

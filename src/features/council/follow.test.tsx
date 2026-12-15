@@ -140,6 +140,33 @@ describe("following a Council session", () => {
     await waitFor(() => expect(reads.filter((path) => path.endsWith("/trail"))).toHaveLength(2));
   });
 
+  it("says its trail is settled only once the read at its end has answered", async () => {
+    const { streams, reads } = follow(() => ({
+      session_id: SESSION,
+      status: "running",
+      items: [convened],
+      last_seq: 1,
+    }));
+    await waitFor(() => expect(streams).toHaveLength(1));
+    expect(session()?.settled).toBe(false);
+    send(streams, "done", { message_id: MESSAGE });
+    await waitFor(() => expect(reads.filter((path) => path.endsWith("/trail"))).toHaveLength(2));
+    await waitFor(() => expect(session()?.settled).toBe(true));
+  });
+
+  it("takes a done with no message yet as finished, its answer still to be delivered", async () => {
+    const { streams } = follow(() => ({
+      session_id: SESSION,
+      status: "running",
+      items: [convened],
+      last_seq: 1,
+    }));
+    await waitFor(() => expect(streams).toHaveLength(1));
+    // The backend's answer for a session completed but not yet delivered (its recovery delivers it).
+    send(streams, "done", { message_id: "" });
+    expect(session()?.outcome).toEqual({ kind: "done", messageId: null });
+  });
+
   it("ends as stopped when the session is stopped", async () => {
     const { streams } = follow(() => ({
       session_id: SESSION,

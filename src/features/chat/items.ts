@@ -253,7 +253,15 @@ export function handOver<J extends Job>(
   for (const run of runs) {
     const follow = followed[run.id];
     const outcome = follow?.outcome ?? null;
-    const reportId = outcome?.kind === "done" ? outcome.messageId : run.message_id;
+    // The answer the stream named; else the one the thread names for the job (a `done` that named
+    // none, its answer delivered later), by the job's id on the message.
+    const reportId =
+      (outcome?.kind === "done" ? outcome.messageId : null) ??
+      run.message_id ??
+      messages.find(
+        (message) => message.research_run_id === run.id || message.council_session_id === run.id,
+      )?.id ??
+      null;
     const stored =
       reportId === null ? undefined : messages.find((message) => message.id === reportId);
     const held = stored !== undefined && stored.content !== "";

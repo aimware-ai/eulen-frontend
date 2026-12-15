@@ -17,6 +17,8 @@ import { Spinner } from "../../components/spinner/Spinner";
 import { useApiClient } from "../../lib/api";
 import { Answer } from "../answer";
 import { runStatus } from "../run-trail/status";
+import { threadKey } from "../conversation";
+import { settledTrail } from "../run-trail/follow-store";
 import { useRevealed } from "../run-trail/useRevealed";
 import { type CouncilSession, isActive } from "./api";
 import { useFollowSessions } from "./follow";
@@ -63,21 +65,32 @@ export function CouncilFollower({ sessions }: { sessions: readonly CouncilSessio
   const queryClient = useQueryClient();
   /** The sessions whose read was refreshed at their end: once each. */
   const refreshed = useRef(new Set<string>());
+  /** The sessions finished with their answer still to be delivered, whose thread was read again. */
+  const undelivered = useRef(new Set<string>());
   useEffect(() => {
     for (const session of sessions) {
       const state = followed[session.id];
-      if (state?.outcome?.kind !== "done" || state.trail === null) continue;
+      if (state?.outcome?.kind !== "done") continue;
+      // Finished with its answer still to be delivered: the thread is read again, and its answer
+      // arrives with it, or with the thread's news of the delivery (`council_progress`).
+      if (state.outcome.messageId === null && !undelivered.current.has(session.id)) {
+        undelivered.current.add(session.id);
+        if (session.thread_id !== null) {
+          void queryClient.invalidateQueries({ queryKey: threadKey(session.thread_id) });
+        }
+      }
       // The session's read was taken while it worked (for its question): its takes are only now
       // all stored, so "Read the full view" reads it again.
       if (!refreshed.current.has(session.id)) {
         refreshed.current.add(session.id);
         void queryClient.invalidateQueries({ queryKey: detailKey(session.id) });
       }
+      const settled = settledTrail(state);
+      if (settled === null) continue;
       queryClient.setQueryData<TrailSnapshot>(trailKey(session.id), {
         sessionId: session.id,
         status: "completed",
-        steps: [...state.trail.steps],
-        lastSeq: state.trail.cursor,
+        ...settled,
       });
     }
   }, [followed, sessions, queryClient]);

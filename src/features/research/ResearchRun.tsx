@@ -12,6 +12,7 @@ import { useApiClient } from "../../lib/api";
 import { Answer } from "../answer";
 import type { ResearchRun } from "./api";
 import { runStatus } from "../run-trail/status";
+import { settledTrail } from "../run-trail/follow-store";
 import { useRevealed } from "../run-trail/useRevealed";
 import { useFollowRuns } from "./follow";
 import {
@@ -49,14 +50,14 @@ export function ResearchFollower({ runs }: { runs: readonly ResearchRun[] }) {
   useEffect(() => {
     for (const run of runs) {
       const state = followed[run.id];
-      if (state?.outcome?.kind !== "done" || state.trail === null) continue;
-      const messageId = state.outcome.messageId;
-      // Kept current while followed: the run's last read, after its end, is the stored trail.
+      const settled = settledTrail(state);
+      if (settled === null || state?.outcome?.kind !== "done") continue;
+      const messageId = state.outcome.messageId ?? run.message_id;
+      // The run's last read, after its end, is the stored trail.
       queryClient.setQueryData<TrailSnapshot>(trailKey(run.id), {
         runId: run.id,
         status: "completed",
-        steps: [...state.trail.steps],
-        lastSeq: state.trail.cursor,
+        ...settled,
       });
       if (queryClient.getQueryData(runKey(run.id)) === undefined) {
         queryClient.setQueryData<ResearchRun>(runKey(run.id), {

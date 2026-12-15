@@ -192,6 +192,25 @@ describe("following a run", () => {
     );
   });
 
+  it("says its trail is settled only once the read at its end has answered", async () => {
+    let answer: ((value: unknown) => void) | null = null;
+    let reads = 0;
+    const { streams } = follow(() => {
+      reads += 1;
+      if (reads === 1) return { run_id: RUN, status: "running", items: [], last_seq: 0 };
+      return new Promise((resolve) => {
+        answer = resolve;
+      });
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    send(streams, "done", { message_id: MESSAGE });
+    await vi.waitFor(() => expect(reads).toBe(2));
+    // Until it answers, the trail may still miss a last step: it is not kept as the stored one.
+    expect(run()?.settled).toBe(false);
+    act(() => answer?.({ run_id: RUN, status: "completed", items: [], last_seq: 0 }));
+    await vi.waitFor(() => expect(run()?.settled).toBe(true));
+  });
+
   it("still reads the trail at the run's end when a read after a gap was under way and failed for good", async () => {
     let reads = 0;
     const pending: { fail?: (error: unknown) => void } = {};

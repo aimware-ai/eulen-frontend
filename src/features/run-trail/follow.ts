@@ -58,7 +58,8 @@ export interface FollowerConfig<Step extends PositionedStep> {
   quiet?: ReadonlySet<string> | undefined;
 }
 
-const doneSchema = z.object({ message_id: z.uuid() });
+/** An empty `message_id`: finished, its answer still to be delivered (`RunOutcome`). */
+const doneSchema = z.object({ message_id: z.union([z.uuid(), z.literal("")]) });
 const deltaSchema = z.object({ text: z.string() });
 const errorSchema = z.object({ code: z.string() });
 
@@ -164,7 +165,12 @@ export function createFollower<Step extends PositionedStep>(config: FollowerConf
       config.fetchTrail(client, runId, controller.signal).then(
         (snapshot) => {
           if (controller.signal.aborted) return;
-          set(runId, (run) => ({ ...run, trail: fromSnapshot(snapshot) }));
+          // The read at the end holds every step: the trail may now stand as the stored answer's.
+          set(runId, (run) => ({
+            ...run,
+            trail: fromSnapshot(snapshot),
+            settled: run.settled || final,
+          }));
           rereadSettled();
           releaseHeld();
         },
@@ -173,7 +179,7 @@ export function createFollower<Step extends PositionedStep>(config: FollowerConf
           if (isRetryable(error) && rereadRounds < BACKGROUND_ROUNDS) {
             rereadTimer = window.setTimeout(() => {
               rereading = false;
-              reread();
+              reread(final);
             }, backgroundDelay(rereadRounds));
             rereadRounds += 1;
             return;
@@ -246,7 +252,10 @@ export function createFollower<Step extends PositionedStep>(config: FollowerConf
             end({ kind: "failed" });
             return;
           }
-          end({ kind: "done", messageId: read.data.message_id });
+          end({
+            kind: "done",
+            messageId: read.data.message_id === "" ? null : read.data.message_id,
+          });
           return;
         }
         case "stopped":

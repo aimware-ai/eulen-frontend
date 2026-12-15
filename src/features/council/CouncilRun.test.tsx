@@ -1,8 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiProvider, type ApiClient, createQueryClient, type RequestOptions } from "../../lib/api";
+import {
+  ApiProvider,
+  type ApiClient,
+  createQueryClient,
+  type RequestOptions,
+  type TurnStreamOptions,
+} from "../../lib/api";
 import type { z } from "../../lib/api/zod";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import type { CouncilSession } from "./api";
@@ -10,7 +16,8 @@ import type { FollowedSession } from "./follow-store";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
 
-const { CouncilAnswerTrail, CouncilRunItem } = await import("./CouncilRun");
+const { CouncilAnswerTrail, CouncilFollower, CouncilRunItem } = await import("./CouncilRun");
+const { threadKey } = await import("../conversation");
 const { followSessionStore } = await import("./follow");
 const { detailKey, stepsOf, trailKey } = await import("./trail");
 const { sessionFocusAtHandOver } = await import("./follow-store");
@@ -47,6 +54,7 @@ function followed(fields: Partial<FollowedSession>): FollowedSession {
     revealFor: 0,
     revealed: false,
     outcome: null,
+    settled: true,
     connection: "open",
     unavailable: false,
     ...fields,
@@ -173,6 +181,39 @@ describe("a Council session in its thread", () => {
     );
     expect(await screen.findByText(SESSION.question ?? "")).toBeVisible();
     expect(reads).toEqual([`/v1/council/sessions/${SESSION.id}`]);
+  });
+});
+
+describe("following the student's sessions", () => {
+  it("reads the thread again when a session finishes before its answer is delivered", async () => {
+    const streams: TurnStreamOptions[] = [];
+    const client: ApiClient = {
+      ...clientOf(() =>
+        Promise.resolve({ session_id: SESSION.id, status: "running", items: [], last_seq: 0 }),
+      ),
+      turnStream: (options) => {
+        streams.push(options);
+        return { close: () => undefined, lastEventId: null };
+      },
+    };
+    const queryClient = createQueryClient();
+    const invalidated = vi.spyOn(queryClient, "invalidateQueries");
+    render(
+      <ApiProvider client={client} queryClient={queryClient}>
+        <CouncilFollower sessions={[SESSION]} />
+      </ApiProvider>,
+    );
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    act(() =>
+      streams[0]?.onEvent({
+        event: "done",
+        data: JSON.stringify({ message_id: "" }),
+        lastEventId: "1",
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(invalidated).toHaveBeenCalledWith({ queryKey: threadKey(SESSION.thread_id ?? "") }),
+    );
   });
 });
 
