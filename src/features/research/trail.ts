@@ -1,6 +1,13 @@
 import type { ApiClient } from "../../lib/api";
-import { logger } from "../../lib/log/log";
 import { z } from "../../lib/api/zod";
+import {
+  applyReset,
+  applyStep,
+  emptyTrail,
+  fromSnapshot as sharedFromSnapshot,
+  stepsOf as sharedStepsOf,
+  type TrailState as SharedTrailState,
+} from "../run-trail/reducer";
 import { researchRunSchema, type ResearchRun } from "./api";
 
 /**
@@ -13,8 +20,6 @@ import { researchRunSchema, type ResearchRun } from "./api";
  * Everything here is pure, so the order, the dedupe, the rewind and the resume protocol are tested
  * without a stream (`trail.test.ts`).
  */
-
-const log = logger("research", "trail");
 
 /** Where a sub-question stands once a task that served it ended (`SubQuestionState`), or `other`. */
 export type NoteState = "supported" | "open" | "unresolved" | "other";
@@ -138,9 +143,6 @@ export function readStep(payload: unknown): { seq: number; step: TrailStep | nul
   }
 }
 
-/** `research_trail_reset`: drop every step after `after_seq`. */
-const resetSchema = z.object({ seq: z.number().int(), after_seq: z.number().int() });
-
 /** `DeepResearchTrailResponse`: the trail so far, in order, and the position it accounts for. */
 const trailResponseSchema = z.object({
   run_id: z.uuid(),
@@ -192,90 +194,29 @@ export function fetchResearchRun(
 
 /** The steps of a read, in position order, without the kinds this client does not know. */
 export function stepsOf(items: readonly unknown[]): TrailStep[] {
-  const steps: TrailStep[] = [];
-  for (const item of items) {
-    const read = readStep(item);
-    if (read === null) {
-      log.warn("A step of a research trail was not in the expected shape");
-      continue;
-    }
-    if (read.step !== null) steps.push(read.step);
-  }
-  return steps.toSorted((a, b) => a.seq - b.seq);
+  return sharedStepsOf(readStep, items, "research");
 }
 
 // --------------------------------------------------------------------------- the reducer ---
 
-/**
- * The trail held for one run: its steps in position order, and the position everything held accounts
- * for. Positions are contiguous across steps and resets (eulen-backend #195,
- * `DeepResearchTrailResponse`), so only the event at the next position is applied: one at or below
- * `cursor` the client already has (in a read, or seen on this stream), or is a late copy from an
- * executor that has since lost the run, and is ignored, so a replayed reset never drops what replaced
- * what it dropped; one past the next position means a step was never published, and the trail is
- * `stale` until it is read again (`fromSnapshot`).
- */
-export interface TrailState {
-  steps: readonly TrailStep[];
-  cursor: number;
-  /** A position was skipped: read the trail again, and apply nothing until then. */
-  stale: boolean;
-}
+/** The trail held for one run (`features/run-trail/reducer.ts`, shared with Council). */
+export type TrailState = SharedTrailState<TrailStep>;
 
-export const EMPTY_TRAIL: TrailState = { steps: [], cursor: 0, stale: false };
+export const EMPTY_TRAIL: TrailState = emptyTrail<TrailStep>();
 
 /** The trail from a read: what the stream then replays up to `lastSeq` is ignored. */
 export function fromSnapshot(snapshot: Pick<TrailSnapshot, "steps" | "lastSeq">): TrailState {
-  const last = snapshot.steps.at(-1)?.seq ?? 0;
-  return { steps: snapshot.steps, cursor: Math.max(snapshot.lastSeq, last), stale: false };
-}
-
-/** Whether an event at `seq` is the next to apply; marks the trail stale when one was skipped. */
-function next(state: TrailState, seq: number): "apply" | "ignore" | "gap" {
-  if (state.stale || seq <= state.cursor) return "ignore";
-  return seq === state.cursor + 1 ? "apply" : "gap";
+  return sharedFromSnapshot(snapshot);
 }
 
 /** One `research_trail` event's data. */
 export function applyStepEvent(state: TrailState, payload: unknown): TrailState {
-  const read = readStep(payload);
-  if (read === null) {
-    log.warn("A research trail step was not in the expected shape");
-    return state;
-  }
-  switch (next(state, read.seq)) {
-    case "ignore":
-      return state;
-    case "gap":
-      return { ...state, stale: true };
-    default:
-      return {
-        steps: read.step === null ? state.steps : [...state.steps, read.step],
-        cursor: read.seq,
-        stale: false,
-      };
-  }
+  return applyStep(readStep, state, payload, "research");
 }
 
 /** One `research_trail_reset` event's data: a resumed run is redoing what came after `after_seq`. */
 export function applyResetEvent(state: TrailState, payload: unknown): TrailState {
-  const read = resetSchema.safeParse(payload);
-  if (!read.success) {
-    log.warn("A research trail reset was not in the expected shape");
-    return state;
-  }
-  switch (next(state, read.data.seq)) {
-    case "ignore":
-      return state;
-    case "gap":
-      return { ...state, stale: true };
-    default:
-      return {
-        steps: state.steps.filter((step) => step.seq <= read.data.after_seq),
-        cursor: read.data.seq,
-        stale: false,
-      };
-  }
+  return applyReset(state, payload, "research");
 }
 
 // ------------------------------------------------------------------------------- the view ---
