@@ -30,7 +30,7 @@ export interface PerspectiveRowProps {
    * The full view, drawn behind "Read the full view" once the deliberation has ended: mounted only
    * while open. Absent, no disclosure is offered.
    */
-  fullView?: (() => ReactNode) | undefined;
+  renderFullView?: (() => ReactNode) | undefined;
 }
 
 const ICONS = {
@@ -53,7 +53,7 @@ export function PerspectiveRow({
   conclusion,
   note,
   entering = false,
-  fullView,
+  renderFullView,
 }: PerspectiveRowProps) {
   const intl = useIntl();
   const Icon = ICONS[state];
@@ -119,7 +119,7 @@ export function PerspectiveRow({
           {formedNow && conclusion !== null ? <bdi dir="auto">{conclusion}</bdi> : line}
         </p>
         {review}
-        {fullView === undefined ? null : (
+        {renderFullView === undefined ? null : (
           <Disclosure
             className="eulen-perspective-full"
             // Named with its view, so a list of rows' "Read the full view" can be told apart by ear.
@@ -128,7 +128,7 @@ export function PerspectiveRow({
               { view: `⁨${name}⁩`, hidden: visuallyHidden },
             )}
           >
-            <div className="eulen-perspective-full-body">{fullView()}</div>
+            <div className="eulen-perspective-full-body">{renderFullView()}</div>
           </Disclosure>
         )}
       </div>

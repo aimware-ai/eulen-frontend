@@ -257,7 +257,9 @@ export function CouncilAnswerTrail({
         expanded={expanded}
         onExpandedChange={onExpandedChange}
         stored
-        fullView={(perspective) => <FullView sessionId={sessionId} perspective={perspective} />}
+        renderFullView={(perspective) => (
+          <FullView sessionId={sessionId} perspective={perspective} />
+        )}
       />
     </div>
   );
@@ -289,9 +291,9 @@ function FullView({
   if (detail.isError) {
     return (
       <>
-        <p className="eulen-perspective-full-status" role="status" dir="auto">
+        <output className="eulen-perspective-full-status" dir="auto">
           {intl.formatMessage({ id: "council.view.failed" })}
-        </p>
+        </output>
         <div>
           <Button variant="outline" size="sm" onClick={() => void detail.refetch()}>
             {intl.formatMessage({ id: "council.view.retry" })}
@@ -302,10 +304,10 @@ function FullView({
   }
   if (detail.data === undefined) {
     return (
-      <p className="eulen-perspective-full-status" role="status" dir="auto">
+      <output className="eulen-perspective-full-status" dir="auto">
         <Spinner />
         {intl.formatMessage({ id: "council.view.loading" })}
-      </p>
+      </output>
     );
   }
   const take = takeOf(detail.data, perspective);

@@ -529,7 +529,7 @@ export function ChatComposer({
         id = (await createThread.mutateAsync()).id;
         councilThread.current = id;
       }
-      const session = await startCouncil(client, id, { question, skills }, key);
+      const convened = await startCouncil(client, id, { question, skills }, key);
       councilKey.current.done();
       councilThread.current = null;
       // The new chat's draft moves to its thread only once the session has started: refused, the
@@ -538,9 +538,9 @@ export function ChatComposer({
       actions.update(id, (current) => ({ ...current, text: "" }));
       setSendWith({ key: id, value: "message" });
       queryClient.setQueriesData<ThreadDetail>({ queryKey: threadKey(id) }, (current) =>
-        current === undefined || current.council_sessions.some((each) => each.id === session.id)
+        current === undefined || current.council_sessions.some((each) => each.id === convened.id)
           ? current
-          : { ...current, council_sessions: [...current.council_sessions, session] },
+          : { ...current, council_sessions: [...current.council_sessions, convened] },
       );
       void queryClient.invalidateQueries({ queryKey: threadKey(id) });
       if (threadId === null) {

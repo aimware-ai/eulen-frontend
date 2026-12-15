@@ -50,7 +50,7 @@ export interface CouncilTrailProps {
   /** A stored answer's session: a session that kept no steps says so, in the placeholder's place. */
   stored?: boolean | undefined;
   /** A view's full take, behind "Read the full view", once the session has finished. */
-  fullView?: ((perspective: CouncilTrailPerspective) => ReactNode) | undefined;
+  renderFullView?: ((perspective: CouncilTrailPerspective) => ReactNode) | undefined;
 }
 
 /** The Council trail's words over the app's, loaded with the component. */
@@ -110,7 +110,7 @@ function Trail({
   expanded,
   onExpandedChange,
   stored = false,
-  fullView,
+  renderFullView,
 }: CouncilTrailProps) {
   const intl = useIntl();
   const ended = status === "completed" || status === "cancelled" || status === "failed";
@@ -205,9 +205,9 @@ function Trail({
                   conclusion={each.conclusion}
                   note={each.note}
                   entering={!initial.has(each.id)}
-                  fullView={
-                    fullView !== undefined && status === "completed" && each.formed
-                      ? () => fullView(each)
+                  renderFullView={
+                    renderFullView !== undefined && status === "completed" && each.formed
+                      ? () => renderFullView(each)
                       : undefined
                   }
                 />

@@ -15,9 +15,18 @@ export function MergedMessages({
   const intl = useIntl();
   const language = intl.locale.startsWith("ar") ? "ar" : "en";
   const own = catalog[language];
-  // The app's catalog is plain ICU strings (`lib/i18n/messages.ts`), never pre-parsed.
-  const app = intl.messages as Readonly<Record<string, string>>;
-  const messages = useMemo(() => ({ ...app, ...own }), [app, own]);
+  const messages = useMemo(
+    () => ({
+      // The app's catalog is plain ICU strings (`lib/i18n/messages.ts`), never pre-parsed.
+      ...Object.fromEntries(
+        Object.entries(intl.messages).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      ),
+      ...own,
+    }),
+    [intl.messages, own],
+  );
   return (
     <IntlProvider
       locale={intl.locale}

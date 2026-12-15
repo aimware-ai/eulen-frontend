@@ -74,20 +74,18 @@ function useMaxSurfaces(place: WorkspacePlace) {
   const intl = useIntl();
   const capabilities = useCapabilities().data;
   const tasks = surfaceAccess(capabilities, "agent_tasks");
-  return [
-    ...(tasks === "entitled" || tasks === "dormant"
-      ? [
-          {
-            id: "tasks",
-            group: "together",
-            label: intl.formatMessage({ id: "tasks.title" }),
-            icon: <ListChecks strokeWidth={2} />,
-            href: "/tasks",
-            current: place.page === "tasks",
-          },
-        ]
-      : []),
-  ];
+  return tasks === "entitled" || tasks === "dormant"
+    ? [
+        {
+          id: "tasks",
+          group: "together",
+          label: intl.formatMessage({ id: "tasks.title" }),
+          icon: <ListChecks strokeWidth={2} />,
+          href: "/tasks",
+          current: place.page === "tasks",
+        },
+      ]
+    : [];
 }
 
 /**

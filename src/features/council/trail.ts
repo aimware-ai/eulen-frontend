@@ -314,8 +314,9 @@ export function trailView(steps: readonly CouncilStep[]): CouncilTrailView {
   const reviewed = perspectives.filter((each) => each.reviewed).length;
   let phase: CouncilPhase;
   if (writing) phase = "writing";
-  else if (reviewed > 0 || (perspectives.length > 0 && formed === perspectives.length))
-    phase = "reviewing";
+  // Every convened view formed: review is what follows. Without the convening, how many views there
+  // are is not known, so it is not inferred.
+  else if (reviewed > 0 || (convened && formed === perspectives.length)) phase = "reviewing";
   else if (convened || perspectives.length > 0) phase = "forming";
   else phase = "starting";
   return {
