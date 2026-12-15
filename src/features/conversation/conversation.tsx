@@ -515,6 +515,16 @@ export function useThread(threadId: string, branch: string | null = null) {
   useEffect(() => {
     const stream = client.stream({
       path: `/v1/threads/${encodeURIComponent(threadId)}/activity`,
+      onStatus: (status) => {
+        // A run's start is told once, on this stream, and the next word is a round's end: a run the
+        // thread was read as waiting may have started before the stream was listening, so the
+        // thread is read again whenever the stream (re)opens while it lists one waiting.
+        if (status !== "open") return;
+        const waiting = queryClient
+          .getQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) })
+          .some(([, detail]) => detail?.research_runs.some((run) => run.status === "queued"));
+        if (waiting) void queryClient.invalidateQueries({ queryKey: threadKey(threadId) });
+      },
       onEvent: ({ event, data }) => {
         if (event !== "turns" && event !== "research_progress" && event !== "follow_ups") {
           log.debug("Ignored a thread activity event: {event}", { event });

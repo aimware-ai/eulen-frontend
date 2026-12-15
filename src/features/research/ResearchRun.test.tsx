@@ -102,6 +102,8 @@ describe("a run in its thread", () => {
     expect(runStatus("running", { kind: "stopped" })).toBe("cancelled");
     expect(runStatus("running", { kind: "failed", code: "x" })).toBe("failed");
     expect(runStatus("queued", null)).toBe("queued");
+    // Its first step shows it running before the thread's reading says so.
+    expect(runStatus("queued", null, true)).toBe("running");
     expect(runStatus("paused", null)).toBe("failed");
   });
 });

@@ -24,12 +24,17 @@ import {
  * in a shared thread sees where it stands, as the backend shows them (`research_progress`).
  */
 
-/** A run's status as the card draws it, from the thread's reading and, sooner, from its own stream. */
-export function runStatus(status: string, outcome: RunOutcome | null): RunStatus {
+/**
+ * A run's status as the card draws it, from the thread's reading and, sooner, from its own stream: its
+ * end, or its first step, which shows it running though the reading still says queued (the thread's
+ * news of its start can come before the page listened for it, and the next is a round's end).
+ */
+export function runStatus(status: string, outcome: RunOutcome | null, started = false): RunStatus {
   if (outcome !== null) {
     if (outcome.kind === "done") return "completed";
     return outcome.kind === "stopped" ? "cancelled" : "failed";
   }
+  if (status === "queued" && started) return "running";
   return status === "queued" ||
     status === "running" ||
     status === "completed" ||
@@ -121,7 +126,11 @@ function RunItem({
 }: ResearchRunItemProps) {
   const intl = useIntl();
   const followed = useFollowedRun(run.id);
-  const status = runStatus(run.status, followed?.outcome ?? null);
+  const status = runStatus(
+    run.status,
+    followed?.outcome ?? null,
+    (followed?.trail?.steps.length ?? 0) > 0,
+  );
 
   if (!own || followed === undefined || followed.unavailable) {
     // Where it stands, as the backend shows every member of the thread: no trail is theirs to see
