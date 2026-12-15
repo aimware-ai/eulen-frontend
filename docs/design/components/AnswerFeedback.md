@@ -73,7 +73,7 @@ The fill means the choice reads by shape as well as by color (WCAG 1.4.1). In fo
 | `answerFeedback.helpful` / `.notHelpful` | Helpful / Not helpful | مفيدة / غير مفيدة |
 | `answerFeedback.savedHelpful` / `.savedNotHelpful` / `.removed` | Marked as helpful. / Marked as not helpful. / Rating removed. | عُلِّمت الإجابة بأنها مفيدة. / عُلِّمت الإجابة بأنها غير مفيدة. / أُزيل التقييم. |
 | `answerFeedback.title` | What went wrong? | ما المشكلة في الإجابة؟ |
-| `answerFeedback.reason.*` | Incorrect · Not what I asked · Hard to follow · Sources don’t back it up · Too long | غير صحيحة · ليست ما سألت عنه · يصعب فهمها · المصادر لا تدعمها · أطول من اللازم |
+| `answerFeedback.reason.*` | Incorrect · Not what I asked · Hard to follow · Sources don’t back it up · Too long · Unsafe or harmful | غير صحيحة · ليست ما سألت عنه · يصعب فهمها · المصادر لا تدعمها · أطول من اللازم · غير آمنة أو مؤذية |
 | `answerFeedback.note` | Anything else? (optional) | هل من شيء آخر؟ (اختياري) |
 | `answerFeedback.privacy` | Only the Eulen team reads this, to make answers better. | لا يطّلع على هذا إلا فريق Eulen، لتحسين الإجابات. |
 | `answerFeedback.send` / `.sending` / `.skip` | Send / Sending / Not now | إرسال / جارٍ الإرسال / ليس الآن |
@@ -113,6 +113,10 @@ Every side is logical; the thumbs are not directional and do not mirror. The not
 - Unit: `AnswerFeedback.test.tsx` (toggling, the form, sending, failure, Not now and Escape, a rating changed elsewhere, Arabic); `conversation.test.tsx` (a rating shown at once, the stored one kept, the old one put back on failure).
 - End to end, in Chromium, Firefox and WebKit: `e2e/answer-tools.spec.ts` (targets, the form's place under the actions, sending, failure, WCAG scans with the form open, Arabic); `e2e/appearance.spec.ts` scans it at rest in every appearance.
 
+## Decided
+
+- **Where a safety concern about an answer goes** (founder decision, 2026-12-14, D37). Not helpful offers a sixth reason, "Unsafe or harmful" (`unsafe`, eulen-backend `FeedbackReason.UNSAFE`), last in the list and sent to the Eulen team with the answer like the others; the form's privacy line already says who reads it. Outside study groups this is the one way to flag an answer as unsafe; inside them, a member's message is still reported to the owner (`24-study-groups.md`).
+
 ## Open items
 
-- **Where a safety concern about an answer goes.** TUFFUI offers "Unsafe" as a reason; Eulen does not, because a safety report is not a judgment of quality and needs its own handling. Outside study groups there is no report for an answer. **Decided by the founders on 2026-12-14 (D37):** Not helpful gains a sixth reason, "Unsafe or harmful", sent to the Eulen team with the answer like the others. Not built yet: it needs the reason added to eulen-backend's feedback reasons (with #192) and to this form, in both languages.
+None.
