@@ -1558,6 +1558,7 @@ const en = {
   "researchTrail.watching.caption":
     "In a shared conversation the others see where the run stands, never its steps, and what to expect.",
   "demo.trail.next": "Next step",
+  "demo.trail.question": "How does a cell divide in two?",
   "demo.trail.sub1": "What separates the chromosomes during mitosis",
   "demo.trail.sub2": "How the two new nuclei form",
   "demo.trail.sub3": "Where mitosis differs in plant cells",
@@ -3418,6 +3419,7 @@ const ar: Record<PreviewMessageId, string> = {
   "researchTrail.watching.caption":
     "في المحادثة المشتركة يرى الآخرون موضع البحث، لا خطواته، وما يمكنهم توقّعه.",
   "demo.trail.next": "الخطوة التالية",
+  "demo.trail.question": "كيف تنقسم الخلية إلى خليتين؟",
   "demo.trail.sub1": "ما الذي يفصل الكروموسومات أثناء الانقسام المتساوي",
   "demo.trail.sub2": "كيف تتكوّن النواتان الجديدتان",
   "demo.trail.sub3": "أين يختلف الانقسام المتساوي في الخلايا النباتية",

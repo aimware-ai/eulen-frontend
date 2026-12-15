@@ -128,7 +128,7 @@ function LiveTrail() {
         lead={
           <ResearchTrail
             status={status}
-            question={t("demo.run.question.research")}
+            question={t("demo.trail.question")}
             questions={view.questions}
             planned={view.planned}
             writing={view.writing}
@@ -163,7 +163,7 @@ function WatchedRun() {
       kind="research"
       status="running"
       rounds={2}
-      question={t("demo.run.question.research")}
+      question={t("demo.trail.question")}
       detail={intl.formatMessage({ id: "trail.watching" })}
     />
   );
@@ -193,7 +193,7 @@ export function ResearchTrailSection() {
           lead={
             <ResearchTrail
               status="completed"
-              question={t("demo.run.question.research")}
+              question={t("demo.trail.question")}
               questions={all.questions}
               planned={all.planned}
               writing={all.writing}
@@ -207,7 +207,7 @@ export function ResearchTrailSection() {
       <Specimen title="researchTrail.ended" caption="researchTrail.ended.caption" layout="stack">
         <ResearchTrail
           status="cancelled"
-          question={t("demo.run.question.research")}
+          question={t("demo.trail.question")}
           questions={stopped.questions}
           planned={stopped.planned}
           writing={stopped.writing}
@@ -215,7 +215,7 @@ export function ResearchTrailSection() {
         />
         <ResearchTrail
           status="running"
-          question={t("demo.run.question.research")}
+          question={t("demo.trail.question")}
           questions={unplanned.questions}
           planned={unplanned.planned}
           writing={unplanned.writing}
