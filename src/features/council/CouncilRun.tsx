@@ -17,7 +17,7 @@ import { Spinner } from "../../components/spinner/Spinner";
 import { useApiClient } from "../../lib/api";
 import { Answer } from "../answer";
 import { runStatus } from "../run-trail/status";
-import { threadKey } from "../conversation";
+import { endedSessionsKey, threadKey } from "../conversation";
 import { settledTrail } from "../run-trail/follow-store";
 import { useRevealed } from "../run-trail/useRevealed";
 import { type CouncilSession, isActive } from "./api";
@@ -76,6 +76,16 @@ export function CouncilFollower({ sessions }: { sessions: readonly CouncilSessio
       if (state.outcome.messageId === null && !undelivered.current.has(session.id)) {
         undelivered.current.add(session.id);
         if (session.thread_id !== null) {
+          // The thread no longer lists it, and no news of its end comes until the answer is
+          // delivered: it is kept with the sessions that ended here, finished, so its card stays
+          // until the answer takes its place (`handOver`).
+          queryClient.setQueryData<CouncilSession[]>(
+            endedSessionsKey(session.thread_id),
+            (ended = []) => [
+              ...ended.filter((each) => each.id !== session.id),
+              { ...session, status: "completed", message_id: null },
+            ],
+          );
           void queryClient.invalidateQueries({ queryKey: threadKey(session.thread_id) });
         }
       }

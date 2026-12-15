@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +17,7 @@ import type { FollowedSession } from "./follow-store";
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
 
 const { CouncilAnswerTrail, CouncilFollower, CouncilRunItem } = await import("./CouncilRun");
-const { threadKey } = await import("../conversation");
+const { endedSessionsKey, threadKey } = await import("../conversation");
 const { followSessionStore } = await import("./follow");
 const { detailKey, stepsOf, trailKey } = await import("./trail");
 const { sessionFocusAtHandOver } = await import("./follow-store");
@@ -185,7 +185,7 @@ describe("a Council session in its thread", () => {
 });
 
 describe("following the student's sessions", () => {
-  it("reads the thread again when a session finishes before its answer is delivered", async () => {
+  it("keeps a session finished before its answer is delivered, and reads the thread again", async () => {
     const streams: TurnStreamOptions[] = [];
     const client: ApiClient = {
       ...clientOf(() =>
@@ -214,6 +214,10 @@ describe("following the student's sessions", () => {
     await vi.waitFor(() =>
       expect(invalidated).toHaveBeenCalledWith({ queryKey: threadKey(SESSION.thread_id ?? "") }),
     );
+    // Gone from the thread's list, its answer not yet delivered: it stays, finished, until it is.
+    expect(queryClient.getQueryData(endedSessionsKey(SESSION.thread_id ?? ""))).toEqual([
+      { ...SESSION, status: "completed", message_id: null },
+    ]);
   });
 });
 
@@ -277,7 +281,8 @@ describe("a stored answer's session", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /^Read the full view: .The skeptical view.$/u }),
     );
-    expect(await screen.findByText("The skeptical take.")).toBeVisible();
+    // The panel opens on the Disclosure's motion: visible once it has.
+    await waitFor(() => expect(screen.getByText("The skeptical take.")).toBeVisible());
     expect(reads).toEqual([`/v1/council/sessions/${SESSION.id}`]);
     expect(queryClient.getQueryData(detailKey(SESSION.id))).toBeDefined();
   });
@@ -315,7 +320,8 @@ describe("a stored answer's session", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /^Read the full view.*The precise view/u }),
     );
-    expect(await screen.findByText("The precise take.")).toBeVisible();
+    // The panel opens on the Disclosure's motion: visible once it has.
+    await waitFor(() => expect(screen.getByText("The precise take.")).toBeVisible());
     expect(screen.queryByText("This view wasn’t kept.")).toBeNull();
     expect(reads).toEqual([`/v1/council/sessions/${SESSION.id}`]);
   });
