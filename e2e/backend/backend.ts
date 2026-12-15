@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, type Request } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
+import { signInWithPassword } from "../password-sign-in";
 
 /**
  * The real-backend stack these tests run against (`e2e/backend-stack/compose.yaml`): eulen-backend's
@@ -62,15 +63,7 @@ export async function newStudent(): Promise<Session> {
     body: JSON.stringify({ email, password, email_confirm: true }),
   });
   expect(created.status, await created.clone().text()).toBe(200);
-  const signedIn = await fetch(`${AUTH}/token?grant_type=password`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email,
-      password,
-      gotrue_meta_security: { captcha_token: "e2e-captcha-token" },
-    }),
-  });
+  const signedIn = await signInWithPassword(AUTH, email, password);
   expect(signedIn.status, await signedIn.clone().text()).toBe(200);
   const raw: unknown = await signedIn.json();
   const { access_token: accessToken } = sessionSchema.parse(raw);

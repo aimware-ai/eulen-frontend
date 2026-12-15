@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signInWithPassword } from "../password-sign-in";
 import {
   AUTH,
   claims,
@@ -84,17 +85,9 @@ test("changes the password, asking for an emailed code only when the server's po
   await expect(page.getByRole("button", { name: "Change password" })).toBeFocused();
 
   // The new password signs in at the server; the old one no longer does. The server's captcha guards
-  // password sign-in, and its test key passes any token (as `e2e/backend/backend.ts` signs in).
+  // password sign-in, and its test key passes any token (`e2e/password-sign-in.ts`).
   const signInWith = (password: string) =>
-    fetch(`${AUTH}/token?grant_type=password`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: account.email,
-        password,
-        gotrue_meta_security: { captcha_token: "e2e-captcha-token" },
-      }),
-    }).then((response) => response.status);
+    signInWithPassword(AUTH, account.email, password).then((response) => response.status);
   expect(await signInWith("another long and private passphrase")).toBe(200);
   expect(await signInWith(account.password)).toBe(400);
 });
