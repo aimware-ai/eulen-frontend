@@ -60,6 +60,14 @@ const errorSchema = z.object({ code: z.string() });
 
 const TERMINAL: ReadonlySet<string> = new Set(["done", "stopped", "error", "withdrawn"]);
 
+function parse(data: string): unknown {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return undefined;
+  }
+}
+
 /** A follower of one kind of job: the hook that follows them, and a way for tests to empty it. */
 export function createFollower<Step extends PositionedStep>(config: FollowerConfig<Step>) {
   const { job, store } = config;
@@ -73,13 +81,6 @@ export function createFollower<Step extends PositionedStep>(config: FollowerConf
     });
   }
 
-  function parse(data: string): unknown {
-    try {
-      return JSON.parse(data);
-    } catch {
-      return undefined;
-    }
-  }
 
   /** Follows one run until it ends or `close()`; its state is in the store under its id. */
   function follow(client: ApiClient, runId: string): () => void {
