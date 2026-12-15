@@ -2,7 +2,7 @@
 
 status: built 2026-12-15, in `src/components/run-status/ResearchTrail.tsx` (with the Run status card's surface, `RunCard.tsx`), live in the design playground at `/preview#research-trail`; decided by the lead under the founders' approved feature brief (D39). Used by the conversation for a Deep research run's own student (`src/features/research/ResearchRun.tsx`, `20-chat.md` §20).
 inputs: eulen-backend PR #195 (`eulen/agent/trail.py`: `research_trail`, `research_trail_reset`, `GET /v1/deep-research/{id}/trail`) and its stacked PR #196 (`MessageResponse.research_run_id`); `RunStatus.md` and D8 (the working light); `Disclosure.md`; `09-motion.md` §2, §4.1, §4.3, §4.6; `12-design-system.md` §2; `CLAUDE.md` §4.2, §5, §6
-unknowns: none for Chat. Council keeps its own card (`RunStatus.md`).
+unknowns: none for Chat. Council has its own trail on the same surface and engine (`CouncilTrail.md`, D40).
 
 ## Purpose and admission
 

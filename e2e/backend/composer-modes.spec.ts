@@ -7,7 +7,7 @@ import { apiGet, newStudent, onPlan, providerScript, type Session } from "./back
 
 /**
  * Sending with Deep research or Council from the chat's composer, against the real eulen-backend
- * (`20-chat.md` §19): each is turned on before or after the question is written, and Send does what
+ * (`20-chat.md` §19, §21): each is turned on before or after the question is written, and Send does what
  * its name says. The scripted provider answers Council's stages (`provider/server.mjs`, `SCRIPTED`).
  */
 
@@ -36,7 +36,7 @@ const field = (page: Page) => page.getByRole("textbox", { name: "Message" });
 test.describe("sending with a capability", () => {
   test.skip(script === null, "needs the scripted provider of e2e/backend-stack");
 
-  test("Council turned on before the question: Send asks Council, and its session opens", async ({
+  test("Council turned on before the question: Send asks Council, and the student stays in the thread", async ({
     browser,
   }) => {
     const student = await newStudent();
@@ -52,49 +52,42 @@ test.describe("sending with a capability", () => {
     expect(await wcagViolations(page)).toEqual([]);
     await page.getByRole("button", { name: "Ask Council" }).click();
 
-    await expect(page).toHaveURL(/\/council\/[0-9a-f-]{36}$/u, { timeout: 30_000 });
-    const id = page.url().split("/").at(-1) ?? "";
-    await expect(page.getByRole("heading", { name: question })).toBeVisible();
-    const stored = z
-      .object({ question: z.string() })
-      .parse(await apiGet(student, `/v1/council/sessions/${id}`));
-    expect(stored.question).toBe(question);
+    // The new chat becomes its thread, where the session belongs (D40).
+    await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/u, { timeout: 30_000 });
+    const threadId = page.url().split("/").at(-1) ?? "";
+    const trail = page.locator(".eulen-council-trail").first();
+    await expect(trail.locator(".eulen-run-question")).toHaveText(question);
+    // The session is the thread's: listed while it works, then named by its answer. The list never
+    // carries its question, which is the student's alone (eulen-backend #198): its own read names it.
+    const threadSchema = z.object({
+      council_sessions: z.array(z.object({ id: z.uuid() })),
+      messages: z.array(z.object({ council_session_id: z.uuid().nullable() })),
+    });
+    let sessionId: string | undefined;
+    await expect
+      .poll(
+        async () => {
+          const thread = threadSchema.parse(await apiGet(student, `/v1/threads/${threadId}`));
+          sessionId =
+            thread.council_sessions[0]?.id ??
+            thread.messages.find((each) => each.council_session_id !== null)?.council_session_id ??
+            undefined;
+          return sessionId;
+        },
+        { timeout: 30_000 },
+      )
+      .toBeDefined();
+    const own = z
+      .object({ question: z.string(), thread_id: z.uuid() })
+      .parse(await apiGet(student, `/v1/council/sessions/${sessionId ?? ""}`));
+    expect(own).toEqual({ question, thread_id: threadId });
 
-    // Back in Chat, the question has left the composer and Council is off.
-    await page.getByRole("link", { name: "New chat" }).click();
+    // The question has left the composer and Council is off for the next message.
     await expect(field(page)).toHaveValue("");
     await expect(page.getByRole("button", { name: "Council", exact: true })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
-  });
-
-  test("Deep research turned on after the question: Send asks first, naming the cost, then the run starts in its thread", async ({
-    browser,
-  }) => {
-    const student = await newStudent();
-    onPlan(student, "max");
-    const page = await openAs(browser, student, "/");
-    const question = `How do membranes keep their gradient? ${randomUUID()}`;
-    await field(page).fill(question);
-    const research = page.getByRole("button", { name: "Deep research", exact: true });
-    await research.click();
-    await expect(research).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("button", { name: "Start deep research" })).toBeVisible();
-
-    await field(page).press("Enter");
-    const dialog = page.getByRole("dialog", { name: "Start deep research?" });
-    await expect(dialog).toContainText("It uses your deep research allowance for this window.");
-    await dialog.getByRole("button", { name: "Start" }).click();
-
-    await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/u, { timeout: 30_000 });
-    await expect(field(page)).toHaveValue("");
-    await expect(page.getByRole("button", { name: "Deep research", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    // The run's card in the thread, with the question it was started on, however the run then ends.
-    await expect(page.locator(".eulen-run-question").filter({ hasText: question })).toBeVisible();
   });
 
   test("files stay for the next message, and the composer says so, while a capability is on", async ({

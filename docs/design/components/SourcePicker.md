@@ -10,7 +10,7 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 **Used for:** choosing what the next answer comes from: files in this chat, items in the Library, or what the student studies.
 **Not for:**
 - **attaching a file**: the composer's Attach;
-- **a thread a question is about** (Council): the composer's conversation chip;
+- **a thread a question is about** (Council): since D40 Council is asked in the thread itself (`20-chat.md` §21);
 - **anything the backend does not take as a scope**: its kinds are the component's kinds.
 
 **Admission:** the founders' decision of 2026-12-14 (20-chat.md §18.1), extending the `@` narrowing that only reached one source.

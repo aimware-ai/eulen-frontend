@@ -15,6 +15,12 @@ import { logger } from "../../lib/log/log";
 import { z } from "../../lib/api/zod";
 import { USAGE_KEY } from "../capabilities/queries";
 import {
+  councilProgressSchema,
+  type CouncilProgress,
+  type CouncilSession,
+  isActive as isCouncilActive,
+} from "../council/api";
+import {
   isActive,
   type ResearchProgress,
   researchProgressSchema,
@@ -253,6 +259,64 @@ function applyResearchProgress(
   }
   if (ended || known === undefined) {
     // The report is now an answer in the thread; or a run this reading did not know of has begun.
+    void queryClient.invalidateQueries({ queryKey: threadKey(threadId) });
+  }
+}
+
+/**
+ * Sessions of a thread that ended while it was shown, with how each ended, so the card can say so: the
+ * thread's own read lists only sessions still waiting or working. Kept on this client only.
+ */
+export function endedSessionsKey(threadId: string) {
+  return ["council", "ended", threadId] as const;
+}
+
+/**
+ * A thread's Council session started or ended (`council_progress`, D40): the
+ * session is updated in every reading of its thread; one that ended leaves the thread's sessions for
+ * its ended ones, and a finished one's answer is read into the thread.
+ */
+function applyCouncilProgress(
+  queryClient: QueryClient,
+  threadId: string,
+  progress: CouncilProgress,
+) {
+  const known = queryClient
+    .getQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) })
+    .flatMap(([, detail]) => detail?.council_sessions ?? [])
+    .find((session) => session.id === progress.session_id);
+  const ended = !isCouncilActive(progress.status);
+  const update = (session: CouncilSession): CouncilSession => ({
+    ...session,
+    status: progress.status,
+    message_id: progress.message_id ?? session.message_id,
+  });
+  updateReadings(queryClient, threadId, (detail) => {
+    if (ended) {
+      return {
+        ...detail,
+        council_sessions: detail.council_sessions.filter(
+          (session) => session.id !== progress.session_id,
+        ),
+      };
+    }
+    // A session that started elsewhere: its question is not in the event, so the thread is read again.
+    if (!detail.council_sessions.some((session) => session.id === progress.session_id))
+      return detail;
+    return {
+      ...detail,
+      council_sessions: detail.council_sessions.map((session) =>
+        session.id === progress.session_id ? update(session) : session,
+      ),
+    };
+  });
+  if (ended && known !== undefined) {
+    queryClient.setQueryData<CouncilSession[]>(endedSessionsKey(threadId), (sessions = []) => [
+      ...sessions.filter((session) => session.id !== known.id),
+      update(known),
+    ]);
+  }
+  if (ended || known === undefined) {
     void queryClient.invalidateQueries({ queryKey: threadKey(threadId) });
   }
 }
@@ -522,11 +586,20 @@ export function useThread(threadId: string, branch: string | null = null) {
         if (status !== "open") return;
         const waiting = queryClient
           .getQueriesData<ThreadDetail>({ queryKey: threadKey(threadId) })
-          .some(([, detail]) => detail?.research_runs.some((run) => run.status === "queued"));
+          .some(
+            ([, detail]) =>
+              detail?.research_runs.some((run) => run.status === "queued") === true ||
+              detail?.council_sessions.some((session) => session.status === "queued") === true,
+          );
         if (waiting) void queryClient.invalidateQueries({ queryKey: threadKey(threadId) });
       },
       onEvent: ({ event, data }) => {
-        if (event !== "turns" && event !== "research_progress" && event !== "follow_ups") {
+        if (
+          event !== "turns" &&
+          event !== "research_progress" &&
+          event !== "council_progress" &&
+          event !== "follow_ups"
+        ) {
           log.debug("Ignored a thread activity event: {event}", { event });
           return;
         }
@@ -556,6 +629,15 @@ export function useThread(threadId: string, branch: string | null = null) {
             return;
           }
           applyResearchProgress(queryClient, threadId, progress.data);
+          return;
+        }
+        if (event === "council_progress") {
+          const progress = councilProgressSchema.safeParse(payload);
+          if (!progress.success) {
+            log.warn("A thread's Council progress was not in the expected shape");
+            return;
+          }
+          applyCouncilProgress(queryClient, threadId, progress.data);
           return;
         }
         const parsed = turnsSnapshotSchema.safeParse(payload);

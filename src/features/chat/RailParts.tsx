@@ -57,7 +57,7 @@ export function Threads({ place, onNavigate }: { place: WorkspacePlace; onNaviga
   }, [threads.data, answering, me]);
 
   const { renameThread, archiveThread } = useThreadActions(place.threadId);
-  const { askCouncil, makeTask } = useThreadHandOffs();
+  const { makeTask } = useThreadHandOffs();
 
   const failure =
     threads.isError && threads.data === undefined
@@ -83,7 +83,6 @@ export function Threads({ place, onNavigate }: { place: WorkspacePlace; onNaviga
       onNavigate={onNavigate}
       onRename={renameThread}
       onArchive={archiveThread}
-      onAskCouncil={askCouncil}
       onMakeTask={makeTask}
       hasMore={threads.hasNextPage}
       loadingMore={threads.isFetchingNextPage}

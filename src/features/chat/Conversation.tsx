@@ -28,6 +28,7 @@ import { Answer } from "../answer";
 import { reasonWords } from "../attachments";
 import {
   endedRunsKey,
+  endedSessionsKey,
   isFinished,
   type LiveTurn,
   type Message,
@@ -48,6 +49,8 @@ import { useExportsInWorkspace } from "../exports";
 import { cue } from "../../lib/sound/sound";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
+import { cancelCouncil, type CouncilSession, isActive as isCouncilActive } from "../council/api";
+import { useFollowedSessions } from "../council/follow-store";
 import { cancelResearch, isActive, type ResearchRun } from "../research/api";
 import { useFollowedRuns } from "../research/follow-store";
 import { skillNames, useSkillLibrary } from "../skills";
@@ -56,7 +59,7 @@ import { ReportModal } from "../study-groups/ReportModal";
 import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
-import { type ChatItem, conversationItems, handOver, shownRuns, turnsOfExchange } from "./items";
+import { type ChatItem, conversationItems, jobsShown, shownRuns, turnsOfExchange } from "./items";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 import { StudiesNudge, type StudiesNudgeView } from "./StudiesNudge";
 import { useOpenSource } from "./Workspace";
@@ -128,6 +131,20 @@ const ReportTrail = lazy(async () => ({
   default: (await import("../research/ResearchRun")).ReportTrail,
 }));
 
+/**
+ * A Council session's own parts (20-chat.md §21, D40), loaded only when a thread shows a session or an
+ * answer of one, as Deep research's are.
+ */
+const CouncilRunItem = lazy(async () => ({
+  default: (await import("../council/CouncilRun")).CouncilRunItem,
+}));
+const CouncilFollower = lazy(async () => ({
+  default: (await import("../council/CouncilRun")).CouncilFollower,
+}));
+const CouncilAnswerTrail = lazy(async () => ({
+  default: (await import("../council/CouncilRun")).CouncilAnswerTrail,
+}));
+
 /** What a live answer is doing, in the student's terms (doc 19 §11, "the words the engine does not give"). */
 function statusOf(turn: LiveTurn): MessageId | null {
   switch (turn.phase) {
@@ -197,6 +214,12 @@ export function Conversation({
     staleTime: Number.POSITIVE_INFINITY,
     initialData: [],
   });
+  const endedSessions = useQuery<CouncilSession[]>({
+    queryKey: endedSessionsKey(threadId),
+    queryFn: () => [],
+    staleTime: Number.POSITIVE_INFINITY,
+    initialData: [],
+  });
   /** For each live edit, the message it changed (the items hide that version and what followed it). */
   const [edits, setEdits] = useState<ReadonlyMap<string, string>>(new Map());
   /** The message being reported to the group's owner (24-study-groups.md §4.6), or null. */
@@ -209,6 +232,7 @@ export function Conversation({
   const keepTrailOpen = (runId: string) => (open: boolean) =>
     setTrailOpen((all) => new Map(all).set(runId, open));
   const followedRuns = useFollowedRuns();
+  const followedSessions = useFollowedSessions();
   /**
    * The answer the studies nudge's one second chance shows under (20-chat.md §16), chosen once: the
    * latest answer about a course Eulen does not know the student takes, while the profile still lacks
@@ -256,9 +280,17 @@ export function Conversation({
     detail.thread.creator_user_id !== me.id &&
     group.role === "reader";
 
-  const runs = useMemo(
-    () => handOver(shownRuns(detail.research_runs, ended.data), detail.messages, followedRuns),
-    [detail, ended.data, followedRuns],
+  /** The thread's long jobs, each in its place or handed over to its stored answer (items.ts). */
+  const jobs = useMemo(
+    () =>
+      jobsShown({
+        messages: detail.messages,
+        runs: shownRuns(detail.research_runs, ended.data),
+        sessions: shownRuns(detail.council_sessions, endedSessions.data),
+        followedRuns,
+        followedSessions,
+      }),
+    [detail, ended.data, endedSessions.data, followedRuns, followedSessions],
   );
   /** The student's own runs shown here: followed live, trail and report (20-chat.md §20). */
   // Only a run still working is begun to be followed; one already followed here goes on being followed
@@ -268,12 +300,25 @@ export function Conversation({
     () =>
       me === undefined
         ? []
-        : runs.runs.filter(
+        : jobs.runs.filter(
             (run) =>
               (run.user_id === null || run.user_id === me.id) &&
               (isActive(run.status) || followedRuns[run.id] !== undefined),
           ),
-    [runs, me, followedRuns],
+    [jobs, me, followedRuns],
+  );
+
+  /** The student's own sessions shown here: followed live, trail and answer (20-chat.md §21). */
+  const ownSessions = useMemo(
+    () =>
+      me === undefined
+        ? []
+        : jobs.sessions.filter(
+            (session) =>
+              (session.user_id === null || session.user_id === me.id) &&
+              (isCouncilActive(session.status) || followedSessions[session.id] !== undefined),
+          ),
+    [jobs, me, followedSessions],
   );
 
   const items = useMemo(
@@ -283,11 +328,12 @@ export function Conversation({
         turns,
         running: detail.turns.running,
         queue: detail.turns.queue,
-        runs: runs.runs,
+        runs: jobs.runs,
+        sessions: jobs.sessions,
         edits,
-        revealing: runs.revealing,
+        revealing: jobs.revealing,
       }),
-    [detail, turns, runs, edits],
+    [detail, turns, jobs, edits],
   );
 
   const nameOf = useCallback(
@@ -644,7 +690,20 @@ export function Conversation({
               message.reasoning_content === null ? null : { text: message.reasoning_content }
             }
             lead={
-              message.research_run_id === null ? undefined : (
+              message.council_session_id !== null ? (
+                <Suspense
+                  fallback={
+                    <ResearchTrailPlaceholder kind="council" question={message.council_question} />
+                  }
+                >
+                  <CouncilAnswerTrail
+                    sessionId={message.council_session_id}
+                    question={message.council_question}
+                    expanded={trailOpen.get(message.council_session_id)}
+                    onExpandedChange={keepTrailOpen(message.council_session_id)}
+                  />
+                </Suspense>
+              ) : message.research_run_id === null ? undefined : (
                 <Suspense fallback={<ResearchTrailPlaceholder question={message.research_query} />}>
                   <ReportTrail
                     runId={message.research_run_id}
@@ -883,6 +942,47 @@ export function Conversation({
           </Suspense>
         );
       }
+      case "council": {
+        const { session } = item;
+        const own = me !== undefined && (session.user_id === null || session.user_id === me.id);
+        const active = isCouncilActive(session.status);
+        return (
+          <Suspense fallback={null}>
+            <CouncilRunItem
+              session={session}
+              own={own}
+              askedBy={own ? undefined : authorOf(session.user_id)?.name}
+              cancelling={session.cancel_requested || cancelling.has(session.id)}
+              away={typeof document !== "undefined" && document.visibilityState === "hidden"}
+              expanded={trailOpen.get(session.id)}
+              onExpandedChange={keepTrailOpen(session.id)}
+              onCancel={
+                own && active
+                  ? () => {
+                      setCancelling((all) => new Set(all).add(session.id));
+                      cancelCouncil(client, session.id).catch((error: unknown) => {
+                        setCancelling((all) => {
+                          const next = new Set(all);
+                          next.delete(session.id);
+                          return next;
+                        });
+                        toast(
+                          failureToast(
+                            error,
+                            intl,
+                            intl.formatMessage({ id: "chat.council.cancelFailed" }),
+                            null,
+                            `council-${session.id}`,
+                          ),
+                        );
+                      });
+                    }
+                  : undefined
+              }
+            />
+          </Suspense>
+        );
+      }
       default: {
         const unhandled: never = item;
         return unhandled;
@@ -902,6 +1002,11 @@ export function Conversation({
           <ResearchFollower runs={ownRuns} />
         </Suspense>
       )}
+      {ownSessions.length === 0 ? null : (
+        <Suspense fallback={null}>
+          <CouncilFollower sessions={ownSessions} />
+        </Suspense>
+      )}
       <MessageList
         // A new branch or thread is a new conversation: it opens at its latest message.
         key={`${threadId}:${branch ?? ""}`}
@@ -910,6 +1015,7 @@ export function Conversation({
         renderItem={renderItem}
         getItemLabel={(item) => {
           if (item.kind === "run") return intl.formatMessage({ id: "run.research" });
+          if (item.kind === "council") return intl.formatMessage({ id: "run.council" });
           if (
             item.kind === "live-answer" ||
             (item.kind === "message" && item.message.role === "assistant")

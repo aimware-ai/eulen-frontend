@@ -14,6 +14,7 @@ import { USAGE_KEY } from "../capabilities/queries";
 import {
   ConversationProvider,
   endedRunsKey,
+  endedSessionsKey,
   threadViewKey,
   useAnswerFeedback,
   useAnswerSignals,
@@ -73,6 +74,7 @@ function detail(running: TurnRequest | null): ThreadDetail {
     messages: [],
     turns: { running, queue: [] },
     research_runs: [],
+    council_sessions: [],
   };
 }
 
@@ -591,6 +593,61 @@ describe("Deep research in a thread", () => {
       { id: RUN.id, status: "completed", batches_completed: 4, message_id: MESSAGE },
     ]);
     // The report is an answer in the thread now: it is read again.
+    await expect.poll(() => fake.thread.reads).toBeGreaterThan(reads);
+  });
+});
+
+describe("Council in a thread (D40)", () => {
+  const SESSION = {
+    id: "8de1f596-cd92-4ebf-a2d9-e59f0e0e8289",
+    thread_id: THREAD,
+    user_id: STUDENT,
+    status: "running",
+    created_at: AT,
+    cancel_requested: false,
+    // Never on the thread's list (the question is its student's alone): parsed as null.
+    question: null,
+    message_id: null,
+  };
+
+  it("reads the thread again when a session starts that its reading does not list", async () => {
+    const { fake, view } = setup({ open: true });
+    fake.thread.current = detail(null);
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    const reads = fake.thread.reads;
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "council_progress",
+        data: JSON.stringify({ session_id: SESSION.id, status: "queued" }),
+      }),
+    );
+    await expect.poll(() => fake.thread.reads).toBeGreaterThan(reads);
+  });
+
+  it("keeps how a session ended, with its answer, once it leaves the thread", async () => {
+    const { fake, view, queryClient } = setup({ open: true });
+    fake.thread.current = { ...detail(null), council_sessions: [SESSION] };
+    await expect.poll(() => view.result.current.shown?.data).toBeDefined();
+    await act(() => view.result.current.shown?.refetch());
+    expect(
+      queryClient.getQueryData<ThreadDetail>(threadViewKey(THREAD, null))?.council_sessions,
+    ).toMatchObject([{ id: SESSION.id, question: null }]);
+
+    fake.thread.current = detail(null);
+    const reads = fake.thread.reads;
+    act(() =>
+      fake.activity.onEvent?.({
+        event: "council_progress",
+        data: JSON.stringify({ session_id: SESSION.id, status: "completed", message_id: MESSAGE }),
+      }),
+    );
+    expect(
+      queryClient.getQueryData<ThreadDetail>(threadViewKey(THREAD, null))?.council_sessions,
+    ).toEqual([]);
+    expect(queryClient.getQueryData(endedSessionsKey(THREAD))).toMatchObject([
+      { id: SESSION.id, status: "completed", message_id: MESSAGE },
+    ]);
+    // The answer is a message in the thread now: it is read again.
     await expect.poll(() => fake.thread.reads).toBeGreaterThan(reads);
   });
 });

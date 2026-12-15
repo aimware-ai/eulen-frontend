@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { LiveTurn, Message, TurnRequest } from "../conversation";
 import { newTurn } from "../conversation/turn";
+import type { CouncilSession } from "../council/api";
 import type { ResearchRun } from "../research/api";
 import type { FollowedRun } from "../research/follow-store";
-import { conversationItems, handOver, shownRuns, turnsOfExchange } from "./items";
+import { conversationItems, handOver, jobsShown, shownRuns, turnsOfExchange } from "./items";
 
 const AT = "2026-12-06T10:00:00+00:00";
 const ME = "4fcdb152-8f5e-4a7d-9e95-a15dadad4e45";
@@ -34,6 +35,8 @@ function message(
     report: null,
     research_run_id: null,
     research_query: null,
+    council_session_id: null,
+    council_question: null,
     memories: [],
     feedback: null,
     follow_ups: [],
@@ -119,6 +122,31 @@ describe("an exchange deleted while a turn of it is kept for its notice", () => 
     const other = turn({ key: "o", content: "Keep", phase: "failed", requestId: "r0" });
     expect(turnsOfExchange(before, [other], "u2")).toEqual([]);
   });
+});
+
+/** A Deep research run asked at `at`, or queued with no time yet. */
+const research = (id: string, at: string | null): ResearchRun => ({
+  id,
+  thread_id: "thread",
+  user_id: ME,
+  status: at === null ? "queued" : "running",
+  query: "Q",
+  batches_completed: 0,
+  message_id: null,
+  cancel_requested: false,
+  started_at: at,
+});
+
+/** A Council session asked at `at`. */
+const council = (id: string, at: string): CouncilSession => ({
+  id,
+  thread_id: "thread",
+  user_id: ME,
+  status: "running",
+  question: null,
+  message_id: null,
+  cancel_requested: false,
+  created_at: at,
 });
 
 describe("the conversation's items", () => {
@@ -305,6 +333,100 @@ describe("the conversation's items", () => {
     });
     expect(kinds(items)).toEqual(["message:u1", "run:run:run1"]);
   });
+
+  it("orders Deep research runs and Council sessions by when each was asked, not by kind", () => {
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Hi", null)],
+      runs: [
+        research("r2", "2026-12-15T10:05:00Z"),
+        research("r1", "2026-12-15T10:00:00Z"),
+        // Queued, so the backend gives it no time yet: after the others, in the thread's order.
+        research("r3", null),
+      ],
+      sessions: [council("c1", "2026-12-15T10:02:00Z"), council("c2", "2026-12-15T10:07:00Z")],
+    });
+    expect(kinds(items)).toEqual([
+      "message:u1",
+      "run:run:r1",
+      "council:council:c1",
+      "run:run:r2",
+      "council:council:c2",
+      "run:run:r3",
+    ]);
+  });
+});
+
+describe("a job whose end named no answer (eulen-backend #198)", () => {
+  it("hands over to the answer the thread names for it once delivered, by its id", () => {
+    const session = council("c1", "2026-12-15T10:02:00Z");
+    const followed = {
+      c1: {
+        outcome: { kind: "done" as const, messageId: null },
+        report: "",
+        revealed: true,
+      },
+    };
+    // Not delivered yet: the session keeps its place.
+    expect(handOver([session], [], followed).runs).toEqual([session]);
+    const answer = {
+      ...message("a1", "assistant", "Weighed.", null),
+      council_session_id: "c1",
+    };
+    expect(handOver([session], [answer], followed).runs).toEqual([]);
+  });
+});
+
+/** A job followed to its end, its answer revealed or not yet. */
+function following(
+  id: string,
+  messageId: string,
+  report: string,
+  revealed: boolean,
+): Parameters<typeof handOver>[2] {
+  return { [id]: { outcome: { kind: "done", messageId }, report, revealed } };
+}
+
+describe("the thread's jobs, both kinds together", () => {
+  it("keeps each in its place while its answer is revealed there, then hands over to the stored one", () => {
+    const run = {
+      ...research("r1", "2026-12-15T10:00:00Z"),
+      status: "completed",
+      message_id: "m1",
+    };
+    const session = {
+      ...council("c1", "2026-12-15T10:02:00Z"),
+      status: "completed",
+      message_id: "m2",
+    };
+    const stored = [
+      message("m1", "assistant", "The report.", null),
+      message("m2", "assistant", "The answer.", null),
+    ];
+    const shown = jobsShown({
+      messages: stored,
+      runs: [run],
+      sessions: [session],
+      followedRuns: following("r1", "m1", "The report.", false),
+      followedSessions: following("c1", "m2", "The answer.", false),
+    });
+    expect(shown.runs).toEqual([run]);
+    expect(shown.sessions).toEqual([session]);
+    // Both answers wait behind their job, in one set: neither is shown twice.
+    expect(shown.revealing).toEqual(new Set(["m1", "m2"]));
+    expect(
+      kinds(conversationItems({ ...NONE, messages: stored, ...shown, revealing: shown.revealing })),
+    ).toEqual(["run:run:r1", "council:council:c1"]);
+
+    const handedOver = jobsShown({
+      messages: stored,
+      runs: [run],
+      sessions: [session],
+      followedRuns: following("r1", "m1", "The report.", true),
+      followedSessions: following("c1", "m2", "The answer.", true),
+    });
+    expect(handedOver).toEqual({ runs: [], sessions: [], revealing: new Set() });
+  });
 });
 
 describe("the runs shown", () => {
@@ -354,6 +476,7 @@ describe("a report handed over from its run to its stored message", () => {
       revealFor: 1_200,
       revealed: false,
       outcome: { kind: "done", messageId: "report" },
+      settled: true,
       connection: "closed",
       unavailable: false,
       ...fields,

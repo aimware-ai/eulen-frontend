@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { AssistantMessage } from "../../components/message";
 import {
@@ -11,12 +11,14 @@ import { ResearchTrail, TrailI18n } from "../../components/run-status/ResearchTr
 import { useApiClient } from "../../lib/api";
 import { Answer } from "../answer";
 import type { ResearchRun } from "./api";
-import { revealedText, useFollowRuns } from "./follow";
+import { runStatus } from "../run-trail/status";
+import { settledTrail } from "../run-trail/follow-store";
+import { useRevealed } from "../run-trail/useRevealed";
+import { useFollowRuns } from "./follow";
 import {
   type FollowedRun,
   focusAtHandOver,
   followed as followedStore,
-  type RunOutcome,
   useFollowedRun,
   useFollowedRuns,
 } from "./follow-store";
@@ -35,24 +37,7 @@ import {
  * in a shared thread sees where it stands, as the backend shows them (`research_progress`).
  */
 
-/**
- * A run's status as the card draws it, from the thread's reading and, sooner, from its own stream: its
- * end, or its first step, which shows it running though the reading still says queued (the thread's
- * news of its start can come before the page listened for it, and the next is a round's end).
- */
-export function runStatus(status: string, outcome: RunOutcome | null, started = false): RunStatus {
-  if (outcome !== null) {
-    if (outcome.kind === "done") return "completed";
-    return outcome.kind === "stopped" ? "cancelled" : "failed";
-  }
-  if (status === "queued" && started) return "running";
-  return status === "queued" ||
-    status === "running" ||
-    status === "completed" ||
-    status === "cancelled"
-    ? status
-    : "failed";
-}
+export { runStatus } from "../run-trail/status";
 
 /**
  * Follows the student's own runs of the thread shown, and once one is done, keeps its trail and its
@@ -65,14 +50,14 @@ export function ResearchFollower({ runs }: { runs: readonly ResearchRun[] }) {
   useEffect(() => {
     for (const run of runs) {
       const state = followed[run.id];
-      if (state?.outcome?.kind !== "done" || state.trail === null) continue;
-      const messageId = state.outcome.messageId;
-      // Kept current while followed: the run's last read, after its end, is the stored trail.
+      const settled = settledTrail(state);
+      if (settled === null || state?.outcome?.kind !== "done") continue;
+      const messageId = state.outcome.messageId ?? run.message_id;
+      // The run's last read, after its end, is the stored trail.
       queryClient.setQueryData<TrailSnapshot>(trailKey(run.id), {
         runId: run.id,
         status: "completed",
-        steps: [...state.trail.steps],
-        lastSeq: state.trail.cursor,
+        ...settled,
       });
       if (queryClient.getQueryData(runKey(run.id)) === undefined) {
         queryClient.setQueryData<ResearchRun>(runKey(run.id), {
@@ -84,24 +69,6 @@ export function ResearchFollower({ runs }: { runs: readonly ResearchRun[] }) {
     }
   }, [followed, runs, queryClient]);
   return null;
-}
-
-/** The milliseconds between two steps of a report's reveal: often enough to read as flowing. */
-const REVEAL_TICK_MS = 60;
-
-/** The report as much as it is revealed now, re-rendering while the reveal runs. */
-function useRevealed(run: FollowedRun): string {
-  const [now, setNow] = useState(() => performance.now());
-  const from = run.revealFrom;
-  const revealing = from !== null && !run.revealed && now < from + run.revealFor;
-  useEffect(() => {
-    const timer = revealing
-      ? window.setInterval(() => setNow(performance.now()), REVEAL_TICK_MS)
-      : undefined;
-    return () => window.clearInterval(timer);
-  }, [revealing]);
-  if (from === null || run.revealed) return run.report;
-  return revealedText(run.report, now - from, run.revealFor);
 }
 
 export interface ResearchRunItemProps {

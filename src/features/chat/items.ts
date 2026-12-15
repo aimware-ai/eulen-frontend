@@ -1,11 +1,12 @@
 import { isFinished, type LiveTurn, type Message, type TurnRequest } from "../conversation";
-import { isActive, type ResearchRun } from "../research/api";
-import type { FollowedRun } from "../research/follow-store";
+import type { CouncilSession } from "../council/api";
+import type { ResearchRun } from "../research/api";
+import type { FollowedRun } from "../run-trail/follow-store";
 
 /**
  * What the conversation shows, in order (19-workspace-architecture.md §8): the thread's stored messages
  * up to where a live turn starts, the live turns after them, the messages waiting in the queue, and the
- * Deep research runs. Nothing is shown twice: a live turn steps aside once the stored messages hold its
+ * Deep research runs and Council sessions. Nothing is shown twice: a live turn steps aside once the stored messages hold its
  * answer, and a stored message that a live turn is still writing is shown from the live turn.
  */
 export type ChatItem =
@@ -13,7 +14,8 @@ export type ChatItem =
   | { kind: "live-user"; key: string; turn: LiveTurn }
   | { kind: "live-answer"; key: string; turn: LiveTurn }
   | { kind: "queued"; key: string; request: TurnRequest }
-  | { kind: "run"; key: string; run: ResearchRun };
+  | { kind: "run"; key: string; run: ResearchRun }
+  | { kind: "council"; key: string; session: CouncilSession };
 
 export interface ConversationSources {
   /** The thread's stored path, oldest first. */
@@ -26,11 +28,13 @@ export interface ConversationSources {
   queue: readonly TurnRequest[];
   /** Runs waiting or working, and those that ended while the thread was shown. */
   runs: readonly ResearchRun[];
+  /** Council sessions waiting or working, and those that ended while the thread was shown. */
+  sessions?: readonly CouncilSession[];
   /** For a live edit, by its key: the message it changed, whose version and what followed are replaced. */
   edits: ReadonlyMap<string, string>;
   /**
-   * Deep research reports still being revealed in their run's place (20-chat.md §20): the run's item
-   * shows them until the reveal ends, then the stored message takes over.
+   * Deep research reports and Council answers still being revealed in their job's place (20-chat.md
+   * §20, §21): the job's item shows them until the reveal ends, then the stored message takes over.
    */
   revealing?: ReadonlySet<string>;
 }
@@ -49,6 +53,7 @@ export function conversationItems({
   running,
   queue,
   runs,
+  sessions = [],
   edits,
   revealing = new Set(),
 }: ConversationSources): ChatItem[] {
@@ -144,13 +149,36 @@ export function conversationItems({
 
   for (const request of queue) items.push({ kind: "queued", key: request.id, request });
 
+  // Deep research runs and Council sessions in the order they were asked for, whatever their kind.
   const seen = new Set<string>();
+  const jobs: { at: number; item: ChatItem }[] = [];
   for (const run of runs) {
     if (seen.has(run.id)) continue;
     seen.add(run.id);
-    items.push({ kind: "run", key: `run:${run.id}`, run });
+    jobs.push({
+      at: startedAt(run.created_at ?? run.started_at),
+      item: { kind: "run", key: `run:${run.id}`, run },
+    });
   }
+  for (const session of sessions) {
+    if (seen.has(session.id)) continue;
+    seen.add(session.id);
+    jobs.push({
+      at: startedAt(session.created_at),
+      item: { kind: "council", key: `council:${session.id}`, session },
+    });
+  }
+  // A stable sort: jobs with no time (a research run still queued, before the backend gives one)
+  // keep their place after those with one, in the order the thread lists them.
+  for (const job of jobs.toSorted((a, b) => (a.at === b.at ? 0 : a.at - b.at)))
+    items.push(job.item);
   return items;
+}
+
+/** A job's time for ordering, or the end of the line where it has none. */
+function startedAt(time: string | null | undefined): number {
+  const at = time === null || time === undefined ? Number.NaN : Date.parse(time);
+  return Number.isNaN(at) ? Number.POSITIVE_INFINITY : at;
 }
 
 /**
@@ -180,11 +208,22 @@ export function turnsOfExchange(
   );
 }
 
-/** The runs to show: those the thread lists, then those that ended here and it no longer lists. */
-export function shownRuns(
-  active: readonly ResearchRun[],
-  ended: readonly ResearchRun[],
-): ResearchRun[] {
+/** What `shownRuns` and `handOver` read of a Deep research run or a Council session. */
+interface Job {
+  id: string;
+  status: string;
+  message_id: string | null;
+}
+
+function isActive(status: string): boolean {
+  return status === "queued" || status === "running";
+}
+
+/**
+ * The jobs to show (Deep research runs, Council sessions): those the thread lists, then those that
+ * ended here and it no longer lists.
+ */
+export function shownRuns<J extends Job>(active: readonly J[], ended: readonly J[]): J[] {
   const listed = new Set(active.map((run) => run.id));
   return [
     ...active.filter((run) => isActive(run.status)),
@@ -193,23 +232,36 @@ export function shownRuns(
 }
 
 /**
- * Which runs still show in their own place, and which stored reports wait behind them (20-chat.md
- * §20): a finished run's report is revealed in the run's place, then the stored message takes over
+ * Which jobs still show in their own place, and which stored answers wait behind them (20-chat.md
+ * §20, §21; the same for a Council session's answer as for a research report): a finished run's report is revealed in the run's place, then the stored message takes over
  * once the thread holds it and the reveal has ended. The stored message is the report: where the words
  * that arrived on the stream are not all of it, it takes over at once, so a partial report is never
  * left standing as the whole.
  */
-export function handOver(
-  runs: readonly ResearchRun[],
+export function handOver<J extends Job>(
+  runs: readonly J[],
   messages: readonly Message[],
-  followed: Readonly<Record<string, FollowedRun>>,
-): { runs: ResearchRun[]; revealing: Set<string> } {
-  const shown: ResearchRun[] = [];
+  followed: Readonly<
+    Record<
+      string,
+      Pick<FollowedRun<{ id: string; seq: number }>, "outcome" | "report" | "revealed">
+    >
+  >,
+): { runs: J[]; revealing: Set<string> } {
+  const shown: J[] = [];
   const revealing = new Set<string>();
   for (const run of runs) {
     const follow = followed[run.id];
     const outcome = follow?.outcome ?? null;
-    const reportId = outcome?.kind === "done" ? outcome.messageId : run.message_id;
+    // The answer the stream named; else the one the thread names for the job (a `done` that named
+    // none, its answer delivered later), by the job's id on the message.
+    const reportId =
+      (outcome?.kind === "done" ? outcome.messageId : null) ??
+      run.message_id ??
+      messages.find(
+        (message) => message.research_run_id === run.id || message.council_session_id === run.id,
+      )?.id ??
+      null;
     const stored =
       reportId === null ? undefined : messages.find((message) => message.id === reportId);
     const held = stored !== undefined && stored.content !== "";
@@ -222,4 +274,31 @@ export function handOver(
     if (report !== "" && reportId !== null) revealing.add(reportId);
   }
   return { runs: shown, revealing };
+}
+
+/**
+ * The thread's Deep research runs and Council sessions as the conversation shows them: each still in
+ * its own place, or handed over to its stored answer (`handOver`), and the answers of both kinds still
+ * being revealed in their job's place, in one set for the conversation's items.
+ */
+export function jobsShown({
+  messages,
+  runs,
+  sessions,
+  followedRuns,
+  followedSessions,
+}: {
+  messages: readonly Message[];
+  runs: readonly ResearchRun[];
+  sessions: readonly CouncilSession[];
+  followedRuns: Parameters<typeof handOver>[2];
+  followedSessions: Parameters<typeof handOver>[2];
+}): { runs: ResearchRun[]; sessions: CouncilSession[]; revealing: Set<string> } {
+  const research = handOver(runs, messages, followedRuns);
+  const council = handOver(sessions, messages, followedSessions);
+  return {
+    runs: research.runs,
+    sessions: council.runs,
+    revealing: new Set([...research.revealing, ...council.revealing]),
+  };
 }

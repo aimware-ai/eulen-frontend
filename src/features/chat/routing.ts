@@ -42,7 +42,6 @@ export type WorkspacePage =
   | "notifications"
   | "search"
   | "archived"
-  | "council"
   | "tasks"
   | "institution"
   | "activate"
@@ -66,7 +65,7 @@ const PAGES: Readonly<Record<string, WorkspacePage>> = {
 /**
  * The pages that own every address under their own: study groups (the list, a group, joining one), the
  * Library (its list, an item, the import, and its files in the reader), Flashcards (the sets, a set,
- * making one, studying, a past session), Council (asking, a session), tasks (the list, a task, setting
+ * making one, studying, a past session), tasks (the list, a task, setting
  * one up and changing it) and the reader for a conversation's attachments (34-reader-architecture.md §3).
  */
 const SECTIONS: readonly (readonly [prefix: string, page: WorkspacePage])[] = [
@@ -75,7 +74,6 @@ const SECTIONS: readonly (readonly [prefix: string, page: WorkspacePage])[] = [
   ["/read/library", "library"],
   ["/read/attachment", "reader"],
   ["/cards", "cards"],
-  ["/council", "council"],
   ["/tasks", "tasks"],
   ["/writer", "writer"],
 ];

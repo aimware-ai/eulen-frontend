@@ -6,7 +6,7 @@ unknowns: the thread's paging client (the screen's architecture); the chat scree
 
 ## Purpose and admission
 
-**Used for:** a conversation of any length: a chat thread, and later a Council session's takes.
+**Used for:** a conversation of any length: a chat thread, including the Council answers it holds (D40; a session's takes are read in the Council trail, `CouncilTrail.md`).
 **Not for:** a bounded list (render it whole).
 **Primitive:** TanStack Virtual (`useVirtualizer`, 3.14), anchored at its end, writing positions to the page directly.
 

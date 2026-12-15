@@ -116,7 +116,16 @@ export function RunCard({
           <p className="eulen-run-kind">
             {intl.formatMessage({ id: kind === "research" ? "run.research" : "run.council" })}
           </p>
-          <p id={titleId} className="eulen-run-question" dir="auto">
+          <p
+            id={titleId}
+            // A question still being read keeps its line (the placeholder's bar), so nothing moves.
+            className={
+              question === ""
+                ? "eulen-run-question eulen-run-placeholder-line"
+                : "eulen-run-question"
+            }
+            dir="auto"
+          >
             {question}
           </p>
         </div>

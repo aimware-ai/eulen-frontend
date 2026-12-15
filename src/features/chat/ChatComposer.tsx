@@ -66,6 +66,8 @@ import {
 } from "../drafts";
 import { ME_KEY, useMe } from "../preferences/usePreferences";
 import { useSetAccountPreference, useSetReasoningDefault } from "../preferences";
+import { detailKey as councilKey, startCouncil } from "../council/api";
+import { conveneCouncil, conveneState } from "./convene";
 import { startResearch } from "../research/api";
 import { PICKER_RESULTS, useLibraryScope } from "../library/scope";
 import { useSkillLibrary, useSkillMatch } from "../skills";
@@ -505,34 +507,51 @@ export function ChatComposer({
       ? "message"
       : chosenWith;
 
-  /** One key per question until the backend takes it: Try again never convenes Council twice. */
-  const councilKey = useRef(new RequestKey());
+  /** Its key and any thread made for it, kept across Try again (`convene.ts`). */
+  const [councilAsk] = useState(conveneState);
   const [convening, setConvening] = useState(false);
 
   /**
-   * Convenes Council on the draft, with this conversation as its context, and opens its session
-   * (30-council-and-tasks.md). Files and sources stay for the next message: Council reads neither.
+   * Convenes Council on the draft, in this conversation (D40, 20-chat.md §21): the session belongs to
+   * the thread, which shows its deliberation and then its answer; the student stays here. A new chat
+   * gets its thread first. Files and sources stay for the next message: Council reads neither.
    */
   const convene = async (question: string, taken: Draft) => {
     const skills = Object.values(taken.skills).filter(
       (skill): skill is string => typeof skill === "string",
     );
-    const key = councilKey.current.for(JSON.stringify([threadId, question, skills]));
     setConvening(true);
     try {
-      const [{ startSession }, { sessionKey, SESSIONS_KEY }] = await Promise.all([
-        import("../council/api"),
-        import("../council/queries"),
-      ]);
-      const convened = await startSession(client, { question, threadId, skills }, key);
-      councilKey.current.done();
-      actions.update(draftKey, (current) => ({ ...current, text: "" }));
-      setSendWith({ key: draftKey, value: "message" });
-      queryClient.setQueryData(sessionKey(convened.id), convened);
-      void queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
-      void navigate({ to: "/council/$sessionId", params: { sessionId: convened.id } });
+      await conveneCouncil(
+        councilAsk,
+        {
+          createThread: () => createThread.mutateAsync(),
+          start: (id, input, key) => startCouncil(client, id, input, key),
+          onStarted: (id, convened, newChat) => {
+            // The new chat's draft moves to its thread only once the session has started: refused,
+            // the words stay on screen in the new chat, where Try again finds them.
+            if (newChat) actions.move(NEW_DRAFT, id);
+            actions.update(id, (current) => ({ ...current, text: "" }));
+            setSendWith({ key: id, value: "message" });
+            queryClient.setQueriesData<ThreadDetail>({ queryKey: threadKey(id) }, (current) =>
+              current === undefined ||
+              current.council_sessions.some((each) => each.id === convened.id)
+                ? current
+                : { ...current, council_sessions: [...current.council_sessions, convened] },
+            );
+            // The thread's list never carries the question (it is the student's alone): their card
+            // reads it from the session's own read, seeded here so it never blanks meanwhile.
+            queryClient.setQueryData(councilKey(convened.id), { ...convened, takes: [] });
+            void queryClient.invalidateQueries({ queryKey: threadKey(id) });
+            if (newChat) {
+              void navigate({ to: "/chat/$threadId", params: { threadId: id }, replace: true });
+            }
+          },
+        },
+        threadId,
+        { question, skills },
+      );
     } catch (error) {
-      councilKey.current.failed(error);
       // Try again asks for exactly what failed, whatever the composer holds by then.
       toast(
         failureToast(

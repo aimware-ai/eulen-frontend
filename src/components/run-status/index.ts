@@ -2,7 +2,6 @@ export { ResearchSuggestion, type ResearchSuggestionProps } from "./ResearchSugg
 export {
   RunStatusCard,
   type CouncilRunProps,
-  type CouncilStage,
   type ResearchRunProps,
   type RunStatus,
   type RunStatusCardProps,

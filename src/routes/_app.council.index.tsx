@@ -1,18 +1,13 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { CouncilScreen } from "../features/council/CouncilScreen";
-import { validateCouncilSearch } from "../features/council/search";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** Ask Council, and the past sessions (30-council-and-tasks.md §5.1); `?thread=` a conversation (K4). */
+/**
+ * Council's old address (D40): Council is a mode of Chat now, turned on in the composer, so an old
+ * link or bookmark lands in a new chat.
+ */
 export const Route = createFileRoute("/_app/council/")({
-  validateSearch: validateCouncilSearch,
-  component: function Council() {
-    const { thread } = Route.useSearch();
-    const navigate = useNavigate();
-    return (
-      <CouncilScreen
-        threadId={thread ?? null}
-        onRemoveThread={() => void navigate({ to: "/council", search: {}, replace: true })}
-      />
-    );
+  beforeLoad: () => {
+    // TanStack Router's redirects are thrown by design.
+    // oxlint-disable-next-line typescript/only-throw-error
+    throw redirect({ to: "/", replace: true });
   },
 });

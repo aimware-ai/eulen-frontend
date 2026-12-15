@@ -1,6 +1,7 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient } from "../../lib/api";
 import { type Usage, usageSchema } from "../capabilities/api";
+import { councilSessionSchema } from "../council/api";
 import { researchRunSchema } from "../research/api";
 
 /**
@@ -122,6 +123,14 @@ export const messageSchema = z.object({
    */
   research_query: z.string().nullable().default(null),
   /**
+   * The Council session that wrote this answer, named to its own student alone, who may read its trail
+   * (eulen-backend `MessageResponse.council_session_id`, D40); null on every other message and for
+   * every other reader, and absent from a backend before it.
+   */
+  council_session_id: z.uuid().nullable().default(null),
+  /** That session's question, as the student asked it, under the same rule (`council_question`). */
+  council_question: z.string().nullable().default(null),
+  /**
    * The reader's memory facts this answer drew on, as they read now (eulen-backend
    * `MessageResponse.memories`): only on an answer to the reader's own turn, only facts in its context
    * that its question touched; a fact since deleted is no longer named. Empty otherwise.
@@ -209,6 +218,8 @@ export const threadDetailSchema = z.object({
   turns: turnsSnapshotSchema,
   /** The thread's Deep research runs still waiting or working, oldest first. */
   research_runs: z.array(researchRunSchema).default([]),
+  /** The thread's Council sessions still waiting or working, oldest first (D40). */
+  council_sessions: z.array(councilSessionSchema).default([]),
 });
 export type ThreadDetail = z.output<typeof threadDetailSchema>;
 

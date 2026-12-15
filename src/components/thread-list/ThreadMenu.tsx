@@ -1,12 +1,4 @@
-import {
-  Archive,
-  Ellipsis,
-  ListChecks,
-  MessagesSquare,
-  PencilLine,
-  Share2,
-  Undo2,
-} from "lucide-react";
+import { Archive, Ellipsis, ListChecks, PencilLine, Share2, Undo2 } from "lucide-react";
 import { useIntl } from "react-intl";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "../dropdown";
 import { Tooltip } from "../tooltip";
@@ -21,8 +13,6 @@ export interface ThreadMenuProps {
   onShare?: (() => void) | undefined;
   /** Makes a shared thread private again: its creator's, or the group's owner's. */
   onUnshare?: (() => void) | undefined;
-  /** Asks Council with this conversation as context (30-council-and-tasks.md §7.1): on a plan with it. */
-  onAskCouncil?: (() => void) | undefined;
   /** Sets up a task whose results go to this conversation (§7.1): on a plan with tasks. */
   onMakeTask?: (() => void) | undefined;
   /** The button joins the list's one tab stop: 0 on the active row, −1 elsewhere. */
@@ -45,7 +35,6 @@ export function ThreadMenu({
   onArchive,
   onShare,
   onUnshare,
-  onAskCouncil,
   onMakeTask,
   tabIndex,
   size = "xs",
@@ -71,11 +60,6 @@ export function ThreadMenu({
         {onRename === undefined ? null : (
           <DropdownItem icon={<PencilLine strokeWidth={2} />} onClick={onRename}>
             {intl.formatMessage({ id: "threadMenu.rename" })}
-          </DropdownItem>
-        )}
-        {onAskCouncil === undefined ? null : (
-          <DropdownItem icon={<MessagesSquare strokeWidth={2} />} onClick={onAskCouncil}>
-            {intl.formatMessage({ id: "threadMenu.askCouncil" })}
           </DropdownItem>
         )}
         {onMakeTask === undefined ? null : (

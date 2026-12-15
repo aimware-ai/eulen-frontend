@@ -58,8 +58,6 @@ export interface ThreadListProps {
   onRename: (id: string, title: string) => void;
   /** Archives at once; the screen offers Undo (W6). */
   onArchive: (id: string) => void;
-  /** Asks Council about a thread, where the plan has Council (30-council-and-tasks.md §7.1). */
-  onAskCouncil?: ((id: string) => void) | undefined;
   /** Sets up a task from a thread, where the plan has tasks. */
   onMakeTask?: ((id: string) => void) | undefined;
   /** More threads exist past the last loaded page. */
@@ -160,7 +158,6 @@ interface RowProps {
   onStartRename: () => void;
   onEndRename: (title: string | null, end: InlineRenameEnd) => void;
   onArchive: () => void;
-  onAskCouncil: (() => void) | undefined;
   onMakeTask: (() => void) | undefined;
 }
 
@@ -176,7 +173,6 @@ function ThreadRow({
   onStartRename,
   onEndRename,
   onArchive,
-  onAskCouncil,
   onMakeTask,
 }: RowProps) {
   const intl = useIntl();
@@ -259,14 +255,13 @@ ${renaming}`,
           <Tooltip label={shown} side="inline-end" disabled={!cut}>
             {link}
           </Tooltip>
-          {item.canManage || onAskCouncil !== undefined || onMakeTask !== undefined ? (
+          {item.canManage || onMakeTask !== undefined ? (
             <ThreadMenu
               title={shown}
               tabIndex={tabIndex}
               className="eulen-thread-more"
               onRename={item.canManage ? onStartRename : undefined}
               onArchive={item.canManage ? onArchive : undefined}
-              onAskCouncil={onAskCouncil}
               onMakeTask={onMakeTask}
             />
           ) : null}
@@ -293,7 +288,6 @@ export function ThreadList({
   onNavigate,
   onRename,
   onArchive,
-  onAskCouncil,
   onMakeTask,
   hasMore = false,
   loadingMore = false,
@@ -501,9 +495,6 @@ export function ThreadList({
                       cue("close", { emphasis: "subtle" });
                       onArchive(entry.item.id);
                     }}
-                    onAskCouncil={
-                      onAskCouncil === undefined ? undefined : () => onAskCouncil(entry.item.id)
-                    }
                     // A task's results go to its conversation, which must be the student's own.
                     onMakeTask={
                       onMakeTask === undefined || !entry.item.canManage

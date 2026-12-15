@@ -39,6 +39,7 @@ import {
   SourceSection,
 } from "./ChatSections";
 import { CheckboxSection, RadioSection } from "./ChoiceSections";
+import { CouncilTrailSection } from "./CouncilTrailSection";
 import { ResearchTrailSection } from "./ResearchTrailSection";
 import { DataTableSection } from "./DataTableSection";
 import { ChipSection } from "./ChipSection";
@@ -120,6 +121,7 @@ const SECTIONS = [
   { id: "source", title: "section.source.title" },
   { id: "run-status", title: "section.runStatus.title" },
   { id: "research-trail", title: "section.researchTrail.title" },
+  { id: "council-trail", title: "section.councilTrail.title" },
   { id: "banner", title: "section.banner.title" },
   { id: "workspace", title: "section.workspace.title" },
   { id: "thread-list", title: "section.threadList.title" },
@@ -387,6 +389,7 @@ export function Playground() {
               <SourceSection />
               <RunStatusSection />
               <ResearchTrailSection />
+              <CouncilTrailSection />
               <BannerSection />
               <WorkspaceSection />
               <ThreadListSection />

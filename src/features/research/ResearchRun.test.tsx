@@ -47,6 +47,7 @@ function followed(fields: Partial<FollowedRun>): FollowedRun {
     revealFor: 0,
     revealed: false,
     outcome: null,
+    settled: true,
     connection: "open",
     unavailable: false,
     ...fields,

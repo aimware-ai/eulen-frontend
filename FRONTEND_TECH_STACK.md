@@ -477,7 +477,7 @@ data: <JSON, UTF-8, not ASCII-escaped>
 
 Idle periods carry the comment `: keep-alive` every 15 seconds (`streaming.py:304–311`).
 
-**Event kinds** (`EventKind`, `streaming.py:64–269`): `queued`, `grounding`, `attachments_pending`, `delta`, `reasoning`, `course_context_missing`, `deep_research_suggested`, `skills`, `usage`, `budget`, `research_progress`, `council_stage`, `notification`, `accepted`, `waiting`, `stopped`, `withdrawn`, `turns`, `presence`, `presence_snapshot`, `picture`, `presence_refresh` (internal to the backend's presence inboxes, never sent to a client), `diagrams`, `done`, `error`. **Terminal** kinds: `done`, `error`, `stopped`, `withdrawn` (`streaming.py:299–301`).
+**Event kinds** (`EventKind`, `streaming.py:64–269`): `queued`, `grounding`, `attachments_pending`, `delta`, `reasoning`, `course_context_missing`, `deep_research_suggested`, `skills`, `usage`, `budget`, `research_progress`, `research_trail`, `research_trail_reset`, `council_trail`, `council_progress` (both since D40, which retired `council_stage`), `notification`, `accepted`, `waiting`, `stopped`, `withdrawn`, `turns`, `follow_ups`, `presence`, `presence_snapshot`, `picture`, `presence_refresh` (internal to the backend's presence inboxes, never sent to a client), `diagrams`, `done`, `error`. **Terminal** kinds: `done`, `error`, `stopped`, `withdrawn` (`streaming.py:299–301`).
 
 **SSE routes:**
 

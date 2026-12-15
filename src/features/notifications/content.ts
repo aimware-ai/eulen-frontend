@@ -130,14 +130,20 @@ export function describe(
       return parsed.success ? describeTask(format, parsed.data, notification.thread_id) : null;
     }
     case "council_ready": {
-      // The session's page (30-council-and-tasks.md §7.2); a payload without its id still says it.
+      // The session's thread, where its answer is (D40, 27-notifications.md §5). One sent before
+      // Council was a Chat mode names only the session: its old address leads to its thread, or to a
+      // new chat for a session that has none. A payload without either still says it.
       const parsed = councilSchema.safeParse(payload);
+      let destination: Destination | null = null;
+      if (notification.thread_id !== null) {
+        destination = { kind: "thread", threadId: notification.thread_id };
+      } else if (parsed.success) {
+        destination = { kind: "council", sessionId: parsed.data.council_session_id };
+      }
       return {
         title: format("notifications.council.title"),
         body: format("notifications.council.body"),
-        destination: parsed.success
-          ? { kind: "council", sessionId: parsed.data.council_session_id }
-          : null,
+        destination,
       };
     }
     case "weekly_recap": {
