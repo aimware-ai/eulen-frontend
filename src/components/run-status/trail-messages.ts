@@ -29,19 +29,21 @@ const en = {
   "trail.q.supported": "Found sources that support this.",
   "trail.q.open": "Nothing solid yet. It may be looked at again.",
   "trail.q.unresolved": "No solid support found. The report will say so.",
-  "trail.q.settled": "Nothing solid from this look.",
+  "trail.q.settled": "Looked into.",
   "trail.state.waiting": "Up next.",
   "trail.state.working": "Working on it.",
   "trail.state.supported": "Supported.",
   "trail.state.open": "Still open.",
   "trail.state.unresolved": "No support found.",
   "trail.state.settled": "Looked into.",
-  "trail.sources": "{count, plural, one {# source} other {# sources}}",
+  "trail.sources": "{count, plural, one {# source} other {# sources}}<hidden>, for {part}</hidden>",
   "trail.sources.list": "Sources read for this",
   "trail.announce.supported": "Found support: {question}",
   "trail.announce.open": "Nothing solid yet: {question}",
   "trail.announce.unresolved": "No solid support found: {question}",
   "trail.announce.settled": "Looked into: {question}",
+  "trail.announce.many":
+    "{count, plural, one {Looked into # part} other {Looked into # parts}}: {parts}",
 } as const;
 
 export type TrailMessageId = keyof typeof en;
@@ -64,12 +66,12 @@ const ar: Record<TrailMessageId, string> = {
   "trail.whole": "سؤالك كاملًا",
   "trail.part": "جزء آخر من سؤالك",
   "trail.q.waiting": "التالي",
-  "trail.q.searching": "البحث عن «{query}»",
+  "trail.q.searching": "البحث عن {query}",
   "trail.q.reading": "قراءة ما وُجد",
   "trail.q.supported": "وُجدت مصادر تدعم هذا.",
   "trail.q.open": "لا شيء مؤكد بعد. قد يُبحث فيه مرة أخرى.",
   "trail.q.unresolved": "لم يُعثر على ما يدعمه بوضوح، وسيذكر التقرير ذلك.",
-  "trail.q.settled": "لا شيء مؤكد من هذا البحث.",
+  "trail.q.settled": "تم البحث فيه.",
   "trail.state.waiting": "التالي.",
   "trail.state.working": "قيد العمل.",
   "trail.state.supported": "مدعوم.",
@@ -77,12 +79,14 @@ const ar: Record<TrailMessageId, string> = {
   "trail.state.unresolved": "لم يُعثر على دعم.",
   "trail.state.settled": "تم البحث فيه.",
   "trail.sources":
-    "{count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}",
+    "{count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}<hidden>، عن {part}</hidden>",
   "trail.sources.list": "المصادر التي قُرئت لهذا",
   "trail.announce.supported": "وُجد دعم: {question}",
   "trail.announce.open": "لا شيء مؤكد بعد: {question}",
   "trail.announce.unresolved": "لم يُعثر على دعم: {question}",
   "trail.announce.settled": "تم البحث في: {question}",
+  "trail.announce.many":
+    "{count, plural, zero {تم البحث في # جزء} one {تم البحث في جزء واحد} two {تم البحث في جزأين} few {تم البحث في # أجزاء} many {تم البحث في # جزءًا} other {تم البحث في # جزء}}: {parts}",
 };
 
 export const TRAIL_MESSAGES = { en, ar } as const;

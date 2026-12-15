@@ -154,8 +154,24 @@ test("reads right to left in Arabic, keeping an English query whole in its line"
   await next(live, "الخطوة التالية", 3);
   await expect(live.locator(".eulen-run-status")).toHaveText(said("البحث في سؤالين"));
   const first = live.getByRole("listitem").first();
-  await expect(first).toContainText("البحث عن «chromosome separation anaphase»");
+  // No guillemets: around an isolate in a right-to-left line they render mismatched («…«).
+  await expect(first.locator(".eulen-trail-line")).toHaveText(
+    "البحث عن chromosome separation anaphase",
+  );
   await expect(first.locator("bdi")).toHaveAttribute("dir", "auto");
+  // The English query keeps its own order: its first word is drawn to the left of its last.
+  const words = await first.locator("bdi").evaluate((element) => {
+    const range = document.createRange();
+    const text = element.firstChild;
+    if (text === null) return null;
+    range.setStart(text, 0);
+    range.setEnd(text, 10);
+    const head = range.getBoundingClientRect().x;
+    range.setStart(text, (text.textContent ?? "").length - 8);
+    range.setEnd(text, (text.textContent ?? "").length);
+    return { head, tail: range.getBoundingClientRect().x };
+  });
+  expect(words && words.head < words.tail).toBe(true);
   // The icon sits at the inline start, which is the right in Arabic.
   const icon = await first.locator(".eulen-trail-icon").boundingBox();
   const text = await first.locator(".eulen-trail-text").boundingBox();
@@ -178,5 +194,45 @@ test("fits a 320 px wide screen with no sideways scroll, in both languages", asy
         .map((child) => child.className);
     });
     expect(overflow).toEqual([]);
+  }
+});
+
+test.describe("with the device's reduced motion", () => {
+  // The device's setting, not Eulen's: the stylesheet's media query alone must stop every entrance.
+  test.use({ reducedMotion: "reduce" });
+
+  test("brings parts and lines in without animation", async ({ page }) => {
+    await openPlayground(page, "en", { section: "research-trail" });
+    const live = specimen(page, "As it happens");
+    await centerInView(live);
+    await live.getByRole("button", { name: "Start" }).click();
+    await next(live, "Next step", 8);
+    // Parts the plans added while watched, and a line changed since it was drawn: marked as entering.
+    const entering = live.locator(".eulen-trail-row[data-entering]").last();
+    await expect(entering).toBeAttached();
+    await expect(live.locator(".eulen-trail-line[data-entering]").first()).toBeAttached();
+    for (const element of [entering, live.locator(".eulen-trail-line[data-entering]").first()]) {
+      expect(await element.evaluate((each) => getComputedStyle(each).animationName)).toBe("none");
+    }
+    await expect(live.locator(".eulen-run-light")).toHaveCount(0);
+  });
+});
+
+test("keeps a stored report's run's place, line for line, before it is read", async ({ page }) => {
+  for (const language of ["en", "ar"] as const) {
+    await openPlayground(page, language, { section: "research-trail" });
+    const folded = page
+      .locator("#research-trail figure.pg-specimen")
+      .nth(1)
+      .locator(".eulen-trail");
+    const kept = page.locator("#research-trail .eulen-run-placeholder");
+    await centerInView(folded);
+    const real = await folded.boundingBox();
+    const busy = await kept.first().boundingBox();
+    const failed = await kept.nth(1).boundingBox();
+    // The same height as the folded run with a one-line question, busy or not.
+    expect(real && busy && Math.abs(busy.height - real.height)).toBeLessThan(1);
+    expect(real && failed && Math.abs(failed.height - real.height)).toBeLessThan(1);
+    await expect(kept.first()).toHaveAttribute("aria-busy", "true");
   }
 });

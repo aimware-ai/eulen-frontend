@@ -421,13 +421,13 @@ At the founders' approved feature brief of 2026-12-15, with eulen-backend PR #19
 | Writing | "Writing the report", steps folded into the summary |
 | The report arriving | revealed in place over 1.2–4 s at word ends, as a streamed answer is; at once when motion is reduced or the tab is hidden |
 | Completed | "Finished", folded above the report; the stored message takes over once the thread holds it and the reveal has ended |
-| Cancelling / cancelled | Cancel's spinner, then "Stopped", folded, the steps kept, no report |
+| Cancelling / cancelled | Cancel's spinner, then "Stopped", folded, the steps kept while the conversation stays open, no report (T12) |
 | Failed | "Didn’t finish", folded, the steps kept |
 | Offline or dropped connection | "Reconnecting. The research goes on meanwhile." under the status; the stream resumes after its last event |
 | Page reopened mid-run | the trail read, then the stream followed from its start, skipping what the read held: the same rows, then live |
 | Page reopened mid-report | the stream's replay holds the whole report: revealed again, then handed over |
 | Stream buffer expired | the stream ends at once; the report is read from the thread |
-| Page reopened after completion | above the report, its run folded: "Finished", the summary, "Show the research steps" (owner only, `research_run_id`) |
+| Page reopened after completion | above the report, its run folded: "Finished", the summary, "Show the research steps" (owner only, `research_run_id`); its place is kept from the first frame by a placeholder of the same geometry, busy, so the report never moves, and it keeps that place, saying so, if the run cannot be read |
 | Watched by another member | the Run status card: "2 rounds done", "The report will appear here when it’s ready.", no Cancel, never an empty trail; it leaves once the report is in the thread |
 | Two runs in one thread | each its own card and stream; at most one working light on the page (D8) |
 | A trail that cannot be read (refused, signed out) | the Run status card, as a watcher sees it |
@@ -446,6 +446,6 @@ At the founders' approved feature brief of 2026-12-15, with eulen-backend PR #19
 | T8 | The stored message is the report: if the words that arrived differ from it, it takes over at once | The backend may publish part of a report (a crash between delivery and publishing); a partial report is never left standing as the whole. |
 | T9 | After completion, the folded run sits **above** its report, for its student only | Above, because it was there while the report arrived (no move at hand-over); owner only, because only they may read the trail. The backend names the run on the message for them (`research_run_id`, #196); without it, a reload would lose the trail. |
 | T10 | A watching member sees the Run status card with what to expect, never an empty trail | The backend gives them only `research_progress` (#195, decided there: a student's sources may be their own files). |
-| T11 | A null sentence reads "Nothing solid yet" in the client's words | The backend withholds a sentence whenever a finding failed its quotation check; saying more would claim what no source supports (`CLAUDE.md` §6 item 3). |
-| T12 | A stopped or failed run keeps its trail until the page is left; after a reload it is gone with the run | The thread lists only working runs (`research_runs`); a stopped run has no message to carry it. Recorded rather than patched in the client. |
+| T11 | A null sentence is said by the part's `state` alone: neutral ("Looked into.") where the state says nothing more, "Nothing solid yet" only for `open`, a negative only for `unresolved` | The backend withholds the sentence for many reasons, findings kept included (a quotation or figure check, wording about the work, an unfinished task), and a look at the whole question has no state of its own while it may mark parts supported; a negative there would claim what the data does not say (`CLAUDE.md` §6 item 3). |
+| T12 | A run is followed (its trail read and its stream opened) only while it works, or while it was already followed here; a stopped or failed run keeps its trail while the conversation stays open, and once it is left or reloaded the run shows as it ended, without its steps | The thread lists only working runs (`research_runs`), and a stopped run has no message to carry it; reading an ended run's trail and stream again on every return would cost requests for steps the student already saw. Recorded rather than patched in the client. |
 

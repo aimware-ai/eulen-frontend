@@ -45,6 +45,11 @@ export interface ResearchTrailProps {
   /** Sources read in all. */
   sources: number;
   /**
+   * How many steps of real progress the run has taken: its plans, each look's end and the writing.
+   * Only ever rises, so the working light laps on progress and never on a part searching again (D8).
+   */
+  milestones?: number | undefined;
+  /**
    * The run's steps so far are still being read (a page opened while it runs): it says it researches,
    * never that it is planning, which it may be long past.
    */
@@ -54,8 +59,6 @@ export interface ResearchTrailProps {
   cancelling?: boolean | undefined;
   /** Stops it, while it waits or runs. */
   onCancel?: (() => void) | undefined;
-  /** Why it failed, in the caller's words. */
-  failureMessage?: string | undefined;
   /** The student is elsewhere in Eulen when it finishes (15-sound.md §4). */
   away?: boolean | undefined;
   /**
@@ -116,11 +119,11 @@ function Trail({
   planned,
   writing,
   sources,
+  milestones = 0,
   reading = false,
   reconnecting = false,
   cancelling,
   onCancel,
-  failureMessage,
   away,
   expanded,
   onExpandedChange,
@@ -138,11 +141,7 @@ function Trail({
 
   let words: string;
   if (status === "queued") words = intl.formatMessage({ id: "run.queued" });
-  else if (status === "failed")
-    words =
-      failureMessage !== undefined && failureMessage !== ""
-        ? failureMessage
-        : intl.formatMessage({ id: "run.failed" });
+  else if (status === "failed") words = intl.formatMessage({ id: "run.failed" });
   else if (status === "cancelled") words = intl.formatMessage({ id: "trail.stopped" });
   else if (status === "completed") words = intl.formatMessage({ id: "trail.done" });
   else if (writing) words = intl.formatMessage({ id: "trail.writing" });
@@ -155,7 +154,9 @@ function Trail({
     words = intl.formatMessage({ id: "trail.researchingWhole" });
   else words = intl.formatMessage({ id: "trail.planning" });
 
-  const settled = questions.filter((each) => SETTLED.has(each.state)).length;
+  // The highest progress seen: a resumed run's reset can take steps away, and redoing them is not news.
+  const [peak, setPeak] = useState(milestones);
+  if (milestones > peak) setPeak(milestones);
   const planCount = questions.filter((each) => each.id !== null).length;
 
   return (
@@ -165,8 +166,8 @@ function Trail({
       status={status}
       question={question}
       words={words}
-      // Real progress: the plan, each part whose look ended, and the writing (D8).
-      progress={`${planCount}:${settled}:${writing ? 1 : 0}`}
+      // Real progress, which only rises: the plans, each look's end, and the writing (D8).
+      progress={Math.max(peak, milestones)}
       detail={reconnecting && !ended ? intl.formatMessage({ id: "trail.reconnecting" }) : undefined}
       cancelling={cancelling}
       onCancel={onCancel}
@@ -282,7 +283,15 @@ function TrailRow({ question, entering }: { question: ResearchTrailQuestion; ent
         {question.sources.length === 0 ? null : (
           <Disclosure
             className="eulen-trail-sources"
-            label={intl.formatMessage({ id: "trail.sources" }, { count: question.sources.length })}
+            // Named with its part, so a list of rows' "2 sources" can be told apart by ear.
+            label={intl.formatMessage(
+              { id: "trail.sources" },
+              {
+                count: question.sources.length,
+                part: `⁨${text}⁩`,
+                hidden: visuallyHidden,
+              },
+            )}
           >
             <ul className="eulen-trail-source-list">
               {question.sources.map((title, index) => (
@@ -300,6 +309,11 @@ function TrailRow({ question, entering }: { question: ResearchTrailQuestion; ent
   );
 }
 
+/** A message's part that is read aloud but not drawn. */
+function visuallyHidden(chunks: ReactNode[]) {
+  return <span className="eulen-visually-hidden">{chunks}</span>;
+}
+
 function noteFallback(state: ResearchTrailState): string {
   switch (state) {
     case "supported":
@@ -314,9 +328,10 @@ function noteFallback(state: ResearchTrailState): string {
 }
 
 /**
- * What to say when a part's look ends: once, for the parts whose look ended since the trail was drawn
- * (a page opened again says nothing of what had already happened). The start and the end of the run
- * are the card's own status line.
+ * What to say when parts' looks end: once, for the parts whose state changed to where a look ended
+ * since the trail was drawn (a page opened again says nothing of what had already happened). A round's
+ * notes, or one note's `states`, can settle several parts at once: all are said, in one message. The
+ * start and the end of the run are the card's own status line.
  */
 function useSettleAnnouncement(questions: readonly ResearchTrailQuestion[]): string {
   const intl = useIntl();
@@ -327,18 +342,26 @@ function useSettleAnnouncement(questions: readonly ResearchTrailQuestion[]): str
     seen.current = new Map(questions.map((each) => [each.id ?? "", each.state]));
     if (before === null) return;
     const settledNow = questions.filter(
-      (each) =>
-        SETTLED.has(each.state) &&
-        before.get(each.id ?? "") !== each.state &&
-        !SETTLED.has(before.get(each.id ?? "") ?? "waiting"),
+      (each) => SETTLED.has(each.state) && before.get(each.id ?? "") !== each.state,
     );
-    const last = settledNow.at(-1);
-    if (last === undefined) return;
-    const text =
-      last.text ?? intl.formatMessage({ id: last.id === null ? "trail.whole" : "trail.part" });
-    const state = last.state === "other" ? "settled" : last.state;
+    if (settledNow.length === 0) return;
     // Isolated, so a part in the other direction cannot reorder the words around it.
-    setSaid(intl.formatMessage({ id: `trail.announce.${state}` }, { question: `⁨${text}⁩` }));
+    const named = settledNow.map(
+      (each) =>
+        `⁨${each.text ?? intl.formatMessage({ id: each.id === null ? "trail.whole" : "trail.part" })}⁩`,
+    );
+    const [only] = settledNow;
+    if (settledNow.length === 1 && only !== undefined) {
+      const state = only.state === "other" ? "settled" : only.state;
+      setSaid(intl.formatMessage({ id: `trail.announce.${state}` }, { question: named[0] }));
+      return;
+    }
+    setSaid(
+      intl.formatMessage(
+        { id: "trail.announce.many" },
+        { count: settledNow.length, parts: intl.formatList(named, { type: "conjunction" }) },
+      ),
+    );
   }, [questions, intl]);
   return said;
 }

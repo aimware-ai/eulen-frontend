@@ -707,6 +707,9 @@ const en = {
     "{rounds, plural, =0 {Finished before a full round} one {Finished after # round} other {Finished after # rounds}}",
   "run.research.stopped":
     "{rounds, plural, =0 {Stopped before the first round} one {Stopped after # round} other {Stopped after # rounds}}",
+  "run.research.finished": "Finished",
+  "run.research.loading": "Loading how this report was researched",
+  "run.research.unreadable": "How this report was researched couldn’t be loaded.",
   "run.council.take": "Writing independent takes",
   "run.council.review": "Reviewing each take",
   "run.council.synthesis": "Writing the final answer",
@@ -1783,6 +1786,9 @@ const ar: Record<MessageId, string> = {
     "{rounds, plural, =0 {انتهى قبل جولة كاملة} one {انتهى بعد جولة واحدة} two {انتهى بعد جولتين} few {انتهى بعد # جولات} many {انتهى بعد # جولة} other {انتهى بعد # جولة}}",
   "run.research.stopped":
     "{rounds, plural, =0 {توقف قبل الجولة الأولى} one {توقف بعد جولة واحدة} two {توقف بعد جولتين} few {توقف بعد # جولات} many {توقف بعد # جولة} other {توقف بعد # جولة}}",
+  "run.research.finished": "اكتمل",
+  "run.research.loading": "جارٍ تحميل طريقة البحث في هذا التقرير",
+  "run.research.unreadable": "تعذّر تحميل طريقة البحث في هذا التقرير.",
   "run.council.take": "كتابة آراء مستقلة",
   "run.council.review": "مراجعة كل رأي",
   "run.council.synthesis": "كتابة الإجابة النهائية",

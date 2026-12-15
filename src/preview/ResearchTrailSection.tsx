@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../components/button";
 import { AssistantMessage } from "../components/message";
-import { RunStatusCard, type RunStatus } from "../components/run-status";
+import { ResearchTrailPlaceholder, RunStatusCard, type RunStatus } from "../components/run-status";
 import { ResearchTrail, TrailI18n } from "../components/run-status/ResearchTrail";
 import { Answer } from "../features/answer";
 import { revealDuration, revealedText } from "../features/research/follow";
@@ -133,6 +133,7 @@ function LiveTrail() {
             planned={view.planned}
             writing={view.writing}
             sources={view.sources}
+            milestones={view.milestones}
             cancelling={cancelling}
             onCancel={() => {
               setCancelling(true);
@@ -203,6 +204,14 @@ export function ResearchTrailSection() {
         >
           <Answer content={t("demo.trail.report")} />
         </AssistantMessage>
+      </Specimen>
+      <Specimen
+        title="researchTrail.loading"
+        caption="researchTrail.loading.caption"
+        layout="stack"
+      >
+        <ResearchTrailPlaceholder />
+        <ResearchTrailPlaceholder failed />
       </Specimen>
       <Specimen title="researchTrail.ended" caption="researchTrail.ended.caption" layout="stack">
         <ResearchTrail

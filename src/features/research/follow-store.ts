@@ -11,7 +11,7 @@ import type { TrailState } from "./trail";
 
 /** How a followed run ended on its stream. */
 export type RunOutcome =
-  { kind: "done"; messageId: string } | { kind: "stopped" } | { kind: "failed"; code: string };
+  { kind: "done"; messageId: string } | { kind: "stopped" } | { kind: "failed" };
 
 export interface FollowedRun {
   /** The trail, once its read has answered; null before. */
@@ -60,3 +60,9 @@ export function useFollowedRun(runId: string): FollowedRun | undefined {
 export function useFollowedRuns(): Readonly<Record<string, FollowedRun>> {
   return useStore(followed, ({ runs }) => runs);
 }
+
+/**
+ * Runs whose card held focus when it handed over to its stored report: the report's trail takes focus
+ * on the same control once drawn, so it is not lost to the page (WCAG 2.4.3).
+ */
+export const focusAtHandOver = new Set<string>();

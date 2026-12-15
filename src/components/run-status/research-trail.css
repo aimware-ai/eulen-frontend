@@ -133,13 +133,13 @@
 /* ---------- Reduced motion: rows and lines appear at once ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .eulen-trail-row,
-  .eulen-trail-line {
+  .eulen-trail-row[data-entering],
+  .eulen-trail-line[data-entering] {
     animation: none;
   }
 }
 
-:root[data-reduce-motion] :is(.eulen-trail-row, .eulen-trail-line) {
+:root[data-reduce-motion] :is(.eulen-trail-row, .eulen-trail-line)[data-entering] {
   animation: none;
 }
 

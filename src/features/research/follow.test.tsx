@@ -192,6 +192,84 @@ describe("following a run", () => {
     );
   });
 
+  it("still reads the trail at the run's end when a read after a gap was under way and failed for good", async () => {
+    let reads = 0;
+    const pending: { fail?: (error: unknown) => void } = {};
+    const { streams } = follow(() => {
+      reads += 1;
+      if (reads === 1) return { run_id: RUN, status: "running", items: [], last_seq: 0 };
+      if (reads === 2) {
+        return new Promise((_resolve, refuse) => {
+          pending.fail = refuse;
+        });
+      }
+      return {
+        run_id: RUN,
+        status: "completed",
+        items: [step(1, "writing", { sub_question_id: null })],
+        last_seq: 1,
+      };
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    send(streams, "research_trail", step(2, "searching", { query: "gap" }));
+    await vi.waitFor(() => expect(reads).toBe(2));
+    // The run ends while that read is under way; then it is refused for good.
+    send(streams, "done", { message_id: MESSAGE });
+    await act(async () => {
+      pending.fail?.(
+        new ApiError("refused", { kind: "http", status: 403, code: "forbidden", retryable: false }),
+      );
+      await Promise.resolve();
+    });
+    // The end's read still happens, and the trail ends with its last step.
+    await vi.waitFor(() => expect(reads).toBe(3));
+    await vi.waitFor(() =>
+      expect(run()?.trail?.steps.map((each) => each.kind)).toEqual(["writing"]),
+    );
+  });
+
+  it("follows again after a backoff when the stream is lost for a reason that can clear", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    let reads = 0;
+    const { streams } = follow(() => {
+      reads += 1;
+      return { run_id: RUN, status: "running", items: [], last_seq: 0 };
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    send(streams, "delta", { text: "Partial " });
+    act(() =>
+      streams[0]?.options.onStatus?.(
+        "closed",
+        new ApiError("busy", { kind: "http", status: 503, code: null, retryable: true }),
+      ),
+    );
+    // Not given up on: reconnecting, what was held of the report let go (the replay carries it).
+    expect(run()).toMatchObject({ connection: "reconnecting", unavailable: false, report: "" });
+    expect(streams[0]?.closed).toBe(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    // The trail read first, then the stream from its start.
+    await vi.waitFor(() => expect(streams).toHaveLength(2));
+    expect(reads).toBe(2);
+  });
+
+  it("follows again at once when the device comes back online", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const { streams } = follow(() => ({ run_id: RUN, status: "running", items: [], last_seq: 0 }));
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    act(() =>
+      streams[0]?.options.onStatus?.(
+        "closed",
+        new ApiError("offline", { kind: "network", retryable: true }),
+      ),
+    );
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(2));
+  });
+
   it("reveals the report, then lets the stored message take over once its time is up", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "performance"] });
     const { streams } = follow(() => ({ run_id: RUN, status: "running", items: [], last_seq: 0 }));
@@ -227,7 +305,7 @@ describe("following a run", () => {
     const { streams } = follow(() => ({ run_id: RUN, status: "running", items: [], last_seq: 0 }));
     await vi.waitFor(() => expect(streams).toHaveLength(1));
     send(streams, "error", { code: "provider_unavailable" });
-    expect(run()?.outcome).toEqual({ kind: "failed", code: "provider_unavailable" });
+    expect(run()?.outcome).toEqual({ kind: "failed" });
     send(streams, "stopped", { message_id: "", by: RUN });
     expect(run()?.outcome).toEqual({ kind: "stopped" });
   });

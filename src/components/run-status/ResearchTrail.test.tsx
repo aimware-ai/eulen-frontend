@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -101,9 +101,14 @@ describe("ResearchTrail", () => {
     expect(rows[2]).toHaveTextContent("Nothing solid yet. It may be looked at again.");
     expect(rows[3]).toHaveTextContent("No solid support found. The report will say so.");
     expect(rows[4]).toHaveTextContent("Your question as a whole");
+    // A look whose state says nothing more (the whole question's, or withheld) is said neutrally.
+    expect(rows[4]).toHaveTextContent("Looked into.");
+    expect(rows[4]).not.toHaveTextContent(/nothing|no solid/iu);
     const second = rows[1];
     if (second === undefined) throw new Error("no second part");
-    const sources = within(second).getByRole("button", { name: "2 sources" });
+    // Named with its part, so rows' "2 sources" are told apart by ear; drawn as "2 sources".
+    const sources = within(second).getByRole("button", { name: "2 sources, for ⁨Part 2⁩" });
+    expect(sources).toHaveTextContent(/^2 sources/u);
     expect(sources).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(sources);
     expect(within(second).getByText("B")).toBeVisible();
@@ -151,6 +156,56 @@ describe("ResearchTrail", () => {
     expect(settleLine()?.textContent).toBe("Found support: ⁨Part 1⁩");
   });
 
+  it("says every part that settled at once, in one message, in both languages", () => {
+    const waiting = [part("1", "waiting"), part("2", "waiting"), part("3", "waiting")];
+    const settled = [part("1", "open"), part("2", "unresolved"), part("3", "supported")];
+    const { rerender } = render(inIntl(trail({ planned: true, questions: waiting })));
+    rerender(inIntl(trail({ planned: true, questions: settled })));
+    expect(settleLine()?.textContent).toBe("Looked into 3 parts: ⁨Part 1⁩, ⁨Part 2⁩, and ⁨Part 3⁩");
+    const ar = render(inIntl(trail({ planned: true, questions: waiting.slice(0, 2) }), "ar"));
+    ar.rerender(inIntl(trail({ planned: true, questions: settled.slice(0, 2) }), "ar"));
+    expect(ar.container.querySelectorAll("output")[1]?.textContent).toMatch(
+      /^تم البحث في جزأين: /u,
+    );
+  });
+
+  it("laps the working light on progress only, never on a part searching again", () => {
+    vi.useFakeTimers();
+    try {
+      const props = { planned: true, questions: [part("1", "working", { query: "a" })] };
+      const { rerender } = render(inIntl(trail({ ...props, status: "queued", milestones: 1 })));
+      rerender(inIntl(trail({ ...props, milestones: 1 })));
+      // The start's lap, then 16 s pass.
+      expect(document.querySelector(".eulen-run-light")).not.toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(16_000);
+      });
+      expect(document.querySelector(".eulen-run-light")).toBeNull();
+      rerender(inIntl(trail({ planned: true, questions: [part("1", "open")], milestones: 2 })));
+      expect(document.querySelector(".eulen-run-light")).not.toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(16_000);
+      });
+      // Searching again: fewer parts settled, but no new progress: no lap.
+      rerender(
+        inIntl(
+          trail({
+            planned: true,
+            questions: [part("1", "working", { query: "b" })],
+            milestones: 2,
+          }),
+        ),
+      );
+      expect(document.querySelector(".eulen-run-light")).toBeNull();
+      // A reset that takes progress away, then the redone step: still nothing new.
+      rerender(inIntl(trail({ planned: true, questions: [part("1", "waiting")], milestones: 1 })));
+      rerender(inIntl(trail({ planned: true, questions: [part("1", "open")], milestones: 2 })));
+      expect(document.querySelector(".eulen-run-light")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("says when it reconnects, and ends clearly when stopped, keeping its steps", () => {
     const questions = [part("1", "open")];
     const { rerender } = render(
@@ -174,6 +229,21 @@ describe("ResearchTrail", () => {
     render(inIntl(trail({ questions: [part(null, "working", { query: "osmosis" })] })));
     expect(statusLine()).toHaveTextContent("Researching your question");
     expect(screen.getByRole("listitem")).toHaveTextContent("Your question as a whole");
+  });
+
+  it("names an English query in Arabic without quotation marks that the direction would mismatch", () => {
+    render(
+      inIntl(
+        trail({
+          planned: true,
+          questions: [part("1", "working", { query: "anaphase chromosomes" })],
+        }),
+        "ar",
+      ),
+    );
+    const line = document.querySelector(".eulen-trail-line");
+    expect(line?.textContent).toBe("البحث عن anaphase chromosomes");
+    expect(line?.querySelector("bdi")).toHaveAttribute("dir", "auto");
   });
 
   it("speaks Arabic with its plural forms and digits", () => {

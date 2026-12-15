@@ -85,7 +85,8 @@ test.describe("deep research's trail", () => {
     if (research === null) return;
     const student = await newStudent();
     onPlan(student, "max");
-    const nonce = randomUUID();
+    // Short, so the question stays one line in the run's heading.
+    const nonce = randomUUID().slice(0, 8);
     releases.push(await holdAnswers(nonce));
     const question = `How does photosynthesis store energy? ${nonce}`;
     const page = await openAs(browser, student, "/");
@@ -137,11 +138,25 @@ test.describe("deep research's trail", () => {
 
     // Reopened after it finished: the run, folded, above its report, for its student.
     if (report?.research_run_id !== undefined && report.research_run_id !== null) {
+      // Slow the run's reads, so the report is drawn before its run is.
+      await page.route(/\/v1\/deep-research\/[0-9a-f-]{36}(\/trail)?$/u, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        await route.continue();
+      });
       await page.reload();
+      const storedReport = page.locator(".eulen-answer").filter({ hasText: reportEnd });
+      await expect(storedReport).toHaveCount(1, { timeout: 30_000 });
+      // Its run's place is kept, busy, from the first frame.
+      await expect(page.locator(".eulen-run-placeholder[aria-busy='true']")).toHaveCount(1);
+      const before = await storedReport.boundingBox();
       const folded = trailOf(page, question);
       await expect(folded.locator(".eulen-run-status")).toHaveText(said("Finished"), {
         timeout: 30_000,
       });
+      // The run arrived without moving the report.
+      const after = await storedReport.boundingBox();
+      expect(before && after && Math.abs(after.y - before.y)).toBeLessThan(1);
+      await page.unroute(/\/v1\/deep-research\/[0-9a-f-]{36}(\/trail)?$/u);
       await expect(folded.getByText("Looked into 2 questions, no sources read.")).toBeVisible();
       await folded.getByRole("button", { name: "Show the research steps" }).click();
       await expect(folded.locator(".eulen-trail-row")).toHaveCount(3);
@@ -157,7 +172,8 @@ test.describe("deep research's trail", () => {
     if (research === null) return;
     const student = await newStudent();
     onPlan(student, "max");
-    const nonce = randomUUID();
+    // Short, so the question stays one line in the run's heading.
+    const nonce = randomUUID().slice(0, 8);
     releases.push(await holdAnswers(nonce));
     const question = `Why do leaves change colour? ${nonce}`;
     const page = await openAs(browser, student, "/");

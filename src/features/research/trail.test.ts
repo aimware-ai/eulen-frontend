@@ -5,7 +5,6 @@ import {
   EMPTY_TRAIL,
   fromSnapshot,
   readStep,
-  settledCount,
   stepsOf,
   type TrailState,
   trailView,
@@ -187,7 +186,7 @@ describe("the view", () => {
       },
     ]);
     expect(view.sources).toBe(1);
-    expect(settledCount(view)).toBe(1);
+    expect(view.milestones).toBe(2);
   });
 
   it("adds the parts a later plan adds, after the first, and takes a part up again", () => {
@@ -238,6 +237,17 @@ describe("the view", () => {
 
   it("knows when the report is being written", () => {
     expect(trailView(stepsOf([plan(1, "A"), step(2, "writing")])).writing).toBe(true);
-    expect(trailView([]).started).toBe(false);
+    expect(trailView([]).milestones).toBe(0);
+  });
+
+  it("counts progress that only rises: a part searching again after its look does not lower it", () => {
+    const before = trailView(
+      stepsOf([plan(1, "A"), search(2, "1", "a"), note(3, "1", null, "open")]),
+    );
+    const again = trailView(
+      stepsOf([plan(1, "A"), search(2, "1", "a"), note(3, "1", null, "open"), search(4, "1", "b")]),
+    );
+    expect(again.questions[0]?.state).toBe("working");
+    expect(again.milestones).toBe(before.milestones);
   });
 });

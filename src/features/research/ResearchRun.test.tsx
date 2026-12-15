@@ -1,15 +1,18 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiProvider, type ApiClient, createQueryClient, type RequestOptions } from "../../lib/api";
+import type { z } from "../../lib/api/zod";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import type { ResearchRun } from "./api";
 import type { FollowedRun } from "./follow-store";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
 
-const { ResearchRunItem, runStatus } = await import("./ResearchRun");
+const { ReportTrail, ResearchRunItem, runStatus } = await import("./ResearchRun");
 const { followStore } = await import("./follow");
-const { stepsOf } = await import("./trail");
+const { runKey, stepsOf, trailKey } = await import("./trail");
 
 const RUN: ResearchRun = {
   id: "6d1f0000-0000-4000-8000-000000000001",
@@ -100,10 +103,96 @@ describe("a run in its thread", () => {
 
   it("takes how the stream ended over the thread's older reading", () => {
     expect(runStatus("running", { kind: "stopped" })).toBe("cancelled");
-    expect(runStatus("running", { kind: "failed", code: "x" })).toBe("failed");
+    expect(runStatus("running", { kind: "failed" })).toBe("failed");
     expect(runStatus("queued", null)).toBe("queued");
     // Its first step shows it running before the thread's reading says so.
     expect(runStatus("queued", null, true)).toBe("running");
     expect(runStatus("paused", null)).toBe("failed");
+  });
+});
+
+/** A client whose reads never answer, or answer as `answer` says. */
+const unused = () => Promise.reject(new Error("unused"));
+
+function clientOf(answer: () => Promise<unknown>): ApiClient {
+  return {
+    request: <Schema extends z.ZodType>(call: RequestOptions<Schema>) =>
+      answer().then((value) => call.schema.parse(value)),
+    requestPage: unused,
+    requestBytes: unused,
+    upload: unused,
+    putToStorage: unused,
+    readFromStorage: unused,
+    readFileFromStorage: unused,
+    stream: () => ({ close: () => undefined, lastEventId: null }),
+    turnStream: () => ({ close: () => undefined, lastEventId: null }),
+  };
+}
+
+describe("a stored report's run", () => {
+  it("keeps its place, busy, until the run is read, and says so in place if it cannot be", async () => {
+    const queryClient = createQueryClient();
+    const waiting = render(
+      <ApiProvider client={clientOf(() => new Promise(() => undefined))} queryClient={queryClient}>
+        {inIntl(<ReportTrail runId={RUN.id} />)}
+      </ApiProvider>,
+    );
+    const kept = waiting.container.querySelector("section.eulen-run");
+    expect(kept).toHaveAttribute("aria-busy", "true");
+    expect(kept).toHaveAccessibleName("Loading how this report was researched");
+    // Only what the report proves: a Deep research run, finished; no question or steps invented.
+    expect(kept).toHaveTextContent(/^Deep research\s*Finished$/u);
+    waiting.unmount();
+
+    const refused = render(
+      <ApiProvider
+        client={clientOf(() => Promise.reject(new Error("refused")))}
+        queryClient={createQueryClient()}
+      >
+        {inIntl(<ReportTrail runId={RUN.id} />)}
+      </ApiProvider>,
+    );
+    expect(
+      await screen.findByText("How this report was researched couldn’t be loaded."),
+    ).toBeVisible();
+    expect(refused.container.querySelector("section.eulen-run")).not.toHaveAttribute("aria-busy");
+  });
+
+  it("takes the focus the run's card held when it handed over", async () => {
+    followStore.set({
+      [RUN.id]: followed({
+        report: "Mitosis separates the chromosomes.",
+        outcome: { kind: "done", messageId: "6d1f0000-0000-4000-8000-0000000000aa" },
+      }),
+    });
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(runKey(RUN.id), { ...RUN, status: "completed" });
+    queryClient.setQueryData(trailKey(RUN.id), {
+      runId: RUN.id,
+      status: "completed",
+      steps: followed({}).trail?.steps ?? [],
+      lastSeq: 1,
+    });
+    const view = (handedOver: boolean) => (
+      <ApiProvider client={clientOf(() => new Promise(() => undefined))} queryClient={queryClient}>
+        {inIntl(
+          handedOver ? (
+            <ReportTrail runId={RUN.id} />
+          ) : (
+            <ResearchRunItem
+              run={{ ...RUN, status: "completed" }}
+              own
+              cancelling={false}
+              away={false}
+            />
+          ),
+        )}
+      </ApiProvider>
+    );
+    const { rerender } = render(view(false));
+    await userEvent.click(screen.getByRole("button", { name: "Show the research steps" }));
+    expect(screen.getByRole("button", { name: "Hide the research steps" })).toHaveFocus();
+    rerender(view(true));
+    expect(screen.getByRole("button", { name: "Show the research steps" })).toHaveFocus();
   });
 });

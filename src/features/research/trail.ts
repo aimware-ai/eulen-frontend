@@ -306,8 +306,11 @@ export interface TrailView {
   writing: boolean;
   /** Sources read in all. */
   sources: number;
-  /** Whether anything happened yet. */
-  started: boolean;
+  /**
+   * Steps of real progress taken: each plan, each look's end and the writing. Only ever rises (a part
+   * searching again does not lower it), so the working light laps on it alone (D8).
+   */
+  milestones: number;
 }
 
 /**
@@ -386,13 +389,10 @@ export function trailView(steps: readonly TrailStep[]): TrailView {
     }
   }
   const questions = order.map((id) => byId.get(id)).filter((each) => each !== undefined);
-  return { planned, questions, writing, sources, started: steps.length > 0 };
-}
-
-/** How many sub-questions have had a look end, for the working light's progress and announcements. */
-export function settledCount(view: TrailView): number {
-  return view.questions.filter((each) => each.state !== "waiting" && each.state !== "working")
-    .length;
+  const milestones = steps.filter(
+    (step) => step.kind === "plan" || step.kind === "note" || step.kind === "writing",
+  ).length;
+  return { planned, questions, writing, sources, milestones };
 }
 
 /** The cache of a run's trail read, for its stored report (20-chat.md §20). */

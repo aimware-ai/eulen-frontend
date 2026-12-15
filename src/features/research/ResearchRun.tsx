@@ -1,14 +1,24 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { AssistantMessage } from "../../components/message";
-import { RunStatusCard, type RunStatus } from "../../components/run-status";
+import {
+  ResearchTrailPlaceholder,
+  RunStatusCard,
+  type RunStatus,
+} from "../../components/run-status";
 import { ResearchTrail, TrailI18n } from "../../components/run-status/ResearchTrail";
 import { useApiClient } from "../../lib/api";
 import { Answer } from "../answer";
 import type { ResearchRun } from "./api";
 import { revealedText, useFollowRuns } from "./follow";
-import { type FollowedRun, type RunOutcome, useFollowedRun, useFollowedRuns } from "./follow-store";
+import {
+  type FollowedRun,
+  focusAtHandOver,
+  type RunOutcome,
+  useFollowedRun,
+  useFollowedRuns,
+} from "./follow-store";
 import {
   fetchResearchRun,
   fetchTrail,
@@ -177,39 +187,54 @@ function FollowedRunItem({
 }: Omit<ResearchRunItemProps, "own"> & { followed: FollowedRun; status: RunStatus }) {
   const view = trailView(followed.trail?.steps ?? []);
   const revealed = useRevealed(followed);
-  return (
-    <AssistantMessage
-      lead={
-        <ResearchTrail
-          status={status}
-          question={run.query}
-          questions={view.questions}
-          planned={view.planned}
-          // The report arriving is the writing's end: the steps stay folded.
-          writing={view.writing || followed.report !== ""}
-          sources={view.sources}
-          reading={followed.trail === null}
-          reconnecting={followed.connection === "reconnecting"}
-          cancelling={cancelling || run.cancel_requested}
-          onCancel={onCancel}
-          away={away}
-          expanded={expanded}
-          onExpandedChange={onExpandedChange}
-        />
+  // The row leaves at the hand-over: focus held in its card goes on, in the stored report's trail.
+  const surface = useRef<HTMLDivElement>(null);
+  const runId = run.id;
+  useLayoutEffect(() => {
+    const element = surface.current;
+    return () => {
+      if (element !== null && element.contains(document.activeElement)) {
+        focusAtHandOver.add(runId);
       }
-    >
-      {followed.report === "" ? null : (
-        // Revealed until the thread's stored report takes its place: never shown as final from here.
-        <Answer content={revealed} streaming />
-      )}
-    </AssistantMessage>
+    };
+  }, [runId]);
+  return (
+    <div ref={surface}>
+      <AssistantMessage
+        lead={
+          <ResearchTrail
+            status={status}
+            question={run.query}
+            questions={view.questions}
+            planned={view.planned}
+            // The report arriving is the writing's end: the steps stay folded.
+            writing={view.writing || followed.report !== ""}
+            sources={view.sources}
+            milestones={view.milestones}
+            reading={followed.trail === null}
+            reconnecting={followed.connection === "reconnecting"}
+            cancelling={cancelling || run.cancel_requested}
+            onCancel={onCancel}
+            away={away}
+            expanded={expanded}
+            onExpandedChange={onExpandedChange}
+          />
+        }
+      >
+        {followed.report === "" ? null : (
+          // Revealed until the thread's stored report takes its place: never shown as final from here.
+          <Answer content={revealed} streaming />
+        )}
+      </AssistantMessage>
+    </div>
   );
 }
 
 /**
  * A stored report's run, above its words: its question and its steps, folded, as they were when the
- * report arrived. Read for the run's own student only (`MessageResponse.research_run_id`); drawn once
- * both reads have answered, and not at all if either cannot be read.
+ * report arrived. Read for the run's own student only (`MessageResponse.research_run_id`). Until both
+ * reads have answered, and if either cannot be read, its place is kept by the placeholder of the same
+ * geometry, so the report never moves.
  */
 export function ReportTrail({
   runId,
@@ -231,18 +256,31 @@ export function ReportTrail({
     queryFn: ({ signal }) => fetchTrail(client, runId, signal),
     staleTime: Number.POSITIVE_INFINITY,
   });
-  if (run.data === undefined || trail.data === undefined) return null;
+  const ready = run.data !== undefined && trail.data !== undefined;
+  const surface = useRef<HTMLDivElement>(null);
+  // Focus that was in the run's card when it handed over comes to the same control here.
+  useLayoutEffect(() => {
+    if (!ready || !focusAtHandOver.delete(runId)) return;
+    surface.current?.querySelector<HTMLElement>(".eulen-disclosure-trigger")?.focus();
+  }, [ready, runId]);
+  if (run.data === undefined || trail.data === undefined) {
+    // Its place is kept from the first frame, so the report never moves when the run arrives.
+    return <ResearchTrailPlaceholder failed={run.isError || trail.isError} />;
+  }
   const view = trailView(trail.data.steps);
   return (
-    <ResearchTrail
-      status={runStatus(run.data.status, null)}
-      question={run.data.query}
-      questions={view.questions}
-      planned={view.planned}
-      writing={view.writing}
-      sources={view.sources}
-      expanded={expanded}
-      onExpandedChange={onExpandedChange}
-    />
+    <div ref={surface}>
+      <ResearchTrail
+        status={runStatus(run.data.status, null)}
+        question={run.data.query}
+        questions={view.questions}
+        planned={view.planned}
+        writing={view.writing}
+        sources={view.sources}
+        milestones={view.milestones}
+        expanded={expanded}
+        onExpandedChange={onExpandedChange}
+      />
+    </div>
   );
 }

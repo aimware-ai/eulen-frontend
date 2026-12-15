@@ -18,7 +18,7 @@ import {
   UserMessage,
 } from "../../components/message";
 import { MessageList } from "../../components/message-list";
-import { ResearchSuggestion } from "../../components/run-status";
+import { ResearchSuggestion, ResearchTrailPlaceholder } from "../../components/run-status";
 import { SourceList } from "../../components/source";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
@@ -48,7 +48,7 @@ import { useExportsInWorkspace } from "../exports";
 import { cue } from "../../lib/sound/sound";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
-import { cancelResearch, type ResearchRun } from "../research/api";
+import { cancelResearch, isActive, type ResearchRun } from "../research/api";
 import { useFollowedRuns } from "../research/follow-store";
 import { skillNames, useSkillLibrary } from "../skills";
 import type { Member, StudyGroup } from "../study-groups/api";
@@ -261,12 +261,19 @@ export function Conversation({
     [detail, ended.data, followedRuns],
   );
   /** The student's own runs shown here: followed live, trail and report (20-chat.md §20). */
+  // Only a run still working is begun to be followed; one already followed here goes on being followed
+  // until it hands over or the conversation is left (T12). A run that ended before is shown as it
+  // ended, without reading its trail or its stream again.
   const ownRuns = useMemo(
     () =>
       me === undefined
         ? []
-        : runs.runs.filter((run) => run.user_id === null || run.user_id === me.id),
-    [runs, me],
+        : runs.runs.filter(
+            (run) =>
+              (run.user_id === null || run.user_id === me.id) &&
+              (isActive(run.status) || followedRuns[run.id] !== undefined),
+          ),
+    [runs, me, followedRuns],
   );
 
   const items = useMemo(
@@ -638,7 +645,7 @@ export function Conversation({
             }
             lead={
               message.research_run_id === null ? undefined : (
-                <Suspense fallback={null}>
+                <Suspense fallback={<ResearchTrailPlaceholder />}>
                   <ReportTrail
                     runId={message.research_run_id}
                     expanded={trailOpen.get(message.research_run_id)}

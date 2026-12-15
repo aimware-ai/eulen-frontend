@@ -57,13 +57,13 @@ A run takes minutes. "2 rounds done" told the student nothing they could picture
 | State | Icon | Secondary line | Said to a screen reader after the part |
 |---|---|---|---|
 | `waiting` (planned, no step yet) | dashed circle | "Up next" | "Up next." |
-| `working` (searching or reading) | magnifier, in `color.brand` | "Searching for “{query}”", the query isolated (`bdi`, `dir="auto"`) and in the primary color | "Working on it." |
+| `working` (searching or reading) | magnifier, in `color.brand` | "Searching for “{query}”" («البحث عن {query}» in Arabic, without guillemets: around an isolate in a right-to-left line they render mismatched), the query isolated (`bdi`, `dir="auto"`) and in the primary color | "Working on it." |
 | `supported` | circled check, in `color.status.success` | the backend's sentence, or "Found sources that support this." | "Supported." |
 | `open` | circled question mark | the sentence, or "Nothing solid yet. It may be looked at again." | "Still open." |
 | `unresolved` | circled slash | the sentence, or "No solid support found. The report will say so." | "No support found." |
-| `settled` (a look at the whole question; a state this client does not know) | circled dot | the sentence, or "Nothing solid from this look." | "Looked into." |
+| `settled` (a look at the whole question, whose `state` is null; a state this client does not know) | circled dot | the sentence, or "Looked into." («تم البحث فيه.») | "Looked into." |
 
-A part's sentence is withheld by the backend whenever a finding failed its quotation check, so the client's own words for a null sentence are the common case and say "nothing solid yet", never an error (`CLAUDE.md` §6 item 3: nothing the sources do not support is shown). A part's state is never shown by color alone: each has its own shape and words.
+The backend withholds a part's sentence often: whenever a line of the note failed the quotation check, a figure was unverified, it cited a passage or spoke of how the work was done, or the task did not finish, including when findings were kept. So a null sentence says nothing about what was found, and the client's words for it follow the `state` alone: neutral ("Looked into.") where the state says nothing more (a look at the whole question, whose own state is null while its `states` may mark parts supported), "Nothing solid yet" only where the state is `open` (by the backend's definition nothing supports the part yet), and a negative only where it is `unresolved`. Never an error, and never a claim the data does not support (`CLAUDE.md` §6 item 3). A part's state is never shown by color alone: each has its own shape and words.
 
 A part the plan did not name (the question as a whole, which can appear in a planned run too) reads "Your question as a whole"; a part with an id no plan named reads "Another part of your question".
 
@@ -74,13 +74,16 @@ A part the plan did not name (the question as a whole, which can appear in a pla
 3. **Sources by request.** "2 sources" opens the titles, exactly as citations name them (no address: the backend gives none).
 4. **Parts added later come in** (a later round's plan), at the end of the list.
 5. **Cancel** as the card's: the button keeps focus while cancelling; the run ends "Stopped" and keeps its steps.
+6. **Hand-over keeps focus.** When the revealed report hands over to its stored message, the run's row leaves and the message's arrives; focus that was in the run's card moves to the same control (the steps' disclosure) in the stored report's trail, never to the page.
+7. **Loading** (`ResearchTrailPlaceholder`, loaded with the conversation, not with the trail): a stored report's folded run keeps its place from the first frame, with the folded card's geometry, line for line (header, "Finished", the summary's line, the disclosure's 44 px). It states only what the report proves (a Deep research run, finished), leaves the question's and the summary's lines empty, and is `aria-busy` with the name "Loading how this report was researched". If the run cannot be read, it keeps the same place and says "How this report was researched couldn’t be loaded." on the summary's line. Nothing moves either way.
+8. **The working light's progress only rises:** the plans, each look's end and the writing, counted and kept at its highest, so a part searching again, or a reset taking steps away and their being redone, never laps.
 
 ## Motion
 
 | Moment | Values | Reduced form |
 |---|---|---|
 | The working light | D8, unchanged: a lap when the run starts and one per step of real progress — the plan, each part whose look ends, the writing — at most every 15 s, never two on the page | none |
-| A part arriving after the trail was drawn | `motion.enter` (320 ms, strong ease-out), 4 px travel and opacity, `backwards` only | none |
+| A part arriving after the trail was drawn (`data-entering`) | `motion.enter` (320 ms, strong ease-out), 4 px travel and opacity, `backwards` only | none |
 | A part's line changing | the line fades in on `motion.text` (200 ms); only a change seen here, never the first draw | none |
 | Folding and unfolding | the Disclosure's `motion.resize` | instant |
 
@@ -94,7 +97,8 @@ The card's (`RunStatus.md`): `loading` when it starts, `success` (or `ready`, st
 
 - **Card:** a `section` named by the question; the status line is the card's polite `output`, read at the start, as the phases change and at the end.
 - **Steps:** an ordered list named "Research steps"; each row is a list item whose state is said after its words.
-- **Announcements:** a part's look ending is said once, politely ("Found support: {part}"), the part isolated; searches and sources are never announced; what was already there when the page opened is not announced.
+- **Announcements:** a part's look ending is said once, politely ("Found support: {part}"), the part isolated; when a round's notes, or one note's `states`, settle several parts in one change, all are said in one message ("Looked into 3 parts: A, B, and C", plural-correct in both languages); searches and sources are never announced; what was already there when the page opened is not announced.
+- **Sources:** each part's disclosure is drawn "2 sources" and named "2 sources, for {part}", so the rows' disclosures can be told apart by ear and voice control still matches the drawn words.
 - **Disclosures:** the WAI-ARIA disclosure pattern (`Disclosure.md`), 44 px triggers.
 - **Forced colors:** `CanvasText` for icons and lines; shapes and words carry every state.
 - **Large text:** rows wrap; nothing is truncated; the card keeps its 40 rem measure and fits 320 px.
@@ -109,4 +113,4 @@ Logical sides only; no icon is directional, so nothing mirrors. The part's words
 
 ## Tests
 
-`ResearchTrail.test.tsx` (status words for every phase; rows and their lines for every state; the query isolated; sources on request; folding and unfolding; the summary's plurals; one announcement per settled look and none for searches or on arrival; reconnecting; stopped; unplanned; Arabic plurals and digits; only later parts enter; no light when motion is reduced). `features/research/trail.test.ts` (reading steps, unknown kinds and states, the resume protocol, resets, grouping). `e2e/chat.spec.ts` (the playground specimen in both languages, the appearance matrix's axe scans, reduced motion) and `e2e/backend/research-trail.spec.ts` (the trail, a reload mid-run, Cancel and the report against a real backend).
+`ResearchTrail.test.tsx` (status words for every phase; rows and their lines for every state; the query isolated; sources on request; folding and unfolding; the summary's plurals; one announcement per settled look and none for searches or on arrival; reconnecting; stopped; unplanned; Arabic plurals and digits; only later parts enter; no light when motion is reduced). `features/research/trail.test.ts` (reading steps, unknown kinds and states, the resume protocol, resets, grouping). `e2e/research-trail.spec.ts` (the playground specimen in all three browsers: axe in both languages, the live flow, reduced motion in Eulen's setting and the device's, cancel, Arabic, 320 px; the appearance matrix's scans in `e2e/appearance.spec.ts`) and `e2e/backend/research-trail.spec.ts` (the trail, a reload mid-run, Cancel and the report against a real backend).

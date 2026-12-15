@@ -95,7 +95,7 @@ function follow(client: ApiClient, runId: string): () => void {
   const end = (outcome: RunOutcome) => {
     set(runId, (run) => ({ ...run, outcome }));
     // The trail as stored, once more: a last step lost in a gap is never missing.
-    reread();
+    reread(true);
     const run = store.getState().runs[runId];
     if (run === undefined) return;
     if (outcome.kind !== "done" || run.revealFrom === null) {
@@ -140,15 +140,29 @@ function follow(client: ApiClient, runId: string): () => void {
     for (const [kind, payload] of waiting) applyTrailEvent(kind, payload);
   };
 
-  const reread = (): void => {
-    if (rereading) return;
+  /** A read asked for while another was under way: the run's end's, made once that one settles. */
+  let finalWanted = false;
+
+  const rereadSettled = () => {
+    rereading = false;
+    rereadRounds = 0;
+    if (finalWanted) {
+      finalWanted = false;
+      reread(true);
+    }
+  };
+
+  const reread = (final = false): void => {
+    if (rereading) {
+      if (final) finalWanted = true;
+      return;
+    }
     rereading = true;
     fetchTrail(client, runId, controller.signal).then(
       (snapshot) => {
         if (controller.signal.aborted) return;
-        rereadRounds = 0;
         set(runId, (run) => ({ ...run, trail: fromSnapshot(snapshot) }));
-        rereading = false;
+        rereadSettled();
         releaseHeld();
       },
       (error: unknown) => {
@@ -164,11 +178,11 @@ function follow(client: ApiClient, runId: string): () => void {
         // The steps held so far stay shown; what came after the gap cannot be placed without the
         // read, and is let go rather than shown out of order.
         log.info("A research run's trail could not be read again");
-        rereading = false;
         held = [];
         set(runId, (run) =>
           run.trail === null ? run : { ...run, trail: { ...run.trail, stale: false } },
         );
+        rereadSettled();
       },
     );
   };
@@ -207,7 +221,7 @@ function follow(client: ApiClient, runId: string): () => void {
         const read = doneSchema.safeParse(parse(data));
         if (!read.success) {
           log.warn("A research run's end was not in the expected shape");
-          end({ kind: "failed", code: "invalid_response" });
+          end({ kind: "failed" });
           return;
         }
         end({ kind: "done", messageId: read.data.message_id });
@@ -219,7 +233,10 @@ function follow(client: ApiClient, runId: string): () => void {
         return;
       case "error": {
         const read = errorSchema.safeParse(parse(data));
-        end({ kind: "failed", code: read.success ? read.data.code : "unknown" });
+        log.info("A research run ended with an error: {code}", {
+          code: read.success ? read.data.code : "unknown",
+        });
+        end({ kind: "failed" });
         return;
       }
       case "research_progress":
@@ -238,6 +255,37 @@ function follow(client: ApiClient, runId: string): () => void {
    */
   let failedRounds = 0;
   let retryTimer: number | undefined;
+  /** Connections of the stream lost for good in a row, for the backoff before following again. */
+  let streamRounds = 0;
+  let onlineAgain: (() => void) | null = null;
+
+  /**
+   * The stream ended without the run's end, for a reason that can clear: follow again after a
+   * backoff, or as soon as the device is back online, reading the trail first and the stream from
+   * its start, whose replay carries the report again, so what was held of it is let go first.
+   */
+  const followAgain = () => {
+    stream?.close();
+    stream = null;
+    set(runId, (run) => ({
+      ...run,
+      connection: "reconnecting",
+      report: "",
+      revealFrom: null,
+      revealFor: 0,
+    }));
+    const go = () => {
+      window.clearTimeout(retryTimer);
+      if (onlineAgain !== null) window.removeEventListener("online", onlineAgain);
+      onlineAgain = null;
+      start();
+    };
+    retryTimer = window.setTimeout(go, backgroundDelay(streamRounds));
+    streamRounds += 1;
+    onlineAgain = go;
+    window.addEventListener("online", go, { once: true });
+  };
+
   const start = (): void => {
     fetchTrail(client, runId, controller.signal).then(
       (snapshot) => {
@@ -253,9 +301,16 @@ function follow(client: ApiClient, runId: string): () => void {
           isTerminal: ({ event }) => TERMINAL.has(event),
           onEvent: ({ event, data }) => onEvent(event, data),
           onStatus: (status, error) => {
+            if (status === "open") streamRounds = 0;
+            const ended = store.getState().runs[runId]?.outcome != null;
+            if (status === "closed" && error !== null && !ended && isRetryable(error)) {
+              followAgain();
+              return;
+            }
             set(runId, (run) => ({
               ...run,
               connection: status,
+              // Refused for good (not the reader's run, signed out): its progress only.
               unavailable: run.unavailable || (status === "closed" && error !== null),
             }));
           },
@@ -282,6 +337,7 @@ function follow(client: ApiClient, runId: string): () => void {
     controller.abort();
     window.clearTimeout(retryTimer);
     window.clearTimeout(rereadTimer);
+    if (onlineAgain !== null) window.removeEventListener("online", onlineAgain);
     stream?.close();
     window.clearTimeout(revealTimer);
     store.setState(({ runs }) => {
