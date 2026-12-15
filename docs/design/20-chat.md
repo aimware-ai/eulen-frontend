@@ -416,7 +416,7 @@ At the founders' approved feature brief of 2026-12-15, with eulen-backend PR #19
 | Running, no plan | "Researching your question", one row: "Your question as a whole" |
 | A part added by a later round | a new row at the end, coming in |
 | A resumed run redoing work (reset) | the dropped steps leave the rows they changed; the redone ones arrive as new |
-| A step the stream never carried (a skipped position) | the trail is read again and followed on from there; nothing is guessed in between |
+| A step the stream never carried (a skipped position) | the trail is read again, what arrives meanwhile is held and applied after it in order; nothing is guessed in between. The trail is read once more when the run ends, so its last step is never missing |
 | A look at the question as a whole that settles parts | each part it lists takes the state it reports (`states` on the note) |
 | Writing | "Writing the report", steps folded into the summary |
 | The report arriving | revealed in place over 1.2–4 s at word ends, as a streamed answer is; at once when motion is reduced or the tab is hidden |

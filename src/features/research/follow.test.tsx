@@ -24,7 +24,8 @@ function fakeClient(trail: () => unknown) {
       if (call.path !== `/v1/deep-research/${RUN}/trail`)
         return Promise.reject(new Error(call.path));
       try {
-        return Promise.resolve(call.schema.parse(trail()));
+        // An answer held back by the test arrives when it resolves.
+        return Promise.resolve(trail()).then((value) => call.schema.parse(value));
       } catch (error) {
         return Promise.reject(error instanceof Error ? error : new Error("trail"));
       }
@@ -126,6 +127,69 @@ describe("following a run", () => {
     await vi.waitFor(() => expect(run()?.trail?.cursor).toBe(2));
     send(streams, "research_trail", step(3, "searching", { query: "c" }));
     expect(run()?.trail?.steps.map((each) => each.seq)).toEqual([1, 2, 3]);
+  });
+
+  it("holds what arrives while it reads again, then applies it by position against the read", async () => {
+    let reads = 0;
+    let answer: ((value: unknown) => void) | null = null;
+    const { streams } = follow(() => {
+      reads += 1;
+      if (reads === 1) {
+        return {
+          run_id: RUN,
+          status: "running",
+          items: [step(1, "searching", { query: "q" })],
+          last_seq: 1,
+        };
+      }
+      return new Promise((resolve) => {
+        answer = resolve;
+      });
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    // 2 was never published: 3 is a gap, and the trail is read again.
+    send(streams, "research_trail", step(3, "searching", { query: "c" }));
+    await vi.waitFor(() => expect(reads).toBe(2));
+    // Meanwhile 4 and a reset at 5 arrive: held, not dropped.
+    send(streams, "research_trail", step(4, "searching", { query: "d" }));
+    send(streams, "research_trail_reset", { seq: 5, after_seq: 3 });
+    send(streams, "research_trail", step(6, "searching", { query: "f" }));
+    expect(run()?.trail?.cursor).toBe(1);
+    await act(async () => {
+      answer?.({
+        run_id: RUN,
+        status: "running",
+        items: [
+          step(1, "searching", { query: "q" }),
+          step(2, "searching", { query: "q" }),
+          step(3, "searching", { query: "q" }),
+        ],
+        last_seq: 3,
+      });
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => expect(run()?.trail?.cursor).toBe(6));
+    // 4 applied, then the reset at 5 dropped it, then 6.
+    expect(run()?.trail?.steps.map((each) => each.seq)).toEqual([1, 2, 3, 6]);
+  });
+
+  it("reads the trail once more when the run ends, so a last step lost in a gap is there", async () => {
+    let reads = 0;
+    const { streams } = follow(() => {
+      reads += 1;
+      return {
+        run_id: RUN,
+        status: reads === 1 ? "running" : "completed",
+        items: reads === 1 ? [] : [step(1, "writing", { sub_question_id: null })],
+        last_seq: reads === 1 ? 0 : 1,
+      };
+    });
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    send(streams, "done", { message_id: MESSAGE });
+    await vi.waitFor(() => expect(reads).toBe(2));
+    await vi.waitFor(() =>
+      expect(run()?.trail?.steps.map((each) => each.kind)).toEqual(["writing"]),
+    );
   });
 
   it("reveals the report, then lets the stored message take over once its time is up", async () => {

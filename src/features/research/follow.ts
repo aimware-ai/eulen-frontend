@@ -94,6 +94,8 @@ function follow(client: ApiClient, runId: string): () => void {
 
   const end = (outcome: RunOutcome) => {
     set(runId, (run) => ({ ...run, outcome }));
+    // The trail as stored, once more: a last step lost in a gap is never missing.
+    reread();
     const run = store.getState().runs[runId];
     if (run === undefined) return;
     if (outcome.kind !== "done" || run.revealFrom === null) {
@@ -106,45 +108,78 @@ function follow(client: ApiClient, runId: string): () => void {
   };
 
   /**
-   * A position the stream skipped (a step that was never published): the trail is read again and
-   * followed on from there, as the backend's resume protocol says. One read at a time.
+   * Reading the trail again (#195, `DeepResearchTrailResponse`): after a position the stream skipped
+   * (a step that was never published), and once when the run ends, so a last step lost in a gap (the
+   * writing) is never missing. Steps and resets that arrive meanwhile are held, not dropped, then
+   * applied in order by the same rule against the read's `last_seq`. One read at a time; a read
+   * that fails for a reason that can clear is tried again in the background.
    */
   let rereading = false;
-  const rereadIfStale = () => {
-    if (rereading || store.getState().runs[runId]?.trail?.stale !== true) return;
+  let held: (readonly ["step" | "reset", unknown])[] = [];
+  let rereadRounds = 0;
+  let rereadTimer: number | undefined;
+
+  const applyTrailEvent = (kind: "step" | "reset", payload: unknown): void => {
+    if (rereading) {
+      held.push([kind, payload]);
+      return;
+    }
+    set(runId, (run) => ({
+      ...run,
+      trail: (kind === "step" ? applyStepEvent : applyResetEvent)(
+        run.trail ?? EMPTY_TRAIL,
+        payload,
+      ),
+    }));
+    if (store.getState().runs[runId]?.trail?.stale === true) reread();
+  };
+
+  const releaseHeld = () => {
+    const waiting = held;
+    held = [];
+    for (const [kind, payload] of waiting) applyTrailEvent(kind, payload);
+  };
+
+  const reread = (): void => {
+    if (rereading) return;
     rereading = true;
-    fetchTrail(client, runId, controller.signal)
-      .then(
-        (snapshot) => set(runId, (run) => ({ ...run, trail: fromSnapshot(snapshot) })),
-        (error: unknown) => {
-          if (isAbortError(error) || controller.signal.aborted) return;
-          // The steps held stay shown; the next skipped position asks again.
-          set(runId, (run) =>
-            run.trail === null ? run : { ...run, trail: { ...run.trail, stale: false } },
-          );
-          log.info("A research run's trail could not be read again");
-        },
-      )
-      .finally(() => {
+    fetchTrail(client, runId, controller.signal).then(
+      (snapshot) => {
+        if (controller.signal.aborted) return;
+        rereadRounds = 0;
+        set(runId, (run) => ({ ...run, trail: fromSnapshot(snapshot) }));
         rereading = false;
-      });
+        releaseHeld();
+      },
+      (error: unknown) => {
+        if (isAbortError(error) || controller.signal.aborted) return;
+        if (isRetryable(error) && rereadRounds < BACKGROUND_ROUNDS) {
+          rereadTimer = window.setTimeout(() => {
+            rereading = false;
+            reread();
+          }, backgroundDelay(rereadRounds));
+          rereadRounds += 1;
+          return;
+        }
+        // The steps held so far stay shown; what came after the gap cannot be placed without the
+        // read, and is let go rather than shown out of order.
+        log.info("A research run's trail could not be read again");
+        rereading = false;
+        held = [];
+        set(runId, (run) =>
+          run.trail === null ? run : { ...run, trail: { ...run.trail, stale: false } },
+        );
+      },
+    );
   };
 
   const onEvent = (event: string, data: string) => {
     switch (event) {
       case "research_trail":
-        set(runId, (run) => ({
-          ...run,
-          trail: applyStepEvent(run.trail ?? EMPTY_TRAIL, parse(data)),
-        }));
-        rereadIfStale();
+        applyTrailEvent("step", parse(data));
         return;
       case "research_trail_reset":
-        set(runId, (run) => ({
-          ...run,
-          trail: applyResetEvent(run.trail ?? EMPTY_TRAIL, parse(data)),
-        }));
-        rereadIfStale();
+        applyTrailEvent("reset", parse(data));
         return;
       case "delta": {
         const read = deltaSchema.safeParse(parse(data));
@@ -246,6 +281,7 @@ function follow(client: ApiClient, runId: string): () => void {
   return () => {
     controller.abort();
     window.clearTimeout(retryTimer);
+    window.clearTimeout(rereadTimer);
     stream?.close();
     window.clearTimeout(revealTimer);
     store.setState(({ runs }) => {

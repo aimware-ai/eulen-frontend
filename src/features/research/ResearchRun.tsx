@@ -56,14 +56,13 @@ export function ResearchFollower({ runs }: { runs: readonly ResearchRun[] }) {
       const state = followed[run.id];
       if (state?.outcome?.kind !== "done" || state.trail === null) continue;
       const messageId = state.outcome.messageId;
-      if (queryClient.getQueryData(trailKey(run.id)) === undefined) {
-        queryClient.setQueryData<TrailSnapshot>(trailKey(run.id), {
-          runId: run.id,
-          status: "completed",
-          steps: [...state.trail.steps],
-          lastSeq: state.trail.cursor,
-        });
-      }
+      // Kept current while followed: the run's last read, after its end, is the stored trail.
+      queryClient.setQueryData<TrailSnapshot>(trailKey(run.id), {
+        runId: run.id,
+        status: "completed",
+        steps: [...state.trail.steps],
+        lastSeq: state.trail.cursor,
+      });
       if (queryClient.getQueryData(runKey(run.id)) === undefined) {
         queryClient.setQueryData<ResearchRun>(runKey(run.id), {
           ...run,
