@@ -1580,6 +1580,34 @@ const en = {
   "demo.trail.report":
     "## How a cell divides\n\nDuring **mitosis**, one nucleus becomes two with the same chromosomes. In anaphase, spindle fibres attached at each chromosome’s kinetochore pull the sister chromatids to opposite poles of the cell.\n\nIn telophase a nuclear envelope forms again around each set, and the chromosomes loosen. Plant cells then build a cell plate between the two nuclei, where animal cells pinch in two.\n\nOne point stayed open: the sources agree on what happens, but not on how long each phase takes.",
 
+  "section.councilTrail.title": "Council trail",
+  "section.councilTrail.lead":
+    "A Council session in its thread, for the student who asked: four independent views forming, then reviewing each other, then the answer written and revealed below. Each view says its conclusion in one sentence; a withheld sentence is said neutrally.",
+  "councilTrail.live": "As it happens",
+  "councilTrail.live.caption":
+    "Start, then take each step: the views form one by one, the reviews attach, then the answer is revealed. Cancel is there while it runs.",
+  "councilTrail.folded": "With its answer",
+  "councilTrail.folded.caption":
+    "Finished: the views folded above the answer, a press away, each full view behind its own disclosure.",
+  "councilTrail.loading": "Before its session is read",
+  "councilTrail.loading.caption":
+    "The place kept from the first frame, the same when it cannot be read, then the folded trail; a session that kept no steps says so.",
+  "councilTrail.ended": "Stopped and failed",
+  "councilTrail.ended.caption": "Stopped after two views formed; failed while writing.",
+  "councilTrail.watching": "Watched by another member",
+  "councilTrail.watching.caption": "Where it stands and what to expect: no views, no Cancel.",
+  "demo.council.question": "Should I learn statistics before machine learning?",
+  "demo.council.precision":
+    "Learn the core of probability and inference first; the rest builds on it.",
+  "demo.council.practical": "Start a small project now and learn the statistics it asks for.",
+  "demo.council.skeptic":
+    "Courses that skip statistics leave you unable to judge a model’s results.",
+  "demo.council.review": "The practical view underrates how often projects fail on evaluation.",
+  "demo.council.full":
+    "Most machine learning methods are statistics with more computation. Without probability, sampling and inference, you can train a model but not tell whether it works.\n\nA few weeks on the basics pays back at once.",
+  "demo.council.answer":
+    "## Learn enough statistics first, then build\n\nSpend a few weeks on **probability, sampling and inference**: they are what lets you judge whether a model works. Then start a small project, and learn the rest of the statistics as it asks for it.\n\nThe views differed on how much to learn first, not on whether to learn it.",
+
   "section.banner.title": "Banners",
   "section.banner.lead":
     "A limit or a connection problem, stated in place above what it affects. A limit is a warning, never red; a refusal is a failure.",
@@ -3445,6 +3473,32 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.trail.note3": "تبني الخلايا النباتية صفيحة خلوية حيث تنقسم الخلايا الحيوانية بالاختناق.",
   "demo.trail.report":
     "## كيف تنقسم الخلية\n\nفي **الانقسام المتساوي** تصبح النواة الواحدة نواتين بالكروموسومات نفسها. وفي الطور الانفصالي تسحب ألياف المغزل المتصلة بالسنترومير الكروماتيدات الشقيقة إلى قطبين متقابلين.\n\nوفي الطور النهائي يتكوّن غلاف نووي من جديد حول كل مجموعة، وترتخي الكروموسومات. ثم تبني الخلايا النباتية صفيحة خلوية بين النواتين، بينما تنقسم الخلايا الحيوانية بالاختناق.\n\nبقيت نقطة واحدة مفتوحة: تتفق المصادر على ما يحدث، لكنها لا تتفق على مدة كل طور.",
+
+  "section.councilTrail.title": "مسار المجلس",
+  "section.councilTrail.lead":
+    "جلسة المجلس في محادثتها، للطالب الذي سأل: أربعة آراء مستقلة تتكوّن، ثم يراجع كلٌّ منها الآخر، ثم تُكتب الإجابة وتظهر أسفلها. يقول كل رأي خلاصته في جملة واحدة، وإن حُجبت الجملة قيل ذلك بحياد.",
+  "councilTrail.live": "أثناء العمل",
+  "councilTrail.live.caption":
+    "ابدأ، ثم خذ كل خطوة: تتكوّن الآراء واحدًا بعد آخر، وتُرفق المراجعات، ثم تظهر الإجابة. زر الإلغاء متاح أثناء العمل.",
+  "councilTrail.folded": "مع إجابته",
+  "councilTrail.folded.caption":
+    "اكتمل: الآراء مطوية فوق الإجابة، على بُعد ضغطة، وكل رأي كامل خلف إفصاحه.",
+  "councilTrail.loading": "قبل قراءة الجلسة",
+  "councilTrail.loading.caption":
+    "المكان محجوز من الإطار الأول، وهو نفسه إن تعذّرت القراءة، ثم المسار مطويًا؛ والجلسة التي لم تُحفظ خطواتها تقول ذلك.",
+  "councilTrail.ended": "متوقف ومتعثر",
+  "councilTrail.ended.caption": "توقف بعد اكتمال رأيين، وتعثّر أثناء الكتابة.",
+  "councilTrail.watching": "يتابعه عضو آخر",
+  "councilTrail.watching.caption": "أين وصل وما المتوقع: لا آراء ولا إلغاء.",
+  "demo.council.question": "هل أتعلم الإحصاء قبل تعلّم الآلة؟",
+  "demo.council.precision": "تعلّم أساسيات الاحتمالات والاستدلال أولًا، فكل ما بعدها يُبنى عليها.",
+  "demo.council.practical": "ابدأ مشروعًا صغيرًا الآن، وتعلّم من الإحصاء ما يطلبه.",
+  "demo.council.skeptic": "الدورات التي تتجاوز الإحصاء تتركك عاجزًا عن الحكم على نتائج النموذج.",
+  "demo.council.review": "يقلّل الرأي العملي من شأن عدد المشاريع التي تتعثّر عند التقييم.",
+  "demo.council.full":
+    "معظم أساليب تعلّم الآلة إحصاءٌ مع حساب أكثر. ومن دون الاحتمالات والمعاينة والاستدلال، تستطيع تدريب نموذج لكنك لا تعرف إن كان يعمل.\n\nبضعة أسابيع على الأساسيات تؤتي ثمارها فورًا.",
+  "demo.council.answer":
+    "## تعلّم ما يكفي من الإحصاء أولًا، ثم ابنِ\n\nخصّص بضعة أسابيع لـ**الاحتمالات والمعاينة والاستدلال**: فهي ما يتيح لك الحكم على عمل النموذج. ثم ابدأ مشروعًا صغيرًا، وتعلّم بقية الإحصاء كلما احتاج إليه.\n\nاختلفت الآراء في مقدار ما يُتعلّم أولًا، لا في ضرورة تعلّمه.",
 
   "section.banner.title": "الشرائط",
   "section.banner.lead":
