@@ -84,21 +84,21 @@ beforeEach(() => {
 });
 
 describe("WorkspaceRail", () => {
-  it("lists Council and Tasks after Flashcards on a plan with them, and while it is paused", async () => {
+  it("lists Tasks after Flashcards on a plan with them, and never Council, a mode of Chat (D40)", async () => {
     plan = planOf({
       tier: "max",
       held_tier: "max",
       capabilities: matrix({ council: true, agent_tasks: true }),
     });
-    renderRail("council");
-    const council = await screen.findByRole("link", { name: "Council" });
-    expect(council).toHaveAttribute("aria-current", "page");
+    renderRail("tasks");
+    const tasks = await screen.findByRole("link", { name: "Tasks" });
+    expect(tasks).toHaveAttribute("aria-current", "page");
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(links.indexOf("/council")).toBe(links.indexOf("/cards") + 1);
-    expect(links.indexOf("/tasks")).toBe(links.indexOf("/council") + 1);
+    expect(links.indexOf("/tasks")).toBe(links.indexOf("/cards") + 1);
+    expect(links).not.toContain("/council");
   });
 
-  it("keeps Council and Tasks while the plan that has them is paused, and leaves them out otherwise", async () => {
+  it("keeps Tasks while the plan that has them is paused, and leaves them out otherwise", async () => {
     plan = planOf({ held_tier: "max", status: "paused", dormant: true });
     renderRail(null);
     expect(await screen.findByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/tasks");

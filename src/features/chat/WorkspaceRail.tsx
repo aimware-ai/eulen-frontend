@@ -6,7 +6,6 @@ import {
   LibraryBig,
   ListChecks,
   MessageSquare,
-  MessagesSquare,
   PenLine,
   Search,
   Users,
@@ -67,28 +66,15 @@ function useGroupsSurface(place: WorkspacePlace) {
 }
 
 /**
- * Council and Tasks in the rail (30-council-and-tasks.md K1): where the plan includes them, and while the
- * account is paused on a plan that does, so a student's sessions and tasks are still theirs to reach. On
- * any other plan they are absent, not greyed out (blueprint §4.6).
+ * Tasks in the rail (30-council-and-tasks.md K1): where the plan includes them, and while the account is
+ * paused on a plan that does, so a student's tasks are still theirs to reach. On any other plan they are
+ * absent, not greyed out (blueprint §4.6). Council is a mode of Chat, turned on in the composer (D40).
  */
 function useMaxSurfaces(place: WorkspacePlace) {
   const intl = useIntl();
   const capabilities = useCapabilities().data;
-  const council = surfaceAccess(capabilities, "council");
   const tasks = surfaceAccess(capabilities, "agent_tasks");
   return [
-    ...(council === "entitled" || council === "dormant"
-      ? [
-          {
-            id: "council",
-            group: "together",
-            label: intl.formatMessage({ id: "council.title" }),
-            icon: <MessagesSquare strokeWidth={2} />,
-            href: "/council",
-            current: place.page === "council",
-          },
-        ]
-      : []),
     ...(tasks === "entitled" || tasks === "dormant"
       ? [
           {
@@ -146,8 +132,8 @@ function useDashboardSurface(place: WorkspacePlace) {
 
 /**
  * The workspace's rail (20-chat.md §5.1, components/Rail.md): New chat and Search; Chat and the
- * Dashboard; the Library, the Writer and Flashcards; Council, Tasks and Study groups; Notifications and
- * Institution. The Dashboard, Council, Tasks, Study groups and Institution only where the plan or the
+ * Dashboard; the Library, the Writer and Flashcards; Tasks and Study groups; Notifications and Institution.
+ * The Dashboard, Tasks, Study groups and Institution only where the plan or the
  * account has them. Then the threads, and the account at the foot.
  */
 export function WorkspaceRail({

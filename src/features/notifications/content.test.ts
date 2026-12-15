@@ -19,6 +19,7 @@ function intlFor(locale: Locale) {
 }
 
 const THREAD = "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e";
+const SESSION = "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
 const FSI = String.fromCodePoint(0x2068);
 const PDI = String.fromCodePoint(0x2069);
 
@@ -87,7 +88,11 @@ suite("what a notification says", () => {
     expect(content?.destination).toEqual({ kind: "task", taskId: task });
   });
 
-  it("leads Council to its session, and the recap and a streak to the Dashboard", () => {
+  it("leads Council to its thread, and the recap and a streak to the Dashboard", () => {
+    expect(
+      describe(row("council_ready", { council_session_id: SESSION }, THREAD), en)?.destination,
+    ).toEqual({ kind: "thread", threadId: THREAD });
+    // Sent before Council was a Chat mode: its old address, which leads to the session's thread.
     expect(describe(row("council_ready", { council_session_id: THREAD }), en)).toEqual({
       title: "Your Council session is ready",
       body: "Your Council session has finished, and its answer is ready for you to read.",

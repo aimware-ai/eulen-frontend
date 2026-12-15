@@ -78,9 +78,6 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
         onArchive={() => actions.archiveThread(thread.id)}
         onShare={mayShare ? () => setSharing("share") : undefined}
         onUnshare={mayUnshare ? () => setSharing("unshare") : undefined}
-        onAskCouncil={
-          handOffs.askCouncil === undefined ? undefined : () => handOffs.askCouncil?.(thread.id)
-        }
         // A task's results go to its conversation, which must be the student's own (POST /v1/tasks).
         onMakeTask={
           handOffs.makeTask === undefined || !creator

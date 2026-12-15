@@ -109,20 +109,16 @@ export function useThreadActions(openThreadId: string | null) {
 }
 
 /**
- * Handing a thread to Council or to a task (30-council-and-tasks.md §7.1), from the same menu: each is
- * offered only where the plan in force includes it, and leads to its page with the thread named there.
+ * Handing a thread to a task (30-council-and-tasks.md §7.1), from its menu: offered only where the plan
+ * in force includes tasks, and leads to setting one up with the thread named there. Council is asked in
+ * the thread itself, from the composer (D40).
  */
 export function useThreadHandOffs(): {
-  askCouncil: ((threadId: string) => void) | undefined;
   makeTask: ((threadId: string) => void) | undefined;
 } {
   const navigate = useNavigate();
   const capabilities = useCapabilities().data;
   return {
-    askCouncil:
-      surfaceAccess(capabilities, "council") === "entitled"
-        ? (threadId) => void navigate({ to: "/council", search: { thread: threadId } })
-        : undefined,
     makeTask:
       surfaceAccess(capabilities, "agent_tasks") === "entitled"
         ? (threadId) => void navigate({ to: "/tasks/new", search: { thread: threadId } })

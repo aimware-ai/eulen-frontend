@@ -15,6 +15,7 @@ export {
   type Conversation,
   ConversationProvider,
   endedRunsKey,
+  endedSessionsKey,
   THREADS_KEY,
   threadKey,
   useAnswerSignals,

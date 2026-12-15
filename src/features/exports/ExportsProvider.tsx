@@ -45,15 +45,14 @@ interface ExportsContextValue {
 
 const ExportsContext = createContext<ExportsContextValue | null>(null);
 
-/** A subject's key in `pending`: a message and a Council session never share one. */
-export function subjectKey(subject: ExportSubject): string {
-  return subject.kind === "message" ? subject.id : `${subject.kind}:${subject.id}`;
+/** A subject's key in `pending`. */
+function subjectKey(subject: ExportSubject): string {
+  return subject.id;
 }
 
 /** What a finished or failed export of each kind is called in its toast. */
 const WORDS: Record<ExportSubject["kind"], { done: MessageId; failed: MessageId }> = {
   message: { done: "chat.export.done", failed: "chat.export.failed" },
-  council_session: { done: "council.export.done", failed: "council.export.failed" },
 };
 
 /** One toast per subject: its failure, then the next attempt's outcome, in place. */
@@ -114,7 +113,7 @@ function Follower({
 /**
  * Exports asked for in the workspace (20-chat.md C16, amended 2026-12-07): kept here rather than in the
  * message that asked, so a file still on its way arrives after the message scrolls out of the virtual
- * list or the student opens another thread (or a Council answer's, 30-council-and-tasks.md K8). One file
+ * list or the student opens another thread. One file
  * per subject at a time, however it is asked for (the
  * menu, or a toast's Try again). A ready file downloads; a failure says so in a toast with Try again
  * (D9), and that toast follows the next attempt in place to its outcome.
