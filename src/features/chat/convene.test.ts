@@ -19,6 +19,11 @@ const SESSION: CouncilSession = {
 };
 const INPUT = { question: "Q", skills: [] };
 
+/** A toast's Try again, as the composer gives it. */
+function retry() {
+  return undefined;
+}
+
 const unavailable = () =>
   new ApiError("unavailable", { kind: "http", status: 503, retryable: true });
 
@@ -74,7 +79,6 @@ describe("asking Council from the composer (D40)", () => {
 
 describe("a refused start's words", () => {
   const intl = createIntl({ locale: LOCALES.en.intlLocale, messages: MESSAGES.en });
-  const retry = () => undefined;
 
   it("says the backend's own reason without Try again when it is not the plan's or not postable", () => {
     for (const status of [403, 404]) {
