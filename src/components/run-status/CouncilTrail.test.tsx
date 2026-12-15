@@ -105,6 +105,20 @@ describe("CouncilTrail", () => {
     expect(formedWords()).toBe("The skeptical view is formed.");
   });
 
+  it("says and animates nothing of what a reopened page's read brings, only what comes after", () => {
+    // Opened mid-run: drawn before the trail is read, then the read arrives with two views formed.
+    const { rerender } = render(inIntl(trail({ reading: true, perspectives: [] })));
+    const read = views((index) => (index < 2 ? { formed: true } : {}));
+    rerender(inIntl(trail({ perspectives: read })));
+    expect(formedLine()).toBeEmptyDOMElement();
+    expect(document.querySelector("[data-entering]")).toBeNull();
+    // A view forming after the read is said, and comes in.
+    rerender(
+      inIntl(trail({ perspectives: views((index) => (index < 3 ? { formed: true } : {})) })),
+    );
+    expect(formedWords()).toBe("The practical view is formed.");
+  });
+
   it("attaches each review under its view at step 2, and folds into a summary while writing", () => {
     const { rerender } = render(
       inIntl(

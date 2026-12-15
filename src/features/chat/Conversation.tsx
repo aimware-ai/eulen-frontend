@@ -59,7 +59,7 @@ import { ReportModal } from "../study-groups/ReportModal";
 import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
-import { type ChatItem, conversationItems, handOver, shownRuns, turnsOfExchange } from "./items";
+import { type ChatItem, conversationItems, jobsShown, shownRuns, turnsOfExchange } from "./items";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 import { StudiesNudge, type StudiesNudgeView } from "./StudiesNudge";
 import { useOpenSource } from "./Workspace";
@@ -280,9 +280,17 @@ export function Conversation({
     detail.thread.creator_user_id !== me.id &&
     group.role === "reader";
 
-  const runs = useMemo(
-    () => handOver(shownRuns(detail.research_runs, ended.data), detail.messages, followedRuns),
-    [detail, ended.data, followedRuns],
+  /** The thread's long jobs, each in its place or handed over to its stored answer (items.ts). */
+  const jobs = useMemo(
+    () =>
+      jobsShown({
+        messages: detail.messages,
+        runs: shownRuns(detail.research_runs, ended.data),
+        sessions: shownRuns(detail.council_sessions, endedSessions.data),
+        followedRuns,
+        followedSessions,
+      }),
+    [detail, ended.data, endedSessions.data, followedRuns, followedSessions],
   );
   /** The student's own runs shown here: followed live, trail and report (20-chat.md §20). */
   // Only a run still working is begun to be followed; one already followed here goes on being followed
@@ -292,34 +300,25 @@ export function Conversation({
     () =>
       me === undefined
         ? []
-        : runs.runs.filter(
+        : jobs.runs.filter(
             (run) =>
               (run.user_id === null || run.user_id === me.id) &&
               (isActive(run.status) || followedRuns[run.id] !== undefined),
           ),
-    [runs, me, followedRuns],
+    [jobs, me, followedRuns],
   );
 
-  const sessions = useMemo(
-    () =>
-      handOver(
-        shownRuns(detail.council_sessions, endedSessions.data),
-        detail.messages,
-        followedSessions,
-      ),
-    [detail, endedSessions.data, followedSessions],
-  );
   /** The student's own sessions shown here: followed live, trail and answer (20-chat.md §21). */
   const ownSessions = useMemo(
     () =>
       me === undefined
         ? []
-        : sessions.runs.filter(
+        : jobs.sessions.filter(
             (session) =>
               (session.user_id === null || session.user_id === me.id) &&
               (isCouncilActive(session.status) || followedSessions[session.id] !== undefined),
           ),
-    [sessions, me, followedSessions],
+    [jobs, me, followedSessions],
   );
 
   const items = useMemo(
@@ -329,12 +328,12 @@ export function Conversation({
         turns,
         running: detail.turns.running,
         queue: detail.turns.queue,
-        runs: runs.runs,
-        sessions: sessions.runs,
+        runs: jobs.runs,
+        sessions: jobs.sessions,
         edits,
-        revealing: new Set([...runs.revealing, ...sessions.revealing]),
+        revealing: jobs.revealing,
       }),
-    [detail, turns, runs, sessions, edits],
+    [detail, turns, jobs, edits],
   );
 
   const nameOf = useCallback(

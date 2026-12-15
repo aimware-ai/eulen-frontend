@@ -4,7 +4,7 @@ import { newTurn } from "../conversation/turn";
 import type { CouncilSession } from "../council/api";
 import type { ResearchRun } from "../research/api";
 import type { FollowedRun } from "../research/follow-store";
-import { conversationItems, handOver, shownRuns, turnsOfExchange } from "./items";
+import { conversationItems, handOver, jobsShown, shownRuns, turnsOfExchange } from "./items";
 
 const AT = "2026-12-06T10:00:00+00:00";
 const ME = "4fcdb152-8f5e-4a7d-9e95-a15dadad4e45";
@@ -374,6 +374,58 @@ describe("a job whose end named no answer (eulen-backend #198)", () => {
       council_session_id: "c1",
     };
     expect(handOver([session], [answer], followed).runs).toEqual([]);
+  });
+});
+
+describe("the thread's jobs, both kinds together", () => {
+  it("keeps each in its place while its answer is revealed there, then hands over to the stored one", () => {
+    const run = {
+      ...research("r1", "2026-12-15T10:00:00Z"),
+      status: "completed",
+      message_id: "m1",
+    };
+    const session = {
+      ...council("c1", "2026-12-15T10:02:00Z"),
+      status: "completed",
+      message_id: "m2",
+    };
+    const stored = [
+      message("m1", "assistant", "The report.", null),
+      message("m2", "assistant", "The answer.", null),
+    ];
+    const revealing = (id: string) => ({
+      [id]: {
+        outcome: { kind: "done" as const, messageId: id === "r1" ? "m1" : "m2" },
+        report: id === "r1" ? "The report." : "The answer.",
+        revealed: false,
+      },
+    });
+    const shown = jobsShown({
+      messages: stored,
+      runs: [run],
+      sessions: [session],
+      followedRuns: revealing("r1"),
+      followedSessions: revealing("c1"),
+    });
+    expect(shown.runs).toEqual([run]);
+    expect(shown.sessions).toEqual([session]);
+    // Both answers wait behind their job, in one set: neither is shown twice.
+    expect(shown.revealing).toEqual(new Set(["m1", "m2"]));
+    expect(
+      kinds(conversationItems({ ...NONE, messages: stored, ...shown, revealing: shown.revealing })),
+    ).toEqual(["run:run:r1", "council:council:c1"]);
+
+    const done = (id: string) => ({
+      [id]: { ...revealing(id)[id], revealed: true } as Parameters<typeof handOver>[2][string],
+    });
+    const handedOver = jobsShown({
+      messages: stored,
+      runs: [run],
+      sessions: [session],
+      followedRuns: done("r1"),
+      followedSessions: done("c1"),
+    });
+    expect(handedOver).toEqual({ runs: [], sessions: [], revealing: new Set() });
   });
 });
 

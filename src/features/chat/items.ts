@@ -275,3 +275,30 @@ export function handOver<J extends Job>(
   }
   return { runs: shown, revealing };
 }
+
+/**
+ * The thread's Deep research runs and Council sessions as the conversation shows them: each still in
+ * its own place, or handed over to its stored answer (`handOver`), and the answers of both kinds still
+ * being revealed in their job's place, in one set for the conversation's items.
+ */
+export function jobsShown({
+  messages,
+  runs,
+  sessions,
+  followedRuns,
+  followedSessions,
+}: {
+  messages: readonly Message[];
+  runs: readonly ResearchRun[];
+  sessions: readonly CouncilSession[];
+  followedRuns: Parameters<typeof handOver>[2];
+  followedSessions: Parameters<typeof handOver>[2];
+}): { runs: ResearchRun[]; sessions: CouncilSession[]; revealing: Set<string> } {
+  const research = handOver(runs, messages, followedRuns);
+  const council = handOver(sessions, messages, followedSessions);
+  return {
+    runs: research.runs,
+    sessions: council.runs,
+    revealing: new Set([...research.revealing, ...council.revealing]),
+  };
+}

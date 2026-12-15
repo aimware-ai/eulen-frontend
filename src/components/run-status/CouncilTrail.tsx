@@ -117,12 +117,14 @@ function Trail({
   const folded = phase === "writing" || ended;
   const [chosen, setChosen] = useState<boolean | null>(null);
   const open = expanded ?? chosen ?? !folded;
-  const announcement = useFormedAnnouncement(perspectives);
-  // The views already there when the trail was drawn appear with it; only later ones come in.
-  const [initial] = useState<ReadonlySet<string>>(
-    () => new Set(perspectives.map((each) => each.id)),
+  const announcement = useFormedAnnouncement(perspectives, reading);
+  // The views already there once the trail is read appear with it; only later ones come in. A page
+  // opened mid-run is drawn before its read: what the read brings is not news.
+  const [initial, setInitial] = useState<ReadonlySet<string> | null>(() =>
+    reading ? null : new Set(perspectives.map((each) => each.id)),
   );
-  // The highest progress seen: a resumed session's reset can take steps away; redoing them is not news.
+  if (initial === null && !reading) setInitial(new Set(perspectives.map((each) => each.id)));
+  // The highest progress seen, so the working light only ever laps on new progress (D8).
   const [peak, setPeak] = useState(milestones);
   if (milestones > peak) setPeak(milestones);
 
@@ -204,7 +206,7 @@ function Trail({
                   state={stateOf(each, phase, ended)}
                   conclusion={each.conclusion}
                   note={each.note}
-                  entering={!initial.has(each.id)}
+                  entering={initial !== null && !initial.has(each.id)}
                   renderFullView={
                     renderFullView !== undefined && status === "completed" && each.formed
                       ? () => renderFullView(each)
@@ -227,11 +229,16 @@ function Trail({
  * says nothing of what had already happened); several at once in one message. Reviews are not said one
  * by one: the step's change ("Reviewing each other’s views") is the card's status line.
  */
-function useFormedAnnouncement(perspectives: readonly CouncilTrailPerspective[]): string {
+function useFormedAnnouncement(
+  perspectives: readonly CouncilTrailPerspective[],
+  reading: boolean,
+): string {
   const intl = useIntl();
   const seen = useRef<ReadonlySet<string> | null>(null);
   const [said, setSaid] = useState("");
   useEffect(() => {
+    // Until the trail is read, there is nothing to compare with: what the read brings is not news.
+    if (reading) return;
     const before = seen.current;
     seen.current = new Set(perspectives.filter((each) => each.formed).map((each) => each.id));
     if (before === null) return;
@@ -250,6 +257,6 @@ function useFormedAnnouncement(perspectives: readonly CouncilTrailPerspective[])
         { count: formedNow.length, views: intl.formatList(named, { type: "conjunction" }) },
       ),
     );
-  }, [perspectives, intl]);
+  }, [perspectives, reading, intl]);
   return said;
 }
