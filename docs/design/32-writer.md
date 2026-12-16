@@ -1,7 +1,7 @@
 # The Writer: design brief
 
 - **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Writer in this session, which stands in for the approval `CLAUDE.md` §4.1 requires (named once, here). Its decisions B1–B12 (§12) and B13–B17 (§14.5) and the architecture's W1–W16 (`31-writer-architecture.md`, "A §n") were lead decisions, approved by the founders 2026-12-14 (D37).
-- **Inherits:** `01-brief.md` (calm, trustworthy, approachable; the Writer is a long-reading surface), `02-direction.md` ("Quiet Editorial": ink on paper, hairlines and spacing group, one accent reserved for Eulen; no illustration in the Writer, §6.4), `04-type.md` (the reading roles), `05-layout.md`, `06-color.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, the component specs in `components/`.
+- **Inherits:** `01-brief.md` (calm, trustworthy, approachable; the Writer is a long-reading surface), `02-direction.md` ("Quiet Editorial": ink on paper, hairlines and spacing group, one accent reserved for Eulen; no character in the Writer, §6.4), `04-type.md` (the reading roles), `05-layout.md`, `06-color.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, the component specs in `components/`.
 
 ## 1. Why, how, what
 
@@ -128,7 +128,7 @@ Each block resolves its own direction and its script's reading sizes; the interf
 | B7 | Save status | Quiet line; banners only when the student is needed | Calm; no announcement every few seconds. |
 | B8 | No Save button | Ctrl/⌘+S saves now, for the habit | Nothing to forget; the habit still works. |
 | B9 | Toolbar scope | The model's formatting only | Nothing offered that would not be saved. |
-| B10 | No illustration | Even when empty | 02-direction §6.4 lists the Writer among the places without illustration. |
+| B10 | No character | Even when empty | 02-direction §6.4 lists the Writer among the places without the character. |
 | B11 | Italic | Inter's drawn italic for English; Arabic upright | No synthetic italics (`CLAUDE.md` §5); Arabic has no italic. |
 | B12 | Icons for history entries | The student's pen, a speech mark for Eulen's change, undo, the clock | No sparkles or AI clichés (02-direction §7.3). |
 

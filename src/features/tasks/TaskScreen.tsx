@@ -69,6 +69,7 @@ function TaskPage({ taskId }: { taskId: string }) {
     body = missing ? (
       <StateMessage
         tone="unavailable"
+        character="failed"
         title={t("tasks.page.notFound.title")}
         description={t("tasks.page.notFound.body")}
         headingLevel={2}
@@ -81,6 +82,7 @@ function TaskPage({ taskId }: { taskId: string }) {
     ) : (
       <StateMessage
         tone="failure"
+        character="failed"
         title={t("tasks.page.failed")}
         reference={query.error instanceof ApiError ? query.error.correlationId : null}
         headingLevel={2}

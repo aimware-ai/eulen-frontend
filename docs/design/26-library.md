@@ -1,7 +1,7 @@
 # Library: design brief
 
 - **Status:** written 2026-12-08 at the founders' instruction; **approved by the founders on 2026-12-08** under that explicit instruction, with the decisions in `25-library-architecture.md` §12 ("A §n" below) and §11 here.
-- **Builds on:** the direction "Quiet Editorial" (`02-direction.md`), the identity (`04-type.md`, `06-color.md`, `17-illustration.md`: `empty-library.svg`), the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`), the workspace (`19-workspace-architecture.md`, `20-chat.md`). **No new token and no new base component:** the screens are assembled from the approved library (§6). Two components are extended (the Composer's list, the Source panel's action).
+- **Builds on:** the direction "Quiet Editorial" (`02-direction.md`), the identity (`04-type.md`, `06-color.md`, `17-character.md`), the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`), the workspace (`19-workspace-architecture.md`, `20-chat.md`). **No new token and no new base component:** the screens are assembled from the approved library (§6). Two components are extended (the Composer's list, the Source panel's action).
 - **Sources:** `EULEN_UX_BLUEPRINT.md` §4.2, §6.7, §9.8, §13; the backend contract in A §7 and §13.
 
 ## 1. Why, how, what
@@ -24,7 +24,7 @@
 
 - **Calm:** one primary action on the list ("Add files"), neutrals everywhere, no counts or badges competing with titles. The storage line is quiet, secondary text.
 - **Trustworthy:** a saved passage is shown with the evidence rule in Royal Blue, as in the source panel: it is the same evidence. Nothing claims to be in the Library before the backend says it is: a file reads "Reading" until it is ready.
-- **Approachable:** the empty Library uses the approved illustration and invites the first file or import (blueprint §9.8). Errors are words with a next step, never illustration.
+- **Approachable:** the empty Library shows Eulen's character, ready, and invites the first file or import (blueprint §9.8). Errors are words with a next step, the character calm beside them (`17-character.md` §9).
 
 ## 4. Composition
 
@@ -112,7 +112,7 @@ The `@` list shows this thread's ready files first, then Library items matching 
 | Component | Used for | New or extended |
 |---|---|---|
 | Rail | the Library surface | used as built |
-| Input (search), Chip (kind, tags), Select (tag), Button family, Dropdown (row and page menus), Checkbox (Select mode), Toast (Undo), Banner, StateMessage, Placeholder, Tooltip, InlineRename, Textarea, Card (import), Illustration (`empty-library.svg`), SourcePassage, FileTypeIcon, ReferenceId | as named in §4 | used as built |
+| Input (search), Chip (kind, tags), Select (tag), Button family, Dropdown (row and page menus), Checkbox (Select mode), Toast (Undo), Banner, StateMessage, Placeholder, Tooltip, InlineRename, Textarea, Card (import), EulenCharacter (`17-character.md`), SourcePassage, FileTypeIcon, ReferenceId | as named in §4 | used as built |
 | Composer | the `@` list fed by a search: `onQuery(query)` and `pending` on a list | extended (`components/Composer.md`) |
 | Source panel | an action under the quote: `action` | extended (`components/SourcePanel.md`) |
 
@@ -183,7 +183,7 @@ Counts use plural rules in both languages (Arabic's six categories). Vendor and 
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| B1 | The empty Library | the illustration, the line, and two actions: Add files (primary) and Import references | blueprint §9.8: an invitation, not "no items". |
+| B1 | The empty Library | the character (`idle`), the line, and two actions: Add files (primary) and Import references | blueprint §9.8: an invitation, not "no items". |
 | B2 | Row actions | a More menu per row and the same on the item page; Open is the row itself | one primary target per row; the menu is reachable by keyboard and touch. |
 | B3 | Where Import lives | its own address, linked from the list's toolbar | a once-a-term task, kept out of the everyday list (progressive disclosure). |
 | B4 | Tag display in rows | up to three, then "+N" | names stay readable at 320 px. |

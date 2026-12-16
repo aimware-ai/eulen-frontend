@@ -215,6 +215,10 @@ On a new chat the composer rests in the middle of the column, with the new chat'
 | Content | the new chat's line leaves with the new chat; the thread's first message and its answer arrive in place above the moving composer, which never covers them |
 | Reduced | the composer is in its new place at once |
 
+### 4.13 The character
+
+Eulen's character moves on critically damped springs between still poses, one per state; a state's own motion is very small and brief (under 5 s) unless it stands beside work the student started; the eyes follow the pointer, softly bounded; arrival gestures stay inside the 450 ms outcome budget. It runs on Motion's frame loop only while something moves. The full specification is `17-character.md` §5–§6.
+
 ## 5. Reduced motion
 
 Every pattern switches to its reduced form when **either** the device asks for reduced motion (`prefers-reduced-motion: reduce`) **or** the student turns on "Reduce motion" in Eulen (D10).
@@ -243,6 +247,7 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | Stack, toggle | Instant. |
 | The composer's place (§4.12) | Instant. |
 | Number roll, chart bars | Instant: the new value and heights at once. |
+| The character (`17-character.md` §10) | Its state's still pose, at once; no pointer following, blinks or gestures. |
 
 No information depends on motion: every state also has text, a shape (check or cross) and an announcement.
 

@@ -25,7 +25,7 @@ import {
   SkillsLine,
 } from "./MessageParts";
 import { TurnNotice, type TurnNoticeProps } from "./TurnNotice";
-import { TurnStatus } from "./TurnStatus";
+import { type TurnActivity, TurnStatus } from "./TurnStatus";
 import "./message.css";
 
 // ---------- The student's message ----------
@@ -164,6 +164,8 @@ export interface AssistantMessageProps {
   running?: boolean | undefined;
   /** What Eulen is doing while `running`, in the student's terms; no line when absent. */
   status?: string | null | undefined;
+  /** Which of the character's states the status line shows beside its words (`TurnStatus`). */
+  activity?: TurnActivity | undefined;
   /** How the turn ended, when there is something to say. */
   notice?: TurnNoticeProps | null | undefined;
   /** The answer's text as written, for Copy. Without it, no Copy. */
@@ -267,6 +269,7 @@ export function AssistantMessage({
   children,
   running = false,
   status,
+  activity,
   notice,
   copyText,
   feedback,
@@ -344,7 +347,7 @@ export function AssistantMessage({
         <div className="eulen-message-lead">{lead}</div>
       )}
       {reasoning && reasoning.text !== "" ? <ReasoningDisclosure reasoning={reasoning} /> : null}
-      {running && status ? <TurnStatus label={status} /> : null}
+      {running && status ? <TurnStatus label={status} character={activity} /> : null}
       <div ref={body} className="eulen-message-answer">
         {children}
       </div>

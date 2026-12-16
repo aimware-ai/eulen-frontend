@@ -7,7 +7,6 @@ import { Button, ButtonLink, LinkButton } from "../../components/button";
 import { firstDayOfWeek, instantOf } from "../../components/date-picker/calendar-date";
 import { Disclosure } from "../../components/disclosure";
 import { Facts } from "../../components/facts";
-import { StartConversationIllustration } from "../../components/illustration";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
@@ -75,6 +74,7 @@ function DashboardPage() {
           <Page>
             <StateMessage
               tone="unavailable"
+              character={paused ? "sleeping" : undefined}
               title={t(paused ? "dashboard.paused.title" : "dashboard.notInPlan.title")}
               description={t(paused ? "dashboard.paused.body" : "dashboard.notInPlan.body")}
               action={
@@ -95,6 +95,7 @@ function DashboardPage() {
         <Page>
           <StateMessage
             tone={offline ? "unavailable" : "failure"}
+            character="failed"
             title={t(offline ? "dashboard.offline" : "dashboard.failed")}
             reference={offline ? null : error instanceof ApiError ? error.correlationId : null}
             action={
@@ -211,7 +212,7 @@ function Welcome() {
       tone="empty"
       title={t("dashboard.empty.title")}
       description={t("dashboard.empty.body")}
-      illustration={<StartConversationIllustration fit="contain" />}
+      character="idle"
       action={
         <ButtonLink href="/" render={renderLink} variant="primary">
           {t("dashboard.empty.start")}

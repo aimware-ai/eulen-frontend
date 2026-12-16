@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
-import { StartConversationIllustration } from "../../components/illustration";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
@@ -15,6 +14,7 @@ import { useComposerField } from "./focus";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 
 import { useWorkspacePlace } from "./routing";
+import { useComposerWriting } from "./writing";
 import { useRouterAnchor } from "./WorkspaceRail";
 import "./chat.css";
 
@@ -62,16 +62,20 @@ function NewChatNudge() {
   );
 }
 
-/** The new chat (`/`): the illustration and the line above the composer, until the first message. */
+/**
+ * The new chat (`/`): Eulen's character and the line above the composer, until the first message. The
+ * character is ready, and waits on the student while they write (17-character.md §9).
+ */
 function NewChat() {
   const intl = useIntl();
+  const writing = useComposerWriting();
   return (
     <div className="eulen-chat-empty">
       <StateMessage
         tone="empty"
         headingLevel={2}
         title={intl.formatMessage({ id: "chat.newChat.title" })}
-        illustration={<StartConversationIllustration fit="contain" />}
+        character={writing ? "waiting" : "idle"}
       />
       <NewChatNudge />
     </div>
@@ -149,6 +153,7 @@ function Thread({
         <div className="eulen-chat-state">
           <StateMessage
             tone="unavailable"
+            character="failed"
             title={intl.formatMessage({ id: "chat.thread.unavailable" })}
             description={intl.formatMessage({ id: "chat.thread.unavailable.description" })}
             action={
@@ -164,6 +169,7 @@ function Thread({
       <div className="eulen-chat-state">
         <StateMessage
           tone="failure"
+          character="failed"
           title={intl.formatMessage({ id: "chat.thread.failed" })}
           action={
             <Button variant="outline" onClick={() => void thread.refetch()}>

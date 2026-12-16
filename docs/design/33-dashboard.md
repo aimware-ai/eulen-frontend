@@ -1,7 +1,7 @@
 # The Dashboard: design brief and architecture
 
 - **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Dashboard in this session, which stands in for the brief approval `CLAUDE.md` §4.1 requires (named once, here, as docs 23, 24 and 30 did). Decisions D1–D18 (§11) were lead decisions, approved by the founders 2026-12-14 (D37), the founders keeping Chat as the first screen (D2); the share card (D9) and what tasks report (D18) were put to them and **decided by the founders on 2026-12-10**: the share card is deferred to a surface of its own, and tasks keep reporting every surfaced result.
-- **Inherits:** `01-brief.md` (calm, trustworthy, approachable), `02-direction.md` ("Quiet Editorial": ink on paper, space and hairlines group, one accent), `04-type.md`, `05-layout.md`, `06-color.md` (D30: interface charts drawn by the client), `08-interaction.md`, `09-motion.md`, `15-sound.md`, `17-illustration.md`, and the component specs in `components/` (Bar Chart, Usage Meter, State message, Disclosure, Banner, Button).
+- **Inherits:** `01-brief.md` (calm, trustworthy, approachable), `02-direction.md` ("Quiet Editorial": ink on paper, space and hairlines group, one accent), `04-type.md`, `05-layout.md`, `06-color.md` (D30: interface charts drawn by the client), `08-interaction.md`, `09-motion.md`, `15-sound.md`, `17-character.md`, and the component specs in `components/` (Bar Chart, Usage Meter, State message, Disclosure, Banner, Button).
 - **Extends:** `19-workspace-architecture.md` §3, which reserved `/dashboard`; `03-ia-map.md`; `20-chat.md` §5.1 (the rail); `21-plans-usage-billing-architecture.md` P6 (the comparison's rows); `27-notifications.md` N4 (rows without a destination); `30-council-and-tasks.md` K2 (tasks' own surface, which the Dashboard links to).
 - **Sources, read for this document:** `eulen-backend` at `e83b0848` (main) and the branch `feat/dashboard` (§4.1):
   - code: `eulen/retention/router.py` (`read_dashboard` and its models), `dashboard.py` (the builder, the staleness bound, the tier split), `streak.py` (the definition, the local day, milestones), `recap.py` (facts, phrasing, silence), `jobs.py` (the weekly sweep, the recap's language), `eulen/accounts/entitlements.py` (`DashboardAccess`, `weekly_recap`), `eulen/agent/queries.py` (deadlines, surfaced runs), `eulen/chat/service.py` (`threads_for`, `openable_threads`), `eulen/workspace/cards.py` (`due_queue`);
@@ -120,7 +120,7 @@ The same meters, words and figures as Plan and usage (`AllowanceMeters`, shared,
 
 ### 6.7 A new student
 
-A Plus student who has done nothing yet sees one invitation in place of the sections: "Your studying, in one place", what will fill the page and when, and **Start a conversation** (primary, to `/`), with the start-conversation illustration (17-illustration.md). Their allowance is still shown, since it is real (D4).
+A Plus student who has done nothing yet sees one invitation in place of the sections: "Your studying, in one place", what will fill the page and when, and **Start a conversation** (primary, to `/`), with Eulen's character, `idle` (17-character.md). Their allowance is still shown, since it is real (D4).
 
 ### 6.8 Live
 

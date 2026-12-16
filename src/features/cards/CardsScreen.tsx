@@ -122,6 +122,7 @@ function Sets() {
     body = (
       <StateMessage
         tone="empty"
+        character="idle"
         title={t("cards.empty.title")}
         description={t("cards.empty.body")}
         headingLevel={2}

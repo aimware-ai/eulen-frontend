@@ -67,7 +67,7 @@
   padding-inline: var(--space-4);
 }
 
-/* The new chat's line and illustration sit just above the composer, which rests in the column's middle. */
+/* The new chat's character and line sit just above the composer, which rests in the column's middle. */
 .eulen-chat-empty {
   display: grid;
   flex: 1;

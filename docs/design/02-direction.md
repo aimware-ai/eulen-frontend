@@ -1,6 +1,6 @@
 status: accepted — approved by the founders on 2026-11-21 ("accept as written"). Amended on 2026-11-22 for the founders' identity decisions (§11).
 inputs: 01-brief.md, founder instruction of 2026-11-21 (Option 1 "warm editorial", Option 2 "precise editorial"), eulen-backend/EULEN_VOICE.md, eulen-backend/EULEN_UX_BLUEPRINT.md, CLAUDE.md, FRONTEND_TECH_STACK.md
-unknowns: resolved on 2026-11-22 by the founders: typefaces (`04-type.md`), palette (`06-color.md`), logo (`16-brand.md`), illustration (`17-illustration.md`); see §11. Still open: whether the reference sites' live visuals match the founder's descriptions (they were not rendered for this document; their page text was read)
+unknowns: resolved on 2026-11-22 by the founders: typefaces (`04-type.md`), palette (`06-color.md`), logo (`16-brand.md`); the character (`17-character.md`, 2026-12-16); see §11. Still open: whether the reference sites' live visuals match the founder's descriptions (they were not rendered for this document; their page text was read)
 grounding: HIG-PRINCIPLES, HIG-COLOR, HIG-MATERIALS, WWDC26-250
 
 # Eulen — Design direction: "Quiet Editorial"
@@ -15,7 +15,7 @@ The founder asked for a comparison, not an automatic choice. Both options share 
 | How it earns trust | Warmth, clarity, a human tone. | Authority: benchmark figures, institutional logos, scale numbers. Anara's hero is "4× more accurate than general-purpose AI"; Exa leads with "900,000+ developers" and benchmark tables. |
 | Fit with Eulen's audience | **Strong.** A student before an exam needs calm and a judgment-free place to ask (`EULEN_UX_BLUEPRINT.md` §2.1). | **Weak.** Eulen's vision is written *against* this register: "Anara's elite-institution social proof" is named as the category's symptom (`EULEN_UX_BLUEPRINT.md` §1.2), and Eulen is "not a professional-research tool" (§1.4). |
 | Fit with Eulen's character | Matches "quietly invested" and approachable. Risks feeling soft if precision is missing. | Matches "precise" and "quiet credibility" (`EULEN_VOICE.md` §1 cites Anara for exactly that). Risks feeling clinical. |
-| Fit with hard rules | Illustrations need care: no demographic depiction (`CLAUDE.md` §6, item 2). | Its signature device, **metric-driven figures**, conflicts with `EULEN_VOICE.md` §2.3 (no accuracy percentages; no numbers except price, plan and reset time) and `CLAUDE.md` §6, item 3 (honesty). Logo walls are social-proof persuasion Eulen's positioning rejects. |
+| Fit with hard rules | Drawn figures need care: no demographic depiction (`CLAUDE.md` §6, item 2). | Its signature device, **metric-driven figures**, conflicts with `EULEN_VOICE.md` §2.3 (no accuracy percentages; no numbers except price, plan and reset time) and `CLAUDE.md` §6, item 3 (honesty). Logo walls are social-proof persuasion Eulen's positioning rejects. |
 | Fit with Arabic | Large, generous type works well in Arabic, which needs more size and line height anyway. | **Tightly tracked sans-serif headlines cannot carry into Arabic.** Letter-spacing breaks Arabic letter joining (`CLAUDE.md` §5), so the identity would exist in one language only. |
 | Distinctiveness (logo-swap) | At risk of looking like Claude (warm ground, serif display, coral accent). | At risk of looking like the whole AI-research category, Anara included. Anara's stack is a reference for patterns only; its look must not be copied (`FRONTEND_TECH_STACK.md` §6.1). |
 
@@ -27,11 +27,11 @@ One identity, not two styles side by side: Option 1 decides **how Eulen feels**;
 
 | Taken from Option 1 | Taken from Option 2 | Refused from Option 2 |
 |---|---|---|
-| Warm neutral ground, generous whitespace, large editorial headings, calm colour, restrained interactive elements, illustration in limited places. | Hairline borders for structure, an ink-dark primary button, real product screenshots on marketing pages instead of abstract art, exact and inspectable evidence (citations, sources). | Metric-driven hero figures, benchmark charts, institutional logo walls, tightly tracked headlines, cold pure-white clinical surfaces. |
+| Warm neutral ground, generous whitespace, large editorial headings, calm colour, restrained interactive elements, the character in limited places. | Hairline borders for structure, an ink-dark primary button, real product screenshots on marketing pages instead of abstract art, exact and inspectable evidence (citations, sources). | Metric-driven hero figures, benchmark charts, institutional logo walls, tightly tracked headlines, cold pure-white clinical surfaces. |
 
 ## 3. Statement (≤120 words)
 
-Eulen looks like a well-made study book that happens to answer back. Warm paper-toned surfaces, generous margins and large, calm headings set a quiet place to think, in Arabic and English with equal voice. Structure comes from spacing and hairline rules, not boxes and shadows. The interface recedes so the student's material and Eulen's answers lead. One brand colour belongs to Eulen: it is the mascot, and it marks evidence wherever Eulen shows where something came from. Primary actions are ink, plain and unmistakable. Illustration appears only where there is nothing to read yet. Motion is brief and calm, with one expressive moment reserved for when Eulen is genuinely working. Nothing is loud, and nothing is claimed that the student can't check.
+Eulen looks like a well-made study book that happens to answer back. Warm paper-toned surfaces, generous margins and large, calm headings set a quiet place to think, in Arabic and English with equal voice. Structure comes from spacing and hairline rules, not boxes and shadows. The interface recedes so the student's material and Eulen's answers lead. One brand colour belongs to Eulen: it is the mascot, and it marks evidence wherever Eulen shows where something came from. Primary actions are ink, plain and unmistakable. Eulen's character appears only where there is nothing to read yet, or beside what Eulen is doing. Motion is brief and calm, with one expressive moment reserved for when Eulen is genuinely working. Nothing is loud, and nothing is claimed that the student can't check.
 
 ## 4. Posture
 
@@ -55,7 +55,7 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 1. **Royal Blue is Eulen's one brand colour.** It appears on the mascot, citations, source chips, quoted-passage highlights, source panels, the working light and the first series of a chart Eulen draws (amended 2026-11-22, §11), and nowhere else, except the Accent button variant, kept for the one action that carries Eulen itself (D25; `components/Button.md`). Primary buttons are ink (the text colour), not Royal Blue. A code search for the brand token outside these components finds nothing.
 2. **Bilingual typographic parity.** Every type role has an English and an Arabic face with tuned size and line height. No `letter-spacing` on Arabic text, no synthetic italics, no case transforms. Side-by-side LTR/RTL screenshots read as one design.
 3. **Spacing and hairlines group content.** Cards with shadows are not used for grouping. Shadow appears only on layers that float above content.
-4. **Illustration only where there is nothing to read yet**: marketing pages, onboarding, empty states. No illustration in chat answers, the Library, the Writer or the PDF viewer.
+4. **The character only where there is nothing to read yet, or beside what Eulen is doing** (`17-character.md` §9): empty and failed pages, the new chat, the chat's status line before an answer's first word. Never beside an answer's words, in the Library's contents, the Writer or the PDF viewer.
 5. **Evidence is visible without hover.** A grounded answer shows its citation markers inline in the resting state; touch and keyboard users reach every source.
 
 ## 7. Refusals
@@ -64,7 +64,7 @@ Eulen looks like a well-made study book that happens to answer back. Warm paper-
 2. **No institutional logo walls or "trusted by" strips.**
 3. **No AI clichés**: purple-blue gradients, sparkles, glowing orbs, animated gradient borders as decoration.
 4. **No competitor look-alikes.** Not Claude's palette (warm cream with a coral/terracotta accent), not Anara's or Exa's tight-tracked black-and-white sans. Checked with the logo-swap test.
-5. **No people depicted by category.** Illustration uses objects of study (pages, margins, annotations, desks, light), never figures that signal religion, gender, race, nationality or region (`CLAUDE.md` §6, item 2). The founders' mascot is the only character (amended 2026-11-22, §11).
+5. **No people depicted by category.** Eulen draws no people and no figures that signal religion, gender, race, nationality or region (`CLAUDE.md` §6, item 2). The founders' mascot, as the character, is the only figure (`17-character.md`).
 
 ## 8. Seeds for downstream skills
 
@@ -78,7 +78,7 @@ Final values belong to `typography-system`, `color-and-theming` and `motion-desi
 
 - **Warmth vs precision** (Option 1 vs Option 2): resolved by giving warmth to surfaces and type, and precision to evidence and structure. They live on different layers, so neither dilutes the other.
 - **Expression vs content-first:** resolved by place. Expression on surfaces with no content yet; restraint wherever the student reads or writes.
-- **Distinctiveness vs familiarity:** distinctive in the evidence accent, the bilingual editorial type and the illustration language; conventional in every interaction pattern (`CLAUDE.md` §4.3).
+- **Distinctiveness vs familiarity:** distinctive in the evidence accent, the bilingual editorial type and the character; conventional in every interaction pattern (`CLAUDE.md` §4.3).
 
 ## 10. Tests (on paper; to repeat on real mockups)
 
@@ -88,7 +88,7 @@ Final values belong to `typography-system`, `color-and-theming` and `motion-desi
 | Blur | Hierarchy carried by large headings, spacing and the ink primary action. |
 | Grayscale | Evidence is marked by shape (numbered markers, underlines) as well as colour; status always has text or icon. |
 | One brand colour | Royal Blue = Eulen: the mascot and evidence. Semantic colours appear only for states. |
-| Subtraction | Illustration removed from working surfaces; cards removed in favour of spacing. |
+| Subtraction | The character kept off working surfaces; cards removed in favour of spacing. |
 | Emotion | Not yet testable without mockups. |
 | Context | Warm ground and warm dark mode must be checked in daylight and in a dark room on real phones. |
 | Defaults | Font, radius, shadow, spacing unit and easing are open and listed as unknowns above; each needs a decision in its downstream skill, not a framework default. |
@@ -99,10 +99,10 @@ The founders supplied Eulen's identity after this direction was accepted. Where 
 
 | What changed | Before | Now | Detail |
 |---|---|---|---|
-| Logo and character | No logo; "No mascot" (§7, item 5) | The founders' mascot is the logo, and the only character in illustration; the name stands beside it in the workspace's rail | `16-brand.md`, `17-illustration.md` |
+| Logo and character | No logo; "No mascot" (§7, item 5) | The founders' mascot is the logo, and, as the character, the only figure Eulen draws; the name stands beside it in the workspace's rail | `16-brand.md`, `17-character.md` |
 | Colour | One chromatic accent meaning evidence; hue open | One brand colour, Royal Blue, for the mascot and evidence, on one background, Ivory; text and borders are neutrals in Ivory's tone; semantic colours for system states (success, warning, failure, information), separate from the brand. Chosen from the founders' options (Ink Blue, Royal Blue, Amber Gold; White, Ivory, Stone) at their instruction to use one of each | `06-color.md` |
 | Typefaces | §8 | Inter for English and Rubik for Arabic, for the interface and reading in each script | `04-type.md` |
-| Illustration | Objects of study; artist and budget open | Drawn in-house as SVG, in the mascot's flat style; still objects of study and no people | `17-illustration.md` |
+| The character | Objects of study; artist and budget open | The mascot itself, given soft volume and open eyes, animated by state and the pointer; no people (2026-12-16) | `17-character.md` |
 | Charts | Not covered | Royal Blue leads the series of a chart Eulen draws (a chart is Eulen's own work); the other series stay clear of every state colour, and chart and diagram structure is neutral. At the founders' instruction (D17) | `06-color.md` §5 |
 
 The logo-swap test (§10) is re-run on mockups as before. The Claude look-alike risk the direction named (warm cream with a coral accent) is one reason the mascot appears in Royal Blue rather than its source orange (`16-brand.md` §3).
