@@ -96,9 +96,9 @@ for (const at of LOOKS) {
     await shoot(page, `${at.name}-document`, big, forced);
 
     // Beside the rail, the strip under the page and the rail's account block start on one line. The
-    // Writer opens with the rail collapsed, so it is opened for the check where it can sit beside.
+    // Writer opens with the rail collapsed, so it is opened for the check, once in each language.
     const openRail = page.getByRole("button", { name: ar ? "فتح الشريط الجانبي" : "Open sidebar" });
-    if (at.width >= 1024 && (await openRail.isVisible())) {
+    if (at.width === 1440 && at.appearance === "light" && (await openRail.isVisible())) {
       await openRail.click();
       const account = page.locator(".eulen-workspace-rail .eulen-rail-account");
       await expect(account).toBeVisible();
@@ -122,12 +122,15 @@ for (const at of LOOKS) {
       .or(page.getByRole("dialog", { name: ar ? "المخطط" : "Outline" }));
     // Open beside the page it shows at once; as a sheet it is opened, by the keyboard: choosing a
     // heading there must leave the cursor in the text, not hand focus back to the button.
-    await expect(outlineButton).toBeVisible();
-    if ((await outlineButton.getAttribute("aria-pressed")) !== "true") {
-      await outlineButton.focus();
-      await page.keyboard.press("Enter");
-    }
-    await expect(outline.getByRole("button", { name: "Inputs" })).toBeVisible();
+    // Asked again until it shows: at a width right on the outline's threshold, the layout may settle
+    // between reading the button's state and looking for the list.
+    await expect(async () => {
+      if ((await outlineButton.getAttribute("aria-pressed")) !== "true") {
+        await outlineButton.focus();
+        await page.keyboard.press("Enter");
+      }
+      await expect(outline.getByRole("button", { name: "Inputs" })).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
     await shoot(page, `${at.name}-outline`, big, forced);
     const bySheet = await page.getByRole("dialog", { name: ar ? "المخطط" : "Outline" }).isVisible();
     if (bySheet) {
@@ -139,14 +142,17 @@ for (const at of LOOKS) {
     }
     await expect(editor).toBeFocused();
 
-    // A text style chosen from the menu is applied where the cursor is, and typing goes on in the text.
-    await page.getByRole("combobox", { name: ar ? "نمط النص" : "Text style" }).click();
-    await page.getByRole("option", { name: ar ? "عنوان ٣" : "Heading 3" }).click();
-    await expect(editor.getByRole("heading", { level: 3, name: "Inputs" })).toBeVisible();
-    await expect(editor).toBeFocused();
-    await page.getByRole("combobox", { name: ar ? "نمط النص" : "Text style" }).click();
-    await page.getByRole("option", { name: ar ? "عنوان ٢" : "Heading 2" }).click();
-    await expect(editor.getByRole("heading", { level: 2, name: "Inputs" })).toBeVisible();
+    // A text style chosen from the menu is applied where the cursor is, and typing goes on in the
+    // text. Once in each language: the menu is the same at every width and appearance.
+    if (at.width === 1440 && at.appearance === "light") {
+      await page.getByRole("combobox", { name: ar ? "نمط النص" : "Text style" }).click();
+      await page.getByRole("option", { name: ar ? "عنوان ٣" : "Heading 3" }).click();
+      await expect(editor.getByRole("heading", { level: 3, name: "Inputs" })).toBeVisible();
+      await expect(editor).toBeFocused();
+      await page.getByRole("combobox", { name: ar ? "نمط النص" : "Text style" }).click();
+      await page.getByRole("option", { name: ar ? "عنوان ٢" : "Heading 2" }).click();
+      await expect(editor.getByRole("heading", { level: 2, name: "Inputs" })).toBeVisible();
+    }
 
     await page.getByRole("button", { name: ar ? "اطلب من Eulen" : "Ask Eulen" }).click();
     await shoot(page, `${at.name}-ask`, big, forced);

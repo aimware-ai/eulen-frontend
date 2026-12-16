@@ -124,7 +124,9 @@ jobs:
           fi
           pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - name: Real-backend tests
-        timeout-minutes: 25
+        # 30, from 25, since the Writer's workspace: its visual matrix shows more views of each look, and
+        # Firefox and WebKit, the slower two, then ran to about 24 minutes. The job's own limit stands.
+        timeout-minutes: 30
         run: pnpm test:backend --project=${{ matrix.browser }}
       - name: Stack logs
         if: failure()
