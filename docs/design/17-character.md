@@ -20,7 +20,7 @@ Drawn inline as one SVG, in the source's own coordinates (522 × 589), in a 602 
 | Part | What it is |
 |---|---|
 | Body | The source silhouette, never redrawn, distorted or mirrored, in one flat color. |
-| Eyes | Two upright bars with round ends (42 × 100 units, ×1.12 as drawn), where the source's eyes sit, in the ground's color, as the mark's eyes are openings onto the ground. They move with the gaze; at the inline size they sit a little further apart (×1.3, 6 units) so they stay two. |
+| Eyes | Two upright bars with round ends (42 × 100 units, ×1.12 as drawn), where the source's eyes sit, in the ground's color, as the mark's eyes are openings onto the ground; the mark's openings are these same capsules (`16-brand.md` §2), so the logo and the character share one face. They move with the gaze; at the inline size they sit a little further apart (×1.3, 6 units) so they stay two. |
 | Lids | Not drawn: each eye shows through a mask less its lid, so where a lid comes down the eye is simply not drawn and the body shows. A lid is always exactly the body's color. |
 | Closed eyes | A line in the eyes' color where the lids meet: curving down at rest (sleeping, the bottom of a blink), curving up when content (`completed`). |
 

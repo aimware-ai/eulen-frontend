@@ -18,7 +18,7 @@ Eulen's identity is its mascot, the founders' character in `brand/source/eulen-c
 
 The mascot is the face of Eulen, which the backend's voice guide makes a character by design (first person, a stable personality). It is not a companion feature: it does not react to streaks, plead, sulk or celebrate, because Eulen is "not a companion/entertainment product" (`EULEN_UX_BLUEPRINT.md` §1.4).
 
-**Geometry, measured from the source:** a 522 × 589 silhouette with two eye-shaped openings; the eyes are holes in the body. Each eye is 13.1% of the mark's width. At 16 px tall the eyes would be 1.9 × 2.7 px with a 1.6 px gap, so sizes of 28 px and below use the small version: eyes scaled by 1.3 about their own centres and moved 6 units apart. The silhouette itself is never changed.
+**Geometry:** the source's 522 × 589 silhouette with two openings for eyes; the eyes are holes in the body. Since 2026-12-16 (founder instruction) the eyes are the character's: upright capsules, 42 × 100 units with fully round ends, drawn ×1.12 about the centres of the source's eyes (47 × 112 units, 9% of the mark's width), so the mark and the character (`17-character.md` §2) are one face. At 16 px tall they would be 1.3 × 3 px, so sizes of 28 px and below use the small version, as the character's inline size does: eyes scaled by 1.3 about their own centres and moved 6 units apart. The silhouette itself is never changed; the founders' source drawing (`brand/source/eulen-character.svg`) keeps its original round eyes as the record of where the eyes sit.
 
 ### 2.1 The name beside the mark
 
