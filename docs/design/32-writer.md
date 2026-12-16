@@ -31,9 +31,11 @@ Borrowed, where it serves: from **legal drafting**, the redline (every change vi
 
 ### 4.1 The documents (`/writer`)
 
-Bar heading "Writer". **New document** (primary, ink) at the top. The documents as rows (hairlines, 02-direction §6.3): the title (the row's link), then "Document · Edited {when}". Each row's ⋯ menu: Delete document. More than one page: "Show more".
+Bar heading "Writer". **New document** (primary, ink) at the top. The documents as rows (hairlines, 02-direction §6.3): the title (the row's link), then "Document · Edited {when}". Each row's ⋯ menu (named "More for {title}"), beside the link and never inside it: **Download**, a submenu of the formats of the document's kind (the same as the document's own Download, §4.2 and §14), and Delete document. A download from the list is of the document as it was last saved. More than one page: "Show more".
 
 ### 4.2 A document (`/writer/$documentId`)
+
+In the Writer, the list and a document alike, the workspace's rail starts collapsed whatever the student keeps elsewhere, so the page has the room; it is a hover or a press away (`components/WorkspaceFrame.md`, "The rail, collapsed").
 
 - The title as the page's heading, with **Rename** (pencil) beside it.
 - One row: the save status ("Saved" / "Saving…") at its start; at its end **Ask Eulen** (the Accent button: the one action that carries Eulen, D25), **History**, **Download** (Word, PDF), and ⋯ (Delete document).

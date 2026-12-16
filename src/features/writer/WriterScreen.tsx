@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Ellipsis, Lock, Plus, Presentation, Sheet, Trash2 } from "lucide-react";
+import { Ellipsis, FileDown, Lock, Plus, Presentation, Sheet, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
@@ -8,6 +8,9 @@ import {
   Dropdown,
   DropdownContent,
   DropdownItem,
+  DropdownSeparator,
+  DropdownSub,
+  DropdownSubTrigger,
   DropdownTrigger,
 } from "../../components/dropdown";
 import { Placeholder } from "../../components/placeholder";
@@ -26,18 +29,23 @@ import { createDocument, type DocumentSummary } from "./api";
 import type { EditorKind } from "./kinds";
 import { emptySheet } from "./sheet";
 import { emptySlides } from "./slides";
-import { useDeleteDocument } from "./actions";
+import { EXPORT_FORMATS, useDeleteDocument, useDocumentExport } from "./actions";
 import { documentKey, flatten, refreshLists, useDocuments } from "./queries";
 import { WriterI18n } from "./WriterI18n";
 import { isolate, kindWords, useT } from "./words";
 import "./writer.css";
 
-/** One document in the list: its title as the row's link, then its kind and when it was last edited. */
+/**
+ * One document in the list: its title as the row's link, then its kind and when it was last edited, and
+ * its menu beside the link: Download in the formats of its kind, and Delete.
+ */
 function DocumentRow({ document, now }: { document: DocumentSummary; now: number }) {
   const t = useT();
   const intl = useIntl();
   const timeZone = useMe().data?.timezone ?? undefined;
   const remove = useDeleteDocument();
+  const exportDocument = useDocumentExport();
+  const formats = EXPORT_FORMATS[document.kind] ?? [];
   const kind = kindWords(t, document.kind);
   return (
     <li className="eulen-writer-row">
@@ -67,6 +75,23 @@ function DocumentRow({ document, now }: { document: DocumentSummary; now: number
           </DropdownTrigger>
         </Tooltip>
         <DropdownContent align="end" width="14rem">
+          {formats.length === 0 ? null : (
+            <>
+              <DropdownSub>
+                <DropdownSubTrigger icon={<FileDown strokeWidth={2} />}>
+                  {t("writer.export")}
+                </DropdownSubTrigger>
+                <DropdownContent width="16rem">
+                  {formats.map((format) => (
+                    <DropdownItem key={format} onClick={() => exportDocument(document.id, format)}>
+                      {t(`writer.export.${format}`)}
+                    </DropdownItem>
+                  ))}
+                </DropdownContent>
+              </DropdownSub>
+              <DropdownSeparator />
+            </>
+          )}
           <DropdownItem
             icon={<Trash2 strokeWidth={2} />}
             variant="destructive"

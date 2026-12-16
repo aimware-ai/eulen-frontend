@@ -7,6 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
+  type RefObject,
   use,
   useId,
   useRef,
@@ -328,6 +329,11 @@ export interface ConfirmModalProps {
    * closes when it resolves and stays open when it rejects, so the caller can say what went wrong.
    */
   onConfirm: () => void | Promise<unknown>;
+  /**
+   * Where focus goes as it closes, when the element holds one: for a confirmed action that takes away
+   * what opened the modal (a deleted row's menu). Empty, focus returns to what opened it.
+   */
+  finalFocus?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -345,6 +351,7 @@ export function ConfirmModal({
   pendingLabel,
   cancelLabel,
   onConfirm,
+  finalFocus,
 }: ConfirmModalProps) {
   const intl = useIntl();
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -394,7 +401,12 @@ export function ConfirmModal({
       }}
     >
       {trigger ? <AlertDialog.Trigger render={trigger} /> : null}
-      <ModalContent size="sm" showClose={false} initialFocus={cancelRef}>
+      <ModalContent
+        size="sm"
+        showClose={false}
+        initialFocus={cancelRef}
+        {...(finalFocus === undefined ? {} : { finalFocus })}
+      >
         <ModalHeader>
           <ModalTitle>{title}</ModalTitle>
           <ModalDescription>{description}</ModalDescription>

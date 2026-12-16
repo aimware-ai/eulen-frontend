@@ -1,6 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, MessageSquareText, Pause, PencilLine, Play } from "lucide-react";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useRef } from "react";
 import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Banner } from "../../components/banner";
@@ -10,16 +9,15 @@ import { ConfirmModal } from "../../components/modal";
 import { PagedList } from "../../components/paged-list";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
-import { toast } from "../../components/toast/toast";
-import { ApiError, useApiClient } from "../../lib/api";
+import { ApiError } from "../../lib/api";
 import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
-import { failureToast } from "../chat/failures";
 import { skillNames, useSkillLibrary } from "../skills";
-import { actOnTask, isStanding, isTaskKind, type Task, type TaskAction, type TaskRun } from "./api";
+import { isChangeable, isSelfPaused, useTaskActions } from "./actions";
+import { isStanding, isTaskKind, type Task, type TaskRun } from "./api";
 import type { MessageId } from "./messages";
-import { flattenPages, refreshTask, useRuns, useTask } from "./queries";
-import { instantWords, scheduleWords, whenOf } from "./schedule";
+import { flattenPages, useRuns, useTask } from "./queries";
+import { instantWords, scheduleWords } from "./schedule";
 import { KindIcon } from "./TasksScreen";
 import { TasksI18n } from "./TasksI18n";
 import { costOf, outcomeOf, taskStatusOf } from "./words";
@@ -111,12 +109,10 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
   const intl = useIntl();
   const t = (id: MessageId, values?: Record<string, string | number>) =>
     intl.formatMessage({ id }, values);
-  const client = useApiClient();
-  const queryClient = useQueryClient();
   const renderLink = useRouterAnchor();
   const access = surfaceAccess(useCapabilities().data, "agent_tasks");
   const library = useSkillLibrary().data;
-  const [acting, setActing] = useState<TaskAction | null>(null);
+  const { act, acting } = useTaskActions(task);
   const status = taskStatusOf(task.status);
   const standing = isStanding(task.status);
   const names = skillNames(library);
@@ -125,42 +121,8 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
     return name === undefined ? [] : [name];
   });
 
-  const act = (action: TaskAction): Promise<void> => {
-    setActing(action);
-    return actOnTask(client, task.id, action).then(
-      (updated) => {
-        setActing(null);
-        void refreshTask(queryClient, updated);
-        toast({
-          status: "success",
-          title: t(
-            action === "pause"
-              ? "tasks.page.paused"
-              : action === "resume"
-                ? "tasks.page.resumed"
-                : "tasks.page.ended",
-          ),
-        });
-      },
-      (error: unknown) => {
-        setActing(null);
-        toast(
-          failureToast(
-            error,
-            intl,
-            t("tasks.page.actionFailed"),
-            action === "cancel" ? null : () => void act(action),
-            `task-${action}`,
-          ),
-        );
-        throw error;
-      },
-    );
-  };
-
-  const selfPaused = task.status === "paused" && task.consecutive_failures > 0;
-  // A task handed off to run now has nothing to change: its one run is its whole schedule (K10).
-  const changeable = standing && whenOf(task)?.mode !== "now";
+  const selfPaused = isSelfPaused(task);
+  const changeable = isChangeable(task);
 
   return (
     <article className="eulen-tasks-task" aria-labelledby="eulen-task-title">

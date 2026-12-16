@@ -36,8 +36,8 @@ Thresholds are where the content stops working, in `rem`, read by the frame only
 
 | Space (viewport) | Layout |
 |---|---|
-| 64 rem and wider | the rail is beside the content (17.5 rem); no bar |
-| under 64 rem | a bar (3.5 rem, the same height as the spine's bar and the boot skeleton) with the rail's button at its start, the thread's title, and New chat at its end; the rail opens as a sheet from the inline start |
+| 64 rem and wider | the rail is beside the content (17.5 rem), or collapsed and gone, shown while the pointer is at the starting edge (`components/WorkspaceFrame.md`, "The rail, collapsed"); its button is in the top starting corner |
+| under 64 rem | a bar (3.5 rem, the same height as the spine's bar and the boot skeleton) with the rail's button in the top starting corner, then the thread's title, and New chat at its end; the rail opens as a sheet from the inline start |
 | 88 rem and wider, a source open | the source panel (26 rem) beside the conversation, which narrows; the reading column keeps its measure where it can |
 | under 88 rem, a source open | the source panel opens as a sheet from the inline end |
 
@@ -95,7 +95,7 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 
 - The thread's title as the page's one `h1`, at `headline`, cut at one line; "New chat" on `/`. For a shared thread, the group's members as an overlapping avatar group with the group's name in its accessible name.
 - A More button with Rename and Archive for the thread's creator (Rename edits the title in place in the header). No other actions: sharing, export and moving belong to the study groups and Writer briefs.
-- Under 64 rem, the header is the bar (§4.1), with the title between the rail's button and New chat.
+- Under 64 rem, the header is the bar (§4.1), with the title between the corner's button and New chat.
 
 ### 5.4 The conversation
 
@@ -225,7 +225,8 @@ Every string exists in English and Arabic, whole messages with named placeholder
 | Key purpose | English | Arabic |
 |---|---|---|
 | New chat's line | What are we working on? | على ماذا نعمل؟ |
-| Rail button / sheet name | Conversations | المحادثات |
+| Rail button | Open sidebar; Close sidebar | فتح الشريط الجانبي؛ إغلاق الشريط الجانبي |
+| Rail sheet's name | Conversations | المحادثات |
 | New chat | New chat | محادثة جديدة |
 | Untitled thread | Untitled | بلا عنوان |
 | Empty list | Your conversations will appear here. | ستظهر محادثاتك هنا. |
@@ -302,6 +303,7 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 - **What it searches** (eulen-backend `GET /v1/threads/search`): the student's own threads, the ones their list and archive hold, archived ones included and marked "Archived"; by title, or by one message holding every word. Matching is by substring, so a word matches while it is typed; case-insensitive; Arabic spellings are folded on both sides (أ إ آ ٱ as ا, ى as ي, ة as ه, the short vowels, shadda, sukun and tatweel ignored), so "الاحصاء" finds "الإحصاءِ". Hidden messages and thinking never match.
 - **A result** is a row: the title (Untitled in the secondary color where there is none), "Archived" where it is, when it was last active, and a line of the latest message that matched, at most two lines, with an ellipsis where the message goes on. The matched words are marked by weight and a fill (`<mark>`), never color alone; forced colors draw the system's own Mark colors. Opening a message's result goes to the branch holding it (`?branch=`) and opens the conversation **at that message** (`?at=`), which holds focus; a title's result opens the thread as it is.
 - **Behavior.** The search goes into the address (`?q=`, replaced, so Back leaves the page) 300 ms after typing rests, as the Library's does; Escape clears the field. Results page by the backend's cursor as their end comes into view (virtualized, `FRONTEND_TECH_STACK.md` §3.7). Once a search settles on its whole answer, a polite status says how many matched.
+- **A result's actions** sit at the row's end, beside its link and never inside it, so a conversation that was found need not be opened to be put away or brought back. Every result is the student's own thread, so a live one carries the thread's More menu (§5.2: "More options for {title}") with **Archive**, which acts at once with Undo in its toast as everywhere, and **Make this a task** where the plan has tasks; an archived one carries **Bring back**, as the archived list does. The search is read again after either, so the row shows "Archived" or loses it and its control changes with it; focus then goes to the row's link. Rename stays where the title is edited in place (the rail's row and the thread's header), and sharing through a study group stays in the thread's header.
 - **The archived list:** most recently active first, each row the thread (opens it as it is) and **Bring back** beside it (`POST /v1/threads/{id}/restore`); it is busy while it runs, then the row leaves, focus moves to the row that takes its place, and a toast says "Conversation brought back". An archived thread opened from search or a link says so in a banner, "This conversation is archived, so it isn't in your list.", with Bring back for its creator.
 - **States.** `03-ia-map.md` §4: no words yet; searching; results; nothing matches ("No conversations match", "Try other words, or fewer of them."); more than eight words (said, nothing asked: the backend refuses more, and a search that dropped words would claim matches it never checked); failed (Try again, the reference); loading more, and failing to; offline (a banner: search needs a connection). The archive: loading, the list, nothing archived ("Nothing archived" and what archiving does), failed, offline.
 - **Motion and sound:** none of their own; rows and states as the Library's; Bring back's toast as any. **Words:** `src/features/history/messages.ts` (loaded with these pages), and the rail's "Search" and the pages' titles in the app's catalog.

@@ -209,7 +209,6 @@
   /* Too many bars for the width: the row scrolls, and a focused bar scrolls itself into view. */
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
 }
 
 .eulen-bar-chart-column {

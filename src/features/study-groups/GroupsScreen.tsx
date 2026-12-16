@@ -4,19 +4,24 @@ import { Button } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
+import { neighbourLink } from "../../lib/layout/neighbour";
 import { useCapabilities } from "../capabilities";
+import { useMe } from "../preferences/usePreferences";
 import { CreateGroupModal } from "./CreateGroupModal";
+import { GroupMenu } from "./GroupMenu";
 import { useStudyGroups } from "./useStudyGroups";
 import { roleWords } from "./words";
 import "./groups.css";
 
 /**
- * The student's study groups (24-study-groups.md §4.2): each group with the student's role in it, and
- * for its owner the reports waiting; New group where the plan creates groups.
+ * The student's study groups (24-study-groups.md §4.2): each group with the student's role in it, for
+ * its owner the reports waiting, and its menu (Delete group for its owner, Leave group for everyone
+ * else); New group where the plan creates groups.
  */
 export function GroupsScreen() {
   const intl = useIntl();
   const groups = useStudyGroups();
+  const me = useMe().data;
   const capabilities = useCapabilities().data?.capabilities;
   const creates = capabilities?.study_groups === true;
   const joins = capabilities?.study_group_membership === true;
@@ -58,7 +63,7 @@ export function GroupsScreen() {
         {groups.data.map((group) => {
           const reports = group.open_reports ?? 0;
           return (
-            <li key={group.id} className="eulen-groups-row">
+            <li key={group.id} id={`eulen-group-${group.id}`} className="eulen-groups-row">
               <div className="eulen-groups-row-main">
                 <Link
                   to="/groups/$groupId"
@@ -77,6 +82,19 @@ export function GroupsScreen() {
                     : roleWords(group.role, intl)}
                 </span>
               </div>
+              {me === undefined ? null : (
+                <div className="eulen-groups-row-actions">
+                  <GroupMenu
+                    group={group}
+                    userId={me.id}
+                    // The group after it, else the one before, else (the list emptied) its heading.
+                    focusAfterGone={() =>
+                      neighbourLink(document.getElementById(`eulen-group-${group.id}`)) ??
+                      document.getElementById("eulen-groups-list")
+                    }
+                  />
+                </div>
+              )}
             </li>
           );
         })}
@@ -89,7 +107,7 @@ export function GroupsScreen() {
       <div className="eulen-groups-column">
         <section className="eulen-groups-section" aria-labelledby="eulen-groups-list">
           <div className="eulen-groups-section-head">
-            <h2 className="eulen-groups-heading" id="eulen-groups-list">
+            <h2 className="eulen-groups-heading" id="eulen-groups-list" tabIndex={-1}>
               {intl.formatMessage({ id: "groups.list.heading" })}
             </h2>
             {creates ? <CreateGroupModal /> : null}

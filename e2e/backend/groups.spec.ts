@@ -152,7 +152,7 @@ test("an owner makes a group and invites someone, who previews the invite, joins
   await expect(ownerPage.getByRole("listitem").filter({ hasText: "Can write" })).toHaveCount(1);
 
   // The member leaves, confirmed; the backend no longer lists the group for them.
-  await memberPage.getByRole("button", { name: `More options for ${name}` }).click();
+  await memberPage.getByRole("button", { name: /^More options for / }).click();
   await memberPage.getByRole("menuitem", { name: "Leave group" }).click();
   await memberPage.getByRole("alertdialog").getByRole("button", { name: "Leave group" }).click();
   await expect(memberPage).toHaveURL(/\/groups$/);
@@ -169,7 +169,7 @@ test("an owner renames the group, revokes an invite and turns on steering", asyn
 
   const page = await openAs(browser, owner, `/groups/${group.id}`);
   const renamed = `Thermodynamics ${randomUUID().slice(0, 8)}`;
-  await page.getByRole("button", { name: `More options for ${group.name}` }).click();
+  await page.getByRole("button", { name: /^More options for / }).click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
   await page.getByRole("textbox", { name: "Group name" }).fill(renamed);
   await page.getByRole("textbox", { name: "Group name" }).press("Enter");

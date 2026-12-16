@@ -11,6 +11,7 @@ import { applyReducedMotion } from "./lib/motion/reduced-motion";
 import { createAppRouter } from "./router";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
+import "./styles/scroll.css";
 import "./styles/text-direction.css";
 
 // First, before anything can log, report or render: take the one-time values an auth redirect carries

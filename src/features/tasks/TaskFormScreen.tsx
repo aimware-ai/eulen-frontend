@@ -566,6 +566,7 @@ function TaskForm({
       )}
 
       <Textarea
+        prompt
         id="eulen-task-instruction"
         label={t(`tasks.form.instruction.${kind}`)}
         value={instruction}

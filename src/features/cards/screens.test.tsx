@@ -205,6 +205,72 @@ describe("CardsScreen", () => {
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
+  it("gives each set its menu beside its link: exports it, and deletes it once confirmed", async () => {
+    const user = userEvent.setup();
+    let sets = [cardSet(), cardSet({ id: OTHER, title: "Statistics" })];
+    on("GET", "/v1/card-sets", () => json(200, sets));
+    on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 0 }));
+    on("POST", "/v1/exports", () => json(500, { error: { code: "internal", message: null } }));
+    on("DELETE", `/v1/card-sets/${SET}`, () => {
+      sets = sets.filter((set) => set.id !== SET);
+      return new Response(null, { status: 204 });
+    });
+    const { router } = setup(CardsScreen);
+
+    const list = await screen.findByRole("list", { name: "Your sets" });
+    const row = within(list).getAllByRole("listitem")[0]!;
+    const menu = within(row).getByRole("button", { name: "More for ⁨Cell biology⁩" });
+    // Beside the link, never inside it.
+    expect(within(row).getByRole("link")).not.toContainElement(menu);
+    expect(within(list).getByRole("button", { name: "More for ⁨Statistics⁩" })).toBeInTheDocument();
+
+    await user.click(menu);
+    await user.click(await screen.findByRole("menuitem", { name: "Export as CSV" }));
+    await waitFor(() => expect(calls("POST", "/v1/exports")).toHaveLength(1));
+    expect(bodyOf(calls("POST", "/v1/exports")[0]?.[1])).toMatchObject({
+      subject_kind: "card_set",
+      subject_id: SET,
+      format: "csv",
+    });
+
+    await user.click(menu);
+    await user.click(await screen.findByRole("menuitem", { name: "Delete set" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Delete “⁨Cell biology⁩”?");
+    expect(calls("DELETE", `/v1/card-sets/${SET}`)).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Delete set" }));
+
+    // The list is read again and the set has left it; the student stays on the list.
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(1));
+    expect(within(list).queryByText("Cell biology")).toBeNull();
+    expect(calls("DELETE", `/v1/card-sets/${SET}`)).toHaveLength(1);
+    expect(router.state.location.pathname).toBe("/cards");
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Set deleted" }));
+    // Focus goes to the set that took its place, not to the page.
+    await waitFor(() => expect(within(list).getByRole("link")).toHaveFocus());
+  });
+
+  it("keeps a set whose deletion was refused, and says so", async () => {
+    const user = userEvent.setup();
+    on("GET", "/v1/card-sets", () => json(200, [cardSet()]));
+    on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 0 }));
+    on("DELETE", `/v1/card-sets/${SET}`, () =>
+      json(500, { error: { code: "internal", message: null } }),
+    );
+    setup(CardsScreen);
+    await user.click(await screen.findByRole("button", { name: "More for ⁨Cell biology⁩" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete set" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Delete set" }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "We couldn’t delete this set." }),
+      ),
+    );
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Cell biology/u, hidden: true })).toBeInTheDocument();
+  });
+
   it("says the list failed in place, with its reference, and tries again", async () => {
     let fail = true;
     on("GET", "/v1/card-sets", () =>

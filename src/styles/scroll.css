@@ -1,0 +1,12 @@
+/*
+ * Scrolling (docs/design/05-layout.md §11): nothing in Eulen draws a scrollbar. Whatever scrolls still
+ * scrolls, by wheel, finger, keyboard and drag, at the system's own speed; only the bar is not drawn.
+ * The property is the standard's; the pseudo-element covers WebKit versions that predate it.
+ */
+* {
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}

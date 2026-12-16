@@ -153,7 +153,7 @@ export function WorkspaceRail({
   const onNewChat = place.threadId === null && place.page === null;
   return (
     <Rail
-      home={<HomeLink />}
+      home={<HomeLink wordmark />}
       newChatHref="/"
       onNewChat={(event) => {
         // Already on a new chat: its composer takes focus instead (20-chat.md §5.1), once the rail's

@@ -1,3 +1,6 @@
+/* The wordmark's face (docs/design/04-type.md §1): Newsreader Medium, Latin only, for the name alone. */
+@import "@fontsource/newsreader/latin-500.css";
+
 /* The mark in the page's appearance (docs/design/16-brand.md §Treatment): `--color-brand` carries the
    light, dark and dark more-contrast blues; forced colors draw it in the system text color. Its height
    is set where it is placed, never below 16 px (§Minimum size). */
@@ -7,6 +10,15 @@
   inline-size: auto;
   aspect-ratio: 522.27 / 589.27;
   fill: var(--color-brand);
+}
+
+/* The name beside the mark (16-brand.md §2.1): an editorial serif, in ink, sized to the mark. */
+.eulen-wordmark {
+  font-family: var(--font-wordmark);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-text-primary);
 }
 
 @media (forced-colors: active) {

@@ -164,7 +164,7 @@ test("in narrow space the content fills the width and the rail's button says wha
     charge: false,
   });
   await openApp(page, student, "/");
-  const railButton = page.getByRole("button", { name: "Conversations" });
+  const railButton = page.getByRole("button", { name: "Open sidebar" });
   await expect(railButton).toHaveAttribute("aria-description", "1 new notification");
   // The content takes the whole width whatever it holds, the rail being a sheet outside the grid.
   const contentWidth = () =>

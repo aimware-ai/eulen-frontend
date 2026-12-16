@@ -17,6 +17,7 @@ import { ButtonLink } from "../../components/button";
 import "../../components/thread-header/thread-header.css";
 import { Tooltip } from "../../components/tooltip";
 import { WorkspaceFrame } from "../../components/workspace-frame";
+import { type RailChoice, setRailChoice, useRailChoice } from "../../lib/layout/rail";
 import { AnnouncementSlot } from "../announcements";
 import { useThreadDetail } from "../conversation";
 import { ExportsProvider } from "../exports";
@@ -246,6 +247,18 @@ function Frame({ children }: { children: ReactNode }) {
   const panel = useSourcePanel(place);
   const intl = useIntl();
   const unread = useUnreadCount().data ?? 0;
+  // The rail is as the student left it on this device. In the Writer it starts collapsed whatever
+  // that is, so the page has the room (components/WorkspaceFrame.md, "The rail, collapsed"); opening
+  // it there holds until they leave the Writer, and changes nothing that is kept.
+  const kept = useRailChoice();
+  const inWriter = place.page === "writer";
+  const [wasInWriter, setWasInWriter] = useState(inWriter);
+  const [writerRail, setWriterRail] = useState<RailChoice>("collapsed");
+  if (wasInWriter !== inWriter) {
+    setWasInWriter(inWriter);
+    setWriterRail("collapsed");
+  }
+  const railCollapsed = (inWriter ? writerRail : kept) === "collapsed";
   return (
     <WorkspaceFrame
       railNotice={
@@ -257,6 +270,12 @@ function Frame({ children }: { children: ReactNode }) {
       rail={<WorkspaceRail place={place} onNavigate={closeRail} />}
       railOpen={railOpen}
       onRailOpenChange={setRailOpen}
+      railCollapsed={railCollapsed}
+      onRailCollapsedChange={(collapsed) => {
+        const next = collapsed ? "collapsed" : "open";
+        if (inWriter) setWriterRail(next);
+        else setRailChoice(next);
+      }}
       header={<Header place={place} />}
       newChat={<NewChatButton place={place} />}
       panel={panel}

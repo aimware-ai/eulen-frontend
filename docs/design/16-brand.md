@@ -1,4 +1,4 @@
-status: the identity rules are founder decisions of 2026-11-22 (the mascot is the logo, no wordmark; the name's Arabic form; trademark cleared; one brand color and one background). The mark's treatment below follows from the color choice in 06-color.md. Approved by the founders on 2026-11-22. Amended 2026-11-23 by founder decision: the mark's dark colors (`06-color.md` D18).
+status: the identity rules are founder decisions of 2026-11-22 (the mascot is the logo; the name's Arabic form; trademark cleared; one brand color and one background). The mark's treatment below follows from the color choice in 06-color.md. Approved by the founders on 2026-11-22. Amended 2026-11-23 by founder decision: the mark's dark colors (`06-color.md` D18).
 inputs: founder instructions of 2026-11-22, `eulen-assets/Eulen-Character.svg` (copied unchanged to `brand/source/eulen-character.svg`), 06-color.md, 02-direction.md, eulen-backend/EULEN_VOICE.md, eulen-backend/EULEN_UX_BLUEPRINT.md §1.4
 unknowns: raster icon sets (PNG sizes, maskable variants), produced from the SVG masters when the app is scaffolded
 grounding: HIG-PRINCIPLES, HIG-COLOR, WCAG 1.4.11
@@ -14,11 +14,15 @@ grounding: HIG-PRINCIPLES, HIG-COLOR, WCAG 1.4.11
 
 ## 2. The mark is the mascot
 
-Eulen's identity is its mascot, the founders' character in `brand/source/eulen-character.svg`. **There is no wordmark and no text logo.** Where a name is needed (the page title, an accessible name), it is plain text, never a styled lockup.
+Eulen's identity is its mascot, the founders' character in `brand/source/eulen-character.svg`. The mark stands alone everywhere but one place: in the workspace's rail the name stands beside it (§2.1). Elsewhere, where a name is needed (the page title, an accessible name), it is plain text.
 
 The mascot is the face of Eulen, which the backend's voice guide makes a character by design (first person, a stable personality). It is not a companion feature: it does not react to streaks, plead, sulk or celebrate, because Eulen is "not a companion/entertainment product" (`EULEN_UX_BLUEPRINT.md` §1.4).
 
 **Geometry, measured from the source:** a 522 × 589 silhouette with two eye-shaped openings; the eyes are holes in the body. Each eye is 13.1% of the mark's width. At 16 px tall the eyes would be 1.9 × 2.7 px with a 1.6 px gap, so sizes of 28 px and below use the small version: eyes scaled by 1.3 about their own centres and moved 6 units apart. The silhouette itself is never changed.
+
+### 2.1 The name beside the mark
+
+In the workspace's rail, the word **Eulen** stands beside the mark (founder decision, 2026-12-16): set in **Newsreader** Medium, an editorial serif with a newspaper's calm, 24 px on a line of its own height, in `color.text.primary`, 8 px after the mark. It is in Latin letters in both languages and is never translated or transliterated there; in Arabic it sits on the mark's far side as the layout mirrors, read left to right. It is part of the link home, whose accessible name already says Eulen, so it is not read a second time. Newsreader is used for nothing else (`04-type.md` §1).
 
 ## 3. Treatment
 
@@ -39,7 +43,7 @@ The source's orange is not used: it is not one of the founders' colors, it sits 
 
 **Minimum size:** 16 px tall. The small version is used at 28 px and below, the standard version above. **Clear space:** one eye's height on every side.
 
-**Never:** add a wordmark or lettering; use any color but Royal Blue (or the one-color and forced-color forms); add outlines, shadows, gradients or textures; distort, rotate or crop the mark; place it on a busy photograph; **mirror it in right-to-left layouts** (it is a logo, `CLAUDE.md` §5; its gaze stays to the right in both languages); animate it (any future animation is a `09-motion.md` expressive-budget decision).
+**Never:** add lettering other than the name as §2.1 sets it; use any color but Royal Blue (or the one-color and forced-color forms); add outlines, shadows, gradients or textures; distort, rotate or crop the mark; place it on a busy photograph; **mirror it in right-to-left layouts** (it is a logo, `CLAUDE.md` §5; its gaze stays to the right in both languages); animate it (any future animation is a `09-motion.md` expressive-budget decision).
 
 **Accessibility:** as a home link or logo, the mark has the accessible name "Eulen"; anywhere it repeats a visible name or decorates, it is hidden from assistive technology. It is a graphic, so it needs 3:1 against its ground (WCAG 1.4.11), which every treatment above meets.
 

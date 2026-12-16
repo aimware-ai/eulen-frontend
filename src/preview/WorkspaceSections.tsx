@@ -130,6 +130,7 @@ function Workspace() {
   const { items, rename, archive } = useThreads();
   const [current, setCurrent] = useState("t1");
   const [railOpen, setRailOpen] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const [source, setSource] = useState<"open" | "closed">("closed");
   const [picture, setPicture] = useState<SourcePagePicture>({ status: "loading" });
   const [draft, setDraft] = useState("");
@@ -160,6 +161,8 @@ function Workspace() {
       <WorkspaceFrame
         railOpen={railOpen}
         onRailOpenChange={setRailOpen}
+        railCollapsed={railCollapsed}
+        onRailCollapsedChange={setRailCollapsed}
         rail={
           <Rail
             newChatHref="#workspace"

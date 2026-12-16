@@ -32,7 +32,7 @@ Borrowed, where it serves: from **aviation checklists**, one item in view, an ex
 
 - Bar heading "Flashcards". At the top, **New set** (primary, ink).
 - **What's due**, when anything is: one Card with "{count} cards due" (the backend's `total_due`), a line "From your sets, mixed together so you practice telling them apart.", and **Review due cards**. When nothing is due, this card is absent; no "all caught up" praise.
-- **The sets**, newest first, as rows (not cards: hairlines group them, 02-direction §6.3). Each row: the title (the row's link), then one meta line: kind ("Flashcards" or "Quiz") · "{count} cards" · the schedule ("{n} due", or "Next review {relative}", or "Not studied yet"). "{n} due" is a Badge (words, not color alone).
+- **The sets**, newest first, as rows (not cards: hairlines group them, 02-direction §6.3). Each row: the title (the row's link), then one meta line: kind ("Flashcards" or "Quiz") · "{count} cards" · the schedule ("{n} due", or "Next review {relative}", or "Not studied yet"). "{n} due" is a Badge (words, not color alone). At the row's end, beside the link and never inside it, the set's menu (⋯, named "More for {title}"): "Export as CSV" and "Delete set", the same menu, words, confirmation and toasts as on the set's page (§4.2, §5), so neither needs the set opened first.
 - More than one page: "Show more" at the end.
 
 ### 4.2 A set (`/cards/$setId`)
@@ -91,7 +91,7 @@ Heading: the date; "{score} of {total}", what it covered. Each card: the prompt,
 - **Saving failed** keeps the session on screen with "We couldn't save this session" and Try again; the same request is sent again.
 - **Order:** a set's whole-set session and a retake are shuffled once at the start; due and cross-set sessions keep the backend's order.
 - **Making a set** is never cancelled from the client: the backend would still make (and charge for) it. The status line says the student may leave.
-- **Delete** confirms in a Modal (F11); Delete set is busy while it runs; on success, the list, with a toast "Set deleted".
+- **Delete** confirms in a Modal (F11); Delete set is busy while it runs; on success, the list, with a toast "Set deleted". From the set's page that means going to the list; from a row in the list the student stays there, the row leaves once the list is read again, and focus goes to the set that follows it (else the one before it, else New set), never to the page.
 
 ## 6. The components this needs
 
@@ -183,6 +183,7 @@ Each prompt, answer and choice is isolated (`dir="auto"` through the Answer rend
 
 - Study mode: the layer is a modal `dialog` named by its heading, the set's title (or "Due cards"), focus moved to the prompt's heading on each card, and the position announced politely ("Card 3 of 12"). Choices are a native radio group; Check, Show answer and the grades are buttons with `aria-keyshortcuts`. Feedback is announced politely in words ("Right." / "Not quite. The right answer is …"). ✓/✗ are paired with words; nothing relies on color.
 - Shortcuts are ignored while focus is in a text field (except Enter to Check), and never override the screen reader's own keys.
+- A set's row is a list item holding two siblings, its link and its menu button; the menu button is named for its set ("More for {title}", the title isolated in its own direction).
 - Targets ≥ 44 px; choice rows are full-width targets; the layer reflows at 320 px and 200% text, with controls wrapping beneath the card rather than pinned.
 - Forced colors: verdicts use system colors with their icons; the focused layer's edge is a border, not a shadow.
 - Reduced motion: §7's reduced column.

@@ -13,6 +13,8 @@
 
   --color-background: #faf9f7;
   --color-fill: #efece8;
+  --color-rail: #f4f2ee;
+  --color-rail-fill: #e8e4de;
   --color-border-hairline: #dedcd8;
   --color-border-control: #82807b;
   --color-text-primary: #1f1e1b;
@@ -79,6 +81,8 @@
 
   --color-background: #171613;
   --color-fill: #242320;
+  --color-rail: #211f1c;
+  --color-rail-fill: #302e2a;
   --color-border-hairline: #302f2c;
   --color-border-control: #7c7a75;
   --color-text-primary: #faf9f7;
@@ -113,6 +117,8 @@
 
     --color-background: #171613;
     --color-fill: #242320;
+    --color-rail: #211f1c;
+    --color-rail-fill: #302e2a;
     --color-border-hairline: #302f2c;
     --color-border-control: #7c7a75;
     --color-text-primary: #faf9f7;
@@ -146,6 +152,7 @@
 
 :root[data-contrast="more"] {
   --color-fill: #eae8e3;
+  --color-rail-fill: #dedbd4;
   --color-chart-track-edge: var(--color-border-control);
   --color-border-hairline: #94928d;
   --color-border-control: #54524e;
@@ -168,6 +175,7 @@
 @media (prefers-contrast: more) {
   :root:not([data-contrast]) {
     --color-fill: #eae8e3;
+    --color-rail-fill: #dedbd4;
     --color-chart-track-edge: var(--color-border-control);
     --color-border-hairline: #94928d;
     --color-border-control: #54524e;
@@ -194,6 +202,8 @@
   --color-background: #0a0907;
   --color-chart-track-edge: var(--color-border-control);
   --color-fill: #1a1815;
+  --color-rail: #141310;
+  --color-rail-fill: #262420;
   --color-border-hairline: #74716c;
   --color-border-control: #b3b1ab;
   --color-text-primary: #faf9f7;
@@ -221,6 +231,8 @@
     --color-background: #0a0907;
     --color-chart-track-edge: var(--color-border-control);
     --color-fill: #1a1815;
+    --color-rail: #141310;
+    --color-rail-fill: #262420;
     --color-border-hairline: #74716c;
     --color-border-control: #b3b1ab;
     --color-text-primary: #faf9f7;
@@ -249,6 +261,8 @@
     --color-background: #0a0907;
     --color-chart-track-edge: var(--color-border-control);
     --color-fill: #1a1815;
+    --color-rail: #141310;
+    --color-rail-fill: #262420;
     --color-border-hairline: #74716c;
     --color-border-control: #b3b1ab;
     --color-text-primary: #faf9f7;
@@ -277,6 +291,8 @@
     --color-background: #0a0907;
     --color-chart-track-edge: var(--color-border-control);
     --color-fill: #1a1815;
+    --color-rail: #141310;
+    --color-rail-fill: #262420;
     --color-border-hairline: #74716c;
     --color-border-control: #b3b1ab;
     --color-text-primary: #faf9f7;

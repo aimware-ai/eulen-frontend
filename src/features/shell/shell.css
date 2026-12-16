@@ -35,8 +35,11 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--space-2);
   min-inline-size: var(--target-min);
   min-block-size: var(--target-min);
+  color: inherit;
+  text-decoration: none;
   border-radius: var(--radius-control);
   outline-offset: 2px;
 }
@@ -108,8 +111,14 @@ body {
   margin-inline: auto;
 }
 
-/* Settings inside the workspace: its own scrolling column under the workspace bar. */
+/*
+ * A page inside the workspace: its own scrolling column under the workspace bar. It is the containing
+ * block of what it holds, so content taken out of the flow (a visually hidden label or input, which is
+ * absolutely positioned) scrolls with the page instead of lying further down the window and stretching
+ * it past the screen.
+ */
 .eulen-settings-page {
+  position: relative;
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;

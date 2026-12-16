@@ -66,6 +66,17 @@
   border-block-end: 1px solid var(--color-border-hairline);
 }
 
+/* A set's row: its link, then its menu at the row's end, never inside the link. */
+.eulen-cards-row[data-menu] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-cards-row[data-menu] > .eulen-cards-row-link {
+  flex: 1;
+}
+
 .eulen-cards-row-link {
   display: grid;
   gap: var(--space-1);

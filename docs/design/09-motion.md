@@ -64,7 +64,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `ease.out` | standard ease-out | feedback |
 | `ease.in` | cubic-bezier(0.4, 0, 1, 1) | exit |
 | `ease.linear` | linear | progress and loops only |
-| `ease.sweep` | cubic-bezier(0.45, 0, 0.55, 1) | the pending shimmer's sweep (§4.5): it gathers speed and slows again, as a light passing by does |
+| `ease.sweep` | cubic-bezier(0.45, 0, 0.55, 1) | the pending shimmer's sweep (§4.5) and the focus trace's lap (§4.11): it gathers speed and slows again, as a light passing by does |
 
 ## 4. Choreography patterns
 
@@ -188,6 +188,19 @@ When a student moves across a set of sibling options, by pointer or by keyboard,
 - `ItemHighlight` (`src/components/highlight/`) follows the pointer and keyboard focus, for options that take focus themselves: the Date Picker's days, the Time Picker's rows, the Timeline's points and the Radio's rows.
 
 A new component in scope renders one of the two inside the element that holds its options, gives the surface its layer and shape, and paints no hover or focus fill on the options themselves.
+
+### 4.11 The focus trace
+
+A field typed into shows that it took focus by one lap of a soft line around its edge (`08-interaction.md` §2.1). The technique is the working light's (§4.6), a conic gradient masked to the edge and turned once through a registered angle, in ink where the working light is Royal Blue, and with a different job: the working light says Eulen is working and may lap again; the trace says "here" once.
+
+| Part | Value |
+|---|---|
+| Lap | `motion.focus-trace`, 1,400 ms, on `ease.sweep`, once |
+| Line | 2 px, 2 px clear of the field's edge, `color.focus` at no more than 60%, thinning to nothing over the trailing 160° of the turn |
+| Presence | in by 14% of the lap, whole until 40%, then fading steadily to nothing at the lap's end: no cut-off |
+| Start | the middle of the top edge; clockwise, counter-clockwise in Arabic |
+| The edge | in `color.focus` from the moment focus arrives until it leaves, on the control's own color time |
+| Reduced | no line; the ink edge alone |
 
 ## 5. Reduced motion
 

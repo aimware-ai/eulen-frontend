@@ -164,4 +164,19 @@ describe("Textarea", () => {
     fireEvent.mouseDown(shell);
     expect(textarea).toHaveFocus();
   });
+
+  it("is marked as written to Eulen only when asked, for the 2 px edge", () => {
+    renderIn(
+      <>
+        <Textarea label="What should change?" prompt />
+        <Textarea label="Notes" />
+      </>,
+    );
+    expect(
+      screen.getByRole("textbox", { name: "What should change?" }).parentElement,
+    ).toHaveAttribute("data-prompt");
+    expect(screen.getByRole("textbox", { name: "Notes" }).parentElement).not.toHaveAttribute(
+      "data-prompt",
+    );
+  });
 });
