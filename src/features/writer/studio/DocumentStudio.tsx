@@ -559,7 +559,7 @@ function Inside({
   const panelBeside = width === null || width >= PANEL_BESIDE_REM;
   const outlineBeside = width === null || width >= OUTLINE_BESIDE_REM;
   const desk = width === null || width >= DESK_FROM_REM;
-  const [pageWidth, setPageWidth] = useDeviceChoice(PAGE_WIDTH_KEY, PAGE_WIDTHS, "standard");
+  const [pageWidth, setPageWidth] = useDeviceChoice(PAGE_WIDTH_KEY, PAGE_WIDTHS, "fit");
   const [outlineKept, setOutlineKept] = useDeviceChoice(OUTLINE_KEY, OUTLINE_CHOICES, "open");
   // Beside the page, the outline is as the student left it on this device; as a sheet, it is opened
   // when wanted and closes after a heading is chosen.

@@ -18,8 +18,8 @@ const en = {
   "studio.words": "{count, plural, one {# word} other {# words}}",
   "studio.status.label": "About this document",
   "studio.width.label": "Page width",
+  "studio.width.fit": "Fit to window",
   "studio.width.standard": "Standard",
-  "studio.width.wide": "Wide",
   "studio.width.full": "Full width",
   "studio.preview.lead":
     "Open a document in the proposed screen. The Writer you use today stays exactly as it is.",
@@ -42,8 +42,8 @@ const ar: Record<StudioMessageId, string> = {
     "{count, plural, zero {لا كلمات} one {كلمة واحدة} two {كلمتان} few {# كلمات} many {# كلمة} other {# كلمة}}",
   "studio.status.label": "عن هذا المستند",
   "studio.width.label": "عرض الصفحة",
+  "studio.width.fit": "ملء النافذة",
   "studio.width.standard": "قياسي",
-  "studio.width.wide": "عريض",
   "studio.width.full": "كامل العرض",
   "studio.preview.lead":
     "افتح مستندًا في الشاشة المقترحة. تبقى الكتابة التي تستخدمها اليوم كما هي تمامًا.",

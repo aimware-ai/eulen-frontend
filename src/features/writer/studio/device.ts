@@ -30,7 +30,7 @@ export function useDeviceChoice<V extends string>(
   return [value, choose];
 }
 
-export const PAGE_WIDTHS = ["standard", "wide", "full"] as const;
+export const PAGE_WIDTHS = ["fit", "standard", "full"] as const;
 export type PageWidth = (typeof PAGE_WIDTHS)[number];
 export const PAGE_WIDTH_KEY = "eulen.writer.pageWidth";
 

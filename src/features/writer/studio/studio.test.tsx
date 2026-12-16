@@ -240,7 +240,7 @@ describe("a document in the workspace", () => {
 
   it("keeps the outline closed, and the page's width, as chosen on this device", async () => {
     window.localStorage.setItem(OUTLINE_KEY, "closed");
-    window.localStorage.setItem(PAGE_WIDTH_KEY, "wide");
+    window.localStorage.setItem(PAGE_WIDTH_KEY, "standard");
     serveDocument();
     setup();
     await screen.findByRole("textbox", { name: "Document text" });
@@ -249,18 +249,18 @@ describe("a document in the workspace", () => {
       "aria-pressed",
       "false",
     );
-    expect(documentPage()).toHaveAttribute("data-width", "wide");
+    expect(documentPage()).toHaveAttribute("data-width", "standard");
     await userEvent.click(screen.getByRole("button", { name: "Outline" }));
     expect(screen.getByRole("navigation", { name: "Outline" })).toBeInTheDocument();
     expect(window.localStorage.getItem(OUTLINE_KEY)).toBe("open");
   });
 
-  it("falls back to the standard width for a stored value it does not know", async () => {
+  it("fits the page to the window unless told otherwise, also for a stored value it does not know", async () => {
     window.localStorage.setItem(PAGE_WIDTH_KEY, "enormous");
     serveDocument();
     setup();
     await screen.findByRole("textbox", { name: "Document text" });
-    expect(documentPage()).toHaveAttribute("data-width", "standard");
+    expect(documentPage()).toHaveAttribute("data-width", "fit");
   });
 
   it("opens Ask Eulen beside the page, about the part the cursor is in or the whole document", async () => {

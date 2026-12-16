@@ -58,7 +58,13 @@ One row, 3 rem, never scrolling and never wrapping: **Outline** · **Undo**, **R
 
 Everything under the toolbar. The desk is the fill tone; the page is the ground with a hairline around it, the same pair a PDF's page has in the reader, so the two reading surfaces agree. No shadow: nothing here floats (`02-direction.md` §5). The page is one continuous sheet that always reaches the foot of the desk.
 
-**Page width** is the student's, kept on the device: **Standard** (a 52 rem sheet: the 40 rem reading measure with a page's margins), **Wide** (68 rem) and **Full width** (the sheet fills the workspace). The page's margins follow the room it has (16 px, then 3 rem, then 6 rem at the sides). Under 40 rem of workspace the page fills it edge to edge with no desk, and the width is not offered because it would change nothing.
+**Page width** is the student's, kept on the device:
+
+- **Fit to window**, the default. The paper spans the desk, and the text grows with it, as a page does when a word processor fits it to the window's width. The text's size, its leading and its measure are scaled together, so a line holds about as many words at every size (about 80 characters) and the page keeps its proportions: what is written looks the same, larger. The scale steps with the room the page has: 1 under 60 rem, then 1.1, 1.2, 1.3, 1.4, and 1.5 from 102 rem. Each script's own reading sizes are what is scaled, so Arabic keeps its larger size and leading. Measured in the build: at 1440 px with the outline closed the text column is 845 px of a 1,160 px surface (73%, at 21.6 px); with the outline open, 696 of 920 (76%, at 18 px); at 1920 px, 986 of 1,640 (60%, at 25.2 px). The first proposal's column was 640 px at every width.
+- **Standard**: a 52 rem sheet, the 40 rem reading measure with a page's margins, at the interface's reading size whatever the room.
+- **Full width**: the sheet fills the workspace at the reading size, for those who want the longest lines.
+
+The page's margins follow the room it has (16 px, then 3 rem, then 6 rem at the sides). Under 40 rem of workspace the page fills it edge to edge with no desk, and the width is not offered because it would change nothing. Nothing about a phone or a tablet changes with the default: under 60 rem the scale is 1.
 
 A suggestion's review and a version's changes are read on the same page, in place of the text (`32-writer.md` B6); their bar stays at the page's head while they scroll.
 
@@ -95,13 +101,13 @@ Every surface is flat, divided by hairlines; the only colour is the Accent on As
 |---|---|---|---|
 | X1 | Where the title lives | In the workspace's bar, as a conversation's does, replacing "Writer" there | Keep "Writer" in the bar and the title in a row of the page (one more row above the text) |
 | X2 | The page | Paper on a desk, one continuous sheet | No desk: the text on the workspace's ground, centred (Docs' "pageless") |
-| X3 | Page width | Standard, Wide, Full width, kept on the device | Standard only |
+| X3 | Page width | Fit to window by default (the paper spans the desk and the text scales with it, up to 1.5), with Standard and Full width; kept on the device | Standard by default; or a fluid scale without steps |
 | X4 | The outline | Built, open by default where there is room | Closed by default; or not built |
 | X5 | Text style | One menu | Four buttons, as today |
 | X6 | The strip | Word count, cited passage, page width | No strip: the count on demand |
 | X7 | Control size in the toolbar | Standard (36 px) | Small (32 px), as today |
 | X8 | The way back | "All documents" arrow before the title | None, as today (the rail) |
-| X9 | Zoom | Not built: the browser's zoom and the page width cover it | A zoom control in the strip |
+| X9 | Zoom | No separate control: Fit to window scales the page to the room, and the browser's zoom covers the rest | A zoom control in the strip, with the scale shown as a percentage |
 | X10 | The cited passage's line | In the strip | Under the toolbar, as today |
 
 ## 8. Words
@@ -113,7 +119,7 @@ Everything said is the Writer's catalog, unchanged. Added, in both languages (`s
 | Bar | All documents | كل المستندات |
 | Toolbar | Outline; Text style; More formatting | المخطط؛ نمط النص؛ تنسيقات أخرى |
 | Outline | Outline; Close outline; Headings you add appear here, so you can jump between them.; Heading without text | المخطط؛ إغلاق المخطط؛ تظهر هنا العناوين التي تضيفها، لتنتقل بينها.؛ عنوان بلا نص |
-| Strip | {count} words; About this document; Page width; Standard; Wide; Full width | {count} كلمة (بصيغ الجمع الست)؛ عن هذا المستند؛ عرض الصفحة؛ قياسي؛ عريض؛ كامل العرض |
+| Strip | {count} words; About this document; Page width; Fit to window; Standard; Full width | {count} كلمة (بصيغ الجمع الست)؛ عن هذا المستند؛ عرض الصفحة؛ ملء النافذة؛ قياسي؛ كامل العرض |
 
 No word names how anything works (`CLAUDE.md` §6).
 
