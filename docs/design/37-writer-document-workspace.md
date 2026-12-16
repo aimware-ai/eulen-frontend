@@ -1,6 +1,6 @@
-# The Writer's document workspace: proposal
+# The Writer's document workspace
 
-- **Status: proposed, not approved.** Written and built on 2026-12-16 at the founders' instruction to redesign the Writer's document screen and leave it ready for visual review. It changes nothing a student sees: the approved screen (`32-writer.md` §4.2) stays at `/writer/$documentId`, and the proposal is shown only at `/proposed/writer` in the development server and design-preview builds (§9). Its decisions X1 to X10 (§7) are the founders' to make. Once one pattern is agreed, it is applied to the spreadsheet and the slides (§11).
+- **Status:** the document's design (§1–§8) was **approved by the founders in all its details on 2026-12-16**, after their visual review, and named the reference for the other two kinds. The spreadsheet and the slides (§12) were built on it the same day at their instruction and **await their review**. The workspace is the Writer's screen at `/writer/$documentId` for all three kinds; it replaces the layout of `32-writer.md` §4.2 and §14.2–§14.3, and nothing those sections say a document does or says has changed.
 - **Inherits:** `32-writer.md` (everything the Writer does and says, unchanged), `31-writer-architecture.md` (saving, suggestions, history), `02-direction.md` ("Quiet Editorial": flat, hairlines and spacing, one brand colour kept for Eulen), `05-layout.md`, `08-interaction.md`, the component specs.
 - **Evidence:** `research/2026-12-16-document-editor-workspace-study.md`.
 
@@ -15,7 +15,7 @@ Read from the approved screen's code and its screenshots:
 | The toolbar is compressed | Its controls are the small size (32 px drawn), and the text style is four icon buttons |
 | No room to move | The whole page scrolls as one, so the toolbar is held by `position: sticky` against a negative offset, and nothing shows where in a long document the student is |
 
-Found on the way, and left as it is until the founders decide (§10): the approved screen has two top-level headings, the bar's "Writer" and the document's title.
+Found on the way, and ended by this design: the earlier screen had two top-level headings, the bar's "Writer" and the document's title.
 
 ## 2. Why, how, what
 
@@ -95,7 +95,7 @@ Under the page, quiet: the **word count** at the start, the **cited passage** un
 
 Every surface is flat, divided by hairlines; the only colour is the Accent on Ask Eulen. Type, spacing, radii and controls are the tokens and components already approved; no value is new. The page-on-a-desk pair is the reader's. What is conventional is where things are; what is Eulen's is how they look and what they say. Nothing is drawn that the document does not hold: no page breaks, no ruler, no page count.
 
-## 7. Decisions for the founders
+## 7. Decisions (approved 2026-12-16 as proposed)
 
 | # | Decision | Proposed | Alternative |
 |---|---|---|---|
@@ -123,21 +123,41 @@ Everything said is the Writer's catalog, unchanged. Added, in both languages (`s
 
 No word names how anything works (`CLAUDE.md` §6).
 
-## 9. How it is kept apart
+## 9. How it is built
 
-- All of it is new files under `src/features/writer/studio/`, with two routes, `/proposed/writer` (the student's documents, each opening in the proposal, with the current screen one link away) and `/proposed/writer/$documentId`.
-- **A production build compiles it out**, as it does the design playground (`VITE_DESIGN_PREVIEW`); there, both addresses lead to the approved screens.
-- The approved screens' files are untouched. Two files outside the Writer gained lines, each behind the same build flag, so a production build holds none of them: `features/chat/routing.ts` (the addresses belong to the Writer, so the rail marks it) and `features/chat/Workspace.tsx` (the bar's place for the open document).
-- The rules of an open document (saving, a kept draft, suggestions, conflicts) are the approved screen's own, stated once more in `studio/session.ts` because that screen keeps them inside its component. On approval the two become one. That screen's rules for a kind the plan cannot edit have no case for a document and are not in the copy: they join it when the workspace is applied to the spreadsheet and the slides.
-- A spreadsheet or slides opened at the proposal's address goes to its approved screen. Deleting a document from the proposal leads to the approved list, as deleting does today.
+- **One frame for the three kinds** (`src/features/writer/Workspace.tsx`, `studio/studio.css`): the toolbar's row, the surface, the panel at the inline start, the panel at the inline end, the strip, and a review or a version read as a page on the desk. A kind brings its toolbar, its surface and where that stands (a page, the desk, or edge to edge), its start panel and its strip.
+- **One shell** (`DocumentScreen.tsx`): the open document's session (saving, a kept draft, suggestions, conflicts), its place in the workspace's bar, and what needs the student, handed to the frame. The rules of a session are in this one place.
+- **The bar's place** (`studio/bar.tsx`): the workspace's frame draws an empty place at `/writer/$documentId` and the document fills it through a portal. It loads with the first document opened, not with the first signed-in page.
+- With the rail collapsed in the Writer (`components/WorkspaceFrame.md`, "The rail, collapsed"), the workspace is the whole window.
 
 ## 10. Accessibility and verification
 
 - The title is the page's one top-level heading; the outline is a navigation landmark; the panel and the strip are named; the toolbar is an ARIA toolbar with pressed states and `aria-keyshortcuts`. Targets are 44 px. In forced colors the page, the pressed control and the current outline entry keep an outline in system colors, and the focused text a ring (elsewhere it is shown by a line at the page's head, since a ring would only repeat the page's edge). The current outline entry is marked by a line and a ground, not colour alone.
-- `e2e/backend/writer-studio-visual.spec.ts` runs the `visual-qa` matrix against a real `eulen-backend`: the document, the outline, asking, a suggestion under review and the history; light and dark, increased contrast, forced colors, reduced motion; English and Arabic; 1440, 1024, 390 and 320 px with text at 200%; each view scanned for WCAG 2.2 AA and checked for sideways scrolling.
+- `e2e/backend/writer-visual.spec.ts` (a document) and `writer-sheets-slides-visual.spec.ts` (a spreadsheet and slides) run the `visual-qa` matrix against a real `eulen-backend`: the document, the outline, asking, a suggestion under review and the history; light and dark, increased contrast, forced colors, reduced motion; English and Arabic; 1440, 1024, 390 and 320 px with text at 200%; each view scanned for WCAG 2.2 AA and checked for sideways scrolling.
 - `src/features/writer/studio/*.test.ts(x)`: the outline and the word count, the catalogs, and the screen's states.
 
-## 11. After approval
+## 11. What approval changed
 
-1. Replace the approved document screen with the workspace at `/writer/$documentId`, leave one copy of the session rules (with the rules for a kind the plan cannot edit), delete the older layout, and amend `32-writer.md` §4.2.
-2. Apply the same frame to the spreadsheet (the formula bar in the toolbar's row, the sheets in the strip's place) and the slides (the slide list where the outline is).
+The workspace replaced the earlier document screen at `/writer/$documentId`; the review addresses (`/proposed/writer`) and their build flag are gone; the earlier layout, its toolbar and its copy of the session rules are deleted.
+
+## 12. The spreadsheet and the slides
+
+The same frame, the same bar, the same panels and strip, the same review and history on a page. What differs is what each kind is: a document is read down a page, a spreadsheet is a field of cells with no edge, a deck is one slide at a time. The design follows that instead of repeating the page.
+
+### 12.1 A spreadsheet
+
+- **The toolbar row is the formula bar**, on one line and one height: **Undo** and **Redo** at the start, as in a document; the **selected cells' address** in a box of its own, 6 rem, left to right; and the **cell's content** in a field that takes the rest of the row. Before, the bar stood on two lines (a note under the field) with the address box taller than the field and the history buttons smaller than both.
+- **The grid is the surface, edge to edge.** No desk and no paper: a grid has no page, and a margin around it would only take cells away. It fills everything between the toolbar and the strip and scrolls itself, both ways, with the letters and the numbers staying. It shows at least columns A to Z and 50 rows, so a wide window is full of cells, not blank past column L. Cells keep their size (2.75 × 7.5 rem): a wider window shows more of the sheet, where a document's page shows larger text, because a spreadsheet is read by seeing more.
+- **The sheets are in the strip**, at its start, where every spreadsheet has them: each sheet's button, the chosen one's menu, **Add sheet**. At the strip's end, **why a formula went wrong** or that it is not calculated here (it was the note under the field, and is still said with the field).
+- With a panel above the grid on a narrow screen, the grid keeps a height of its own and the two scroll as one.
+
+### 12.2 Slides
+
+- **The toolbar row:** **Slides** (shows and hides the list, as Outline does), **Undo**, **Redo**, and **Add slide**, in sight whether or not the list is open.
+- **The slides are the panel at the inline start**, in the outline's place and with its behavior: beside the slide where there is room and kept as left on the device, a sheet from the inline start where there is not, closing when a slide is chosen. Each slide's number and title, the chosen one marked, its menu (Move up, Move down, Delete slide).
+- **The slide is paper on the desk, fitted to the window**: as wide as the desk gives it and never taller than leaves it whole in view, at 16:9, square-cornered with a hairline as a document's page is. Its title, points and padding scale with its width (1 to 1.6), so a slide reads the same at every size. **Speaker notes** stand under it on the desk.
+- **The strip:** "Slide {n} of {total}" at the start (it was in the toolbar), and the deck's limit when it is reached.
+
+### 12.3 What is the same in all three
+
+The bar and its narrow form; undo and redo first in the row; controls at the standard size, 8 px apart; the panels' widths, hairlines and thresholds; the strip's height, which is the rail's account block's where the rail is beside it; a suggestion's review and a version's changes on a page that fits the window; every state's words; focus, direction and forced colors.

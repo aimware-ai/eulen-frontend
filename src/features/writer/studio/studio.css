@@ -492,6 +492,11 @@
   );
 }
 
+/* With nothing to say (a spreadsheet's review has no sheets to choose), the strip is not drawn. */
+.eulen-studio-status:not(:has(> :not(:empty))) {
+  display: none;
+}
+
 .eulen-studio-words {
   flex: none;
   margin: 0;
