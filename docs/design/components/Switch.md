@@ -27,7 +27,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 4.
 
 ## Anatomy and measurements
 
-A pill track with a 1 px edge, and a round thumb inset 2 px: thumbs of 0.625, 0.875 and 1.125 rem travel 0.75, 1 and 1.25 rem. A thumb icon is 0.4375, 0.625 or 0.75 rem. The label is the Checkbox's (the choice frame), set beside the track as a checkbox's label is. A switch without a label answers to 44 × 44 px; with a label, the row does.
+A pill track with a 1 px edge, and a round thumb inset 2 px: thumbs as tall as the track less its edge and inset on each side (6 px, hairlines that do not scale: 8.4, 12 and 15.6 px at the default text size) travel 0.75, 1 and 1.25 rem. A thumb icon is 0.4375, 0.625 or 0.75 rem. The label is the Checkbox's (the choice frame), set beside the track as a checkbox's label is. A switch without a label answers to 44 × 44 px; with a label, the row does.
 
 ## Color and states
 

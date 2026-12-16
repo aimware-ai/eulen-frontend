@@ -197,7 +197,7 @@ A field typed into shows that it took focus by one lap of a soft line around its
 | Part | Value |
 |---|---|
 | Lap | `motion.focus-trace`, 1,400 ms, on `ease.sweep`, once |
-| Line | 2 px, its outer edge 0.25 rem outside the field's edge (1.6 px clear of it at the default text size), `color.focus` at no more than 60%, thinning to nothing over the trailing 160° of the turn |
+| Line | 2 px, 2 px clear of the field's edge (both hairlines, in px at every text size), `color.focus` at no more than 60%, thinning to nothing over the trailing 160° of the turn |
 | Presence | in by 14% of the lap, whole until 40%, then fading steadily to nothing at the lap's end: no cut-off |
 | Start | the middle of the top edge; clockwise, counter-clockwise in Arabic |
 | The edge | in `color.focus` from the moment focus arrives until it leaves, on the control's own color time |

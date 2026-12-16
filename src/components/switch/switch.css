@@ -10,7 +10,7 @@
   /* Size (md by default): the thumb is the track's height less its edge and a 2 px inset. */
   --switch-width: 2.25rem;
   --switch-height: 1.25rem;
-  --switch-thumb: calc(var(--switch-height) - 0.375rem);
+  --switch-thumb: calc(var(--switch-height) - 6px);
   --switch-travel: calc(var(--switch-width) - var(--switch-height));
   --switch-stretch: 0.25rem;
   --switch-icon: 0.625rem;
