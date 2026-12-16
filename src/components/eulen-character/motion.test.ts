@@ -153,6 +153,31 @@ describe("waiting and listening", () => {
   });
 });
 
+describe("listening and failed with the pointer", () => {
+  it("listens toward the pointer, with interest", () => {
+    const right = targetPose("listening", 0, 0, { x: 1, y: 0 }, 1);
+    const left = targetPose("listening", 0, 0, { x: -1, y: 0 }, 1);
+    expect(right.gazeX).toBeGreaterThan(0.3);
+    expect(left.gazeX).toBeLessThan(-0.3);
+  });
+
+  it("looks innocently away from the pointer, up and to the other side", () => {
+    const fromRight = targetPose("failed", 0, 0, { x: 1, y: 0.2 }, 1);
+    const fromLeft = targetPose("failed", 0, 0, { x: -1, y: 0.2 }, 1);
+    expect(fromRight.gazeX).toBeLessThan(fromLeft.gazeX);
+    expect(fromRight.gazeY).toBeLessThan(0);
+  });
+
+  it("looks up and away, across, peeks back once, and away again", () => {
+    const away = ambientOffset("failed", 500, 1);
+    const across = ambientOffset("failed", 1_500, 1);
+    const peek = ambientOffset("failed", 2_200, 1);
+    expect(away.gazeX).toBe(0);
+    expect(across.gazeX).toBeLessThan(-0.9);
+    expect(peek.gazeY).toBeGreaterThan(0.6);
+  });
+});
+
 describe("the arrival gestures", () => {
   it("hop once and leave nothing behind", () => {
     expect(entranceOffset("completed", 190).lift).toBeGreaterThan(20);

@@ -147,10 +147,12 @@ const SCAN_RETURN_MS = 320;
 const CONSULT_PLACES = [-0.55, 0.1, 0.6, -0.15] as const;
 const CONSULT_MS = 1_100;
 const CONSULT_GLANCE_MS = 240;
+/** A small nod of interest as the look lands on each voice. */
+const CONSULT_NOD_MS = 360;
 
 /** The listening squint: on one of the places in turn, the eyes narrow and soften again, as in focus. */
 const CONSULT_SQUINT_PLACE = 2;
-const CONSULT_SQUINT = 0.3;
+const CONSULT_SQUINT = 0.42;
 
 /**
  * The wander: where a bored look goes in turn, as offsets from the waiting pose (aside, the other
@@ -164,6 +166,18 @@ const WANDER_PLACES = [
 ] as const;
 const WANDER_MS = 1_050;
 const WANDER_MOVE_MS = 460;
+
+/**
+ * The innocent look: offsets from the failed pose (up and aside), held, then across to the other side,
+ * one quick peek back toward the student, and up and away again, as if whistling.
+ */
+const INNOCENT_PLACES = [
+  { x: 0, y: 0, hold: 1_100 },
+  { x: -1, y: 0.05, hold: 950 },
+  { x: -0.5, y: 0.7, hold: 700 },
+  { x: 0, y: 0, hold: 900 },
+] as const;
+const INNOCENT_MOVE_MS = 380;
 
 function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
@@ -217,15 +231,18 @@ export function ambientOffset(state: CharacterState, elapsed: number, readingSig
           ? 0
           : easeInOut((into - (CONSULT_MS - CONSULT_GLANCE_MS)) / CONSULT_GLANCE_MS);
       offset.gazeX = from + (to - from) * glance;
-      offset.tilt = 1.4 * (from + (to - from) * glance);
+      offset.tilt = 2.4 * (from + (to - from) * glance);
       offset.squash = 0.006 * Math.sin((TAU * elapsed) / 3_400);
+      // A small nod of interest as the look lands.
+      if (into < CONSULT_NOD_MS) offset.lift = -1.8 * Math.sin((Math.PI * into) / CONSULT_NOD_MS);
       // Now and then, on one voice, the eyes narrow in focus and soften again, leaning in a touch.
       const hold = CONSULT_MS - CONSULT_GLANCE_MS;
       if (index === CONSULT_SQUINT_PLACE && into < hold) {
         const focus = Math.sin((Math.PI * into) / hold);
         offset.lidLeft = CONSULT_SQUINT * focus;
         offset.lidRight = CONSULT_SQUINT * focus;
-        offset.lift = -1.2 * focus;
+        offset.lift = -2 * focus;
+        offset.squash = -0.008 * focus;
       }
       break;
     }
@@ -248,6 +265,25 @@ export function ambientOffset(state: CharacterState, elapsed: number, readingSig
       offset.lidRight = 0.08 + 0.1 * upward;
       offset.tilt = 1.2 * offset.gazeX;
       offset.squash = -0.008 * Math.sin((TAU * elapsed) / (WANDER_MS * WANDER_PLACES.length));
+      break;
+    }
+    case "innocent": {
+      // Up and away, across, a quick peek back, and away again; the head sways as if whistling.
+      const cycle = INNOCENT_PLACES.reduce((sum, place) => sum + place.hold, 0);
+      let at = elapsed % cycle;
+      let index = 0;
+      while (at >= INNOCENT_PLACES[index]!.hold) {
+        at -= INNOCENT_PLACES[index]!.hold;
+        index += 1;
+      }
+      const from = INNOCENT_PLACES[index]!;
+      const to = INNOCENT_PLACES[(index + 1) % INNOCENT_PLACES.length]!;
+      const moveFrom = Math.max(0, from.hold - INNOCENT_MOVE_MS);
+      const move = at < moveFrom ? 0 : easeInOut((at - moveFrom) / (from.hold - moveFrom));
+      offset.gazeX = from.x + (to.x - from.x) * move;
+      offset.gazeY = from.y + (to.y - from.y) * move;
+      offset.tilt = 3 * Math.sin((TAU * elapsed) / 2_400);
+      offset.lift = 1.2 * Math.sin((TAU * elapsed) / 1_200);
       break;
     }
     case "doze": {
@@ -357,8 +393,12 @@ export function targetPose(
   const definition = STATES[state];
   const target = { ...definition.pose };
   if (pointer !== null && definition.attention > 0) {
-    target.gazeX += (pointer.x - target.gazeX) * definition.attention;
-    target.gazeY += (pointer.y - target.gazeY) * definition.attention;
+    // A state that avoids the pointer looks to the other side of it, and up.
+    const look = definition.avoids
+      ? { x: -pointer.x, y: Math.min(-0.4, -Math.abs(pointer.y)) }
+      : pointer;
+    target.gazeX += (look.x - target.gazeX) * definition.attention;
+    target.gazeY += (look.y - target.gazeY) * definition.attention;
   }
   if (strength > 0) {
     const offset = ambientOffset(state, elapsed, readingSign);
