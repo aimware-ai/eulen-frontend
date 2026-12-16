@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useIntl } from "react-intl";
-import { EulenMark } from "../../components/brand";
+import { EulenMark, EulenWordmark } from "../../components/brand";
 import type { MessageId } from "../../lib/i18n/messages";
 import "./shell.css";
 
@@ -21,12 +21,13 @@ export function SkipLink() {
   );
 }
 
-/** The mark, as the link home. */
-export function HomeLink() {
+/** The mark, as the link home; in the workspace's rail, with the name beside it. */
+export function HomeLink({ wordmark = false }: { wordmark?: boolean }) {
   const t = useT();
   return (
     <Link to="/" className="eulen-frame-home" aria-label={t("app.home")}>
       <EulenMark />
+      {wordmark ? <EulenWordmark /> : null}
     </Link>
   );
 }

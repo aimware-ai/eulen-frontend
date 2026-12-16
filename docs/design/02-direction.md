@@ -99,7 +99,7 @@ The founders supplied Eulen's identity after this direction was accepted. Where 
 
 | What changed | Before | Now | Detail |
 |---|---|---|---|
-| Logo and character | No logo; "No mascot" (§7, item 5) | The founders' mascot is the logo, with no wordmark, and the only character in illustration | `16-brand.md`, `17-illustration.md` |
+| Logo and character | No logo; "No mascot" (§7, item 5) | The founders' mascot is the logo, and the only character in illustration; the name stands beside it in the workspace's rail | `16-brand.md`, `17-illustration.md` |
 | Colour | One chromatic accent meaning evidence; hue open | One brand colour, Royal Blue, for the mascot and evidence, on one background, Ivory; text and borders are neutrals in Ivory's tone; semantic colours for system states (success, warning, failure, information), separate from the brand. Chosen from the founders' options (Ink Blue, Royal Blue, Amber Gold; White, Ivory, Stone) at their instruction to use one of each | `06-color.md` |
 | Typefaces | §8 | Inter for English and Rubik for Arabic, for the interface and reading in each script | `04-type.md` |
 | Illustration | Objects of study; artist and budget open | Drawn in-house as SVG, in the mascot's flat style; still objects of study and no people | `17-illustration.md` |

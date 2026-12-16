@@ -47,7 +47,18 @@ test.describe("workspace frame", () => {
     await openFullWindow(page);
     const full = page.locator(".pg-workspace-full");
     await expect(full.getByRole("navigation", { name: "Workspace" })).toBeVisible();
-    await expect(full.getByRole("button", { name: "Conversations" })).toHaveCount(0);
+    // The corner's button takes the rail away entirely, and the starting edge brings it over the content.
+    await full.getByRole("button", { name: "Close sidebar" }).click();
+    await expect(full.getByRole("navigation", { name: "Workspace" })).toHaveCount(0);
+    await expect(full.locator(".eulen-workspace")).toHaveAttribute("data-rail", "collapsed");
+    // The rail comes over the edge the moment the pointer is there, so the hover is not re-checked.
+    await full.locator(".eulen-workspace-edge").hover({ force: true });
+    await expect(full.getByRole("navigation", { name: "Workspace" })).toBeVisible();
+    await full.getByRole("button", { name: "Open a source" }).hover();
+    await expect(full.getByRole("navigation", { name: "Workspace" })).toHaveCount(0);
+    await full.getByRole("button", { name: "Open sidebar" }).click();
+    await expect(full.getByRole("navigation", { name: "Workspace" })).toBeVisible();
+    await expect(full.locator(".eulen-workspace")).toHaveAttribute("data-rail", "beside");
     const opener = full.getByRole("button", { name: "Open a source" });
     await opener.click();
     const panel = full.getByRole("complementary", { name: "Campbell Biology, 12th edition" });
@@ -58,14 +69,14 @@ test.describe("workspace frame", () => {
     await expect(opener).toBeFocused();
   });
 
-  test("in narrow space: the rail opens as a sheet from the bar, and Escape returns focus to it", async ({
+  test("in narrow space: the rail opens as a sheet from the corner's button, and Escape returns focus to it", async ({
     page,
   }) => {
     await openPlayground(page, "en", { section: "workspace" });
     const frame = workspace(page);
     // The playground's column is narrower than 64 rem: the frame takes the narrow layout.
     await expect(frame).toHaveAttribute("data-rail", "sheet");
-    const button = frame.getByRole("button", { name: "Conversations" });
+    const button = frame.getByRole("button", { name: "Open sidebar" });
     await button.click();
     const sheet = page.getByRole("dialog", { name: "Conversations" });
     await expect(sheet).toBeVisible();
@@ -77,7 +88,7 @@ test.describe("workspace frame", () => {
 
   test("mirrors in Arabic: the rail's sheet comes from the right", async ({ page }) => {
     await openPlayground(page, "ar", { section: "workspace" });
-    await workspace(page).getByRole("button", { name: "المحادثات" }).click();
+    await workspace(page).getByRole("button", { name: "فتح الشريط الجانبي" }).click();
     const sheet = page.getByRole("dialog", { name: "المحادثات" });
     await expect(sheet).toBeVisible();
     await expect

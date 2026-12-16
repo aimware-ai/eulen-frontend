@@ -101,3 +101,9 @@ From `03-ia-map.md` §2, as built in `src/features/shell/shell.css`:
 | Public column | one centered column, at most 26 rem; its top margin grows with the screen's height, from `--space-6` up to 5 rem |
 | Signed-in page | one column of at most 40 rem (home, Settings) |
 | Corner | announcements in the bottom inline-end corner, at most 22 rem wide, `--space-4` from the edges |
+
+## 11. Scrolling
+
+- **No scrollbar is drawn anywhere in Eulen** (`src/styles/scroll.css`, one rule for every element). Whatever scrolls still scrolls, by wheel, finger, keyboard and drag, at the system's own speed and with its own momentum; only the bar is not drawn. No component sets a scrollbar of its own.
+- **What scrolls is said by its content, not by a bar:** a list or a page that goes on is cut at its edge, and a scroller whose content cannot take focus is itself a focus stop, so the keyboard reaches it (WCAG 2.1.1).
+- **The window never scrolls in the workspace.** The frame is the window's height, and each page scrolls inside its own column. A scrolling column is the containing block of what it holds (`position: relative`): content taken out of the flow, such as a visually hidden label or input, then scrolls with the column instead of lying further down the window and stretching it past the screen. `e2e/backend/workspace-frame.spec.ts` holds both.

@@ -14,7 +14,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 
 | Part | What it is |
 |---|---|
-| Frame | the shell: the field's edge (`color.border.control`, 3:1), its focus ring (2 px `color.focus`, 3 px out), 24 px corners (the large field's, half its 48 px height), 8 px padding |
+| Frame | the shell: a 2 px edge (`color.border.control`, 3:1), as every field the student writes to Eulen in has (`08-interaction.md` §5), the second pixel taken from the padding; the focus trace (`08-interaction.md` §2.1); 24 px corners (the large field's, half its 48 px height), 8 px padding |
 | Suggestion | above the frame, when the caller offers one: a footnote line with the shapes icon, the words, Use (an `xs` outline button) and a close button |
 | Chips | the scope (an outline removable Chip under the name "Answer only from", with a book or a paperclip) and the chosen skills (outline removable Chips with the shapes icon, under "Skills for this message"), sharing one wrapping row |
 | Attachments | the `AttachmentList` (`Attachment.md`) |
@@ -61,7 +61,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | Blocked | the draft stays editable; Send is off but focusable (`aria-disabled`), described by the reason; attach is off; the reason and its action under the frame |
 | Offline | as blocked, with "You're offline. Your message stays here, ready to send when you're back." |
 | Files held over it | the ink edge (`color.text.primary`: 06-color.md §4 rule 1 keeps Royal Blue for Eulen itself; decided 2026-12-13), a fill, the drop hint |
-| Focus | the field's focus ring on the frame |
+| Focus | the focus trace around the frame, once; then the frame's edge in `color.focus` while focus stays |
 | A list open | the rows above the frame, the first highlighted; the field keeps focus |
 | A suggestion | the line above the frame until accepted or closed; a closed one stays closed until a different one is offered |
 | Narrower than 30 rem | the controls show their icons only, named and with tooltips (`useComposerCompact`) |

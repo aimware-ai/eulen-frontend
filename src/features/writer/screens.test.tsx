@@ -194,6 +194,18 @@ describe("the documents", () => {
     );
     expect(within(list).getByText(/^Spreadsheet · Edited/)).toBeInTheDocument();
 
+    // The row's menu downloads the document in the formats of its kind, without opening it.
+    await userEvent.click(screen.getByRole("button", { name: /^More for .*Essay/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Download" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "PDF" }));
+    await waitFor(() => expect(calls("POST", "/v1/exports")).toHaveLength(1));
+    const [, exported] = calls("POST", "/v1/exports")[0] ?? [];
+    expect(typeof exported?.body === "string" ? JSON.parse(exported.body) : null).toMatchObject({
+      subject_kind: "document",
+      subject_id: DOC,
+      format: "pdf",
+    });
+
     await userEvent.click(screen.getByRole("button", { name: /^More for .*Essay/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Delete document" }));
     await waitFor(() => expect(calls("DELETE", `/v1/documents/${DOC}`)).toHaveLength(1));

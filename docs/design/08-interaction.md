@@ -20,7 +20,7 @@ Every interactive control draws these states, with the meaning below. Its spec g
 |---|---|---|---|
 | Rest | — | the control's own fill or edge | its role and name |
 | Hover | a fine pointer over it, under `(hover: hover) and (pointer: fine)` only | color only, on `motion.feedback`; never reveals anything that is not otherwise there | — |
-| Focus | reached by the keyboard (`:focus-visible`) | a 2 px ring in `color.focus` with an offset (3 px on buttons); never removed without a replacement | the platform's focus |
+| Focus | reached by the keyboard (`:focus-visible`) | a control with no caret (a button, a link, a row, a choice): a 2 px ring in `color.focus` with an offset (3 px on buttons), for as long as it has focus. A field typed into (the Composer, the Input, the Textarea, the Number field): the focus trace, below. Never removed without a replacement | the platform's focus |
 | Pressed | while held | press to 97% (controls) or 90% (choices) over 150 ms, keeping the whole 44 px target for the press (`09-motion.md` §4.8) | — |
 | Selected or checked | a choice made | the fill and mark of its spec (the Checkbox draws, the Radio lands, the Switch travels) | `aria-checked`, `aria-selected` or `aria-pressed` |
 | Loading | its own work is under way, over about 1 s | a spinner in place of its leading icon and its label in the progressive form ("Saving…") | `aria-busy`; its name becomes the loading label; focus stays; further presses are ignored |
@@ -29,6 +29,15 @@ Every interactive control draws these states, with the meaning below. Its spec g
 | Read only | shown, not changeable | a dashed edge; silent | kept as a focus stop, announced read only (`12-design-system.md` §7 item 8) |
 
 A control is never disabled to say that a form is not yet valid: the student can always try, and is then told what to fix (§5).
+
+### 2.1 The focus trace
+
+Where the student types, taking focus is shown by a soft line, not a ring (`src/styles/focus-trace.css`, `09-motion.md` §4.11):
+
+- It starts at the middle of the field's top edge, travels once around the whole edge in the reading direction (clockwise in English, counter-clockwise in Arabic), and is gone. It never repeats, flashes or loops, and typing does not start it again; moving between the controls inside the Composer does not either.
+- **While the field keeps focus, its edge stays in `color.focus`**, 2 px, settling in as the line finishes: after the line has passed, the ink edge and the caret say where the keyboard is (WCAG 2.4.7). An invalid field's line and edge are in the failure color.
+- **It belongs to fields typed into**: the Composer and the text field's shell (Input, Textarea, Number field). A control with no caret keeps the ring: once a line had passed, nothing else would say where the keyboard is. Editors with their own cursor (a spreadsheet's cell, a slide's fields, the reader's page number) keep their own.
+- **Reduced motion:** no line; the edge is in ink at once. **Forced colors:** the system's own outline, in `Highlight`.
 
 ## 3. Moving through a set
 
@@ -54,6 +63,7 @@ A layer never opens another of the same kind on top of itself. Nothing opens on 
 - **Say how to fix it,** in the field's own words, from the backend's message where it has one (`FRONTEND_TECH_STACK.md` §4.3). A refusal that belongs to the whole form (a wrong password, too many attempts) sits above its primary button, with the next step ("Send a new link").
 - **Accept varied input, show what was understood.** Numbers in either digit system are accepted and shown in the interface's digits (`components/NumberField.md`); email addresses are trimmed. Consequential input is never guessed.
 - **One primary action per form,** the last in reading order. Submitting with Enter works from any single-line field.
+- **A field the student writes to Eulen in has a 2 px edge.** The Composer, and any field that takes a request for Eulen in the student's own words (what should change in a document, what a task should do), are drawn with a 2 px edge in `color.border.control`; every other field keeps 1 px. The second pixel is taken from the field's inside, so its size is its spec's. A new field of that kind takes the same edge (`Textarea prompt`), and one that is not does not.
 - **Native semantics first:** a real `<form>` with `noValidate` (the app writes the messages, in both languages), labels tied to their fields, `autocomplete` on every field the browser can help with.
 
 ## 6. Waiting, failing, recovering

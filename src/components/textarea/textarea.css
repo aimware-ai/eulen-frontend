@@ -22,7 +22,6 @@
   line-height: var(--field-leading);
   overflow-wrap: break-word;
   resize: vertical;
-  scrollbar-width: thin;
 }
 
 .eulen-textarea .eulen-text-field-control[data-resize="none"] {

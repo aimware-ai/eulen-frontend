@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 
@@ -154,6 +154,37 @@ function Confirm({ onConfirm }: { onConfirm: () => void | Promise<unknown> }) {
   );
 }
 
+/** A row whose opener leaves once its removal is confirmed, beside the row that follows it. */
+function RemovableRow() {
+  const [gone, setGone] = useState(false);
+  const [open, setOpen] = useState(false);
+  const next = useRef<HTMLElement | null>(null);
+  return (
+    <>
+      {gone ? null : (
+        <button type="button" onClick={() => setOpen(true)}>
+          Remove row
+        </button>
+      )}
+      <a href="/next" id="next">
+        Next row
+      </a>
+      <ConfirmModal
+        open={open}
+        onOpenChange={setOpen}
+        title="Remove this row?"
+        description="It can’t be brought back."
+        confirmLabel="Remove"
+        finalFocus={next}
+        onConfirm={() => {
+          next.current = document.getElementById("next");
+          setGone(true);
+        }}
+      />
+    </>
+  );
+}
+
 describe("ConfirmModal", () => {
   // The confirm button's label changes while it waits; its animation needs a layout jsdom lacks.
   beforeEach(() => document.documentElement.setAttribute("data-reduce-motion", ""));
@@ -214,5 +245,19 @@ describe("ConfirmModal", () => {
     await user.click(confirm() ?? dialog);
     settle?.resolve();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
+  it("hands focus to `finalFocus` when what opened it is gone, and back to the opener otherwise", async () => {
+    const user = userEvent.setup();
+    renderIn(<RemovableRow />);
+    await user.click(screen.getByRole("button", { name: "Remove row" }));
+    await screen.findByRole("alertdialog");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Remove row" })).toHaveFocus());
+
+    await user.click(screen.getByRole("button", { name: "Remove row" }));
+    await screen.findByRole("alertdialog");
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.getByRole("link", { name: "Next row" })).toHaveFocus());
   });
 });

@@ -1,10 +1,24 @@
 /*
  * The workspace frame (docs/design/components/WorkspaceFrame.md, 20-chat.md §4): three columns the space
  * decides — the rail (17.5 rem) behind a hairline, the content, and a source (26 rem) behind a hairline
- * at the inline end. In narrow space a 3.5 rem bar heads the content, the height of the spine's bar.
+ * at the inline end. A 3.5 rem bar heads the content, the height of the spine's bar. One button in the
+ * top starting corner opens and closes the rail in every layout; collapsed, the rail is gone and comes
+ * over the content while the pointer is at the starting edge.
  */
 
 .eulen-workspace {
+  /* The corner button's box, and the room the bar and the rail's head leave for it. */
+  --workspace-corner: 2.25rem;
+  --workspace-corner-start: max(
+    var(--space-2),
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+  --workspace-corner-room: calc(
+    var(--workspace-corner-start) + var(--workspace-corner) + var(--space-1)
+  );
+
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   block-size: 100dvh;
@@ -23,7 +37,55 @@
   min-block-size: 0;
   padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
   padding-inline-start: max(0px, env(safe-area-inset-left), env(safe-area-inset-right));
+  /* The rail's head starts after the corner's button. */
+  --rail-lead: calc(var(--space-2) + var(--workspace-corner) + var(--space-1));
+  background-color: var(--color-rail);
   border-inline-end: 1px solid var(--color-border-hairline);
+}
+
+/* ---------- The corner: the rail's button, in the same place whatever the rail's state ---------- */
+
+.eulen-workspace-rail-button {
+  position: absolute;
+  inset-block-start: calc((3.5rem - var(--workspace-corner)) / 2 + env(safe-area-inset-top));
+  inset-inline-start: var(--workspace-corner-start);
+  z-index: 3;
+}
+
+/* ---------- The rail, collapsed: gone, and over the content while the pointer is at the edge ---------- */
+
+.eulen-workspace-edge {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 1;
+  inline-size: var(--space-3);
+}
+
+.eulen-workspace-rail[data-peek] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 2;
+  box-shadow: var(--elevation-float);
+  transition:
+    opacity var(--motion-menu-in) var(--ease-out),
+    translate var(--motion-menu-in) var(--ease-out);
+}
+
+@starting-style {
+  .eulen-workspace-rail[data-peek] {
+    opacity: 0;
+    translate: calc(-1 * var(--motion-exit-travel)) 0;
+  }
+
+  .eulen-workspace-rail[data-peek]:dir(rtl) {
+    translate: var(--motion-exit-travel) 0;
+  }
+}
+
+.eulen-workspace[data-reduced-motion] .eulen-workspace-rail[data-peek] {
+  transition: none;
 }
 
 /* ---------- The content ---------- */
@@ -52,8 +114,13 @@
   border-block-end: 1px solid var(--color-border-hairline);
 }
 
+/* Without the rail beside it, the bar starts after the corner's button. */
+.eulen-workspace:not([data-rail="beside"]) .eulen-workspace-bar {
+  padding-inline-start: var(--workspace-corner-room);
+}
+
 .eulen-workspace[data-rail="sheet"] .eulen-workspace-bar {
-  padding-inline: max(var(--space-2), env(safe-area-inset-left), env(safe-area-inset-right));
+  padding-inline-end: max(var(--space-2), env(safe-area-inset-left), env(safe-area-inset-right));
 }
 
 /* The panel icon points at the rail's edge, so it mirrors with the layout. */
@@ -179,7 +246,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eulen-workspace-panel {
+  .eulen-workspace-panel,
+  .eulen-workspace-rail[data-peek] {
     transition: none;
   }
 }

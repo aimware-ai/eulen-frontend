@@ -54,6 +54,11 @@ interface TextareaOwnProps extends NativeTextareaProps {
   error?: string;
   /** Shows the character count under the field. On by default when `maxLength` is set. */
   showCount?: boolean;
+  /**
+   * The student writes to Eulen here (what to change, what to do): the field takes the Composer's
+   * 2 px edge (docs/design/08-interaction.md §5).
+   */
+  prompt?: boolean;
   className?: string;
   ref?: Ref<HTMLTextAreaElement>;
 }
@@ -76,6 +81,7 @@ export function Textarea({
   description,
   error,
   showCount,
+  prompt = false,
   maxLength,
   className,
   label,
@@ -121,6 +127,7 @@ export function Textarea({
         ref={shell}
         className="eulen-text-field eulen-textarea"
         data-size={size}
+        data-prompt={prompt ? "" : undefined}
         data-invalid={invalid ? "" : undefined}
         data-disabled={disabled ? "" : undefined}
         data-readonly={readOnly ? "" : undefined}

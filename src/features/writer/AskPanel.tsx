@@ -129,6 +129,7 @@ export function AskPanel({
         }}
       >
         <Textarea
+          prompt
           label={t("writer.ask.instruction")}
           description={t("writer.ask.hint")}
           value={instruction}

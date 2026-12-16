@@ -25,7 +25,7 @@ A backdrop over the page · the surface: a header (title, description, and the c
 | `ModalHeader`, `ModalTitle`, `ModalDescription` | — | the title names the dialog (a level 2 heading), the description describes it |
 | `ModalBody` | — | the content; scrolls on its own when it is taller than the screen |
 | `ModalFooter`, `ModalClose` | `variant` (`outline`) | the actions; `ModalClose` closes without acting ("Cancel", "Done") |
-| `ConfirmModal` | `title`, `description`, `confirmLabel`, `pendingLabel`, `cancelLabel`, `onConfirm` (a promise keeps it open and pending), `trigger`, `open`, `defaultOpen`, `onOpenChange` | a destructive confirmation on AlertDialog |
+| `ConfirmModal` | `title`, `description`, `confirmLabel`, `pendingLabel`, `cancelLabel`, `onConfirm` (a promise keeps it open and pending), `trigger`, `open`, `defaultOpen`, `onOpenChange`, `finalFocus` (a ref to where focus goes as it closes, when what opened it is gone: a deleted row's menu) | a destructive confirmation on AlertDialog |
 
 ## Sizes and placement
 
@@ -79,7 +79,7 @@ On Base UI AlertDialog (`role="alertdialog"`), small, with no close button: Canc
 
 ## Tests
 
-`Modal.test.tsx`: name and description; focus in, Escape, focus back, and the cues; the Arabic close name, closing without a tap; a footer close and no corner button; controlled; `ConfirmModal` as an alert dialog starting on Cancel, its strong `close`, its pending state that ignores Escape and survives a rejection. `e2e/data-table-modal.spec.ts`: focus, the scroll lock without a shift, Escape and focus return; the close button's 44 px target; the reduced fade; the long body between a fixed header and footer; the form's validation, pending and toast; the confirmation; controlled; the sheet at 390 px; axe in both languages and with dialogs open in light and dark.
+`Modal.test.tsx`: name and description; focus in, Escape, focus back, and the cues; the Arabic close name, closing without a tap; a footer close and no corner button; controlled; `ConfirmModal` as an alert dialog starting on Cancel, its strong `close`, its pending state that ignores Escape and survives a rejection, and focus handed to `finalFocus` when its opener is gone. `e2e/data-table-modal.spec.ts`: focus, the scroll lock without a shift, Escape and focus return; the close button's 44 px target; the reduced fade; the long body between a fixed header and footer; the form's validation, pending and toast; the confirmation; controlled; the sheet at 390 px; axe in both languages and with dialogs open in light and dark.
 
 ## Owner and version introduced
 

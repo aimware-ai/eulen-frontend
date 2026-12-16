@@ -1,15 +1,17 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Archive, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, LinkButton } from "../../components/button";
 import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
+import { ThreadMenu } from "../../components/thread-list";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
+import { useThreadActions, useThreadHandOffs } from "../chat/threadActions";
 import { MAX_SEARCH_LENGTH, MAX_SEARCH_WORDS, type ThreadSearchResult } from "./api";
 import { type ConversationRow, ConversationRows } from "./ConversationRows";
 import { HistoryI18n } from "./HistoryI18n";
@@ -71,18 +73,93 @@ function SearchPage() {
     if (q !== sent && q !== typed.trim()) setTyped(q);
   }
 
-  const rows: ConversationRow[] = useMemo(() => {
+  const found: ThreadSearchResult[] = useMemo(() => {
     const seen = new Set<string>();
-    const all: ConversationRow[] = [];
+    const all: ThreadSearchResult[] = [];
     for (const page of results.data?.pages ?? []) {
       for (const result of page.results) {
         if (seen.has(result.thread.id)) continue;
         seen.add(result.thread.id);
-        all.push(rowOf(result, navigate));
+        all.push(result);
       }
     }
     return all;
-  }, [results.data, navigate]);
+  }, [results.data]);
+
+  const { archiveThread, bringBack } = useThreadActions(null);
+  const { makeTask } = useThreadHandOffs();
+  /** Threads being brought back: each button waits until the backend has it. */
+  const [bringing, setBringing] = useState<ReadonlySet<string>>(new Set());
+  // The thread whose control was used. Archiving or bringing back changes the control at the row's end
+  // (a menu for a live thread, Bring back for an archived one) once the search is read again, and the
+  // one that held focus leaves the page: focus is handed to the row's link in the commit that takes it
+  // away, and only while it has nowhere to be, so a student who has moved on is not pulled back.
+  const [acted, setActed] = useState<string | null>(null);
+  // Checked again on every commit that can change a row's control: the hand-over itself and each new
+  // answer to the search.
+  useLayoutEffect(() => {
+    if (acted === null || found.length === 0) return;
+    const link = scroller?.querySelector<HTMLElement>(
+      `a[href^="/chat/${encodeURIComponent(acted)}"]`,
+    );
+    const active = document.activeElement;
+    if (link?.isConnected === true && (active === null || active === document.body)) link.focus();
+  }, [acted, found, scroller]);
+  // The student's next key or press is their own move: from then on nothing is handed over.
+  useEffect(() => {
+    if (acted === null) return undefined;
+    const drop = () => setActed(null);
+    document.addEventListener("pointerdown", drop, true);
+    document.addEventListener("keydown", drop, true);
+    return () => {
+      document.removeEventListener("pointerdown", drop, true);
+      document.removeEventListener("keydown", drop, true);
+    };
+  }, [acted]);
+
+  const bring = (threadId: string) => {
+    setActed(threadId);
+    setBringing((all) => new Set(all).add(threadId));
+    void bringBack(threadId).then(() =>
+      setBringing((all) => {
+        const next = new Set(all);
+        next.delete(threadId);
+        return next;
+      }),
+    );
+  };
+
+  // Every thread a search finds is the student's own (`GET /v1/threads/search`), so each may be
+  // archived, brought back, or handed to a task where the plan has tasks.
+  const rows: ConversationRow[] = found.map((result) => {
+    const { thread } = result;
+    const title = thread.title ?? intl.formatMessage({ id: "threadList.untitled" });
+    return {
+      ...rowOf(result, navigate),
+      action:
+        thread.archived_at === null ? (
+          <ThreadMenu
+            title={title}
+            size="sm"
+            onArchive={() => {
+              setActed(thread.id);
+              archiveThread(thread.id);
+            }}
+            onMakeTask={makeTask === undefined ? undefined : () => makeTask(thread.id)}
+          />
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={intl.formatMessage({ id: "history.archived.bringBack.label" }, { title })}
+            loading={bringing.has(thread.id)}
+            onClick={() => bring(thread.id)}
+          >
+            {intl.formatMessage({ id: "history.archived.bringBack" })}
+          </Button>
+        ),
+    };
+  });
 
   const refused =
     tooMany ||
@@ -239,7 +316,8 @@ function rowOf(
 /**
  * Searching conversations (20-chat.md §15): one field, the student's own threads found by title or by
  * what was said in them, archived ones included, most recently active first; each opens at the branch
- * holding the message that matched.
+ * holding the message that matched, and carries its actions at the row's end: a menu to archive it or
+ * hand it to a task, or Bring back for one already archived.
  */
 export function SearchScreen() {
   return (

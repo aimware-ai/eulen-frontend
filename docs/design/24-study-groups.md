@@ -38,7 +38,7 @@ A surface **Study groups** (the `Users` icon) after Chat, shown when the plan jo
 
 ### 4.2 `/groups`
 
-- `h1` "Study groups". A list of the groups: the name, the student's role ("Owner", "Can write", "Can read"), and for the owner a count of open reports in words ("2 reports to review"), never a coloured dot alone.
+- `h1` "Study groups". A list of the groups: the name, the student's role ("Owner", "Can write", "Can read"), and for the owner a count of open reports in words ("2 reports to review"), never a coloured dot alone. At each row's end, beside the group's link and never inside it, its More menu (named "More options for {group}"): **Delete group** for its owner, **Leave group** for everyone else, with the confirmations, words and toasts of the group's own header (§4.3, §5), so neither needs the group opened first. Rename stays in the header, where the name is edited in place (G3). The row leaves once the backend has it, and the student stays on the list.
 - **New group** (primary) when the plan creates groups: a modal with the name (1–200 characters, the backend's limit); on success, the new group's page. `study_group_limit` is said in the modal: "You own 10 groups, the most one account can. Delete one to make another."
 - **Empty:** when the plan joins but does not create: "No study groups yet. Groups are invite-only: ask a group's owner to send you a link." When it creates: the same line and New group. When the plan does not join (Idle) and there are no groups: "Study groups come with Plus, Pro and Max." (`G2`).
 - Loading: placeholder rows; failure: `StateMessage` with Try again and the reference.
@@ -119,7 +119,7 @@ Every view: loading (placeholders where content will be), failure (`StateMessage
 
 ## 7. Accessibility and language
 
-- Every list is a list; every section has a heading (`h2`) under the page's one `h1`. Role and presence are words, never colour alone. The copied link is announced ("Link copied"). Every modal returns focus to its trigger; after leaving or deleting, focus goes to the Study groups page's heading; after removing a member, to the Members heading.
+- Every list is a list; every section has a heading (`h2`) under the page's one `h1`. Role and presence are words, never colour alone. The copied link is announced ("Link copied"). Every modal returns focus to its trigger; after leaving or deleting from a group's page, focus goes to the Study groups page's heading; from a row in the list, to the group that follows it (else the one before it, else the list's heading "Your groups"); after removing a member, to the Members heading.
 - Names, group names, notes and message words are user content: isolated (`dir="auto"`), never concatenated with copy. Counts use plural rules in both languages; dates use the account's time zone and locale.
 
 ## 8. Backend contract added for this brief

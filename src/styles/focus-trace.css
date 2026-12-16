@@ -1,0 +1,96 @@
+/*
+ * The focus trace (docs/design/08-interaction.md §2.1, 09-motion.md §4.11): where a student types to
+ * Eulen or into a field, taking focus is shown by a soft line that starts at the middle of the top
+ * edge, travels once around the field and is gone. While the field keeps focus its edge stays in ink,
+ * so where the keyboard is remains plain after the line has passed (WCAG 2.4.7). The technique is the
+ * working light's (run-status.css): a conic gradient, masked to the edge, turned once through a
+ * registered angle. With reduced motion there is no line, only the ink edge; in forced colors the
+ * system's own outline stands in for both.
+ *
+ * It belongs to the Composer and the text field's shell (Input, Textarea, Number field), which name
+ * themselves in the selector lists below. A control with no caret (a button, a link, a row) keeps the
+ * still ring: nothing else would say where the keyboard is once a line had passed.
+ */
+
+@property --eulen-trace-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:is(.eulen-composer, .eulen-text-field)::before {
+  content: "";
+  position: absolute;
+  /* Over the shell's own edge, whatever its width. */
+  inset: calc(-1 * var(--trace-edge, 1px));
+  padding: 2px;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: conic-gradient(
+    from var(--eulen-trace-angle),
+    transparent 0deg,
+    transparent 240deg,
+    color-mix(in oklch, var(--trace-color, var(--color-focus)) 30%, transparent) 300deg,
+    var(--trace-color, var(--color-focus)) 352deg,
+    transparent 360deg
+  );
+  /* Only the edge's ring shows: the padding box less the content box. */
+  mask:
+    linear-gradient(currentColor 0 0) content-box exclude,
+    linear-gradient(currentColor 0 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(.eulen-composer, .eulen-text-field):has(
+    :is(.eulen-composer-input, .eulen-text-field-control):focus-visible
+  )::before {
+  animation: eulen-focus-trace var(--motion-focus-trace) var(--ease-sweep) 1 both;
+}
+
+/* The line goes the way the reading goes: counter-clockwise in Arabic. */
+:is(.eulen-composer, .eulen-text-field):dir(rtl)::before {
+  scale: -1 1;
+}
+
+@keyframes eulen-focus-trace {
+  0% {
+    --eulen-trace-angle: 0deg;
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  82% {
+    opacity: 1;
+  }
+
+  100% {
+    --eulen-trace-angle: 360deg;
+    opacity: 0;
+  }
+}
+
+/* No line with reduced motion: the ink edge alone says where focus is. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.eulen-composer, .eulen-text-field):has(
+      :is(.eulen-composer-input, .eulen-text-field-control):focus-visible
+    )::before {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion]
+  :is(.eulen-composer, .eulen-text-field):has(
+    :is(.eulen-composer-input, .eulen-text-field-control):focus-visible
+  )::before {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  :is(.eulen-composer, .eulen-text-field)::before {
+    display: none;
+  }
+}

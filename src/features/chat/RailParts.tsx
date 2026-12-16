@@ -1,7 +1,8 @@
-import { CreditCard, LogOut, Settings } from "lucide-react";
+import { CreditCard, LogOut, Moon, Settings, Sun } from "lucide-react";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "@tanstack/react-router";
+import { ButtonLink, IconButton } from "../../components/button";
 import {
   Dropdown,
   DropdownContent,
@@ -10,6 +11,10 @@ import {
   DropdownTrigger,
 } from "../../components/dropdown";
 import { RailAccount } from "../../components/rail";
+import { Tooltip } from "../../components/tooltip";
+import { setAppearance, useAppearanceSetting } from "../../lib/appearance/appearance";
+import { useMediaQuery } from "../../lib/layout/media";
+import { cue } from "../../lib/sound/sound";
 import { ThreadList, type ThreadListItem } from "../../components/thread-list";
 import { ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -98,13 +103,76 @@ export function Threads({ place, onNavigate }: { place: WorkspacePlace; onNaviga
   );
 }
 
-/** The account at the rail's foot: who is signed in, Settings, and Sign out. */
+/**
+ * The appearance, a press away (components/Rail.md §Account): from what is on screen now, light or dark,
+ * to the other, kept on this device as the choice in Settings is. "Match this device" stays in Settings.
+ */
+function AppearanceShortcut() {
+  const intl = useIntl();
+  const { appearance } = useAppearanceSetting();
+  const deviceDark = useMediaQuery("(prefers-color-scheme: dark)", false);
+  const dark = appearance === "dark" || (appearance === "device" && deviceDark);
+  const label = intl.formatMessage({ id: dark ? "rail.appearance.light" : "rail.appearance.dark" });
+  return (
+    <Tooltip label={label}>
+      <IconButton
+        variant="ghost"
+        label={label}
+        onClick={(event) => {
+          // The press's own sound is the toggle's.
+          event.preventDefault();
+          cue("toggle", { direction: dark ? "back" : "forward" });
+          setAppearance(dark ? "light" : "dark");
+        }}
+      >
+        {dark ? <Sun strokeWidth={2} /> : <Moon strokeWidth={2} />}
+      </IconButton>
+    </Tooltip>
+  );
+}
+
+/**
+ * The account at the rail's foot: who is signed in, with their plan, Settings and Sign out in its menu;
+ * and beside it the two things reached most often, the appearance and Settings, each a press away.
+ */
 export function Account({ onNavigate }: { onNavigate: () => void }) {
+  const intl = useIntl();
+  const renderLink = useRouterAnchor();
+  const person = useMe().data;
+  const name = person?.display_name ?? person?.email ?? intl.formatMessage({ id: "app.account" });
+  return (
+    <>
+      <AccountMenu name={name} person={person} onNavigate={onNavigate} />
+      <AppearanceShortcut />
+      <Tooltip label={intl.formatMessage({ id: "app.settings" })}>
+        <ButtonLink
+          href="/settings"
+          render={renderLink}
+          variant="ghost"
+          iconOnly
+          aria-label={intl.formatMessage({ id: "app.settings" })}
+          onClick={onNavigate}
+        >
+          <Settings strokeWidth={2} />
+        </ButtonLink>
+      </Tooltip>
+    </>
+  );
+}
+
+/** The account's capsule and its menu. */
+function AccountMenu({
+  name,
+  person,
+  onNavigate,
+}: {
+  name: string;
+  person: ReturnType<typeof useMe>["data"];
+  onNavigate: () => void;
+}) {
   const intl = useIntl();
   const auth = useAuth();
   const navigate = useNavigate();
-  const person = useMe().data;
-  const name = person?.display_name ?? person?.email ?? intl.formatMessage({ id: "app.account" });
   return (
     <Dropdown>
       <DropdownTrigger

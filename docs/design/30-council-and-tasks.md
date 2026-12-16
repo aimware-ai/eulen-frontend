@@ -131,6 +131,7 @@ In reading order:
 
 - **The count:** "8 of 50 standing tasks", from `GET /v1/capabilities/tasks`. **New task** is the one primary action, and it is disabled at the limit with the reason beside it.
 - **Standing** (active and paused) first, then **Finished and cancelled**, paged. A row shows the instruction (two lines), the kind's icon and name, the schedule in words ("Every Monday and Thursday at 09:00", "Once, 1 day before 12 January at 10:00", "Once, now"), the state (Active, Paused, Finished, Cancelled), and the next run when one is set. A task that has missed runs shows "Couldn't run lately".
+- **A row's menu** (⋯, named "More for {instruction}"), at the row's end, beside the link and never inside it: what the task's page offers (§6.4), with the same words, so a task is paused, resumed, changed or ended without opening it. Active: Pause, Change, Open conversation, End task. Paused: Resume in Pause's place. Change is absent for a task handed off to run now (K10). A finished or cancelled task keeps only Open conversation, and has no menu when it has no conversation. Pause and Resume act at once with the page's toasts ("Task paused", "Task resumed") and the row shows the new state; End task asks first in the page's own confirmation (K13), then the task moves to Finished and cancelled and focus goes to the standing task that follows it (else the one before it, else New task).
 - **Empty:** the three kinds, each with one sentence and its own "Set up" link to `/tasks/new?type=…`.
 - **Dormant:** a Banner: "Your plan doesn't include tasks right now. They're paused, not deleted, and pick up where they were when it does." with See plans.
 
@@ -160,7 +161,7 @@ The recurrence is built as an RFC 5545 rule the backend proves (`FREQ=DAILY` or 
 ### 6.4 `/tasks/$taskId`
 
 - **Header:** the instruction as the `h1`, the kind, the state badge.
-- **Controls:** Pause or Resume (one at a time), Change, Open conversation, and Cancel task. Cancel ends the task for good (the backend has no way back), so it asks first in a destructive confirmation (K13); everything else acts at once with a toast.
+- **Controls:** Pause or Resume (one at a time), Change, Open conversation, and End task. Ending is for good (the backend has no way back), so it asks first in a destructive confirmation (K13); everything else acts at once with a toast.
 - **Facts** (`components/Facts.md`): the schedule in words (with the deadline and its lead), the next run (date and time in the account's zone), the page watched (a link, LTR), the citation style, the time zone (LTR), and when it was set up. Each label sits beside its value, and above it where the page has less than 24 rem (the task page stacked them under 30 rem before Facts; the shared width keeps every screen alike).
 - **History**, newest first, paged. One row per run, with when it was due and what happened, in words (§9). Each result links to its place: "Read the result" (`/chat/{thread}?at={message}`), "Follow the research" (the conversation) while a launched run works, or the excerpt itself when there is no message. A row shows what the run cost ("Cost 0.4 credits", "No charge") wherever the backend recorded a figure.
 - **Empty history:** "Nothing has run yet. The first run is {when}."
@@ -242,7 +243,7 @@ Every string is in `src/features/tasks/messages.ts`, in English and Arabic, at f
 - **Council's page** (superseded by D40; the Council trail's accessibility is in `components/CouncilTrail.md`): the question is the `h1`. "Answer", "Independent takes" and "Reviews" are `h2`. Tabs are Base UI Tabs (arrows, Home, End). The run status card's `output` is read at each step, and nothing else is announced.
 - **Lists:** task rows (and, until D40, session rows) are links named by their question or instruction, with state and date read after. Each list has one tab stop and moves with arrows, as the thread list does.
 - **The form:** every control is labelled; the weekday checkboxes are a `fieldset` with a `legend`; an error is tied to its field (`aria-describedby`) and focus moves to the first one; time inputs accept either digit system.
-- **Cancel task** is a destructive confirmation with focus on Keep task.
+- **End task** is a destructive confirmation with focus on Keep task, the same from the task's page and from its row's menu. A row is a list item holding its link and its menu button as siblings; the menu button is named for its task.
 - **Throughout:** the 44 px targets, forced colors, increased contrast and reduced motion, as the components already do.
 
 ## 11. Decisions
@@ -271,7 +272,7 @@ Every string is in `src/features/tasks/messages.ts`, in English and Arabic, at f
 *Amended by D40: the Council items below (the session page, the rail's Council gate, asking about a conversation, exporting a session) verified the removed screens. Council in the thread is verified as `20-chat.md` §21 and `components/CouncilTrail.md` describe; `e2e/backend/council.spec.ts` now covers Council as a Chat mode and the old addresses.*
 
 - **Unit (Vitest):** schedules to rules and back to words in both languages (DST and the week's first day); refusal codes to fields; run outcomes to words; the stage derived from takes; the rail's gate (entitled, dormant, other plans); notification destinations.
-- **Component:** the session page in every state; the form's validation, refusals and focus; the task page's controls and confirmation.
+- **Component:** the session page in every state; the form's validation, refusals and focus; the task page's controls and confirmation; the list's row menu in each state of a task, its actions' requests, the list after each, and where focus goes after ending (`TasksScreen.test.tsx`).
 - **Real backend** (`e2e/backend/council.spec.ts`, `tasks.spec.ts`), in three browsers against `eulen-backend` with these changes, the scripted provider answering Council's and tasks' calls, and the stack's scheduler and scheduled-jobs worker running:
   - ask Council and watch it finish;
   - cancel a session;

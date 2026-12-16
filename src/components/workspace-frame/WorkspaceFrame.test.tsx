@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BookOpen, MessageSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -17,10 +17,27 @@ const { Rail } = await import("../rail");
 const { ThreadHeader } = await import("../thread-header");
 const { SourcePanel } = await import("../source");
 
-/** Answers the frame's two queries: whether the rail and the panel fit beside the content. */
-function setViewport({ railBeside, panelBeside }: { railBeside: boolean; panelBeside: boolean }) {
+/**
+ * Answers the frame's queries: whether the rail and the panel fit beside the content, and whether the
+ * device has a pointer that hovers.
+ */
+function setViewport({
+  railBeside,
+  panelBeside,
+  hover = true,
+}: {
+  railBeside: boolean;
+  panelBeside: boolean;
+  hover?: boolean;
+}) {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("64rem") ? railBeside : query.includes("88rem") ? panelBeside : false,
+    matches: query.includes("64rem")
+      ? railBeside
+      : query.includes("88rem")
+        ? panelBeside
+        : query.includes("hover")
+          ? hover
+          : false,
     media: query,
     onchange: null,
     addEventListener: () => undefined,
@@ -39,13 +56,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function Workspace({ withPanel = false }: { withPanel?: boolean }) {
+function Workspace({
+  withPanel = false,
+  startCollapsed = false,
+}: {
+  withPanel?: boolean;
+  startCollapsed?: boolean;
+}) {
   const [railOpen, setRailOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(startCollapsed);
   const [source, setSource] = useState(withPanel);
   return (
     <WorkspaceFrame
       railOpen={railOpen}
       onRailOpenChange={setRailOpen}
+      railCollapsed={collapsed}
+      onRailCollapsedChange={setCollapsed}
       rail={
         <Rail
           newChatHref="/"
@@ -101,18 +127,27 @@ function Workspace({ withPanel = false }: { withPanel?: boolean }) {
   );
 }
 
+/** The element, or a failed test: a missing one is never passed on as if it were there. */
+function present(element: Element | null | undefined): Element {
+  if (element == null) throw new Error("the element is not in the page");
+  return element;
+}
+
 function renderIn(ui: ReactNode, locale: "en" | "ar" = "en") {
   return render(<I18nProvider locale={locale}>{ui}</I18nProvider>);
 }
 
 describe("WorkspaceFrame, wide", () => {
-  it("puts the rail beside the content as navigation, with no bar button, and the title as the h1", () => {
+  it("puts the rail beside the content as navigation, with its button in the corner, and the title as the h1", () => {
     setViewport({ railBeside: true, panelBeside: true });
     renderIn(<Workspace />);
     const nav = screen.getByRole("navigation", { name: "Workspace" });
     expect(within(nav).getByRole("link", { name: "Chat" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "New chat" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Conversations" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close sidebar" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     expect(screen.getByRole("heading", { level: 1, name: "Thermo HW 3" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveAttribute("id", "main");
   });
@@ -136,13 +171,79 @@ describe("WorkspaceFrame, wide", () => {
   });
 });
 
+describe("WorkspaceFrame, the rail collapsed", () => {
+  it("takes the rail away entirely, and brings it back from the corner's button", async () => {
+    const user = userEvent.setup();
+    setViewport({ railBeside: true, panelBeside: true });
+    renderIn(<Workspace />);
+    await user.click(screen.getByRole("button", { name: "Close sidebar" }));
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    const open = screen.getByRole("button", { name: "Open sidebar" });
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    // The heading is still the page's, with the corner's button before it.
+    expect(screen.getByRole("heading", { level: 1, name: "Thermo HW 3" })).toBeInTheDocument();
+    await user.click(open);
+    expect(screen.getByRole("navigation", { name: "Workspace" })).toBeInTheDocument();
+  });
+
+  it("shows the rail over the content while the pointer is at the starting edge, and takes it away after", async () => {
+    setViewport({ railBeside: true, panelBeside: true });
+    const { container } = renderIn(<Workspace startCollapsed />);
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    const edge = container.querySelector(".eulen-workspace-edge");
+    expect(edge).not.toBeNull();
+    fireEvent.pointerEnter(present(edge));
+    const nav = screen.getByRole("navigation", { name: "Workspace" });
+    const shown = nav.closest(".eulen-workspace-rail");
+    expect(shown).toHaveAttribute("data-peek");
+    // Still collapsed: the button offers to open it for good.
+    expect(screen.getByRole("button", { name: "Open sidebar" })).toBeInTheDocument();
+    fireEvent.pointerEnter(present(shown));
+    fireEvent.pointerLeave(present(shown));
+    await waitFor(() => expect(screen.queryByRole("navigation")).not.toBeInTheDocument());
+  });
+
+  it("keeps the rail shown while a menu opened from it is open", async () => {
+    setViewport({ railBeside: true, panelBeside: true });
+    const { container } = renderIn(<Workspace startCollapsed />);
+    fireEvent.pointerEnter(present(container.querySelector(".eulen-workspace-edge")));
+    const account = screen.getByRole("button", { name: "Account" });
+    account.setAttribute("aria-expanded", "true");
+    const shown = present(account.closest(".eulen-workspace-rail"));
+    fireEvent.pointerEnter(shown);
+    fireEvent.pointerLeave(shown);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.getByRole("navigation", { name: "Workspace" })).toBeInTheDocument();
+    account.setAttribute("aria-expanded", "false");
+    await waitFor(() => expect(screen.queryByRole("navigation")).not.toBeInTheDocument());
+  });
+
+  it("offers no hover edge where the pointer cannot hover: the button alone opens it", () => {
+    setViewport({ railBeside: true, panelBeside: true, hover: false });
+    const { container } = renderIn(<Workspace startCollapsed />);
+    expect(container.querySelector(".eulen-workspace-edge")).toBeNull();
+    expect(screen.getByRole("button", { name: "Open sidebar" })).toBeInTheDocument();
+  });
+
+  it("pins the rail open when the button is pressed while it is shown on hover", async () => {
+    const user = userEvent.setup();
+    setViewport({ railBeside: true, panelBeside: true });
+    const { container } = renderIn(<Workspace startCollapsed />);
+    fireEvent.pointerEnter(present(container.querySelector(".eulen-workspace-edge")));
+    await user.click(screen.getByRole("button", { name: "Open sidebar" }));
+    const nav = screen.getByRole("navigation", { name: "Workspace" });
+    expect(nav.closest(".eulen-workspace-rail")).not.toHaveAttribute("data-peek");
+    expect(screen.getByRole("button", { name: "Close sidebar" })).toBeInTheDocument();
+  });
+});
+
 describe("WorkspaceFrame, narrow", () => {
-  it("puts the rail behind a button in the bar, which opens it as a sheet that closes on a choice", async () => {
+  it("puts the rail behind the corner's button, which opens it as a sheet that closes on a choice", async () => {
     const user = userEvent.setup();
     setViewport({ railBeside: false, panelBeside: false });
     renderIn(<Workspace />);
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "Conversations" });
+    const button = screen.getByRole("button", { name: "Open sidebar" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "New chat" })).toBeInTheDocument();
     await user.click(button);

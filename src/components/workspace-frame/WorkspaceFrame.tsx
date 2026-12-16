@@ -1,5 +1,15 @@
 import { PanelLeft, X } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useRef } from "react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import { useInlineSizeRem, useMediaQuery } from "../../lib/layout/media";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
@@ -20,6 +30,52 @@ const Sheet = lazy(async () => ({ default: (await loadSheet()).Sheet }));
 const RAIL_BESIDE_REM = 64;
 /** A source opens beside the conversation from this width; below, as a sheet from the inline end. */
 const PANEL_BESIDE_REM = 88;
+/** How long the pointer may be away from a rail shown on hover before it goes, in ms. */
+const PEEK_LEAVE_MS = 250;
+
+/**
+ * The collapsed rail, shown over the content while the pointer is at the workspace's starting edge or
+ * on the rail itself (components/WorkspaceFrame.md, "The rail, collapsed"). It stays while a menu
+ * opened from it is open or something in it is being typed, so neither is pulled from under the
+ * student, and goes a moment after the pointer leaves.
+ */
+function usePeek(enabled: boolean) {
+  const [peek, setPeek] = useState(false);
+  const rail = useRef<HTMLDivElement>(null);
+  const inside = useRef(false);
+  const timer = useRef<number | null>(null);
+  const cancel = useCallback(() => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  const settle = useCallback(() => {
+    cancel();
+    timer.current = window.setTimeout(function check() {
+      timer.current = null;
+      if (inside.current) return;
+      const held =
+        rail.current?.querySelector("[data-popup-open], [aria-expanded='true']") != null ||
+        (document.activeElement instanceof HTMLElement &&
+          rail.current?.contains(document.activeElement) === true &&
+          document.activeElement.matches("input, textarea"));
+      if (held) timer.current = window.setTimeout(check, PEEK_LEAVE_MS);
+      else setPeek(false);
+    }, PEEK_LEAVE_MS);
+  }, [cancel]);
+  const enter = useCallback(() => {
+    inside.current = true;
+    cancel();
+    setPeek(true);
+  }, [cancel]);
+  const leave = useCallback(() => {
+    inside.current = false;
+    settle();
+  }, [settle]);
+  useEffect(() => cancel, [cancel]);
+  // No longer collapsed beside the content: nothing is left to show on hover.
+  if (!enabled && peek) setPeek(false);
+  return { peek: enabled && peek, rail, enter, leave, end: () => setPeek(false) };
+}
 
 /** What opens beside the conversation: one source at a time (`SourcePanel`). */
 export interface WorkspacePanel {
@@ -40,6 +96,13 @@ export interface WorkspaceFrameProps {
   /** Whether the rail's sheet is open, in narrow space. The rail's choices close it. */
   railOpen: boolean;
   onRailOpenChange: (open: boolean) => void;
+  /**
+   * Whether the rail is collapsed where it would sit beside the content: it is then gone entirely, and
+   * shown over the content while the pointer is at the starting edge. Default: not collapsed.
+   */
+  railCollapsed?: boolean | undefined;
+  /** The corner's button was pressed beside the content: collapse the rail, or bring it back. */
+  onRailCollapsedChange?: ((collapsed: boolean) => void) | undefined;
   /** The `ThreadHeader`. In narrow space it sits in the bar, between the rail's button and New chat. */
   header: ReactNode;
   /** New chat for the narrow bar's end (the rail holds it beside the content). */
@@ -60,8 +123,10 @@ export interface WorkspaceFrameProps {
 /**
  * The signed-in workspace's columns (components/WorkspaceFrame.md, 20-chat.md §4): the rail at the
  * inline start, the content, and a source beside it at the inline end; the space decides, not the
- * device. Beside the content from 64 rem the rail lies flat behind a hairline; below, a bar holds the
- * rail's button, the header and New chat, and the rail opens as a sheet. A source opens beside the
+ * device. Beside the content from 64 rem the rail lies flat behind a hairline, and can be collapsed:
+ * it is then gone, and shown over the content while the pointer is at the starting edge. Below 64 rem
+ * it opens as a sheet. One button in the top starting corner, always there, opens and closes it in
+ * every layout; the bar holds the header and, in narrow space, New chat. A source opens beside the
  * conversation from 88 rem (taking its width on `motion.resize`), and as a sheet below. In Arabic the
  * whole composition mirrors. Focus moves to an opened source's heading and returns to what opened it.
  */
@@ -70,6 +135,8 @@ export function WorkspaceFrame({
   rail,
   railOpen,
   onRailOpenChange,
+  railCollapsed = false,
+  onRailCollapsedChange,
   header,
   newChat,
   panel,
@@ -134,19 +201,49 @@ export function WorkspaceFrame({
 
   const panelInline = panel && panelBeside;
   const railLabel = intl.formatMessage({ id: "rail.open" });
+  const collapsed = railBeside && railCollapsed;
+  const hover = useMediaQuery("(hover: hover) and (pointer: fine)", false);
+  const { peek, rail: peekRail, enter, leave, end } = usePeek(collapsed && hover);
+  // The corner's button: the rail's state said in its name and `aria-expanded`, the same in every layout.
+  const shown = railBeside ? !collapsed : railOpen;
+  const toggleLabel = intl.formatMessage({ id: shown ? "rail.collapse" : "rail.expand" });
 
   return (
     <div
       ref={frame}
       className="eulen-workspace"
-      data-rail={railBeside ? "beside" : "sheet"}
+      data-rail={!railBeside ? "sheet" : collapsed ? "collapsed" : "beside"}
       data-panel={panelInline ? "open" : undefined}
       data-reduced-motion={reduced ? "" : undefined}
     >
       {skipLink}
-      {railBeside ? (
-        <div className="eulen-workspace-rail">{rail}</div>
-      ) : (
+      <Tooltip label={toggleLabel} side="bottom">
+        <IconButton
+          ref={railButton}
+          variant="ghost"
+          label={toggleLabel}
+          aria-expanded={shown}
+          aria-haspopup={railBeside ? undefined : "dialog"}
+          aria-description={shown ? undefined : railNotice}
+          className="eulen-workspace-rail-button"
+          onPointerEnter={collapsed ? enter : undefined}
+          onPointerLeave={collapsed ? leave : undefined}
+          onClick={(event) => {
+            if (railBeside) {
+              end();
+              onRailCollapsedChange?.(!collapsed);
+              return;
+            }
+            // The sheet's own `open` cue stands for this press.
+            event.preventDefault();
+            onRailOpenChange(true);
+          }}
+        >
+          <PanelLeft strokeWidth={2} />
+          {shown || railNotice === undefined ? null : <span className="eulen-workspace-rail-dot" />}
+        </IconButton>
+      </Tooltip>
+      {!railBeside ? (
         <Suspense fallback={null}>
           <Sheet
             open={railOpen}
@@ -160,30 +257,27 @@ export function WorkspaceFrame({
             {rail}
           </Sheet>
         </Suspense>
+      ) : collapsed ? (
+        <>
+          {/* The starting edge: the pointer resting there brings the rail over the content. */}
+          {hover ? <div className="eulen-workspace-edge" onPointerEnter={enter} /> : null}
+          {peek ? (
+            <div
+              ref={peekRail}
+              className="eulen-workspace-rail"
+              data-peek=""
+              onPointerEnter={enter}
+              onPointerLeave={leave}
+            >
+              {rail}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="eulen-workspace-rail">{rail}</div>
       )}
       <div className="eulen-workspace-content">
         <header className="eulen-workspace-bar">
-          {railBeside ? null : (
-            <Tooltip label={railLabel} side="bottom">
-              <IconButton
-                ref={railButton}
-                variant="ghost"
-                label={railLabel}
-                aria-haspopup="dialog"
-                aria-expanded={railOpen}
-                aria-description={railNotice}
-                className="eulen-workspace-rail-button"
-                onClick={(event) => {
-                  // The sheet's own `open` cue stands for this press.
-                  event.preventDefault();
-                  onRailOpenChange(true);
-                }}
-              >
-                <PanelLeft strokeWidth={2} />
-                {railNotice === undefined ? null : <span className="eulen-workspace-rail-dot" />}
-              </IconButton>
-            </Tooltip>
-          )}
           {header}
           {railBeside || !newChat ? null : <div className="eulen-workspace-new">{newChat}</div>}
         </header>

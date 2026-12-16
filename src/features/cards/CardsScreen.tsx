@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import { useRef } from "react";
 import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Button, ButtonLink } from "../../components/button";
@@ -7,21 +8,27 @@ import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "../../
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
+import { neighbourLink } from "../../lib/layout/neighbour";
 import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
 import type { CardSet } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { flatten, useDue, useSets } from "./queries";
+import { SetMenu } from "./SetMenu";
 import { type Clock, kindWords, setScheduleWords, useClock, useT } from "./words";
 import "./cards.css";
 
-/** One set in the list: its title as the row's link, then its kind, its size and its schedule. */
+/**
+ * One set in the list: its title as the row's link, then its kind, its size and its schedule, and its
+ * menu beside the link.
+ */
 function SetRow({ set, clock }: { set: CardSet; clock: Clock }) {
   const t = useT();
   const intl = useIntl();
+  const row = useRef<HTMLLIElement>(null);
   const kind = kindWords(t, set.kind);
   return (
-    <li className="eulen-cards-row">
+    <li ref={row} className="eulen-cards-row" data-menu="">
       <Link to="/cards/$setId" params={{ setId: set.id }} className="eulen-cards-row-link">
         <span className="eulen-cards-row-title" dir="auto">
           {set.title}
@@ -46,6 +53,17 @@ function SetRow({ set, clock }: { set: CardSet; clock: Clock }) {
           ) : null}
         </span>
       </Link>
+      <SetMenu
+        set={set}
+        // The set after it, else the one before, else (the list emptied) the way to a new one.
+        focusAfterDelete={() =>
+          neighbourLink(row.current) ??
+          row.current
+            ?.closest(".eulen-cards-column")
+            ?.querySelector<HTMLElement>(".eulen-cards-toolbar a") ??
+          null
+        }
+      />
     </li>
   );
 }

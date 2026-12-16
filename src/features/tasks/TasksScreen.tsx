@@ -10,12 +10,14 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { isPlainClick } from "../../lib/layout/click";
+import { neighbourLink } from "../../lib/layout/neighbour";
 import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { type Task, TASK_KINDS, type TaskKind, isTaskKind } from "./api";
 import type { MessageId } from "./messages";
 import { flattenPages, useEndedTasks, useStandingTasks, useTaskCapabilities } from "./queries";
 import { instantWords, scheduleWords } from "./schedule";
+import { TaskMenu } from "./TaskMenu";
 import { TasksI18n } from "./TasksI18n";
 import { taskStatusOf } from "./words";
 import "./tasks.css";
@@ -316,12 +318,16 @@ function TaskSection({
   );
 }
 
-/** One task: the row is its link; its kind, schedule, state and next run under the instruction. */
+/**
+ * One task: its instruction is the row's link, with its kind, schedule, state and next run under it, and
+ * its menu beside the link.
+ */
 function TaskRow({ task }: { task: Task }) {
   const intl = useIntl();
   const t = (key: MessageId, values?: Record<string, string | number>) =>
     intl.formatMessage({ id: key }, values);
   const navigate = useNavigate();
+  const link = useRef<HTMLAnchorElement>(null);
   const status = taskStatusOf(task.status);
   const kind: TaskKind | null = isTaskKind(task.kind) ? task.kind : null;
   return (
@@ -330,6 +336,7 @@ function TaskRow({ task }: { task: Task }) {
         <KindIcon kind={task.kind} />
       </span>
       <a
+        ref={link}
         href={`/tasks/${encodeURIComponent(task.id)}`}
         className="eulen-tasks-row"
         onClick={(event) => {
@@ -357,6 +364,17 @@ function TaskRow({ task }: { task: Task }) {
           ) : null}
         </span>
       </a>
+      <TaskMenu
+        task={task}
+        // The task after it, else the one before, else (no standing task left) the way to a new one.
+        focusAfterEnd={() =>
+          neighbourLink(link.current?.closest("li")) ??
+          link.current
+            ?.closest(".eulen-tasks-column")
+            ?.querySelector<HTMLElement>(".eulen-tasks-new") ??
+          null
+        }
+      />
     </>
   );
 }

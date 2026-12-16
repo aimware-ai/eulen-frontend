@@ -32,9 +32,9 @@
 }
 
 /* A column: five rows and their gaps, scrolling within itself, every column as tall, so the chosen
-   rows (held in the middle, TimePicker.tsx) read across as one time. Its scrollbar is not drawn: the
-   rows scroll under the pointer's wheel, a finger and the arrow keys, and a classic scrollbar would
-   take the width of a digit from every column. The sliding highlight (09-motion.md §4.10) sits in its
+   rows (held in the middle, TimePicker.tsx) read across as one time. The rows scroll under the pointer's
+   wheel, a finger and the arrow keys, with no bar drawn, as everywhere (styles/scroll.css). The sliding
+   highlight (09-motion.md §4.10) sits in its
    own layer, under the rows. */
 .eulen-time-column {
   --time-row: calc(var(--target-min) + 2px);
@@ -46,11 +46,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-snap-type: y proximity;
-  scrollbar-width: none;
-}
-
-.eulen-time-column::-webkit-scrollbar {
-  display: none;
 }
 
 .eulen-time-options {

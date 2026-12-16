@@ -1,0 +1,357 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { setDeviceLocale } from "../../lib/i18n/preference";
+import { CAPABILITIES_KEY } from "../capabilities";
+import { capabilitiesSchema } from "../capabilities/api";
+
+vi.mock("../../lib/sound/sound", () => ({
+  cue: vi.fn<() => void>(),
+  soundInput: () => "mouse",
+  TYPING_FIELD_PROPS: {},
+}));
+const toast = Object.assign(vi.fn<(input: Record<string, unknown>) => void>(), {
+  update: vi.fn<() => void>(),
+  dismiss: vi.fn<() => void>(),
+});
+vi.mock("../../components/toast/toast", () => ({ toast }));
+
+const { TasksScreen } = await import("./TasksScreen");
+
+const matrix = {
+  reasoning_levels: ["low"],
+  deep_research: "full",
+  council: true,
+  agent_tasks: true,
+  study_groups: true,
+  study_group_membership: true,
+  dashboard: "full",
+  writer: "high_throughput",
+};
+
+const CAPABILITIES = capabilitiesSchema.parse({
+  tier: "max",
+  held_tier: "max",
+  status: "active",
+  dormant: false,
+  capabilities: matrix,
+  reasoning: { levels: ["low"], default: "low" },
+  tiers: { max: matrix },
+  plans: [],
+  default_interval: "year",
+});
+
+const WATCH = "8d3c2b1a-0f9e-4d8c-9b7a-6f5e4d3c2b1a";
+const PREP = "8d3c2b1a-0f9e-4d8c-9b7a-6f5e4d3c2b1b";
+const DONE = "8d3c2b1a-0f9e-4d8c-9b7a-6f5e4d3c2b1c";
+const THREAD = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
+
+function task(overrides: Record<string, unknown> = {}) {
+  return {
+    id: WATCH,
+    kind: "recurring_monitoring",
+    instruction: "Tell me when week 5 is posted",
+    status: "active",
+    schedule_kind: "recurring",
+    timezone: "Asia/Amman",
+    rrule: "FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0;BYSECOND=0",
+    next_run_at: "2026-12-14T06:00:00Z",
+    deadline_at: null,
+    prepare_before_minutes: 1440,
+    skills: [],
+    consecutive_failures: 0,
+    check_credits: "0.5",
+    thread_id: THREAD,
+    monitoring_target_url: "https://course.example.edu/bio101",
+    created_at: "2026-12-09T10:00:00Z",
+    last_run_at: null,
+    ...overrides,
+  };
+}
+
+/** The tasks as the backend holds them: an action changes one, and the lists are read from here. */
+let tasks: ReturnType<typeof task>[] = [];
+/** How the backend answers an action: the changed task, unless a test refuses it. */
+let acted: (id: string, action: string) => Response;
+
+const fetchMock = vi.fn<typeof fetch>();
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function urlOf(input: Parameters<typeof fetch>[0]): string {
+  return typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+}
+
+function actions() {
+  return fetchMock.mock.calls
+    .filter(([, init]) => init?.method === "PATCH")
+    .map(([input]) => {
+      const url = new URL(urlOf(input));
+      return `${url.pathname}?action=${url.searchParams.get("action") ?? ""}`;
+    });
+}
+
+const STATUS_AFTER: Record<string, string> = {
+  pause: "paused",
+  resume: "active",
+  cancel: "cancelled",
+};
+
+/** jsdom has no `DOMMatrixReadOnly`; a button's label morph reads one: an identity is where it rests. */
+class IdentityMatrix {
+  readonly a = 1;
+  readonly m41 = 0;
+  readonly m42 = 0;
+}
+
+/** jsdom has no ResizeObserver: nothing is laid out, so nothing ever resizes. */
+class StillObserver {
+  observe(): void {
+    // Nothing resizes in jsdom.
+  }
+  unobserve(): void {
+    // Nothing was observed.
+  }
+  disconnect(): void {
+    // Nothing was observed.
+  }
+}
+
+beforeEach(() => {
+  // jsdom lays nothing out: the page gets a view's size, so the virtualizer draws what is in it.
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(96);
+  vi.stubGlobal("ResizeObserver", StillObserver);
+  vi.stubGlobal("DOMMatrixReadOnly", IdentityMatrix);
+  tasks = [
+    task(),
+    task({ id: PREP, instruction: "Prepare me for the midterm", status: "paused" }),
+    task({ id: DONE, instruction: "Compare the two papers", status: "completed" }),
+  ];
+  acted = (id, action) => {
+    tasks = tasks.map((each) =>
+      each.id === id ? { ...each, status: STATUS_AFTER[action] ?? each.status } : each,
+    );
+    return json(tasks.find((each) => each.id === id));
+  };
+  fetchMock.mockImplementation((input, init) => {
+    const url = new URL(urlOf(input));
+    if (url.pathname === "/v1/capabilities/tasks") {
+      return Promise.resolve(
+        json({ max_standing: 50, standing: 2, monitoring_check_credits: "0.5" }),
+      );
+    }
+    if ((init?.method ?? "GET") === "GET" && url.pathname === "/v1/tasks") {
+      const statuses = url.searchParams.getAll("status");
+      return Promise.resolve(json(tasks.filter((each) => statuses.includes(each.status))));
+    }
+    if (init?.method === "PATCH" && url.pathname.startsWith("/v1/tasks/")) {
+      return Promise.resolve(
+        acted(url.pathname.slice("/v1/tasks/".length), url.searchParams.get("action") ?? ""),
+      );
+    }
+    return Promise.resolve(json({ error: { code: "not_found", message: null } }, 404));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+  toast.mockClear();
+  setDeviceLocale("en");
+});
+
+function setup(locale: "en" | "ar" = "en") {
+  // The feature's own words follow the interface's language, as the app's do.
+  setDeviceLocale(locale);
+  const client = createApiClient({
+    baseUrl: "https://api.test",
+    tokens: {
+      getAccessToken: () => Promise.resolve("token"),
+      refreshAccessToken: () => Promise.resolve("token"),
+    },
+    language: () => locale,
+  });
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(CAPABILITIES_KEY, CAPABILITIES);
+  const router = createRouter({
+    routeTree: createRootRoute({ component: TasksScreen }),
+    history: createMemoryHistory({ initialEntries: ["/tasks"] }),
+  });
+  render(
+    <I18nProvider locale={locale}>
+      <ApiProvider client={client} queryClient={queryClient}>
+        <RouterProvider router={router} />
+      </ApiProvider>
+    </I18nProvider>,
+  );
+  return { router };
+}
+
+const menuOf = (instruction: string) => `More for ⁨${instruction}⁩`;
+
+async function standing() {
+  return screen.findByRole("list", { name: "Your standing tasks" });
+}
+
+describe("the tasks list's row menu", () => {
+  it("gives each task its menu beside its link, with what its state allows", async () => {
+    const user = userEvent.setup();
+    setup();
+    const list = await standing();
+    const [active, paused] = within(list).getAllByRole("listitem");
+    const menu = within(active!).getByRole("button", {
+      name: menuOf("Tell me when week 5 is posted"),
+    });
+    expect(within(active!).getByRole("link")).not.toContainElement(menu);
+
+    await user.click(menu);
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "Pause",
+      "Change",
+      "Open conversation",
+      "End task",
+    ]);
+    await user.keyboard("{Escape}");
+
+    await user.click(
+      within(paused!).getByRole("button", { name: menuOf("Prepare me for the midterm") }),
+    );
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "Resume",
+      "Change",
+      "Open conversation",
+      "End task",
+    ]);
+    await user.keyboard("{Escape}");
+
+    // A task that is over keeps only the way to its conversation.
+    const ended = screen.getByRole("list", { name: "Your finished and cancelled tasks" });
+    await user.click(within(ended).getByRole("button", { name: menuOf("Compare the two papers") }));
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "Open conversation",
+    ]);
+  });
+
+  it("offers no menu for a finished task with no conversation", async () => {
+    tasks = [task({ id: DONE, status: "completed", thread_id: null })];
+    setup();
+    const ended = await screen.findByRole("list", { name: "Your finished and cancelled tasks" });
+    expect(within(ended).getByRole("link")).toBeInTheDocument();
+    expect(within(ended).queryByRole("button")).toBeNull();
+  });
+
+  it("pauses and resumes from the row, and the list says so", async () => {
+    const user = userEvent.setup();
+    setup();
+    const list = await standing();
+    const row = () => within(list).getAllByRole("listitem")[0]!;
+    await user.click(
+      within(row()).getByRole("button", { name: menuOf("Tell me when week 5 is posted") }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Pause" }));
+    await waitFor(() => expect(actions()).toEqual([`/v1/tasks/${WATCH}?action=pause`]));
+    await waitFor(() => expect(within(row()).getByText("Paused")).toBeInTheDocument());
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Task paused" }));
+
+    await user.click(
+      within(row()).getByRole("button", { name: menuOf("Tell me when week 5 is posted") }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Resume" }));
+    await waitFor(() => expect(actions()).toContain(`/v1/tasks/${WATCH}?action=resume`));
+    await waitFor(() => expect(within(row()).getByText("Active")).toBeInTheDocument());
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Task resumed" }));
+  });
+
+  it("opens the task's form and its conversation from the row", async () => {
+    const user = userEvent.setup();
+    const { router } = setup();
+    const list = await standing();
+    await user.click(
+      within(list).getByRole("button", { name: menuOf("Tell me when week 5 is posted") }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Change" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/tasks/${WATCH}/edit`));
+
+    await user.click(
+      within(list).getByRole("button", { name: menuOf("Tell me when week 5 is posted") }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Open conversation" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/chat/${THREAD}`));
+  });
+
+  it("ends a task only once confirmed, then moves it to the ended ones and focus to the next", async () => {
+    const user = userEvent.setup();
+    setup();
+    const list = await standing();
+    await user.click(
+      within(list).getByRole("button", { name: menuOf("Tell me when week 5 is posted") }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "End task" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("End this task?");
+    expect(actions()).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "End task" }));
+
+    await waitFor(() => expect(actions()).toEqual([`/v1/tasks/${WATCH}?action=cancel`]));
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(1));
+    const ended = screen.getByRole("list", { name: "Your finished and cancelled tasks" });
+    await waitFor(() =>
+      expect(within(ended).getByText("Tell me when week 5 is posted")).toBeInTheDocument(),
+    );
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Task ended" }));
+    await waitFor(() =>
+      expect(within(list).getByRole("link", { name: /Prepare me for the midterm/u })).toHaveFocus(),
+    );
+  });
+
+  it("keeps the confirmation open and says so when ending is refused", async () => {
+    const user = userEvent.setup();
+    acted = () => json({ error: { code: "internal", message: null } }, 500);
+    setup();
+    const list = await standing();
+    await user.click(
+      within(list).getByRole("button", { name: menuOf("Tell me when week 5 is posted") }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "End task" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "End task" }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "That didn’t work" })),
+    );
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("names the menu and its actions in Arabic", async () => {
+    const user = userEvent.setup();
+    setup("ar");
+    const list = await screen.findByRole("list", { name: "مهامك القائمة" });
+    await user.click(
+      within(list).getByRole("button", {
+        name: "المزيد لـ ⁨Tell me when week 5 is posted⁩",
+      }),
+    );
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "إيقاف مؤقت",
+      "تغيير",
+      "فتح المحادثة",
+      "إنهاء المهمة",
+    ]);
+  });
+});

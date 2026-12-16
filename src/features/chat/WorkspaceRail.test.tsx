@@ -84,6 +84,17 @@ beforeEach(() => {
 });
 
 describe("WorkspaceRail", () => {
+  it("sets the name beside the mark in the link home, in Latin letters in Arabic too, read once", async () => {
+    renderRail(null, "ar");
+    const home = await screen.findByRole("link", { name: "الصفحة الرئيسية في Eulen" });
+    const name = home.querySelector(".eulen-wordmark");
+    expect(name).toHaveTextContent("Eulen");
+    expect(name).toHaveAttribute("lang", "en");
+    expect(name).toHaveAttribute("dir", "ltr");
+    // The link's name already says Eulen: the drawn name is not read a second time.
+    expect(name).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("lists Tasks after Flashcards on a plan with them, and never Council, a mode of Chat (D40)", async () => {
     plan = planOf({
       tier: "max",

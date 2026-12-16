@@ -47,7 +47,7 @@ Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitorin
 | Logging | LogTape (`@logtape/logtape`, `@logtape/redaction`, `@logtape/sentry`) | 2.x | **The** logging facility: leveled, structured and redacted (§3.16). |
 | Error and field-performance monitoring | Sentry (`@sentry/react`) | 11.x | Error reports and real-user Web Vitals, under the backend's privacy rules (§3.16, §8.1). |
 | Icons | Lucide (`lucide-react`) | 1.x | **The only** icon set (§3.17). |
-| Fonts | Inter (`@fontsource/inter`) for English and Rubik (`@fontsource/rubik`) for Arabic, both OFL-1.1 | 5.x / 5.x | **The only** typefaces, self-hosted from unmodified published files; chosen by the founders (`docs/design/04-type.md`). |
+| Fonts | Inter (`@fontsource/inter`) for English and Rubik (`@fontsource/rubik`) for Arabic; Newsreader (`@fontsource/newsreader`) for the name beside the mark alone; all OFL-1.1 | 5.x / 5.x / 5.x | **The only** typefaces, self-hosted from unmodified published files; chosen by the founders (`docs/design/04-type.md`). |
 
 ### 2.1 Rules that keep the stack coherent
 
@@ -142,6 +142,8 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 - **Size.** The engine with formulajs is a chunk of its own, loaded only when the open spreadsheet holds a formula: 33.52 kB brotli (117 kB raw), under the 120 kB of any other chunk (§8.1 D). formulajs declares no `sideEffects`, so its whole module graph, jStat and `bessel` included, is in that chunk and in no other. The Writer's chunk is 145.68 kB of its 250 kB, and the first signed-in route 389.87 kB of 400 kB, measured by `pnpm size` on this change.
 - **Security.** The built chunk contains no `eval` or `Function`, so the CSP (§8.2) is unchanged.
 - **Verification of the API.** Each function was verified against the installed 4.6.1 source and its results against the corpus. Two behaviours were found this way: `TODAY` returns a `Date`, not a serial, so ours computes the serial; and `SUM` and the statistics coerce text inside ranges, so ours collects their numbers first.
+
+**Added with the workspace's frame (2026-12-16, founder instruction; D41):** Newsreader (`@fontsource/newsreader` 5.3.1, OFL-1.1, pinned exactly, no install script, outside `minimumReleaseAge` when installed), the face of the name "Eulen" beside the mark in the rail and of nothing else (`docs/design/16-brand.md` §2.1). One file is shipped, its Latin Medium (`latin-500`), 23.6 KB of WOFF2, loaded with the rail and swapped in over a system serif, so no text waits for it; its licence ships under `third-party/`. It is not needed for first paint, but it is fetched on the first signed-in screen: with it, the fonts that screen fetches measure 107.2 KB in English and 168.4 KB in Arabic, against §8.1's 150 KB for first paint. No other dependency: the rail's collapse, the focus trace (`src/styles/focus-trace.css`, the working light's technique) and the scroll rule are plain CSS and React.
 
 **Recorded deviations:**
 - Oxlint reserves the plugin name `react-hooks` for its native rules, so `rules-of-hooks` and `exhaustive-deps` run natively and `eslint-plugin-react-hooks` loads under the alias `react-compiler` for the React Compiler rules. It loads and reports under Oxlint (checked on 2026-11-28), so the ESLint fallback in §3.14 is not needed for it.

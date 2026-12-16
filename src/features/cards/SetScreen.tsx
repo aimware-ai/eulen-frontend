@@ -1,42 +1,22 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ellipsis, FileDown, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { type IntlShape, useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Disclosure } from "../../components/disclosure";
-import {
-  Dropdown,
-  DropdownContent,
-  DropdownItem,
-  DropdownSeparator,
-  DropdownTrigger,
-} from "../../components/dropdown";
-import { ConfirmModal } from "../../components/modal";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
-import { toast } from "../../components/toast/toast";
-import { Tooltip } from "../../components/tooltip";
 import { ApiError, useApiClient } from "../../lib/api";
 import { useRouterAnchor } from "../chat/anchor";
-import { failureToast } from "../chat/failures";
-import { useFollowedExport } from "../exports/follow";
 import { fetchItem } from "../library/api";
 import { itemKey } from "../library/queries";
-import { type CardSet, deleteSet, type SetSource } from "./api";
+import type { CardSet, SetSource } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
 import { day, moment, when } from "./format";
-import {
-  attemptsKey,
-  cardsKey,
-  refreshCards,
-  setKey,
-  useAttempts,
-  useCards,
-  useSet,
-} from "./queries";
+import { useAttempts, useCards, useSet } from "./queries";
+import { SetMenu } from "./SetMenu";
 import {
   cardStatusWords,
   type Clock,
@@ -236,59 +216,12 @@ function HistoryTab({ setId, timeZone }: { setId: string; timeZone: string | und
   );
 }
 
-/** The set's menu (§4.2): Export as CSV, and Delete set behind a confirmation (F11). */
-function SetMenu({ set, onDelete }: { set: CardSet; onDelete: () => void }) {
-  const t = useT();
-  const intl = useIntl();
-  const follow = useFollowedExport(intl);
-  const exportCsv = () =>
-    follow({
-      toastId: `cards-export-${set.id}`,
-      body: { subject_kind: "card_set", subject_id: set.id, format: "csv" },
-      words: {
-        making: t("cards.exporting"),
-        done: t("cards.export.done"),
-        failed: t("cards.export.failed"),
-        expired: t("cards.export.expired"),
-        notMade: t("cards.export.notMade"),
-        tryAgain: t("cards.tryAgain"),
-      },
-    });
-  return (
-    <Dropdown>
-      <Tooltip label={intl.formatMessage({ id: "threadMenu.moreShort" })}>
-        <DropdownTrigger
-          variant="ghost"
-          size="sm"
-          iconOnly
-          label={t("cards.set.menu", { title: `⁨${set.title}⁩` })}
-        >
-          <Ellipsis strokeWidth={2} />
-        </DropdownTrigger>
-      </Tooltip>
-      <DropdownContent align="end" width="14rem">
-        <DropdownItem icon={<FileDown strokeWidth={2} />} onClick={exportCsv}>
-          {t("cards.export")}
-        </DropdownItem>
-        <DropdownSeparator />
-        <DropdownItem icon={<Trash2 strokeWidth={2} />} variant="destructive" onClick={onDelete}>
-          {t("cards.delete")}
-        </DropdownItem>
-      </DropdownContent>
-    </Dropdown>
-  );
-}
-
 function SetPage({ setId }: { setId: string }) {
   const t = useT();
   const intl = useIntl();
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const renderLink = useRouterAnchor();
   const clock = useClock();
   const query = useSet(setId);
-  const [confirming, setConfirming] = useState(false);
 
   const back = (
     <ButtonLink
@@ -302,27 +235,6 @@ function SetPage({ setId }: { setId: string }) {
       {t("cards.set.back")}
     </ButtonLink>
   );
-
-  const remove = async () => {
-    try {
-      await deleteSet(client, setId);
-    } catch (error) {
-      toast(failureToast(error, intl, t("cards.delete.failed"), null, `cards-delete-${setId}`));
-      throw error;
-    }
-    // Gone: nothing of it is read again, and the list says so (B §5).
-    for (const key of [
-      setKey(setId),
-      cardsKey(setId, false),
-      cardsKey(setId, true),
-      attemptsKey(setId),
-    ]) {
-      queryClient.removeQueries({ queryKey: key });
-    }
-    await navigate({ to: "/cards" });
-    toast({ id: `cards-delete-${setId}`, status: "success", title: t("cards.deleted") });
-    void refreshCards(queryClient);
-  };
 
   let body;
   if (query.isPending) {
@@ -373,7 +285,7 @@ function SetPage({ setId }: { setId: string }) {
             <p className="eulen-cards-muted">{meta.join(" · ")}</p>
             {set.source === null ? null : <SourceLine source={set.source} />}
           </div>
-          <SetMenu set={set} onDelete={() => setConfirming(true)} />
+          <SetMenu set={set} />
         </header>
         <div className="eulen-cards-actions">
           {set.due_count > 0 ? (
@@ -421,15 +333,6 @@ function SetPage({ setId }: { setId: string }) {
             <HistoryTab setId={set.id} timeZone={clock.timeZone} />
           </TabsPanel>
         </Tabs>
-        <ConfirmModal
-          open={confirming}
-          onOpenChange={setConfirming}
-          title={t("cards.delete.title", { title: `⁨${set.title}⁩` })}
-          description={t("cards.delete.body", { count: set.card_count })}
-          confirmLabel={t("cards.delete")}
-          pendingLabel={t("cards.delete.pending")}
-          onConfirm={remove}
-        />
       </article>
     );
   }

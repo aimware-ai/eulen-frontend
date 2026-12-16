@@ -28,6 +28,7 @@ const THIRD_PARTY_NOTICES: Record<string, string> = {
   ),
   "third-party/inter-LICENSE.txt": require.resolve("@fontsource/inter/LICENSE"),
   "third-party/rubik-LICENSE.txt": require.resolve("@fontsource/rubik/LICENSE"),
+  "third-party/newsreader-LICENSE.txt": require.resolve("@fontsource/newsreader/LICENSE"),
   "third-party/streamdown-LICENSE.txt": fileURLToPath(
     new URL("./node_modules/streamdown/LICENSE", import.meta.url),
   ),
