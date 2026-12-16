@@ -43,6 +43,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.text` | a label or status line changing words; a chart's reading taking its summary's place, and back (`components/BarChart.md`; out `--motion-text-out`, in `--motion-text-in` after `--motion-text-delay`) | out 150 ms (fade, blur to 2 px); in 200 ms starting 60 ms later (from a 2 px blur); 40 ms between words; at most 4 words staggered | out 340 ms, in 440 ms, 80 ms between words, 3 px blur |
 | `motion.icon` | an icon or glyph swapping | 200 ms cross-fade, scale 0.8 → 1 | 250 ms |
 | `motion.resize` | a surface changing height or width | 240 ms, strong ease-out | 240 ms |
+| `motion.dock` | the composer settling from the new chat's middle to the conversation's foot, and back (§4.12) | 320 ms, ease-out (the rail's curve) | the rail's own motion: `motion.menu-in` on ease-out over its 17.5 rem |
 | `motion.enter` | a surface appearing (toast, menu, sheet, dialog) | 320 ms, strong ease-out; travel 12 px; scale 0.98 → 1; blur 2 → 0 px | 350 ms, 48 px, 0.97, 2 px |
 | `motion.exit` | a surface leaving | 200 ms, ease-in; travel 8 px; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
 | `motion.outcome` | pending resolving to success or failure (§4.4) | 450 ms in total | 150–200 ms swap (A); ~950 ms badge plus ~2.6 s card effects (A+) |
@@ -202,6 +203,18 @@ A field typed into shows that it took focus by one lap of a soft line around its
 | The edge | in `color.focus` from the moment focus arrives until it leaves, on the control's own color time |
 | Reduced | no line; the ink edge alone |
 
+### 4.12 The composer's place
+
+On a new chat the composer rests in the middle of the column, with the new chat's line just above it; once the first message is sent it rests at the conversation's foot for the rest of the thread (`20-chat.md` §4.2). It is one composer throughout, so it travels between the two places rather than appearing in the other, and it moves as the rail does when it collapses and comes back (`components/WorkspaceFrame.md`): on the same ease-out curve, with what is beside it following in step, so nothing jumps.
+
+| Part | Value |
+|---|---|
+| What moves | the column's free height, shared between the conversation above the composer and the space below it: half each on a new chat, all to the conversation in a thread. The shares always sum to one, so the composer's place follows the curve exactly |
+| Time and curve | `motion.dock`, 320 ms on `ease.out`: longer than the rail's 150 ms because its way is longer (about half the column), within the 350 ms a surface may take |
+| Both ways | the same motion settles it and raises it again; a move interrupted by the other turns back from where it is (M7) |
+| Content | the new chat's line leaves with the new chat; the thread's first message and its answer arrive in place above the moving composer, which never covers them |
+| Reduced | the composer is in its new place at once |
+
 ## 5. Reduced motion
 
 Every pattern switches to its reduced form when **either** the device asks for reduced motion (`prefers-reduced-motion: reduce`) **or** the student turns on "Reduce motion" in Eulen (D10).
@@ -228,6 +241,7 @@ Every pattern switches to its reduced form when **either** the device asks for r
 | A research report's reveal (D39) | Instant: the whole report at once. |
 | A research trail's row or line arriving | Instant. |
 | Stack, toggle | Instant. |
+| The composer's place (§4.12) | Instant. |
 | Number roll, chart bars | Instant: the new value and heights at once. |
 
 No information depends on motion: every state also has text, a shape (check or cross) and an announcement.

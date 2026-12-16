@@ -62,7 +62,7 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 ### 4.2 Layers
 
 - **Content** (the messages) lies flat on Ivory, grouped by space; the student's message is the quiet bubble at the inline end, Eulen's answer is reading text at full measure (`components/Message.md`).
-- **The functional layer:** the composer floats at the foot of the conversation on `--elevation-float`, opaque (no blur; `materials-and-depth`: a translucent field over moving text costs legibility); the conversation scrolls in the space above it, so its last message is never covered (`WorkspaceFrame.md`, the dock). Sheets, menus, tooltips and the popovers float on the same one elevation (`05-layout.md` §4).
+- **The functional layer:** on a new chat the composer rests in the middle of the column, the new chat's line and Eulen just above it, so the first thing the student meets is the one place to start; from the first message it floats at the foot of the conversation and stays there for the thread, and a new chat raises it again. It travels between the two places rather than appearing in the other (`09-motion.md` §4.12). It floats on `--elevation-float`, opaque (no blur; `materials-and-depth`: a translucent field over moving text costs legibility); the conversation scrolls in the space above it, so its last message is never covered (`WorkspaceFrame.md`, the dock). Sheets, menus, tooltips and the popovers float on the same one elevation (`05-layout.md` §4).
 - **The rail** lies flat, separated from the content by one hairline at its inline end, not by a different ground: structure from hairlines and space, not boxes (`02-direction.md` §6 item 3).
 - **The source panel** lies flat beside the conversation with a hairline at its inline start; as a sheet it floats.
 
@@ -172,6 +172,7 @@ Unchanged and used as built: Button family, Toast, Dropdown, Select, Modal (the 
 |---|---|---|
 | The rail or source sheet opens and closes | enter from its edge (`motion.enter`, `motion.enter-travel`), faster exit (`motion.exit`); the scrim fades | a fade |
 | The source panel opens beside the conversation | it takes its width on `motion.resize`; the conversation narrows with it | instant |
+| The first message is sent, or a new chat opens | the composer settles from the column's middle to its foot, or rises back, on `motion.dock` (`09-motion.md` §4.12) | at once |
 | The rail's and lists' highlight | the sliding highlight (`09-motion.md` §4.10) | as specified there |
 | A disclosure opens | its height on `motion.resize`, its content fades in (`motion.feedback`) | instant |
 | A row's title becomes a field (rename) | change in place, no motion | — |

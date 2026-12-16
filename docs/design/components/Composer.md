@@ -14,11 +14,11 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 
 | Part | What it is |
 |---|---|
-| Frame | the shell: a 2 px edge (`color.border.control`, 3:1), as every field the student writes to Eulen in has (`08-interaction.md` §5), the second pixel taken from the padding; the focus trace (`08-interaction.md` §2.1); 24 px corners (the large field's, half its 48 px height), 8 px padding |
+| Frame | the shell: a 2 px edge (`color.border.control`, 3:1), as every field the student writes to Eulen in has (`08-interaction.md` §5), the second pixel taken from the padding; the focus trace (`08-interaction.md` §2.1); 1.5 rem corners (the large field's, half its 3 rem height), 0.5 rem padding |
 | Suggestion | above the frame, when the caller offers one: a footnote line with the shapes icon, the words, Use (an `xs` outline button) and a close button |
 | Chips | the scope (an outline removable Chip under the name "Answer only from", with a book or a paperclip) and the chosen skills (outline removable Chips with the shapes icon, under "Skills for this message"), sharing one wrapping row |
 | Attachments | the `AttachmentList` (`Attachment.md`) |
-| Field | the textarea: body text (17 px English, Arabic's own size), one line at rest, growing to 10 lines, then scrolling; `dir="auto"` and `unicode-bidi: plaintext` through the text field control, so each line takes its own direction |
+| Field | the textarea: body text (1.0625 rem English, Arabic's own size; never under 16 px on a touch screen, so a phone does not zoom on focus), one line at rest with 0.25 rem of room above and below it, which gives the composer its height (5.5 rem at one line in English), growing to 10 lines, then scrolling; its text starts at the frame's own padding; `dir="auto"` and `unicode-bidi: plaintext` through the text field control, so each line takes its own direction |
 | Bar | attach (ghost icon button), the caller's controls (Thinking, Deep research, Council: `ComposerControls.md`), the send mode (ghost small Dropdown trigger, only while an answer runs), then at the inline end the caller's trailing controls (Skills, Sources), Stop and Send (icon buttons, 36 px drawn, 44 px reach, each with a tooltip) |
 | List | while a word starting with `/` or `@` is under the caret: the menu surface above the frame (at most 22 rem by 18 rem), its rows with a name and a description, on the sliding highlight; or the list's empty words |
 | Drop hint | over the whole frame while files are held over it: "Drop files to attach them" |
@@ -83,6 +83,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 |---|---|---|
 | Edge and fill | `motion.control` | instant |
 | Drop hint appearing | opacity over `motion.feedback` | none |
+| Its place: the new chat's middle and the conversation's foot | the Chat screen's shares of the free height, on `motion.dock` (`09-motion.md` §4.12, `20-chat.md` §4.2) | at once |
 | Buttons, chip, menu | their own specs | theirs |
 
 The field grows without animating (`Textarea.md`).
