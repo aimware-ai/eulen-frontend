@@ -2,6 +2,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground } from "./playground";
 import { settle } from "./settle";
+import { expectRem, rem } from "./scale";
 
 /**
  * The form controls in the design playground (docs/design/components/Input.md, Textarea.md,
@@ -34,8 +35,8 @@ async function centerInView(locator: Locator) {
 async function hits(page: Page, element: Locator, x: number, y: number): Promise<boolean> {
   const handle = await element.elementHandle();
   return page.evaluate(
-    ([target, px, py]) => {
-      const found = document.elementFromPoint(px, py);
+    ([target, pointX, pointY]) => {
+      const found = document.elementFromPoint(pointX, pointY);
       return found !== null && target instanceof Element && target.contains(found);
     },
     [handle, x, y] as const,
@@ -43,7 +44,7 @@ async function hits(page: Page, element: Locator, x: number, y: number): Promise
 }
 
 test.describe("input", () => {
-  test("draws at 32, 36 and 48 px, and its 44 px target focuses the text", async ({ page }) => {
+  test("draws at 2, 2.25 and 3 rem, and its 44 px target focuses the text", async ({ page }) => {
     await openPlayground(page);
     const sizes = specimen(page, "input", "Sizes");
     await centerInView(sizes);
@@ -51,10 +52,11 @@ test.describe("input", () => {
     const heights = await shells.evaluateAll((all) =>
       all.map((shell) => shell.getBoundingClientRect().height),
     );
-    expect(heights).toEqual([32, 36, 48]);
-    await expect(shells.first()).toHaveCSS("border-radius", "999px");
+    expect(heights).toHaveLength(3);
+    [2, 2.25, 3].forEach((size, index) => expect(heights[index]).toBeCloseTo(rem(size), 0));
+    await expectRem(shells.first(), "border-radius", 999);
 
-    // 21 px above the small field's center is still the field, though it is drawn 32 px tall.
+    // 21 px above the small field's center is still the field, though it is drawn 2 rem tall.
     const small = shells.first();
     const box = await small.boundingBox();
     if (!box) throw new Error("no small field");
@@ -155,8 +157,9 @@ test.describe("textarea", () => {
     await centerInView(question);
     const height = () => question.evaluate((element) => element.getBoundingClientRect().height);
     const oneLine = await height();
-    // At one line it is the Input's height (36 px), less its 4 px inset and 1 px border on each side.
-    expect(oneLine).toBe(26);
+    // At one line it is the Input's height (2.25 rem), less its 0.25 rem inset and 1 px border on each
+    // side.
+    expect(oneLine).toBeCloseTo(rem(2.25) - 2 * rem(0.25) - 2, 0);
 
     await question.fill("one\ntwo");
     const twoLines = await height();
@@ -164,7 +167,10 @@ test.describe("textarea", () => {
 
     await question.fill(Array.from({ length: 12 }, (_, line) => `line ${line}`).join("\n"));
     const most = await height();
-    const lineHeight = twoLines - oneLine;
+    // A line is the field's 1.25 rem leading, laid out to the pixel grid: taken from the stylesheet,
+    // not from one measured step, which would carry its rounding into every line after it.
+    const lineHeight = rem(1.25);
+    expect(twoLines - oneLine).toBeCloseTo(lineHeight, 0);
     expect(most).toBeCloseTo(oneLine + 7 * lineHeight, 0);
     await expect(question).toHaveCSS("overflow-y", "auto");
 
@@ -241,7 +247,7 @@ test.describe("checkbox", () => {
     await centerInView(box);
     const rect = await box.boundingBox();
     if (!rect) throw new Error("no unlabelled box");
-    expect(rect.height).toBe(16);
+    expect(rect.height).toBeCloseTo(rem(1), 0);
     const cx = rect.x + rect.width / 2;
     const cy = rect.y + rect.height / 2;
     // 21.5 px from the center is inside a 44 px area and outside a 42 px one.

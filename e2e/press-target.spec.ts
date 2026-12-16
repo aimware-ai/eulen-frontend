@@ -2,6 +2,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground } from "./playground";
 import { settle } from "./settle";
+import { rem } from "./scale";
 
 /**
  * A press keeps its whole target (CLAUDE.md §4.2, WCAG 2.5.8; 09-motion.md §4.8): a control that settles
@@ -98,7 +99,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     const box = specimen(page, "checkbox", "States").locator(".eulen-choice-box[data-standalone]");
     await expect(box).toHaveAttribute("aria-checked", "false");
     const drawn = await settledBox(box);
-    expect(drawn.height).toBe(16);
+    expect(drawn.height).toBeCloseTo(rem(1), 0);
     await holdPress(page, drawn.x + drawn.width / 2, drawn.y + drawn.height / 2 - 21.5);
     await expect(box).toHaveAttribute("aria-checked", "true");
   });
@@ -110,7 +111,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     const field = shell.getByRole("spinbutton");
     await expect(field).toHaveValue("20");
     const box = await settledBox(increase);
-    expect(box.height).toBe(22);
+    expect(box.height).toBeCloseTo(rem(2) - 2 - rem(0.5), 0);
     // A step steps on the press and repeats while it is held, as at the center: the point stays the
     // button's throughout, so the repeat is not cut short. How many repeats a hold makes is timing.
     await holdPress(page, box.x + box.width / 2, box.y + box.height / 2 - 21.5, increase);

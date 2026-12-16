@@ -5,6 +5,7 @@ import { openPlayground } from "./playground";
 import { WCAG_TAGS, wcagViolations } from "./axe";
 import { REQUEST_MS } from "../src/preview/tableData";
 import { settle } from "./settle";
+import { rem } from "./scale";
 
 declare global {
   interface Window {
@@ -171,7 +172,12 @@ test.describe("data table", () => {
     const top = (await box(scroll)).y;
     await scroll.evaluate((element) => element.scrollTo({ top: 200, behavior: "instant" }));
     await expect.poll(async () => Math.round((await box(header)).y - top)).toBe(0);
-    await expect(example.locator("tbody tr").first()).toHaveCSS("height", "36px");
+    // 2.25 rem, as the layout lays it out: to within a pixel's fraction.
+    const rowHeight = await example
+      .locator("tbody tr")
+      .first()
+      .evaluate((row) => Number.parseFloat(getComputedStyle(row).height));
+    expect(rowHeight).toBeCloseTo(rem(2.25), 1);
     await expect(scroll).toHaveAttribute("tabindex", "0");
   });
 
@@ -343,7 +349,7 @@ test.describe("modal", () => {
     // Measured where the dialog comes to rest, not while it is still growing in.
     await settle(page.getByRole("dialog"));
     const drawn = await box(close);
-    expect(Math.round(drawn.height)).toBe(32);
+    expect(drawn.height).toBeCloseTo(rem(2), 0);
     const centerX = drawn.x + drawn.width / 2;
     const centerY = drawn.y + drawn.height / 2;
     for (const [dx, dy] of [

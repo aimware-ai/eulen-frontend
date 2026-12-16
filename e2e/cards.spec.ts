@@ -3,6 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground } from "./playground";
 import { WCAG_TAGS } from "./axe";
+import { expectRem, rem } from "./scale";
 
 /**
  * Card, Announcement and Action Card in the design playground (docs/design/components/Card.md,
@@ -30,7 +31,7 @@ async function box(locator: Locator) {
 }
 
 test.describe("card", () => {
-  test("is flat: a hairline or a fill, never a shadow, with 12, 16 and 24 px of padding", async ({
+  test("is flat: a hairline or a fill, never a shadow, with 0.75, 1 and 1.5 rem of padding", async ({
     page,
   }) => {
     await openPlayground(page);
@@ -44,8 +45,8 @@ test.describe("card", () => {
     for (const card of [outline, filled]) await expect(card).toHaveCSS("box-shadow", "none");
 
     const sizes = specimen(page, "card", "Sizes");
-    for (const [index, padding] of ["12px", "16px", "24px"].entries()) {
-      await expect(sizes.locator(".eulen-card").nth(index)).toHaveCSS("padding-top", padding);
+    for (const [index, padding] of [0.75, 1, 1.5].entries()) {
+      await expectRem(sizes.locator(".eulen-card").nth(index), "padding-top", padding);
     }
   });
 
@@ -70,7 +71,8 @@ test.describe("card", () => {
     expect(Math.round(bleedBox.y - cardBox.y)).toBe(1);
     const insetCard = media.locator(".eulen-card").first();
     const insetBox = await box(insetCard.locator(".eulen-card-media"));
-    expect(Math.round(insetBox.x - (await box(insetCard)).x)).toBe(17);
+    // Inside the 1 px border and the 1 rem padding.
+    expect(insetBox.x - (await box(insetCard)).x).toBeCloseTo(1 + rem(1), 0);
   });
 
   test("answers anywhere on a link card, while its menu stays a button of its own", async ({
@@ -197,8 +199,12 @@ test.describe("announcement", () => {
     const region = sidebar.getByRole("region", { name: "Sounds you can turn off" });
     const barBox = await box(bar);
     const regionBox = await box(region);
-    expect(Math.round(barBox.width - regionBox.width)).toBe(26);
-    expect(Math.round(barBox.y + barBox.height - (regionBox.y + regionBox.height))).toBe(13);
+    // Inside the sidebar's 1 px border and 0.75 rem padding, on each side.
+    expect(barBox.width - regionBox.width).toBeCloseTo(2 * (1 + rem(0.75)), 0);
+    expect(barBox.y + barBox.height - (regionBox.y + regionBox.height)).toBeCloseTo(
+      1 + rem(0.75),
+      0,
+    );
     await expect(region.getByRole("link", { name: "Sound settings" })).toHaveAttribute(
       "href",
       "#sound",
@@ -210,20 +216,23 @@ test.describe("announcement", () => {
 });
 
 test.describe("action card", () => {
-  test("draws 96 × 104 and 120 × 128 px tiles, and settles to 97% while pressed", async ({
-    page,
-  }) => {
+  test("draws 6 and 7.5 rem wide tiles, and settles to 97% while pressed", async ({ page }) => {
     await openPlayground(page);
     const sizes = specimen(page, "action-card", "Sizes");
     await centerInView(sizes);
     const rows = sizes.locator(".pg-row");
-    for (const [index, [width, height]] of [
-      [96, 104],
-      [120, 128],
-    ].entries()) {
+    // Tall as its 1 px edges, its 0.25 rem padding, the preview, the 0.25 rem gap and the label's
+    // 0.125 + 0.25 rem margin around its one 1 rem line.
+    for (const [index, [width, preview]] of (
+      [
+        [6, 4.25],
+        [7.5, 5.75],
+      ] as const
+    ).entries()) {
       const card = rows.nth(index).locator(".eulen-action-card").first();
       const cardBox = await box(card);
-      expect([Math.round(cardBox.width), Math.round(cardBox.height)]).toEqual([width, height]);
+      expect(cardBox.width).toBeCloseTo(rem(width), 0);
+      expect(cardBox.height).toBeCloseTo(2 + rem(0.5 + preview + 0.25 + 0.375 + 1), 0);
     }
 
     const card = rows.nth(1).getByRole("button", { name: "New note" });

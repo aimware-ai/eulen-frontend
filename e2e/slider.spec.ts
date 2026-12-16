@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground } from "./playground";
+import { rem } from "./scale";
 
 /**
  * The slider in the design playground (docs/design/components/Slider.md), in Chromium, Firefox and
@@ -76,8 +77,9 @@ test.describe("slider", () => {
 
     const thumb = slider.locator(".eulen-slider-thumb");
     const drawn = await box(thumb);
-    expect(drawn.height).toBe(14);
-    expect(drawn.width).toBe(21);
+    // The 1.25 rem capsule less its 3 px ring on each side, and half as long again.
+    expect(drawn.height).toBeCloseTo(rem(1.25) - 6, 0);
+    expect(drawn.width).toBeCloseTo((rem(1.25) - 6) * 1.5, 0);
     const cx = drawn.x + drawn.width / 2;
     const cy = drawn.y + drawn.height / 2;
     for (const [x, y] of [
@@ -98,28 +100,29 @@ test.describe("slider", () => {
     await centerInView(sizes);
     const sliders = sizes.locator(".eulen-slider");
     await expect(sliders).toHaveCount(3);
-    for (const [index, [height, thumbSize, thumbLength, thumbRadius]] of [
-      [16, 10, 15, 3.5],
-      [20, 14, 21, 4.9],
-      [24, 18, 27, 6.3],
-    ].entries()) {
+    // The capsule in rem; the thumb its height less the 3 px ring (hairlines, unscaled) on each side.
+    for (const [index, capsuleRem] of [1, 1.25, 1.5].entries()) {
+      const height = rem(capsuleRem);
+      const thumbSize = height - 6;
+      const thumbLength = thumbSize * 1.5;
+      const thumbRadius = thumbSize * 0.35;
       const slider = sliders.nth(index);
       const control = slider.locator(".eulen-slider-control");
       const track = await box(slider.locator(".eulen-slider-track"));
-      expect(track.height).toBe(height);
+      expect(track.height).toBeCloseTo(height, 0);
       const input = slider.getByRole("slider");
       for (const key of ["Home", "End"] as const) {
         await input.focus();
         await input.press(key);
         const thumb = await box(slider.locator(".eulen-slider-thumb"));
         const capsule = await box(control);
-        expect(thumb.height).toBe(thumbSize);
+        expect(thumb.height).toBeCloseTo(thumbSize, 0);
         // Half as long again as it is tall, its corners curved but not round to the middle.
-        expect(thumb.width).toBe(thumbLength);
+        expect(thumb.width).toBeCloseTo(thumbLength, 0);
         const radius = await slider
           .locator(".eulen-slider-thumb")
           .evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
-        expect(radius).toBeCloseTo(thumbRadius!, 1);
+        expect(radius).toBeCloseTo(thumbRadius, 1);
         // A 1 px edge and a 2 px inset around the thumb, at the capsule's end as across it.
         expect(thumb.y - track.y).toBeCloseTo(3, 0);
         const gap =
@@ -282,8 +285,8 @@ test.describe("slider", () => {
     await expect(thumb).toHaveAttribute("aria-orientation", "vertical");
     const before = await box(session.locator(".eulen-slider-thumb"));
     // Upright, the thumb lies along the track: as long as it is tall.
-    expect(before.width).toBe(14);
-    expect(before.height).toBe(21);
+    expect(before.width).toBeCloseTo(rem(1.25) - 6, 0);
+    expect(before.height).toBeCloseTo((rem(1.25) - 6) * 1.5, 0);
     const track = await box(session.locator(".eulen-slider-track"));
     expect(before.x - track.x).toBeCloseTo(3, 0);
     await thumb.focus();

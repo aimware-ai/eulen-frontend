@@ -4,6 +4,7 @@ import { expect, type Locator, type Page, type Route, test } from "@playwright/t
 import { openPlayground } from "./playground";
 import { guardFirefoxAriaReflection, WCAG_TAGS } from "./axe";
 import { signedIn, useToken } from "./session";
+import { expectRem } from "./scale";
 
 /**
  * Remembering an announcement's dismissal (docs/design/components/Announcement.md §Remembering a
@@ -244,8 +245,8 @@ test.describe("announcement dismissal, against the backend's contract", () => {
       // In its own script's type (04-type.md §2.1, subhead): Arabic 1rem / 1.625rem with Rubik
       // first, Latin 0.9375rem / 1.25rem with Inter first, whatever the interface's language.
       const arabic = notice.language === "ar";
-      await expect(words).toHaveCSS("font-size", arabic ? "16px" : "15px");
-      await expect(words).toHaveCSS("line-height", arabic ? "26px" : "20px");
+      await expectRem(words, "font-size", arabic ? 1 : 0.9375);
+      await expectRem(words, "line-height", arabic ? 1.625 : 1.25);
       expect(await words.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(
         arabic ? /^"?Rubik/u : /^"?Inter/u,
       );

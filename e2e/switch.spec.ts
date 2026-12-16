@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground } from "./playground";
+import { rem } from "./scale";
 
 /**
  * The switch in the design playground (docs/design/components/Switch.md), in Chromium, Firefox and
@@ -46,7 +47,7 @@ async function thumbCenter(control: Locator): Promise<number> {
 }
 
 test.describe("switch", () => {
-  test("draws tracks 16, 20 and 24 px tall, and a switch alone answers to 44 × 44 px", async ({
+  test("draws tracks 1, 1.25 and 1.5 rem tall, and a switch alone answers to 44 × 44 px", async ({
     page,
   }) => {
     await openPlayground(page);
@@ -59,7 +60,10 @@ test.describe("switch", () => {
     const heights = await alone.evaluateAll((all) =>
       all.map((control) => control.getBoundingClientRect().height),
     );
-    expect(heights).toEqual([16, 16, 20, 20, 24, 24]);
+    expect(heights).toHaveLength(6);
+    [1, 1, 1.25, 1.25, 1.5, 1.5].forEach((size, index) =>
+      expect(heights[index]).toBeCloseTo(rem(size), 0),
+    );
 
     // The small switch without a label: 21.5 px from its center, above and below, is still the switch.
     const small = alone.nth(1);
