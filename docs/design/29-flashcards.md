@@ -1,7 +1,7 @@
 # Flashcards and quizzes: design brief
 
 - **Status:** written, approved and built on 2026-12-09 under the founders' delivery assignment of that day: **founder-authorized in advance (2026-12-09 delivery assignment)** (`CLAUDE.md` §2: named once, here). The architecture is `28-flashcards-architecture.md` ("A §n"); its decisions F1–F16 and this brief's B1–B12 (§12) are both covered by that authorization.
-- **Inherits:** `01-brief.md` (calm, trustworthy, approachable), `02-direction.md` ("Quiet Editorial": ink on paper, hairlines and spacing group, one accent reserved for Eulen), `04-type.md`, `05-layout.md`, `06-color.md`, `08-interaction.md`, `09-motion.md` (D8: no working light here), `15-sound.md`, `17-illustration.md`, the component specs in `components/`.
+- **Inherits:** `01-brief.md` (calm, trustworthy, approachable), `02-direction.md` ("Quiet Editorial": ink on paper, hairlines and spacing group, one accent reserved for Eulen), `04-type.md`, `05-layout.md`, `06-color.md`, `08-interaction.md`, `09-motion.md` (D8: no working light here), `15-sound.md`, `17-character.md`, the component specs in `components/`.
 
 ## 1. Why, how, what
 
@@ -175,7 +175,7 @@ Each prompt, answer and choice is isolated (`dir="auto"` through the Answer rend
 | B7 | Sound of a wrong answer | `warning` subtle | "Needs a look", not "something broke" (15-sound §2). |
 | B8 | No praise, no streaks, no confetti | — | Honesty and calm; the score and the next review are the reward. |
 | B9 | Due card on the surface only when something is due | — | Never "all caught up" pressure or celebration. |
-| B10 | Illustration | None, even when empty | 02-direction §6.4 allows one on empty states, but nothing in the set fits a study tool; words carry it (as N7). |
+| B10 | The character | `idle` with no sets, `sleeping` when nothing is due, `completed` beside a session's "Saved" | Each is what the data says: nothing yet, nothing to do now, the work saved (`17-character.md` §4, E3). |
 | B11 | Card content | The Answer renderer | Markdown, math and code render as in answers, isolated by direction. |
 | B12 | Kbd | A new component with a spec and a playground section | Three screens need it; a one-off style would drift. |
 

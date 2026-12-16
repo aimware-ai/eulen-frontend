@@ -333,6 +333,10 @@ The reader (`35-reader.md`) and the source panel draw marks over pages that are 
 
 They are not overridden by the dark or increased-contrast blocks. In forced colours every mark is a `Highlight` outline instead (dashed for matches other than the current one), and the paper keeps its own ground.
 
+### 5.10 Eulen's character
+
+The character (`17-character.md` §3) is Royal Blue given volume: its body is `color.brand`, and its light, shade and underside are that blue lightened and deepened, never another hue, in each of the four appearances (`--color-character-*` in `src/styles/tokens-color.css`). Its eyes are Ivory and its pupils a deep ink-blue in every appearance. It is Eulen itself, so it is one of the brand color's places (`02-direction.md` §6, item 1).
+
 ## 6. Verification
 
 - **Verified:** every pairing in the tables above, computed from the token values (WCAG 2 relative luminance): 56 brand and neutral checks and 108 semantic checks across four appearances, all passing; every founder color on every founder background (§1.1); the Lucide icon names, in lucide-static 1.77.0. The brand, the semantic examples and the mark were rendered on the review board in Chromium on 2026-11-22.

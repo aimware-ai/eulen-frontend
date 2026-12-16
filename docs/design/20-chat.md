@@ -1,7 +1,7 @@
 # Chat: design brief
 
 - **Status:** **approved by the founders on 2026-12-06** (§12). Written the same day under their instruction to complete the component library and the Chat screen's design brief before the screen is built (`CLAUDE.md` §4.1). **Extended on 2026-12-09** with finding a conversation again (§15), the studies nudge (§16) and memory under an answer (§17), founder-authorized in advance (2026-12-09 delivery assignment). N5–N11 (§16, added 2026-12-13) were approved by the founders 2026-12-14 (D37); the founders chose to keep the context line under the composer (N8).
-- **Within:** the accepted direction "Quiet Editorial" (`02-direction.md`), the approved identity (`04-type.md`, `06-color.md`, `16-brand.md`, `17-illustration.md`), the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, `12-design-system.md`) and the approved workspace architecture (`19-workspace-architecture.md`), whose addresses, state ownership and backend contract this brief does not change except where §11 says so.
+- **Within:** the accepted direction "Quiet Editorial" (`02-direction.md`), the approved identity (`04-type.md`, `06-color.md`, `16-brand.md`, `17-character.md`), the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, `12-design-system.md`) and the approved workspace architecture (`19-workspace-architecture.md`), whose addresses, state ownership and backend contract this brief does not change except where §11 says so.
 - **Sources, read for this brief:** `eulen-backend` at `79494b01`: `EULEN_UX_BLUEPRINT.md` §4, §4.6, §6.1–§6.7, §7.5, §7.7, §9.8, §10.3–§10.5, §13.1; `eulen/chat/schemas.py` (`MessageResponse`: `author_user_id`, `reasoning_content`, `skills`; `ThreadResponse`; `TurnRequestPatch`), `eulen/chat/turn.py` and `streaming.py` (`deep_research_suggested`, `skills`), `eulen/agent/schemas.py` (`DeepResearchRequest`, `DeepResearchResponse`, `SkillLibraryResponse`), `eulen/accounts/capabilities.py` (`ReasoningResponse`, `BudgetResponse`, `UsageResponse`), `eulen/accounts/reasoning.py`, `config/base.py` (`inference_reasoning_levels`).
 - **Builds nothing itself.** The screen is assembled later from the components this brief names (§6), each specified in `components/` and live in the design playground.
 
@@ -26,7 +26,7 @@ The full range of abilities and assistive technology of `01-brief.md` applies to
 
 - **Calm:** one primary action (Send), one emphasized element per view (the student's draft, or the answer while it streams). The rail and the header are quiet: neutrals only, no badges or counts competing with the conversation.
 - **Trustworthy:** Royal Blue appears in the conversation only where Eulen shows evidence (citation markers, source chips, the source panel's rule) and on the mark. Reasoning, skills and who-did-what are stated plainly in words; nothing is styled to look more certain than it is.
-- **Approachable:** the new chat opens with the approved illustration `start-conversation.svg` and the blueprint's line, "What are we working on?" (§9.8). Errors are text with a next step, never illustration (`17-illustration.md` §1).
+- **Approachable:** the new chat opens with Eulen's character and the blueprint's line, "What are we working on?" (§9.8); the character looks out, follows the pointer, and waits on the student while they write (`17-character.md` §4). Errors are text with a next step, the character calm beside them.
 
 ## 4. Composition
 
@@ -175,7 +175,7 @@ Unchanged and used as built: Button family, Toast, Dropdown, Select, Modal (the 
 | The rail's and lists' highlight | the sliding highlight (`09-motion.md` §4.10) | as specified there |
 | A disclosure opens | its height on `motion.resize`, its content fades in (`motion.feedback`) | instant |
 | A row's title becomes a field (rename) | change in place, no motion | — |
-| The status line, the thinking label | the pending shimmer and the text morph, as `Message.md` | still words |
+| The status line, the thinking label | the pending shimmer and the text morph, as `Message.md`; the character at the line's start, `thinking` or `working` (`17-character.md` §4), moving as long as the turn the student started | still words; the character in its still pose |
 | A thread moves to the top of the list | none: the list re-renders in its new order; a moving row in a virtualized list would carry the eye away from the conversation | — |
 | The composer's suggestion line, the usage hint | fade in (`motion.feedback`) | instant |
 | The feedback form, the follow-up questions (§18) | fade in (`motion.feedback`) | instant |
@@ -210,10 +210,10 @@ The working light stays on the Run status card only (D8).
 
 | State | Shown as |
 |---|---|
-| New chat, idle | the illustration (`start-conversation.svg`, decorative) and "What are we working on?" (`title-2`) above the composer, centered in the column; gone once the first message is sent |
+| New chat, idle | Eulen's character (large, decorative; `idle`, `waiting` while the student writes) and "What are we working on?" (`title-2`) above the composer, centered in the column; gone once the first message is sent |
 | Thread, loading | header and composer at once; three placeholder messages in the column; the draft typeable |
-| Thread, not available | a state message: "This conversation isn't available" and why, in the backend's terms, with "New chat"; no illustration |
-| Thread, failed to load | a state message: "Couldn't open this conversation", "Try again", the reference; no illustration |
+| Thread, not available | a state message: "This conversation isn't available" and why, in the backend's terms, with "New chat"; the character, `failed` |
+| Thread, failed to load | a state message: "Couldn't open this conversation", "Try again", the reference; the character, `failed` |
 | A shared copy (`snapshot_of_thread_id`) | a Banner (information) above the conversation: "You no longer have access to the shared conversation. This is your copy, as it was on 3 December." |
 | Answer grounded in nothing | the answer's own plain sentence (the backend's), no sources list |
 | Large text and narrow space | 320 px at 200% and 390 px at 300% without horizontal scroll (`05-layout.md` §8); controls lose words, never places |
