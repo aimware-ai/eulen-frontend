@@ -269,6 +269,13 @@
 
 /* Links in the file (PDF.js's annotation layer, links only: forms are not drawn). */
 .eulen-reader .annotationLayer {
+  /* PDF.js sizes the layer to its page with round(down, …, var(--scale-round-x/y)); its own stylesheet
+     defines the step, which Eulen does not load (the CSP refuses Lector's injected styles). Without it
+     the layer has no size, and the reader, which shows it only while it intersects the view, sees a
+     zero-height box that counts as in view only when it lands exactly on the view's edge. */
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+
   color-scheme: only light;
   position: absolute;
   top: 0;
