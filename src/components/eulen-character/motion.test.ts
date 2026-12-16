@@ -130,6 +130,29 @@ describe("a state's own motion", () => {
   });
 });
 
+describe("waiting and listening", () => {
+  it("waits bored: the look goes aside, across and up, the lids heavier as it rises", () => {
+    const aside = ambientOffset("waiting", 500, 1);
+    const across = ambientOffset("waiting", 1_550, 1);
+    const up = ambientOffset("waiting", 2_600, 1);
+    expect(aside.gazeX).toBeLessThan(-0.5);
+    expect(across.gazeX).toBeGreaterThan(0.4);
+    expect(up.gazeY).toBeLessThan(-0.7);
+    expect(up.lidLeft).toBeGreaterThan(aside.lidLeft);
+    expect(STATES.waiting.pose.lidLeft).toBeGreaterThan(STATES.idle.pose.lidLeft);
+  });
+
+  it("listens closely: on one voice the eyes narrow and soften again", () => {
+    const before = ambientOffset("listening", 2_210, 1);
+    const focused = ambientOffset("listening", 2_200 + 430, 1);
+    const after = ambientOffset("listening", 2_200 + 855, 1);
+    expect(focused.lidLeft).toBeGreaterThan(0.25);
+    expect(before.lidLeft).toBeLessThan(0.05);
+    expect(after.lidLeft).toBeLessThan(0.05);
+    expect(ambientOffset("listening", 500, 1).lidLeft).toBe(0);
+  });
+});
+
 describe("the arrival gestures", () => {
   it("hop once and leave nothing behind", () => {
     expect(entranceOffset("completed", 190).lift).toBeGreaterThan(20);

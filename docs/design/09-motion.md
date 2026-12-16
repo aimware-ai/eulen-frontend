@@ -44,7 +44,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.icon` | an icon or glyph swapping | 200 ms cross-fade, scale 0.8 → 1 | 250 ms |
 | `motion.resize` | a surface changing height or width | 240 ms, strong ease-out | 240 ms |
 | `motion.dock` | the composer settling from the new chat's middle to the conversation's foot, and back (§4.12) | 320 ms, ease-out (the rail's curve) | the rail's own motion: `motion.menu-in` on ease-out over its 17.5 rem |
-| `motion.thinking-dots` | the character's thinking: three dots bouncing one after another (§4.13) | one bounce of the three in 1,200 ms on `ease.standard`, each dot 150 ms after the last (`--motion-thinking-dots-stagger`); the figure gives way to them and comes back on `motion.enter` | the familiar three-dot wait, kept slow and low |
+| `motion.thinking-dots` | the character's thinking: three dots bouncing one after another (§4.13) | one loop of 1,800 ms on `ease.sweep`: each dot rises and falls in the first 44% of it, 220 ms after the last (`--motion-thinking-dots-stagger`), then all rest; it loops until the thinking ends; the figure gives way to them and comes back on `motion.enter` | the familiar three-dot wait, kept slow and low |
 | `motion.enter` | a surface appearing (toast, menu, sheet, dialog) | 320 ms, strong ease-out; travel 0.75 rem; scale 0.98 → 1; blur 2 → 0 px | 350 ms, 48 px, 0.97, 2 px |
 | `motion.exit` | a surface leaving | 200 ms, ease-in; travel 0.5 rem; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
 | `motion.outcome` | pending resolving to success or failure (§4.4) | 450 ms in total | 150–200 ms swap (A); ~950 ms badge plus ~2.6 s card effects (A+) |

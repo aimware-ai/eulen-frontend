@@ -148,6 +148,23 @@ const CONSULT_PLACES = [-0.55, 0.1, 0.6, -0.15] as const;
 const CONSULT_MS = 1_100;
 const CONSULT_GLANCE_MS = 240;
 
+/** The listening squint: on one of the places in turn, the eyes narrow and soften again, as in focus. */
+const CONSULT_SQUINT_PLACE = 2;
+const CONSULT_SQUINT = 0.3;
+
+/**
+ * The wander: where a bored look goes in turn, as offsets from the waiting pose (aside, the other
+ * side, up toward the end of the wait, then home), each held, the moves between them slow.
+ */
+const WANDER_PLACES = [
+  { x: -0.7, y: -0.15 },
+  { x: 0.55, y: -0.2 },
+  { x: 0.15, y: -0.85 },
+  { x: 0, y: 0 },
+] as const;
+const WANDER_MS = 1_050;
+const WANDER_MOVE_MS = 460;
+
 function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 }
@@ -202,6 +219,35 @@ export function ambientOffset(state: CharacterState, elapsed: number, readingSig
       offset.gazeX = from + (to - from) * glance;
       offset.tilt = 1.4 * (from + (to - from) * glance);
       offset.squash = 0.006 * Math.sin((TAU * elapsed) / 3_400);
+      // Now and then, on one voice, the eyes narrow in focus and soften again, leaning in a touch.
+      const hold = CONSULT_MS - CONSULT_GLANCE_MS;
+      if (index === CONSULT_SQUINT_PLACE && into < hold) {
+        const focus = Math.sin((Math.PI * into) / hold);
+        offset.lidLeft = CONSULT_SQUINT * focus;
+        offset.lidRight = CONSULT_SQUINT * focus;
+        offset.lift = -1.2 * focus;
+      }
+      break;
+    }
+    case "wander": {
+      // A held look at each place and a slow, eased move to the next; the lids droop a little more
+      // as the look goes up, and the figure sighs, sinking slightly, on the way back.
+      const at = elapsed % (WANDER_MS * WANDER_PLACES.length);
+      const index = Math.floor(at / WANDER_MS);
+      const from = WANDER_PLACES[index]!;
+      const to = WANDER_PLACES[(index + 1) % WANDER_PLACES.length]!;
+      const into = at - index * WANDER_MS;
+      const move =
+        into < WANDER_MS - WANDER_MOVE_MS
+          ? 0
+          : easeInOut((into - (WANDER_MS - WANDER_MOVE_MS)) / WANDER_MOVE_MS);
+      offset.gazeX = from.x + (to.x - from.x) * move;
+      offset.gazeY = from.y + (to.y - from.y) * move;
+      const upward = Math.max(0, -offset.gazeY);
+      offset.lidLeft = 0.08 + 0.1 * upward;
+      offset.lidRight = 0.08 + 0.1 * upward;
+      offset.tilt = 1.2 * offset.gazeX;
+      offset.squash = -0.008 * Math.sin((TAU * elapsed) / (WANDER_MS * WANDER_PLACES.length));
       break;
     }
     case "doze": {
@@ -320,5 +366,7 @@ export function targetPose(
   }
   target.gazeX = clamp(target.gazeX, -1, 1);
   target.gazeY = clamp(target.gazeY, -1, 1);
+  target.lidLeft = clamp(target.lidLeft, 0, 1);
+  target.lidRight = clamp(target.lidRight, 0, 1);
   return target;
 }

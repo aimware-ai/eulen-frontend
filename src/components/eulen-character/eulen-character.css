@@ -71,10 +71,10 @@
 
 /*
  * While thinking, the figure gathers into three dots in its own color, which bounce one after another;
- * when the thinking ends they gather back into the figure. Both ways on motion.enter. The bounce runs
- * until the thinking ends only beside work the student started (`loop`); otherwise it bounces three
- * times and rests within 5 s (09-motion.md §2), and on a run's card, paced by the working light, the
- * dots hold still.
+ * when the thinking ends they gather back into the figure. Both ways on motion.enter. The dots rise and
+ * fall in turn, first, second, third, each on an even in-and-out curve, then rest a moment, in one
+ * unbroken loop until the thinking ends: thinking is always the student's own work under way
+ * (09-motion.md §2). On a run's card, paced by the working light, the dots hold still.
  */
 .eulen-character-morph,
 .eulen-character-dots {
@@ -106,12 +106,8 @@
 }
 
 .eulen-character[data-state="thinking"]:not([data-motion="paced"]) .eulen-character-dot {
-  animation: eulen-character-dot var(--motion-thinking-dots) var(--ease-standard) 3 both;
+  animation: eulen-character-dot var(--motion-thinking-dots) var(--ease-sweep) infinite both;
   animation-delay: var(--dot-delay, 0s);
-}
-
-.eulen-character[data-state="thinking"][data-motion="loop"] .eulen-character-dot {
-  animation-iteration-count: infinite;
 }
 
 .eulen-character-dot:nth-child(2) {
@@ -122,15 +118,16 @@
   --dot-delay: calc(2 * var(--motion-thinking-dots-stagger));
 }
 
+/* Up and down in the first 44% of the loop, each half on the even curve, then at rest. */
 @keyframes eulen-character-dot {
   0%,
-  60%,
+  44%,
   100% {
     translate: 0 0;
   }
 
-  30% {
-    translate: 0 -60%;
+  22% {
+    translate: 0 -55%;
   }
 }
 

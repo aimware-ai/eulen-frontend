@@ -59,10 +59,12 @@ export const POSE_KEYS = [
  * - `breathe`: a slow rise and fall;
  * - `ponder`: the gaze drifting along the top of its look, the head swaying with it;
  * - `scan`: the eyes reading line after line, in the reading direction of the page;
- * - `consult`: the look resting on one place after another across, as on several voices in turn;
+ * - `consult`: the look resting on one place after another across, as on several voices in turn, the
+ *   eyes narrowing now and then on one of them, as when listening closely;
+ * - `wander`: a bored look about, to one side, to the other, then up, as a wait drags on;
  * - `doze`: a sleeper's deeper, slower breath.
  */
-export type Ambient = "breathe" | "ponder" | "scan" | "consult" | "doze";
+export type Ambient = "breathe" | "ponder" | "scan" | "consult" | "wander" | "doze";
 
 /**
  * A one-time gesture as a state arrives (§5.3), inside the 450 ms outcome budget (09-motion.md M4):
@@ -108,12 +110,15 @@ export const STATES: Readonly<Record<CharacterState, StateDefinition>> = {
     entrance: null,
     tempo: 1,
   },
-  /** The student is writing to Eulen: it looks down to where they write, and waits. */
+  /**
+   * The student is writing to Eulen: it waits, a little bored, lids heavy, looking about and up as if
+   * wondering how much longer, then settling with its look down to where they write.
+   */
   waiting: {
-    pose: { ...OPEN, gazeY: 0.62, tilt: 2.5, lift: 2 },
+    pose: { ...OPEN, gazeX: 0.1, gazeY: 0.4, lidLeft: 0.3, lidRight: 0.3, tilt: 3, lift: 1 },
     attention: 0.25,
     blinks: true,
-    ambient: "breathe",
+    ambient: "wander",
     entrance: null,
     tempo: 1,
   },
