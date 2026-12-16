@@ -107,11 +107,12 @@ test.describe("date picker", () => {
     await expect(today).toBeFocused();
     await expect(today).toHaveAttribute("aria-current", "date");
 
-    // Each day is a 44 px target, measured once the calendar has finished growing in.
+    // Each day is a 44 px target, measured once the calendar has finished growing in. The calendar sits
+    // at a fraction of a pixel, which Firefox measures to single precision (44.00006).
     await settle(page.locator(".eulen-date-picker-popup"));
     const cell = await today.boundingBox();
-    expect(cell?.width).toBe(44);
-    expect(cell?.height).toBe(44);
+    expect(cell?.width).toBeCloseTo(44, 3);
+    expect(cell?.height).toBeCloseTo(44, 3);
 
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowRight");

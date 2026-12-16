@@ -60,6 +60,15 @@ async function hits(page: Page, control: Locator, x: number, y: number): Promise
  * Presses at a point, holds as a person does, and lets go at the same point. With a control, checks
  * that the point is the control's at rest and still while held, at its most settled.
  */
+/**
+ * The first whole CSS pixel at least half a pixel inside the edge of the 44 px band centered on `center`.
+ * Firefox delivers a press at a whole pixel, and the interface now sits at fractions of one: a point
+ * planned half a pixel in arrives on the band's edge, or past it.
+ */
+function bandEdge(center: number): number {
+  return Math.ceil(center - 21.5);
+}
+
 async function holdPress(page: Page, x: number, y: number, control?: Locator) {
   if (control) expect(await hits(page, control, x, y)).toBe(true);
   await page.mouse.move(x, y);
@@ -77,7 +86,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     const box = await settledBox(grid);
     // Drawn shorter than 44 px, so 21.5 px above its center lies in the reach the hit area adds.
     expect(box.height).toBeLessThan(43);
-    await holdPress(page, box.x + box.width / 2, box.y + box.height / 2 - 21.5);
+    await holdPress(page, box.x + box.width / 2, bandEdge(box.y + box.height / 2));
     await expect(grid).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -90,7 +99,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     await expect(notes).toHaveAttribute("aria-pressed", "false");
     const box = await settledBox(notes);
     expect(box.height).toBeLessThan(43);
-    await holdPress(page, box.x + box.width / 2, box.y + box.height / 2 - 21.5);
+    await holdPress(page, box.x + box.width / 2, bandEdge(box.y + box.height / 2));
     await expect(notes).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -100,7 +109,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     await expect(box).toHaveAttribute("aria-checked", "false");
     const drawn = await settledBox(box);
     expect(drawn.height).toBeCloseTo(rem(1), 0);
-    await holdPress(page, drawn.x + drawn.width / 2, drawn.y + drawn.height / 2 - 21.5);
+    await holdPress(page, drawn.x + drawn.width / 2, bandEdge(drawn.y + drawn.height / 2));
     await expect(box).toHaveAttribute("aria-checked", "true");
   });
 
@@ -114,7 +123,7 @@ test.describe("a held press at the edge of the 44 px target", () => {
     expect(box.height).toBeCloseTo(rem(2) - 2 - rem(0.5), 0);
     // A step steps on the press and repeats while it is held, as at the center: the point stays the
     // button's throughout, so the repeat is not cut short. How many repeats a hold makes is timing.
-    await holdPress(page, box.x + box.width / 2, box.y + box.height / 2 - 21.5, increase);
+    await holdPress(page, box.x + box.width / 2, bandEdge(box.y + box.height / 2), increase);
     await expect.poll(async () => Number(await field.inputValue())).toBeGreaterThanOrEqual(21);
   });
 
@@ -130,9 +139,10 @@ test.describe("a held press at the edge of the 44 px target", () => {
     await settle(page.locator(".eulen-date-picker-popup"));
     const box = await target.boundingBox();
     if (!box) throw new Error("no day");
-    // The day is the 44 px target itself; held, it settles to 90%, inside the point.
-    expect(box.height).toBe(44);
-    await holdPress(page, box.x + box.width / 2, box.y + box.height / 2 - 21.5, target);
+    // The day is the 44 px target itself; held, it settles to 90%, inside the point. Its box sits at a
+    // fraction of a pixel, which Firefox measures to single precision (44.00006).
+    expect(box.height).toBeCloseTo(44, 3);
+    await holdPress(page, box.x + box.width / 2, bandEdge(box.y + box.height / 2), target);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
@@ -166,8 +176,9 @@ test.describe("a held press at the edge of the 44 px target", () => {
     });
     await expect(notes).toHaveAttribute("aria-pressed", "false");
     const box = await settledBox(notes);
-    // Half a pixel inside its top edge: the card is its own target; held, it settles inside the point.
-    await holdPress(page, box.x + box.width / 2, box.y + 0.5, notes);
+    // The first whole pixel half a pixel inside its top edge (Firefox presses at whole pixels): the card
+    // is its own target; held, it settles inside the point.
+    await holdPress(page, box.x + box.width / 2, Math.ceil(box.y + 0.5), notes);
     await expect(notes).toHaveAttribute("aria-pressed", "true");
   });
 });

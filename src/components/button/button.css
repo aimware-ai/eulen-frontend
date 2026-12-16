@@ -87,8 +87,8 @@
 }
 
 /* ---------- Sizes ----------
- * In rem, so a button grows with the reader's text size; at the default size they draw at 28, 32, 36 and
- * 3 rem. */
+ * In rem, so a button grows with the reader's text size: 1.75, 2, 2.25 and 3 rem tall (25.2, 28.8, 32.4
+ * and 43.2 px at the default text size). */
 
 .eulen-button[data-size="xs"] {
   --button-height: 1.75rem;
