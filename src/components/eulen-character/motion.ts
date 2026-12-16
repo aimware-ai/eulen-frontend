@@ -9,9 +9,10 @@ import { type CharacterState, type Pose, POSE_KEYS, STATES } from "./states";
 
 /**
  * How long a state's own motion may run before it settles still (§5.2): WCAG 2.2.2 lets motion that
- * starts on its own run under 5 s (09-motion.md §2). The last `AMBIENT_FADE_MS` of it eases to rest.
+ * starts on its own run under 5 s (09-motion.md §2). The last `AMBIENT_FADE_MS` of it eases to rest,
+ * and the springs, which follow a little behind, have the last second to come to rest themselves.
  */
-export const AMBIENT_BRIEF_MS = 4_800;
+export const AMBIENT_BRIEF_MS = 4_000;
 export const AMBIENT_FADE_MS = 700;
 
 /** A blink: lids close in 70 ms, stay 30 ms, open by 190 ms. */
@@ -40,6 +41,21 @@ const OMEGA: Readonly<Record<keyof Pose, number>> = {
   tilt: 8,
   lift: 8,
   squash: 9,
+};
+
+/**
+ * Close enough to rest: a hundredth of a degree, of a drawing unit or of the eyes' travel, and a
+ * twentieth of a percent of the figure's height for its stretch.
+ */
+const REST: Readonly<Record<keyof Pose, number>> = {
+  gazeX: 0.01,
+  gazeY: 0.01,
+  lidLeft: 0.01,
+  lidRight: 0.01,
+  smile: 0.01,
+  tilt: 0.01,
+  lift: 0.01,
+  squash: 0.0005,
 };
 
 /** The longest step a spring takes, so a frame after a stall (a hidden tab) cannot fling it. */
@@ -81,11 +97,16 @@ export function stepSprings(springs: Springs, target: Pose, dtSeconds: number, t
   }
 }
 
-/** Whether every value has come to rest on its target, so the frame loop can stop. */
+/**
+ * Whether every value has come to rest on its target, so the frame loop can stop: within `REST` of it,
+ * far below a pixel at every size.
+ */
 export function springsAtRest(springs: Springs, target: Pose): boolean {
   return POSE_KEYS.every(
     (key) =>
-      Math.abs(springs.value[key] - target[key]) < 0.002 && Math.abs(springs.velocity[key]) < 0.002,
+      Math.abs(springs.value[key] - target[key]) < REST[key] &&
+      // A speed, per second: five times the distance still reads as rest, far below a pixel a second.
+      Math.abs(springs.velocity[key]) < REST[key] * 5,
   );
 }
 
@@ -101,6 +122,14 @@ export function ambientStrength(elapsed: number, loop: boolean): number {
   const left = (AMBIENT_BRIEF_MS - elapsed) / AMBIENT_FADE_MS;
   // Eased, so the motion slows into stillness rather than stopping.
   return left * left * (3 - 2 * left);
+}
+
+/** How long a state's `tempo` holds: the arrival. After it, every state moves at the standard pace. */
+export const ARRIVAL_MS = 1_800;
+
+/** The springs' pace at `elapsed` ms into `state`: its own tempo while it arrives, the standard after. */
+export function springTempo(state: CharacterState, elapsed: number): number {
+  return elapsed < ARRIVAL_MS ? STATES[state].tempo : 1;
 }
 
 /** Whether a state's own motion is still playing (or about to start) at `elapsed`. */

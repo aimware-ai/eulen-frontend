@@ -11,6 +11,7 @@ import {
   gazeToward,
   springsAt,
   springsAtRest,
+  springTempo,
   stepSprings,
   targetPose,
 } from "./motion";
@@ -64,9 +65,31 @@ describe("a state's own motion", () => {
   });
 
   it("eases into stillness rather than stopping", () => {
-    const values = [3_900, 4_200, 4_500, 4_700].map((at) => ambientStrength(at, false));
+    const values = [650, 450, 250, 50].map((before) =>
+      ambientStrength(AMBIENT_BRIEF_MS - before, false),
+    );
     for (let index = 1; index < values.length; index += 1)
       expect(values[index]).toBeLessThan(values[index - 1]!);
+  });
+
+  it("has come to rest, springs and all, within 5 s of the state arriving", () => {
+    for (const state of [
+      "idle",
+      "thinking",
+      "working",
+      "sleeping",
+      "completed",
+      "failed",
+    ] as const) {
+      const springs = springsAt(STATES.idle.pose);
+      let target = targetPose(state, 0, 1, null, 1);
+      for (let at = 0; at <= 5_000; at += 1_000 / 60) {
+        target = targetPose(state, at, ambientStrength(at, false), null, 1);
+        stepSprings(springs, target, 1 / 60, springTempo(state, at));
+      }
+      expect(ambientActive(5_000, false)).toBe(false);
+      expect(springsAtRest(springs, target)).toBe(true);
+    }
   });
 
   it("scans in the page's reading direction", () => {

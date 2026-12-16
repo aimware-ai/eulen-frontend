@@ -13,6 +13,7 @@ import {
   type Springs,
   springsAt,
   springsAtRest,
+  springTempo,
   stepSprings,
   targetPose,
 } from "./motion";
@@ -174,7 +175,7 @@ export class CharacterAnimator {
 
     const strength = ambientStrength(elapsed, loop);
     const target = targetPose(state, elapsed, strength, this.pointer, this.readingSign);
-    stepSprings(this.springs, target, dt, definition.tempo);
+    stepSprings(this.springs, target, dt, springTempo(state, elapsed));
 
     const pose: Pose = { ...this.springs.value };
     const gesture = entranceOffset(state, elapsed);

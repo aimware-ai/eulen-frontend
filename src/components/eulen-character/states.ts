@@ -79,8 +79,8 @@ export interface StateDefinition {
   ambient: Ambient;
   entrance: Entrance | null;
   /**
-   * How quickly the springs carry the figure into this state, 1 being the standard: falling asleep is
-   * slow, everything else arrives at the standard pace.
+   * How quickly the springs carry the figure into this state, 1 being the standard, for as long as it
+   * arrives (`ARRIVAL_MS`): falling asleep is slow, everything else arrives at the standard pace.
    */
   tempo: number;
 }
