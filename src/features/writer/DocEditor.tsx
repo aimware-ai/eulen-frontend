@@ -72,6 +72,13 @@ function isPageWidth(value: string | null): value is PageWidth {
   return PAGE_WIDTHS.some((width) => width === value);
 }
 
+/** How many words the text being edited holds; a review or a version is not counted. */
+function WordCount({ count }: { count: number }) {
+  const t = useT();
+  const { editing } = useWorkspaceLayout();
+  return <p className="eulen-studio-words">{editing ? t("studio.words", { count }) : null}</p>;
+}
+
 /** The page's width, offered where the page stands on a desk: edge to edge, it would change nothing. */
 function WidthChoice({
   value,
@@ -81,8 +88,9 @@ function WidthChoice({
   onChange: (next: PageWidth) => void;
 }) {
   const t = useT();
-  const { desk } = useWorkspaceLayout();
-  if (!desk) return null;
+  const { desk, editing } = useWorkspaceLayout();
+  // A review and a version always fit the window, so there is nothing to choose while one is read.
+  if (!desk || !editing) return null;
   return (
     <Select
       aria-label={t("studio.width.label")}
@@ -151,6 +159,7 @@ function DocWorkspace({
           title: t("studio.outline.title"),
           closeLabel: t("studio.outline.close"),
           storageKey: OUTLINE_KEY,
+          order: "after",
           content: <Outline entries={entries} current={sectionOf(entries, at)} />,
         }}
         surface={
@@ -171,7 +180,7 @@ function DocWorkspace({
         }
         strip={
           <>
-            <p className="eulen-studio-words">{t("studio.words", { count: words })}</p>
+            <WordCount count={words} />
             <CitationNote />
             <WidthChoice value={pageWidth} onChange={setPageWidth} />
           </>

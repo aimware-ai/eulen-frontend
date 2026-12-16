@@ -68,9 +68,16 @@ function rove(event: KeyboardEvent<HTMLDivElement>) {
   else if (event.key === "End") next = controls.length - 1;
   if (next === null) return;
   event.preventDefault();
-  const target = controls[(next + controls.length) % controls.length];
-  for (const control of controls) control.tabIndex = control === target ? 0 : -1;
-  target?.focus();
+  controls[(next + controls.length) % controls.length]?.focus();
+}
+
+/** Makes `stop` the row's one tab stop, and remembers it as the one chosen. */
+function setStop(controls: readonly HTMLElement[], stop: HTMLElement | undefined) {
+  for (const control of controls) {
+    control.tabIndex = control === stop ? 0 : -1;
+    if (control === stop) control.dataset["stop"] = "";
+    else delete control.dataset["stop"];
+  }
 }
 
 function Control({
@@ -169,10 +176,12 @@ export function StudioToolbar({
     const root = row.current;
     if (root === null) return;
     const controls = Array.from(root.querySelectorAll<HTMLElement>(CONTROLS));
-    const stop = controls.find((control) => control.tabIndex === 0) ?? controls[0];
-    for (const control of controls) control.tabIndex = control === stop ? 0 : -1;
+    // The stop is the control last focused in the row, kept by its mark: a control's own `tabindex`
+    // says nothing (the style menu's trigger is born with 0).
+    setStop(controls, controls.find((control) => control.dataset["stop"] === "") ?? controls[0]);
     for (const control of root.querySelectorAll<HTMLElement>("[data-studio-control]:disabled")) {
       control.tabIndex = -1;
+      delete control.dataset["stop"];
     }
   });
 
@@ -185,6 +194,15 @@ export function StudioToolbar({
       aria-disabled={disabled || undefined}
       className="eulen-studio-toolbar"
       onKeyDown={rove}
+      // Whichever control takes focus, by an arrow key, a pointer or a script, is the row's stop from
+      // then on, so Tab from it leaves the row.
+      onFocus={(event) => {
+        if (!(event.target instanceof HTMLElement) || !event.target.matches(CONTROLS)) return;
+        setStop(
+          Array.from(event.currentTarget.querySelectorAll<HTMLElement>(CONTROLS)),
+          event.target,
+        );
+      }}
       ref={row}
     >
       <div className="eulen-studio-toolbar-row">

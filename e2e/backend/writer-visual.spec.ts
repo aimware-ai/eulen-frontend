@@ -63,6 +63,9 @@ const top = (box: { y: number } | null) => box?.y ?? Number.NaN;
 for (const at of LOOKS) {
   test(`the Writer looks right: ${at.name}`, async ({ page, browserName }) => {
     test.skip(at.forcedColors === true && browserName !== "chromium", "forced colors: Chromium");
+    // Six views, each scanned and photographed, with a suggestion asked for and reviewed between them:
+    // more than one test's time on a slow runner, most of all in WebKit.
+    test.slow();
     await guardFirefoxAriaReflection(page, browserName);
     const ar = at.language === "ar";
     const student = await newStudent();
@@ -113,11 +116,27 @@ for (const at of LOOKS) {
       name: ar ? "المخطط" : "Outline",
       exact: true,
     });
-    const outline = page.getByRole("navigation", { name: ar ? "المخطط" : "Outline" });
-    if (!(await outline.isVisible())) await outlineButton.click();
+    // Beside the page it is a navigation landmark; as a sheet, a dialog of the same name.
+    const outline = page
+      .getByRole("navigation", { name: ar ? "المخطط" : "Outline" })
+      .or(page.getByRole("dialog", { name: ar ? "المخطط" : "Outline" }));
+    // Open beside the page it shows at once; as a sheet it is opened, by the keyboard: choosing a
+    // heading there must leave the cursor in the text, not hand focus back to the button.
+    await expect(outlineButton).toBeVisible();
+    if ((await outlineButton.getAttribute("aria-pressed")) !== "true") {
+      await outlineButton.focus();
+      await page.keyboard.press("Enter");
+    }
     await expect(outline.getByRole("button", { name: "Inputs" })).toBeVisible();
     await shoot(page, `${at.name}-outline`, big, forced);
-    await outline.getByRole("button", { name: "Inputs" }).click();
+    const bySheet = await page.getByRole("dialog", { name: ar ? "المخطط" : "Outline" }).isVisible();
+    if (bySheet) {
+      await outline.getByRole("button", { name: "Inputs" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(outline).toBeHidden();
+    } else {
+      await outline.getByRole("button", { name: "Inputs" }).click();
+    }
     await expect(editor).toBeFocused();
 
     // A text style chosen from the menu is applied where the cursor is, and typing goes on in the text.

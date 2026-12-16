@@ -52,7 +52,7 @@ Below 60 rem of window, where the rail is a sheet and the bar also holds its but
 
 ### 4.2 The toolbar
 
-One row, 3 rem, never scrolling and never wrapping: **Outline** · **Undo**, **Redo** · **Text style** (a menu: Paragraph, Heading 1 to 3) · **Bold**, **Italic**, **Link** · **Bulleted list**, **Numbered list**. Controls are the standard size (36 px drawn, 44 px to press). It offers exactly what the document stores (`32-writer.md` B9). Controls stand 8 px apart, so their pressing areas meet and never overlap. Under 38 rem of row, Link and the two lists move into one **More formatting** menu; under 26 rem (a phone) Undo and Redo join them, keeping their shortcuts. Only where text is enlarged past what any row could hold does the row break onto a second line, so no control is ever off the edge. While a suggestion is reviewed or the history is open, the row is not shown, as today.
+One row, 3 rem, that stays put: **Outline** · **Undo**, **Redo** · **Text style** (a menu: Paragraph, Heading 1 to 3) · **Bold**, **Italic**, **Link** · **Bulleted list**, **Numbered list**. Controls are the standard size (36 px drawn, 44 px to press). It offers exactly what the document stores (`32-writer.md` B9). Controls stand 8 px apart, so their pressing areas meet and never overlap. Under 38 rem of row, Link and the two lists move into one **More formatting** menu; under 26 rem (a phone) Undo and Redo join them, keeping their shortcuts. Only where text is enlarged past what any row could hold does the row break onto a second line, so no control is ever off the edge. While a suggestion is reviewed or the history is open, the row is not shown, as today.
 
 ### 4.3 The desk and the page
 
@@ -93,7 +93,7 @@ Under the page, quiet: the **word count** at the start, the **cited passage** un
 
 ## 6. Staying Eulen
 
-Every surface is flat, divided by hairlines; the only colour is the Accent on Ask Eulen. Type, spacing, radii and controls are the tokens and components already approved; no value is new. The page-on-a-desk pair is the reader's. What is conventional is where things are; what is Eulen's is how they look and what they say. Nothing is drawn that the document does not hold: no page breaks, no ruler, no page count.
+Every surface is flat, divided by hairlines; the only colour is the Accent on Ask Eulen. Type, colour, radii and controls are the tokens and components already approved; the page's own margins (3 rem, 4.5 rem, 6 rem) and the panels' widths are this surface's geometry, written once in its stylesheet (`05-layout.md` §2). The page-on-a-desk pair is the reader's. What is conventional is where things are; what is Eulen's is how they look and what they say. Nothing is drawn that the document does not hold: no page breaks, no ruler, no page count.
 
 ## 7. Decisions (approved 2026-12-16 as proposed)
 

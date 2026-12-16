@@ -281,8 +281,18 @@
   scroll-margin-block-start: var(--space-6);
 }
 
-/* A review's or a version's bar stays in reach while what it is about scrolls under it. */
-.eulen-studio-page :is(.eulen-writer-review-bar, .eulen-writer-history-preview-bar) {
+/*
+ * A review's or a version's bar stays in reach while what it is about scrolls under it, where the page
+ * has the height to spare (on a desk); on a small screen it scrolls away with the page, so the changes
+ * are never left a sliver. A control reached by the keyboard stops below the bar, not under it.
+ */
+.eulen-studio[data-desk] .eulen-studio-canvas[role="region"] {
+  scroll-padding-block-start: 8rem;
+}
+
+.eulen-studio[data-desk]
+  .eulen-studio-page
+  :is(.eulen-writer-review-bar, .eulen-writer-history-preview-bar) {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
@@ -330,6 +340,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border-inline-end: 1px solid var(--color-border-hairline);
+}
+
+/* After the surface for the keyboard, at the inline start for the eye. */
+.eulen-studio-outline[data-order="after"] {
+  order: -1;
 }
 
 .eulen-studio-outline-sheet {

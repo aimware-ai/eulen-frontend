@@ -39,3 +39,6 @@ export const OUTLINE_KEY = "eulen.writer.outline";
 
 /** Whether a deck's list of slides is open beside the slide. */
 export const SLIDES_LIST_KEY = "eulen.writer.slides";
+
+/** Read, and never written, by a kind with no panel at the inline start (a spreadsheet). */
+export const NO_START_KEY = "eulen.writer.start";

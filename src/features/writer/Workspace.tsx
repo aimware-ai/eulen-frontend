@@ -40,7 +40,7 @@ import type { Kind } from "./kinds";
 import { proposalsKey, refreshLists } from "./queries";
 import { type Decision, outcome, ReviewView } from "./Review";
 import type { KindViews } from "./views";
-import { OUTLINE_CHOICES, type PageWidth, useDeviceChoice } from "./studio/device";
+import { NO_START_KEY, OUTLINE_CHOICES, type PageWidth, useDeviceChoice } from "./studio/device";
 import { type T, useT } from "./words";
 import "./studio/studio.css";
 
@@ -418,6 +418,12 @@ export interface WorkspaceStart {
   /** Where this device keeps whether it is open beside the page. */
   storageKey: string;
   /**
+   * Where it comes in the keyboard's order: `before` the surface (a deck's slides, chosen first), or
+   * `after` it (a document's outline: the text is one Tab from its toolbar, 32-writer.md §13). It is
+   * drawn at the inline start either way.
+   */
+  order: "before" | "after";
+  /**
    * Its content. A control in it that chooses a place (a heading, a slide) carries `data-start-go`:
    * where the panel is a sheet, choosing one closes it.
    */
@@ -487,14 +493,22 @@ export function Workspace<C, U>({
   const { history, shownEntry } = work;
 
   const root = useRef<HTMLDivElement>(null);
-  const width = useInlineSizeRem(root);
-  const panelBeside = width === null || width >= PANEL_BESIDE_REM;
-  const startBeside = width === null || width >= START_BESIDE_REM;
-  const desk = width === null || width >= DESK_FROM_REM;
+  // Until the workspace is measured, the window's width stands in, so a phone's first frame is already
+  // the narrow layout (where nothing can be measured, there is room for everything).
+  const [windowRem] = useState(() =>
+    typeof window === "undefined" || typeof ResizeObserver === "undefined"
+      ? Number.POSITIVE_INFINITY
+      : window.innerWidth /
+        (Number.parseFloat(getComputedStyle(window.document.documentElement).fontSize) || 16),
+  );
+  const width = useInlineSizeRem(root) ?? windowRem;
+  const panelBeside = width >= PANEL_BESIDE_REM;
+  const startBeside = width >= START_BESIDE_REM;
+  const desk = width >= DESK_FROM_REM;
   // Beside the surface, the start panel is as the student left it on this device; as a sheet, it is
   // opened when wanted and closes once a place is chosen.
   const [startKept, setStartKept] = useDeviceChoice(
-    start?.storageKey ?? "eulen.writer.start",
+    start?.storageKey ?? NO_START_KEY,
     OUTLINE_CHOICES,
     "open",
   );
@@ -513,7 +527,11 @@ export function Workspace<C, U>({
 
   const side: ReactNode =
     mode === "history" ? (
-      <aside className="eulen-studio-panel" aria-labelledby="eulen-writer-history-title">
+      <aside
+        className="eulen-studio-panel"
+        aria-labelledby="eulen-writer-history-title"
+        tabIndex={-1}
+      >
         <div className="eulen-studio-panel-head">
           <h2 id="eulen-writer-history-title" className="eulen-writer-panel-title">
             {t("writer.history.title")}
@@ -537,7 +555,7 @@ export function Workspace<C, U>({
         />
       </aside>
     ) : panel === "ask" && editing ? (
-      <aside className="eulen-studio-panel">
+      <aside className="eulen-studio-panel" tabIndex={-1}>
         <AskPanel
           entitled={work.entitled}
           scope={scope}
@@ -577,6 +595,22 @@ export function Workspace<C, U>({
       />
     ) : null;
 
+  const startPanel =
+    editing && start !== undefined && startBeside && layout.startOpen ? (
+      <nav
+        className="eulen-studio-outline"
+        data-order={start.order}
+        // Its entries are the keyboard's stops; the scrolling box itself is not one.
+        tabIndex={-1}
+        aria-labelledby="eulen-studio-start-title"
+      >
+        <h2 id="eulen-studio-start-title" className="eulen-studio-outline-title">
+          {start.title}
+        </h2>
+        {start.content}
+      </nav>
+    ) : null;
+
   const notices = shell.banner !== null || stale !== null;
   return (
     <WorkspaceLayoutContext value={layout}>
@@ -606,21 +640,16 @@ export function Workspace<C, U>({
           </div>
         ) : null}
         <div className="eulen-studio-body">
-          {editing && start !== undefined && startBeside && layout.startOpen ? (
-            <nav className="eulen-studio-outline" aria-labelledby="eulen-studio-start-title">
-              <h2 id="eulen-studio-start-title" className="eulen-studio-outline-title">
-                {start.title}
-              </h2>
-              {start.content}
-            </nav>
-          ) : null}
+          {start?.order === "before" ? startPanel : null}
           {panelBeside ? null : side}
           <div
             className="eulen-studio-canvas"
             // While a suggestion or a version is read, nothing in the page need take focus: the page's
             // own scrolling is then reachable from the keyboard (WCAG 2.1.1).
+            // While editing, the surface's own fields are the keyboard's way in, so the scroller is no
+            // stop of its own (Firefox would make any scrolling box one).
             {...(editing
-              ? {}
+              ? { tabIndex: -1 }
               : { tabIndex: 0, role: "region", "aria-label": t("writer.reading.label") })}
           >
             {place === "page" ? (
@@ -638,6 +667,7 @@ export function Workspace<C, U>({
               </div>
             )}
           </div>
+          {start?.order === "after" ? startPanel : null}
           {panelBeside ? side : null}
         </div>
         <section className="eulen-studio-status" aria-label={t("writer.strip.label")}>
@@ -654,10 +684,10 @@ export function Workspace<C, U>({
           closeLabel={start.closeLabel}
           width="20rem"
         >
-          {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- a choice made in the list, by pointer or key, arrives as its button's click. */}
-          <nav
+          {/* The sheet is named for the panel; a choice made in it arrives as its button's click. */}
+          {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the buttons inside are the keyboard's path. */}
+          <div
             className="eulen-studio-outline-sheet"
-            aria-label={start.title}
             onClick={(event) => {
               if (event.target instanceof Element && event.target.closest("[data-start-go]")) {
                 setStartSheet(false);
@@ -665,7 +695,7 @@ export function Workspace<C, U>({
             }}
           >
             {start.content}
-          </nav>
+          </div>
         </Sheet>
       )}
     </WorkspaceLayoutContext>

@@ -817,13 +817,10 @@ function SheetArea(props: AreaProps<SheetContent>) {
           </Tooltip>
         </div>
         <div className="eulen-studio-toolbar-group eulen-sheet-bar">
-          <output
-            className="eulen-sheet-bar-address"
-            dir="ltr"
-            aria-label={t("studio.sheet.address")}
-          >
+          {/* Not announced as it changes: the grid says each cell as it is reached. */}
+          <span className="eulen-sheet-bar-address" dir="ltr">
             {rangeAddress(selection)}
-          </output>
+          </span>
           <Input
             className="eulen-sheet-bar-field"
             aria-label={t("writer.sheet.bar.label", { address: reference(activeAddress) })}
@@ -1170,7 +1167,7 @@ function SheetArea(props: AreaProps<SheetContent>) {
       strip={
         <>
           {editing ? tabs : null}
-          <p id={noteId} className="eulen-studio-cited eulen-sheet-note" aria-live="polite">
+          <p id={noteId} className="eulen-studio-cited eulen-sheet-note">
             {editing ? formulaNote : null}
           </p>
         </>

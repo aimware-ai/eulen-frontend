@@ -51,9 +51,9 @@ import {
 } from "./Workspace";
 
 /**
- * A deck's editing area (31-writer-architecture.md §17.4, W22, W23, W25): the outline of the slides on
- * the inline start (above the slide where the area is narrower than 56 rem), the chosen slide at 16:9
- * with its title, its points (one field each) and its diagram, and its speaker notes under it. Every
+ * A deck's editing area (31-writer-architecture.md §17.4, W22, W23, W25; 37-writer-document-workspace.md
+ * §12.2): the deck's slides in the workspace's panel at the inline start, the chosen slide at 16:9 on
+ * the desk with its title, its points (one field each) and its diagram, and its speaker notes under it. Every
  * change goes through the visit's own history (`useEditHistory`), so Ctrl/⌘+Z undoes the editor's last
  * step, whichever field it was in, rather than the browser's per-field undo.
  */
@@ -162,8 +162,10 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
     pendingFocus.current = null;
     if (target !== null) {
       if (target.kind === "title") titleRef.current?.focus();
-      else if (target.kind === "outline") outlineRefs.current[target.index]?.focus();
-      else {
+      // The list may be closed: its slide's title then takes the focus the list's entry would have.
+      else if (target.kind === "outline") {
+        (outlineRefs.current[target.index] ?? titleRef.current)?.focus();
+      } else {
         focusAt(
           bulletRefs.current[target.index],
           target.caret === "end" ? undefined : target.caret,
@@ -713,13 +715,15 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
         title: t("writer.slides.outline"),
         closeLabel: t("studio.slides.close"),
         storageKey: SLIDES_LIST_KEY,
+        order: "before",
         content: slideList,
       }}
       surface={surface}
       strip={
         <>
+          {/* Of the slide being edited: a review or a version shows the whole deck. */}
           <p className="eulen-studio-words">
-            {t("writer.slides.position", { n: index + 1, total })}
+            {editing ? t("writer.slides.position", { n: index + 1, total }) : null}
           </p>
           <p id={slidesNoteId} className="eulen-studio-cited" aria-live="polite">
             {editing && atSlideLimit

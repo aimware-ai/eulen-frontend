@@ -341,6 +341,9 @@ function Actions({
   const intl = useIntl();
   const remove = useDeleteDocument();
   const formatItems = useFormatItems(document, saved);
+  // Rename opens the title's field, which takes focus itself: the menu then returns none to its
+  // button, which would end the rename at once.
+  const focusMoves = useRef(false);
   return (
     <div className="eulen-studio-actions">
       <Button
@@ -367,7 +370,11 @@ function Actions({
           <DownloadMenu document={document} saved={saved} />
         </>
       ) : null}
-      <Dropdown>
+      <Dropdown
+        onOpenChange={(open) => {
+          if (open) focusMoves.current = false;
+        }}
+      >
         <Tooltip label={intl.formatMessage({ id: "threadMenu.moreShort" })} side="bottom">
           <DropdownTrigger
             variant="ghost"
@@ -378,10 +385,16 @@ function Actions({
             <Ellipsis strokeWidth={2} />
           </DropdownTrigger>
         </Tooltip>
-        <DropdownContent align="end" width="16rem">
+        <DropdownContent align="end" width="16rem" finalFocus={() => !focusMoves.current}>
           {roomy ? null : (
             <>
-              <DropdownItem icon={<PenLine strokeWidth={2} />} onClick={onRename}>
+              <DropdownItem
+                icon={<PenLine strokeWidth={2} />}
+                onClick={() => {
+                  focusMoves.current = true;
+                  onRename();
+                }}
+              >
                 {t("writer.title.rename")}
               </DropdownItem>
               <DropdownItem
@@ -575,12 +588,7 @@ function OpenDocument<C, U>({
   const words = statusWords(t, state);
   // Quiet: it changes every few seconds, so it is not announced; what needs the student (offline, a
   // refusal, a conflict) is, once, by the banner that says it (32-writer.md B7).
-  const status =
-    words === null ? null : (
-      <p className="eulen-studio-saved" data-state={state.kind}>
-        {words}
-      </p>
-    );
+  const status = words === null ? null : <p className="eulen-studio-saved">{words}</p>;
   const banner: ReactNode = locked ? (
     <Banner
       tone="info"
