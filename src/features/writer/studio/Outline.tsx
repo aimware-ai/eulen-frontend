@@ -1,6 +1,6 @@
 import { useEditorRef } from "platejs/react";
 import type { OutlineEntry } from "./text";
-import { useStudioT } from "./StudioI18n";
+import { useT } from "../words";
 
 /**
  * The outline (37-writer-document-workspace.md §4.4): the document's headings, each a way to its place
@@ -10,20 +10,16 @@ import { useStudioT } from "./StudioI18n";
 export function Outline({
   entries,
   current,
-  onGo,
 }: {
   entries: readonly OutlineEntry[];
   /** The heading whose section the cursor is in, by its place among the blocks. */
   current: number | null;
-  /** A heading was chosen (the narrow layout closes the outline's sheet). */
-  onGo?: () => void;
 }) {
-  const t = useStudioT();
+  const t = useT();
   const editor = useEditorRef();
   const go = (entry: OutlineEntry) => {
     const block = editor.children[entry.index];
     if (block === undefined) return;
-    onGo?.();
     // After the sheet (if any) has let go of focus: the cursor goes to the heading, and it is brought
     // to the top of the page's view. Instant, since a jump across a long document is not a journey.
     requestAnimationFrame(() => {
@@ -43,6 +39,8 @@ export function Outline({
           <button
             type="button"
             className="eulen-studio-outline-item"
+            // Choosing a heading closes the outline where it is a sheet (`Workspace`).
+            data-start-go=""
             data-level={entry.level}
             aria-current={entry.index === current ? "location" : undefined}
             onClick={() => go(entry)}

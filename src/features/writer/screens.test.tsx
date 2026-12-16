@@ -29,6 +29,7 @@ vi.mock("../../lib/auth", () => ({
 
 const { WriterScreen } = await import("./WriterScreen");
 const { DocumentScreen } = await import("./DocumentScreen");
+const { DocumentBarSlot } = await import("./studio/bar");
 const { ReviewView, outcome } = await import("./Review");
 type Decision = import("./Review").Decision;
 const { WriterI18n } = await import("./WriterI18n");
@@ -298,9 +299,19 @@ describe("starting a spreadsheet or slides", () => {
   });
 });
 
-function Open() {
-  return <DocumentScreen documentId={DOC} />;
+/** The document as the workspace's frame shows it: the bar's place for it, then its screen. */
+function InFrame() {
+  return (
+    <>
+      <header>
+        <DocumentBarSlot />
+      </header>
+      <DocumentScreen documentId={DOC} />
+    </>
+  );
 }
+
+const Open = InFrame;
 
 describe("a document", () => {
   it("says so in place when it is gone", async () => {

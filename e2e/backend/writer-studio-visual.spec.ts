@@ -72,7 +72,7 @@ for (const at of LOOKS) {
     const big = at.bigText === true;
     const forced = at.forcedColors === true;
 
-    await page.goto(`/proposed/writer/${id}`);
+    await page.goto(`/writer/${id}`);
     const editor = page.getByRole("textbox", { name: ar ? "نص المستند" : "Document text" });
     await expect(editor).toContainText("Carbon dioxide");
     // The title heads the page from the workspace's bar, and the words are counted as written.

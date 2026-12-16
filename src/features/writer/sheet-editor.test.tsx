@@ -27,6 +27,7 @@ vi.mock("../../lib/auth", () => ({
 }));
 
 const { DocumentScreen } = await import("./DocumentScreen");
+const { DocumentBarSlot } = await import("./studio/bar");
 const { ComparisonView } = await import("./views");
 const { WriterI18n } = await import("./WriterI18n");
 const { compareContent } = await import("./diff");
@@ -35,6 +36,18 @@ const { SHEET_KIND } = await import("./sheet");
 type SheetContent = import("./sheet").SheetContent;
 
 const DOC = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e21";
+
+/** The document as the workspace's frame shows it: the bar's place for it, then its screen. */
+function InFrame() {
+  return (
+    <>
+      <header>
+        <DocumentBarSlot />
+      </header>
+      <DocumentScreen documentId={DOC} />
+    </>
+  );
+}
 
 type Handler = (url: string, init: RequestInit | undefined) => Response | undefined;
 const fetchMock = vi.fn<typeof fetch>();
@@ -183,7 +196,7 @@ function open(locale: "en" | "ar" = "en") {
     language: () => locale,
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <DocumentScreen documentId={DOC} /> }),
+    routeTree: createRootRoute({ component: InFrame }),
     history: createMemoryHistory({ initialEntries: [`/writer/${DOC}`] }),
   });
   render(
@@ -285,7 +298,7 @@ describe("the spreadsheet editor", () => {
     const grid = await screen.findByRole("grid");
     expect(grid).toHaveAccessibleName("Sheet “\u2068Big\u2069”");
     expect(grid).toHaveAttribute("aria-rowcount", "50021");
-    expect(grid).toHaveAttribute("aria-colcount", "13");
+    expect(grid).toHaveAttribute("aria-colcount", "27");
     expect(within(grid).getByRole("columnheader", { name: "A" })).toHaveAttribute(
       "aria-colindex",
       "2",
@@ -452,11 +465,12 @@ describe("the spreadsheet editor", () => {
   });
 
   it("follows a change of text size while it is open", async () => {
-    const watched: (() => void)[] = [];
+    // As the browser calls it: with the entries observed (none are read here, only that it fired).
+    const watched: ((entries: ResizeObserverEntry[]) => void)[] = [];
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        constructor(private readonly callback: () => void) {}
+        constructor(private readonly callback: (entries: ResizeObserverEntry[]) => void) {}
         observe() {
           watched.push(this.callback);
         }
@@ -471,7 +485,7 @@ describe("the spreadsheet editor", () => {
     // The reader doubles their text size: every row is drawn at the larger size.
     document.documentElement.style.fontSize = "32px";
     try {
-      for (const callback of watched) act(() => callback());
+      for (const callback of watched) act(() => callback([]));
       await waitFor(() => expect(rowFor("A1")?.style.blockSize).toBe("88px"));
     } finally {
       document.documentElement.style.fontSize = "";

@@ -2,7 +2,7 @@
  * The Writer (32-writer.md §6–§8): the documents as rows divided by hairlines, as the Library's and
  * Flashcards' are; a document as reading text in the reading measure, each block in its own script's
  * family and sizes (`[data-reading-text]`, tokens.css); tracked changes marked by line and by words,
- * never by color alone; a side panel beside the text where there is room, above it where there is not.
+ * never by color alone. Where things stand in a document's workspace is `studio/studio.css`.
  */
 
 @import "../../styles/visually-hidden.css";
@@ -102,116 +102,11 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------------------------------------------------------------- A document --------------- */
-
-.eulen-writer-doc {
-  /* The panel's place follows the width the document has, not the window's (FRONTEND_TECH_STACK.md
-     §7.1): the layout inside it is queried against this. */
-  container-type: inline-size;
-  display: grid;
-  gap: var(--space-4);
-  align-content: start;
-  inline-size: 100%;
-  max-inline-size: 72rem;
-  margin-inline: auto;
-}
-
-.eulen-writer-header {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.eulen-writer-title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-inline-size: 0;
-}
-
-.eulen-writer-title {
-  margin: 0;
-  min-inline-size: 0;
-  font-size: var(--type-title-2-size);
-  line-height: var(--type-title-2-leading);
-  font-weight: var(--weight-semibold);
-  overflow-wrap: anywhere;
-}
-
-.eulen-writer-title:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.eulen-writer-header-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.eulen-writer-status {
-  margin: 0;
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
-  color: var(--color-text-secondary);
-}
-
-.eulen-writer-actions,
 .eulen-writer-banner-actions,
 .eulen-writer-panel-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-}
-
-/* The text and a panel beside it where the page is wide enough; the panel first, above, where not. */
-.eulen-writer-layout {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.eulen-writer-main {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  min-inline-size: 0;
-}
-
-/* The kind's editing surface: a grid item that may be narrower than its content (a wide spreadsheet). */
-.eulen-writer-surface-slot {
-  min-inline-size: 0;
-}
-
-.eulen-writer-aside {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  min-inline-size: 0;
-  order: -1;
-  padding-block-end: var(--space-4);
-  border-block-end: 1px solid var(--color-border-hairline);
-}
-
-@container (min-width: 56rem) {
-  .eulen-writer-layout[data-panel] {
-    grid-template-columns: minmax(0, 1fr) 20rem;
-  }
-
-  .eulen-writer-aside {
-    order: 0;
-    padding-block-end: 0;
-    padding-inline-start: var(--space-4);
-    border-block-end: 0;
-    border-inline-start: 1px solid var(--color-border-hairline);
-  }
-}
-
-.eulen-writer-aside-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
@@ -265,35 +160,6 @@
   margin: 0;
 }
 
-/* The toolbar stays in reach while the text scrolls under it, on the page's own ground. */
-.eulen-writer-toolbar {
-  position: sticky;
-  inset-block-start: calc(var(--space-6) * -1);
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  padding-block: var(--space-1);
-  background-color: var(--color-background);
-  border-block-end: 1px solid var(--color-border-hairline);
-}
-
-.eulen-writer-toolbar-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.eulen-writer-toolbar-group + .eulen-writer-toolbar-group {
-  padding-inline-start: var(--space-1);
-  border-inline-start: 1px solid var(--color-border-hairline);
-}
-
-.eulen-writer-toolbar [data-pressed] {
-  background-color: var(--color-fill);
-}
-
 /* Lists, Undo and Redo point along the reading direction: mirrored in Arabic. */
 .eulen-writer-mirror:dir(rtl) {
   transform: scaleX(-1);
@@ -337,16 +203,6 @@
 .eulen-writer-surface .eulen-writer-list,
 .eulen-writer-surface .eulen-writer-diagram-figure {
   margin-block: 0 var(--space-4);
-}
-
-/* The passage under the cursor's cited text: quiet, and no height when there is none (it stays a
-   live region, so it is never hidden). */
-.eulen-writer-cited-note {
-  margin: 0;
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
-  color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
 }
 
 .eulen-writer-surface :is(.eulen-writer-h1, .eulen-writer-h2, .eulen-writer-h3) {
@@ -583,10 +439,6 @@
   .eulen-writer-change,
   .eulen-writer-change[data-decision="accept"] {
     border-inline-start-color: CanvasText;
-  }
-
-  .eulen-writer-toolbar [data-pressed] {
-    outline: 2px solid Highlight;
   }
 }
 

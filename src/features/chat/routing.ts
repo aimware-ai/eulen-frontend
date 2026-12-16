@@ -76,11 +76,6 @@ const SECTIONS: readonly (readonly [prefix: string, page: WorkspacePage])[] = [
   ["/cards", "cards"],
   ["/tasks", "tasks"],
   ["/writer", "writer"],
-  // The proposed document workspace, shown for review in design-preview builds only
-  // (37-writer-document-workspace.md §9); a production build compiles the entry out.
-  ...(import.meta.env.VITE_DESIGN_PREVIEW === "true"
-    ? ([["/proposed/writer", "writer"]] as const)
-    : []),
 ];
 
 /** The page an address belongs to: exactly one of `PAGES`, or under one of `SECTIONS`. */
@@ -105,10 +100,14 @@ export interface WorkspacePlace {
   page: WorkspacePage | null;
   /** The study group on screen (`/groups/$groupId`, 24-study-groups.md §3), or null. */
   groupId: string | null;
+  /** The Writer's document on screen (`/writer/$documentId`), or null. */
+  documentId: string | null;
 }
 
 export function useWorkspacePlace(): WorkspacePlace {
-  const params: { threadId?: string; groupId?: string } = useParams({ strict: false });
+  const params: { threadId?: string; groupId?: string; documentId?: string } = useParams({
+    strict: false,
+  });
   const search: ThreadSearch = useSearch({ strict: false });
   const page = useRouterState({ select: (state) => pageOf(state.location.pathname) });
   const threadId = params.threadId ?? null;
@@ -119,5 +118,6 @@ export function useWorkspacePlace(): WorkspacePlace {
     at: threadId === null ? null : (search.at ?? null),
     page,
     groupId: params.groupId ?? null,
+    documentId: page === "writer" ? (params.documentId ?? null) : null,
   };
 }

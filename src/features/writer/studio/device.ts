@@ -36,3 +36,6 @@ export const PAGE_WIDTH_KEY = "eulen.writer.pageWidth";
 
 export const OUTLINE_CHOICES = ["open", "closed"] as const;
 export const OUTLINE_KEY = "eulen.writer.outline";
+
+/** Whether a deck's list of slides is open beside the slide. */
+export const SLIDES_LIST_KEY = "eulen.writer.slides";

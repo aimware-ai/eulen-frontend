@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Ellipsis, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Ellipsis, ListTree, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import {
   type ClipboardEvent,
   type KeyboardEvent,
@@ -41,7 +41,14 @@ import "./slides.css";
 import { SLIDES_VIEWS } from "./SlidesView";
 import { SHORTCUTS } from "./Toolbar";
 import { useT } from "./words";
-import { type AreaProps, type KindEditor, useEditingWork, Workspace } from "./Workspace";
+import { SLIDES_LIST_KEY } from "./studio/device";
+import {
+  type AreaProps,
+  type KindEditor,
+  useEditingWork,
+  useWorkspaceLayout,
+  Workspace,
+} from "./Workspace";
 
 /**
  * A deck's editing area (31-writer-architecture.md §17.4, W22, W23, W25): the outline of the slides on
@@ -76,6 +83,25 @@ function focusAt(field: HTMLInputElement | HTMLTextAreaElement | null | undefine
   field.setSelectionRange(at, at);
 }
 
+/** Shows and hides the deck's list of slides, as a document's toolbar does its outline. */
+function SlidesToggle() {
+  const t = useT();
+  const { startOpen, toggleStart } = useWorkspaceLayout();
+  return (
+    <Tooltip label={t("studio.slides.open")} side="bottom">
+      <IconButton
+        label={t("studio.slides.open")}
+        variant="ghost"
+        data-pressed={startOpen ? "" : undefined}
+        aria-pressed={startOpen}
+        onClick={toggleStart}
+      >
+        <ListTree strokeWidth={2} className="eulen-writer-mirror" />
+      </IconButton>
+    </Tooltip>
+  );
+}
+
 function SlidesArea(props: AreaProps<SlidesContent>) {
   const t = useT();
   const intl = useIntl();
@@ -91,6 +117,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const bulletRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const outlineRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -149,6 +176,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
       active instanceof HTMLButtonElement &&
       active.disabled &&
       (toolbarRef.current?.contains(active) === true ||
+        listRef.current?.contains(active) === true ||
         surfaceRef.current?.contains(active) === true)
     ) {
       titleRef.current?.focus();
@@ -272,6 +300,8 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
   const bullets = slide.bullets;
   const atBulletLimit = bullets.length >= SLIDES_LIMITS.bullets;
   const atSlideLimit = total >= SLIDES_LIMITS.slides;
+  // The deck is being edited: no suggestion is under review and the history is closed.
+  const editing = props.mode === "edit" && props.proposal === null;
   const titleLength = characters(slide.title);
   const titleTooLong = titleLength > SLIDES_LIMITS.title;
   const notes = slide.notes ?? "";
@@ -365,59 +395,61 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
     pendingFocus.current = { kind: "bullet", index: at + last, caret };
   };
 
+  /**
+   * The deck's controls, in the workspace's toolbar row (37-writer-document-workspace.md §12.2): the
+   * slides' list, undo and redo, as a document's row begins; then Add slide, the one thing a deck's row
+   * adds, in sight whether or not the list is open.
+   */
   const toolbar = (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the editor's shortcuts, caught as they bubble from its controls; each control is its own keyboard path.
-    <div className="eulen-slides-toolbar" ref={toolbarRef} onKeyDown={onShortcut}>
-      <p className="eulen-slides-position">
-        {t("writer.slides.position", { n: index + 1, total })}
-      </p>
-      <div className="eulen-slides-history">
-        <Tooltip label={t("writer.format.undo")} side="bottom">
-          <IconButton
-            label={t("writer.format.undo")}
+    <div className="eulen-studio-toolbar" ref={toolbarRef} onKeyDown={onShortcut}>
+      <div className="eulen-studio-toolbar-row">
+        <div className="eulen-studio-toolbar-group">
+          <SlidesToggle />
+        </div>
+        <div className="eulen-studio-toolbar-group">
+          <Tooltip label={t("writer.format.undo")} side="bottom">
+            <IconButton
+              label={t("writer.format.undo")}
+              variant="ghost"
+              aria-keyshortcuts={SHORTCUTS.undo}
+              disabled={readOnly || !history.canUndo}
+              onClick={undo}
+            >
+              <Undo2 strokeWidth={2} className="eulen-writer-mirror" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip label={t("writer.format.redo")} side="bottom">
+            <IconButton
+              label={t("writer.format.redo")}
+              variant="ghost"
+              aria-keyshortcuts={REDO_SHORTCUTS}
+              disabled={readOnly || !history.canRedo}
+              onClick={redo}
+            >
+              <Redo2 strokeWidth={2} className="eulen-writer-mirror" />
+            </IconButton>
+          </Tooltip>
+        </div>
+        <div className="eulen-studio-toolbar-group">
+          <Button
             variant="ghost"
-            size="sm"
-            aria-keyshortcuts={SHORTCUTS.undo}
-            disabled={readOnly || !history.canUndo}
-            onClick={undo}
+            leadingIcon={<Plus strokeWidth={2} />}
+            disabled={readOnly || atSlideLimit}
+            aria-describedby={atSlideLimit ? slidesNoteId : undefined}
+            onClick={addSlide}
           >
-            <Undo2 strokeWidth={2} className="eulen-writer-mirror" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip label={t("writer.format.redo")} side="bottom">
-          <IconButton
-            label={t("writer.format.redo")}
-            variant="ghost"
-            size="sm"
-            aria-keyshortcuts={REDO_SHORTCUTS}
-            disabled={readOnly || !history.canRedo}
-            onClick={redo}
-          >
-            <Redo2 strokeWidth={2} className="eulen-writer-mirror" />
-          </IconButton>
-        </Tooltip>
+            {t("writer.slides.add")}
+          </Button>
+        </div>
       </div>
     </div>
   );
 
-  const outline = (
-    <section className="eulen-slides-outline" aria-label={t("writer.slides.outline")}>
-      <Button
-        variant="outline"
-        size="sm"
-        className="eulen-slides-add"
-        leadingIcon={<Plus strokeWidth={2} />}
-        disabled={readOnly || atSlideLimit}
-        aria-describedby={atSlideLimit ? slidesNoteId : undefined}
-        onClick={addSlide}
-      >
-        {t("writer.slides.add")}
-      </Button>
-      {atSlideLimit ? (
-        <p id={slidesNoteId} className="eulen-writer-muted">
-          {t("writer.slides.limit", { max: SLIDES_LIMITS.slides })}
-        </p>
-      ) : null}
+  /** The deck's slides, in the workspace's panel at the inline start. */
+  const slideList = (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the editor's shortcuts, caught as they bubble from the list's controls.
+    <div ref={listRef} onKeyDown={onShortcut}>
       <ol className="eulen-slides-list">
         {content.slides.map((each, at) => {
           const current = at === index;
@@ -433,6 +465,8 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
                 ref={(element) => {
                   outlineRefs.current[at] = element;
                 }}
+                // Choosing a slide closes the list where it is a sheet (`Workspace`).
+                data-start-go=""
                 onClick={() => setChosen(at)}
                 onKeyDown={(event) => {
                   const next =
@@ -513,162 +547,157 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
           );
         })}
       </ol>
-    </section>
+    </div>
   );
 
   const surface = (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the editor's shortcuts, caught as they bubble from its fields; each field is its own keyboard path.
     <div className="eulen-slides" ref={surfaceRef} onKeyDown={onShortcut}>
-      <div className="eulen-slides-layout">
-        {outline}
-        <div className="eulen-slides-stage" data-reading-text="">
-          <section
-            className="eulen-slides-frame"
-            aria-label={t("writer.slides.position", { n: index + 1, total })}
-          >
-            <label className="eulen-visually-hidden" htmlFor={titleId}>
-              {t("writer.slides.title")}
-            </label>
-            {/* One line of title that wraps as it grows, so a long title (or large text) is read whole. */}
-            <span className="eulen-slides-grow eulen-slides-title-grow">
-              <textarea
-                id={titleId}
-                ref={titleRef}
-                className="eulen-slides-title"
-                dir="auto"
-                rows={1}
-                value={slide.title}
-                placeholder={t("writer.slides.title")}
-                readOnly={readOnly}
-                spellCheck
-                aria-invalid={titleTooLong || undefined}
-                aria-describedby={titleTooLong ? titleErrorId : undefined}
-                onChange={(event) => {
-                  // A title is one line; a line break that reaches it (a paste, dictation) is a space.
-                  const title = event.target.value.replaceAll(/\r\n|\r|\n/g, " ");
-                  edit((current) => ({ ...current, title }), `title:${index}`);
-                }}
-                onKeyDown={onTitleKey}
-              />
-              <span className="eulen-slides-grow-text" aria-hidden="true">
-                {slide.title === "" ? t("writer.slides.title") : slide.title}
-              </span>
+      <div className="eulen-slides-stage" data-reading-text="">
+        <section
+          className="eulen-slides-frame"
+          aria-label={t("writer.slides.position", { n: index + 1, total })}
+        >
+          <label className="eulen-visually-hidden" htmlFor={titleId}>
+            {t("writer.slides.title")}
+          </label>
+          {/* One line of title that wraps as it grows, so a long title (or large text) is read whole. */}
+          <span className="eulen-slides-grow eulen-slides-title-grow">
+            <textarea
+              id={titleId}
+              ref={titleRef}
+              className="eulen-slides-title"
+              dir="auto"
+              rows={1}
+              value={slide.title}
+              placeholder={t("writer.slides.title")}
+              readOnly={readOnly}
+              spellCheck
+              aria-invalid={titleTooLong || undefined}
+              aria-describedby={titleTooLong ? titleErrorId : undefined}
+              onChange={(event) => {
+                // A title is one line; a line break that reaches it (a paste, dictation) is a space.
+                const title = event.target.value.replaceAll(/\r\n|\r|\n/g, " ");
+                edit((current) => ({ ...current, title }), `title:${index}`);
+              }}
+              onKeyDown={onTitleKey}
+            />
+            <span className="eulen-slides-grow-text" aria-hidden="true">
+              {slide.title === "" ? t("writer.slides.title") : slide.title}
             </span>
-            {titleTooLong ? (
-              <p id={titleErrorId} className="eulen-slides-error">
-                {t("writer.slides.titleTooLong", { max: SLIDES_LIMITS.title, count: titleLength })}
-              </p>
-            ) : null}
-            {bullets.length === 0 ? (
-              readOnly ? null : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="eulen-slides-add-point"
-                  leadingIcon={<Plus strokeWidth={2} />}
-                  onClick={() => {
-                    edit((current) => ({ ...current, bullets: [""] }));
-                    pendingFocus.current = { kind: "bullet", index: 0, caret: 0 };
-                  }}
-                >
-                  {t("writer.slides.addPoint")}
-                </Button>
-              )
-            ) : (
-              <ul className="eulen-slides-points" aria-label={t("writer.slides.points")}>
-                {bullets.map((bullet, at) => (
-                  // The point resolves its own direction from its words (the unseen copy below), so its
-                  // marker stands before them, on the left of English and the right of Arabic.
-                  <li key={at} className="eulen-slides-point" dir="auto">
-                    <span className="eulen-slides-grow">
-                      <textarea
-                        ref={(element) => {
-                          bulletRefs.current[at] = element;
-                        }}
-                        className="eulen-slides-point-field"
-                        dir="auto"
-                        rows={1}
-                        value={bullet}
-                        readOnly={readOnly}
-                        spellCheck
-                        aria-label={t("writer.slides.point", { n: at + 1 })}
-                        aria-describedby={atBulletLimit ? pointsNoteId : undefined}
-                        onChange={(event) => {
-                          // A point is one line; a line break that reaches it (dictation) is a space.
-                          const text = event.target.value.replaceAll(/\r\n|\r|\n/g, " ");
-                          edit(
-                            (current) => splicePoints(current, at, [text]),
-                            `bullet:${index}:${at}`,
-                          );
-                        }}
-                        onKeyDown={(event) => onPointKey(event, at)}
-                        onPaste={(event) => onPointPaste(event, at)}
-                      />
-                      {/* The same text, unseen, sizes the field to its lines, in the point's direction. */}
-                      <span className="eulen-slides-grow-text" aria-hidden="true">
-                        {bullet}
-                      </span>
+          </span>
+          {titleTooLong ? (
+            <p id={titleErrorId} className="eulen-slides-error">
+              {t("writer.slides.titleTooLong", { max: SLIDES_LIMITS.title, count: titleLength })}
+            </p>
+          ) : null}
+          {bullets.length === 0 ? (
+            readOnly ? null : (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="eulen-slides-add-point"
+                leadingIcon={<Plus strokeWidth={2} />}
+                onClick={() => {
+                  edit((current) => ({ ...current, bullets: [""] }));
+                  pendingFocus.current = { kind: "bullet", index: 0, caret: 0 };
+                }}
+              >
+                {t("writer.slides.addPoint")}
+              </Button>
+            )
+          ) : (
+            <ul className="eulen-slides-points" aria-label={t("writer.slides.points")}>
+              {bullets.map((bullet, at) => (
+                // The point resolves its own direction from its words (the unseen copy below), so its
+                // marker stands before them, on the left of English and the right of Arabic.
+                <li key={at} className="eulen-slides-point" dir="auto">
+                  <span className="eulen-slides-grow">
+                    <textarea
+                      ref={(element) => {
+                        bulletRefs.current[at] = element;
+                      }}
+                      className="eulen-slides-point-field"
+                      dir="auto"
+                      rows={1}
+                      value={bullet}
+                      readOnly={readOnly}
+                      spellCheck
+                      aria-label={t("writer.slides.point", { n: at + 1 })}
+                      aria-describedby={atBulletLimit ? pointsNoteId : undefined}
+                      onChange={(event) => {
+                        // A point is one line; a line break that reaches it (dictation) is a space.
+                        const text = event.target.value.replaceAll(/\r\n|\r|\n/g, " ");
+                        edit(
+                          (current) => splicePoints(current, at, [text]),
+                          `bullet:${index}:${at}`,
+                        );
+                      }}
+                      onKeyDown={(event) => onPointKey(event, at)}
+                      onPaste={(event) => onPointPaste(event, at)}
+                    />
+                    {/* The same text, unseen, sizes the field to its lines, in the point's direction. */}
+                    <span className="eulen-slides-grow-text" aria-hidden="true">
+                      {bullet}
                     </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <output id={pointsNoteId} className="eulen-writer-muted">
-              {atBulletLimit
-                ? t("writer.slides.pointsLimit", { max: SLIDES_LIMITS.bullets })
-                : null}
-            </output>
-            {slide.diagram ? (
-              <div className="eulen-slides-diagram">
-                <DiagramPicture
-                  // The source being edited starts again from the slide's when it changes (an undo).
-                  key={`${index}:${slide.diagram.format}:${slide.diagram.spec}`}
-                  format={slide.diagram.format}
-                  spec={slide.diagram.spec}
-                  readOnly={readOnly}
-                  onUpdate={(spec) =>
-                    edit((current) =>
-                      current.diagram
-                        ? { ...current, diagram: { ...current.diagram, spec } }
-                        : current,
-                    )
-                  }
-                />
-                {readOnly ? null : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="eulen-slides-remove-diagram"
-                    leadingIcon={<Trash2 strokeWidth={2} />}
-                    onClick={removeDiagram}
-                  >
-                    {t("writer.slides.removeDiagram")}
-                  </Button>
-                )}
-              </div>
-            ) : null}
-          </section>
-          <Textarea
-            className="eulen-slides-notes"
-            label={t("writer.slides.notes")}
-            value={notes}
-            rows={3}
-            autoResize
-            maxRows={12}
-            readOnly={readOnly}
-            {...(notesLength > SLIDES_LIMITS.notes
-              ? {
-                  error: t("writer.slides.notesTooLong", {
-                    max: SLIDES_LIMITS.notes,
-                    count: notesLength,
-                  }),
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <output id={pointsNoteId} className="eulen-writer-muted">
+            {atBulletLimit ? t("writer.slides.pointsLimit", { max: SLIDES_LIMITS.bullets }) : null}
+          </output>
+          {slide.diagram ? (
+            <div className="eulen-slides-diagram">
+              <DiagramPicture
+                // The source being edited starts again from the slide's when it changes (an undo).
+                key={`${index}:${slide.diagram.format}:${slide.diagram.spec}`}
+                format={slide.diagram.format}
+                spec={slide.diagram.spec}
+                readOnly={readOnly}
+                onUpdate={(spec) =>
+                  edit((current) =>
+                    current.diagram
+                      ? { ...current, diagram: { ...current.diagram, spec } }
+                      : current,
+                  )
                 }
-              : {})}
-            onValueChange={(text) =>
-              edit((current) => ({ ...current, notes: notesValue(text) }), `notes:${index}`)
-            }
-          />
-        </div>
+              />
+              {readOnly ? null : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="eulen-slides-remove-diagram"
+                  leadingIcon={<Trash2 strokeWidth={2} />}
+                  onClick={removeDiagram}
+                >
+                  {t("writer.slides.removeDiagram")}
+                </Button>
+              )}
+            </div>
+          ) : null}
+        </section>
+        <Textarea
+          className="eulen-slides-notes"
+          label={t("writer.slides.notes")}
+          value={notes}
+          rows={3}
+          autoResize
+          maxRows={12}
+          readOnly={readOnly}
+          {...(notesLength > SLIDES_LIMITS.notes
+            ? {
+                error: t("writer.slides.notesTooLong", {
+                  max: SLIDES_LIMITS.notes,
+                  count: notesLength,
+                }),
+              }
+            : {})}
+          onValueChange={(text) =>
+            edit((current) => ({ ...current, notes: notesValue(text) }), `notes:${index}`)
+          }
+        />
       </div>
     </div>
   );
@@ -678,8 +707,27 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
       area={props}
       editor={SLIDES_EDITOR}
       work={work}
+      place="desk"
       toolbar={toolbar}
+      start={{
+        title: t("writer.slides.outline"),
+        closeLabel: t("studio.slides.close"),
+        storageKey: SLIDES_LIST_KEY,
+        content: slideList,
+      }}
       surface={surface}
+      strip={
+        <>
+          <p className="eulen-studio-words">
+            {t("writer.slides.position", { n: index + 1, total })}
+          </p>
+          <p id={slidesNoteId} className="eulen-studio-cited" aria-live="polite">
+            {editing && atSlideLimit
+              ? t("writer.slides.limit", { max: SLIDES_LIMITS.slides })
+              : null}
+          </p>
+        </>
+      }
       scope={{
         part: {
           target: { type: "slide", index },

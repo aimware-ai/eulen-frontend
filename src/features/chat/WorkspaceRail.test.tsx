@@ -37,6 +37,7 @@ function renderRail(page: WorkspacePlace["page"], locale: "en" | "ar" = "en") {
     at: null,
     page,
     groupId: null,
+    documentId: null,
   };
   const router = createRouter({
     routeTree: createRootRoute({

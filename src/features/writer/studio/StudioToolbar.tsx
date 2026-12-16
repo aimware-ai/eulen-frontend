@@ -33,7 +33,8 @@ import {
   toggleList,
 } from "../commands";
 import { SHORTCUTS } from "../Toolbar";
-import { useStudioT } from "./StudioI18n";
+import { useT } from "../words";
+import { useWorkspaceLayout } from "../Workspace";
 
 /**
  * The formatting toolbar (37-writer-document-workspace.md §4.2): one row across the workspace, above
@@ -148,16 +149,13 @@ function useSelectionState() {
 export function StudioToolbar({
   disabled,
   onLink,
-  outlineOpen,
-  onOutline,
 }: {
   disabled: boolean;
   /** Opens the link dialog over the current selection. */
   onLink: () => void;
-  outlineOpen: boolean;
-  onOutline: () => void;
 }) {
-  const t = useStudioT();
+  const { startOpen: outlineOpen, toggleStart: onOutline } = useWorkspaceLayout();
+  const t = useT();
   const editor = useEditorRef();
   const state = useSelectionState();
   const row = useRef<HTMLDivElement>(null);

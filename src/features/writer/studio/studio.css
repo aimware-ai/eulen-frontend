@@ -1,7 +1,8 @@
 /*
- * A document in the workspace (37-writer-document-workspace.md §4): the toolbar's row, then everything
- * under it for the page, which stands as paper on a desk and scrolls alone; the outline at the inline
- * start and the panel at the inline end, each behind a hairline; a quiet strip under the page. Flat, as
+ * A document of any kind in the workspace (37-writer-document-workspace.md §4, §12): the toolbar's row,
+ * then everything under it for the kind's surface, which scrolls alone (a document's page and a deck's
+ * slide as paper on a desk, a spreadsheet's grid from edge to edge); a panel at the inline start (the
+ * outline, the slides) and one at the inline end, each behind a hairline; a quiet strip at the foot. Flat, as
  * the direction asks (02-direction §5): the desk is the fill tone and the page is the ground with a
  * hairline around it, as a page is in the reader (`reader.css`). Logical sides and tokens only.
  */
@@ -288,6 +289,32 @@
   padding-block: var(--space-3);
   background-color: var(--color-background);
   border-block-end: 1px solid var(--color-border-hairline);
+}
+
+/* ---------------------------------------------------------------- Other surfaces ----------- */
+
+/* A deck's slide stands on the desk with its own paper; a grid fills the workspace and scrolls itself. */
+.eulen-studio[data-place="desk"]:not([data-desk]) .eulen-studio-canvas {
+  padding: var(--space-3);
+  background-color: var(--color-fill);
+}
+
+.eulen-studio-surface {
+  box-sizing: border-box;
+  min-inline-size: 0;
+}
+
+.eulen-studio[data-place="edge"] .eulen-studio-canvas {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--color-background);
+}
+
+.eulen-studio[data-place="edge"] .eulen-studio-surface {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
 }
 
 /* ---------------------------------------------------------------- The outline -------------- */

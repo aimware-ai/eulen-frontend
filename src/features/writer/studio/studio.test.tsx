@@ -26,7 +26,7 @@ vi.mock("../../../lib/auth", () => ({
   useSession: () => ({ status: "signed_in", userId: "user" }),
 }));
 
-const { DocumentStudio } = await import("./DocumentStudio");
+const { DocumentScreen } = await import("../DocumentScreen");
 const { DocumentBarSlot } = await import("./bar");
 const { OUTLINE_KEY, PAGE_WIDTH_KEY } = await import("./device");
 
@@ -110,7 +110,7 @@ function Screen() {
         <DocumentBarSlot />
       </header>
       <main>
-        <DocumentStudio documentId={DOC} />
+        <DocumentScreen documentId={DOC} />
       </main>
     </>
   );
@@ -128,7 +128,7 @@ function setup(locale: "en" | "ar" = "en") {
   });
   const router = createRouter({
     routeTree: createRootRoute({ component: Screen }),
-    history: createMemoryHistory({ initialEntries: [`/proposed/writer/${DOC}`] }),
+    history: createMemoryHistory({ initialEntries: [`/writer/${DOC}`] }),
   });
   render(
     <I18nProvider locale={locale}>
@@ -156,7 +156,7 @@ describe("a document in the workspace", () => {
     expect(within(bar).getByText("Saved")).toBeInTheDocument();
     expect(within(bar).getByRole("link", { name: "All documents" })).toHaveAttribute(
       "href",
-      "/proposed/writer",
+      "/writer",
     );
     for (const name of ["Rename", "Ask Eulen", "History", "Download"]) {
       expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
@@ -281,20 +281,8 @@ describe("a document in the workspace", () => {
     expect(
       await screen.findByRole("heading", { name: "This document isn’t here" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to Writer" })).toHaveAttribute(
-      "href",
-      "/proposed/writer",
-    );
+    expect(screen.getByRole("link", { name: "Back to Writer" })).toHaveAttribute("href", "/writer");
     expect(screen.queryByRole("toolbar")).toBeNull();
-  });
-
-  it("sends a spreadsheet to its approved screen", async () => {
-    serveDocument({
-      kind: "sheet",
-      content: { sheets: [{ name: "Data", cells: { A1: { value: "Mass" } } }] },
-    });
-    const router = setup();
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/writer/${DOC}`));
   });
 });
 
