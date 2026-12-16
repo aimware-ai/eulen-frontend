@@ -49,7 +49,7 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.4.7, 4.
 
 **History.** Columns share the row; each is as tall as its share of the larger of the busiest column and the even-use line, a column above zero at least 6% tall. Columns above even use are drawn in the deeper ink; columns still to come are flat stubs.
 
-**Caps.** A whole cap of 10 or fewer with a whole count draws as pips that fill one after another; any other cap as a 6 px capsule; no cap as "12 · Unlimited". A cap is near, full or over by the same rule as the meter.
+**Caps.** A whole cap of 10 or fewer with a whole count draws as pips that fill one after another; any other cap as a 0.375 rem capsule; no cap as "12 · Unlimited". A cap is near, full or over by the same rule as the meter.
 
 ## States
 
@@ -74,15 +74,15 @@ Morphin's measurements, taken from its live documentation (study §1), in Eulen'
 
 | Part | Measure |
 |---|---|
-| Card | Eulen `Card`, outline, `md`: 16 px padding, 12 px between header, content and footer; fills its container up to 28 rem (448 px); works down to 320 px |
+| Card | Eulen `Card`, outline, `md`: 1 rem padding, 0.75 rem between header, content and footer; fills its container up to 28 rem; works down to 320 px |
 | Header | the title (`subhead`, SemiBold) and its line (`footnote`, secondary), the action at the inline end; the action wraps under them when the card is narrow |
-| Content | 16 px between the main block, the legend, the history and the caps |
-| Figure | `title-1` (28 px Latin, 30 px Arabic), SemiBold, tabular figures, rolling; "of …" in `subhead`, secondary; the share a `md` Badge, 20 px tall |
-| Bar | a 12 px capsule (`color.chart.track`) inside 4 px above and below, so the marks across it are 20 px; parts parted by 2 px of `color.chart.surface`; the hatch 1.5 px lines every 5 px at 135° (45° in Arabic) |
-| Pace line | `caption`; the warning icon 12 px |
-| Legend | one column, two from a 20 rem card (a container query); 20 px between columns, 6 px between rows; an 8 px swatch, the label, the amount (SemiBold, rolling) and its share (secondary) |
-| History | a hairline above, 16 px in; the header in `caption`; the plot 40 px (2.5 rem) tall, columns 3 px apart with 4 px corners; stubs 4 px; the even-use line 1 px dashed |
-| Caps | a hairline above, 16 px in, 12 px apart; each a row (`subhead`) and 6 px pips 4 px apart, or a 6 px capsule |
+| Content | 1 rem between the main block, the legend, the history and the caps |
+| Figure | `title-1` (1.75 rem Latin, 1.875 rem Arabic), SemiBold, tabular figures, rolling; "of …" in `subhead`, secondary; the share a `md` Badge, 1.25 rem tall |
+| Bar | a 0.75 rem capsule (`color.chart.track`) inside 0.25 rem above and below, so the marks across it are 1.25 rem; parts parted by 2 px of `color.chart.surface`; the hatch 1.5 px lines every 0.3125 rem at 135° (45° in Arabic) |
+| Pace line | `caption`; the warning icon 0.75 rem |
+| Legend | one column, two from a 20 rem card (a container query); 1.25 rem between columns, 0.375 rem between rows; an 0.5 rem swatch, the label, the amount (SemiBold, rolling) and its share (secondary) |
+| History | a hairline above, 1 rem in; the header in `caption`; the plot 2.5 rem tall, columns 0.1875 rem apart with 0.25 rem corners; stubs 0.25 rem; the even-use line 1 px dashed |
+| Caps | a hairline above, 1 rem in, 0.75 rem apart; each a row (`subhead`) and 0.375 rem pips 0.25 rem apart, or a 0.375 rem capsule |
 | Footer | the Card's footer: a wrapping row of buttons |
 
 ## Color

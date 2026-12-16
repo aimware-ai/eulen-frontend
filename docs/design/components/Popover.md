@@ -31,11 +31,11 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 1.4.13, 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2
 
 | Part | Values |
 |---|---|
-| Surface | the menu surface (`src/components/menu/menu.css`): the one background, a 1 px hairline, 14 px corners (continuous), `elevation.float`; 18 rem wide by default (`width` takes a CSS length or px), never more than the viewport less 24 px, and it scrolls inside the height the viewport leaves; 12 px padding |
+| Surface | the menu surface (`src/components/menu/menu.css`): the one background, a 1 px hairline, 0.875 rem corners (continuous), `elevation.float`; 18 rem wide by default (`width` takes a CSS length or px), never more than the viewport less 1.5 rem, and it scrolls inside the height the viewport leaves; 0.75 rem padding |
 | Placement | below the trigger (`side`, default `bottom`), lined up with its start edge (`align`, default `start`), 8 px away, kept 12 px from the viewport's edges; it flips or shifts when there is no room. The inline sides follow the reading direction |
 | Title | `callout`, SemiBold, primary |
-| Description | `callout`, primary; 4 px under the title (the words sit together), 4 px more before what follows it |
-| Content | a column 8 px apart, aligned to the start: at most one primary action, or a small form with its own Cancel and Save |
+| Description | `callout`, primary; 0.25 rem under the title (the words sit together), 0.25 rem more before what follows it |
+| Content | a column 0.5 rem apart, aligned to the start: at most one primary action, or a small form with its own Cancel and Save |
 
 ## Color
 
@@ -68,7 +68,7 @@ The menu surface's (`Dropdown.md` §Motion, 09-motion.md §4.1):
 | Moment | Values | Reduced form |
 |---|---|---|
 | Panel in | from 95% scale, 2 px blur and transparent, over 150 ms (`--motion-menu-in`, `--ease-standard`: `cubic-bezier(0.2, 0, 0, 1)`), growing from the trigger (`--transform-origin`) | the surface fades in on opacity alone (`motion.reduced-fade`, 150 ms, 09-motion.md §5); nothing travels, scales or blurs; an open or close Base UI marks instant (`data-instant`: from the keyboard, or dismissed) stays instant |
-| Panel out, faster | down 4 px with a 1 px blur, fading, over 100 ms (`--motion-menu-out`) | the surface fades out on opacity alone (`motion.reduced-fade`, 150 ms); nothing travels, scales or blurs |
+| Panel out, faster | down 0.25 rem with a 1 px blur, fading, over 100 ms (`--motion-menu-out`) | the surface fades out on opacity alone (`motion.reduced-fade`, 150 ms); nothing travels, scales or blurs |
 
 ## Sound
 

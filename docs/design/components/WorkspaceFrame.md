@@ -13,10 +13,10 @@ unknowns: none
 
 | Part | What it is |
 |---|---|
-| Corner button | the rail's button, an icon button (36 px drawn, 44 px to press) in the top starting corner of the frame, centred in the bar's 3.5 rem: top left in English, top right in Arabic. It is in the same place whatever the rail's state, in every layout, and always shown |
+| Corner button | the rail's button, an icon button (2.25 rem drawn, 44 px to press) in the top starting corner of the frame, centred in the bar's 3.5 rem: top left in English, top right in Arabic. It is in the same place whatever the rail's state, in every layout, and always shown |
 | Rail column | 17.5 rem, flat on the rail's own ground (`color.rail`, `06-color.md` §3), a hairline at its inline end, the safe-area inset at the start edge. Its head (the mark and the name) starts after the corner button |
 | Bar | 3.5 rem, a hairline below: the header; without the rail beside it, it starts after the corner button; in narrow space also New chat (end) |
-| Starting edge | with the rail collapsed and a pointer that hovers: a 12 px strip down the frame's starting edge that brings the rail over the content |
+| Starting edge | with the rail collapsed and a pointer that hovers: a 0.75 rem strip down the frame's starting edge that brings the rail over the content |
 | Main | the conversation (`id="main"`, the skip link's target), a column flex area |
 | Dock (`WorkspaceDock`) | the composer's place at the conversation's foot, in the Message list's 46 rem column, with the safe-area inset below |
 | Panel | 26 rem, a hairline at its inline start, its own header (the source's title as an `h2`, Close) and a scrolling body |

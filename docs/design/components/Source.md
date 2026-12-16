@@ -13,8 +13,8 @@ unknowns: none. Opening a source leads to the source panel (`SourcePanel.md`, `2
 
 | Part | What it is |
 |---|---|
-| Passage | the title (SemiBold) and "Page 14" (secondary) on one line; the quote beneath, at reading-quote size, beside a 3 px Royal Blue rule |
-| List | a heading ("Sources", footnote, secondary), then rows: the number in a Royal Blue outlined pill, the passage with its quote cut at two lines; rows 44 px tall at least, 10 px corners |
+| Passage | the title (SemiBold) and "Page 14" (secondary) on one line; the quote beneath, at reading-quote size, beside a 0.1875 rem Royal Blue rule |
+| List | a heading ("Sources", footnote, secondary), then rows: the number in a Royal Blue outlined pill, the passage with its quote cut at two lines; rows 44 px tall at least, 0.625 rem corners |
 | Chip | a pill: the number, the title cut short at 14 rem, the page; a hairline edge |
 
 ## API

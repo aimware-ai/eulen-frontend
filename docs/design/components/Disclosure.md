@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-A quiet trigger (footnote, SemiBold, secondary; 44 px tall; 10 px corners on hover) with an optional icon, its words and a chevron; the panel below.
+A quiet trigger (footnote, SemiBold, secondary; 44 px tall; 0.625 rem corners on hover) with an optional icon, its words and a chevron; the panel below.
 
 ## API
 

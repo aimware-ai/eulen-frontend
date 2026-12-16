@@ -11,7 +11,7 @@ unknowns: which surfaces show one, and their words: the screens'
 
 ## Anatomy
 
-The tone's icon (a triangle for a warning, a circled mark for a failure, an "i" for information), the words, and at most one action; 14 px corners, 12 × 16 px padding, the tone's subtle fill; it wraps.
+The tone's icon (a triangle for a warning, a circled mark for a failure, an "i" for information), the words, and at most one action; 0.875 rem corners, 0.75 × 1 rem padding, the tone's subtle fill; it wraps.
 
 ## API
 
@@ -32,7 +32,7 @@ It appears when its tone stops being `null`, and enters in place; it does not sh
 
 | Moment | Values | Reduced form |
 |---|---|---|
-| Entering | `motion.enter`: from 12 px above, fading in | a fade, `motion.reduced-fade` |
+| Entering | `motion.enter`: from 0.75 rem above, fading in | a fade, `motion.reduced-fade` |
 
 ## Sound
 

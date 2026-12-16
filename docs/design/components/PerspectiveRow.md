@@ -15,7 +15,7 @@ unknowns: none.
 
 | Part | What it is |
 |---|---|
-| Icon | 20 px, non-directional: `CircleDashed` forming, `Lightbulb` formed, `MessagesSquare` reviewing, `CircleCheck` reviewed, `CircleSlash` unformed |
+| Icon | 1.25 rem, non-directional: `CircleDashed` forming, `Lightbulb` formed, `MessagesSquare` reviewing, `CircleCheck` reviewed, `CircleSlash` unformed |
 | Name | the view's name (callout, SemiBold): "The precise view", or "View 3" for a label the interface has no words for |
 | Line | its conclusion as the backend gives it, in the primary color; "Taking shape", "Formed." or "Didn’t take shape." in the secondary |
 | Review | under the line, set in from the start by a 2 px hairline: "On review" and its note, "Reviewing the other views", or "Reviewed the other views." |

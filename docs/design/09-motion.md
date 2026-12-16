@@ -28,7 +28,7 @@ Motion in Eulen confirms; it does not perform (`02-direction.md`). This document
 | Concurrency | At most one expressive effect on screen: two working-light laps (§4.6) never run at once. |
 | Duration | Feedback ≤ 200 ms. Surface enter ≤ 350 ms. Outcome ≤ 450 ms. Loops run only while their work runs. Motion that starts on its own and keeps moving for more than 5 s beside content the student can still use needs a way to pause, stop or hide it `[S:WCAG 2.2.2]`; the system reduced-motion setting is not a listed technique for that criterion, and cancelling the work is not a mechanism. So nothing that starts on its own moves for more than 5 s at a time:<br>• the working light moves only in single laps of about 3 s (§4.6, D8);<br>• a spinner or shimmer started by the student's own action (pressing Export, sending a message) may run until the work settles, since that motion does not start on its own;<br>• a spinner or shimmer that starts on its own (for example, on a page the student reopens while work is still running) settles into its reduced form after 5 s, while the status text keeps updating. |
 | Flashing | Nothing flashes more than 3 times per second `[S:WCAG 2.3.1]`. |
-| Blur (D6) | Subtle only: ≤ 2 px, on text spans and on surfaces entering or leaving, on elements under about 400 × 160 px. Never on large surfaces, backgrounds or while scrolling. Each blurred pattern must pass a performance trace on a low-end Android device. |
+| Blur (D6) | Subtle only: ≤ 2 px, on text spans and on surfaces entering or leaving, on elements under about 25 × 10 rem. Never on large surfaces, backgrounds or while scrolling. Each blurred pattern must pass a performance trace on a low-end Android device. |
 
 ## 3. Tokens (named by job)
 
@@ -44,8 +44,8 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.icon` | an icon or glyph swapping | 200 ms cross-fade, scale 0.8 → 1 | 250 ms |
 | `motion.resize` | a surface changing height or width | 240 ms, strong ease-out | 240 ms |
 | `motion.dock` | the composer settling from the new chat's middle to the conversation's foot, and back (§4.12) | 320 ms, ease-out (the rail's curve) | the rail's own motion: `motion.menu-in` on ease-out over its 17.5 rem |
-| `motion.enter` | a surface appearing (toast, menu, sheet, dialog) | 320 ms, strong ease-out; travel 12 px; scale 0.98 → 1; blur 2 → 0 px | 350 ms, 48 px, 0.97, 2 px |
-| `motion.exit` | a surface leaving | 200 ms, ease-in; travel 8 px; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
+| `motion.enter` | a surface appearing (toast, menu, sheet, dialog) | 320 ms, strong ease-out; travel 0.75 rem; scale 0.98 → 1; blur 2 → 0 px | 350 ms, 48 px, 0.97, 2 px |
+| `motion.exit` | a surface leaving | 200 ms, ease-in; travel 0.5 rem; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
 | `motion.outcome` | pending resolving to success or failure (§4.4) | 450 ms in total | 150–200 ms swap (A); ~950 ms badge plus ~2.6 s card effects (A+) |
 | `motion.pending` | the pending shimmer: a soft light across a status label while waiting (§4.5) | 2,400 ms loop: a 1,600 ms sweep on `ease.sweep`, then 800 ms of rest; band 5em; a label that starts on its own sweeps twice (4.8 s) | 2,000 ms, linear, no rest |
 | `motion.spinner` | the ring spinner turning (`src/components/spinner/`) | one turn every 800 ms, linear | — |
@@ -137,7 +137,7 @@ Each bout of motion lasts about 3 s and then stops, so the light stays under WCA
 
 **As built (2026-12-05, `src/components/run-status/`, `components/RunStatus.md`).** `run-status.css` draws a lap with `@property --eulen-working-angle` turned once over `motion.working` (`--motion-working`, 3 s; the edge settles over `--motion-working-settle`, 300 ms). `working-light.ts` holds the rules: a lap at the start and per progress step, at most one every 15 s per surface, one lap on the page at a time, none for a surface that appears with its work already running, none when motion is reduced. A lap is ended by its length, read from the token in either unit (a built stylesheet writes 3000ms as 3s), never by `animationend`, which does not fire where the light is not drawn.
 
-**The Research trail (2026-12-15, D39; `components/ResearchTrail.md`).** On a Deep research run's trail, "real progress" is the plan, each part of the question whose look ends, and the writing; a search, which arrives several times a minute, changes one line and never laps. A part a later plan adds comes in on `motion.enter` (4 px, opacity), and a part's line fades in on `motion.text` when it changes; neither moves on first draw. The report, which the backend sends whole, is revealed in place at word ends over 1.2–4 s (0.35 ms a character), the pace of reading its first lines, then handed to the stored answer in the same layout; it never makes the student wait for words that are there, and it is instant under reduced motion and in a hidden tab.
+**The Research trail (2026-12-15, D39; `components/ResearchTrail.md`).** On a Deep research run's trail, "real progress" is the plan, each part of the question whose look ends, and the writing; a search, which arrives several times a minute, changes one line and never laps. A part a later plan adds comes in on `motion.enter` (0.25 rem, opacity), and a part's line fades in on `motion.text` when it changes; neither moves on first draw. The report, which the backend sends whole, is revealed in place at word ends over 1.2–4 s (0.35 ms a character), the pace of reading its first lines, then handed to the stored answer in the same layout; it never makes the student wait for words that are there, and it is instant under reduced motion and in a hidden tab.
 
 ### 4.7 Stack
 Newer surfaces sit in front. Each step back dims and shrinks per `motion.stack`, and hover or keyboard focus spreads the stack. Swipe-to-dismiss follows the pointer 1:1, carries its release velocity, and goes toward inline-end or down.
@@ -146,7 +146,7 @@ Newer surfaces sit in front. Each step back dims and shrinks per `motion.stack`,
 Press: `motion.press`, the scale settles to 97% over 150 ms and returns the same way when the pointer lifts; the color changes on `motion.control` (D25). **A press keeps its whole target.** Only the drawing settles: the control's hit area (its `::after`, the 44 px reach, or the control's own area for a Date Picker day and an Action Card) counter-scales by `1 / press-scale` on the same `:active` rule, with the same duration and easing as the press, so the two move in step and the target stays at its resting size throughout (at most 0.06 px larger mid-press at 0.9, never smaller). Without it the target shrank with the control (44 px to 39.6 px at the choice controls' 0.9) and a press that began near its edge was lost when the pointer lifted. Reduced motion, which removes the press, removes the counter-scale with it. Every control that settles on press does this: Button, Chip, the Checkbox and Radio without a visible label, the Number Field's steps, the Date Picker's days, the Time Picker's rows and the Action Card (the Slider's thumb is dragged, so where it is let go does not matter); `e2e/press-target.spec.ts` holds a press at the edge of each target in every browser. Toggle: the thumb or indicator travels on `motion.toggle` (the Dropdown's segmented row is the first, `components/Dropdown.md` §Motion). The Gooey indicator for the reasoning dial (`02-direction.md` §8) is the one candidate for a richer toggle: the `liquid-gooey` SVG blur-and-threshold technique, driven by Motion (`FRONTEND_TECH_STACK.md` §6.2).
 
 ### 4.9 Button content
-A button whose label or icon changes keeps the previous content as an inert copy that fades out while the new content fades in: text slides 4 px with a 2 px cross-blur, icons scale from a quarter with a 2 px cross-blur, and the button eases to its new width, carrying an unchanged icon with its edge. A change during a change continues from what is on screen. Its menu enters from 95% scale and a 2 px blur over 150 ms, leaves 4 px down over 100 ms, and a highlight slides between its rows over 240 ms (`components/Button.md` §Motion); that menu is the Dropdown's surface, shared with the Select (`components/Dropdown.md` §Motion). Reduced form: an instant swap.
+A button whose label or icon changes keeps the previous content as an inert copy that fades out while the new content fades in: text slides 4 px with a 2 px cross-blur, icons scale from a quarter with a 2 px cross-blur, and the button eases to its new width, carrying an unchanged icon with its edge. A change during a change continues from what is on screen. Its menu enters from 95% scale and a 2 px blur over 150 ms, leaves 0.25 rem down over 100 ms, and a highlight slides between its rows over 240 ms (`components/Button.md` §Motion); that menu is the Dropdown's surface, shared with the Select (`components/Dropdown.md` §Motion). Reduced form: an instant swap.
 
 ### 4.10 The sliding highlight (mandatory standard)
 
@@ -162,7 +162,7 @@ When a student moves across a set of sibling options, by pointer or by keyboard,
 | Fade, while gliding | 120 ms, on the same curve | `--motion-highlight-fade`, `--ease-highlight` |
 | Fade, appearing in place | 120 ms, ease-out, with no travel | `--motion-highlight-fade`, `--ease-out` |
 | Color | `color.fill`; a tint of its own where an option asks for one (`data-variant`): a destructive menu row's 10% failure tint; on a range's band, the fill with 8% of the text color | `--color-fill` |
-| Shape | the option's own box, measured (its position, width and height), with the option's own corners: `--radius-menu-item` (10 px) for rows, `--radius-pill` for a calendar's round days, both with `--corner-shape` | — |
+| Shape | the option's own box, measured (its position, width and height), with the option's own corners: `--radius-menu-item` (0.625 rem) for rows, `--radius-pill` for a calendar's round days, both with `--corner-shape` | — |
 | Layer | under the option's content, its chosen ink and its focus ring; over any band the options sit on | set by each component |
 
 **Behavior.**
@@ -197,7 +197,7 @@ A field typed into shows that it took focus by one lap of a soft line around its
 | Part | Value |
 |---|---|
 | Lap | `motion.focus-trace`, 1,400 ms, on `ease.sweep`, once |
-| Line | 2 px, 2 px clear of the field's edge, `color.focus` at no more than 60%, thinning to nothing over the trailing 160° of the turn |
+| Line | 2 px, its outer edge 0.25 rem outside the field's edge (1.6 px clear of it at the default text size), `color.focus` at no more than 60%, thinning to nothing over the trailing 160° of the turn |
 | Presence | in by 14% of the lap, whole until 40%, then fading steadily to nothing at the lap's end: no cut-off |
 | Start | the middle of the top edge; clockwise, counter-clockwise in Arabic |
 | The edge | in `color.focus` from the moment focus arrives until it leaves, on the control's own color time |

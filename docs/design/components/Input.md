@@ -19,7 +19,7 @@ grounding: WCAG 2.2 (1.3.1, 1.3.5, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.
 | `label` or `aria-label` | string | — | one is required: a visible label (preferred) or, where the context labels it, `aria-label` |
 | `type` | `text`, `email`, `search`, `url`, `tel`, `password` | `text` | text kinds only |
 | `value` / `defaultValue` / `onValueChange` | string | — | controlled or not; `onValueChange(value, details)` on every change |
-| `size` | `sm`, `md`, `lg` | `md` | 32, 36 and 48 px, as the buttons and the Select |
+| `size` | `sm`, `md`, `lg` | `md` | 2, 2.25 and 3 rem, as the buttons and the Select |
 | `description` | node | — | a hint under the field, read as its description |
 | `error` | string | — | what is wrong and how to fix it; marks the field invalid and is read as its description |
 | `leadingIcon`, `trailingIcon` | node | — | decorative icons inside the field, hidden from assistive technology |
@@ -32,9 +32,9 @@ grounding: WCAG 2.2 (1.3.1, 1.3.5, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.
 
 | Part | Values |
 |---|---|
-| Label | the Select's: 14 px SemiBold (15 / 24 px in Arabic), 6 px above the field |
-| Field | a pill with continuous corners; 32 / 36 / 48 px tall; 12 / 14 / 18 px inline padding; text 12 / 14 / 16 px Regular (one pixel larger in Arabic), and at least 16 px on touch screens so the page never zooms; a 44 px tall hit area at every size; a press anywhere on it focuses the text |
-| Icons | 14 / 16 / 18 px in secondary text, 8 px from the text |
+| Label | the Select's: 0.875 rem SemiBold (0.9375 / 1.5 rem in Arabic), 0.375 rem above the field |
+| Field | a pill with continuous corners; 2 / 2.25 / 3 rem tall; 0.75 / 0.875 / 1.125 rem inline padding; text 0.75 / 0.875 / 1 rem Regular (0.0625 rem larger in Arabic), and at least 16 px on touch screens so the page never zooms; a 44 px tall hit area at every size; a press anywhere on it focuses the text |
+| Icons | 0.875 / 1 / 1.125 rem in secondary text, 0.5 rem from the text |
 | Prefix, suffix | the field's text size in secondary text |
 | Hint, count | one line under the field: the hint at the start, the count (tabular figures) at the end |
 | Error | under the hint, in the failure color with an alert icon, so it never relies on color |

@@ -22,7 +22,7 @@ Evidence behind `components/Switch.md`, `Slider.md` and `DatePicker.md`. Nothing
 | thumb icons that blur as they swap | the icons cross-fade with the thumb, at `motion.icon` | Eulen keeps blur for floating layers (materials) |
 | a live value that rolls | a value that changes in place, in tabular digits | a slider dragged across its range would roll dozens of times a second, past the motion budget; the thumb carries the movement |
 | an accent-colored track and thumb | ink (`color.text.primary`) on a quiet rail | the brand color is kept for its own places (06-color.md), as on the Checkbox and Radio |
-| thumbs of unstated size (the source, read in §4, draws a 20 px tall track that is also the whole press area) | the Switch's 16 / 20 / 24 px capsules with 10 / 14 / 18 px thumbs, each thumb answering to 44 × 44 px inside a 44 px band; day cells 44 px | the target floor (CLAUDE.md §4.2) |
+| thumbs of unstated size (the source, read in §4, draws a 20 px tall track that is also the whole press area) | the Switch's 1 / 1.25 / 1.5 rem capsules with 0.625 / 0.875 / 1.125 rem thumbs, each thumb answering to 44 × 44 px inside a 44 px band; day cells 44 px | the target floor (CLAUDE.md §4.2) |
 | a value line in numbers only | `getValueText` writes a value in the page's words, and each thumb is read the same way it is shown | a screen reader hears what a sighted student sees (WCAG 1.3.1, 4.1.2) |
 | a range's ends named by the caller | each thumb named "Price, minimum" and "Price, maximum" by default, in both languages | a range is usable without extra work from each page |
 | the Select's trigger and the dropdown surface | the same: the Select's trigger and the shared menu surface | one field, one floating layer, across Eulen |

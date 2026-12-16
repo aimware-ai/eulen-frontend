@@ -13,10 +13,10 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 
 | Part | What it is |
 |---|---|
-| Student's message | at the inline end: the files it carried, then the words in a quiet bubble (`color.fill`, 14 px corners, body text, at most 32 rem), then Edit and versions |
+| Student's message | at the inline end: the files it carried, then the words in a quiet bubble (`color.fill`, 0.875 rem corners, body text, at most 32 rem), then Edit and versions |
 | Eulen's answer | a column of reading text: the status line, the answer, a notice, then (once finished) the footer (its sources) and the actions |
 | Status line | subhead, secondary, the phrase changing in place under the pending shimmer |
-| Notice | an inline notice (10 px corners, 12 px padding): the tone's icon, the words, the reference, then Try again and Dismiss |
+| Notice | an inline notice (0.625 rem corners, 0.75 rem padding): the tone's icon, the words, the reference, then Try again and Dismiss |
 | Actions | ghost icon buttons: Copy, Make flashcards, Answer again; versions |
 | Versions | previous, "2 / 3" in the interface's digits, next |
 | Editor | the Textarea growing to 10 lines in the bubble's place, then a bar: the send mode while an answer runs, Cancel and the primary action |

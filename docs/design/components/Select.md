@@ -25,7 +25,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.3.2, 4.
 | `description` | string | — | a hint under the field, read as the trigger's description |
 | `error` | string | — | what is wrong and how to fix it; marks the field invalid and is read as its description |
 | `variant` | `outline`, `secondary`, `ghost` | `outline` | outline for forms; secondary filled; ghost for a toolbar or a sentence |
-| `size` | `sm`, `md`, `lg` | `md` | 32, 36 and 48 px |
+| `size` | `sm`, `md`, `lg` | `md` | 2, 2.25 and 3 rem |
 | `fullWidth`, `leadingIcon`, `id` | — | — | — |
 
 The data shape, rather than composed children, guarantees that the trigger shows the chosen option's label and that typeahead reads every option's label.
@@ -34,14 +34,14 @@ The data shape, rather than composed children, guarantees that the trigger shows
 
 | Part | Values |
 |---|---|
-| Label | 14 px SemiBold (15 px in Arabic), the text color, 6 px above the trigger; clicking it focuses the trigger without opening the list |
-| Trigger | a pill with continuous corners, as the buttons; 32 / 36 / 48 px tall with 12 / 14 / 18 px inline padding; value 12 / 14 / 16 px Regular (one pixel larger in Arabic); 8 px gap; at least 12rem wide (except ghost), truncating a long value with an ellipsis; a 44 px tall hit area at every size |
-| Chevron | 14 / 16 / 18 px at the inline end, secondary text; turns 180° while the list is open |
+| Label | 0.875 rem SemiBold (0.9375 rem in Arabic), the text color, 0.375 rem above the trigger; clicking it focuses the trigger without opening the list |
+| Trigger | a pill with continuous corners, as the buttons; 2 / 2.25 / 3 rem tall with 0.75 / 0.875 / 1.125 rem inline padding; value 0.75 / 0.875 / 1 rem Regular (0.0625 rem larger in Arabic); 0.5 rem gap; at least 12rem wide (except ghost), truncating a long value with an ellipsis; a 44 px tall hit area at every size |
+| Chevron | 0.875 / 1 / 1.125 rem at the inline end, secondary text; turns 180° while the list is open |
 | Leading icon | at the inline start, the value's size |
 | List | the Dropdown's surface, at least as wide as the trigger, 6 px below it (above it when there is no room below), at most 22rem tall, then it scrolls; it opens with the current value in view |
-| Option | the Dropdown's row (44 px tall at least); a description is a second line at 12 px in secondary text; the chosen option has a check at the inline end |
+| Option | the Dropdown's row (44 px tall at least); a description is a second line at 0.75 rem in secondary text; the chosen option has a check at the inline end |
 | Group | a heading (the Dropdown's group label) over its options; groups are divided by a hairline |
-| Hint / error | 13 px (14 px in Arabic) under the trigger; the error is in the failure color with an alert icon, so it never relies on color |
+| Hint / error | 0.8125 rem (0.875 rem in Arabic) under the trigger; the error is in the failure color with an alert icon, so it never relies on color |
 
 ## Color
 
@@ -51,7 +51,7 @@ The data shape, rather than composed children, guarantees that the trigger shows
 | Secondary | `color.fill` | none | fill + 6% text |
 | Ghost | none | none | `color.fill` |
 
-Placeholder: `color.text.secondary`. **Invalid:** the edge and focus ring in `color.status.failure`. **Disabled:** the buttons' disabled colors (outline keeps a hairline edge). **Read-only:** a dashed edge and no chevron. **Focus:** a 2 px ring in `color.focus` at a 3 px offset, as on the buttons. **Forced colors:** a `ButtonText` edge, `GrayText` when disabled, a `Highlight` ring.
+Placeholder: `color.text.secondary`. **Invalid:** the edge and focus ring in `color.status.failure`. **Disabled:** the buttons' disabled colors (outline keeps a hairline edge). **Read-only:** a dashed edge and no chevron. **Focus:** a 2 px ring in `color.focus` at a 0.1875 rem offset, as on the buttons. **Forced colors:** a `ButtonText` edge, `GrayText` when disabled, a `Highlight` ring.
 
 ## States
 
@@ -74,7 +74,7 @@ Placeholder: `color.text.secondary`. **Invalid:** the edge and focus ring in `co
 
 ## Motion
 
-The list's motion is the Dropdown's (`components/Dropdown.md` §Motion): in from 95% scale and a 2 px blur over 150 ms, out 4 px down over 100 ms, the sliding highlight, and the check fading in. The trigger's colors change over 300 ms (`motion.control`) and its chevron turns over 200 ms. Reduced motion: the surface fades in and out on opacity alone (`motion.reduced-fade`, 150 ms, 09-motion.md §5); nothing travels, scales or blurs; the highlight and checks change at once (no sliding highlight); the trigger's colors change at once.
+The list's motion is the Dropdown's (`components/Dropdown.md` §Motion): in from 95% scale and a 2 px blur over 150 ms, out 0.25 rem down over 100 ms, the sliding highlight, and the check fading in. The trigger's colors change over 300 ms (`motion.control`) and its chevron turns over 200 ms. Reduced motion: the surface fades in and out on opacity alone (`motion.reduced-fade`, 150 ms, 09-motion.md §5); nothing travels, scales or blurs; the highlight and checks change at once (no sliding highlight); the trigger's colors change at once.
 
 ## Sound
 

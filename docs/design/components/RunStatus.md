@@ -13,10 +13,10 @@ unknowns: none.
 
 | Part | What it is |
 |---|---|
-| Card | a card's drawing: hairline, 14 px corners, flat, 16 px padding, at most 40 rem |
+| Card | a card's drawing: hairline, 0.875 rem corners, flat, 1 rem padding, at most 40 rem |
 | Edge | while the work runs, the still working edge in `color.brand` |
 | Light | one lap of the working light: a conic gradient masked to the border, 2 px |
-| Badge | 40 px: the kind's icon (a telescope, a group of people), the spinner while queued, a check, a stop square or a circled mark |
+| Badge | 2.5 rem: the kind's icon (a telescope, a group of people), the spinner while queued, a check, a stop square or a circled mark |
 | Heading | the kind ("Deep research", "Council") above the student's question |
 | Progress | where it stands, in words; the Council trail adds "Step 2 of 3" at the inline end (`CouncilTrail.md`) |
 | Actions | Cancel while it waits or runs; the caller's action once it has ended |

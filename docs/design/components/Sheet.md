@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-The scrim (the Modal's), a surface of 20 rem by default (at most 85% of the width) at full height with 20 px corners on the side that faces the page, a hairline at that side, the one elevation; a 3.5 rem header with the title (headline) or a hidden title, and the close button (`sm` ghost, 44 px target); a scrolling body.
+The scrim (the Modal's), a surface of 20 rem by default (at most 85% of the width) at full height with 1.25 rem corners on the side that faces the page, a hairline at that side, the one elevation; a 3.5 rem header with the title (headline) or a hidden title, and the close button (`sm` ghost, 44 px target); a scrolling body.
 
 ## API
 

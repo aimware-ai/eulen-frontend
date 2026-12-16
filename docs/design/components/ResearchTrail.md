@@ -19,13 +19,13 @@ A run takes minutes. "2 rounds done" told the student nothing they could picture
 
 | Part | What it is |
 |---|---|
-| Card | the Run status card's surface (`RunStatus.md`): hairline, 14 px corners, 16 px padding, the still working edge and the working light |
+| Card | the Run status card's surface (`RunStatus.md`): hairline, 0.875 rem corners, 1 rem padding, the still working edge and the working light |
 | Header | the badge, "Deep research" and the student's question, as the card's |
 | Status line | where the run stands, in words (below) |
 | Detail | a quiet footnote line, only while the stream reconnects |
 | Summary | once folded: "Looked into 3 questions, read 7 sources." in the secondary color |
 | Steps disclosure | "Show the research steps" / "Hide the research steps" (the Disclosure, 44 px trigger) |
-| Row | one part: a 20 px icon, the part's words (callout, SemiBold), one secondary line (subhead), and its sources behind a Disclosure ("2 sources") |
+| Row | one part: a 1.25 rem icon, the part's words (callout, SemiBold), one secondary line (subhead), and its sources behind a Disclosure ("2 sources") |
 | Announcer | a visually hidden `output` that says a part's look ended |
 | Cancel | as the card's, while it waits or runs |
 
@@ -83,7 +83,7 @@ A part the plan did not name (the question as a whole, which can appear in a pla
 | Moment | Values | Reduced form |
 |---|---|---|
 | The working light | D8, unchanged: a lap when the run starts and one per step of real progress — the plan, each part whose look ends, the writing — at most every 15 s, never two on the page | none |
-| A part arriving after the trail was drawn (`data-entering`) | `motion.enter` (320 ms, strong ease-out), 4 px travel and opacity, `backwards` only | none |
+| A part arriving after the trail was drawn (`data-entering`) | `motion.enter` (320 ms, strong ease-out), 0.25 rem travel and opacity, `backwards` only | none |
 | A part's line changing | the line fades in on `motion.text` (200 ms); only a change seen here, never the first draw | none |
 | Folding and unfolding | the Disclosure's `motion.resize` | instant |
 

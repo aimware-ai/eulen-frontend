@@ -25,7 +25,7 @@ From the documentation's text and API table, and the four live examples (all par
 
 | From Morphin | In Eulen |
 |---|---|
-| One card: figure, share, bar, pace line, legend, daily use, caps, footer, in that order, with Morphin's spacing | the same composition and measurements on Eulen's `Card` (`md`: 16 px and 12 px), up to 28 rem |
+| One card: figure, share, bar, pace line, legend, daily use, caps, footer, in that order, with Morphin's spacing | the same composition and measurements on Eulen's `Card` (`md`: 1 rem and 0.75 rem), up to 28 rem |
 | Parts stacked in one capsule, parted by 2 px of the surface | the same, in the chart series 1 to 6 and `color.chart.surface` (06-color.md §5.3's gap) |
 | The pace: even-use tick, hatch to where the period lands, "At this pace you run out around …" / "On pace for …", none in the first 10% | the same rule and words, the hatch in `color.chart.axis`, in warning when it runs out; an hour instead of a date for a period of two days or less |
 | Past the allowance: the bar ends at the usage, the stretch beyond striped, a line at the allowance that pulses once | the same geometry; the line and words in warning; one pulse on `motion.outcome` |
@@ -44,7 +44,7 @@ From the documentation's text and API table, and the four live examples (all par
 | Near shown by color alone (an amber Badge, amber pips) | "Close to the end of your allowance", "Almost full", each with its icon | never color alone (06-color.md §4 rule 2) |
 | Its own palette (blue, teal, violet, pink) | the chart series of 06-color.md §5.1 (Royal Blue, Rose, Violet, Cornflower, Plum, Lilac), added as tokens 2 to 6 | Royal Blue leads a chart Eulen draws, and no series reads as a state (D17, §5.6) |
 | A filled card | an outline card on the page | some series fall below 3:1 on `color.fill`: a chart never sits on a fill (06-color.md §5.1) |
-| 30 px Medium figure, 14 px Medium title | `title-1` (28 px) and `subhead`, SemiBold | Eulen's roles and its two weights (04-type.md §1–§2) |
+| 30 px Medium figure, 14 px Medium title | `title-1` (1.75 rem) and `subhead`, SemiBold | Eulen's roles and its two weights (04-type.md §1–§2) |
 | Daily columns in `foreground` 20% and 55% | `color.border.control` and `color.text.secondary`, and "above even use" in words | a data mark at 3:1 or more (WCAG 1.4.11), calm beside the main bar; deeper ink is not the only cue |
 | Columns and the plot hidden, a hidden table beside them, read by pointer only | the columns as an ordered list of named items: one tab stop, arrows in the reading direction, Home and End; focus reads in the header | every value reachable by keyboard and screen reader (WCAG 2.1.1), as the Bar Chart |
 | Bar widths animated (GSAP in Morphin's other charts) | every bar slides on `translate` inside its clipping capsule | transform only (09-motion.md §6); one animation engine, and CSS for simple changes (FRONTEND_TECH_STACK.md §2.1) |

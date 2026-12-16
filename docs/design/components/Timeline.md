@@ -34,10 +34,10 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.8, 4.
 
 | Part | Values |
 |---|---|
-| Point | a button, the full width, at least 44 px tall, 8 px padding, 10 px corners (`--radius-menu-item`, continuous), 12 px between bead and text |
-| Bead | 28 px (1.75 rem) round, `color.background` with a hairline edge, the icon 16 px in `color.text.primary`; its middle level with the title's first line |
+| Point | a button, the full width, at least 44 px tall, 0.5 rem padding, 0.625 rem corners (`--radius-menu-item`, continuous), 0.75 rem between bead and text |
+| Bead | 1.75 rem round, `color.background` with a hairline edge, the icon 1 rem in `color.text.primary`; its middle level with the title's first line |
 | Line | 1 px `color.border.hairline`, from each bead's foot to the next bead's head; none after the oldest |
-| Text | title in SemiBold; time, detail and note in `footnote`, `color.text.secondary`, 4 px apart |
+| Text | title in SemiBold; time, detail and note in `footnote`, `color.text.secondary`, 0.25 rem apart |
 | Chosen point | `color.fill` behind the row; the bead filled in ink (`color.text.primary`) with the icon in `color.background` |
 | Highlight | the sliding highlight (D31) under the rows, with the point's corners |
 

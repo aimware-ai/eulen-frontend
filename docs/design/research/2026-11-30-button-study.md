@@ -49,6 +49,6 @@ Evidence behind `components/Button.md`. Reference A is the same public React com
 | dark accent and destructive darken on press | they lighten | darkening a light fill under a dark label falls below 4.5:1 |
 | link and menu weight 500 | 400 | Eulen loads Regular (400) and SemiBold (600) only (04 §1) |
 | a button's "tap" in the woody `select` detent of the default material | `tap` in Eulen's `bubble` material | one material for every cue (15 §3) |
-| px sizes | rem sizes, equal at the default text size | buttons grow with the reader's text size |
+| px sizes | rem sizes, a sixteenth of a rem for each of the reference's pixels, so they render at 90% of its size at the default text size (`05-layout.md` §1.1) | buttons grow with the reader's text size |
 | a group surface of the card color | the one background | one background (06 §4, rule 7) |
 | the Atom spinner | Eulen's ring spinner, shared with the Toast | one loading indicator in Eulen's identity (09 §4.5) |

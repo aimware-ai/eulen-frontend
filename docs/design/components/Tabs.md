@@ -26,7 +26,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.8, 4.1.2), W
 | Prop | Type | Default | Intent |
 |---|---|---|---|
 | `variant` | `segmented`, `line` | `segmented` | tabs on a pale capsule with the active one raised on a pill; or tabs over a hairline with a line under the active one |
-| `size` | `sm`, `md`, `lg` | `md` | 32, 36 and 48 px tall, the buttons' heights |
+| `size` | `sm`, `md`, `lg` | `md` | 2, 2.25 and 3 rem tall, the buttons' heights |
 | `orientation` | `horizontal`, `vertical` | `horizontal` | vertical stacks the tabs beside their panel; the up and down arrows move |
 | `value`, `defaultValue` | `string` | the first enabled tab | the open tab, held by the page or by the tabs |
 | `onValueChange` | `(value, details)` | — | every change; `details.reason` is `none` for the student's own |
@@ -46,11 +46,11 @@ A disabled tab that needs a reason takes `aria-describedby` pointing to visible 
 
 | Size | Tab height | Bar height | Padding | Label (Latin / Arabic) | Icon |
 |---|---|---|---|---|---|
-| `sm` | 24 px | 32 px | 10 px | 12 / 13 px | 14 px |
-| `md` | 28 px | 36 px | 12 px | 14 / 15 px | 16 px |
-| `lg` | 40 px | 48 px | 16 px | 16 / 17 px | 18 px |
+| `sm` | 1.5 rem | 2 rem | 0.625 rem | 0.75 / 0.8125 rem | 0.875 rem |
+| `md` | 1.75 rem | 2.25 rem | 0.75 rem | 0.875 / 0.9375 rem | 1 rem |
+| `lg` | 2.5 rem | 3 rem | 1 rem | 1 / 1.0625 rem | 1.125 rem |
 
-Sizes are in rem, so tabs grow with the reader's text. Labels are SemiBold, as the buttons', so the active tab does not change width. The bar keeps 4 px between its edge and the tabs, 2 px between tabs. **Segmented:** the bar is a capsule of `color.fill` (`--radius-pill`, continuous corners); the indicator is a pill of `color.background` with a 1 px `color.border.control` edge (3.35:1 against the fill in light, more in the other appearances, so the active tab is told apart by shape as well as by its darker label). Vertical, the bar takes `--radius-card` and the tabs `--radius-menu-item`. **Line:** the bar is a 1 px `color.border.hairline` rule under the tabs (at the inline start when vertical); the indicator is a 2 px line of `color.text.primary` over it. **Targets:** each tab answers to a band at least 44 px tall (the list reaches past the drawn bar, so the scroll never clips the hit area), and is at least as wide as it is tall. Stacked tabs cannot share a band, so a vertical tab is a 44 px row, as a menu's rows are.
+Sizes are in rem, so tabs grow with the reader's text. Labels are SemiBold, as the buttons', so the active tab does not change width. The bar keeps 0.25 rem between its edge and the tabs, 2 px between tabs. **Segmented:** the bar is a capsule of `color.fill` (`--radius-pill`, continuous corners); the indicator is a pill of `color.background` with a 1 px `color.border.control` edge (3.35:1 against the fill in light, more in the other appearances, so the active tab is told apart by shape as well as by its darker label). Vertical, the bar takes `--radius-card` and the tabs `--radius-menu-item`. **Line:** the bar is a 1 px `color.border.hairline` rule under the tabs (at the inline start when vertical); the indicator is a 2 px line of `color.text.primary` over it. **Targets:** each tab answers to a band at least 44 px tall (the list reaches past the drawn bar, so the scroll never clips the hit area), and is at least as wide as it is tall. Stacked tabs cannot share a band, so a vertical tab is a 44 px row, as a menu's rows are.
 
 ## Color and states
 

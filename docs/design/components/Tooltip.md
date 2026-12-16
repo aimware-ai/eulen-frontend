@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-A small floating surface on the one elevation: Ivory, a hairline, 10 px corners, 4 × 8 px padding, the footnote size, at most 20 rem.
+A small floating surface on the one elevation: Ivory, a hairline, 0.625 rem corners, 0.25 × 0.5 rem padding, the footnote size, at most 20 rem.
 
 ## API
 

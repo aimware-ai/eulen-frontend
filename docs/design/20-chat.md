@@ -70,7 +70,7 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 
 - **Type roles** (`04-type.md`): thread rows and rail items in `body`; the rail's group labels in `footnote`, secondary; the thread title in `headline`; message text and answers in the reading roles; the composer in `body`; tooltips in `footnote`.
 - **Color:** neutrals everywhere except evidence and the mark (`02-direction.md` §6 item 1). The current thread and the current surface are shown with the fill (`--color-fill`) and SemiBold text, and `aria-current`; the shape and weight carry it, not color alone. A thread that is answering shows the spinner glyph, not a colored dot.
-- **Space:** the rail's rows are 44 px tall at least (`--target-min`), 10 px corners (`--radius-menu-item`), `--space-2` inline padding; groups are separated by `--space-4`; the conversation's column is `--reading-measure` (40 rem) with `--space-4` (narrow) to `--space-6` margins.
+- **Space:** the rail's rows are 44 px tall at least (`--target-min`), 0.625 rem corners (`--radius-menu-item`), `--space-2` inline padding; groups are separated by `--space-4`; the conversation's column is `--reading-measure` (40 rem) with `--space-4` (narrow) to `--space-6` margins.
 
 ## 5. Behavior, by area
 

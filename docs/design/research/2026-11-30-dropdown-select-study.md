@@ -34,9 +34,9 @@ Evidence behind `components/Dropdown.md` and `components/Select.md`. Reference A
 |---|---|---|
 | 36 px rows | 44 px rows | the target floor (CLAUDE.md §4.2), as for the split button's menu |
 | weight 500 for rows, labels and shortcuts | 400 for rows, 600 for labels | Eulen loads Regular and SemiBold only (04 §1) |
-| 11 px labels and shortcuts | 12 px | Eulen's caption role (04 §2.1) |
+| 11 px labels and shortcuts | 0.75 rem | Eulen's caption role (04 §2.1) |
 | a separate popover color, with a ring for an edge | the one background with a hairline edge and `elevation.float` | one background (06 §4, rule 7), as Button.md's menu |
-| three segment sizes, 24–32 px | one size, drawn 32 px, answering to the 44 px row | the target floor; a menu row has one height |
+| three segment sizes, 24–32 px | one size, drawn 2 rem, answering to the 44 px row | the target floor; a menu row has one height |
 | the segmented surface on the highlight's timing | `motion.toggle`, 300 ms with at most 1 px of overshoot | an indicator travelling to a choice is a toggle in Eulen's motion language (09 §4.8) |
 | an unanimated check | the check fades in from 80% over 200 ms | `motion.icon`: only what changed moves (12 L3) |
 | a highlight measured by a callback and driven by GSAP | measured from Base UI's `data-highlighted` attribute and moved with CSS transitions | one implementation for Menu and Select (Select reports no highlight callback), and no second animation engine (FRONTEND_TECH_STACK §2.1 rule 2) |

@@ -34,7 +34,7 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | Part | Element | Drawn as |
 |---|---|---|
 | Control | a ghost, sm `Button` with the Library icon, "Sources" and, once any are chosen, the count | the composer controls' size; under 30 rem the icon alone, with a tooltip |
-| Count | a pill after the words | caption, SemiBold, tabular digits, the inverse colors (the text color as fill), 20 px tall |
+| Count | a pill after the words | caption, SemiBold, tabular digits, the inverse colors (the text color as fill), 1.25 rem tall |
 | Panel | `PopoverContent`, titled "Answer only from", described | above the composer, 24 rem wide, on the menu surface |
 | Kinds | segmented `Tabs`, sm: Chat files, Library, My studies | My studies only with a `course` |
 | A replacing note | `output` | footnote, secondary: "Choosing here replaces what you chose in {kind}." |

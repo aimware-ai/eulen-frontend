@@ -23,7 +23,7 @@ A toolbar (search · the caller's controls, such as facet filters · the columns
 | `getRowId` | `(row) => string` | required | selection and the glide follow it |
 | `label` | string | required | the table's accessible name |
 | `variant` | `outline`, `plain` | `outline` | `plain` inside another surface |
-| `density` | `default`, `compact` | `default` | 44 or 36 px rows; a row with a checkbox stays 44 |
+| `density` | `default`, `compact` | `default` | 44 or 2.25 rem rows; a row with a checkbox stays 44 |
 | `striped` | boolean | `false` | every other row shaded, for long rows of numbers |
 | `maxHeight` | CSS length | — | the body scrolls under a header that stays |
 | `search` | boolean | `false` | a search over every text and number column; Escape clears it |
@@ -62,7 +62,7 @@ The table scrolls sideways inside its own box; the page never does. The checkbox
 
 ## Measurements
 
-Header 44 px (the sort buttons are drawn 32 px and answer to the whole height), `footnote` 600 in secondary; rows 44 px (`compact` 36 px), `subhead`; cells padded 12 px (8 compact), 16 px at the table's edges (4 when `plain`); hairlines between rows; the outline is `--radius-card`. Toolbar and footer use the `sm` button and field (32 px drawn, 44 px targets); the search is 12 to 18 rem wide; the footer text `footnote`, secondary, in tabular figures.
+Header 44 px (the sort buttons are drawn 2 rem and answer to the whole height), `footnote` 600 in secondary; rows 44 px (`compact` 2.25 rem), `subhead`; cells padded 0.75 rem (0.5 rem compact), 1 rem at the table's edges (0.25 rem when `plain`); hairlines between rows; the outline is `--radius-card`. Toolbar and footer use the `sm` button and field (2 rem drawn, 44 px targets); the search is 12 to 18 rem wide; the footer text `footnote`, secondary, in tabular figures.
 
 ## Motion
 

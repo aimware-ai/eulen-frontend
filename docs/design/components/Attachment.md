@@ -14,11 +14,11 @@ unknowns: the upload's own client (the presigned `PUT` and its progress) is the 
 
 | Part | What it is |
 |---|---|
-| Chip | a 16 rem tile: 14 px corners, a hairline, the page's ground; two lines beside a 36 px badge; remove and retry at the inline end |
+| Chip | a 16 rem tile: 0.875 rem corners, a hairline, the page's ground; two lines beside a 2.25 rem badge; remove and retry at the inline end |
 | Badge | the kind's Lucide icon (document, image, audio, video, spreadsheet, code, archive, other); a spinner while working without a known share; a determinate ring while uploading with one; a circled mark on failure |
 | Name | SemiBold footnote; the stem is cut short with an ellipsis and the extension always stays (`Lecture 7 — memb….pdf`) |
 | Second line | caption, secondary: where it is, changing in place (a text morph) |
-| Row | chips side by side, wrapping, 8 px apart, named "Attachments" |
+| Row | chips side by side, wrapping, 0.5 rem apart, named "Attachments" |
 | Preview | a small Card: the picture (4:3) or the kind's icon on the fill, the name as the card's one button, pages and size |
 
 ## A ready file that opens (added 2026-12-10)

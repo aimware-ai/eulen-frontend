@@ -30,7 +30,7 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.4.7, 2.
 |---|---|---|---|
 | `children` | node | required | the label, on one or two lines; names the card |
 | `preview` | node | — | an icon, an `ActionCardMedia` or a small drawing; hidden from assistive technology |
-| `size` | `sm`, `md` | `md` | 96 × 104 or 120 × 128 px at the default text size |
+| `size` | `sm`, `md` | `md` | 6 × 6.5 or 7.5 × 8 rem |
 | `selected` | boolean | — | a filter's state, or a link's current page |
 | `onClick`, `href`, `render` | — | — | the mode (table above) |
 | `disabled` | boolean | `false` | a button is natively disabled; a link loses its address and tab stop and keeps its role |
@@ -43,10 +43,10 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.4.7, 2.
 
 | Size | Card | Preview tile | Icon | Label |
 |---|---|---|---|---|
-| `sm` | 6 rem wide (96 px), 104 px tall | 68 px tall | 20 px | `caption`, 600, up to two lines |
-| `md` | 7.5 rem wide (120 px), 128 px tall | 92 px tall | 24 px | `caption`, 600, up to two lines |
+| `sm` | 6 rem wide, 6.5 rem tall | 4.25 rem tall | 1.25 rem | `caption`, 600, up to two lines |
+| `md` | 7.5 rem wide, 8 rem tall | 5.75 rem tall | 1.5 rem | `caption`, 600, up to two lines |
 
-4 px padding and gap; the card takes `--radius-card` (14 px), the tile `--radius-control` (10 px) so the two curves run parallel. Sizes are in rem, so the card grows with the text; heights follow the content (never fixed), so a two-line label makes the card taller, and a longer one ends in an ellipsis while the whole label stays its name.
+0.25 rem padding and gap; the card takes `--radius-card` (0.875 rem), the tile `--radius-control` (0.625 rem) so the two curves run parallel. Sizes are in rem, so the card grows with the text; heights follow the content (never fixed), so a two-line label makes the card taller, and a longer one ends in an ellipsis while the whole label stays its name.
 
 ## Color and states
 
@@ -90,7 +90,7 @@ As the chip's (15-sound.md §4): a filter turning on, `toggle`, subtle, forward;
 
 ## Tests
 
-`ActionCard.test.tsx`: an action with its hidden preview and `tap`; a filter's state and its forward and back cues; a link's current page and `navigate`; disabled button and link; the menu opening from the card with the menu's own cue and the choice shown on the card; a disabled menu; a decorative picture; a video muted, not looping, autoplaying, stopped by 5 s; a video held still while motion is reduced. `e2e/cards.spec.ts`: 96 × 104 and 120 × 128 px with the 97% press; a filter narrowing a list; links and a disabled link; the menu over the card keeping its choice on the opening click and returning focus; the video muted, not looping and paused under reduced motion; 320 px wide; axe in both languages.
+`ActionCard.test.tsx`: an action with its hidden preview and `tap`; a filter's state and its forward and back cues; a link's current page and `navigate`; disabled button and link; the menu opening from the card with the menu's own cue and the choice shown on the card; a disabled menu; a decorative picture; a video muted, not looping, autoplaying, stopped by 5 s; a video held still while motion is reduced. `e2e/cards.spec.ts`: 6 × 6.5 and 7.5 × 8 rem with the 97% press; a filter narrowing a list; links and a disabled link; the menu over the card keeping its choice on the opening click and returning focus; the video muted, not looping and paused under reduced motion; 320 px wide; axe in both languages.
 
 ## Owner and version introduced
 

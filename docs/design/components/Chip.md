@@ -21,14 +21,14 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.3, 2.
 | Link | `href` or `render` | `a` | `aria-current="page"` while `selected` |
 | Removable tag | `onRemove` (with the tag's words as `children`) | `button` named "Remove {tag}" | — |
 
-`ChipGroup` sets chips side by side under one name (`role="group"`, `aria-label`), wrapping with an 8 px gap; `joined` sets them edge to edge as one unit ("New · 2 days ago").
+`ChipGroup` sets chips side by side under one name (`role="group"`, `aria-label`), wrapping with an 0.5 rem gap; `joined` sets them edge to edge as one unit ("New · 2 days ago").
 
 ## API
 
 | Prop | Type | Default | Intent |
 |---|---|---|---|
 | `variant` | `filled`, `outline` | `filled` | a quiet fill, or a hairline and no fill |
-| `size` | `sm`, `md`, `lg` | `md` | 22, 26 and 32 px tall |
+| `size` | `sm`, `md`, `lg` | `md` | 1.375, 1.625 and 2 rem tall |
 | `selected` | boolean | — | a toggle's state, or a link's "current page" |
 | `onClick`, `href`, `render` | — | — | the mode (table above) |
 | `onRemove`, `removeLabel` | `() => void`, string | — | a removable tag; `removeLabel` replaces "Remove {tag}" |
@@ -43,11 +43,11 @@ The types allow each mode's props only with that mode (a removable tag cannot al
 
 | Size | Height | Padding (with border) | Gap | Icon | Label, English | Label, Arabic |
 |---|---|---|---|---|---|---|
-| `sm` | 22 px | 10 px | 4 px | 12 px | 11 px, +0.02em | 12 px |
-| `md` | 26 px | 12 px | 5 px | 14 px | 12 px | 13 px |
-| `lg` | 32 px | 14 px | 6 px | 16 px | 14 px, −0.006em | 15 px |
+| `sm` | 1.375 rem | 0.625 rem | 0.25 rem | 0.75 rem | 0.6875 rem, +0.02em | 0.75 rem |
+| `md` | 1.625 rem | 0.75 rem | 0.3125 rem | 0.875 rem | 0.75 rem | 0.8125 rem |
+| `lg` | 2 rem | 0.875 rem | 0.375 rem | 1 rem | 0.875 rem, −0.006em | 0.9375 rem |
 
-Weight 600, line height 1, in rem. The button family's drawing: flat, fully round continuous corners, a 1 px border on every variant. A removable tag's cross sits at its end, with 4 px less padding on that side. A chip that is pressed answers to a 44 px tall hit area through an invisible extension (`::after`), so the drawn size stays the reference's. Where chips stack in rows closer than that, neighbouring targets share the space between rows; each still clears WCAG 2.5.8's spacing.
+Weight 600, line height 1, in rem. The button family's drawing: flat, fully round continuous corners, a 1 px border on every variant. A removable tag's cross sits at its end, with 0.25 rem less padding on that side. A chip that is pressed answers to a 44 px tall hit area through an invisible extension (`::after`), so the drawn size stays the reference's. Where chips stack in rows closer than that, neighbouring targets share the space between rows; each still clears WCAG 2.5.8's spacing.
 
 ## Color and states
 

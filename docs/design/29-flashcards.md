@@ -101,7 +101,7 @@ Existing: Button family (with `kbd` hints in their content), IconButton, Card, B
 
 | What | Purpose | Motion | Reduced |
 |---|---|---|---|
-| The answer revealed | causality: it came from the press | fade and 4 px rise, `motion.duration.feedback` | fade only |
+| The answer revealed | causality: it came from the press | fade and 0.25 rem rise, `motion.duration.feedback` | fade only |
 | A verdict | feedback | the ✓/✗ and its words fade in with the answer; no shake, no bounce | same, no movement |
 | Next card | orientation | the card cross-fades, 150 ms; input is accepted at once | instant |
 | The focused layer entering/leaving | orientation | the layer fades in (surface enter), out faster | instant |

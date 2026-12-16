@@ -15,7 +15,7 @@ unknowns: the thread's paging client (the screen's architecture); the chat scree
 | Part | What it is |
 |---|---|
 | Scroller | fills its container; `role="feed"`, named "Conversation"; a stable scrollbar gutter |
-| Message | an `article` per item, placed by the virtualizer, 24 px between messages, the column at most 46 rem and centered |
+| Message | an `article` per item, placed by the virtualizer, 1.5 rem between messages, the column at most 46 rem and centered |
 | Loading earlier | a small pill at the top of the view: a spinner and "Loading earlier messages…" |
 | Jump to latest | a secondary round button, floating at the bottom center, with the float elevation |
 | Announcement | a visually hidden polite `output` |
@@ -46,7 +46,7 @@ unknowns: the thread's paging client (the screen's architecture); the chat scree
 
 | Moment | Values | Reduced form |
 |---|---|---|
-| Jump to latest appearing | `motion.enter` (opacity, 12 px) | a fade, `motion.reduced-fade` |
+| Jump to latest appearing | `motion.enter` (opacity, 0.75 rem) | a fade, `motion.reduced-fade` |
 | Jumping | a smooth scroll to the end | instant |
 | Following the end | none: the view stays at the end | — |
 

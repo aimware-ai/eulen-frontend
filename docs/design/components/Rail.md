@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-Top to bottom: the mark leading home with the name "Eulen" beside it (`16-brand.md` §2.1; beside the content only, after the frame's corner button), New chat (a ghost button with a plus, full width, its words at the start), the surfaces (rows of 44 px with an 18 px icon and a label), a visually hidden heading "Conversations", the thread list (`ThreadList.md`), and the account at the foot behind a hairline (§Account). The rail stands on its own ground, `color.rail`, a step from the page's (slightly darker in light, noticeably lighter in dark), and what rests on a fill inside it (the current surface, a row under the pointer, the account under the pointer) takes `color.rail.fill` (`06-color.md` §3).
+Top to bottom: the mark leading home with the name "Eulen" beside it (`16-brand.md` §2.1; beside the content only, after the frame's corner button), New chat (a ghost button with a plus, full width, its words at the start), the surfaces (rows of 44 px with an 1.125 rem icon and a label), a visually hidden heading "Conversations", the thread list (`ThreadList.md`), and the account at the foot behind a hairline (§Account). The rail stands on its own ground, `color.rail`, a step from the page's (slightly darker in light, noticeably lighter in dark), and what rests on a fill inside it (the current surface, a row under the pointer, the account under the pointer) takes `color.rail.fill` (`06-color.md` §3).
 
 ## API
 
@@ -19,7 +19,7 @@ Top to bottom: the mark leading home with the name "Eulen" beside it (`16-brand.
 
 ## Account
 
-One row: the account's capsule, taking the room, then two shortcuts, each an icon button (36 px drawn, 44 px to press, 8 px apart) with a tooltip: **the appearance** (a moon in light, a sun in dark; it switches from what is on screen now to the other, kept on the device as the choice in Settings is; "Match this device" stays in Settings) and **Settings** (a link to `/settings`). The capsule is pill-shaped, at least 44 px tall: the account's avatar (`sm`, 32 px) and then its name (body, SemiBold, cut at one line), aligned from the inline start, so it reads from the left in English and from the right in Arabic, as the rows above it do. The fill on hover and while its menu is open; the focus ring inside it. The avatar is decorative (the name beside it names the button); the name resolves its own direction. Added 2026-12-06 at the founders' review of the design, replacing a centered name with no picture.
+One row: the account's capsule, taking the room, then two shortcuts, each an icon button (2.25 rem drawn, 44 px to press, 0.5 rem apart) with a tooltip: **the appearance** (a moon in light, a sun in dark; it switches from what is on screen now to the other, kept on the device as the choice in Settings is; "Match this device" stays in Settings) and **Settings** (a link to `/settings`). The capsule is pill-shaped, at least 44 px tall: the account's avatar (`sm`, 2 rem) and then its name (body, SemiBold, cut at one line), aligned from the inline start, so it reads from the left in English and from the right in Arabic, as the rows above it do. The fill on hover and while its menu is open; the focus ring inside it. The avatar is decorative (the name beside it names the button); the name resolves its own direction. Added 2026-12-06 at the founders' review of the design, replacing a centered name with no picture.
 
 ## States
 

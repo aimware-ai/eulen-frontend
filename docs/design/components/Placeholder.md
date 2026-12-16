@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-Still shapes in the fill: text lines of 0.75 em, pill-rounded, at fixed varied widths (the last line short); 44 px rows; a conversation's short bubble at the inline end over a few answer lines; a block at a given ratio with 10 px corners.
+Still shapes in the fill: text lines of 0.75 em, pill-rounded, at fixed varied widths (the last line short); 44 px rows; a conversation's short bubble at the inline end over a few answer lines; a block at a given ratio with 0.625 rem corners.
 
 ## API
 

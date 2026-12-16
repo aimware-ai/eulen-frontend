@@ -51,11 +51,11 @@ Evidence behind `components/BarChart.md` and `components/Tabs.md`. Nothing was b
 | Hover rolls the summary's digits | a bar's value appears at once | frequent interaction gets no decorative motion (09-motion.md §2) |
 | A ring drawn around the hovered bar | the other bars step back | one change per moment; nothing drawn around a mark (dataviz: no stroke as separator) |
 | A green chart color and a `color` prop per row | the first chart series, `color.brand`, through `--color-chart-series-1` | Royal Blue leads a chart Eulen draws (06-color.md §5.1, D17); a series never takes a state color |
-| Bars 20 to 36 px wide in three sizes; corners capped at 16 px | `regular` 24 px and `compact` 10 px tracks, full capsules | the dataviz cap of 24 px; the Switch's and Slider's capsule stood on end |
+| Bars 20 to 36 px wide in three sizes; corners capped at 16 px | `regular` 1.5 rem and `compact` 0.625 rem tracks, full capsules | the dataviz cap of 24 px; the Switch's and Slider's capsule stood on end |
 | No limit, no loading, a one-line empty state | `limit` with a warning mark and words, `status="pending"`, an empty state with its next step | the founders named usage limits; every state is designed (12-design-system.md L10) |
 | Its own Card around the chart | no surface of its own; a page puts it in Eulen's Card where it needs one | a chart's ground is transparent (06-color.md §5.2) |
 | A percent badge beside the total ("+14.8%") | none | no persuasion by numbers (02-direction.md §5); a page may add its own words |
-| Four tab sizes from 24 px | three sizes, bars of 32, 36 and 48 px, and a 44 px band for every tab | the buttons' heights; 44 px targets (CLAUDE.md §4.2) |
+| Four tab sizes from 24 px | three sizes, bars of 2, 2.25 and 3 rem, and a 44 px band for every tab | the buttons' heights; 44 px targets (CLAUDE.md §4.2) |
 | A raised pill with a shadow as the indicator | a pill of the background with a control edge (3:1 on the fill) | shape as well as color tells the active tab; no shadows for grouping (02-direction.md §6) |
 | 250 ms on an ease-out | `motion.toggle`, 300 ms with at most 1 px of overshoot | Eulen's approved token for an indicator travelling (09-motion.md §3), as the Dropdown's segmented row |
 | A panel that fades in on every switch | no panel motion | only what changed moves (M3) |

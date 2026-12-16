@@ -27,9 +27,9 @@ grounding: WCAG 2.2 (1.3.1, 1.4.10, 2.1.1, 2.5.8, 4.1.2)
 
 | Part | Element | Drawn as |
 |---|---|---|
-| Group | `div` `role="group"`, named by its label | up to the reading measure; 8 px above, 4 px between label and rows |
+| Group | `div` `role="group"`, named by its label | up to the reading measure; 0.5 rem above, 0.25 rem between label and rows |
 | Label | `p` "Ask next" | footnote, SemiBold, `color.text.secondary` |
-| Rows | `ul` of `button`s | full width, at least 44 px tall (`--target-min`), 8 px padding, `radius.control`; the question in callout, the send arrow (16 px) at its end; their padding lines the words up with the label |
+| Rows | `ul` of `button`s | full width, at least 44 px tall (`--target-min`), 0.5 rem padding, `radius.control`; the question in callout, the send arrow (1 rem) at its end; their padding lines the words up with the label |
 
 Grouped by spacing: rows draw nothing at rest, a fill on hover, a deeper fill and the press's settle on press, and the focus ring inside their edge.
 

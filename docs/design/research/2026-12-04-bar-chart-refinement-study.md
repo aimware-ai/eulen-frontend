@@ -26,9 +26,9 @@ Morphin's CLI (`morphinui` 0.1.2, read in full first: no install scripts, no dep
 
 | From Morphin | In Eulen |
 |---|---|
-| The `md` plot, 176 px | the regular plot grows from 160 to 176 px (11 rem) |
+| The `md` plot, 176 px | the regular plot grows from 10 rem to 11 rem |
 | A 10 px gap between columns, 12 px from the axis, a name 8 px under its bar | the same, in Eulen's spacing tokens |
-| A large summary figure (24 px) | `title-2` (22 px), Eulen's nearest step, up from `title-3` |
+| A large summary figure (24 px) | `title-2` (1.375 rem), Eulen's nearest step, up from `title-3` |
 | The header's reading cross-fades in place, both texts mounted in one cell, 2 px blur | the summary and the reading cross-fade in one cell on `motion.text` (out 150 ms, in 200 ms 60 ms later, 2 px blur); the reading keeps its words while it fades out. A new token, `--motion-text-out`, carries the 150 ms 09-motion.md already specified |
 | Axis numbers that roll to a new scale | the same, through the shared `RollingNumber`, silent so one change is heard once |
 | `max` that grows to fit, and `ticks` | `max` and `ticks`, with the same growth rule; `limit` keeps its meaning and wins where both are given |
@@ -38,7 +38,7 @@ Morphin's CLI (`morphinui` 0.1.2, read in full first: no install scripts, no dep
 
 | Morphin | Eulen | Reason |
 |---|---|---|
-| Bars that widen to 64 px with corners capped at 16 px | 24 px capsules, full pill | the dataviz cap of 24 px, and Eulen's capsule (the Switch's and Slider's) is its identity; a 64 px pill would be a blob, and a 16 px corner a second shape |
+| Bars that widen to 64 px with corners capped at 16 px | 1.5 rem capsules, full pill | the dataviz cap of 24 px, and Eulen's capsule (the Switch's and Slider's) is its identity; a 64 px pill would be a blob, and a 16 px corner a second shape |
 | The bar's value rolls in the header on hover | it appears at once | frequent interaction gets no decorative motion (09-motion.md §2) |
 | A ring around the bar pointed at | the others step back | nothing drawn around a mark (dataviz) |
 | The title replaced by the bar's name | the title stays; the name takes the summary label's place | the title names the figure for assistive technology and in 06-color.md §5.2 keeps `color.text.primary`; replacing it would leave a chart unnamed on screen |

@@ -39,7 +39,7 @@ The card shows the primary action's states: hover fills it, a press deepens the 
 | Prop | Type | Default | Intent |
 |---|---|---|---|
 | `variant` | `outline`, `filled` | `outline` | a hairline on the background, or a quiet fill with no visible edge |
-| `size` | `sm`, `md`, `lg` | `md` | 12, 16 and 24 px of padding; `sm` is the compact card |
+| `size` | `sm`, `md`, `lg` | `md` | 0.75, 1 and 1.5 rem of padding; `sm` is the compact card |
 | `render` | element | — | another root element (`<li />`, `<article />`) |
 
 `CardMedia`: `bleed` (boolean), `ratio` (CSS aspect ratio). `CardLink`: `href`, `render`, `disabled`, anchor attributes. `CardButton`: `onClick`, `disabled`, button attributes (always `type="button"`).
@@ -48,11 +48,11 @@ The card shows the primary action's states: hover fills it, a press deepens the 
 
 | Size | Padding | Gap between parts | Title (04-type.md) | Content | Description |
 |---|---|---|---|---|---|
-| `sm` | 12 px (`--space-3`) | 8 px | `subhead`, 600 | `footnote` | `footnote` |
-| `md` | 16 px (`--space-4`) | 12 px | `headline`, 600 | `subhead` | `footnote` |
-| `lg` | 24 px (`--space-6`) | 16 px | `title-3`, 600 | `callout` | `footnote` |
+| `sm` | 0.75 rem (`--space-3`) | 0.5 rem | `subhead`, 600 | `footnote` | `footnote` |
+| `md` | 1 rem (`--space-4`) | 0.75 rem | `headline`, 600 | `subhead` | `footnote` |
+| `lg` | 1.5 rem (`--space-6`) | 1 rem | `title-3`, 600 | `callout` | `footnote` |
 
-Arabic sizes come from the same roles (04-type.md §2.1). One radius, `--radius-card` (14 px), continuous where supported; inset media takes `--radius-control` (10 px); bleeding media takes the card's inner corners at the card's start or end. A 1 px border on both variants (transparent on `filled`).
+Arabic sizes come from the same roles (04-type.md §2.1). One radius, `--radius-card` (0.875 rem), continuous where supported; inset media takes `--radius-control` (0.625 rem); bleeding media takes the card's inner corners at the card's start or end. A 1 px border on both variants (transparent on `filled`).
 
 ## Color and states
 
@@ -88,7 +88,7 @@ By job (15-sound.md §4): a link card, `navigate`, subtle; a button card, `tap`,
 
 ## Tests
 
-`Card.test.tsx`: the defaults, variant, size and `render`; heading levels and `dir`; media ratio and bleed; a link card whose menu is a sibling, not a child, with its `navigate` cue; a prevented default; a disabled link; a router's link; a button card and its `tap`; a disabled button with its reason. `e2e/cards.spec.ts` (Chromium, Firefox, WebKit): flat variants with no shadow and 12, 16, 24 px padding; a row of compact cards at one height; bleeding and inset media; a press anywhere on a link card, its menu a separate button, hover fill and focus ring; a button card pressed at its far corner; a disabled card's reason; 320 px wide with no sideways scroll; axe in both languages.
+`Card.test.tsx`: the defaults, variant, size and `render`; heading levels and `dir`; media ratio and bleed; a link card whose menu is a sibling, not a child, with its `navigate` cue; a prevented default; a disabled link; a router's link; a button card and its `tap`; a disabled button with its reason. `e2e/cards.spec.ts` (Chromium, Firefox, WebKit): flat variants with no shadow and 0.75, 1, 1.5 rem padding; a row of compact cards at one height; bleeding and inset media; a press anywhere on a link card, its menu a separate button, hover fill and focus ring; a button card pressed at its far corner; a disabled card's reason; 320 px wide with no sideways scroll; axe in both languages.
 
 ## Owner and version introduced
 

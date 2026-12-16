@@ -31,16 +31,16 @@ A backdrop over the page · the surface: a header (title, description, and the c
 
 | | Value |
 |---|---|
-| `sm`, `md`, `lg` | at most 24, 32 and 44 rem wide (384, 512 and 704 px at the default text size), so a modal grows with the reader's text |
+| `sm`, `md`, `lg` | at most 24, 32 and 44 rem wide (345.6, 460.8 and 633.6 px at the default text size), so a modal grows with the reader's text |
 | `full` | the whole window inside its margin |
-| Margin | 16 px from the window's edges (12 px below 40 rem), plus the safe areas |
+| Margin | 1 rem from the window's edges (0.75 rem on a viewport below 36 rem, 576 px; `05-layout.md` §1.1), plus the safe areas |
 | `center` | in the middle; when taller than the window, the body scrolls |
 | `top` | 8 vh (at most 4 rem) from the top, for content that grows downward |
-| `bottom` | the sheet: at the bottom edge; below 40 rem it spans the width, rests on the edge with square lower corners, and keeps the home indicator's room inside it |
+| `bottom` | the sheet: at the bottom edge; below a 36 rem viewport it spans the width, rests on the edge with square lower corners, and keeps the home indicator's room inside it |
 
 ## Measurements
 
-The one background, a hairline edge, `--elevation-float`, `--radius-dialog` (20 px) with continuous corners. Padding 24 px (16 px below 40 rem). Title `title-2` 600 (Arabic one step larger); description `callout`, secondary; body `body`. The close button is the `sm` ghost IconButton: 32 px drawn, a 44 px target, lined up with the title's first line. Footer buttons gap 8 px; below 30 rem they share the width. The backdrop is `--color-scrim` (Ivory's ink at 32% in light, black at 56% in dark, stronger with more contrast); `blur` is the scrim at 60% with a 6 px backdrop blur.
+The one background, a hairline edge, `--elevation-float`, `--radius-dialog` (1.25 rem) with continuous corners. Padding 1.5 rem (1 rem below a 36 rem viewport). Title `title-2` 600 (Arabic one step larger); description `callout`, secondary; body `body`. The close button is the `sm` ghost IconButton: 2 rem drawn, a 44 px target, lined up with the title's first line. Footer buttons gap 0.5 rem; below a 27 rem viewport they share the width. The backdrop is `--color-scrim` (Ivory's ink at 32% in light, black at 56% in dark, stronger with more contrast); `blur` is the scrim at 60% with a 0.375 rem backdrop blur.
 
 ## Long content
 
@@ -50,8 +50,8 @@ The surface never grows past the window: the body scrolls between a header and f
 
 | Moment | Values | Reduced form |
 |---|---|---|
-| Opening | the surface scales from 0.98 and fades in from where it sits (`motion.enter`: 320 ms, `ease.out-strong`); a top dialog also comes 12 px down, the sheet 12 px up with no scale; the backdrop fades on the same timing | a 150 ms fade (`motion.reduced-fade`) |
-| Closing | back the same way, quicker (`motion.exit`: 200 ms, `ease.in`, 8 px of travel for top and sheet) | a 150 ms fade |
+| Opening | the surface scales from 0.98 and fades in from where it sits (`motion.enter`: 320 ms, `ease.out-strong`); a top dialog also comes 0.75 rem down, the sheet 0.75 rem up with no scale; the backdrop fades on the same timing | a 150 ms fade (`motion.reduced-fade`) |
+| Closing | back the same way, quicker (`motion.exit`: 200 ms, `ease.in`, 0.5 rem of travel for top and sheet) | a 150 ms fade |
 
 No blur on the surface (09-motion.md §2: blur only on small elements); the blur backdrop never animates its blur, only its layer's opacity. Input is accepted throughout; a close during the opening reverses from where it is (M7).
 

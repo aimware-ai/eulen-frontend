@@ -25,7 +25,7 @@ From the documentation's text and API table, and the live examples measured in C
 | From Morphin | In Eulen |
 |---|---|
 | One bar that is always the whole; title, line, readout, bar, legend, in that order and those measures (40 px bar, 12 px label padding, 3 px end edge) | the same composition on Eulen's type roles and tokens; the bar 2.5 rem so it grows with text size |
-| A tinted fill with the full color at the part's end | each part a tint of its chart series mixed with the page (28%, 44% highlighted, 14% while another is), ending in 3 px of the series and 2 px of the page |
+| A tinted fill with the full color at the part's end | each part a tint of its chart series mixed with the page (28%, 44% highlighted, 14% while another is), ending in 0.1875 rem of the series and 2 px of the page |
 | Name and share, the share alone, or no words, as the part narrows | the same three steps, measured from the words as laid out in the interface's font |
 | Pointing widens the part by 4.5% or enough for its name; the others pale and give way | the same rule, capped at 80% of the bar, and proven to grow the part only on both sides so it never slips from under the pointer |
 | The readout: total by default, or the part's name, share and value | the same, with the total beside the value ("6.5 hr of 23.5 hr"), as the brief asks |

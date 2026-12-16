@@ -32,14 +32,14 @@ The root draws no box (`display: contents`), so its two parts sit in the row of 
 
 | Part | Element | Drawn as |
 |---|---|---|
-| Toggles | a `group` named "Rate this answer", two `IconButton`s (ghost, xs) with tooltips | the thumbs at the actions' size, 4 px apart; the chosen one fills and takes the text color |
+| Toggles | a `group` named "Rate this answer", two `IconButton`s (ghost, xs) with tooltips | the thumbs at the actions' size, 0.25 rem apart; the chosen one fills and takes the text color |
 | Form | a `form`, a whole-row item of the actions (`flex: 0 0 100%`, `order: 1`) with nothing drawn | after every action, on its own line |
-| Panel | inside the form | `color.fill`, `radius.card`, 12 px padding, 12 px between parts, up to the reading measure |
+| Panel | inside the form | `color.fill`, `radius.card`, 0.75 rem padding, 0.75 rem between parts, up to the reading measure |
 | Title | `p`, labels the reasons' group | subhead, SemiBold |
 | Reasons | `ChipGroup` of outline toggle chips | as the Chip |
 | Note | `Textarea`, labeled "Anything else? (optional)", 2 rows growing to 6, counter | as the Textarea |
 | Who reads it | `p` | footnote, `color.text.secondary` |
-| Actions | Send (outline, sm), Not now (ghost, sm) | 8 px apart |
+| Actions | Send (outline, sm), Not now (ghost, sm) | 0.5 rem apart |
 | Announcer | `output`, visually hidden | read politely |
 
 Both thumbs answer to 44 px targets, the button family's hit area (measured in `e2e/answer-tools.spec.ts`).

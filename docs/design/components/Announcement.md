@@ -21,14 +21,14 @@ Media (optional, across the top, to the card's edges) · an icon in a disc (opti
 |---|---|---|---|
 | `title` | node | required | names the region |
 | `description` | node | — | one or two lines of supporting words |
-| `icon` | node | — | in a 32 px disc (28 px at `sm`), hidden from assistive technology |
+| `icon` | node | — | in a 2 rem disc (1.75 rem at `sm`), hidden from assistive technology |
 | `media`, `mediaRatio` | node, string | —, `16 / 9` | a picture or drawing across the top; decorative unless it says otherwise; a video must not play by itself |
 | `action` | `{ label, onAction }` or `{ label, href, render?, onClick? }` | — | a button, or a link drawn as a button (a router's link through `render`) |
 | `dismissible` | boolean | `true` | shows the close button |
 | `dismissLabel` | string | "Close" ("إغلاق") | the close button's name |
 | `open`, `onOpenChange` | boolean, `(open) => void` | — | controlled; `onOpenChange(false)` when the student closes it |
 | `defaultOpen` | boolean | `true` | uncontrolled |
-| `size` | `sm`, `md` | `md` | 12 or 16 px of padding: a narrow sidebar, or a page corner |
+| `size` | `sm`, `md` | `md` | 0.75 or 1 rem of padding: a narrow sidebar, or a page corner |
 | `variant` | `filled`, `outline` | `filled` | `outline` where the surface around it is already filled |
 | `floating` | boolean | `false` | for a page corner: the floating layers' shadow (`--elevation-float`) |
 
@@ -71,13 +71,13 @@ The width is the container's: it fills the sidebar or the corner box the page gi
 
 ## Measurements
 
-Card padding and gap from `Card.md` (`sm` 12 px and 8 px, `md` 16 px and 12 px); title `subhead` 600; description `footnote`, secondary; the close button is the `xs` IconButton (28 px drawn, 44 px target), 8 px from the corner; the text keeps 24 px clear of it when there is no media. The action is the `sm` button, full width: `outline` on a filled card, `secondary` on an outline card, so it never disappears into the fill.
+Card padding and gap from `Card.md` (`sm` 0.75 rem and 0.5 rem, `md` 1 rem and 0.75 rem); title `subhead` 600; description `footnote`, secondary; the close button is the `xs` IconButton (1.75 rem drawn, 44 px target), 0.5 rem from the corner; the text keeps 1.5 rem clear of it when there is no media. The action is the `sm` button, full width: `outline` on a filled card, `secondary` on an outline card, so it never disappears into the fill.
 
 ## Motion
 
 | Moment | Values | Reduced form |
 |---|---|---|
-| Closing | the card leaves on `motion.exit` (200 ms, ease-in, 8 px down, scale 0.98, opacity 0, 2 px blur); 100 ms in, its space closes on `motion.resize` (240 ms, strong ease-out), so what is below glides up; then it unmounts | a 150 ms fade (`motion.reduced-fade`); the space goes with it at once |
+| Closing | the card leaves on `motion.exit` (200 ms, ease-in, 0.5 rem down, scale 0.98, opacity 0, 2 px blur); 100 ms in, its space closes on `motion.resize` (240 ms, strong ease-out), so what is below glides up; then it unmounts | a 150 ms fade (`motion.reduced-fade`); the space goes with it at once |
 | Opening (after closing, or when the page shows it) | from its closed drawing for one frame: its space opens on `motion.resize`, and 100 ms in, the card enters on `motion.enter` (320 ms, strong ease-out) | a 150 ms fade; the space at once |
 | First render | none: an announcement that is there when the page loads is simply there | — |
 
