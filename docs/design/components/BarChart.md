@@ -64,10 +64,10 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.2.2, 2.4.7, 4.
 
 | Variant | Plot height | Track width | Grouped bar | Column gap | Summary figure |
 |---|---|---|---|---|---|
-| `regular` | 176 px (11 rem) | 24 px (1.5 rem) | 12 px (0.75 rem), 2 px apart | 10 px (0.625 rem) | `title-2`, SemiBold |
-| `compact` | 56 px (3.5 rem) | 10 px (0.625 rem) | 6 px (0.375 rem), 2 px apart | 2 px (4 px grouped) | `headline`, SemiBold |
+| `regular` | 11 rem | 1.5 rem | 0.75 rem, 2 px apart | 0.625 rem | `title-2`, SemiBold |
+| `compact` | 3.5 rem | 0.625 rem | 0.375 rem, 2 px apart | 2 px (0.25 rem grouped) | `headline`, SemiBold |
 
-The title is `subhead` SemiBold; the summary's label, the key and the legend `footnote`; names and ticks `caption` in `color.chart.label`, ticks in tabular figures; a grouped reading's values `headline` SemiBold. The axis stands 12 px from the bars, and a name 8 px under its bar. Each track is a capsule (`--radius-pill`, continuous corners): the Switch's and the Slider's capsule stood on end. The bar is a capsule as tall as its side of the zero line, slid to its share; the side clips it, so its rounded end keeps its shape at every height. A column is at least as wide as its name, which is never clipped: when the names do not fit (twelve months at 320 px, or long Arabic day names), the row of bars scrolls, and a focused bar scrolls itself into view. The chart has no box of its own; a page puts it in a Card where it needs one (06-color.md §5.2: a transparent ground; with more than one series, an outline card, never a filled one, §5.7).
+The title is `subhead` SemiBold; the summary's label, the key and the legend `footnote`; names and ticks `caption` in `color.chart.label`, ticks in tabular figures; a grouped reading's values `headline` SemiBold. The axis stands 0.75 rem from the bars, and a name 0.5 rem under its bar. Each track is a capsule (`--radius-pill`, continuous corners): the Switch's and the Slider's capsule stood on end. The bar is a capsule as tall as its side of the zero line, slid to its share; the side clips it, so its rounded end keeps its shape at every height. A column is at least as wide as its name, which is never clipped: when the names do not fit (twelve months at 320 px, or long Arabic day names), the row of bars scrolls, and a focused bar scrolls itself into view. The chart has no box of its own; a page puts it in a Card where it needs one (06-color.md §5.2: a transparent ground; with more than one series, an outline card, never a filled one, §5.7).
 
 ## Color
 

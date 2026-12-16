@@ -27,7 +27,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.10, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4
 
 ## Anatomy and measurements
 
-The Input, grown taller: the same edge, text sizes and insets; its corner radius is the Input's half-height at the same size (16 / 18 / 24 px), so at one line it is exactly the Input, and the text sits a 4 px inset from the curve. The grip is the browser's own, at the inline end. Hint, count and error as the Input.
+The Input, grown taller: the same edge, text sizes and insets; its corner radius is the Input's half-height at the same size (1 / 1.125 / 1.5 rem), so at one line it is exactly the Input, and the text sits a 0.25 rem inset from the curve. The grip is the browser's own, at the inline end. Hint, count and error as the Input.
 
 ## Color and states
 

@@ -4,6 +4,7 @@ import { BookOpen, MessageSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { minViewportWidth, PANEL_BESIDE_REM } from "../../lib/layout/scale";
 
 const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({
@@ -31,13 +32,14 @@ function setViewport({
   hover?: boolean;
 }) {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("64rem")
-      ? railBeside
-      : query.includes("88rem")
-        ? panelBeside
-        : query.includes("hover")
-          ? hover
-          : false,
+    matches:
+      query === minViewportWidth(64)
+        ? railBeside
+        : query === minViewportWidth(PANEL_BESIDE_REM)
+          ? panelBeside
+          : query.includes("hover")
+            ? hover
+            : false,
     media: query,
     onchange: null,
     addEventListener: () => undefined,

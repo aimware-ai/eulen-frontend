@@ -294,6 +294,7 @@ function ItemPage() {
     body = missing ? (
       <StateMessage
         tone="unavailable"
+        character="failed"
         title={intl.formatMessage({ id: "library.item.notFound.title" })}
         description={intl.formatMessage({ id: "library.item.notFound.body" })}
         headingLevel={2}
@@ -306,6 +307,7 @@ function ItemPage() {
     ) : (
       <StateMessage
         tone="failure"
+        character="failed"
         title={intl.formatMessage({ id: "library.item.failed" })}
         reference={query.error instanceof ApiError ? query.error.correlationId : null}
         headingLevel={2}

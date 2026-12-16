@@ -22,7 +22,7 @@ The mascot is the face of Eulen, which the backend's voice guide makes a charact
 
 ### 2.1 The name beside the mark
 
-In the workspace's rail, the word **Eulen** stands beside the mark (founder decision, 2026-12-16): set in **Newsreader** Medium, an editorial serif with a newspaper's calm, 24 px on a line of its own height, in `color.text.primary`, 8 px after the mark. It is in Latin letters in both languages and is never translated or transliterated there; in Arabic it sits on the mark's far side as the layout mirrors, read left to right. It is part of the link home, whose accessible name already says Eulen, so it is not read a second time. Newsreader is used for nothing else (`04-type.md` §1).
+In the workspace's rail, the word **Eulen** stands beside the mark (founder decision, 2026-12-16): set in **Newsreader** Medium, an editorial serif with a newspaper's calm, 1.5 rem on a line of its own height, in `color.text.primary`, 0.5 rem after the mark. It is in Latin letters in both languages and is never translated or transliterated there; in Arabic it sits on the mark's far side as the layout mirrors, read left to right. It is part of the link home, whose accessible name already says Eulen, so it is not read a second time. Newsreader is used for nothing else (`04-type.md` §1).
 
 ## 3. Treatment
 
@@ -43,7 +43,9 @@ The source's orange is not used: it is not one of the founders' colors, it sits 
 
 **Minimum size:** 16 px tall. The small version is used at 28 px and below, the standard version above. **Clear space:** one eye's height on every side.
 
-**Never:** add lettering other than the name as §2.1 sets it; use any color but Royal Blue (or the one-color and forced-color forms); add outlines, shadows, gradients or textures; distort, rotate or crop the mark; place it on a busy photograph; **mirror it in right-to-left layouts** (it is a logo, `CLAUDE.md` §5; its gaze stays to the right in both languages); animate it (any future animation is a `09-motion.md` expressive-budget decision).
+**Never:** add lettering other than the name as §2.1 sets it; use any color but Royal Blue (or the one-color and forced-color forms); add outlines, shadows, gradients or textures; distort, rotate or crop the mark; place it on a busy photograph; **mirror it in right-to-left layouts** (it is a logo, `CLAUDE.md` §5; its gaze stays to the right in both languages); animate it. These rules are the mark's, wherever it stands as the logo (the rail, the tab, the icons, emails).
+
+**The character.** The same silhouette, given soft volume, open eyes and motion, is Eulen's character (`17-character.md`): it appears where there is nothing to read yet or beside what Eulen is doing, never as the logo. Its gradients, sheen, shadow and motion are its own (`17-character.md` §2–§5); it is never mirrored either, and keeps the mark's rules on color, shape and demographic neutrality.
 
 **Accessibility:** as a home link or logo, the mark has the accessible name "Eulen"; anywhere it repeats a visible name or decorates, it is hidden from assistive technology. It is a graphic, so it needs 3:1 against its ground (WCAG 1.4.11), which every treatment above meets.
 

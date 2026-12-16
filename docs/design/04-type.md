@@ -26,33 +26,33 @@ Why this pairing:
 
 ## 2. Roles
 
-Sizes are `rem` (16 px root), so the reader's text-size setting scales everything. The Latin interface scale is Apple's Large (default) text styles mapped to `rem`. Arabic sizes sit one step larger with more leading at every role (`FRONTEND_TECH_STACK.md` §5.3), tuned in `visual-qa` on real screens.
+Sizes are `rem`, the interface's one scale (`05-layout.md` §1): 1 rem is 90% of the reader's default text size, 14.4 px at the browsers' default of 16 px, so the reader's text-size setting scales everything. The tables give each size in `rem` and, in parentheses, the px it renders at that default. The Latin interface scale is Apple's Large (default) text styles, one point to a sixteenth of a `rem` (the 17 pt body is 1.0625 rem), so it renders at 90% of their size, except where that would fall under the readability floor (§2.4): `footnote` and `caption` sit on the floor's steps instead. Arabic sizes sit one step larger with more leading at every role (`FRONTEND_TECH_STACK.md` §5.3), tuned in `visual-qa` on real screens.
 
 ### 2.1 Interface
 
-| Role | Weight | Latin size / leading | Arabic size / leading | Used for |
+| Role | Weight | Latin size / leading, rem (px) | Arabic size / leading, rem (px) | Used for |
 |---|---|---|---|---|
-| `large-title` | 600 | 2.125 / 2.5625 | 2.25 / 3.25 | One per view: the page title |
-| `title-1` | 600 | 1.75 / 2.125 | 1.875 / 2.75 | Major sections |
-| `title-2` | 600 | 1.375 / 1.75 | 1.5 / 2.25 | Section titles, dialog titles |
-| `title-3` | 600 | 1.25 / 1.5625 | 1.3125 / 2 | Group titles |
-| `headline` | 600 | 1.0625 / 1.375 | 1.125 / 1.75 | Emphasized labels, list item titles |
-| `button.xs` / `.sm` / `.md` / `.lg` | 600 | 0.6875 / 0.75 / 0.875 / 1, line height 1 | 0.75 / 0.8125 / 0.9375 / 1.0625, line height 1 | Button labels, by button size (D25, `components/Button.md`); Latin tracking +0.02em / 0 / −0.006em / −0.011em, Arabic none |
-| `body` | 400 | 1.0625 / 1.375 | 1.125 / 1.875 | Interface text, the composer, tabs and segmented controls (selection shows by fill, not weight, so labels never change width) |
-| `callout` | 400 | 1 / 1.3125 | 1.0625 / 1.75 | Secondary interface text |
-| `subhead` | 400 | 0.9375 / 1.25 | 1 / 1.625 | Metadata, source chips |
-| `footnote` | 400 | 0.8125 / 1.125 | 0.875 / 1.375 | Help text under fields |
-| `caption` | 400 | 0.75 / 1 | 0.8125 / 1.25 | Timestamps, counts |
+| `large-title` | 600 | 2.125 (30.6) / 2.5625 (36.9) | 2.25 (32.4) / 3.25 (46.8) | One per view: the page title |
+| `title-1` | 600 | 1.75 (25.2) / 2.125 (30.6) | 1.875 (27) / 2.75 (39.6) | Major sections |
+| `title-2` | 600 | 1.375 (19.8) / 1.75 (25.2) | 1.5 (21.6) / 2.25 (32.4) | Section titles, dialog titles |
+| `title-3` | 600 | 1.25 (18) / 1.5625 (22.5) | 1.3125 (18.9) / 2 (28.8) | Group titles |
+| `headline` | 600 | 1.0625 (15.3) / 1.375 (19.8) | 1.125 (16.2) / 1.75 (25.2) | Emphasized labels, list item titles |
+| `button.xs` / `.sm` / `.md` / `.lg` | 600 | 0.8333 (12) / 0.875 (12.6) / 0.9375 (13.5) / 1 (14.4), line height 1 | 0.90625 (13.05) / 0.9375 (13.5) / 1 (14.4) / 1.0625 (15.3), line height 1 | Button labels, by button size (D25, `components/Button.md`); Latin tracking +0.02em / 0 / −0.006em / −0.011em, Arabic none |
+| `body` | 400 | 1.0625 (15.3) / 1.375 (19.8) | 1.125 (16.2) / 1.875 (27) | Interface text, the composer, tabs and segmented controls (selection shows by fill, not weight, so labels never change width) |
+| `callout` | 400 | 1 (14.4) / 1.3125 (18.9) | 1.0625 (15.3) / 1.75 (25.2) | Secondary interface text |
+| `subhead` | 400 | 0.9375 (13.5) / 1.25 (18) | 1 (14.4) / 1.625 (23.4) | Metadata, source chips |
+| `footnote` | 400 | 0.875 (12.6) / 1.25 (18) | 0.9375 (13.5) / 1.5 (21.6) | Help text under fields |
+| `caption` | 400 | 0.8333 (12) / 1.125 (16.2) | 0.90625 (13.05) / 1.375 (19.8) | Timestamps, counts |
 
 ### 2.2 Reading
 
-| Role | Weight | English size / leading | Arabic size / leading | Used for |
+| Role | Weight | English size / leading, rem (px) | Arabic size / leading, rem (px) | Used for |
 |---|---|---|---|---|
-| `reading-body` | 400 | 1.125 / 1.75 | 1.1875 / 2.0625 | Answers and documents |
-| `reading-quote` | 400 | 1.0625 / 1.65 | 1.125 / 2.1875 | Quoted source passages, beside the evidence rule |
-| `reading-heading-1` | 600 | 1.625 / 2.125 | 1.625 / 2.5 | Headings inside answers and documents |
-| `reading-heading-2` | 600 | 1.375 / 1.875 | 1.375 / 2.125 | |
-| `reading-heading-3` | 600 | 1.1875 / 1.625 | 1.25 / 1.875 | |
+| `reading-body` | 400 | 1.125 (16.2) / 1.75 (25.2) | 1.1875 (17.1) / 2.0625 (29.7) | Answers and documents |
+| `reading-quote` | 400 | 1.0625 (15.3) / 1.65 (23.8) | 1.125 (16.2) / 2.1875 (31.5) | Quoted source passages, beside the evidence rule |
+| `reading-heading-1` | 600 | 1.625 (23.4) / 2.125 (30.6) | 1.625 (23.4) / 2.5 (36) | Headings inside answers and documents |
+| `reading-heading-2` | 600 | 1.375 (19.8) / 1.875 (27) | 1.375 (19.8) / 2.125 (30.6) | |
+| `reading-heading-3` | 600 | 1.1875 (17.1) / 1.625 (23.4) | 1.25 (18) / 1.875 (27) | |
 
 Reading text keeps a maximum line length of `40rem` (about 70 Latin characters at reading size; WCAG 1.4.8 advises at most 80). Quotes are never italic, in either language: Arabic has no italic, and a quote is marked by the evidence rule and wash instead (`06-color.md` §1).
 
@@ -64,6 +64,12 @@ Reading text keeps a maximum line length of `40rem` (about 70 Latin characters a
 | `code` | system monospace, 0.9375em | the same, `dir="ltr"` | Inline and block code, formulas |
 
 The `clamp()` keeps a `rem` base so zoom still scales it; it is tested at 200% (WCAG 1.4.4).
+
+### 2.4 The readability floor
+
+No interface text is set smaller than **0.8333 rem (12 px) in English and 0.90625 rem (13.05 px) in Arabic** at the default text size: the `caption` role, the smallest step of every control (`xs` buttons, `sm` badges and chips, field messages and counts, the calendar's weekday names, menu group labels and shortcuts). Apple's smallest text styles at their own size are Caption 2 at 11 pt and Caption 1 at 12 pt, and 11 pt is its minimum for iOS (HIG-TYPOGRAPHY, change log of December 16, 2025); drawn at the one scale's 90%, they would render at 9.9 and 10.8 px, under what reads comfortably at arm's length. The floor therefore keeps Caption 1's 12 px as rendered, and Arabic, whose letters sit smaller on the same size, about a pixel above it.
+
+A control's sizes never collapse onto the floor: each ladder starts at it and steps up, so its sizes stay distinct. In English `xs`, `sm`, `md` and `lg` are 0.8333 (12), 0.875 (12.6), 0.9375 (13.5) and 1 (14.4) rem (px); in Arabic 0.90625 (13.05), 0.9375 (13.5), 1 (14.4) and 1.0625 (15.3). Each component spec gives where its sizes sit on these ladders.
 
 ## 3. Mixed-direction text and font stacks
 
@@ -113,7 +119,7 @@ Both faces are SIL Open Font License 1.1, which allows commercial use and self-h
 
 | Rule | Basis |
 |---|---|
-| Sizes in `rem`, never `px`; viewport units only inside `clamp()` with a `rem` base | WCAG 1.4.4 |
+| Sizes in `rem`, never `px`; viewport units only inside `clamp()` with a `rem` base. The one exception is typed text on a touch screen, which never renders under 16 px (`05-layout.md` §1) | WCAG 1.4.4 |
 | No `letter-spacing`, synthetic italics or case transforms on Arabic | `CLAUDE.md` §5 |
 | Hierarchy by size and weight first, color second | `[I]` |
 | Headings `text-wrap: balance`; reading text `text-wrap: pretty` as progressive enhancement | `[I]` |

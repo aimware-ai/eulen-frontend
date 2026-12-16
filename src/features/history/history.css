@@ -65,7 +65,7 @@
 }
 
 .eulen-history-link:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 0.1875rem solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -131,7 +131,7 @@
   border-radius: var(--radius-link);
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.1875rem;
 }
 
 @media (forced-colors: active) {

@@ -32,6 +32,7 @@ import "../field/field.css";
 import "../menu/menu.css";
 import "../select/select.css";
 import "./date-picker.css";
+import { remToPx } from "../../lib/layout/scale";
 
 /**
  * Date Picker: a field-like button that opens a month in a popover, for one date or a range
@@ -43,17 +44,17 @@ import "./date-picker.css";
 
 export const DATE_PICKER_SIZES = ["sm", "md", "lg"] as const;
 
-/** Drawn heights of 32, 36 and 48 px, as the Select; each answers to a 44 px tall hit area. */
+/** Drawn heights of 2, 2.25 and 3 rem, as the Select; each answers to a 44 px tall hit area. */
 export type DatePickerSize = (typeof DATE_PICKER_SIZES)[number];
 
 /**
- * The calendar's margin to the screen's edges, in CSS px, for this much room and this day size: 12,
- * giving way first on a narrow screen so the seven days keep their size (date-picker.css, where
- * `--calendar-margin` is the same value, from the same width).
+ * The calendar's margin to the screen's edges, in CSS px, for this much room and this day size: at
+ * most `margin` (0.75 rem), giving way first on a narrow screen so the seven days keep their size
+ * (date-picker.css, where `--calendar-margin` is the same value, from the same width).
  */
-export function calendarMargin(roomWidth: number, daySize: number): number {
+export function calendarMargin(roomWidth: number, daySize: number, margin: number): number {
   const spare = (roomWidth - 7 * daySize - 2) / 2;
-  return Math.min(Math.max(spare - 12, 0), 12);
+  return Math.min(Math.max(spare - margin, 0), margin);
 }
 
 /**
@@ -366,8 +367,8 @@ export function DatePicker(props: DatePickerProps) {
             className="eulen-menu-positioner"
             side="bottom"
             align="start"
-            sideOffset={6}
-            collisionPadding={calendarMargin(room, targetDaySize())}
+            sideOffset={remToPx(0.375)}
+            collisionPadding={calendarMargin(room, targetDaySize(), remToPx(0.75))}
           >
             <BasePopover.Popup
               className="eulen-menu eulen-date-picker-popup"

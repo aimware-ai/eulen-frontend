@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import * as playground from "./playground";
 import { wcagViolations } from "./axe";
 import { settle } from "./settle";
+import { rem } from "./scale";
 
 /**
  * The date picker in the design playground (docs/design/components/DatePicker.md), in Chromium,
@@ -74,7 +75,7 @@ async function measureCalendar(page: Page, width: number, language: "en" | "ar")
 }
 
 test.describe("date picker", () => {
-  test("draws at 32, 36 and 48 px, each answering to a 44 px tall press", async ({ page }) => {
+  test("draws at 2, 2.25 and 3 rem, each answering to a 44 px tall press", async ({ page }) => {
     await openPlayground(page);
     const sizes = specimen(page, "Sizes");
     await centerInView(sizes);
@@ -82,7 +83,8 @@ test.describe("date picker", () => {
     const heights = await triggers.evaluateAll((all) =>
       all.map((trigger) => trigger.getBoundingClientRect().height),
     );
-    expect(heights).toEqual([32, 36, 48]);
+    expect(heights).toHaveLength(3);
+    [2, 2.25, 3].forEach((size, index) => expect(heights[index]).toBeCloseTo(rem(size), 0));
     // 21.5 px above the small button's center is still the button.
     const small = await triggers.first().boundingBox();
     if (!small) throw new Error("no trigger");
@@ -105,11 +107,12 @@ test.describe("date picker", () => {
     await expect(today).toBeFocused();
     await expect(today).toHaveAttribute("aria-current", "date");
 
-    // Each day is a 44 px target, measured once the calendar has finished growing in.
+    // Each day is a 44 px target, measured once the calendar has finished growing in. The calendar sits
+    // at a fraction of a pixel, which Firefox measures to single precision (44.00006).
     await settle(page.locator(".eulen-date-picker-popup"));
     const cell = await today.boundingBox();
-    expect(cell?.width).toBe(44);
-    expect(cell?.height).toBe(44);
+    expect(cell?.width).toBeCloseTo(44, 3);
+    expect(cell?.height).toBeCloseTo(44, 3);
 
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowRight");
@@ -123,14 +126,11 @@ test.describe("date picker", () => {
     await expect(trigger).toHaveText("Jan 10, 2027");
   });
 
-  // The margin to the screen's edges gives way first, then the padding (date-picker.css). One test per
-  // width and language, so each loads the page once.
-  for (const [width, margin] of [
-    [358, 12],
-    [340, 3],
-    [320, 0],
-    [318, 0],
-  ] as const) {
+  // The margin to the screen's edges gives way first, then the padding (date-picker.css): the margin is
+  // what the room beside seven 44 px days and the 2 px edge leaves over 0.75 rem of padding a side, at
+  // most 0.75 rem. One test per width and language, so each loads the page once.
+  for (const width of [358, 340, 320, 318]) {
+    const margin = Math.min(Math.max((width - 7 * 44 - 2) / 2 - rem(0.75), 0), rem(0.75));
     for (const language of ["en", "ar"] as const) {
       test(`keeps every day 44 px wide at ${width} px, inside the screen (${language})`, async ({
         page,
@@ -145,12 +145,12 @@ test.describe("date picker", () => {
     }
   }
 
-  test("shares the width equally below 318 px, where seven 44 px days cannot fit", async ({
+  test("shares the width equally where seven 44 px days and 0.25 rem of padding cannot fit", async ({
     page,
   }) => {
     const calendar = await measureCalendar(page, 280, "en");
-    // The screen less the popup's 2 px edge and its 4 px padding on each side, over 24 px a day.
-    const expected = (280 - 2 - 2 * 4) / 7;
+    // The screen less the popup's 2 px edge and its 0.25 rem padding on each side, a seventh a day.
+    const expected = (280 - 2 - 2 * rem(0.25)) / 7;
     for (const size of calendar.days) expect(size.width).toBeCloseTo(expected, 1);
     expect(calendar.start).toBeGreaterThanOrEqual(-0.5);
     expect(calendar.end).toBeLessThanOrEqual(280.5);

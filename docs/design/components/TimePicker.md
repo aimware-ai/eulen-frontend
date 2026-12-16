@@ -34,8 +34,8 @@ The clock is the interface's own, read from its formatting rather than assumed (
 | Part | Values |
 |---|---|
 | Button | the Select's trigger (`select.css`), outline, medium, a clock at its start in `color.text.secondary` |
-| Popup | the menu surface, 6 px padding, as wide as its columns (190 px), never wider than the room the positioner leaves; 6 px below the button, start-aligned, flipping above where there is no room |
-| Columns | Hour (12, 1 … 11), Minute (00, 05 … 55) and AM or PM, 4 px apart; each 3.5 rem wide and five rows tall (228 px), scrolling within itself, its scrollbar not drawn; two rows of room above the first row and below the last, so any row can sit in the middle |
+| Popup | the menu surface, 0.375 rem padding, as wide as its columns (11.875 rem), never wider than the room the positioner leaves; 6 px below the button, start-aligned, flipping above where there is no room |
+| Columns | Hour (12, 1 … 11), Minute (00, 05 … 55) and AM or PM, 0.25 rem apart; each 3.5 rem wide and five rows tall (14.25 rem), scrolling within itself, its scrollbar not drawn; two rows of room above the first row and below the last, so any row can sit in the middle |
 | Order | the hour and the minute read left to right in both languages, as a time's digits do; AM or PM where the language writes them, at the end of the line: right of the minute in English, left of the hour in Arabic ("٩:٠٠ ص" drawn right to left) |
 | Row | a pill at least 44 px tall, 0.9375 rem (1 rem in Arabic), tabular figures, centered, never wrapping, 2 px apart, snapping to the middle when scrolled |
 | Chosen row | ink (`color.text.primary`) with `color.background` text, SemiBold; held in the middle of its column, so the three read across as one time |

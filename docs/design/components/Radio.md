@@ -18,7 +18,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.
 
 ## Anatomy and measurements
 
-The Checkbox's row, card and group, with a circle: 16 px (14 px), the control edge; the chosen circle fills with ink and a dot of the background color, 6 px (5 px), lands in it.
+The Checkbox's row, card and group, with a circle: 1 rem (0.875 rem), the control edge; the chosen circle fills with ink and a dot of the background color, 0.375 rem (0.3125 rem), lands in it.
 **Rows:** the Dropdown's row geometry (44 px tall, the menu-item radius, its sliding highlight), with the icon leading, the words, and the radio closing the row, for a choice that reads like a menu.
 **Cards:** as the Checkbox's; the chosen card is outlined in ink.
 

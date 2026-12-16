@@ -1,7 +1,7 @@
 # Chat: design brief
 
 - **Status:** **approved by the founders on 2026-12-06** (§12). Written the same day under their instruction to complete the component library and the Chat screen's design brief before the screen is built (`CLAUDE.md` §4.1). **Extended on 2026-12-09** with finding a conversation again (§15), the studies nudge (§16) and memory under an answer (§17), founder-authorized in advance (2026-12-09 delivery assignment). N5–N11 (§16, added 2026-12-13) were approved by the founders 2026-12-14 (D37); the founders chose to keep the context line under the composer (N8).
-- **Within:** the accepted direction "Quiet Editorial" (`02-direction.md`), the approved identity (`04-type.md`, `06-color.md`, `16-brand.md`, `17-illustration.md`), the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, `12-design-system.md`) and the approved workspace architecture (`19-workspace-architecture.md`), whose addresses, state ownership and backend contract this brief does not change except where §11 says so.
+- **Within:** the accepted direction "Quiet Editorial" (`02-direction.md`), the approved identity (`04-type.md`, `06-color.md`, `16-brand.md`, `17-character.md`), the foundations (`05-layout.md`, `08-interaction.md`, `09-motion.md`, `15-sound.md`, `12-design-system.md`) and the approved workspace architecture (`19-workspace-architecture.md`), whose addresses, state ownership and backend contract this brief does not change except where §11 says so.
 - **Sources, read for this brief:** `eulen-backend` at `79494b01`: `EULEN_UX_BLUEPRINT.md` §4, §4.6, §6.1–§6.7, §7.5, §7.7, §9.8, §10.3–§10.5, §13.1; `eulen/chat/schemas.py` (`MessageResponse`: `author_user_id`, `reasoning_content`, `skills`; `ThreadResponse`; `TurnRequestPatch`), `eulen/chat/turn.py` and `streaming.py` (`deep_research_suggested`, `skills`), `eulen/agent/schemas.py` (`DeepResearchRequest`, `DeepResearchResponse`, `SkillLibraryResponse`), `eulen/accounts/capabilities.py` (`ReasoningResponse`, `BudgetResponse`, `UsageResponse`), `eulen/accounts/reasoning.py`, `config/base.py` (`inference_reasoning_levels`).
 - **Builds nothing itself.** The screen is assembled later from the components this brief names (§6), each specified in `components/` and live in the design playground.
 
@@ -26,7 +26,7 @@ The full range of abilities and assistive technology of `01-brief.md` applies to
 
 - **Calm:** one primary action (Send), one emphasized element per view (the student's draft, or the answer while it streams). The rail and the header are quiet: neutrals only, no badges or counts competing with the conversation.
 - **Trustworthy:** Royal Blue appears in the conversation only where Eulen shows evidence (citation markers, source chips, the source panel's rule) and on the mark. Reasoning, skills and who-did-what are stated plainly in words; nothing is styled to look more certain than it is.
-- **Approachable:** the new chat opens with the approved illustration `start-conversation.svg` and the blueprint's line, "What are we working on?" (§9.8). Errors are text with a next step, never illustration (`17-illustration.md` §1).
+- **Approachable:** the new chat opens with Eulen's character and the blueprint's line, "What are we working on?" (§9.8); the character looks out, follows the pointer, and waits on the student while they write (`17-character.md` §4). Errors are text with a next step, the character calm beside them.
 
 ## 4. Composition
 
@@ -62,7 +62,7 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 ### 4.2 Layers
 
 - **Content** (the messages) lies flat on Ivory, grouped by space; the student's message is the quiet bubble at the inline end, Eulen's answer is reading text at full measure (`components/Message.md`).
-- **The functional layer:** the composer floats at the foot of the conversation on `--elevation-float`, opaque (no blur; `materials-and-depth`: a translucent field over moving text costs legibility); the conversation scrolls in the space above it, so its last message is never covered (`WorkspaceFrame.md`, the dock). Sheets, menus, tooltips and the popovers float on the same one elevation (`05-layout.md` §4).
+- **The functional layer:** on a new chat the composer rests in the middle of the column, the new chat's line and Eulen just above it, so the first thing the student meets is the one place to start; from the first message it floats at the foot of the conversation and stays there for the thread, and a new chat raises it again. It travels between the two places rather than appearing in the other (`09-motion.md` §4.12). It floats on `--elevation-float`, opaque (no blur; `materials-and-depth`: a translucent field over moving text costs legibility); the conversation scrolls in the space above it, so its last message is never covered (`WorkspaceFrame.md`, the dock). Sheets, menus, tooltips and the popovers float on the same one elevation (`05-layout.md` §4).
 - **The rail** lies flat, separated from the content by one hairline at its inline end, not by a different ground: structure from hairlines and space, not boxes (`02-direction.md` §6 item 3).
 - **The source panel** lies flat beside the conversation with a hairline at its inline start; as a sheet it floats.
 
@@ -70,7 +70,7 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 
 - **Type roles** (`04-type.md`): thread rows and rail items in `body`; the rail's group labels in `footnote`, secondary; the thread title in `headline`; message text and answers in the reading roles; the composer in `body`; tooltips in `footnote`.
 - **Color:** neutrals everywhere except evidence and the mark (`02-direction.md` §6 item 1). The current thread and the current surface are shown with the fill (`--color-fill`) and SemiBold text, and `aria-current`; the shape and weight carry it, not color alone. A thread that is answering shows the spinner glyph, not a colored dot.
-- **Space:** the rail's rows are 44 px tall at least (`--target-min`), 10 px corners (`--radius-menu-item`), `--space-2` inline padding; groups are separated by `--space-4`; the conversation's column is `--reading-measure` (40 rem) with `--space-4` (narrow) to `--space-6` margins.
+- **Space:** the rail's rows are 44 px tall at least (`--target-min`), 0.625 rem corners (`--radius-menu-item`), `--space-2` inline padding; groups are separated by `--space-4`; the conversation's column is `--reading-measure` (40 rem) with `--space-4` (narrow) to `--space-6` margins.
 
 ## 5. Behavior, by area
 
@@ -123,7 +123,7 @@ The Composer as built (`components/Composer.md`), with the controls the blueprin
 - **Narrowing to a source by typing:** typing `@` opens a list of what the turn can be narrowed to (this thread's ready files, then the student's Library items matching what is typed, since the Library was built on 2026-12-08: `26-library.md` §4.6), and choosing one **adds** it to the sources chosen, as the panel does (revised 2026-12-14, §18; it had replaced the one source) (blueprint §6.7). The paperclip's menu is not overloaded with it.
 - **The two lists** (`/` and `@`) are one component: a list box under the field, the field keeping focus (`aria-activedescendant`), the sliding highlight on its rows, Enter or Tab to choose, Escape to close, nothing chosen on its own.
 - **Usage:** within the allowance nothing is shown. Near (the backend's `near` on a window, §11): a quiet line under the composer, "You've used most of your messages for now." or "…of your web searches for now." Out: the Composer's block with the reset and the backend's offer (§5.6). Never a countdown or a pressure line (`CLAUDE.md` §6 item 3).
-- **Under 30 rem** the controls keep their icons and lose their visible words (their names stay as accessible names and tooltips), so the bar fits one line at 320 px; nothing is moved behind a menu (`05-layout.md` §1 item 5).
+- **The bar stays one row.** The controls show their words while the bar holds them on one row; where the words would wrap it (an answer running adds the send mode and Stop), and always under 30 rem, they keep their icons and lose their visible words (their names stay as accessible names and tooltips), so the bar fits one line down to 320 px; nothing is moved behind a menu (`05-layout.md` §1 item 5). The choice is made before paint and tried again when the bar widens or its contents change (`components/Composer.md`).
 
 ### 5.6 Limits and blocks
 
@@ -172,10 +172,11 @@ Unchanged and used as built: Button family, Toast, Dropdown, Select, Modal (the 
 |---|---|---|
 | The rail or source sheet opens and closes | enter from its edge (`motion.enter`, `motion.enter-travel`), faster exit (`motion.exit`); the scrim fades | a fade |
 | The source panel opens beside the conversation | it takes its width on `motion.resize`; the conversation narrows with it | instant |
+| The first message is sent, or a new chat opens | the composer settles from the column's middle to its foot, or rises back, on `motion.dock` (`09-motion.md` §4.12) | at once |
 | The rail's and lists' highlight | the sliding highlight (`09-motion.md` §4.10) | as specified there |
 | A disclosure opens | its height on `motion.resize`, its content fades in (`motion.feedback`) | instant |
 | A row's title becomes a field (rename) | change in place, no motion | — |
-| The status line, the thinking label | the pending shimmer and the text morph, as `Message.md` | still words |
+| The status line, the thinking label | the pending shimmer and the text morph, as `Message.md`; the character at the line's start, `thinking` or `working` (`17-character.md` §4), moving as long as the turn the student started | still words; the character in its still pose |
 | A thread moves to the top of the list | none: the list re-renders in its new order; a moving row in a virtualized list would carry the eye away from the conversation | — |
 | The composer's suggestion line, the usage hint | fade in (`motion.feedback`) | instant |
 | The feedback form, the follow-up questions (§18) | fade in (`motion.feedback`) | instant |
@@ -210,10 +211,10 @@ The working light stays on the Run status card only (D8).
 
 | State | Shown as |
 |---|---|
-| New chat, idle | the illustration (`start-conversation.svg`, decorative) and "What are we working on?" (`title-2`) above the composer, centered in the column; gone once the first message is sent |
+| New chat, idle | Eulen's character (large, decorative; `idle`, `waiting` while the student writes) and "What are we working on?" (`title-2`) above the composer, centered in the column; gone once the first message is sent |
 | Thread, loading | header and composer at once; three placeholder messages in the column; the draft typeable |
-| Thread, not available | a state message: "This conversation isn't available" and why, in the backend's terms, with "New chat"; no illustration |
-| Thread, failed to load | a state message: "Couldn't open this conversation", "Try again", the reference; no illustration |
+| Thread, not available | a state message: "This conversation isn't available" and why, in the backend's terms, with "New chat"; the character, `failed` |
+| Thread, failed to load | a state message: "Couldn't open this conversation", "Try again", the reference; the character, `failed` |
 | A shared copy (`snapshot_of_thread_id`) | a Banner (information) above the conversation: "You no longer have access to the shared conversation. This is your copy, as it was on 3 December." |
 | Answer grounded in nothing | the answer's own plain sentence (the backend's), no sources list |
 | Large text and narrow space | 320 px at 200% and 390 px at 300% without horizontal scroll (`05-layout.md` §8); controls lose words, never places |

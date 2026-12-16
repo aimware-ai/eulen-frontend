@@ -4,6 +4,7 @@ import { expect, type Locator, type Page, type Route, test } from "@playwright/t
 import { openPlayground } from "./playground";
 import { guardFirefoxAriaReflection, WCAG_TAGS } from "./axe";
 import { signedIn, useToken } from "./session";
+import { expectRem } from "./scale";
 
 /**
  * Remembering an announcement's dismissal (docs/design/components/Announcement.md §Remembering a
@@ -207,6 +208,12 @@ test.describe("announcement dismissal, against the backend's contract", () => {
         .click();
       const card = figure.getByRole("region", { name: NOTICE.title });
       await expect(card).toHaveAttribute("data-state", "open");
+      // Read as a reader arrives at the section: from its start, below the playground's settings bar.
+      // Scrolled elsewhere, a specimen above slides under the bar and axe reports its close button as
+      // covered, by where the scroll happened to stop.
+      await page
+        .locator("#announcement")
+        .evaluate((section) => section.scrollIntoView({ block: "start", behavior: "instant" }));
       const results = await new AxeBuilder({ page })
         .include("#announcement")
         .withTags(WCAG_TAGS)
@@ -244,8 +251,8 @@ test.describe("announcement dismissal, against the backend's contract", () => {
       // In its own script's type (04-type.md §2.1, subhead): Arabic 1rem / 1.625rem with Rubik
       // first, Latin 0.9375rem / 1.25rem with Inter first, whatever the interface's language.
       const arabic = notice.language === "ar";
-      await expect(words).toHaveCSS("font-size", arabic ? "16px" : "15px");
-      await expect(words).toHaveCSS("line-height", arabic ? "26px" : "20px");
+      await expectRem(words, "font-size", arabic ? 1 : 0.9375);
+      await expectRem(words, "line-height", arabic ? 1.625 : 1.25);
       expect(await words.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(
         arabic ? /^"?Rubik/u : /^"?Inter/u,
       );

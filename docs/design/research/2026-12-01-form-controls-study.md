@@ -17,7 +17,7 @@ Evidence behind `components/Input.md`, `Textarea.md`, `Checkbox.md` and `Radio.m
 
 | Morphin | Eulen | Reason |
 |---|---|---|
-| a 40 px default field | 32 / 36 / 48 px, with a 44 px hit area | the same sizes as Eulen's buttons and Select, so a field and its button line up (Button.md, Select.md) |
+| a 40 px default field | 2 / 2.25 / 3 rem, with a 44 px hit area | the same sizes as Eulen's buttons and Select, so a field and its button line up (Button.md, Select.md) |
 | a fill and a check that overlap in time | two beats on existing tokens: fill over `motion.feedback`, then the mark over `motion.icon`, delayed by the fill | the instruction asks for fill, then check; Eulen's motion tokens already name both durations (09-motion.md) |
 | a path drawn over an estimated length | `pathLength="1"` on each path | the draw is exact at every size and in every browser |
 | an accent-colored fill | ink (`color.text.primary`) | the brand color is kept for its own places (06-color.md) |
@@ -31,4 +31,4 @@ Evidence behind `components/Input.md`, `Textarea.md`, `Checkbox.md` and `Radio.m
 
 ## 3. What Eulen adds
 
-The shared field parts (`src/components/field/`) now serve the Select too, so a label, a hint and an error look and read the same under every control. Two motion tokens were named for values already in use: `--motion-row` (a list row's hover, also the Dropdown's) and `--motion-draw` with `--motion-draw-stagger` (the toast's check and cross), plus `--motion-press-scale-choice` for the 90% press of a 14–16 px control.
+The shared field parts (`src/components/field/`) now serve the Select too, so a label, a hint and an error look and read the same under every control. Two motion tokens were named for values already in use: `--motion-row` (a list row's hover, also the Dropdown's) and `--motion-draw` with `--motion-draw-stagger` (the toast's check and cross), plus `--motion-press-scale-choice` for the 90% press of a 0.875–1 rem control.

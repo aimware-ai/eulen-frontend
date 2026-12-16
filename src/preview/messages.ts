@@ -582,6 +582,33 @@ const en = {
   "demo.plan.save": "Save plan",
   "demo.plan.saved": "Plan saved for {date}",
 
+  "section.character.title": "Character",
+  "section.character.lead":
+    "Eulen’s character: the mark with soft volume, eyes that look and blink, and a small, calm motion for each state the product’s data drives. Point at it: its eyes follow. With reduced motion, each state is a still pose.",
+  "character.transitions": "From state to state",
+  "character.transitions.caption":
+    "Choose a state: the character is carried there from wherever it is, and its motion keeps running here so each can be watched.",
+  "character.transitions.choose": "State",
+  "character.states": "Every state",
+  "character.states.caption":
+    "Each state’s motion runs for under 5 seconds, then the character holds still; its eyes still follow the pointer where the state allows.",
+  "character.state.idle": "Idle",
+  "character.state.waiting": "Waiting",
+  "character.state.thinking": "Thinking",
+  "character.state.working": "Working",
+  "character.state.listening": "Listening",
+  "character.state.completed": "Completed",
+  "character.state.sleeping": "Sleeping",
+  "character.state.failed": "Failed",
+  "character.sizes": "Sizes",
+  "character.sizes.caption":
+    "Inline beside a line of text, with the mark’s larger eyes; small, medium, and large for a page’s empty view.",
+  "character.status": "Beside the status line",
+  "character.status.caption":
+    "While an answer is prepared: thinking before anything is read, working while files and sources are read.",
+  "demo.character.thinking": "Getting ready",
+  "demo.character.working": "Searching sources",
+
   "section.sound.title": "Sound",
   "section.sound.lead":
     "Every interface sound in Eulen: fourteen cues, one for each job, in Eulen’s material. Controls sound as you use them, and outcomes as they happen.",
@@ -1658,7 +1685,7 @@ const en = {
     "Holds the place of what is loading, in its shape, so nothing moves when it arrives. Still: no shimmer.",
   "foundations.state": "State message",
   "foundations.state.caption":
-    "An empty, unavailable or failed view, stated in place. Only an empty view carries an illustration.",
+    "An empty, unavailable or failed view, stated in place, with Eulen’s character where the page asks for it.",
   "foundations.locked": "Locked capabilities",
   "foundations.locked.caption":
     "What a plan does not include is shown, locked, with the reason and See plans, never hidden.",
@@ -2480,6 +2507,33 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.studyBreak.label": "استراحة المذاكرة",
   "demo.plan.save": "حفظ الخطة",
   "demo.plan.saved": "حُفظت الخطة ليوم {date}",
+  "section.character.title": "الشخصية",
+  "section.character.lead":
+    "شخصية Eulen: الشعار بحجم ناعم، وعينان تنظران وترمشان، وحركة صغيرة هادئة لكل حالة تحددها بيانات المنتج. أشِر إليها لتتبع عيناها المؤشر. ومع تقليل الحركة تصبح كل حالة وضعية ثابتة.",
+  "character.transitions": "من حالة إلى حالة",
+  "character.transitions.caption":
+    "اختر حالة: تنتقل الشخصية إليها من حيث هي، وتستمر حركتها هنا لتُشاهَد كل حالة.",
+  "character.transitions.choose": "الحالة",
+  "character.states": "كل الحالات",
+  "character.states.caption":
+    "تستمر حركة كل حالة أقل من خمس ثوانٍ ثم تثبت الشخصية، وتبقى عيناها تتبعان المؤشر حيث تسمح الحالة.",
+  "character.state.idle": "جاهزة",
+  "character.state.waiting": "تنتظر",
+  "character.state.thinking": "تفكّر",
+  "character.state.working": "تعمل",
+  "character.state.listening": "تُصغي",
+  "character.state.completed": "انتهت",
+  "character.state.sleeping": "نائمة",
+  "character.state.failed": "تعذّر",
+  "character.sizes": "الأحجام",
+  "character.sizes.caption":
+    "حجم مضمَّن بجانب سطر نص بعيني الشعار الأكبر، ثم صغير ومتوسط وكبير للعرض الفارغ في صفحة.",
+  "character.status": "بجانب سطر الحالة",
+  "character.status.caption":
+    "أثناء تحضير الإجابة: تفكّر قبل قراءة أي شيء، وتعمل أثناء قراءة الملفات والمصادر.",
+  "demo.character.thinking": "جارٍ التحضير",
+  "demo.character.working": "جارٍ البحث في المصادر",
+
   "section.sound.title": "الصوت",
   "section.sound.lead":
     "كل أصوات واجهة Eulen: أربعة عشر صوتًا، لكل مهمة صوتها، بخامة Eulen. تُصدر عناصر التحكم صوتها حين تستخدمها، وتُصدر النتائج صوتها حين تحدث.",
@@ -3548,7 +3602,7 @@ const ar: Record<PreviewMessageId, string> = {
     "يحفظ مكان ما يُحمَّل بشكله، فلا يتحرك شيء عند وصوله. ثابت بلا وميض.",
   "foundations.state": "رسالة الحالة",
   "foundations.state.caption":
-    "عرض فارغ أو غير متاح أو متعذّر، يُذكر في مكانه. وحده العرض الفارغ يحمل رسمًا.",
+    "عرض فارغ أو غير متاح أو متعذّر، يُذكر في مكانه، مع شخصية Eulen حيث تطلبها الصفحة.",
   "foundations.locked": "القدرات المقفلة",
   "foundations.locked.caption":
     "ما لا تشمله الخطة يظهر مقفلًا مع السبب و«عرض الخطط»، ولا يُخفى أبدًا.",

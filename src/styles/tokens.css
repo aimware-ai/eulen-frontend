@@ -46,8 +46,8 @@
   --type-headline-leading: 1.375rem;
   --type-subhead-size: 0.9375rem;
   --type-subhead-leading: 1.25rem;
-  --type-caption-size: 0.75rem;
-  --type-caption-leading: 1rem;
+  --type-caption-size: 0.8333rem;
+  --type-caption-leading: 1.125rem;
   /* Further roles of 04-type.md §2.1, for the cards (components/Card.md). */
   --type-title-3-size: 1.25rem;
   --type-title-3-leading: 1.5625rem;
@@ -55,8 +55,8 @@
   --type-body-leading: 1.375rem;
   --type-callout-size: 1rem;
   --type-callout-leading: 1.3125rem;
-  --type-footnote-size: 0.8125rem;
-  --type-footnote-leading: 1.125rem;
+  --type-footnote-size: 0.875rem;
+  --type-footnote-leading: 1.25rem;
   /* Dialog titles (04-type.md §2.1, title-2), for the Modal (components/Modal.md). */
   --type-title-2-size: 1.375rem;
   --type-title-2-leading: 1.75rem;
@@ -68,6 +68,18 @@
 /* The face follows a stated language too, where a component has not set its own (a code face). */
 :where([lang]:not(:root)) {
   font-family: var(--font-ui);
+}
+
+/*
+ * The interface's one scale (05-layout.md §1): the root is 90% of the reader's own default size, and
+ * every length (type, radii, icons, controls, containers) is written in `rem`, so the whole interface
+ * derives from this one ratio and still follows the reader's text-size setting. Hairlines, focus
+ * rings and field edges (2 px and under) stay in `px`; so does the spacing scale below, at 90%, so space
+ * holds still as text grows; and the 44 px target floor, a minimum that never scales down. Viewport media queries measure `rem` against the initial size, so
+ * their widths are written already scaled (src/lib/layout/scale.ts for script).
+ */
+:root {
+  font-size: 90%;
 }
 
 /* Only the drawn weights and styles: no faux bold, and no synthetic italic on Arabic (04-type.md §4). */
@@ -94,10 +106,13 @@
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --motion-feedback: 120ms;
   --motion-enter: 320ms;
-  --motion-enter-travel: 12px;
+  --motion-enter-travel: 0.75rem;
   --motion-exit: 200ms;
-  --motion-exit-travel: 8px;
+  --motion-exit-travel: 0.5rem;
   --motion-resize: 240ms;
+  /* The composer settling from the new chat's middle to the conversation's foot, and back (09-motion.md
+     §4.12): the rail's curve, over a time that fits its longer way. */
+  --motion-dock: 320ms;
   --motion-stack: 320ms;
   --motion-stack-dim: 0.08;
   --motion-stack-shrink: 0.03;
@@ -133,7 +148,7 @@
   --motion-focus-trace: 1400ms;
   --motion-press: 150ms;
   --motion-press-scale: 0.97;
-  /* A checkbox or radio is 14–16 px: at 0.97 its press would not be seen, so it settles further. */
+  /* A checkbox or radio is 0.875–1 rem: at 0.97 its press would not be seen, so it settles further. */
   --motion-press-scale-choice: 0.9;
   --motion-link-color: 150ms;
   --motion-chevron: 200ms;
@@ -147,8 +162,8 @@
      1 px of overshoot across a menu's width (0.4% of the travel). */
   --motion-toggle: 300ms;
   --ease-toggle: cubic-bezier(0.3, 1, 0.3, 1.02);
-  /* A switch's thumb landing (motion.toggle): a small bounce of 0.52, 0.69 and 0.86 px over its 12, 16
-     and 20 px of travel, inside the 1 px the token allows. */
+  /* A switch's thumb landing (motion.toggle): a small bounce of 4.3% of its 0.75, 1 and
+     1.25 rem of travel, inside the 1 px the token allows. */
   --ease-toggle-land: cubic-bezier(0.34, 1.36, 0.64, 1);
   /* Surfaces (components/Badge.md, Chip.md, Avatar.md): a chip's colors and press, and a group of
      avatars lifting under the pointer. */
@@ -166,25 +181,31 @@
   --ease-out: ease-out;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-highlight: cubic-bezier(0.165, 0.84, 0.44, 1);
-  --radius-pill: 999px;
-  --radius-menu: 14px;
-  --radius-menu-item: 10px;
-  --radius-link: 4px;
+  --radius-pill: 999rem;
+  --radius-menu: 0.875rem;
+  --radius-menu-item: 0.625rem;
+  --radius-link: 0.25rem;
   /* Continuous (squircle-like) corners where the browser supports `corner-shape`. */
   --corner-shape: superellipse(1.2);
 
   /* Space, shape and targets (05-layout.md §3, §4, §7). */
-  --radius-card: 14px;
-  --radius-control: 10px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+  /*
+   * The spacing scale is the one scale's 90% in px, on a 3.6 px base (05-layout.md §1.1, §3): the space
+   * between things does not grow with the reader's text size, so enlarged text keeps the room it needs
+   * and the page reflows instead of overflowing (§8). At the default text size it equals 0.25, 0.5,
+   * 0.75, 1 and 1.5 rem.
+   */
+  --space-1: 3.6px;
+  --space-2: 7.2px;
+  --space-3: 10.8px;
+  --space-4: 14.4px;
   /* A large card's padding (components/Card.md). */
-  --space-6: 24px;
+  --space-6: 21.6px;
   --target-min: 44px;
   /* A dialog's corners (components/Modal.md): a large floating surface. */
-  --radius-dialog: 20px;
+  --radius-dialog: 1.25rem;
 }
 
 [lang]:lang(ar),
@@ -205,16 +226,16 @@
   --type-headline-leading: 1.75rem;
   --type-subhead-size: 1rem;
   --type-subhead-leading: 1.625rem;
-  --type-caption-size: 0.8125rem;
-  --type-caption-leading: 1.25rem;
+  --type-caption-size: 0.90625rem;
+  --type-caption-leading: 1.375rem;
   --type-title-3-size: 1.3125rem;
   --type-title-3-leading: 2rem;
   --type-body-size: 1.125rem;
   --type-body-leading: 1.875rem;
   --type-callout-size: 1.0625rem;
   --type-callout-leading: 1.75rem;
-  --type-footnote-size: 0.875rem;
-  --type-footnote-leading: 1.375rem;
+  --type-footnote-size: 0.9375rem;
+  --type-footnote-leading: 1.5rem;
   --type-title-2-size: 1.5rem;
   --type-title-2-leading: 2.25rem;
   --type-title-1-size: 1.875rem;

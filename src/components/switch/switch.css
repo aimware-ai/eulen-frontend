@@ -12,8 +12,8 @@
   --switch-height: 1.25rem;
   --switch-thumb: calc(var(--switch-height) - 6px);
   --switch-travel: calc(var(--switch-width) - var(--switch-height));
-  --switch-stretch: 4px;
-  --switch-icon: 10px;
+  --switch-stretch: 0.25rem;
+  --switch-icon: 0.625rem;
   /* Travel runs along the reading direction: to the left in Arabic. */
   --switch-direction: 1;
 
@@ -61,15 +61,15 @@
 .eulen-switch[data-size="sm"] {
   --switch-width: 1.75rem;
   --switch-height: 1rem;
-  --switch-stretch: 3px;
-  --switch-icon: 7px;
+  --switch-stretch: 0.1875rem;
+  --switch-icon: 0.4375rem;
 }
 
 .eulen-switch[data-size="lg"] {
   --switch-width: 2.75rem;
   --switch-height: 1.5rem;
-  --switch-stretch: 5px;
-  --switch-icon: 12px;
+  --switch-stretch: 0.3125rem;
+  --switch-icon: 0.75rem;
 }
 
 .eulen-switch[data-checked] {
@@ -233,7 +233,7 @@
   cursor: default;
 }
 
-/* The track is wider than a box: the words sit 12 px from it, on the first line. */
+/* The track is wider than a box: the words sit 0.75 rem from it, on the first line. */
 .eulen-switch-group[data-orientation="horizontal"] .eulen-choice-items {
   column-gap: 2rem;
 }

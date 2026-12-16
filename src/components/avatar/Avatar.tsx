@@ -14,12 +14,13 @@ import type { MessageId } from "../../lib/i18n/messages";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { initialsOf } from "./initials";
 import "./avatar.css";
+import { remToPx } from "../../lib/layout/scale";
 
 export const AVATAR_SIZES = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
 export const AVATAR_SHAPES = ["circle", "square"] as const;
 export const PRESENCE_STATES = ["online", "away", "busy", "offline"] as const;
 
-/** 24, 32, 40, 48, 64 and 96 px. */
+/** 1.5, 2, 2.5, 3, 4 and 6 rem. */
 export type AvatarSize = (typeof AVATAR_SIZES)[number];
 /** Both shapes have continuous corners: a round soft squircle, or a square with 28% corners. */
 export type AvatarShape = (typeof AVATAR_SHAPES)[number];
@@ -166,8 +167,8 @@ export interface AvatarGroupProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;
 }
 
-/** How far the pointed avatar rises (px), and what share of that each step away keeps. */
-const LIFT = -4;
+/** How far the pointed avatar rises (rem), and what share of that each step away keeps. */
+const LIFT_REM = -0.25;
 const FALLOFF = 0.45;
 const HOVER_SCALE = 1.05;
 
@@ -217,7 +218,7 @@ export function AvatarGroup({
     );
     if (pointed === -1) return;
     for (const [index, item] of members.entries()) {
-      const shift = LIFT * FALLOFF ** Math.abs(index - pointed);
+      const shift = remToPx(LIFT_REM) * FALLOFF ** Math.abs(index - pointed);
       item.style.setProperty("--avatar-shift", `${shift.toFixed(3)}px`);
       item.style.setProperty("--avatar-active-scale", index === pointed ? `${HOVER_SCALE}` : "1");
     }

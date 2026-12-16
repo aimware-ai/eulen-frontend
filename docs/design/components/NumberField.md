@@ -29,7 +29,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 3.
 
 ## Anatomy and measurements
 
-The Input's shell, label, hint and error. With steppers, the shell is inset 4 px and holds − at its inline start, the number centered, and + at its inline end: round ghost buttons the shell's inner height less 8 px (22 / 26 / 38 px), with 14 / 16 / 18 px icons in secondary text. Split, the buttons never share a hit area, and each answers to 44 × 44 px. Digits are tabular, so a number does not shift as it steps. Without steppers, the number sits at the start like any text.
+The Input's shell, label, hint and error. With steppers, the shell is inset 0.25 rem and holds − at its inline start, the number centered, and + at its inline end: round ghost buttons the shell's inner height less 0.5 rem (1.375 / 1.625 / 2.375 rem), with 0.875 / 1 / 1.125 rem icons in secondary text. Split, the buttons never share a hit area, and each answers to 44 × 44 px. Digits are tabular, so a number does not shift as it steps. Without steppers, the number sits at the start like any text.
 
 ## Color and states
 

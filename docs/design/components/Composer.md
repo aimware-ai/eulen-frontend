@@ -14,12 +14,12 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 
 | Part | What it is |
 |---|---|
-| Frame | the shell: a 2 px edge (`color.border.control`, 3:1), as every field the student writes to Eulen in has (`08-interaction.md` §5), the second pixel taken from the padding; the focus trace (`08-interaction.md` §2.1); 24 px corners (the large field's, half its 48 px height), 8 px padding |
+| Frame | the shell: a 2 px edge (`color.border.control`, 3:1), as every field the student writes to Eulen in has (`08-interaction.md` §5), the second pixel taken from the padding; the focus trace (`08-interaction.md` §2.1); 1.5 rem corners (the large field's, half its 3 rem height), 0.5 rem padding |
 | Suggestion | above the frame, when the caller offers one: a footnote line with the shapes icon, the words, Use (an `xs` outline button) and a close button |
 | Chips | the scope (an outline removable Chip under the name "Answer only from", with a book or a paperclip) and the chosen skills (outline removable Chips with the shapes icon, under "Skills for this message"), sharing one wrapping row |
 | Attachments | the `AttachmentList` (`Attachment.md`) |
-| Field | the textarea: body text (17 px English, Arabic's own size), one line at rest, growing to 10 lines, then scrolling; `dir="auto"` and `unicode-bidi: plaintext` through the text field control, so each line takes its own direction |
-| Bar | attach (ghost icon button), the caller's controls (Thinking, Deep research, Council: `ComposerControls.md`), the send mode (ghost small Dropdown trigger, only while an answer runs), then at the inline end the caller's trailing controls (Skills, Sources), Stop and Send (icon buttons, 36 px drawn, 44 px reach, each with a tooltip) |
+| Field | the textarea: body text (1.0625 rem English, Arabic's own size; never under 16 px on a touch screen, so a phone does not zoom on focus), one line at rest with 0.25 rem of room above and below it, which gives the composer its height (5.5 rem at one line in English), growing to 10 lines, then scrolling; its text starts at the frame's own padding; `dir="auto"` and `unicode-bidi: plaintext` through the text field control, so each line takes its own direction |
+| Bar | attach (ghost icon button), the caller's controls (Thinking, Deep research, Council: `ComposerControls.md`), the send mode (ghost small Dropdown trigger, only while an answer runs), then at the inline end the caller's trailing controls (Skills, Sources), Stop and Send (icon buttons, 2.25 rem drawn, 44 px reach, each with a tooltip) |
 | List | while a word starting with `/` or `@` is under the caret: the menu surface above the frame (at most 22 rem by 18 rem), its rows with a name and a description, on the sliding highlight; or the list's empty words |
 | Drop hint | over the whole frame while files are held over it: "Drop files to attach them" |
 | Reason | under the frame, when sending must wait: an icon, the words, and the caller's action |
@@ -64,7 +64,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | Focus | the frame's edge in `color.focus` while focus stays; the focus trace around it, once |
 | A list open | the rows above the frame, the first highlighted; the field keeps focus |
 | A suggestion | the line above the frame until accepted or closed; a closed one stays closed until a different one is offered |
-| Narrower than 30 rem | the controls show their icons only, named and with tooltips (`useComposerCompact`) |
+| The labels would wrap the bar, or narrower than 30 rem | the controls show their icons only, named and with tooltips (`useComposerCompact`) |
 
 ## Behavior
 
@@ -76,6 +76,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 - **The lists (`/`, `@`)** open when the word under the caret starts with the list's character at the start of a word (never inside one, as in "and/or"); what follows is the query, filtered by the caller. ArrowUp and ArrowDown move, Enter or Tab chooses, Escape closes the list for that word. Choosing takes the typed word out of the draft and calls `onChoose`, which shows the choice as a chip; nothing is ever chosen on its own (C8).
 - **A suggestion** is offered, never applied: Use applies it, the close button removes it.
 - **Growth** is the Textarea's (`textarea/grow.ts`): measured before paint, refitted when the width or fonts change; no animation.
+- **The bar's controls give way only when they must** (`20-chat.md` §5.5). They show their words while the bar holds them on one row, and their icons only, named and with tooltips (`useComposerCompact`), where the words would wrap it; always under 30 rem of width. The choice is made before the change is painted, so the bar is never seen on two rows. The words are tried again when the frame grows wider than where they last wrapped, and when the bar's contents change (the send mode or Stop appears or goes).
 
 ## Motion
 
@@ -83,6 +84,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 |---|---|---|
 | Edge and fill | `motion.control` | instant |
 | Drop hint appearing | opacity over `motion.feedback` | none |
+| Its place: the new chat's middle and the conversation's foot | the Chat screen's shares of the free height, on `motion.dock` (`09-motion.md` §4.12, `20-chat.md` §4.2) | at once |
 | Buttons, chip, menu | their own specs | theirs |
 
 The field grows without animating (`Textarea.md`).
@@ -114,7 +116,7 @@ Logical sides throughout: attach at the inline start, Send at the inline end, th
 
 ## Tests
 
-`Composer.test.tsx` (Enter, Shift+Enter, composition and 229, blank drafts, Stop and Send as the one primary, the mode menu, blocked, offline, scope, picker and drop, Arabic); `ComposerControls.test.tsx` (skills chips, the suggestion, the `/` list by keys, filtering, the empty words, Escape, no list inside a word, icons only under 30 rem). `e2e/workspace.spec.ts` (the `/` list in a real browser). `e2e/chat.spec.ts` (growth to ten lines then scrolling, sending, the IME's Enter, the mode by keyboard, blocked and offline, the mirrored bar in Arabic, axe in both languages).
+`Composer.test.tsx` (Enter, Shift+Enter, composition and 229, blank drafts, Stop and Send as the one primary, the mode menu, blocked, offline, scope, picker and drop, Arabic); `ComposerControls.test.tsx` (skills chips, the suggestion, the `/` list by keys, filtering, the empty words, Escape, no list inside a word; labels while the bar holds them on one row, icons only where they would wrap it and under 30 rem). `e2e/workspace.spec.ts` (the `/` list in a real browser). `e2e/chat.spec.ts` (growth to ten lines then scrolling, sending, the IME's Enter, the mode by keyboard, blocked and offline, the mirrored bar in Arabic, axe in both languages).
 
 ## Open items
 

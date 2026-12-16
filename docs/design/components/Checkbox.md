@@ -23,7 +23,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2), H
 | `disabled`, `readOnly` | boolean | — | — |
 | `description` | node | — | a second, quieter line, read as the box's description |
 | `error` | string | — | for a lone box; a group shows its own |
-| `size` | `sm`, `md` | `md`, or the group's | 14 or 16 px |
+| `size` | `sm`, `md` | `md`, or the group's | 0.875 or 1 rem |
 | `labelPosition` | `end`, `start` | `end` | `start` puts the label first and the box at the row's end, as in a list of settings |
 | `icon` | node | — | before the words, in cards |
 
@@ -33,13 +33,13 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2), H
 
 | Part | Values |
 |---|---|
-| Box | 16 px (14 px small), radius 5 px (4 px) with continuous corners, a 1 px `color.border.control` edge |
+| Box | 1 rem (0.875 rem small), radius 0.3125 rem (0.25 rem) with continuous corners, a 1 px `color.border.control` edge |
 | Fill | ink (`color.text.primary`), not the brand color: the brand is kept for its own places (06-color.md) |
-| Mark | a check or a dash, 12 px (10 px), drawn in the background color with a 3 px round stroke; the dash mirrors in Arabic, the check does not |
-| Row | the label 14 px (15 px in Arabic), 12 px from the box; at least 44 px tall, so the whole row is the target; a description adds a 12 px second line |
+| Mark | a check or a dash, 0.75 rem (0.625 rem), drawn in the background color with a 0.1875 rem round stroke; the dash mirrors in Arabic, the check does not |
+| Row | the label 0.9375 rem (1 rem in Arabic), 0.875 rem small (0.9375 rem in Arabic), 0.75 rem from the box; at least 44 px tall, so the whole row is the target; a description adds a second line in `caption`, 0.8333 rem (0.90625 rem in Arabic) |
 | Lone box | its own 44 px hit area |
-| Card | 14 px padding, a hairline edge and the card radius; the icon leads, the words follow, the box closes the first line; the chosen card is outlined in ink |
-| Group | the legend in the field label's style, 6 px above its boxes; horizontal groups wrap with 24 px between boxes; cards fill a grid of columns at least 13rem wide |
+| Card | 0.875 rem padding, a hairline edge and the card radius; the icon leads, the words follow, the box closes the first line; the chosen card is outlined in ink |
+| Group | the legend in the field label's style, 0.375 rem above its boxes; horizontal groups wrap with 1.5 rem between boxes; cards fill a grid of columns at least 13rem wide |
 
 ## Color and states
 
@@ -61,7 +61,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2), H
 
 ## Motion
 
-Two beats, on existing tokens: the box **fills** first (scale 50% → 100% with opacity, `motion.feedback`, 120 ms), **then** the check **draws** along its own length (`motion.icon`, 200 ms, delayed by the fill). Clearing runs back: the mark leaves with the fill. A press settles the box to 90% (`motion.press`, `--motion-press-scale-choice`: at 0.97 a 16 px box would not visibly move). Reduced form: the state changes at once, without the press.
+Two beats, on existing tokens: the box **fills** first (scale 50% → 100% with opacity, `motion.feedback`, 120 ms), **then** the check **draws** along its own length (`motion.icon`, 200 ms, delayed by the fill). Clearing runs back: the mark leaves with the fill. A press settles the box to 90% (`motion.press`, `--motion-press-scale-choice`: at 0.97 a 1 rem box would not visibly move). Reduced form: the state changes at once, without the press.
 
 ## Sound
 

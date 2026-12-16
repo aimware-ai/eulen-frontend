@@ -16,8 +16,8 @@ import "./slider.css";
 export const SLIDER_SIZES = ["sm", "md", "lg"] as const;
 
 /**
- * Capsules 16, 20 and 24 px tall, as the Switch's, with rounded-rectangle thumbs of 15 × 10, 21 × 14
- * and 27 × 18 px inside them; every thumb answers to 44 × 44 px.
+ * Capsules 1, 1.25 and 1.5 rem tall, as the Switch's, with rounded-rectangle thumbs of 0.9375 × 0.625,
+ * 1.3125 × 0.875 and 1.6875 × 1.125 rem inside them; every thumb answers to 44 × 44 px.
  */
 export type SliderSize = (typeof SLIDER_SIZES)[number];
 

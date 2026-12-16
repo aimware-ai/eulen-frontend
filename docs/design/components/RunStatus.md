@@ -13,10 +13,10 @@ unknowns: none.
 
 | Part | What it is |
 |---|---|
-| Card | a card's drawing: hairline, 14 px corners, flat, 16 px padding, at most 40 rem |
+| Card | a card's drawing: hairline, 0.875 rem corners, flat, 1 rem padding, at most 40 rem |
 | Edge | while the work runs, the still working edge in `color.brand` |
 | Light | one lap of the working light: a conic gradient masked to the border, 2 px |
-| Badge | 40 px: the kind's icon (a telescope, a group of people), the spinner while queued, a check, a stop square or a circled mark |
+| Eulen | the character at its small size (3 rem), at the header's start, in the state the work is in (`17-character.md` §9): waiting to start or stopped `idle`, running `working` (or the trail's more exact state), finished `completed`, didn't finish `failed`; decorative, the words beside it saying the same; it moves only with a lap or a change of state seen here (§5.5 there) |
 | Heading | the kind ("Deep research", "Council") above the student's question |
 | Progress | where it stands, in words; the Council trail adds "Step 2 of 3" at the inline end (`CouncilTrail.md`) |
 | Actions | Cancel while it waits or runs; the caller's action once it has ended |
@@ -60,7 +60,7 @@ A lap lasts `motion.working` (3 s), under WCAG 2.2.2's 5 s.
 |---|---|---|
 | A lap | `motion.working`: 3 s, linear, fading in and out over its first and last 12% | none |
 | The edge settling | `motion.working-settle`, 300 ms | instant |
-| The badge's glyph | `motion.icon` | instant |
+| Eulen | paced by the lap: its state's motion with a lap or a change of state seen on the card, under 5 s; still between (`17-character.md` §5.5) | its state's still pose |
 | The words | the text morph (`motion.text`) | instant |
 
 ## Sound
@@ -71,9 +71,9 @@ A lap lasts `motion.working` (3 s), under WCAG 2.2.2's 5 s.
 
 - **Card:** a `section` named by the question.
 - **Progress:** an `output` (polite), read at the start, at each step and at the end.
-- **Light and edge** are decoration of words that already say the state; meaning is never color or motion alone.
+- **Light, edge and Eulen** are decoration of words that already say the state; meaning is never color, pose or motion alone. Eulen is hidden from assistive technology.
 - **Cancel:** a button that stays focused while cancelling (`aria-busy`).
-- **Forced colors:** `CanvasText` edges; no light.
+- **Forced colors:** `CanvasText` edges; no light; Eulen in the system's two colors (`17-character.md` §3).
 
 ## RTL
 

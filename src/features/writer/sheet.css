@@ -189,8 +189,8 @@
 
 .eulen-sheet-cell:focus-visible,
 .eulen-sheet-cell:has(> .eulen-sheet-sink:focus-visible) {
-  outline: 3px solid var(--color-focus);
-  outline-offset: -3px;
+  outline: 0.1875rem solid var(--color-focus);
+  outline-offset: -0.1875rem;
 }
 
 /* One rem, unseen: the grid watches its size to follow a change of text size (`SheetEditor.tsx`). */
@@ -299,8 +299,8 @@
 }
 
 .eulen-sheet-tab-button:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: -3px;
+  outline: 0.1875rem solid var(--color-focus);
+  outline-offset: -0.1875rem;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -398,5 +398,13 @@
 
   .eulen-sheet-tab[data-current] {
     border-block-start-color: CanvasText;
+  }
+}
+
+/* On a touch screen, typed text is never smaller than 16 px, the browsers' own threshold for zooming
+   the page when a field takes focus (field/text-field.css). */
+@media (pointer: coarse) {
+  .eulen-sheet-cell-field {
+    font-size: max(1em, 16px);
   }
 }

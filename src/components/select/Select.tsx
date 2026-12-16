@@ -9,6 +9,7 @@ import { MenuRow } from "../menu/MenuRow";
 import { SlidingHighlight } from "../menu/SlidingHighlight";
 import "../menu/menu.css";
 import "./select.css";
+import { remToPx } from "../../lib/layout/scale";
 
 /**
  * Select: a form control for choosing one value from a list (docs/design/components/Select.md). Built
@@ -36,7 +37,7 @@ export interface SelectOptionGroup {
 export const SELECT_SIZES = ["sm", "md", "lg"] as const;
 export const SELECT_VARIANTS = ["outline", "secondary", "ghost"] as const;
 
-/** Drawn heights of 32, 36 and 48 px; each answers to a 44 px tall hit area. */
+/** Drawn heights of 2, 2.25 and 3 rem; each answers to a 44 px tall hit area. */
 export type SelectSize = (typeof SELECT_SIZES)[number];
 /** `outline` for forms (the default); `secondary` filled; `ghost` for a toolbar or a sentence. */
 export type SelectVariant = (typeof SELECT_VARIANTS)[number];
@@ -227,8 +228,8 @@ export function Select({
             alignItemWithTrigger={false}
             side="bottom"
             align="start"
-            sideOffset={6}
-            collisionPadding={12}
+            sideOffset={remToPx(0.375)}
+            collisionPadding={remToPx(0.75)}
           >
             <BaseSelect.Popup
               className="eulen-menu eulen-select-popup"

@@ -23,15 +23,15 @@
 .eulen-menu.eulen-date-picker-popup {
   /* Seven 44 px day cells (the target floor, CLAUDE.md §4.2) need 308 px and the popup's edge 2 px.
      On a narrow screen the room around them gives way first, so the days keep their size: the margin
-     to the screen's edges (12 px, down to 0), then the popup's padding (12 px, down to 4). They fit
-     down to 318 px of room, which covers the 320 px WCAG reflow width where scrollbars overlay the
-     page (phones, most touch screens). Only in less room do the days share the width, still over
-     the 24 px minimum of WCAG 2.5.8. The room is `--calendar-room`, the page's width without a
-     classic scrollbar, set by DatePicker.tsx, which gives the positioner the same margin
-     (`calendarMargin`). */
+     to the screen's edges (0.75 rem, down to 0), then the popup's padding (0.75 rem, down to 0.25 rem).
+     They fit down to 310 px and 0.5 rem of room (317.2 px at the default text size), which covers the
+     320 px WCAG reflow width where scrollbars overlay the page (phones, most touch screens). Only
+     in less room do the days share the width, still over the 24 px minimum of WCAG 2.5.8. The room
+     is `--calendar-room`, the page's width without a classic scrollbar, set by DatePicker.tsx, which
+     gives the positioner the same margin (`calendarMargin`). */
   --calendar-spare: calc((var(--calendar-room) - 7 * var(--target-min) - 2px) / 2);
-  --calendar-margin: clamp(0px, var(--calendar-spare) - 12px, 12px);
-  --calendar-padding: clamp(4px, var(--calendar-spare) - var(--calendar-margin), 12px);
+  --calendar-margin: clamp(0px, var(--calendar-spare) - 0.75rem, 0.75rem);
+  --calendar-padding: clamp(0.25rem, var(--calendar-spare) - var(--calendar-margin), 0.75rem);
   --calendar-cell: min(
     var(--target-min),
     calc(
@@ -48,7 +48,7 @@
 
 .eulen-calendar {
   display: grid;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .eulen-calendar-header {
@@ -61,7 +61,7 @@
 
 .eulen-calendar-title {
   overflow: hidden;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: var(--weight-semibold);
   line-height: 1.25rem;
   font-variant-numeric: tabular-nums;
@@ -73,7 +73,7 @@
 }
 
 .eulen-calendar-title:lang(ar) {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.5rem;
 }
 
@@ -93,7 +93,7 @@
 .eulen-calendar-grid th {
   block-size: 2rem;
   padding: 0;
-  font-size: 0.75rem;
+  font-size: 0.8333rem;
   font-weight: var(--weight-regular);
   line-height: 1rem;
   color: var(--color-text-secondary);
@@ -101,7 +101,7 @@
 }
 
 .eulen-calendar-grid th:lang(ar) {
-  font-size: 0.8125rem;
+  font-size: 0.90625rem;
 }
 
 .eulen-calendar-cell {
@@ -153,7 +153,7 @@
   margin: 0;
   padding: 0;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -172,7 +172,7 @@
 }
 
 .eulen-calendar-day:lang(ar) {
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 /* Days of the months either side: quieter, and still a press away. */
@@ -279,9 +279,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-block-start: 8px;
-  padding-block-start: 8px;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.5rem;
   border-block-start: 1px solid var(--color-border-hairline);
 }
 
@@ -291,13 +291,13 @@
 
 .eulen-date-picker-hint {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.8333rem;
   line-height: 1.125rem;
   color: var(--color-text-secondary);
 }
 
 .eulen-date-picker-hint:lang(ar) {
-  font-size: 0.875rem;
+  font-size: 0.90625rem;
   line-height: 1.375rem;
 }
 

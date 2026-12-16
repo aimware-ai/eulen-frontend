@@ -1,6 +1,6 @@
 /*
  * The shell of a text field, shared by the Input and the Textarea (docs/design/components/Input.md,
- * Textarea.md): Eulen's pill with continuous corners, the Select's sizes (32, 36 and 48 px), an edge at
+ * Textarea.md): Eulen's pill with continuous corners, the Select's sizes (2, 2.25 and 3 rem), an edge at
  * 3:1 (WCAG 1.4.11), and a 44 px tall hit area. The Textarea is the same shell grown taller: it keeps the
  * Input's corner radius at its size, and at one line it is exactly as tall.
  */
@@ -12,7 +12,7 @@
   --field-height: 2.25rem;
   --field-padding: 0.875rem;
   --field-icon: 1rem;
-  --field-font-size: 0.875rem;
+  --field-font-size: 0.9375rem;
   --field-leading: 1.25rem;
   --field-radius: 1.125rem;
 
@@ -68,7 +68,7 @@
   --field-height: 2rem;
   --field-padding: 0.75rem;
   --field-icon: 0.875rem;
-  --field-font-size: 0.75rem;
+  --field-font-size: 0.875rem;
   --field-leading: 1rem;
   --field-radius: 1rem;
 }
@@ -84,12 +84,12 @@
 
 /* Arabic is set one pixel larger at every size, with more leading (04-type.md §2.1). */
 .eulen-text-field:lang(ar) {
-  --field-font-size: 0.9375rem;
+  --field-font-size: 1rem;
   --field-leading: 1.5rem;
 }
 
 .eulen-text-field[data-size="sm"]:lang(ar) {
-  --field-font-size: 0.8125rem;
+  --field-font-size: 0.9375rem;
   --field-leading: 1.25rem;
 }
 
@@ -100,17 +100,18 @@
 
 /*
  * On a touch screen, typed text is never smaller than 16 px: it stays readable at arm's length, and a
- * phone has no reason to zoom the page when the field takes focus.
+ * phone has no reason to zoom the page when the field takes focus. The 16 px is the browsers' own
+ * threshold, not one of Eulen's lengths, so it is written in px and never scales.
  */
 @media (pointer: coarse) {
   .eulen-text-field,
   .eulen-text-field:lang(ar) {
-    --field-font-size: 1rem;
+    --field-font-size: max(1rem, 16px);
     --field-leading: 1.5rem;
   }
 
   .eulen-text-field[data-size="lg"]:lang(ar) {
-    --field-font-size: 1.0625rem;
+    --field-font-size: max(1.0625rem, 16px);
     --field-leading: 1.75rem;
   }
 }
@@ -263,7 +264,7 @@ input.eulen-text-field-control {
 
   .eulen-text-field:has(.eulen-text-field-control:focus-visible) {
     outline: 2px solid Highlight;
-    outline-offset: 3px;
+    outline-offset: 0.1875rem;
     box-shadow: none;
   }
 

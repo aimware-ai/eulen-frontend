@@ -1,3 +1,5 @@
+import { remToPx } from "../../lib/layout/scale";
+
 /**
  * The Split Bar's arithmetic (docs/design/components/SplitBar.md §Behavior), kept apart from its drawing
  * so every rule can be tested on its own: which values take part, each part's share of the visible
@@ -38,14 +40,27 @@ export const WIDEN_SHARE = 0.045;
 /** The widest a part pointed at may grow, so its neighbours never vanish while it reads. */
 export const MAX_ACTIVE_SHARE = 0.8;
 
-/** A part above zero is never drawn narrower than this, so it can always be seen and pointed at. */
-export const MIN_SEGMENT_PX = 6;
+/** A part above zero is never drawn narrower than this (rem), so it can always be seen and pointed at. */
+export const MIN_SEGMENT_REM = 0.375;
 
-/** The words inside a part: the space before them, between name and share, and after them. */
-export const LABEL_PAD_START_PX = 12;
-export const LABEL_GAP_PX = 6;
-/** After the words: the part's full-color edge (3 px), the parting gap (2 px) and air. */
-export const LABEL_PAD_END_PX = 13;
+/** The words inside a part, in rem: the space before them, and between name and share. */
+export const LABEL_PAD_START_REM = 0.75;
+export const LABEL_GAP_REM = 0.375;
+/**
+ * After the words: the part's full-color edge (0.1875 rem) and air, in rem, and the parting gap, which
+ * is a 2 px hairline and does not scale.
+ */
+export const LABEL_PAD_END_REM = 0.6875;
+export const PARTING_GAP_PX = 2;
+
+/** The space around a part's words, in CSS px now. */
+function labelPads(): { start: number; gap: number; end: number } {
+  return {
+    start: remToPx(LABEL_PAD_START_REM),
+    gap: remToPx(LABEL_GAP_REM),
+    end: remToPx(LABEL_PAD_END_REM) + PARTING_GAP_PX,
+  };
+}
 
 /** A finite number of zero or more: the values that can be part of a whole. */
 export function isPartValue(value: number): boolean {
@@ -88,7 +103,7 @@ export interface WidthOptions {
  * How wide each part is drawn, as shares of the bar that add up to 1 (or all zero). A part pointed at
  * widens by `WIDEN_SHARE`, or enough to hold its words, up to `MAX_ACTIVE_SHARE`, and the others give
  * way in proportion, so it only ever grows on both sides and never slips from under the pointer. Then
- * every part above zero is held to at least `MIN_SEGMENT_PX`, taken in proportion from the parts other
+ * every part above zero is held to at least `MIN_SEGMENT_REM`, taken in proportion from the parts other
  * than the one pointed at, unless the bar is too narrow to give each its sliver.
  */
 export function widthsOf(shares: readonly number[], options: WidthOptions): number[] {
@@ -111,7 +126,7 @@ export function widthsOf(shares: readonly number[], options: WidthOptions): numb
       held.add(active);
     }
   }
-  const floor = barPx > 0 ? MIN_SEGMENT_PX / barPx : 0;
+  const floor = barPx > 0 ? remToPx(MIN_SEGMENT_REM) / barPx : 0;
   if (floor <= 0 || drawn * floor >= 1) return widths;
   // Raise the slivers to the floor and take what they gain from the parts not yet settled, in
   // proportion, until none is below it.
@@ -145,9 +160,10 @@ export function endsOf(widths: readonly number[]): number[] {
 
 /** The space a part's words need: its name and share together, or its share alone. */
 export function needOf(nameWidth: number, shareWidth: number): { full: number; share: number } {
+  const pads = labelPads();
   return {
-    full: LABEL_PAD_START_PX + nameWidth + LABEL_GAP_PX + shareWidth + LABEL_PAD_END_PX,
-    share: LABEL_PAD_START_PX + shareWidth + LABEL_PAD_END_PX,
+    full: pads.start + nameWidth + pads.gap + shareWidth + pads.end,
+    share: pads.start + shareWidth + pads.end,
   };
 }
 

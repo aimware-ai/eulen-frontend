@@ -1,6 +1,6 @@
 /*
  * Timeline (Timeline.tsx; docs/design/components/Timeline.md): points on one line, newest first.
- * Each point is a 44 px row with 10 px corners: a 28 px bead on the line, holding the icon of what
+ * Each point is a 44 px row with 0.625 rem corners: a 1.75 rem bead on the line, holding the icon of what
  * made the point, then its title in SemiBold and its time, detail and note in the secondary footnote.
  * The chosen point sits on the fill with its bead in ink; the sliding highlight moves beneath the rows
  * (D31). The line is the hairline, drawn from each bead to the next.

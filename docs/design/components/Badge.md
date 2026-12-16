@@ -16,7 +16,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11), HIG-PRINCIPLES
 | Prop | Type | Default | Intent |
 |---|---|---|---|
 | `variant` | `neutral`, `primary`, `outline`, `brand`, `success`, `warning`, `info`, `destructive` | `neutral` | below |
-| `size` | `sm`, `md`, `lg` | `md` | 16, 20 and 24 px tall |
+| `size` | `sm`, `md`, `lg` | `md` | 1, 1.25 and 1.5 rem tall |
 | `children` | node | — | the words or number |
 | `count` / `max` | number / number | — / 99 | a count in the interface's digits, shown as "{max}+" beyond `max` (in place of `children`) |
 | `dot` | boolean | `false` | a dot before the content, in the text color; keep a word beside it |
@@ -27,15 +27,15 @@ Every other `span` attribute passes through.
 
 ## Anatomy and measurements
 
-At the default text size (sizes are in rem, so badges grow with the reader's text size):
+Sizes are in rem, so badges grow with the reader's text size:
 
 | Size | Height | Padding (with border) | Gap | Icon | Label, English | Label, Arabic |
 |---|---|---|---|---|---|---|
-| `sm` | 16 px | 4 px | 3 px | 10 px | 11 px, +0.02em | 12 px |
-| `md` | 20 px | 6 px | 4 px | 12 px | 12 px | 13 px |
-| `lg` | 24 px | 7 px | 5 px | 14 px | 14 px, −0.006em | 15 px |
+| `sm` | 1 rem | 0.25 rem | 0.1875 rem | 0.625 rem | 0.8333 rem, +0.02em | 0.90625 rem |
+| `md` | 1.25 rem | 0.375 rem | 0.25 rem | 0.75 rem | 0.875 rem | 0.9375 rem |
+| `lg` | 1.5 rem | 0.4375 rem | 0.3125 rem | 0.875 rem | 0.9375 rem, −0.006em | 1 rem |
 
-Weight 600, line height 1, tabular digits, so a count that changes keeps its width. The dot is 6 px. The minimum width is the height, so one character (a count under ten) is a circle. The drawing is the button family's: a flat fill, fully round continuous corners (`999px`, `corner-shape: superellipse(1.2)`), and a 1 px border on every variant, transparent but for Outline, so all variants share one box.
+The labels are the `xs`, `sm` and `md` steps of the control ladders (`04-type.md` §2.4), so the smallest is the 12 px floor (13.05 px in Arabic) at the default text size. Weight 600, line height 1, tabular digits, so a count that changes keeps its width. The dot is 0.375 rem. The minimum width is the height, so one character (a count under ten) is a circle. The drawing is the button family's: a flat fill, fully round continuous corners (`999rem`, `corner-shape: superellipse(1.2)`), and a 1 px border on every variant, transparent but for Outline, so all variants share one box.
 
 ## Color
 

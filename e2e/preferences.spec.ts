@@ -4,6 +4,7 @@ import { expect, type Locator, type Page, type Response, type Route, test } from
 import { playgroundShown } from "./playground";
 import { signedIn, useToken } from "./session";
 import { guardFirefoxAriaReflection, WCAG_TAGS } from "./axe";
+import { expectRem } from "./scale";
 
 /**
  * The account's Sounds and Reduce motion preferences (09-motion.md §5, 15-sound.md §6), through the
@@ -193,13 +194,13 @@ test.describe("account preferences, against the backend's contract", () => {
       await expect(description).toContainText(message);
       await expect(description).toHaveAttribute("lang", messageLanguage);
       const arabic = messageLanguage === "ar";
-      await expect(description).toHaveCSS("font-size", arabic ? "16px" : "15px");
-      await expect(description).toHaveCSS("line-height", arabic ? "26px" : "20px");
+      await expectRem(description, "font-size", arabic ? 1 : 0.9375);
+      await expectRem(description, "line-height", arabic ? 1.625 : 1.25);
       expect(await description.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(
         arabic ? /^"?Rubik/u : /^"?Inter/u,
       );
       const title = toast.locator(".eulen-toast-title");
-      await expect(title).toHaveCSS("font-size", interfaceLanguage === "ar" ? "18px" : "17px");
+      await expectRem(title, "font-size", interfaceLanguage === "ar" ? 1.125 : 1.0625);
     });
   }
 

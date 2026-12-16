@@ -13,7 +13,6 @@ import {
 } from "../components/composer-controls";
 import { Disclosure } from "../components/disclosure";
 import { AssistantMessage, QueuedMessage, UserMessage } from "../components/message";
-import { StartConversationIllustration } from "../components/illustration";
 import { Placeholder } from "../components/placeholder";
 import { Avatar } from "../components/avatar";
 import {
@@ -530,11 +529,7 @@ export function FoundationsSection() {
         </div>
       </Specimen>
       <Specimen title="foundations.state" caption="foundations.state.caption" layout="stack">
-        <StateMessage
-          tone="empty"
-          title={t("demo.state.empty")}
-          illustration={<StartConversationIllustration fit="contain" />}
-        />
+        <StateMessage tone="empty" character="idle" title={t("demo.state.empty")} />
         <StateMessage
           tone="unavailable"
           title={t("demo.state.unavailable")}
@@ -543,6 +538,7 @@ export function FoundationsSection() {
         />
         <StateMessage
           tone="failure"
+          character="failed"
           title={t("demo.state.failed")}
           action={<Button variant="outline">{t("threadList.retry")}</Button>}
           reference="9b07d2aa"

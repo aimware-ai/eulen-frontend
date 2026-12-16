@@ -61,10 +61,10 @@ The words are the caller's (the label, `valueText`, `detail`, the action), whole
 
 | Part | Measure |
 |---|---|
-| Whole | a grid, 8 px between the head, the track and the detail; it shrinks to its column |
-| Head | a wrapping row, 4 px between rows and 8 px between items, in `subhead`: the label (growing, at least 10 rem before the slot wraps), the reading slot pushed to the inline end, then the action |
+| Whole | a grid, 0.5 rem between the head, the track and the detail; it shrinks to its column |
+| Head | a wrapping row, 0.25 rem between rows and 0.5 rem between items, in `subhead`: the label (growing, at least 10 rem before the slot wraps), the reading slot pushed to the inline end, then the action |
 | Reading slot | at least 3.5 ch, tabular figures, `color.text.secondary`; glyphs 1 em square, stroke 2.5 |
-| Track | 0.25 rem (4 px), a capsule on `color.fill`, clipping the ink; with more contrast it takes a 1 px `color.border.control` edge |
+| Track | 0.25 rem, a capsule on `color.fill`, clipping the ink; with more contrast it takes a 1 px `color.border.control` edge |
 | Ink | the track's full width in `color.text.primary`, slid back from the inline end by what is not done, so its rounded end is the leading edge |
 | Detail | `footnote`, `color.text.secondary` (`color.status.failure` on failure), wrapping |
 

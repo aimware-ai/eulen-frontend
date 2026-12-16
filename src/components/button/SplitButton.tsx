@@ -14,6 +14,7 @@ import {
 import { SlidingHighlight } from "../menu/SlidingHighlight";
 import "../menu/menu.css";
 import "./button-group.css";
+import { remToPx } from "../../lib/layout/scale";
 
 interface SplitLook {
   variant: ButtonVariant;
@@ -148,8 +149,8 @@ export function SplitButtonMenu({
         <Menu.Positioner
           className="eulen-menu-positioner"
           align="end"
-          sideOffset={8}
-          collisionPadding={12}
+          sideOffset={remToPx(0.5)}
+          collisionPadding={remToPx(0.75)}
         >
           <Menu.Popup
             className="eulen-menu"

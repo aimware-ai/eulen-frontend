@@ -14,7 +14,7 @@ unknowns: none
 | Part | What it is |
 |---|---|
 | Group label | an `h3` in the secondary footnote: Today, Yesterday, Previous 7 days, Previous 30 days, then the month (with its year when not this year) |
-| Row | 44 px at least, 10 px corners: the title cut at one line; a group mark for a shared thread; the spinner while a turn answers; the More button |
+| Row | 44 px at least, 0.625 rem corners: the title cut at one line; a group mark for a shared thread; the spinner while a turn answers; the More button |
 | Current row | the fill, SemiBold, `aria-current="page"` |
 | More (`ThreadMenu`) | an `xs` ghost icon button opening Rename and Archive for the thread's creator, and Make this a task where the plan includes it (`30-council-and-tasks.md` §7.1, added 2026-12-09; Ask Council about this was removed by D40); shown when it holds at least one item |
 | Loading more | a spinner row with "Loading more conversations" |

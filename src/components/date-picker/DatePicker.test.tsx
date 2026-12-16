@@ -353,12 +353,12 @@ describe("DatePicker", () => {
 
   it("gives up its margin to the screen's edges on narrow screens, before its days' size", () => {
     // 12 px wherever seven 44 px days fit with room to spare; less, then none, below 358 px.
-    expect(calendarMargin(343, 44)).toBe(4.5); // 358 px with a 15 px classic scrollbar
-    expect(calendarMargin(1024, 44)).toBe(12);
-    expect(calendarMargin(358, 44)).toBe(12);
-    expect(calendarMargin(340, 44)).toBe(3);
-    expect(calendarMargin(334, 44)).toBe(0);
-    expect(calendarMargin(320, 44)).toBe(0);
-    expect(calendarMargin(280, 44)).toBe(0);
+    expect(calendarMargin(343, 44, 12)).toBe(4.5); // 358 px with a 15 px classic scrollbar
+    expect(calendarMargin(1024, 44, 12)).toBe(12);
+    expect(calendarMargin(358, 44, 12)).toBe(12);
+    expect(calendarMargin(340, 44, 12)).toBe(3);
+    expect(calendarMargin(334, 44, 12)).toBe(0);
+    expect(calendarMargin(320, 44, 12)).toBe(0);
+    expect(calendarMargin(280, 44, 12)).toBe(0);
   });
 });

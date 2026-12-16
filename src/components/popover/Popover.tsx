@@ -7,6 +7,7 @@ import { cue } from "../../lib/sound/sound";
 import { Button, type ButtonSize, type ButtonVariant } from "../button";
 import "../menu/menu.css";
 import "./popover.css";
+import { remToPx } from "../../lib/layout/scale";
 
 /**
  * Popover: a small panel that explains something or asks for one small thing, in place, beside the
@@ -91,8 +92,8 @@ export function PopoverContent({
         className="eulen-menu-positioner"
         side={side}
         align={align}
-        sideOffset={8}
-        collisionPadding={12}
+        sideOffset={remToPx(0.5)}
+        collisionPadding={remToPx(0.75)}
       >
         <BasePopover.Popup
           {...props}

@@ -26,8 +26,8 @@
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .eulen-modal-backdrop[data-backdrop="blur"] {
     background-color: color-mix(in oklch, var(--color-scrim) 60%, transparent);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(0.375rem);
+    backdrop-filter: blur(0.375rem);
   }
 }
 
@@ -155,7 +155,7 @@
  * On a narrow screen the sheet spans the width and rests on the bottom edge, its lower corners square,
  * with the home indicator's room inside it rather than below it.
  */
-@media (max-width: 40rem) {
+@media (max-width: 36rem) {
   .eulen-modal-viewport {
     --modal-margin: var(--space-3);
   }
@@ -261,7 +261,7 @@
 }
 
 /* Narrow: the actions share the width, the primary one last (at the end, or alone below). */
-@media (max-width: 30rem) {
+@media (max-width: 27rem) {
   .eulen-modal-footer > * {
     flex: 1 1 auto;
   }

@@ -31,7 +31,7 @@
 }
 
 .eulen-source-quote {
-  border-inline-start: 3px solid var(--color-brand);
+  border-inline-start: 0.1875rem solid var(--color-brand);
   font-size: var(--type-reading-quote-size);
   line-height: var(--type-reading-quote-leading);
   margin: 0;

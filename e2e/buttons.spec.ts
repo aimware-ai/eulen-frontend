@@ -2,6 +2,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground } from "./playground";
 import { wcagViolations } from "./axe";
+import { expectRem, rem } from "./scale";
 
 /** The button family in the design playground (docs/design/components/Button.md). */
 
@@ -20,10 +21,12 @@ test.describe("buttons", () => {
     const heights = await sizes.evaluateAll((buttons) =>
       buttons.map((b) => b.getBoundingClientRect().height),
     );
-    expect(heights).toEqual([28, 32, 36, 48]);
+    // 1.75, 2, 2.25 and 3 rem; drawn on the layout grid, so to within half a pixel.
+    expect(heights).toHaveLength(4);
+    [1.75, 2, 2.25, 3].forEach((size, index) => expect(heights[index]).toBeCloseTo(rem(size), 0));
 
     const primary = specimen(page, "Variants").getByRole("button", { name: "Primary" });
-    await expect(primary).toHaveCSS("border-radius", "999px");
+    await expectRem(primary, "border-radius", 999);
     await expect(primary).toHaveCSS("background-color", "rgb(31, 30, 27)");
     await expect(primary).toHaveCSS("color", "rgb(250, 249, 247)");
     await expect(primary).toHaveCSS("font-weight", "600");
@@ -46,7 +49,7 @@ test.describe("buttons", () => {
     if (!box) return;
     const centerX = box.x + box.width / 2;
     const centerY = box.y + box.height / 2;
-    // 21 px above and below the center are still the button, though it is drawn 28 px tall.
+    // 21 px above and below the center are still the button, though it is drawn 1.75 rem tall.
     for (const y of [centerY - 21, centerY + 21]) {
       const hit = await page.evaluate(
         ([x, py]) =>
@@ -59,7 +62,7 @@ test.describe("buttons", () => {
     const icon = page.locator("#icon-button .eulen-button[data-size='xs']").first();
     const iconBox = await icon.boundingBox();
     if (!iconBox) throw new Error("no icon button");
-    expect(iconBox.width).toBe(28);
+    expect(iconBox.width).toBeCloseTo(rem(1.75), 0);
     const hitBeside = await page.evaluate(
       ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.closest(".eulen-button") !== null,
       [iconBox.x - 6, iconBox.y + iconBox.height / 2],

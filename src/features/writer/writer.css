@@ -78,7 +78,7 @@
 }
 
 .eulen-writer-row-link:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 0.1875rem solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -138,7 +138,7 @@
 }
 
 .eulen-writer-title:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 0.1875rem solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -322,8 +322,8 @@
 }
 
 .eulen-writer-editor:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 4px;
+  outline: 0.1875rem solid var(--color-focus);
+  outline-offset: 0.25rem;
 }
 
 .eulen-writer-surface :is(.eulen-writer-p, .eulen-writer-li) {
@@ -488,7 +488,7 @@
   padding-block: 0;
   padding-inline: var(--space-3) 0;
   border: 0;
-  border-inline-start: 3px solid var(--color-border-control);
+  border-inline-start: 0.1875rem solid var(--color-border-control);
 }
 
 .eulen-writer-change[data-decision="accept"] {
@@ -595,4 +595,12 @@
   inline-size: 1em;
   block-size: 1em;
   color: var(--color-text-secondary);
+}
+
+/* On a touch screen, typed text is never smaller than 16 px, the browsers' own threshold for zooming
+   the page when a field takes focus (field/text-field.css). */
+@media (pointer: coarse) {
+  .eulen-writer-diagram-code {
+    font-size: max(var(--type-code-size), 16px);
+  }
 }

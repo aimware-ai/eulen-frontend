@@ -56,12 +56,12 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.5.7, 2.5.8, 4.1.2, 4.
 
 | Part | Measure |
 |---|---|
-| Zone | a centered column, 8 px apart, padding 24 × 16 px, 14 px corners (`--radius-card`, continuous), 1 px dashed edge |
-| Mark | 2.5 rem round on `color.fill`, `file-up` 1.25 rem in `color.text.secondary`, 4 px more below it |
+| Zone | a centered column, 0.5 rem apart, padding 1.5 × 1 rem, 0.875 rem corners (`--radius-card`, continuous), 1 px dashed edge |
+| Mark | 2.5 rem round on `color.fill`, `file-up` 1.25 rem in `color.text.secondary`, 0.25 rem more below it |
 | Title | `headline`, SemiBold, `color.text.primary`; not drawn while disabled, or on a touch screen without a pointer |
 | Refusal | the hint's measure, in `color.status.warning`, directly above the hint |
 | Hint | `subhead`, `color.text.secondary`, at most 32 rem wide, wrapping |
-| Button | an outline `sm` Eulen Button, 8 px more above it, 44 × 44 px hit area |
+| Button | an outline `sm` Eulen Button, 0.5 rem more above it, 44 × 44 px hit area |
 
 ## Color
 

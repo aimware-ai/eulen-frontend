@@ -22,7 +22,7 @@ The control that holds it states the same shortcut in `aria-keyshortcuts` ("Spac
 
 ## Anatomy and measurements
 
-At the default text size (rem, so the cap grows with the reader's text size): 22 px tall, at least 22 px wide, so one key is a square; 5 px inline padding; a 1 px `color.border.control` border on `color.fill`, the link radius; the caption size at weight 600, line height 1, tabular digits. It sits after the label, separated by a space, and takes `color.text.secondary`.
+In rem, so the cap grows with the reader's text size: 1.375 rem tall, at least 1.375 rem wide, so one key is a square; 0.3125 rem inline padding; a 1 px `color.border.control` border on `color.fill`, the link radius; the caption size at weight 600, line height 1, tabular digits. It sits after the label, separated by a space, and takes `color.text.secondary`.
 
 ## Direction and language
 

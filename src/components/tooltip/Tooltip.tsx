@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import "./tooltip.css";
+import { remToPx } from "../../lib/layout/scale";
 
 /** Where the tooltip sits against its trigger. The inline sides follow the reading direction. */
 export type TooltipSide = "top" | "bottom" | "inline-start" | "inline-end";
@@ -40,8 +41,8 @@ export function Tooltip({ label, children, side = "top", disabled = false }: Too
         <BaseTooltip.Positioner
           className="eulen-tooltip-positioner"
           side={side}
-          sideOffset={6}
-          collisionPadding={8}
+          sideOffset={remToPx(0.375)}
+          collisionPadding={remToPx(0.5)}
         >
           <BaseTooltip.Popup
             className="eulen-tooltip"

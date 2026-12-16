@@ -8,9 +8,28 @@
 
 1. **Space groups before lines do** (`CLAUDE.md` §4.2, grouping). Related things sit closer together than unrelated ones; a container or a hairline is added only when spacing is not enough.
 2. **Logical sides only** (`CLAUDE.md` §5). Layout is written in `inline`/`block` and `start`/`end`, so Arabic mirrors without a second stylesheet. §9 lists the only physical exceptions.
-3. **Sizes follow the text.** Type is in `rem` (`04-type.md`), and so are the page's widths and breakpoints, so a reader who enlarges text gets a layout that reflows for it, not one that overflows.
+3. **Sizes follow the text.** Every length is in `rem`, from one ratio (§1.1): type (`04-type.md`), space, shapes, the page's widths and its breakpoints, so a reader who enlarges text gets a layout that reflows for it, not one that overflows.
 4. **The space a component has decides its layout**, not the device. Components adapt to their container; only the page shell reads the viewport (§5).
 5. **Function never changes with size.** A narrow screen shows the same controls arranged differently (a dialog becomes a sheet, footer actions share the width), never fewer.
+
+### 1.1 One scale
+
+The whole interface is drawn at one ratio, set in one place: the root's font size is 90% of the reader's own default text size (`:root { font-size: 90% }`, `src/styles/tokens.css`). Every length Eulen draws (type and leading, space, radii, icons, control heights, widths, insets, travel in motion) is written in `rem`, so all of it derives from that ratio. At the browsers' default text size of 16 px, 1 rem is 14.4 px. A reader who sets a larger default text size gets a proportionally larger interface, and zoom scales it as it scales any page.
+
+A length in these documents is the `rem` the code writes. Where a document explains a rendered size, it gives the px at the default text size in parentheses: 1.0625 rem (15.3 px).
+
+Four kinds of value stay in `px`, on purpose, because their job is a fixed size on the screen rather than a share of the interface:
+
+| Value | Why it does not scale |
+|---|---|
+| Hairlines, borders, field edges, focus rings and offsets, and blur of 2 px and under | They draw an edge. Scaled, they would land between device pixels and turn soft or vanish; at 1 and 2 px they stay crisp at every text size. |
+| The target, `--target-min`, 44 px (§7) | It is an accessibility floor for a finger or a pointer, never a proportion: scaled down, targets would fall under it. |
+| Typed text on a touch screen, never under 16 px (`max(<the role's size>, 16px)` under `(pointer: coarse)`) | Mobile browsers zoom the page when a field whose text is under 16 px takes focus. |
+| The spacing scale, `--space-*` (§3): the one scale's 90% in px, on a 3.6 px base | The space between things does not grow with the reader's text size, so enlarged text keeps the room it needs and the page reflows rather than overflows (§8). At the default text size each step equals its rem (3.6 px = 0.25 rem). |
+
+What is drawn outside the interface is measured in its own pixels and is not part of this scale: pictures and their served sizes, the app icons and favicon (`16-brand.md` §6), emails (`components/AuthEmail.md`), exports and the Writer's slide and document canvases.
+
+**Breakpoints.** A viewport media query measures `rem` against the browser's initial font size, not the root's, so a viewport width in a stylesheet is written already scaled, 0.9 times its width in the interface's `rem`: the dialog becomes a sheet below 36 rem (576 px at the default text size) and its footer actions share the width below 27 rem (432 px). Script builds a viewport query from a width in the interface's `rem` with `minViewportWidth` (`src/lib/layout/scale.ts`), so the frame's thresholds stay written as the interface's 64 rem and 88 rem (`components/WorkspaceFrame.md`) and switch at 921.6 px and 1,267.2 px; an element's own width, measured in script (`useInlineSizeRem`), and a container query in `rem` both measure against the root, so they are written in the interface's `rem` as they are.
 
 ## 2. Two tiers of geometry
 
@@ -23,15 +42,15 @@ A component value that a second component needs is promoted to a shared token in
 
 ## 3. Spacing scale
 
-A 4 px base. These are the steps in use; a step is added only when a design needs a distance the scale lacks, and then here first.
+A base of 3.6 px, the one scale's 90% of a 4 px grid, in px so it holds still as text grows (§1.1, §8). These are the steps in use; a step is added only when a design needs a distance the scale lacks, and then here first.
 
 | Token | Value | Used for (typical) |
 |---|---|---|
-| `--space-1` | 4 px | an icon and its label; rows inside one group |
-| `--space-2` | 8 px | controls inside one group; a field's label and input |
-| `--space-3` | 12 px | a narrow sheet's margin; between a field and the next |
-| `--space-4` | 16 px | the page's inline margin on a narrow screen; between groups |
-| `--space-6` | 24 px | a large card's padding; the page's block margin |
+| `--space-1` | 3.6 px | an icon and its label; rows inside one group |
+| `--space-2` | 7.2 px | controls inside one group; a field's label and input |
+| `--space-3` | 10.8 px | a narrow sheet's margin; between a field and the next |
+| `--space-4` | 14.4 px | the page's inline margin on a narrow screen; between groups |
+| `--space-6` | 21.6 px | a large card's padding; the page's block margin |
 
 The page's own margins never fall under `--space-4`, and on a notched screen they grow to the inset (§6).
 
@@ -41,23 +60,23 @@ The page's own margins never fall under `--space-4`, and on a notched screen the
 
 | Token | Value | For |
 |---|---|---|
-| `--radius-pill` | 999 px | buttons, fields (Input, Select, Number field), chips, badges, switches and sliders, segmented controls, tabs, a calendar's days |
-| `--radius-control` | 10 px | smaller shapes inside a surface: a card's media, an action card's preview, a toast's close and copy controls, an inline notice, the frame's home and skip links |
-| `--radius-menu-item` | 10 px | a row in a menu or list box; the ground of a focused chart bar or part and of a choice row |
-| `--radius-menu` | 14 px | the menu surface (Dropdown, Select, Date Picker) |
-| `--radius-card` | 14 px | cards, action cards, choice cards, an outlined table, toasts, notices, the vertical segmented tabs' track |
-| `--radius-dialog` | 20 px | the dialog, and a bottom sheet's top corners |
-| `--radius-link` | 4 px | a link button's focus and press ground |
+| `--radius-pill` | 999 rem | buttons, fields (Input, Select, Number field), chips, badges, switches and sliders, segmented controls, tabs, a calendar's days |
+| `--radius-control` | 0.625 rem | smaller shapes inside a surface: a card's media, an action card's preview, a toast's close and copy controls, an inline notice, the frame's home and skip links |
+| `--radius-menu-item` | 0.625 rem | a row in a menu or list box; the ground of a focused chart bar or part and of a choice row |
+| `--radius-menu` | 0.875 rem | the menu surface (Dropdown, Select, Date Picker) |
+| `--radius-card` | 0.875 rem | cards, action cards, choice cards, an outlined table, toasts, notices, the vertical segmented tabs' track |
+| `--radius-dialog` | 1.25 rem | the dialog, and a bottom sheet's top corners |
+| `--radius-link` | 0.25 rem | a link button's focus and press ground |
 
-Nested corners stay concentric: a surface's inner radius is its outer radius less its padding, which is why a 14 px menu with 4 px padding holds 10 px rows.
+Nested corners stay concentric: a surface's inner radius is its outer radius less its padding, which is why a 0.875 rem menu with 0.25 rem of padding holds 0.625 rem rows.
 
 **Elevation.** One level, `--elevation-float`, for surfaces that float over the page: menus and list boxes, the dialog, toasts and announcements. It has a value per appearance (`tokens-color.css`): a soft two-part shadow on Ivory, a deeper one in dark. Everything else lies flat on the page and is separated by space or a hairline (`--color-border-hairline`). In forced colors a floating surface keeps a system-colored border instead of a shadow, which forced colors remove.
 
 ## 5. Adapting to the space available
 
 - **Components** use container queries where their own width changes what they show (the Usage Meter's two-column summary at 20 rem, `usage-meter.css`). A component that lives in a panel the student can resize (the chat column, a document, the Library) is written this way from the start (`FRONTEND_TECH_STACK.md` §7.1).
-- **The page shell and page-level surfaces** read the viewport, in `rem`: the dialog becomes a bottom sheet under 40 rem and its footer actions share the width under 30 rem (`components/Modal.md`). Thresholds come from where the content stops working, never from a device list.
-- **Input, not size, decides hover.** Hover-only refinements sit under `(hover: hover) and (pointer: fine)`, and nothing is reachable by hover alone. Under a coarse pointer a field's text is at least 1 rem, so a phone does not zoom the page when the field takes focus (`text-field.css`).
+- **The page shell and page-level surfaces** read the viewport, in `rem`: the dialog becomes a bottom sheet under 36 rem and its footer actions share the width under 27 rem (`components/Modal.md`), each written already scaled (§1.1). Thresholds come from where the content stops working, never from a device list.
+- **Input, not size, decides hover.** Hover-only refinements sit under `(hover: hover) and (pointer: fine)`, and nothing is reachable by hover alone. Under a coarse pointer a field's text is at least 16 px, so a phone does not zoom the page when the field takes focus (`text-field.css`, §1.1).
 - **Full height** uses `100dvh` (the frame and the boot skeleton), so mobile browser bars never cut the page.
 
 ## 6. Safe areas

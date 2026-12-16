@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { useIntl } from "react-intl";
+import { lengthToPx } from "../../lib/layout/scale";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue, soundInput } from "../../lib/sound/sound";
 import { IconButton } from "../button";
@@ -32,7 +33,7 @@ export type TabsVariant = (typeof TABS_VARIANTS)[number];
 
 export const TABS_SIZES = ["sm", "md", "lg"] as const;
 
-/** Tabs drawn 24, 28 and 40 px tall in a capsule of 32, 36 and 48 px (the buttons' heights). */
+/** Tabs drawn 1.5, 1.75 and 2.5 rem tall in a capsule of 2, 2.25 and 3 rem (the buttons' heights). */
 export type TabsSize = (typeof TABS_SIZES)[number];
 
 export type TabsOrientation = "horizontal" | "vertical";
@@ -166,7 +167,7 @@ function reveal(list: HTMLElement, tab: HTMLElement, smooth: boolean) {
   const before = tabBox.left - listBox.left;
   const after = tabBox.right - listBox.right;
   // Room beyond the tab for the scroll button at that edge, so the tab never sits under it.
-  const room = Number.parseFloat(getComputedStyle(list).getPropertyValue("--tabs-edge-room")) || 0;
+  const room = lengthToPx(getComputedStyle(list).getPropertyValue("--tabs-edge-room"));
   let delta = 0;
   if (before < room) delta = before - room;
   else if (after > -room) delta = after + room;

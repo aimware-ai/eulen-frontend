@@ -20,7 +20,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.7, 2.5.8, 4.
 | `onValueChange` / `onValueCommitted` | `(value, details)` | — | every change, or once a drag, track press or key press ends |
 | `min`, `max`, `step`, `largeStep` | number | 0, 100, 1, ten steps | the range and its steps |
 | `minStepsBetweenValues` | number | 0 | the least gap between a range's thumbs |
-| `size` | `sm`, `md`, `lg` | `md` | capsules 16, 20 and 24 px tall (the Switch's heights) with thumbs of 15 × 10, 21 × 14 and 27 × 18 px |
+| `size` | `sm`, `md`, `lg` | `md` | capsules 1, 1.25 and 1.5 rem tall (the Switch's heights) with thumbs as tall as the capsule less its 3 px ring on each side, and half as long again (12.6 × 8.4, 18 × 12 and 23.4 × 15.6 px at the default text size) |
 | `orientation` | `horizontal`, `vertical` | `horizontal` | vertical runs from the bottom up, 10 rem long |
 | `format` | `Intl.NumberFormatOptions` | — | a unit, a percentage or a currency, in the interface's digits |
 | `getValueText` | `(value, index) => string` | — | the value in the page's own words ("Medium"), for the value line and for each thumb as it is read |
@@ -34,14 +34,14 @@ The label (the shared field label) with the live value at the end of its line, i
 
 | Part | Drawing | sm | md | lg |
 |---|---|---|---|---|
-| Capsule (rail) | `color.fill` with a 1 px `color.border.control` edge, fully round; spans the slider's width, its ends aligned with the label line | 16 px tall | 20 px | 24 px |
-| Fill | ink (`color.text.primary`), fully round, as tall as the capsule and over its edge; from the capsule's start (a range: from the low thumb) to 3 px past the thumb's end, so it closes around it | 16 px | 20 px | 24 px |
-| Thumb | a knob in `color.background` inside the fill: a rounded rectangle laid along the track, inset 3 px (the 1 px edge and 2 px, as the Switch's thumb); the ink around it is its ring. Flat, with a 1 px line of the fill's ink around it (below) | 15 × 10 px | 21 × 14 px | 27 × 18 px |
-| Thumb corners | radius 0.35 of the thumb's height, with the system's continuous corners (`--corner-shape`) where the browser draws them | 3.5 px | 4.9 px | 6.3 px |
+| Capsule (rail) | `color.fill` with a 1 px `color.border.control` edge, fully round; spans the slider's width, its ends aligned with the label line | 1 rem tall | 1.25 rem | 1.5 rem |
+| Fill | ink (`color.text.primary`), fully round, as tall as the capsule and over its edge; from the capsule's start (a range: from the low thumb) to the 3 px ring past the thumb's end, so it closes around it | 1 rem | 1.25 rem | 1.5 rem |
+| Thumb | a knob in `color.background` inside the fill: a rounded rectangle laid along the track, inset 3 px, the capsule's 1 px edge and a 2 px inset (as the Switch's thumb), hairlines, so in px at every text size; the ink around it is its ring. Flat, with a 1 px line of the fill's ink around it (below) | 12.6 × 8.4 px | 18 × 12 px | 23.4 × 15.6 px |
+| Thumb corners | radius 0.35 of the thumb's height, with the system's continuous corners (`--corner-shape`) where the browser draws them | 2.94 px | 4.2 px | 5.46 px |
 
-The thumb's height is 0.625, 0.7 and 0.75 of the capsule's, the Switch's ratios; its length is 1.5 times its height. At 1.5 the thumb reads plainly as wider than tall at every size yet stays a knob, not a bar: a smaller ratio is hard to tell from a square at the small size (11 × 10 at 1.1), a larger one eats the travel and starts to read as a second fill. Corners of 0.35 of the height leave a straight run on all four sides, so it reads as a rounded rectangle and not as a pill, while keeping the ink ring at the thumb's end corners near 2 px against the capsule's round end (2.4, 2.1 and 1.9 px by geometry with round corners, a little less where continuous corners are drawn; 3 px everywhere else). Upright (vertical), the thumb turns with the track: 10 × 15, 14 × 21 and 18 × 27 px.
+The thumb's height is the capsule's less 6 px, as the Switch's; its length is 1.5 times its height. At 1.5 the thumb reads plainly as wider than tall at every size yet stays a knob, not a bar: a smaller ratio is hard to tell from a square at the small size (9.2 × 8.4 px at 1.1), a larger one eats the travel and starts to read as a second fill. Corners of 0.35 of the height leave a straight run on all four sides, so it reads as a rounded rectangle and not as a pill, while keeping the ink ring at the thumb's end corners near its full width against the capsule's round end (a little under 3 px at its end corners, by geometry, and less where continuous corners are drawn; 3 px everywhere else). Upright (vertical), the thumb turns with the track: 8.4 × 12.6, 12 × 18 and 15.6 × 23.4 px.
 
-The thumb's center travels from half its length and the 3 px ring inside one end to the same inside the other (the travel's inset: 10.5, 13.5 and 16.5 px), so at either end the ring around it is as wide as across it and it never leaves the capsule. The size is in `rem` with the capsule, so with larger text the thumb grows in proportion. Every thumb answers to 44 × 44 px, centered on it; a press anywhere on the 44 px band lands.
+The thumb's center travels from half its length and the 3 px ring inside one end to the same inside the other (the travel's inset: 9.3, 12 and 14.7 px at the default text size), so at either end the ring around it is as wide as across it and it never leaves the capsule. The capsule is in `rem`, so with larger text the thumb grows with it; the ring stays 3 px. Every thumb answers to 44 × 44 px, centered on it; a press anywhere on the 44 px band lands.
 
 **Where a range's thumbs meet.** The thumbs may come within a step of each other, closer than a thumb's length, so the one moved last lies over the other (Base UI raises it). A 1 px line of the fill's ink around each thumb (`box-shadow`, in the fill's color in every state, hover included) parts them; on the fill it sits in, it cannot be seen.
 
@@ -53,7 +53,7 @@ The thumb's center travels from half its length and the 3 px ring inside one end
 | Hover (pointer over the band) | the edge darkens to `color.text.secondary` and the ink lifts 12% toward white, as the Switch's hover |
 | Dragging | the hover drawing, and the thumb that moves settles to `motion.press-scale-choice` (only that one: Base UI marks every thumb of a range while one is dragged, and focuses the one that moves) |
 | Pressed thumb | the thumb settles before it moves |
-| Focus (keyboard) | a 2 px `color.focus` ring around the focused thumb, following its rounded rectangle 5 px out (2 px outside the capsule), so it reads over the fill, the rail and the page |
+| Focus (keyboard) | a 2 px `color.focus` ring around the focused thumb, following its rounded rectangle the ring and 2 px out (3 px and 2 px; 2 px outside the capsule), so it reads over the fill, the rail and the page |
 | Disabled | the Switch's disabled drawing: a muted rail with a hairline edge, a muted fill, the knob kept; no pointer or keyboard |
 | Read only | none, by decision (D27, 12-design-system.md §9): the Slider is the one form control without a read-only state. Base UI 1.9's Slider has none either |
 

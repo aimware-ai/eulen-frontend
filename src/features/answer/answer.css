@@ -59,7 +59,7 @@
  */
 .eulen-answer-body {
   overflow: clip;
-  overflow-clip-margin: 4px;
+  overflow-clip-margin: 0.25rem;
 }
 
 .eulen-answer :is(ul, ol) {
@@ -77,7 +77,7 @@
 /* A quotation the answer itself makes: a neutral rule, never italic (04-type.md §2.2). Royal Blue is
    kept for evidence, which only a verified citation is (06-color.md §1). */
 .eulen-answer blockquote {
-  border-inline-start: 3px solid var(--color-border-control);
+  border-inline-start: 0.1875rem solid var(--color-border-control);
   color: var(--color-text-secondary);
   margin-inline: 0;
   padding-inline-start: var(--space-4);

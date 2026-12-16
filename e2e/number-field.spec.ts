@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground } from "./playground";
+import { rem } from "./scale";
 
 /**
  * The number field in the design playground (docs/design/components/NumberField.md), in Chromium,
@@ -42,7 +43,7 @@ async function retype(field: Locator, text: string) {
 }
 
 test.describe("number field", () => {
-  test("draws at 32, 36 and 48 px, and each button answers to 44 × 44 px", async ({ page }) => {
+  test("draws at 2, 2.25 and 3 rem, and each button answers to 44 × 44 px", async ({ page }) => {
     await openPlayground(page);
     const sizes = specimen(page, "Sizes");
     await centerInView(sizes);
@@ -50,13 +51,15 @@ test.describe("number field", () => {
     const heights = await shells.evaluateAll((all) =>
       all.map((shell) => shell.getBoundingClientRect().height),
     );
-    expect(heights).toEqual([32, 36, 48]);
+    expect(heights).toHaveLength(3);
+    [2, 2.25, 3].forEach((size, index) => expect(heights[index]).toBeCloseTo(rem(size), 0));
 
-    // The small field's button is drawn 22 px wide; 21.5 px from its center is still the button.
+    // The small field's button is drawn as its 2 rem height less the 1 px border and 0.25 rem inset on
+    // each side; 21.5 px from its center is still the button.
     const increase = shells.first().getByRole("button", { name: "Increase" });
     const box = await increase.boundingBox();
     if (!box) throw new Error("no button");
-    expect(box.height).toBe(22);
+    expect(box.height).toBeCloseTo(rem(2) - 2 - rem(0.5), 0);
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
     for (const [x, y] of [

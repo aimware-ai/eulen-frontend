@@ -9,7 +9,7 @@ grounding: WCAG 2.2 (1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8), HIG-PRINCIPLES
 
 The founders chose Reference A's button family as the target, to be matched as closely as possible in look, feel and behavior, with Eulen's specifications updated where they disagreed (D25). Eulen keeps its own identity where the instruction asked for no unnecessary change: its palette and focus color (06), its typefaces (04) and Lucide icons (FRONTEND_TECH_STACK §3.17). What comes from the reference is the drawing: the shape, proportions, borders, the flat fills with no shadow, the states, the press, the timings, the loading indicator and the animated content.
 
-**The drawing style.** Flat, filled pills. No gradients, no inner highlights, no drop shadows on buttons: depth comes only from fill against ground and from the press. Corners are fully round (`999px`) and, where the browser supports `corner-shape`, continuous (`superellipse(1.2)`), which softens the shoulder of the curve. Outline buttons have a 1 px hairline; every other variant has a transparent 1 px border so all variants have the same box.
+**The drawing style.** Flat, filled pills. No gradients, no inner highlights, no drop shadows on buttons: depth comes only from fill against ground and from the press. Corners are fully round (`999rem`) and, where the browser supports `corner-shape`, continuous (`superellipse(1.2)`), which softens the shoulder of the curve. Outline buttons have a 1 px hairline; every other variant has a transparent 1 px border so all variants have the same box.
 
 ## Members
 
@@ -24,23 +24,23 @@ The founders chose Reference A's button family as the target, to be matched as c
 
 ## Anatomy and measurements
 
-At the default text size (sizes are in rem, so buttons grow with the reader's text size):
+Sizes are in rem, so buttons grow with the reader's text size:
 
 | Size | Height | Inline padding | Icon | Gap | Label, English | Label, Arabic |
 |---|---|---|---|---|---|---|
-| `xs` | 28 px | 11 px | 13 px | 5 px | 11 px, +0.02em | 12 px |
-| `sm` | 32 px | 12 px | 14 px | 6 px | 12 px | 13 px |
-| `md` (default) | 36 px | 13 px | 16 px | 8 px | 14 px, −0.006em | 15 px |
-| `lg` | 48 px | 24 px | 18 px | 10 px | 16 px, −0.011em | 17 px |
+| `xs` | 1.75 rem | 0.6875 rem | 0.8125 rem | 0.3125 rem | 0.8333 rem, +0.02em | 0.90625 rem |
+| `sm` | 2 rem | 0.75 rem | 0.875 rem | 0.375 rem | 0.875 rem | 0.9375 rem |
+| `md` (default) | 2.25 rem | 0.8125 rem | 1 rem | 0.5 rem | 0.9375 rem, −0.006em | 1 rem |
+| `lg` | 3 rem | 1.5 rem | 1.125 rem | 0.625 rem | 1 rem, −0.011em | 1.0625 rem |
 
-- Label weight 600 (SemiBold), line height 1. Arabic is one pixel larger and never tracked (04-type §2.1, CLAUDE.md §5).
-- An icon beside the label takes 3 px off the padding on its side. Icon-only buttons are square.
+- Label weight 600 (SemiBold), line height 1. The labels are the control ladders of 04-type §2.4, from the 12 px floor (12 / 12.6 / 13.5 / 14.4 px in English, 13.05 / 13.5 / 14.4 / 15.3 px in Arabic at the default text size); Arabic is never tracked (CLAUDE.md §5).
+- An icon beside the label takes 0.1875 rem off the padding on its side. Icon-only buttons are square.
 - **Target:** every size answers to a 44 × 44 px hit area through an invisible extension (`::after`), so the drawn size stays the reference's while the target meets CLAUDE.md §4.2. Joined segments extend only vertically, so neighbors never overlap.
 - `fullWidth` fills the container; `static` turns off the press scale (segments use it).
 - `ButtonGroup` items share edges: only the outer corners are round, and neighbors overlap by one border. Items sit on the background; the selected item is filled.
 - `SplitButton`: the arrow segment is 0.9 × the height wide. Filled segments are divided by an inset 1 px rule of the label color at 22%; outline segments share one border. The chevron turns 180° while the menu is open.
-- **Menu:** the Dropdown's surface (`components/Dropdown.md`, `src/components/menu/`): 14rem wide (at most the viewport less 24 px), 4 px padding, 14 px radius, the background with a hairline edge and `elevation.float` (06 §4, rule 7: one background). Rows: 44 px tall, 10 px radius, 8 × 10 px padding, 16 px icon, 8 px gap.
-- `LinkButton`: 14 / 12 / 11 px (15 / 13 / 12 px in Arabic), weight 400, underline 1 px at a 4 px offset, on hover, always or never; 4 px radius for the focus ring; its hit area reaches 44 px tall.
+- **Menu:** the Dropdown's surface (`components/Dropdown.md`, `src/components/menu/`): 14rem wide (at most the viewport less 1.5 rem), 0.25 rem padding, 0.875 rem radius, the background with a hairline edge and `elevation.float` (06 §4, rule 7: one background). Rows: 44 px tall, 0.625 rem radius, 0.5 × 0.625 rem padding, 1 rem icon, 0.5 rem gap.
+- `LinkButton`: 0.9375 / 0.875 / 0.8333 rem (1 / 0.9375 / 0.90625 rem in Arabic) for `md` / `sm` / `xs`, weight 400, underline 1 px at a 0.25 rem offset, on hover, always or never; 0.25 rem radius for the focus ring; its hit area reaches 44 px tall.
 
 ## Color
 
@@ -67,7 +67,7 @@ Mixes are in OKLCH from the variant's own tokens, so they follow all four appear
 | Accent | 8.25 / 10.64 / 13.09 | 5.72 / 7.94 / 6.55 | 8.25 / 10.64 / 13.09 | 7.88 / 10.21 / 8.74 |
 | Destructive | 5.76 / 7.46 / 9.16 | 7.37 / 8.57 / 7.86 | 9.04 / 10.90 / 12.74 | 11.84 / 12.87 / 12.23 |
 
-Every value clears 4.5:1, and 7:1 with more contrast. **Focus:** a 2 px ring in `color.focus` (ink in light, Ivory in dark) with a 3 px offset; Link Button keeps a 2 px offset. `aria-invalid` turns the border and ring to the failure color. **Forced colors:** every button keeps a `ButtonText` border, disabled ones `GrayText`; the focus ring uses `Highlight`; Link Button uses `LinkText` and is always underlined; the menu's sliding highlight gives way to an outline.
+Every value clears 4.5:1, and 7:1 with more contrast. **Focus:** a 2 px ring in `color.focus` (ink in light, Ivory in dark) with a 0.1875 rem offset; Link Button keeps a 2 px offset. `aria-invalid` turns the border and ring to the failure color. **Forced colors:** every button keeps a `ButtonText` border, disabled ones `GrayText`; the focus ring uses `Highlight`; Link Button uses `LinkText` and is always underlined; the menu's sliding highlight gives way to an outline.
 
 ## States
 
@@ -92,7 +92,7 @@ Every value clears 4.5:1, and 7:1 with more contrast. **Focus:** a 2 px ring in 
 | Content change | the previous content stays as an inert copy and fades out while the new content fades in. Text: slides 4 px (old up, new from below) with a 2 px cross-blur over 150 ms (quadratic in-out); 180 ms on the resize curve when the width also changes. Icons: scale from 0.25 with a 2 px cross-blur over 250 ms. The width eases to fit over 240 ms (quintic out), with the padding when an icon comes or goes; an icon that did not change travels with the edge. A change during a change continues from what is on screen. | instant swap |
 | Spinner | the ring spinner (`src/components/spinner/`): a faint full ring with a rounded quarter arc, one turn every 800 ms, linear, at the icon's size | the ring held still |
 | Chevron | turns 180° over 200 ms, strong ease-out | instant |
-| Menu | in: from 95% scale, 2 px blur and transparent over 150 ms (`cubic-bezier(0.2, 0, 0, 1)`), from its trigger; out: down 4 px with a 1 px blur over 100 ms | the surface fades in and out on opacity alone (`motion.reduced-fade`, 150 ms, 09-motion.md §5); nothing travels, scales or blurs; the highlight and checks change at once (`Dropdown.md` §Motion) |
+| Menu | in: from 95% scale, 2 px blur and transparent over 150 ms (`cubic-bezier(0.2, 0, 0, 1)`), from its trigger; out: down 0.25 rem with a 1 px blur over 100 ms | the surface fades in and out on opacity alone (`motion.reduced-fade`, 150 ms, 09-motion.md §5); nothing travels, scales or blurs; the highlight and checks change at once (`Dropdown.md` §Motion) |
 | Menu highlight | slides between rows over 240 ms (quartic out); the first highlight fades in over 120 ms where it is; leaving the rows fades it out where it was | each row paints its own highlight |
 | Link color | 150 ms, `cubic-bezier(0.2, 0, 0, 1)` | instant |
 

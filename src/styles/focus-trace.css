@@ -21,7 +21,8 @@
 :is(.eulen-composer, .eulen-text-field)::before {
   content: "";
   position: absolute;
-  /* A 2 px ring, 2 px clear of the shell's own edge, whatever that edge's width. */
+  /* A 2 px ring, 2 px clear of the shell's own edge, whatever that edge's width: hairlines, so in px
+     at every text size (05-layout.md §1.1). */
   inset: calc(-1 * (var(--trace-edge, 1px) + 4px));
   padding: 2px;
   border-radius: inherit;

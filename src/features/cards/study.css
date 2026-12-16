@@ -184,6 +184,9 @@
 }
 
 .eulen-study-saved {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--type-footnote-size);
@@ -263,7 +266,7 @@
 @keyframes eulen-study-reveal {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(0.25rem);
   }
 }
 

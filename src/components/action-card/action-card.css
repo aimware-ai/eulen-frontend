@@ -2,7 +2,7 @@
  * Action Card (docs/design/components/ActionCard.md): a small tile that is one action, in the chip's
  * drawing at a card's scale: a quiet fill holding a background-colored preview tile above its label.
  * Selected takes the inverse colors, as a selected chip does. Sizes are in rem, so the card grows with
- * the text; at the default text size it draws at 96 × 104 and 120 × 128 px.
+ * the text: 6 × 6.5 and 7.5 × 8 rem.
  */
 
 .eulen-action-card {
@@ -68,7 +68,7 @@
   overflow: hidden;
   color: var(--color-text-secondary);
   background-color: var(--color-background);
-  /* The card's corner less its 4 px padding, so the two curves run parallel. */
+  /* The card's corner less its 0.25 rem padding, so the two curves run parallel. */
   border-radius: var(--radius-control);
   corner-shape: var(--corner-shape);
   pointer-events: none;

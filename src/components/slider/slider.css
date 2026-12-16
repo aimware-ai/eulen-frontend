@@ -10,8 +10,8 @@
 .eulen-slider {
   /* Size (md by default): the Switch's heights. The thumb is a rounded rectangle laid along the track:
      across, the height less the ring (a 1 px edge and a 2 px inset) on each side; along, half as long
-     again (15 × 10, 21 × 14, 27 × 18 px); its corners 0.35 of its breadth, clearly curved yet short of
-     round ends. Its center travels from half its length and the ring inside each end, so at either end
+     again (12.6 × 8.4, 18 × 12, 23.4 × 15.6 px at the default text size); its corners 0.35 of its breadth,
+     clearly curved yet short of round ends. The ring is hairlines, so it stays 3 px at every text size. Its center travels from half its length and the ring inside each end, so at either end
      the ring around it is as wide as across it. */
   --slider-height: 1.25rem;
   --slider-ring: 3px;
@@ -35,7 +35,7 @@
   --slider-t-color: var(--motion-feedback);
 
   display: grid;
-  gap: 6px;
+  gap: 0.375rem;
   min-inline-size: 0;
   max-inline-size: 100%;
   font-family: var(--font-ui);
@@ -57,7 +57,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   min-inline-size: 0;
 }
 

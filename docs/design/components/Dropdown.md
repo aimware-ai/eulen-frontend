@@ -29,17 +29,17 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.3, 2.5.8, 4.1.2), W
 
 ## Anatomy and measurements
 
-At the default text size:
+Sizes are in rem, so the menu grows with the reader's text size; its offsets from the trigger are in px:
 
 | Part | Values |
 |---|---|
-| Surface | 14rem wide by default (at most the viewport less 24 px; `width` changes it), 4 px padding, 14 px radius with continuous corners, the one background, a 1 px hairline and `elevation.float` (06 §4, rule 7). It scrolls inside the space the viewport leaves (`--available-height`). |
+| Surface | 14rem wide by default (at most the viewport less 1.5 rem; `width` changes it), 0.25 rem padding, 0.875 rem radius with continuous corners, the one background, a 1 px hairline and `elevation.float` (06 §4, rule 7). It scrolls inside the space the viewport leaves (`--available-height`). |
 | Placement | below the trigger, lined up with its end (as the split button's menu), 8 px away, kept 12 px from the viewport's edges; it flips or shifts when there is no room. A submenu opens toward the inline end, 6 px away, its first row lined up with its trigger's row (−5 px). |
-| Row | 44 px tall at least (the target floor, CLAUDE.md §4.2), 8 × 10 px padding, 10 px radius, 8 px gap, 16 px icon; 14 px Regular in English, 15 px in Arabic. `inset` lines a row without an icon up with rows that have one (34 px). |
-| Inline end | the shortcut (12 px, secondary text, tabular figures, always left to right), the check (16 px), the submenu's chevron (16 px, secondary text, mirrored in Arabic) or a trailing icon. |
-| Group label | 12 px SemiBold, secondary text, 8 / 10 / 4 px padding. |
-| Separator | 1 px hairline, 4 px margin. |
-| Segmented row | a pill track (2 px padding, the text color at 5%) 4 px from the row's edges and 6 px from the sides; segments 32 px tall and at least 44 px wide, equal width, 12 px SemiBold (13 px in Arabic) or a 16 px icon; the chosen segment sits on an indicator of the text color at 12%. Each segment answers to the whole 44 px row. |
+| Row | 44 px tall at least (the target floor, CLAUDE.md §4.2), 0.5 × 0.625 rem padding, 0.625 rem radius, 0.5 rem gap, 1 rem icon; 0.9375 rem Regular in English, 1 rem in Arabic; a description is a second line in `caption`. `inset` lines a row without an icon up with rows that have one (2.125 rem). |
+| Inline end | the shortcut (`caption`, 0.8333 rem, 0.90625 rem in Arabic; secondary text, tabular figures, always left to right), the check (1 rem), the submenu's chevron (1 rem, secondary text, mirrored in Arabic) or a trailing icon. |
+| Group label | `caption` SemiBold, 0.8333 rem (0.90625 rem in Arabic), secondary text, 0.5 / 0.625 / 0.25 rem padding. |
+| Separator | 1 px hairline, 0.25 rem margin. |
+| Segmented row | a pill track (2 px padding, the text color at 5%) 0.25 rem from the row's edges and 0.375 rem from the sides; segments 2 rem tall and at least 44 px wide, equal width, `caption` SemiBold, 0.8333 rem (0.90625 rem in Arabic), or a 1 rem icon; the chosen segment sits on an indicator of the text color at 12%. Each segment answers to the whole 44 px row. |
 
 ## Color
 
@@ -74,7 +74,7 @@ Rows use the text color on the background; the highlight is `color.fill`. Destru
 | Moment | Values | Reduced form |
 |---|---|---|
 | Surface in | from 95% scale, 2 px blur and transparent, over 150 ms (`cubic-bezier(0.2, 0, 0, 1)`), from the trigger (`--transform-origin`) | the surface fades in on opacity alone (`motion.reduced-fade`, 150 ms, 09-motion.md §5); nothing travels, scales or blurs; the highlight and checks change at once; an open or close Base UI marks instant (`data-instant`: from the keyboard, or dismissed) stays instant |
-| Surface out | down 4 px with a 1 px blur, over 100 ms | the surface fades out on opacity alone (`motion.reduced-fade`, 150 ms); nothing travels, scales or blurs |
+| Surface out | down 0.25 rem with a 1 px blur, over 100 ms | the surface fades out on opacity alone (`motion.reduced-fade`, 150 ms); nothing travels, scales or blurs |
 | Sliding highlight (`09-motion.md` §4.10, the standard it sets) | glides to the highlighted row over 240 ms (quartic out); the first highlight after opening fades in where it is over 120 ms; leaving the rows fades it out where it was, and the next row is reached from there; it holds its row while the pointer crosses a label, a separator or the padding; with nothing highlighted it rests on the chosen radio row (`restOnChecked`); a change of the surface's size moves it at once | not drawn; each row paints its own highlight |
 | Check | fades in from 80% over 200 ms (`motion.icon`), out the same way | instant |
 | Segmented indicator | travels to the new choice over 300 ms with at most 1 px of overshoot (`motion.toggle`) | not drawn; the chosen segment paints its own surface |

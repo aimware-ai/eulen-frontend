@@ -134,6 +134,37 @@ test.describe("thread list", () => {
 });
 
 test.describe("composer", () => {
+  test("keeps its bar on one row at every width, with the controls' words where they fit", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1480, height: 900 });
+    await openPlayground(page, "en", { section: "workspace" });
+    await openFullWindow(page);
+    const bar = page.locator(".pg-workspace-full .eulen-composer-bar");
+    const research = page
+      .locator(".pg-workspace-full")
+      .getByRole("button", { name: "Deep research", exact: true });
+    // One row: no control starts below the first one's foot.
+    const oneRow = () =>
+      bar.evaluate((row) => {
+        const boxes = [...row.children]
+          .map((child) => child.getBoundingClientRect())
+          .filter((box) => box.width > 0 && box.height > 0);
+        const first = boxes[0];
+        return first !== undefined && boxes.every((box) => box.top < first.bottom - 1);
+      });
+    await expect(research).toHaveText("Deep research");
+    expect(await oneRow()).toBe(true);
+    for (const width of [900, 700, 600, 520, 460]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(oneRow, { message: `one row at ${width} px` }).toBe(true);
+    }
+    // Room again: the words come back.
+    await page.setViewportSize({ width: 1480, height: 900 });
+    await expect(research).toHaveText("Deep research");
+    await expect.poll(oneRow).toBe(true);
+  });
+
   test("opens the skills list on /, keeps typing in the field, and chooses with the keys", async ({
     page,
   }) => {

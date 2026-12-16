@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { type CharacterState, EulenCharacter } from "../eulen-character";
 import { ReferenceId } from "../reference-id";
 import "./state-message.css";
 
 /**
- * - `empty`: nothing is here yet; may carry an illustration (17-illustration.md §1).
+ * - `empty`: nothing is here yet.
  * - `unavailable`: what was asked for cannot be shown (it does not exist, or is no longer shared).
  * - `failure`: loading it failed; announced at once, with a way to try again and the reference.
  */
@@ -15,8 +16,12 @@ export interface StateMessageProps {
   title: string;
   /** Why, and what they can do, in the caller's words (backend copy where it exists). */
   description?: ReactNode;
-  /** For `empty` only: a decorative illustration (`StartConversationIllustration`). */
-  illustration?: ReactNode;
+  /**
+   * Eulen's character above the heading, in the state the view's data says (17-character.md §9): a
+   * page's own empty, unavailable or failed view, never a small one inside a panel. Decorative: the
+   * heading says the same thing in words.
+   */
+  character?: CharacterState | undefined;
   /** The one control that moves the student on ("New chat", "Try again"). */
   action?: ReactNode;
   /** For `failure`: the failing response's `X-Correlation-ID`, copyable, in a secondary position (D9). */
@@ -28,15 +33,15 @@ export interface StateMessageProps {
 
 /**
  * A view with nothing to show, stated in place where its content would be (components/StateMessage.md):
- * a heading, a sentence, one action, and for a failure its reference. An empty view may carry an
- * illustration; an unavailable or failed one never does, since an error is text with a next step
- * (17-illustration.md §1). Silent: what led here already sounded.
+ * Eulen's character above it where the page asks for it (an empty view large, a problem smaller and
+ * quieter), a heading, a sentence, one action, and for a failure its reference. Silent: what led here
+ * already sounded.
  */
 export function StateMessage({
   tone,
   title,
   description,
-  illustration,
+  character,
   action,
   reference,
   headingLevel = 2,
@@ -51,9 +56,13 @@ export function StateMessage({
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role={tone === "failure" ? "alert" : undefined}
     >
-      {tone === "empty" && illustration ? (
-        <div className="eulen-state-message-illustration">{illustration}</div>
-      ) : null}
+      {character === undefined ? null : (
+        <EulenCharacter
+          className="eulen-state-message-character"
+          state={character}
+          size={tone === "empty" ? "large" : "medium"}
+        />
+      )}
       <Heading className="eulen-state-message-title" dir="auto">
         {title}
       </Heading>

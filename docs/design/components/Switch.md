@@ -17,7 +17,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 4.
 |---|---|---|---|
 | `label` or `aria-label` | string | — | one is required; with a label the whole row is the target |
 | `checked` / `defaultChecked` / `onCheckedChange` | boolean / boolean / `(checked, details)` | — | controlled or not |
-| `size` | `sm`, `md`, `lg` | `md` | tracks 28 × 16, 36 × 20 and 44 × 24 px |
+| `size` | `sm`, `md`, `lg` | `md` | tracks 1.75 × 1, 2.25 × 1.25 and 2.75 × 1.5 rem |
 | `labelPosition` | `end`, `start` | `end` | the label after the switch, or before it |
 | `checkedIcon`, `uncheckedIcon` | node | — | an icon in the thumb for each state, repeating the state in a second way |
 | `description`, `error` | — | — | a hint, and what is wrong and how to fix it; `error` marks it invalid |
@@ -27,7 +27,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 4.
 
 ## Anatomy and measurements
 
-A pill track with a 1 px edge, and a round thumb inset 2 px: thumbs of 10, 14 and 18 px travel 12, 16 and 20 px. A thumb icon is 7, 10 or 12 px. The label is the Checkbox's (the choice frame), set beside the track as a checkbox's label is. A switch without a label answers to 44 × 44 px; with a label, the row does.
+A pill track with a 1 px edge, and a round thumb inset 2 px: thumbs as tall as the track less its edge and inset on each side (6 px, hairlines that do not scale: 8.4, 12 and 15.6 px at the default text size) travel 0.75, 1 and 1.25 rem. A thumb icon is 0.4375, 0.625 or 0.75 rem. The label is the Checkbox's (the choice frame), set beside the track as a checkbox's label is. A switch without a label answers to 44 × 44 px; with a label, the row does.
 
 ## Color and states
 
@@ -39,7 +39,7 @@ A press anywhere on the row, Space or Enter toggles it, and the change applies a
 
 ## Motion
 
-The thumb travels on `motion.toggle` and lands with `--ease-toggle-land`, a bounce of 0.52, 0.69 and 0.86 px at the three sizes: inside the 1 px overshoot the token allows. While pressed, the thumb stretches 3 to 5 px toward its travel. Colors change on `motion.control`; thumb icons fade and scale on `motion.icon`. In Arabic the thumb travels to the left. Reduced form (the system setting or Eulen's): everything changes at once, with no stretch.
+The thumb travels on `motion.toggle` and lands with `--ease-toggle-land`, a bounce of 4.3% of the travel at each size (0.0325, 0.043 and 0.054 rem): inside the 1 px overshoot the token allows. While pressed, the thumb stretches 0.1875 to 0.3125 rem toward its travel. Colors change on `motion.control`; thumb icons fade and scale on `motion.icon`. In Arabic the thumb travels to the left. Reduced form (the system setting or Eulen's): everything changes at once, with no stretch.
 
 ## Sound
 

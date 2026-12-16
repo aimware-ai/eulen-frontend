@@ -9,6 +9,7 @@ import { SegmentIndicator } from "../menu/SegmentIndicator";
 import { SlidingHighlight } from "../menu/SlidingHighlight";
 import "../menu/menu.css";
 import "./dropdown.css";
+import { remToPx } from "../../lib/layout/scale";
 
 /**
  * Dropdown: a menu of actions or options opened from a trigger (docs/design/components/Dropdown.md).
@@ -172,7 +173,7 @@ export function DropdownContent({
   align = "end",
   sideOffset,
   alignOffset,
-  collisionPadding = 12,
+  collisionPadding = remToPx(0.75),
   width,
   restOnChecked = true,
   className,
@@ -195,7 +196,7 @@ export function DropdownContent({
         className="eulen-menu-positioner"
         side={side ?? (nested ? "inline-end" : "bottom")}
         align={align}
-        sideOffset={sideOffset ?? (nested ? 6 : 8)}
+        sideOffset={sideOffset ?? remToPx(nested ? 0.375 : 0.5)}
         alignOffset={alignOffset ?? (nested ? -5 : 0)}
         collisionPadding={collisionPadding}
       >

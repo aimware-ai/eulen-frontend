@@ -34,7 +34,8 @@
   place-items: center;
   inline-size: var(--target-min);
   block-size: var(--target-min);
-  margin-block: -14px;
+  /* The 44 px target takes one 1 rem line of the row; the rest reaches into the space around it. */
+  margin-block: calc((1rem - var(--target-min)) / 2);
   padding: 0;
   color: var(--color-text-secondary);
   background: transparent;
@@ -48,8 +49,8 @@
 }
 
 .eulen-reference-copy svg {
-  inline-size: 16px;
-  block-size: 16px;
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
 .eulen-reference-copy:focus-visible {

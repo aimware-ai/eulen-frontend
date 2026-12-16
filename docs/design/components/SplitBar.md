@@ -39,7 +39,7 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 4.
 
 **Shares.** A part's share is its value over the sum of the visible parts. Shares are written as percentages with one decimal (Morphin's precision), in the interface's digits; a share above zero but under 0.1% reads "under 0.1%" rather than a false "0.0%". Rounded shares may add up to 99.9% or 100.1%; nothing is forced to add up, because that would misstate a part.
 
-**Drawing.** Parts run from the reading start (the right in Arabic) in the order given. Each is a pale tint of its series, so its words read in the primary ink, and ends in 3 px of the series itself, then 2 px of the page before the next part (06-color.md §5.3's gap). A part above zero is never drawn narrower than 6 px, so it can be seen and pointed at; that sliver is taken from the other parts in proportion, unless the bar is too narrow to give every part one.
+**Drawing.** Parts run from the reading start (the right in Arabic) in the order given. Each is a pale tint of its series, so its words read in the primary ink, and ends in 0.1875 rem of the series itself, then 2 px of the page before the next part (06-color.md §5.3's gap). A part above zero is never drawn narrower than 6 px, so it can be seen and pointed at; that sliver is taken from the other parts in proportion, unless the bar is too narrow to give every part one.
 
 **Series.** The first part takes slot 1 (Royal Blue), the next slot 2 and so on (06-color.md §5.1). Past six the slots come round, each round with stripes of the page: 45°, then 135°, then both (§5.3), on the bar and on the legend's swatches alike. A part's `series` pins its slot, unstriped, for pages that keep a category's color across views.
 
@@ -76,10 +76,10 @@ Morphin's measurements, taken from its live documentation (study §1), in Eulen'
 | Part | Measure |
 |---|---|
 | Header | the title (`subhead`, SemiBold) and its line (`footnote`, secondary); the readout at the inline end, aligned to the bottom, wrapping under the title when narrow; it holds `title-3`'s line height in every state |
-| Readout | the label (`footnote`, secondary), the figure (`title-3`, SemiBold, tabular, rolling); highlighted, a 12 px swatch, the name (`footnote`, primary), the share (`title-3`) and "{value} of {total}" (`footnote`, secondary) |
-| Bar | 2.5 rem (40 px) tall, a capsule on `color.chart.track`; 12 px gap below the header |
-| A part | its tint; a 3 px end of the series and a 2 px gap of `color.chart.surface` (none at the bar's end); words in `footnote`, the name Regular and the share SemiBold, 12 px in from its start, 6 px apart, 13 px clear of its end |
-| Legend | a wrapping row; each entry a 44 × 44 px target at least, 8 px padding, a 12 px swatch painted as the part (tint and full-color end), the name (`color.chart.label`) and the share (SemiBold, primary) 6 px apart |
+| Readout | the label (`footnote`, secondary), the figure (`title-3`, SemiBold, tabular, rolling); highlighted, a 0.75 rem swatch, the name (`footnote`, primary), the share (`title-3`) and "{value} of {total}" (`footnote`, secondary) |
+| Bar | 2.5 rem tall, a capsule on `color.chart.track`; 0.75 rem gap below the header |
+| A part | its tint; a 0.1875 rem end of the series and a 2 px gap of `color.chart.surface` (none at the bar's end); words in `footnote`, the name Regular and the share SemiBold, 12 px in from its start, 6 px apart, 13 px clear of its end |
+| Legend | a wrapping row; each entry a 44 × 44 px target at least, 0.5 rem padding, a 0.75 rem swatch painted as the part (tint and full-color end), the name (`color.chart.label`) and the share (SemiBold, primary) 0.375 rem apart |
 | Empty, failed | the message (`subhead`) at most 40 ch, the next step beside or under it, at least the bar's height |
 
 ## Color

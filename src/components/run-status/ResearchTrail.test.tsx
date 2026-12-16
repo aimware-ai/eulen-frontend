@@ -54,6 +54,9 @@ const statusLine = () => document.querySelector(".eulen-run-status");
 /** The line that says a part's look ended. */
 const settleLine = () => document.querySelectorAll("output")[1];
 
+/** Eulen at the run's card. */
+const character = () => document.querySelector(".eulen-run .eulen-character");
+
 describe("ResearchTrail", () => {
   it("has the same keys and placeholders in English and Arabic", () => {
     expect(Object.keys(TRAIL_MESSAGES.ar).toSorted()).toEqual(
@@ -71,6 +74,27 @@ describe("ResearchTrail", () => {
     expect(statusLine()).toHaveTextContent("Looking into 2 questions");
     const list = screen.getByRole("list", { name: "Research steps" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("shows Eulen thinking while it plans, and reading once it has parts or the report to write", () => {
+    const { rerender } = render(inIntl(trail()));
+    expect(character()).toHaveAttribute("data-state", "thinking");
+    rerender(inIntl(trail({ planned: true, questions: [part("1", "working")] })));
+    expect(character()).toHaveAttribute("data-state", "working");
+    rerender(inIntl(trail({ writing: true, planned: true, questions: [part("1", "supported")] })));
+    expect(character()).toHaveAttribute("data-state", "working");
+    rerender(
+      inIntl(trail({ status: "completed", planned: true, questions: [part("1", "supported")] })),
+    );
+    expect(character()).toHaveAttribute("data-state", "completed");
+  });
+
+  it("never shows a reopened run's Eulen as planning while its steps are read", () => {
+    render(inIntl(trail({ reading: true })));
+    expect(document.querySelector(".eulen-run .eulen-character")).toHaveAttribute(
+      "data-state",
+      "working",
+    );
   });
 
   it("shows each part with where it stands, the search it is making, and its sources on request", async () => {

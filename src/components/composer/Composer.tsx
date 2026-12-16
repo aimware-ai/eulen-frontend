@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { useIntl } from "react-intl";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue, TYPING_FIELD_PROPS } from "../../lib/sound/sound";
@@ -231,6 +232,18 @@ function hasFiles(event: DragEvent): boolean {
   return [...event.dataTransfer.types].includes("Files");
 }
 
+/** Whether the bar's controls run onto a second row: one starts below the first one's foot. */
+function wraps(row: HTMLElement): boolean {
+  let firstBottom: number | null = null;
+  for (const child of row.children) {
+    const box = child.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) continue;
+    if (firstBottom === null) firstBottom = box.bottom;
+    else if (box.top >= firstBottom - 1) return true;
+  }
+  return false;
+}
+
 /**
  * Where the student writes to Eulen: a field that grows with its text, then scrolls; one primary
  * action, Send, which gives way to Stop while an answer runs and the draft is empty; files attached by
@@ -278,17 +291,63 @@ export function Composer({
   const [dragDepth, setDragDepth] = useState(0);
   const { shell } = useGrowingTextarea({ enabled: true, rows: 1, maxRows });
 
-  // Under 30 rem the bar's controls show their icons only (20-chat.md §5.5).
+  // The bar's controls show their labels while the bar holds them on one row, and their icons only
+  // where the labels would wrap it, and always under 30 rem (20-chat.md §5.5).
+  const bar = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
+  const showStop = running && onStop !== undefined;
+  const offerMode = running && onModeChange !== undefined;
+  // What the bar holds beside its fixed controls: when it changes (the send mode or Stop comes or
+  // goes), the labels are tried again, and the observer below gives them way if they wrap the bar.
+  const barContents = `${offerMode}:${showStop}`;
+  const [shownContents, setShownContents] = useState(barContents);
+  if (shownContents !== barContents) {
+    setShownContents(barContents);
+    setCompact(false);
+  }
+  // Read by the observer: what is shown and held now, and where the labelled bar last wrapped (wider
+  // than it, or holding other controls, the labels are tried again).
+  const shown = useRef(compact);
+  const contents = useRef(barContents);
+  const wrapped = useRef<{ width: number; contents: string } | null>(null);
+  useLayoutEffect(() => {
+    shown.current = compact;
+    contents.current = barContents;
+  });
   useLayoutEffect(() => {
     const element = frame.current;
-    if (!element || typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
+    const row = bar.current;
+    if (!element || !row || typeof ResizeObserver === "undefined") return undefined;
+    let width = element.getBoundingClientRect().width;
+    let settingUp = true;
+    const show = (next: boolean) => {
+      if (next === shown.current) return;
+      shown.current = next;
+      // Decided before the change is painted, so the bar is never seen wrapped; an observer that
+      // reports while it is being set up (synchronously, as a test's does) is answered as it is.
+      if (settingUp) setCompact(next);
+      else flushSync(() => setCompact(next));
+    };
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) if (entry.target === element) width = entry.contentRect.width;
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setCompact(entry.contentRect.width < 30 * rem);
+      if (width < 30 * rem) {
+        show(true);
+        return;
+      }
+      const last = wrapped.current;
+      if (shown.current) {
+        show(last !== null && last.contents === contents.current && width <= last.width);
+        return;
+      }
+      if (wraps(row)) {
+        wrapped.current = { width, contents: contents.current };
+        show(true);
+      }
     });
     observer.observe(element);
+    observer.observe(row);
+    settingUp = false;
     return () => observer.disconnect();
   }, []);
 
@@ -352,10 +411,8 @@ export function Composer({
     !attachDisabled &&
     !offline &&
     (blocked === undefined || blocked.allowAttach === true);
-  const showStop = running && onStop !== undefined;
   // One primary action (CLAUDE.md §4.2): Send whenever there are words to send, Stop otherwise.
   const stopIsPrimary = showStop && !hasWords;
-  const offerMode = running && onModeChange !== undefined;
   const focusField = () => requestAnimationFrame(() => field.current?.focus());
   const sendName = sendLabel ?? intl.formatMessage({ id: "composer.send" });
 
@@ -650,7 +707,7 @@ export function Composer({
                 : null}
             </output>
           ) : null}
-          <div className="eulen-composer-bar">
+          <div ref={bar} className="eulen-composer-bar">
             {onAttach ? (
               <AttachmentTrigger onFiles={onAttach} accept={accept} disabled={!canAttach} />
             ) : null}

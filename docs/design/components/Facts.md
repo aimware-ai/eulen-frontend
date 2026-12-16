@@ -34,8 +34,8 @@ With no fact to show it renders nothing.
 
 | Part | Rows | Figures |
 |---|---|---|
-| List | `dl`, a grid 12 px apart (`--space-3`), the full width it is given; it is the container its rows measure | `dl`, wrapping flex, 16 px between lines and 24 px between figures (`--space-4`, `--space-6`) |
-| Fact | a two-column grid: the label column 8–12 rem, the value the rest, on one baseline, 8 × 16 px gaps; under 24 rem of list, the label above its value, 4 px apart | the label above its value, 4 px apart |
+| List | `dl`, a grid 0.75 rem apart (`--space-3`), the full width it is given; it is the container its rows measure | `dl`, wrapping flex, 1 rem between lines and 1.5 rem between figures (`--space-4`, `--space-6`) |
+| Fact | a two-column grid: the label column 8–12 rem, the value the rest, on one baseline, 0.5 × 1 rem gaps; under 24 rem of list, the label above its value, 0.25 rem apart | the label above its value, 0.25 rem apart |
 | Label (`dt`) | `footnote`, `color.text.secondary` | same |
 | Value (`dd`) | the text around it | `title-2`, SemiBold, tabular figures |
 

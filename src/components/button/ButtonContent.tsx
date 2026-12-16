@@ -2,6 +2,7 @@ import { animate } from "motion";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { BUTTON_MOTION } from "./motion";
 import { Spinner } from "../spinner/Spinner";
+import { remToPx } from "../../lib/layout/scale";
 
 /** The parts of a button's content that change on their own: the label (or icon) and the two icons. */
 type SlotName = "leading" | "text" | "icon" | "trailing";
@@ -40,7 +41,7 @@ const CONTENT_ATTRIBUTES = [
   HIDDEN,
 ];
 // The width animation clips the content, leaving room for the blur.
-const RESIZE_CLIP = "inset(-12px -6px)";
+const RESIZE_CLIP = "inset(-0.75rem -0.375rem)";
 const STYLED = [
   "transform",
   "translate",
@@ -422,7 +423,7 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
             ? { duration: textResize.duration, ease: textResize.ease }
             : { duration: token.duration, ease: token.ease };
         const away = (direction: 1 | -1) =>
-          isText ? { y: direction * text.travel } : { scale: icon.scale };
+          isText ? { y: direction * remToPx(text.travel) } : { scale: icon.scale };
         const visible = copy !== undefined && !copy.hasAttribute(HIDDEN);
         const travel = travels.get(name) ?? 0;
 

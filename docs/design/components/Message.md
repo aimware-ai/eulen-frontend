@@ -13,10 +13,10 @@ unknowns: none. The navigator's steps are props: the screen passes them from eul
 
 | Part | What it is |
 |---|---|
-| Student's message | at the inline end: the files it carried, then the words in a quiet bubble (`color.fill`, 14 px corners, body text, at most 32 rem), then Edit and versions |
+| Student's message | at the inline end: the files it carried, then the words in a quiet bubble (`color.fill`, 0.875 rem corners, body text, at most 32 rem), then Edit and versions |
 | Eulen's answer | a column of reading text: the status line, the answer, a notice, then (once finished) the footer (its sources) and the actions |
-| Status line | subhead, secondary, the phrase changing in place under the pending shimmer |
-| Notice | an inline notice (10 px corners, 12 px padding): the tone's icon, the words, the reference, then Try again and Dismiss |
+| Status line | Eulen's character at the inline size at the line's start (`thinking` or `working`, from the caller's `activity`; `17-character.md` §4), then subhead, secondary, the phrase changing in place under the pending shimmer |
+| Notice | an inline notice (0.625 rem corners, 0.75 rem padding): the tone's icon, the words, the reference, then Try again and Dismiss |
 | Actions | ghost icon buttons: Copy, Make flashcards, Answer again; versions |
 | Versions | previous, "2 / 3" in the interface's digits, next |
 | Editor | the Textarea growing to 10 lines in the bubble's place, then a bar: the send mode while an answer runs, Cancel and the primary action |
@@ -88,7 +88,7 @@ The Arabic for another member is phrased so no verb takes the member's gender (`
 | Moment | Values | Reduced form |
 |---|---|---|
 | The status phrase changes | in place at once. Under the shimmer a morph could never be seen: its changed words were left unpainted, so a new phrase showed with words missing. Fixed 2026-12-13: they now appear at once (09-motion.md §4.3, item 5) | instant |
-| The status line while the turn runs | the pending shimmer, `loop` (the student started it) | the words held still |
+| The status line while the turn runs | the pending shimmer, `loop` (the student started it); the character's motion, `loop`, for the same reason | the words held still; the character in its still pose |
 | The answer | none: words arrive in place and settle (12 §8, "Chat answer completion") | — |
 | Copy's icon | the button family's content change | instant |
 

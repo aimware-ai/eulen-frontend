@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { remToPx } from "../../lib/layout/scale";
 import {
   endsOf,
   fitOf,
-  LABEL_GAP_PX,
-  LABEL_PAD_END_PX,
-  LABEL_PAD_START_PX,
+  LABEL_GAP_REM,
+  LABEL_PAD_END_REM,
+  LABEL_PAD_START_REM,
   MAX_ACTIVE_SHARE,
-  MIN_SEGMENT_PX,
+  MIN_SEGMENT_REM,
+  PARTING_GAP_PX,
   needOf,
   partsOf,
   seriesOf,
@@ -98,7 +100,7 @@ describe("widthsOf", () => {
 
   it("holds a tiny part to a sliver it can be seen and pointed at by, taken from the rest", () => {
     const widths = widthsOf([0.995, 0.004, 0.001, 0], { barPx: 400, active: null });
-    const floor = MIN_SEGMENT_PX / 400;
+    const floor = remToPx(MIN_SEGMENT_REM) / 400;
     expect(widths[1]).toBeCloseTo(floor);
     expect(widths[2]).toBeCloseTo(floor);
     expect(widths[3]).toBe(0);
@@ -112,7 +114,7 @@ describe("widthsOf", () => {
       activeNeedPx: 143,
     });
     expect((widths[1] ?? 0) * 600).toBeCloseTo(143);
-    expect((widths[2] ?? 0) * 600).toBeCloseTo(MIN_SEGMENT_PX);
+    expect((widths[2] ?? 0) * 600).toBeCloseTo(remToPx(MIN_SEGMENT_REM));
     expect(sum(widths)).toBeCloseTo(1);
   });
 
@@ -135,8 +137,10 @@ describe("fitOf", () => {
   const need = needOf(name, share);
 
   it("measures the words with the space around them", () => {
-    expect(need.full).toBe(LABEL_PAD_START_PX + name + LABEL_GAP_PX + share + LABEL_PAD_END_PX);
-    expect(need.share).toBe(LABEL_PAD_START_PX + share + LABEL_PAD_END_PX);
+    const start = remToPx(LABEL_PAD_START_REM);
+    const end = remToPx(LABEL_PAD_END_REM) + PARTING_GAP_PX;
+    expect(need.full).toBeCloseTo(start + name + remToPx(LABEL_GAP_REM) + share + end);
+    expect(need.share).toBeCloseTo(start + share + end);
   });
 
   it("shows the name and the share, then the share alone, then nothing as the part narrows", () => {

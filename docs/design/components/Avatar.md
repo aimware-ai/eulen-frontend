@@ -19,7 +19,7 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.3, 1.4.11, 2.3.3), HIG-PRINCIPLES
 |---|---|---|---|
 | `name` | string | — | the person or group: gives the initials and, without `alt`, the name read |
 | `alt` | string | `name` | the name read; with neither, the avatar is decorative, hidden, and shows a person icon |
-| `size` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` | `md` (or the group's) | 24, 32, 40, 48, 64 and 96 px |
+| `size` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` | `md` (or the group's) | 1.5, 2, 2.5, 3, 4 and 6 rem |
 | `shape` | `circle`, `square` | `circle` (or the group's) | a round soft squircle, or a square with 28% corners |
 | `src` | string | — | the picture: a `blob:`, `data:` or same-origin address (the content policy admits no other); shown over the initials once it has loaded |
 | `presence` | `online`, `away`, `busy`, `offline` | — | the presence mark, and its state read with the name; never drawn in a group |
@@ -32,14 +32,14 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.3, 1.4.11, 2.3.3), HIG-PRINCIPLES
 
 | Size | Box | Initials, English | Group ring |
 |---|---|---|---|
-| `xs` | 24 px | 11 px, +0.02em | 2 px |
-| `sm` | 32 px | 12 px | 2 px |
-| `md` | 40 px | 14 px, −0.006em | 2 px |
-| `lg` | 48 px | 16 px, −0.011em | 2 px |
-| `xl` | 64 px | 20 px, −0.011em | 2 px |
-| `2xl` | 96 px | 32 px, −0.005em | 3 px |
+| `xs` | 1.5 rem | 0.8333 rem, +0.02em | 2 px |
+| `sm` | 2 rem | 0.875 rem | 2 px |
+| `md` | 2.5 rem | 0.9375 rem, −0.006em | 2 px |
+| `lg` | 3 rem | 1 rem, −0.011em | 2 px |
+| `xl` | 4 rem | 1.25 rem, −0.011em | 2 px |
+| `2xl` | 6 rem | 2 rem, −0.005em | 0.1875 rem |
 
-Initials at weight 600 in `color.text.primary` on `color.fill` (14.16:1 in light, 16.84:1 in dark with more contrast), one pixel larger in Arabic and never tracked; in rem, so avatars grow with the reader's text size. Both shapes have continuous corners (`corner-shape: superellipse(1.2)`), the buttons' corner. The person icon is 55% of the box, in the secondary text color.
+Initials at weight 600 in `color.text.primary` on `color.fill` (14.16:1 in light, 16.84:1 in dark with more contrast), 0.0625 rem larger in Arabic and never tracked; in rem, so avatars grow with the reader's text size. Both shapes have continuous corners (`corner-shape: superellipse(1.2)`), the buttons' corner. The person icon is 55% of the box, in the secondary text color.
 
 **Initials** (`initials.ts`): the first letter of the first and last words, as whole graphemes, capitalized in the reader's locale. In Arabic the article "ال" at the start of a word is skipped (نورة الخليل → ن خ), and the two letters are kept apart by a zero-width non-joiner so each keeps its isolated form.
 
@@ -53,7 +53,7 @@ The picture covers the surface (`object-fit: cover`, inside the same clip) and f
 
 ## Presence
 
-A mark at the lower inline-end corner, ringed in the surface it sits on (`--avatar-ring`, as the group's ring), about 27% of the avatar and never under 8 px (13 px at 48, 11 at 40, 9 at 32, the study's measurements). On a circle its centre sits on the edge at 45°, 83.5% across and down; on a square it overhangs the corner by its ring. It mirrors with the page in Arabic. **Each state has its own shape as well as its color** (WCAG 1.4.1), the shapes students know from the apps they use:
+A mark at the lower inline-end corner, ringed in the surface it sits on (`--avatar-ring`, as the group's ring), about 27% of the avatar and never under 0.5 rem (0.8125 rem on the 3 rem avatar, 0.6875 on 2.5 rem, 0.5625 on 2 rem, the study's proportions). On a circle its centre sits on the edge at 45°, 83.5% across and down; on a square it overhangs the corner by its ring. It mirrors with the page in Arabic. **Each state has its own shape as well as its color** (WCAG 1.4.1), the shapes students know from the apps they use:
 
 | State | Shape | Color |
 |---|---|---|

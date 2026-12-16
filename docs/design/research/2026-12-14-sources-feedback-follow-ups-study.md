@@ -37,7 +37,7 @@ The founders chose all three, each built as a component, documented, shown in th
 - **A type filter of Files, Docs and Chats** (Context Picker): Eulen's kinds are the backend's (`attachment`, `library_item`, `course_context`), and one turn takes one kind: the tabs are those kinds, and choosing in another tab says first that it replaces the choice.
 - **Undo after sending feedback** (Response Feedback): the rating itself is undone by pressing it again, at any time, and the details can be sent again; a timed Undo would add a second way to do the same thing.
 - **"Unsafe" and "Other" as reasons, and a 1–5 rating** (Response Feedback): "Unsafe" is a safety report, not a judgment of an answer's quality, and where it goes was a decision of its own (since decided: the founders added "Unsafe or harmful" as a sixth reason on 2026-12-14, `12-design-system.md` D37, `components/AnswerFeedback.md`, Decided); "Other" is what the note is for; and two ratings are what a student can give quickly and the team can act on.
-- **A cards variant for an empty chat** (Prompt Suggestions): Eulen's new chat already opens with its own illustration and line, "What are we working on?" (20-chat.md §3), and generic starters would not be personal (CLAUDE.md §4).
+- **A cards variant for an empty chat** (Prompt Suggestions): Eulen's new chat already opens with its own character and line, "What are we working on?" (20-chat.md §3), and generic starters would not be personal (CLAUDE.md §4).
 - **Chips, and a refresh** (Prompt Suggestions): follow-ups are questions of up to a sentence, which wrap badly in chips; they are full-width rows. The backend writes them once per answer, as a platform cost, so there is nothing to refresh.
 
 ## 5. Found on the way

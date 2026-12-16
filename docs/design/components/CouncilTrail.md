@@ -19,7 +19,7 @@ Council takes minutes, and said only "Step 2 of 3". What the student can picture
 
 | Part | What it is |
 |---|---|
-| Card | the Run status card's surface (`RunStatus.md`), its badge `Users` while it runs |
+| Card | the Run status card's surface (`RunStatus.md`), with Eulen at its header's start: convening `thinking`, the views forming `listening`, reviewing and writing `working` (`17-character.md` §9) |
 | Header | "Council" and the student's question |
 | Status line | where it stands, in words, with "Step N of 3" at the inline end while it runs |
 | Detail | a quiet footnote line, only while the stream reconnects |
@@ -61,7 +61,7 @@ Council takes minutes, and said only "Step 2 of 3". What the student can picture
 
 ## Motion
 
-As the Research trail's: the working light per D8 on real progress only; a view's or a review's line coming in on `motion.text` (only a change seen here); folding on the Disclosure's `motion.resize`. Reduced motion: none of it (both the device's setting and Eulen's).
+As the Research trail's: the working light per D8 on real progress only, with Eulen paced by it (`17-character.md` §5.5); a view's or a review's line coming in on `motion.text` (only a change seen here); folding on the Disclosure's `motion.resize`. Reduced motion: none of it (both the device's setting and Eulen's).
 
 ## Sound
 

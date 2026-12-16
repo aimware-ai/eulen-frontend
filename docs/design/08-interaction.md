@@ -20,7 +20,7 @@ Every interactive control draws these states, with the meaning below. Its spec g
 |---|---|---|---|
 | Rest | — | the control's own fill or edge | its role and name |
 | Hover | a fine pointer over it, under `(hover: hover) and (pointer: fine)` only | color only, on `motion.feedback`; never reveals anything that is not otherwise there | — |
-| Focus | reached by the keyboard (`:focus-visible`) | a control with no caret (a button, a link, a row, a choice): a 2 px ring in `color.focus` with an offset (3 px on buttons), for as long as it has focus. A field typed into (the Composer, the Input, the Textarea, the Number field): the focus trace, below. Never removed without a replacement | the platform's focus |
+| Focus | reached by the keyboard (`:focus-visible`) | a control with no caret (a button, a link, a row, a choice): a 2 px ring in `color.focus` with an offset (0.1875 rem on buttons), for as long as it has focus. A field typed into (the Composer, the Input, the Textarea, the Number field): the focus trace, below. Never removed without a replacement | the platform's focus |
 | Pressed | while held | press to 97% (controls) or 90% (choices) over 150 ms, keeping the whole 44 px target for the press (`09-motion.md` §4.8) | — |
 | Selected or checked | a choice made | the fill and mark of its spec (the Checkbox draws, the Radio lands, the Switch travels) | `aria-checked`, `aria-selected` or `aria-pressed` |
 | Loading | its own work is under way, over about 1 s | a spinner in place of its leading icon and its label in the progressive form ("Saving…") | `aria-busy`; its name becomes the loading label; focus stays; further presses are ignored |

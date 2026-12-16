@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-Inside the frame's panel or sheet (which supplies the title and Close): "Page 14" in the secondary footnote; the page picture at the panel's width on a hairline with 10 px corners; the quote beside the 3 px Royal Blue rule at the reading-quote size.
+Inside the frame's panel or sheet (which supplies the title and Close): "Page 14" in the secondary footnote; the page picture at the panel's width on a hairline with 0.625 rem corners; the quote beside the 0.1875 rem Royal Blue rule at the reading-quote size.
 
 ## API
 

@@ -2,6 +2,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openPlayground } from "./playground";
 import { wcagViolations } from "./axe";
+import { rem } from "./scale";
 
 /**
  * Badge, Chip and Avatar in the design playground (docs/design/components/Badge.md, Chip.md,
@@ -31,7 +32,7 @@ async function centerInView(locator: Locator) {
 async function height(locator: Locator): Promise<number> {
   const box = await locator.boundingBox();
   if (!box) throw new Error("not on screen");
-  return Math.round(box.height);
+  return box.height;
 }
 
 /** Whether the point lies on the element or inside it. */
@@ -47,18 +48,18 @@ async function hits(page: Page, element: Locator, x: number, y: number): Promise
 }
 
 test.describe("badge", () => {
-  test("draws 16, 20 and 24 px pills, a circle for one digit, and the state colors", async ({
+  test("draws 1, 1.25 and 1.5 rem pills, a circle for one digit, and the state colors", async ({
     page,
   }) => {
     await openPlayground(page);
     const sizes = specimen(page, "badge", "Sizes");
     await centerInView(sizes);
     const rows = sizes.locator(".pg-row");
-    for (const [index, expected] of [16, 20, 24].entries()) {
+    for (const [index, size] of [1, 1.25, 1.5].entries()) {
       const single = rows.nth(index).locator(".eulen-badge").nth(1);
-      expect(await height(single)).toBe(expected);
+      expect(await height(single)).toBeCloseTo(rem(size), 0);
       const box = await single.boundingBox();
-      expect(Math.round(box?.width ?? 0)).toBe(expected);
+      expect(box?.width ?? 0).toBeCloseTo(rem(size), 0);
       await expect(single).toHaveCSS("font-variant-numeric", "tabular-nums");
     }
 
@@ -115,15 +116,18 @@ test.describe("badge", () => {
 });
 
 test.describe("chip", () => {
-  test("draws 22, 26 and 32 px and answers to a 44 px tall target when it can be pressed", async ({
+  test("draws 1.375, 1.625 and 2 rem and answers to a 44 px tall target when it can be pressed", async ({
     page,
   }) => {
     await openPlayground(page);
     const sizes = specimen(page, "chip", "Sizes");
     await centerInView(sizes);
     const rows = sizes.locator(".pg-row");
-    for (const [index, expected] of [22, 26, 32].entries()) {
-      expect(await height(rows.nth(index).locator(".eulen-chip").first())).toBe(expected);
+    for (const [index, size] of [1.375, 1.625, 2].entries()) {
+      expect(await height(rows.nth(index).locator(".eulen-chip").first())).toBeCloseTo(
+        rem(size),
+        0,
+      );
     }
     // A chip on its own line (a tag), so no neighbour's target shares the space above or below.
     const tags = specimen(page, "chip", "Tags you can remove");
@@ -290,13 +294,16 @@ test.describe("chip", () => {
 });
 
 test.describe("avatar", () => {
-  test("draws 24, 32, 40, 48, 64 and 96 px, round and square", async ({ page }) => {
+  test("draws 1.5, 2, 2.5, 3, 4 and 6 rem, round and square", async ({ page }) => {
     await openPlayground(page);
     const sizes = specimen(page, "avatar", "Sizes");
     await centerInView(sizes);
     const rows = sizes.locator(".pg-row");
-    for (const [index, expected] of [24, 32, 40, 48, 64, 96].entries()) {
-      expect(await height(rows.nth(index).locator(".eulen-avatar").first())).toBe(expected);
+    for (const [index, size] of [1.5, 2, 2.5, 3, 4, 6].entries()) {
+      expect(await height(rows.nth(index).locator(".eulen-avatar").first())).toBeCloseTo(
+        rem(size),
+        0,
+      );
     }
     await expect(rows.nth(5).locator('.eulen-avatar[data-shape="square"]')).toHaveCSS(
       "border-radius",
@@ -326,13 +333,13 @@ test.describe("avatar", () => {
     await expect(shown).toHaveAttribute("data-picture", "shown");
     await expect(shown.locator("img")).toHaveCSS("opacity", "1");
     // The same box with a picture or without: nothing moves when one arrives.
-    expect(await height(shown)).toBe(48);
+    expect(await height(shown)).toBeCloseTo(rem(3), 0);
 
     const missing = pictures.getByRole("img", { name: "Nora Khalil" });
     await expect(missing).toHaveText("NK");
     await expect(missing.locator("img")).toHaveCount(0);
     await expect(missing).not.toHaveAttribute("data-picture");
-    expect(await height(missing)).toBe(48);
+    expect(await height(missing)).toBeCloseTo(rem(3), 0);
   });
 
   test("tells presence by shape and name, at the lower inline-end corner in both directions", async ({

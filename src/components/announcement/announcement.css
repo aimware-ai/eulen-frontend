@@ -45,7 +45,7 @@
   gap: var(--space-2);
 }
 
-/* Leaving (motion.exit): 8 px down, faded and softened, faster than it came. */
+/* Leaving (motion.exit): 0.5 rem down, faded and softened, faster than it came. */
 .eulen-announcement[data-state="closed"] .eulen-announcement-card {
   opacity: 0;
   translate: 0 var(--motion-exit-travel);
