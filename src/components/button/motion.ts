@@ -10,8 +10,8 @@ const EASE_CROSS: [number, number, number, number] = [0.455, 0.03, 0.515, 0.955]
 const EASE_RESIZE: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
 export const BUTTON_MOTION = {
-  /** A label that changes slides 4 px and cross-blurs. */
-  text: { duration: 0.15, travel: 4, blur: 2, ease: EASE_CROSS },
+  /** A label that changes slides 0.25 rem (`travel`, in rem) and cross-blurs. */
+  text: { duration: 0.15, travel: 0.25, blur: 2, ease: EASE_CROSS },
   /** A label change that also resizes the button fades on the resize curve, keeping pace with the edge. */
   textResize: { duration: 0.18, ease: EASE_RESIZE },
   /** An icon that changes scales from a quarter of its size and cross-blurs. */

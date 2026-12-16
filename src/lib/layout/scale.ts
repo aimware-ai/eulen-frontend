@@ -20,13 +20,22 @@ export function minViewportWidth(rem: number): string {
   return `(min-width: ${Number((rem * ROOT_SCALE).toFixed(4))}rem)`;
 }
 
+/**
+ * A length in the interface's `rem`, in CSS pixels now: for a length script hands to something that
+ * takes pixels (a positioner's offset, a motion's travel), so it scales as the stylesheets' lengths do.
+ */
+export function remToPx(rem: number): number {
+  const root =
+    typeof document === "undefined"
+      ? Number.NaN
+      : Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return rem * (Number.isFinite(root) && root > 0 ? root : 16 * ROOT_SCALE);
+}
+
 /** A length a stylesheet states in `px` or `rem`, in CSS pixels; 0 when it states neither. */
 export function lengthToPx(value: string): number {
   const length = Number.parseFloat(value);
   if (!Number.isFinite(length)) return 0;
-  if (value.trim().endsWith("rem")) {
-    const root = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-    return length * (Number.isFinite(root) ? root : 16 * ROOT_SCALE);
-  }
+  if (value.trim().endsWith("rem")) return remToPx(length);
   return value.trim().endsWith("px") ? length : 0;
 }

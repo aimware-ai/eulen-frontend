@@ -203,7 +203,7 @@
   flex: 1 1 auto;
   gap: var(--column-gap);
   min-inline-size: 0;
-  margin: -4px;
+  margin: -0.25rem;
   padding: 0.25rem;
   list-style: none;
   /* Too many bars for the width: the row scrolls, and a focused bar scrolls itself into view. */

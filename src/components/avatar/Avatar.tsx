@@ -14,6 +14,7 @@ import type { MessageId } from "../../lib/i18n/messages";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { initialsOf } from "./initials";
 import "./avatar.css";
+import { remToPx } from "../../lib/layout/scale";
 
 export const AVATAR_SIZES = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
 export const AVATAR_SHAPES = ["circle", "square"] as const;
@@ -166,8 +167,8 @@ export interface AvatarGroupProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;
 }
 
-/** How far the pointed avatar rises (px), and what share of that each step away keeps. */
-const LIFT = -4;
+/** How far the pointed avatar rises (rem), and what share of that each step away keeps. */
+const LIFT_REM = -0.25;
 const FALLOFF = 0.45;
 const HOVER_SCALE = 1.05;
 
@@ -217,7 +218,7 @@ export function AvatarGroup({
     );
     if (pointed === -1) return;
     for (const [index, item] of members.entries()) {
-      const shift = LIFT * FALLOFF ** Math.abs(index - pointed);
+      const shift = remToPx(LIFT_REM) * FALLOFF ** Math.abs(index - pointed);
       item.style.setProperty("--avatar-shift", `${shift.toFixed(3)}px`);
       item.style.setProperty("--avatar-active-scale", index === pointed ? `${HOVER_SCALE}` : "1");
     }

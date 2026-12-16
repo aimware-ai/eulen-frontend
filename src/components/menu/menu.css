@@ -263,11 +263,12 @@ a.eulen-menu-item {
   font-size: 0.8125rem;
 }
 
-/* Drawn 2 rem tall, answering to the whole 44 px row (CLAUDE.md §4.2); neighbors never overlap. */
+/* Drawn 2 rem tall, answering to the whole 44 px row (CLAUDE.md §4.2); neighbors never overlap. The
+   reach is the target floor itself, which never scales, centered on the segment. */
 .eulen-menu-segment::after {
   content: "";
   position: absolute;
-  inset-block: -6px;
+  inset-block: calc((100% - var(--target-min)) / 2);
   inset-inline: -1px;
 }
 

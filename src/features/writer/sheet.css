@@ -190,7 +190,7 @@
 .eulen-sheet-cell:focus-visible,
 .eulen-sheet-cell:has(> .eulen-sheet-sink:focus-visible) {
   outline: 0.1875rem solid var(--color-focus);
-  outline-offset: -3px;
+  outline-offset: -0.1875rem;
 }
 
 /* One rem, unseen: the grid watches its size to follow a change of text size (`SheetEditor.tsx`). */
@@ -300,7 +300,7 @@
 
 .eulen-sheet-tab-button:focus-visible {
   outline: 0.1875rem solid var(--color-focus);
-  outline-offset: -3px;
+  outline-offset: -0.1875rem;
 }
 
 @media (hover: hover) and (pointer: fine) {

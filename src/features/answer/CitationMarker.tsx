@@ -5,6 +5,7 @@ import { useIntl } from "react-intl";
 import { cue } from "../../lib/sound/sound";
 import { SourcePassage } from "../../components/source";
 import type { ResolvedMarker } from "./citations";
+import { remToPx } from "../../lib/layout/scale";
 
 /** First Strong Isolate and Pop Directional Isolate: a value in its own direction inside a sentence. */
 const FSI = String.fromCodePoint(0x2068);
@@ -59,8 +60,8 @@ export function CitationMarker({
           className="eulen-menu-positioner"
           side="bottom"
           align="start"
-          sideOffset={6}
-          collisionPadding={12}
+          sideOffset={remToPx(0.375)}
+          collisionPadding={remToPx(0.75)}
         >
           <BasePopover.Popup
             className="eulen-menu eulen-answer-citation-popup"

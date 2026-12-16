@@ -76,7 +76,7 @@ import "./sheet.css";
 
 /** The grid's measures, in rem, so they follow the reader's text size. */
 const SIZE_REM = {
-  /** A row: the 44 px target floor at the default text size (05-layout.md §7). */
+  /** A row, never under the target floor (`--target-min`, 05-layout.md §7), which does not scale. */
   row: 2.75,
   column: 7.5,
   /** The row numbers' column: up to seven digits (row 1,048,576). */
@@ -106,6 +106,16 @@ const NO_TAB: SheetTab = { name: "", cells: {} };
 /** A reference isolated left to right inside a sentence of either language (W21). */
 function reference(text: string): string {
   return `⁦${text}⁩`;
+}
+
+/** The target floor from its token (`--target-min`): a row, whose cells are pressed, never goes under it. */
+function targetPixels(): number {
+  if (typeof document === "undefined") return 44;
+  const token = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--target-min"),
+  );
+  // Only a page without the stylesheet (a unit test) lacks the token; 44 px is its value.
+  return Number.isFinite(token) && token > 0 ? token : 44;
 }
 
 /** The px in one rem now, so the grid's sizes follow a larger default text size. */
@@ -265,8 +275,10 @@ function SheetArea(props: AreaProps<SheetContent>) {
     if (element !== null) observer?.observe(element);
     return () => observer?.disconnect();
   }, []);
+  // The target floor is in px and never follows the text size, so it is read once.
+  const [rowFloor] = useState(targetPixels);
   const sizes = {
-    row: SIZE_REM.row * rem,
+    row: Math.max(SIZE_REM.row * rem, rowFloor),
     column: SIZE_REM.column * rem,
     rowHeader: SIZE_REM.rowHeader * rem,
     header: SIZE_REM.header * rem,

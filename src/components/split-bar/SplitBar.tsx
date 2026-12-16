@@ -21,9 +21,10 @@ import { Spinner } from "../spinner/Spinner";
 import {
   endsOf,
   fitOf,
-  LABEL_GAP_PX,
-  LABEL_PAD_END_PX,
-  LABEL_PAD_START_PX,
+  LABEL_GAP_REM,
+  LABEL_PAD_END_REM,
+  LABEL_PAD_START_REM,
+  PARTING_GAP_PX,
   needOf,
   partsOf,
   seriesOf,
@@ -578,9 +579,9 @@ export function SplitBar({
         data-status={status}
         data-all-off={allOff ? "" : undefined}
         style={cssVariables({
-          "--label-pad-start": `${LABEL_PAD_START_PX}px`,
-          "--label-gap": `${LABEL_GAP_PX}px`,
-          "--label-pad-end": `${LABEL_PAD_END_PX}px`,
+          "--label-pad-start": `${LABEL_PAD_START_REM}rem`,
+          "--label-gap": `${LABEL_GAP_REM}rem`,
+          "--label-pad-end": `calc(${LABEL_PAD_END_REM}rem + ${PARTING_GAP_PX}px)`,
         })}
       >
         <div className="eulen-split-bar-header">

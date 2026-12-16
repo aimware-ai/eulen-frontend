@@ -28,6 +28,7 @@ import "../field/field.css";
 import "../menu/menu.css";
 import "../select/select.css";
 import "./time-picker.css";
+import { remToPx } from "../../lib/layout/scale";
 
 /**
  * Time Picker: a field-like button that opens a short column for each part of a time (the hour, the
@@ -375,8 +376,8 @@ export function TimePicker(props: TimePickerProps) {
             className="eulen-menu-positioner"
             side="bottom"
             align="start"
-            sideOffset={6}
-            collisionPadding={12}
+            sideOffset={remToPx(0.375)}
+            collisionPadding={remToPx(0.75)}
           >
             <BasePopover.Popup
               ref={setPopup}

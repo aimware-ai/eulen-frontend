@@ -9,6 +9,7 @@ import { MenuRow } from "../menu/MenuRow";
 import { SlidingHighlight } from "../menu/SlidingHighlight";
 import "../menu/menu.css";
 import "./select.css";
+import { remToPx } from "../../lib/layout/scale";
 
 /**
  * Select: a form control for choosing one value from a list (docs/design/components/Select.md). Built
@@ -227,8 +228,8 @@ export function Select({
             alignItemWithTrigger={false}
             side="bottom"
             align="start"
-            sideOffset={6}
-            collisionPadding={12}
+            sideOffset={remToPx(0.375)}
+            collisionPadding={remToPx(0.75)}
           >
             <BaseSelect.Popup
               className="eulen-menu eulen-select-popup"

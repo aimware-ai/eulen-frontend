@@ -66,6 +66,7 @@ import { locateQuote } from "./locate";
 import { DOCUMENT_OPTIONS, documentWorker } from "./pdfjs";
 import { ReaderI18n } from "./ReaderI18n";
 import "./reader.css";
+import { remToPx } from "../../lib/layout/scale";
 
 /** A cited passage to show: its page, its words, and the backend's rectangle of it, as fractions. */
 export interface PassageTarget {
@@ -117,8 +118,8 @@ type ButtonLinkRender = Parameters<typeof ButtonLink>[0]["render"];
 /** The zoom steps Zoom in and Zoom out move through. */
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4] as const;
 const ZOOM_LIMITS = { minZoom: 0.5, maxZoom: 4 };
-/** Space kept around a page fitted whole, in CSS pixels. */
-const FIT_MARGIN = 32;
+/** Space kept around a page fitted whole, in rem. */
+const FIT_MARGIN_REM = 2;
 /** How many matches on a page are drawn; the rest of the file's matches are counted, not drawn. */
 const DRAWN_MATCHES = 50;
 
@@ -599,11 +600,11 @@ function FitKeeper() {
     const apply = () => {
       const viewport = viewports[Math.max(pageNow(), 1) - 1] ?? viewports[0];
       if (viewport === undefined || box.clientWidth === 0) return;
-      const byWidth = (box.clientWidth - FIT_MARGIN) / viewport.width;
+      const byWidth = (box.clientWidth - remToPx(FIT_MARGIN_REM)) / viewport.width;
       const fitted =
         fit === "width"
           ? Math.min(byWidth, FIT_WIDTH_MOST)
-          : Math.min(byWidth, (box.clientHeight - FIT_MARGIN) / viewport.height);
+          : Math.min(byWidth, (box.clientHeight - remToPx(FIT_MARGIN_REM)) / viewport.height);
       updateZoom(Math.min(Math.max(fitted, ZOOM_LIMITS.minZoom), ZOOM_LIMITS.maxZoom), false);
     };
     apply();
@@ -1271,7 +1272,7 @@ function ReaderBody({
                 dir="ltr"
                 tabIndex={0}
                 aria-labelledby={pagesLabelId}
-                gap={16}
+                gap={remToPx(1)}
                 virtualizerOptions={{ overscan: 2 }}
               >
                 <Page className="eulen-reader-page">
