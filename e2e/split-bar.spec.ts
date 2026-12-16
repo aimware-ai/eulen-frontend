@@ -251,8 +251,10 @@ test("legend toggles are 44 px targets", async ({ page }) => {
     .getByRole("button")
     .all()) {
     const found = await button.boundingBox();
-    expect(found?.height).toBeGreaterThanOrEqual(44);
-    expect(found?.width).toBeGreaterThanOrEqual(44);
+    // At least 44 px, to a thousandth: the legend sits at a fraction of a pixel, which Firefox measures
+    // to single precision (43.99997).
+    expect(found?.height).toBeGreaterThanOrEqual(44 - 1e-3);
+    expect(found?.width).toBeGreaterThanOrEqual(44 - 1e-3);
   }
 });
 

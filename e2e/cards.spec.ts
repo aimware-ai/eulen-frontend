@@ -222,7 +222,7 @@ test.describe("action card", () => {
     await centerInView(sizes);
     const rows = sizes.locator(".pg-row");
     // Tall as its 1 px edges, its 0.25 rem padding, the preview, the 0.25 rem gap and the label's
-    // 0.125 + 0.25 rem margin around its one 1 rem line.
+    // 0.125 + 0.25 rem margin around its one line, at the caption's 1.125 rem leading.
     for (const [index, [width, preview]] of (
       [
         [6, 4.25],
@@ -232,7 +232,7 @@ test.describe("action card", () => {
       const card = rows.nth(index).locator(".eulen-action-card").first();
       const cardBox = await box(card);
       expect(cardBox.width).toBeCloseTo(rem(width), 0);
-      expect(cardBox.height).toBeCloseTo(2 + rem(0.5 + preview + 0.25 + 0.375 + 1), 0);
+      expect(cardBox.height).toBeCloseTo(2 + rem(0.5 + preview + 0.25 + 0.375 + 1.125), 0);
     }
 
     const card = rows.nth(1).getByRole("button", { name: "New note" });
