@@ -11,6 +11,7 @@ import { useMe } from "../preferences/usePreferences";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
 import { useComposerField } from "./focus";
+import { greetingFor, untilNextPart } from "./greeting";
 import { useStartPlace } from "./start-place";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 
@@ -64,13 +65,38 @@ function NewChatNudge() {
 }
 
 /**
- * The new chat (`/`): Eulen's character and the line above the composer, until the first message. The
- * character is ready, and waits on the student while they write (17-character.md §9). It rests with the
- * composer in the column's middle, and what opens in it makes room above and below (§4.2).
+ * The new chat's opening line (20-chat.md §4.4): one of the lines for the time of day on the student's
+ * clock, chosen as the new chat opens and kept while it stays, so it never changes under them; if the
+ * page is still open when the next part of the day begins, a line for that part takes its place.
+ */
+function useGreeting() {
+  const [greeting, setGreeting] = useState(() => greetingFor(new Date()));
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      const wait = untilNextPart(new Date());
+      if (wait === null) return;
+      // A second past the edge, so the clock is surely in the next part when it is read.
+      timer = setTimeout(() => {
+        setGreeting(greetingFor(new Date()));
+        schedule();
+      }, wait + 1000);
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, []);
+  return greeting;
+}
+
+/**
+ * The new chat (`/`): Eulen's character and its opening line above the composer, until the first
+ * message. The character is ready, and waits on the student while they write (17-character.md §9). It
+ * rests with the composer in the column's middle, and what opens in it makes room above and below (§4.2).
  */
 function NewChat() {
   const intl = useIntl();
   const writing = useComposerWriting();
+  const greeting = useGreeting();
   const content = useRef<HTMLDivElement>(null);
   useStartPlace(content);
   return (
@@ -79,7 +105,7 @@ function NewChat() {
         <StateMessage
           tone="empty"
           headingLevel={2}
-          title={intl.formatMessage({ id: "chat.newChat.title" })}
+          title={intl.formatMessage({ id: greeting })}
           character={writing ? "waiting" : "idle"}
         />
         <NewChatNudge />

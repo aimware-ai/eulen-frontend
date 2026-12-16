@@ -218,7 +218,8 @@ test("the studies nudge: offered on the new chat, skipped, then once under a cou
   await expect(composer(page)).toBeFocused();
   // Skipped on this device: not offered again on the new chat.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "What are we working on?" })).toBeVisible();
+  // The new chat's opening line, which follows the time of day.
+  await expect(page.locator(".eulen-chat-start").getByRole("heading", { level: 2 })).toBeVisible();
   await expect(offer).toHaveCount(0);
 
   // A question about a course Eulen cannot place: the one second chance, under the answer.

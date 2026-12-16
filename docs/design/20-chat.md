@@ -72,6 +72,26 @@ In Arabic the whole composition mirrors: the rail at the right, the source panel
 - **Color:** neutrals everywhere except evidence and the mark (`02-direction.md` §6 item 1). The current thread and the current surface are shown with the fill (`--color-fill`) and SemiBold text, and `aria-current`; the shape and weight carry it, not color alone. A thread that is answering shows the spinner glyph, not a colored dot.
 - **Space:** the rail's rows are 44 px tall at least (`--target-min`), 0.625 rem corners (`--radius-menu-item`), `--space-2` inline padding; groups are separated by `--space-4`; the conversation's column is `--reading-measure` (40 rem) with `--space-4` (narrow) to `--space-6` margins.
 
+### 4.4 The new chat's opening line
+
+The line under Eulen on a new chat follows the time of day on the student's own clock (founder instruction, 2026-12-16): a short greeting or a nudge to begin, in the mood of the hour, so the empty page feels like someone is there rather than a form. Each part of the day has three lines; one is chosen as the new chat opens and kept while it stays, and if the page is still open when the next part begins, a line for that part takes its place. When the time cannot be read, the standing line "What are we working on?" (`EULEN_VOICE.md` §7) is shown. It is set as the display line under the character (`components/StateMessage.md`), on one line.
+
+| Part (local clock) | English | Arabic |
+|---|---|---|
+| Before sunrise, 04:00 to 05:29 | Early start. What's first? · A quiet hour. Where do we start? · Ahead of the day. What first? | بداية مبكرة. ما الأول؟ · ساعة هادئة. من أين نبدأ؟ · قبل أن يبدأ اليوم. بماذا نبدأ؟ |
+| Sunrise, 05:30 to 06:59 | Good morning · A fresh start. What's on your mind? · Morning's just begun. Where to? | صباح الخير · بداية جديدة. ما الذي يشغل بالك؟ · الصباح في أوله. إلى أين؟ |
+| Morning, 07:00 to 11:29 | Good morning · Coffee ready? Let's begin. · What's on today's list? | صباح الخير · القهوة جاهزة؟ لنبدأ. · ماذا على قائمة اليوم؟ |
+| Midday, 11:30 to 14:29 | Good afternoon · Midday. What's next? · Lunch break, or one more thing? | نهارك سعيد · منتصف النهار. ما التالي؟ · استراحة غداء، أم مسألة أخرى؟ |
+| Late afternoon, 14:30 to 17:29 | Good afternoon · Tea and a fresh question? · One more push before evening? | نهارك سعيد · شاي وسؤال جديد؟ · جولة أخرى قبل المساء؟ |
+| Sunset, 17:30 to 18:59 | Good evening · The day's winding down. One more? · Wrapping up the day? | مساء الخير · اليوم يوشك أن ينتهي. سؤال أخير؟ · نختم اليوم معًا؟ |
+| Evening, 19:00 to 22:59 | Good evening · A calm evening. What's on your mind? · Evening study session? | مساء الخير · مساء هادئ. ما الذي يشغل بالك؟ · جلسة مذاكرة مسائية؟ |
+| Late night, 23:00 to 03:59 | Still up? I'm here. · Late one tonight. What's up? · The quiet hours. Where do we start? | سهرة الليلة؟ أنا هنا. · ليلة طويلة؟ ما الأمر؟ · ساعات الليل الهادئة. من أين نبدأ؟ |
+
+- **Honest about what it knows.** The parts are bands of the local clock, not the sun's real hours, which would need where the student is; so no line says the sun is up or down, and the sunrise and sunset lines carry the hour's mood instead (§6 of `CLAUDE.md`, honesty).
+- **Eulen's voice** (`EULEN_VOICE.md` §1, §5): short, first person, contractions, no exclamation marks or emoji; warm by attentiveness, never cheerleading.
+- **Arabic** is written in its own terms, not translated word for word, and never addresses the student by gender: no second-person verbs or adjectives, which Arabic marks for gender; "we" and noun phrases instead (`CLAUDE.md` §6.2).
+- **Short enough for one line** at the display size on a wide column; on a narrow one the line scales to fit (`components/StateMessage.md`).
+
 ## 5. Behavior, by area
 
 ### 5.1 The rail
