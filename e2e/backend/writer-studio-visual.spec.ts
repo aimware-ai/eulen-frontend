@@ -56,6 +56,9 @@ async function writeDocument(session: Session, title: string) {
   return z.object({ id: z.uuid() }).parse(await response.json()).id;
 }
 
+/** A box's top edge; a missing box compares equal to nothing. */
+const top = (box: { y: number } | null) => box?.y ?? Number.NaN;
+
 for (const at of LOOKS) {
   test(`the document workspace looks right: ${at.name}`, async ({ page, browserName }) => {
     test.skip(at.forcedColors === true && browserName !== "chromium", "forced colors: Chromium");
@@ -76,10 +79,17 @@ for (const at of LOOKS) {
     await expect(page.getByRole("banner").getByRole("heading", { level: 1 })).toHaveText(
       ar ? "ملاحظات الأحياء" : "Biology notes",
     );
-    await expect(
-      page.getByRole("region", { name: ar ? "عن هذا المستند" : "About this document" }),
-    ).toContainText(ar ? "كلمة" : "words");
+    const strip = page.getByRole("region", {
+      name: ar ? "عن هذا المستند" : "About this document",
+    });
+    await expect(strip).toContainText(ar ? "كلمة" : "words");
     await shoot(page, `${at.name}-document`, big, forced);
+
+    // Beside the rail, the strip under the page and the rail's account block start on one line.
+    const account = page.locator(".eulen-workspace-rail .eulen-rail-account");
+    if (await account.isVisible()) {
+      expect(top(await strip.boundingBox())).toBe(top(await account.boundingBox()));
+    }
 
     // The outline leads to a heading: beside the page where there is room, in a sheet where not.
     const outlineButton = page.getByRole("button", {

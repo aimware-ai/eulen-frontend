@@ -392,6 +392,20 @@
   border-block-start: 1px solid var(--color-border-hairline);
 }
 
+/*
+ * Beside the rail, the strip is as tall as the rail's account block (rail.css `.eulen-rail-account`: a
+ * hairline, `--space-2` above and below, and its button, which is the taller of the target and its
+ * small avatar, 2 rem, with the button's `--space-1` above and below), so the two hairlines are one
+ * line across the workspace at any text size. The strip's own hairline is inside that height, and both
+ * stand on the same safe-area inset.
+ */
+.eulen-workspace[data-rail="beside"] .eulen-studio-status {
+  min-block-size: calc(
+    1px + 2 * var(--space-2) + max(var(--target-min), 2rem + 2 * var(--space-1)) +
+      env(safe-area-inset-bottom)
+  );
+}
+
 .eulen-studio-words {
   flex: none;
   margin: 0;

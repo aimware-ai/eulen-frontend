@@ -74,7 +74,7 @@ At the inline end, 22 rem, behind a hairline: **Ask Eulen** or the **version his
 
 ### 4.6 The strip
 
-Under the page, quiet: the **word count** at the start, the **cited passage** under the cursor in the middle (it was a line under the toolbar), and **Page width** at the end. On a narrow screen the save status joins it.
+Under the page, quiet: the **word count** at the start, the **cited passage** under the cursor in the middle (it was a line under the toolbar), and **Page width** at the end. On a narrow screen the save status joins it. Where the rail is beside the page, the strip is exactly as tall as the rail's account block, so its top hairline and the account's are one line across the workspace, at any text size; where the rail is a sheet, the strip is its own compact height (2.25 rem).
 
 ## 5. Behavior
 
