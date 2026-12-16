@@ -38,6 +38,7 @@ import {
   RunStatusSection,
   SourceSection,
 } from "./ChatSections";
+import { CharacterSection } from "./CharacterSection";
 import { CheckboxSection, RadioSection } from "./ChoiceSections";
 import { CouncilTrailSection } from "./CouncilTrailSection";
 import { ResearchTrailSection } from "./ResearchTrailSection";
@@ -126,6 +127,7 @@ const SECTIONS = [
   { id: "workspace", title: "section.workspace.title" },
   { id: "thread-list", title: "section.threadList.title" },
   { id: "chat-foundations", title: "section.foundations.title" },
+  { id: "character", title: "section.character.title" },
   { id: "sound", title: "section.sound.title" },
 ] as const satisfies readonly { id: string; title: MessageId }[];
 
@@ -394,6 +396,7 @@ export function Playground() {
               <WorkspaceSection />
               <ThreadListSection />
               <FoundationsSection />
+              <CharacterSection />
               <SoundSection />
             </main>
           </div>

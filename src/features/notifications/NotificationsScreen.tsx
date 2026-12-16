@@ -359,6 +359,7 @@ function Notifications() {
     body = (
       <StateMessage
         tone="empty"
+        character="idle"
         title={t("notifications.empty.title")}
         description={t("notifications.empty.body")}
       />

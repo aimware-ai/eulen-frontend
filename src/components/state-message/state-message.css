@@ -17,15 +17,8 @@
   text-align: center;
 }
 
-.eulen-state-message-illustration {
-  inline-size: min(100%, 15rem);
-  margin-block-end: var(--space-2);
-}
-
-.eulen-state-message-illustration > svg {
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 3 / 2;
+.eulen-state-message-character {
+  margin-block-end: var(--space-3);
 }
 
 .eulen-state-message-title {

@@ -16,31 +16,40 @@ function renderIn(ui: ReactNode) {
 }
 
 describe("StateMessage", () => {
-  it("shows an empty view with its illustration, heading and action, and announces nothing", () => {
-    renderIn(
+  it("shows an empty view with Eulen's character, heading and action, and announces nothing", () => {
+    const { container } = renderIn(
       <StateMessage
         tone="empty"
         title="What are we working on?"
-        illustration={<svg data-testid="art" aria-hidden="true" />}
+        character="idle"
         action={<button type="button">New chat</button>}
       />,
     );
     expect(
       screen.getByRole("heading", { level: 2, name: "What are we working on?" }),
     ).toBeVisible();
-    expect(screen.getByTestId("art")).toBeInTheDocument();
+    const character = container.querySelector(".eulen-character");
+    expect(character).toHaveAttribute("data-state", "idle");
+    expect(character).toHaveAttribute("data-size", "large");
+    expect(character).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("never draws an illustration for an unavailable or failed view", () => {
-    renderIn(
+  it("draws a problem's character smaller, and none where none is asked for", () => {
+    const { container, rerender } = renderIn(
       <StateMessage
         tone="unavailable"
         title="This conversation isn’t available"
-        illustration={<svg data-testid="art" />}
+        character="failed"
       />,
     );
-    expect(screen.queryByTestId("art")).not.toBeInTheDocument();
+    expect(container.querySelector(".eulen-character")).toHaveAttribute("data-size", "medium");
+    rerender(
+      <I18nProvider locale="en">
+        <StateMessage tone="unavailable" title="This conversation isn’t available" />
+      </I18nProvider>,
+    );
+    expect(container.querySelector(".eulen-character")).toBeNull();
   });
 
   it("announces a failure at once, with its action and copyable reference", () => {

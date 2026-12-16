@@ -15,6 +15,7 @@ import {
 } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink, LinkButton } from "../../components/button";
+import { EulenCharacter } from "../../components/eulen-character";
 import { Checkbox } from "../../components/checkbox";
 import { Input } from "../../components/input";
 import { Kbd } from "../../components/kbd";
@@ -670,7 +671,11 @@ function Summary({
   const formatter = useMemo(() => new Intl.NumberFormat(intl.locale), [intl.locale]);
   return (
     <section className="eulen-study-summary" aria-labelledby={headingId}>
-      <p className="eulen-study-saved">{t("cards.summary.saved")}</p>
+      <p className="eulen-study-saved">
+        {/* The session is saved: Eulen's character, content, beside the words (17-character.md §9). */}
+        <EulenCharacter state="completed" size="inline" />
+        {t("cards.summary.saved")}
+      </p>
       <h2 className="eulen-study-score" id={headingId} ref={headingRef} tabIndex={-1}>
         <span className="eulen-visually-hidden">
           {t("cards.summary.score", { score: outcome.score, total: outcome.total })}
@@ -1029,6 +1034,7 @@ function DueReview() {
         <Notice title={title} exit={exit}>
           <StateMessage
             tone="empty"
+            character="sleeping"
             title={t("cards.study.nothingDueAll.title")}
             description={t("cards.study.nothingDueAll.body")}
             headingLevel={2}

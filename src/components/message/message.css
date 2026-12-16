@@ -223,11 +223,18 @@
 /* ---------- The status line ---------- */
 
 .eulen-turn-status {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-size: var(--type-subhead-size);
   line-height: var(--type-subhead-leading);
   color: var(--color-text-secondary);
+}
+
+/* The character sits at the line's start, its feet on the line's middle, a little larger than the words. */
+.eulen-turn-status-character {
+  margin-block: calc(-1 * var(--space-1));
 }
 
 /* ---------- The notice ---------- */

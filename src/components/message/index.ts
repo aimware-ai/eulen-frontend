@@ -13,4 +13,4 @@ export {
 export { type MessageAuthor, type MessageReasoning } from "./MessageParts";
 export { QueuedMessage, type QueuedMessageProps } from "./QueuedMessage";
 export { TurnNotice, type TurnNoticeProps, type TurnNoticeTone } from "./TurnNotice";
-export { TurnStatus, type TurnStatusProps } from "./TurnStatus";
+export { type TurnActivity, TurnStatus, type TurnStatusProps } from "./TurnStatus";

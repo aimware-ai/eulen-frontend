@@ -1217,3 +1217,30 @@ body:has(.pg) {
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+/* ---------- Character (docs/design/17-character.md) ---------- */
+
+.pg-character-stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-6);
+  padding-block: var(--space-6);
+}
+
+.pg-character-cell {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.pg-character-media {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 6rem;
+}

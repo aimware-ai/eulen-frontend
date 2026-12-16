@@ -14,6 +14,7 @@ import {
   MemoryReferences,
   type MessageAuthor,
   QueuedMessage,
+  type TurnActivity,
   type TurnNoticeProps,
   UserMessage,
 } from "../../components/message";
@@ -158,6 +159,16 @@ function statusOf(turn: LiveTurn): MessageId | null {
     default:
       return null;
   }
+}
+
+/**
+ * The character's state beside a status line (17-character.md §4): reading the student's files or
+ * finding sources is work under way; sending and preparing, before anything is read, is thinking.
+ */
+function activityOf(status: MessageId): TurnActivity {
+  return status === "chat.status.files" || status === "chat.status.sources"
+    ? "working"
+    : "thinking";
 }
 
 export interface ConversationProps {
@@ -828,6 +839,7 @@ export function Conversation({
           <AssistantMessage
             running={!finished}
             status={status === null ? null : intl.formatMessage({ id: status })}
+            activity={status === null ? undefined : activityOf(status)}
             notice={finished ? noticeOf(turn, retry) : null}
             reasoning={
               turn.reasoning === ""

@@ -13,7 +13,6 @@ import {
   DropdownItem,
   DropdownTrigger,
 } from "../../components/dropdown";
-import { EmptyLibraryIllustration } from "../../components/illustration";
 import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
 import { Select } from "../../components/select";
@@ -223,6 +222,7 @@ function ListPage() {
     body = (
       <StateMessage
         tone="failure"
+        character="failed"
         title={intl.formatMessage({ id: "library.failed.title" })}
         reference={reference}
         headingLevel={2}
@@ -259,7 +259,7 @@ function ListPage() {
         tone="empty"
         title={intl.formatMessage({ id: "library.empty.title" })}
         description={intl.formatMessage({ id: "library.empty.body" })}
-        illustration={<EmptyLibraryIllustration fit="contain" />}
+        character="idle"
         headingLevel={2}
         action={
           <ButtonLink href="/library/import" render={renderLink} variant="outline">
