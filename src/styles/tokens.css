@@ -63,6 +63,9 @@
   /* A usage meter's figure (04-type.md §2.1, title-1; components/UsageMeter.md). */
   --type-title-1-size: 1.75rem;
   --type-title-1-leading: 2.125rem;
+  /* Eulen's line under its large character (04-type.md §2.1, display): 1.5 times title-2, set close. */
+  --type-display-size: 2.0625rem;
+  --type-display-leading: 2.375rem;
 }
 
 /* The face follows a stated language too, where a component has not set its own (a code face). */
@@ -244,4 +247,6 @@
   --type-title-2-leading: 2.25rem;
   --type-title-1-size: 1.875rem;
   --type-title-1-leading: 2.75rem;
+  --type-display-size: 2.25rem;
+  --type-display-leading: 3.25rem;
 }

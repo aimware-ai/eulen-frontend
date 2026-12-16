@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { type CharacterState, EulenCharacter } from "../eulen-character";
 import { ReferenceId } from "../reference-id";
 // The brand face, for the line Eulen says under the character.
 import "../brand/brand.css";
+import { useOneLine } from "./fit";
 import "./state-message.css";
 
 /**
@@ -50,6 +51,9 @@ export function StateMessage({
   className,
 }: StateMessageProps) {
   const Heading = `h${headingLevel}` as const;
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Eulen's line under the large character holds one line at every width (StateMessage.md).
+  useOneLine(heading, tone === "empty" && character !== undefined, title);
   return (
     <div
       className={["eulen-state-message", className].filter(Boolean).join(" ")}
@@ -66,7 +70,7 @@ export function StateMessage({
           size={tone === "empty" ? "large" : "medium"}
         />
       )}
-      <Heading className="eulen-state-message-title" dir="auto">
+      <Heading ref={heading} className="eulen-state-message-title" dir="auto">
         {title}
       </Heading>
       {description ? (

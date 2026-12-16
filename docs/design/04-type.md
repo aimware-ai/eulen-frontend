@@ -32,6 +32,7 @@ Sizes are `rem`, the interface's one scale (`05-layout.md` §1): 1 rem is 90% of
 
 | Role | Weight | Latin size / leading, rem (px) | Arabic size / leading, rem (px) | Used for |
 |---|---|---|---|---|
+| `display` | 500 (Newsreader) / 600 (Rubik) | 2.0625 (29.7) / 2.375 (34.2) | 2.25 (32.4) / 3.25 (46.8) | Eulen's line under its large character: the new chat's welcome and a page's empty view (`components/StateMessage.md`); 1.5 times title-2, always one line, scaled to its column where it is narrower, never under body size |
 | `large-title` | 600 | 2.125 (30.6) / 2.5625 (36.9) | 2.25 (32.4) / 3.25 (46.8) | One per view: the page title |
 | `title-1` | 600 | 1.75 (25.2) / 2.125 (30.6) | 1.875 (27) / 2.75 (39.6) | Major sections |
 | `title-2` | 600 | 1.375 (19.8) / 1.75 (25.2) | 1.5 (21.6) / 2.25 (32.4) | Section titles, dialog titles |
