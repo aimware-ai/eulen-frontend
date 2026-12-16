@@ -10,10 +10,10 @@
   /* Size (md by default): the thumb is the track's height less its edge and a 2 px inset. */
   --switch-width: 2.25rem;
   --switch-height: 1.25rem;
-  --switch-thumb: calc(var(--switch-height) - 6px);
+  --switch-thumb: calc(var(--switch-height) - 0.375rem);
   --switch-travel: calc(var(--switch-width) - var(--switch-height));
-  --switch-stretch: 4px;
-  --switch-icon: 10px;
+  --switch-stretch: 0.25rem;
+  --switch-icon: 0.625rem;
   /* Travel runs along the reading direction: to the left in Arabic. */
   --switch-direction: 1;
 
@@ -61,15 +61,15 @@
 .eulen-switch[data-size="sm"] {
   --switch-width: 1.75rem;
   --switch-height: 1rem;
-  --switch-stretch: 3px;
-  --switch-icon: 7px;
+  --switch-stretch: 0.1875rem;
+  --switch-icon: 0.4375rem;
 }
 
 .eulen-switch[data-size="lg"] {
   --switch-width: 2.75rem;
   --switch-height: 1.5rem;
-  --switch-stretch: 5px;
-  --switch-icon: 12px;
+  --switch-stretch: 0.3125rem;
+  --switch-icon: 0.75rem;
 }
 
 .eulen-switch[data-checked] {

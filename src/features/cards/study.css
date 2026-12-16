@@ -263,7 +263,7 @@
 @keyframes eulen-study-reveal {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(0.25rem);
   }
 }
 

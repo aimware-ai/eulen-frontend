@@ -64,7 +64,7 @@
   --avatar-size: 6rem;
   --avatar-font-size: 2rem;
   --avatar-tracking: -0.005em;
-  --avatar-ring-width: 3px;
+  --avatar-ring-width: 0.1875rem;
 }
 
 /* Arabic initials are set one pixel larger, and never tracked (04-type.md §2.1, CLAUDE.md §5). */

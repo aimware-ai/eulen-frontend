@@ -100,17 +100,18 @@
 
 /*
  * On a touch screen, typed text is never smaller than 16 px: it stays readable at arm's length, and a
- * phone has no reason to zoom the page when the field takes focus.
+ * phone has no reason to zoom the page when the field takes focus. The 16 px is the browsers' own
+ * threshold, not one of Eulen's lengths, so it is written in px and never scales.
  */
 @media (pointer: coarse) {
   .eulen-text-field,
   .eulen-text-field:lang(ar) {
-    --field-font-size: 1rem;
+    --field-font-size: max(1rem, 16px);
     --field-leading: 1.5rem;
   }
 
   .eulen-text-field[data-size="lg"]:lang(ar) {
-    --field-font-size: 1.0625rem;
+    --field-font-size: max(1.0625rem, 16px);
     --field-leading: 1.75rem;
   }
 }
@@ -263,7 +264,7 @@ input.eulen-text-field-control {
 
   .eulen-text-field:has(.eulen-text-field-control:focus-visible) {
     outline: 2px solid Highlight;
-    outline-offset: 3px;
+    outline-offset: 0.1875rem;
     box-shadow: none;
   }
 

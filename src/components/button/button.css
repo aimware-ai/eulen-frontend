@@ -245,7 +245,7 @@
 
 .eulen-button:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline-offset: 0.1875rem;
 }
 
 .eulen-button[aria-invalid="true"] {
@@ -288,7 +288,7 @@
   justify-content: flex-start;
   gap: inherit;
   margin-block: -4px;
-  padding-block: 4px;
+  padding-block: 0.25rem;
 }
 
 .eulen-button-label {

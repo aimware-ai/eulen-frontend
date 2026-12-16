@@ -15,7 +15,7 @@
   z-index: 50;
   inset-block-end: var(--space-4);
   inset-inline-end: var(--space-4);
-  inline-size: min(380px, calc(100vw - 2 * var(--space-4)));
+  inline-size: min(23.75rem, calc(100vw - 2 * var(--space-4)));
   /* The region takes the front toast's height, so F6, which focuses the region, shows a visible ring. */
   block-size: var(--toast-frontmost-height, 0px);
   margin: 0 auto;
@@ -24,7 +24,7 @@
 
 .eulen-toast-viewport:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 4px;
+  outline-offset: 0.25rem;
 }
 
 .eulen-toast {
@@ -136,7 +136,7 @@
 .eulen-toast-body {
   display: grid;
   gap: var(--space-1);
-  padding-block-start: 5px;
+  padding-block-start: 0.3125rem;
   min-inline-size: 0;
 }
 
@@ -171,8 +171,8 @@
 .eulen-toast-badge {
   display: grid;
   place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: 2rem;
+  block-size: 2rem;
   border-radius: 50%;
   color: var(--color-text-secondary);
   background: var(--color-fill);
@@ -185,8 +185,8 @@
 }
 
 .eulen-toast-badge svg {
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
 }
 
 .eulen-toast-badge[data-status="success"] {
@@ -285,8 +285,8 @@
 }
 
 .eulen-toast-close svg {
-  inline-size: 16px;
-  block-size: 16px;
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
 .eulen-toast-close:focus-visible,

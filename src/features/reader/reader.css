@@ -470,3 +470,12 @@ button.eulen-reader-outline-entry:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* On a touch screen, typed text is never smaller than 16 px, the browsers' own threshold for zooming
+   the page when a field takes focus (field/text-field.css). */
+@media (pointer: coarse) {
+  .eulen-reader-page-input,
+  .eulen-reader-find-input {
+    font-size: max(1em, 16px);
+  }
+}

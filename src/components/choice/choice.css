@@ -24,7 +24,7 @@
   --choice-size: 1rem;
   --choice-mark: 0.75rem;
   --choice-dot: 0.375rem;
-  --choice-radius: 5px;
+  --choice-radius: 0.3125rem;
 
   /* Colors: the outline at 3:1 (WCAG 1.4.11), then ink with the background drawn on it. */
   --choice-border: var(--color-border-control);
@@ -60,7 +60,7 @@
   --choice-size: 0.875rem;
   --choice-mark: 0.625rem;
   --choice-dot: 0.3125rem;
-  --choice-radius: 4px;
+  --choice-radius: 0.25rem;
 }
 
 .eulen-radio.eulen-choice-box {
@@ -432,8 +432,8 @@
 }
 
 .eulen-choice-icon svg {
-  inline-size: 16px;
-  block-size: 16px;
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
 /* In cards and list rows the focus ring goes around the whole target, not the small control. */
@@ -470,7 +470,7 @@
 
 .eulen-choice-group {
   display: grid;
-  gap: 6px;
+  gap: 0.375rem;
   min-inline-size: 0;
   margin: 0;
   padding: 0;

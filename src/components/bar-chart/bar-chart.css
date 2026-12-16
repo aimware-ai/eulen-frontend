@@ -134,7 +134,7 @@
 .eulen-bar-chart-reading {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .eulen-bar-chart-reading-value {
@@ -181,7 +181,7 @@
   flex-shrink: 0;
   grid-template-rows: var(--marker-row) var(--plot-height) var(--label-row);
   /* The bars' list reaches 4 px further for its focus rings; the axis follows it. */
-  padding-block: 4px;
+  padding-block: 0.25rem;
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
   font-variant-numeric: tabular-nums;
@@ -204,7 +204,7 @@
   gap: var(--column-gap);
   min-inline-size: 0;
   margin: -4px;
-  padding: 4px;
+  padding: 0.25rem;
   list-style: none;
   /* Too many bars for the width: the row scrolls, and a focused bar scrolls itself into view. */
   overflow-x: auto;
@@ -439,7 +439,7 @@
 .eulen-bar-chart-key li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   font-size: var(--type-footnote-size);
   line-height: var(--type-footnote-leading);
   color: var(--color-chart-label);
@@ -448,7 +448,7 @@
 .eulen-bar-chart-legend {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   margin: 0;
   font-size: var(--type-footnote-size);
   line-height: var(--type-footnote-leading);

@@ -21,14 +21,14 @@
   /* As wide as its columns, never wider than the room the positioner leaves. */
   inline-size: fit-content;
   max-inline-size: var(--available-width);
-  padding: 6px;
+  padding: 0.375rem;
 }
 
 .eulen-time-columns,
 .eulen-time-clock {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 /* A column: five rows and their gaps, scrolling within itself, every column as tall, so the chosen
@@ -54,7 +54,7 @@
   /* Two rows of room above the first and below the last, so any row can sit in the middle, and room
      beside the rows for the focus ring, which the column would otherwise clip. */
   padding-block: calc(2 * var(--time-row));
-  padding-inline: 3px;
+  padding-inline: 0.1875rem;
 }
 
 /* ---------- Rows ---------- */
@@ -68,7 +68,7 @@
   justify-content: center;
   box-sizing: border-box;
   min-block-size: var(--target-min);
-  padding-inline: 4px;
+  padding-inline: 0.25rem;
   font-size: 0.9375rem;
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;

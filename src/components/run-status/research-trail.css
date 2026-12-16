@@ -126,7 +126,7 @@
 @keyframes eulen-trail-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(0.25rem);
   }
 }
 

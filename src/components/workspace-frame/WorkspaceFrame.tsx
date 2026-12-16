@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useIntl } from "react-intl";
 import { useInlineSizeRem, useMediaQuery } from "../../lib/layout/media";
+import { minViewportWidth, PANEL_BESIDE_REM } from "../../lib/layout/scale";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
 import { IconButton } from "../button";
@@ -28,8 +29,6 @@ const Sheet = lazy(async () => ({ default: (await loadSheet()).Sheet }));
 
 /** The rail sits beside the content from this width, in rem (20-chat.md §4.1, C1). */
 const RAIL_BESIDE_REM = 64;
-/** A source opens beside the conversation from this width; below, as a sheet from the inline end. */
-const PANEL_BESIDE_REM = 88;
 /** How long the pointer may be away from a rail shown on hover before it goes, in ms. */
 const PEEK_LEAVE_MS = 250;
 /** The longest a leaving rail is waited for, should its transition never report its end, in ms. */
@@ -212,8 +211,8 @@ export function WorkspaceFrame({
   // it is measured (or where nothing can measure it), the viewport's width stands in.
   const frame = useRef<HTMLDivElement>(null);
   const width = useInlineSizeRem(frame);
-  const railBesideViewport = useMediaQuery(`(min-width: ${RAIL_BESIDE_REM}rem)`, true);
-  const panelBesideViewport = useMediaQuery(`(min-width: ${PANEL_BESIDE_REM}rem)`, true);
+  const railBesideViewport = useMediaQuery(minViewportWidth(RAIL_BESIDE_REM), true);
+  const panelBesideViewport = useMediaQuery(minViewportWidth(PANEL_BESIDE_REM), true);
   const railBeside = width === null ? railBesideViewport : width >= RAIL_BESIDE_REM;
   const panelBeside = width === null ? panelBesideViewport : width >= PANEL_BESIDE_REM;
   const panelHeadingId = useId();

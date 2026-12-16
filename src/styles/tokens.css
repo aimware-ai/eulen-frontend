@@ -70,6 +70,18 @@
   font-family: var(--font-ui);
 }
 
+/*
+ * The interface's one scale (05-layout.md §1): the root is 90% of the reader's own default size, and
+ * every length (type, space, radii, icons, containers) is written in `rem`, so the whole interface
+ * derives from this one ratio and still follows the reader's text-size setting. Only hairlines, focus
+ * rings and field edges (2 px and under) stay in `px`, and the 44 px target floor below, which is a
+ * minimum and never scales down. Viewport media queries measure `rem` against the initial size, so
+ * their widths are written already scaled (src/lib/layout/scale.ts for script).
+ */
+:root {
+  font-size: 90%;
+}
+
 /* Only the drawn weights and styles: no faux bold, and no synthetic italic on Arabic (04-type.md §4). */
 :root {
   font-synthesis: none;
@@ -94,10 +106,13 @@
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --motion-feedback: 120ms;
   --motion-enter: 320ms;
-  --motion-enter-travel: 12px;
+  --motion-enter-travel: 0.75rem;
   --motion-exit: 200ms;
-  --motion-exit-travel: 8px;
+  --motion-exit-travel: 0.5rem;
   --motion-resize: 240ms;
+  /* The composer settling from the new chat's middle to the conversation's foot, and back (09-motion.md
+     §4.12): the rail's curve, over a time that fits its longer way. */
+  --motion-dock: 320ms;
   --motion-stack: 320ms;
   --motion-stack-dim: 0.08;
   --motion-stack-shrink: 0.03;
@@ -166,25 +181,25 @@
   --ease-out: ease-out;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-highlight: cubic-bezier(0.165, 0.84, 0.44, 1);
-  --radius-pill: 999px;
-  --radius-menu: 14px;
-  --radius-menu-item: 10px;
-  --radius-link: 4px;
+  --radius-pill: 999rem;
+  --radius-menu: 0.875rem;
+  --radius-menu-item: 0.625rem;
+  --radius-link: 0.25rem;
   /* Continuous (squircle-like) corners where the browser supports `corner-shape`. */
   --corner-shape: superellipse(1.2);
 
   /* Space, shape and targets (05-layout.md §3, §4, §7). */
-  --radius-card: 14px;
-  --radius-control: 10px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
   /* A large card's padding (components/Card.md). */
-  --space-6: 24px;
+  --space-6: 1.5rem;
   --target-min: 44px;
   /* A dialog's corners (components/Modal.md): a large floating surface. */
-  --radius-dialog: 20px;
+  --radius-dialog: 1.25rem;
 }
 
 [lang]:lang(ar),

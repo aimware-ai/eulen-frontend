@@ -174,8 +174,8 @@
   position: absolute;
   inset-block-start: -2px;
   inset-inline-end: -3px;
-  inline-size: 8px;
-  block-size: 8px;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
   background: var(--color-text-primary);
   border: 2px solid var(--color-background);
   border-radius: var(--radius-pill);

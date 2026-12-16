@@ -1,3 +1,4 @@
+import { minViewportWidth, PANEL_BESIDE_REM } from "../../lib/layout/scale";
 import { useRouterAnchor } from "../chat/anchor";
 import { useAskAboutPassage } from "./ask";
 import type { CitedSource } from "../chat/source";
@@ -17,7 +18,7 @@ export interface ReaderPanelProps {
 }
 
 /** The width from which the source sits beside the conversation rather than in a sheet over it. */
-const BESIDE = "(min-width: 88rem)";
+const BESIDE = minViewportWidth(PANEL_BESIDE_REM);
 
 /**
  * A cited passage of the student's own file, read beside the conversation (35-reader.md §4.2, R2): the

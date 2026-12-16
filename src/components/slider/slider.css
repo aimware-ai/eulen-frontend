@@ -14,7 +14,7 @@
      round ends. Its center travels from half its length and the ring inside each end, so at either end
      the ring around it is as wide as across it. */
   --slider-height: 1.25rem;
-  --slider-ring: 3px;
+  --slider-ring: 0.1875rem;
   --slider-thumb: calc(var(--slider-height) - 2 * var(--slider-ring));
   --slider-thumb-length: calc(var(--slider-thumb) * 1.5);
   --slider-thumb-radius: calc(var(--slider-thumb) * 0.35);
@@ -35,7 +35,7 @@
   --slider-t-color: var(--motion-feedback);
 
   display: grid;
-  gap: 6px;
+  gap: 0.375rem;
   min-inline-size: 0;
   max-inline-size: 100%;
   font-family: var(--font-ui);
@@ -57,7 +57,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   min-inline-size: 0;
 }
 

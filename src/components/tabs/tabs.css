@@ -17,7 +17,7 @@
   --tab-icon: 1rem;
   /* How far the list reaches beyond the drawn bar, above and below, so each tab's 44 px hit area fits
      inside the list's scroll clip (CLAUDE.md §4.2). */
-  --tabs-reach: max(0px, calc((var(--target-min) - var(--tab-height)) / 2 - 4px));
+  --tabs-reach: max(0px, calc((var(--target-min) - var(--tab-height)) / 2 - 0.25rem));
 
   display: flex;
   flex-direction: column;
@@ -102,7 +102,7 @@
 
 .eulen-tabs-list {
   /* Room left beside the active tab when it is scrolled into view, clear of the scroll button. */
-  --tabs-edge-room: 36px;
+  --tabs-edge-room: 2.25rem;
 
   position: relative;
   display: flex;
@@ -110,8 +110,8 @@
   flex: 1 1 auto;
   min-inline-size: 0;
   margin-block: calc(-1 * var(--tabs-reach));
-  padding-block: calc(4px + var(--tabs-reach));
-  padding-inline: 4px;
+  padding-block: calc(0.25rem + var(--tabs-reach));
+  padding-inline: 0.25rem;
   gap: 2px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -355,11 +355,11 @@
 }
 
 .eulen-tabs-scroll[data-edge="start"] {
-  inset-inline-start: 4px;
+  inset-inline-start: 0.25rem;
 }
 
 .eulen-tabs-scroll[data-edge="end"] {
-  inset-inline-end: 4px;
+  inset-inline-end: 0.25rem;
 }
 
 /* Horizontal chevrons point toward their edge, which is on the other side in Arabic. */

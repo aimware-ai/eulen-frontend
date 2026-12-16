@@ -30,8 +30,8 @@
      classic scrollbar, set by DatePicker.tsx, which gives the positioner the same margin
      (`calendarMargin`). */
   --calendar-spare: calc((var(--calendar-room) - 7 * var(--target-min) - 2px) / 2);
-  --calendar-margin: clamp(0px, var(--calendar-spare) - 12px, 12px);
-  --calendar-padding: clamp(4px, var(--calendar-spare) - var(--calendar-margin), 12px);
+  --calendar-margin: clamp(0px, var(--calendar-spare) - 0.75rem, 0.75rem);
+  --calendar-padding: clamp(0.25rem, var(--calendar-spare) - var(--calendar-margin), 0.75rem);
   --calendar-cell: min(
     var(--target-min),
     calc(
@@ -48,7 +48,7 @@
 
 .eulen-calendar {
   display: grid;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .eulen-calendar-header {
@@ -279,9 +279,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-block-start: 8px;
-  padding-block-start: 8px;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.5rem;
   border-block-start: 1px solid var(--color-border-hairline);
 }
 

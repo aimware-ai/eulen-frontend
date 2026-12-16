@@ -156,13 +156,21 @@
   position: absolute;
   inset: 0;
   color: var(--color-chart-axis);
-  background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 5px);
+  background-image: repeating-linear-gradient(
+    135deg,
+    currentColor 0 1.5px,
+    transparent 1.5px 0.3125rem
+  );
   translate: calc((var(--end) - 1) * 100% * var(--dir)) 0;
   transition: translate var(--motion-resize) var(--ease-out-strong);
 }
 
 .eulen-usage-meter-projection:dir(rtl) {
-  background-image: repeating-linear-gradient(45deg, currentColor 0 1.5px, transparent 1.5px 5px);
+  background-image: repeating-linear-gradient(
+    45deg,
+    currentColor 0 1.5px,
+    transparent 1.5px 0.3125rem
+  );
 }
 
 .eulen-usage-meter-projection[data-runs-out] {
@@ -176,7 +184,7 @@
   background-image: repeating-linear-gradient(
     135deg,
     var(--color-chart-surface) 0 2px,
-    transparent 2px 6px
+    transparent 2px 0.375rem
   );
   translate: calc(var(--start) * 100% * var(--dir)) 0;
   transition: translate var(--motion-resize) var(--ease-out-strong);
@@ -186,7 +194,7 @@
   background-image: repeating-linear-gradient(
     45deg,
     var(--color-chart-surface) 0 2px,
-    transparent 2px 6px
+    transparent 2px 0.375rem
   );
 }
 
@@ -203,8 +211,8 @@
 .eulen-usage-meter-mark {
   position: absolute;
   inset-block: 0;
-  inset-inline-start: 4px;
-  inline-size: calc(100% - 8px);
+  inset-inline-start: 0.25rem;
+  inline-size: calc(100% - 0.5rem);
   translate: calc(var(--at) * 100% * var(--dir)) 0;
   transition: translate var(--motion-resize) var(--ease-out-strong);
 }
@@ -323,7 +331,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   column-gap: calc(var(--space-4) + var(--space-1));
-  row-gap: 6px;
+  row-gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -364,7 +372,7 @@
 .eulen-usage-meter-legend-value {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 0.375rem;
   flex-shrink: 0;
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -415,7 +423,7 @@
 
 .eulen-usage-meter-columns {
   display: flex;
-  gap: 3px;
+  gap: 0.1875rem;
   block-size: 100%;
   margin: 0;
   padding: 0;
@@ -498,7 +506,7 @@
   --cap-fill: var(--usage-meter-cap);
 
   display: grid;
-  gap: 6px;
+  gap: 0.375rem;
   min-inline-size: 0;
 }
 
@@ -543,7 +551,7 @@
 .eulen-usage-meter-pips {
   display: flex;
   gap: var(--space-1);
-  block-size: 6px;
+  block-size: 0.375rem;
 }
 
 .eulen-usage-meter-pip {
@@ -567,7 +575,7 @@
   position: relative;
   display: block;
   box-sizing: border-box;
-  block-size: 6px;
+  block-size: 0.375rem;
   overflow: clip;
   background-color: var(--color-chart-track);
   border: 1px solid var(--color-chart-track-edge);
@@ -709,7 +717,7 @@
   .eulen-usage-meter-overage,
   .eulen-usage-meter-overage:dir(rtl) {
     forced-color-adjust: none;
-    background-image: repeating-linear-gradient(135deg, Canvas 0 2px, transparent 2px 6px);
+    background-image: repeating-linear-gradient(135deg, Canvas 0 2px, transparent 2px 0.375rem);
   }
 
   .eulen-usage-meter-mark::before {

@@ -1,13 +1,13 @@
 /* LinkButton (docs/design/components/Button.md §LinkButton): a text action with an optional underline. */
 
 .eulen-link-button {
-  --link-icon: 16px;
+  --link-icon: 1rem;
 
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   margin: 0;
   padding: 0;
   vertical-align: baseline;
@@ -23,7 +23,7 @@
   corner-shape: var(--corner-shape);
   text-decoration-line: none;
   text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
   outline: none;
   cursor: pointer;
   user-select: none;
@@ -44,17 +44,17 @@
 }
 
 .eulen-link-button[data-size="sm"] {
-  --link-icon: 14px;
+  --link-icon: 0.875rem;
 
-  gap: 4px;
+  gap: 0.25rem;
   font-size: 0.75rem;
   line-height: 1rem;
 }
 
 .eulen-link-button[data-size="xs"] {
-  --link-icon: 12px;
+  --link-icon: 0.75rem;
 
-  gap: 4px;
+  gap: 0.25rem;
   font-size: 0.6875rem;
   line-height: 0.75rem;
   letter-spacing: 0.02em;

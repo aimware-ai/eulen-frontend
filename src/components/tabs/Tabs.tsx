@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { useIntl } from "react-intl";
+import { lengthToPx } from "../../lib/layout/scale";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue, soundInput } from "../../lib/sound/sound";
 import { IconButton } from "../button";
@@ -166,7 +167,7 @@ function reveal(list: HTMLElement, tab: HTMLElement, smooth: boolean) {
   const before = tabBox.left - listBox.left;
   const after = tabBox.right - listBox.right;
   // Room beyond the tab for the scroll button at that edge, so the tab never sits under it.
-  const room = Number.parseFloat(getComputedStyle(list).getPropertyValue("--tabs-edge-room")) || 0;
+  const room = lengthToPx(getComputedStyle(list).getPropertyValue("--tabs-edge-room"));
   let delta = 0;
   if (before < room) delta = before - room;
   else if (after > -room) delta = after + room;

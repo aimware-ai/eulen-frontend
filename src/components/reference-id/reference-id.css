@@ -48,8 +48,8 @@
 }
 
 .eulen-reference-copy svg {
-  inline-size: 16px;
-  block-size: 16px;
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
 .eulen-reference-copy:focus-visible {

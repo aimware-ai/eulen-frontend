@@ -40,7 +40,7 @@ const CONTENT_ATTRIBUTES = [
   HIDDEN,
 ];
 // The width animation clips the content, leaving room for the blur.
-const RESIZE_CLIP = "inset(-12px -6px)";
+const RESIZE_CLIP = "inset(-0.75rem -0.375rem)";
 const STYLED = [
   "transform",
   "translate",

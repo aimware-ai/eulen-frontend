@@ -6,7 +6,7 @@
 
 .eulen-text-field.eulen-textarea {
   /* The grip and the scrollbar live in this inset, inside the curve of the corner. */
-  --textarea-inset: 4px;
+  --textarea-inset: 0.25rem;
 
   align-items: stretch;
   padding: var(--textarea-inset);
