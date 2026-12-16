@@ -2,8 +2,8 @@
  * Avatar and AvatarGroup (docs/design/components/Avatar.md). A flat surface in the button family's
  * drawing: continuous corners (a round soft squircle, or a square with 28% corners), a picture or the
  * initials on the quiet fill, and a presence mark. In a group each avatar is ringed in the surface it sits on (`--avatar-ring`, the
- * background by default). Sizes are in rem, so an avatar grows with the reader's text size; at the
- * default size they draw at 24 to 96 px.
+ * background by default). Sizes are in rem, so an avatar grows with the reader's text size; they
+ * run from 1.5 to 6 rem.
  */
 
 .eulen-avatar {
@@ -34,7 +34,7 @@
   user-select: none;
 }
 
-/* ---------- Sizes: 24, 32, 40, 48, 64 and 96 px ---------- */
+/* ---------- Sizes: 1.5, 2, 2.5, 3, 4 and 6 rem ---------- */
 
 .eulen-avatar[data-size="xs"] {
   --avatar-size: 1.5rem;
@@ -144,7 +144,7 @@
    A mark at the lower inline-end corner, ringed in the surface it sits on, whose shape as well as its
    color tells the state (WCAG 1.4.1): online a full dot, away a crescent, busy a dot with a bar across,
    offline a ring. On a circle its centre sits on the edge at 45° (83.5% of the size); on a square it
-   overhangs the corner by its ring. About 27% of the avatar, never under 8 px. */
+   overhangs the corner by its ring. About 27% of the avatar, never under 0.5 rem. */
 
 .eulen-avatar-presence {
   --presence-size: max(0.5rem, calc(var(--avatar-size) * 0.27));

@@ -86,7 +86,7 @@ a.eulen-menu-item {
   cursor: pointer;
 }
 
-/* A row without an icon lines its label up with the rows that have one (10 + 16 + 8 px). */
+/* A row without an icon lines its label up with the rows that have one (0.625 + 1 + 0.5 rem). */
 .eulen-menu-item[data-inset] {
   padding-inline-start: 2.125rem;
 }
@@ -263,7 +263,7 @@ a.eulen-menu-item {
   font-size: 0.8125rem;
 }
 
-/* Drawn 32 px tall, answering to the whole 44 px row (CLAUDE.md §4.2); neighbors never overlap. */
+/* Drawn 2 rem tall, answering to the whole 44 px row (CLAUDE.md §4.2); neighbors never overlap. */
 .eulen-menu-segment::after {
   content: "";
   position: absolute;

@@ -1,11 +1,11 @@
 /*
  * The number field (docs/design/components/NumberField.md): the Input's shell, with − at its inline start
- * and + at its inline end, each a round ghost button inset 4 px from the edge. Split, the two never share
+ * and + at its inline end, each a round ghost button inset 0.25 rem from the edge. Split, the two never share
  * a hit area, and each answers to 44 × 44 px (CLAUDE.md §4.2). In Arabic the order mirrors with the page.
  */
 
 .eulen-number-field {
-  /* The shell's inner height, less the 4 px inset on each side. */
+  /* The shell's inner height, less the 0.25 rem inset on each side. */
   --step-size: calc(var(--field-height) - 2px - 0.5rem);
 }
 

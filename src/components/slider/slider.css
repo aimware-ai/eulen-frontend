@@ -10,7 +10,7 @@
 .eulen-slider {
   /* Size (md by default): the Switch's heights. The thumb is a rounded rectangle laid along the track:
      across, the height less the ring (a 1 px edge and a 2 px inset) on each side; along, half as long
-     again (15 × 10, 21 × 14, 27 × 18 px); its corners 0.35 of its breadth, clearly curved yet short of
+     again (0.9375 × 0.625, 1.3125 × 0.875, 1.6875 × 1.125 rem); its corners 0.35 of its breadth, clearly curved yet short of
      round ends. Its center travels from half its length and the ring inside each end, so at either end
      the ring around it is as wide as across it. */
   --slider-height: 1.25rem;

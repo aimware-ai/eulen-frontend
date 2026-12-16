@@ -31,7 +31,7 @@ export const MODAL_SIZES = ["sm", "md", "lg", "full"] as const;
 export const MODAL_PLACEMENTS = ["center", "top", "bottom"] as const;
 export const MODAL_BACKDROPS = ["dim", "blur", "none"] as const;
 
-/** At most 24, 32 and 44 rem wide (384, 512 and 704 px at the default text size); `full` fills the screen. */
+/** At most 24, 32 and 44 rem wide (345.6, 460.8 and 633.6 px at the default text size); `full` fills the screen. */
 export type ModalSize = (typeof MODAL_SIZES)[number];
 /**
  * `center`; `top`, for a task that grows downward (a search, a list that loads); `bottom`, the sheet:
@@ -186,7 +186,7 @@ const CloseContext = createContext<string | boolean>(false);
 /** The title's id, so a body that scrolls (and so takes a tab stop) is a region named by it. */
 const TitleIdContext = createContext<string | undefined>(undefined);
 
-/** The corner close button, from the button family: 32 px drawn, a 44 px target. */
+/** The corner close button, from the button family: 2 rem drawn, a 44 px target. */
 function CloseButton({ label }: { label: string | undefined }) {
   const intl = useIntl();
   return (

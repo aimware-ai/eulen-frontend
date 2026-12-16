@@ -20,7 +20,7 @@ export const BADGE_SIZES = ["sm", "md", "lg"] as const;
  * color as the text.
  */
 export type BadgeVariant = (typeof BADGE_VARIANTS)[number];
-/** Drawn heights of 16, 20 and 24 px. */
+/** Drawn heights of 1, 1.25 and 1.5 rem. */
 export type BadgeSize = (typeof BADGE_SIZES)[number];
 
 interface BadgeOwnProps {

@@ -148,7 +148,7 @@
   --motion-focus-trace: 1400ms;
   --motion-press: 150ms;
   --motion-press-scale: 0.97;
-  /* A checkbox or radio is 14–16 px: at 0.97 its press would not be seen, so it settles further. */
+  /* A checkbox or radio is 0.875–1 rem: at 0.97 its press would not be seen, so it settles further. */
   --motion-press-scale-choice: 0.9;
   --motion-link-color: 150ms;
   --motion-chevron: 200ms;
@@ -162,8 +162,8 @@
      1 px of overshoot across a menu's width (0.4% of the travel). */
   --motion-toggle: 300ms;
   --ease-toggle: cubic-bezier(0.3, 1, 0.3, 1.02);
-  /* A switch's thumb landing (motion.toggle): a small bounce of 0.52, 0.69 and 0.86 px over its 12, 16
-     and 20 px of travel, inside the 1 px the token allows. */
+  /* A switch's thumb landing (motion.toggle): a small bounce of 4.3% of its 0.75, 1 and
+     1.25 rem of travel, inside the 1 px the token allows. */
   --ease-toggle-land: cubic-bezier(0.34, 1.36, 0.64, 1);
   /* Surfaces (components/Badge.md, Chip.md, Avatar.md): a chip's colors and press, and a group of
      avatars lifting under the pointer. */

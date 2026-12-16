@@ -88,7 +88,7 @@
 
 /* ---------- Sizes ----------
  * In rem, so a button grows with the reader's text size; at the default size they draw at 28, 32, 36 and
- * 48 px. */
+ * 3 rem. */
 
 .eulen-button[data-size="xs"] {
   --button-height: 1.75rem;
@@ -136,7 +136,7 @@
   --button-tracking: 0;
 }
 
-/* An icon beside the label takes 3 px of padding on its side. */
+/* An icon beside the label takes 0.1875 rem of padding on its side. */
 .eulen-button:not([data-icon-only]):has(> .eulen-button-content > [data-icon="start"]) {
   padding-inline-start: calc(var(--button-padding) - 0.1875rem);
 }

@@ -1,7 +1,7 @@
 /*
- * Split Bar (docs/design/components/SplitBar.md). One 40 px capsule that is always the whole, split into
+ * Split Bar (docs/design/components/SplitBar.md). One 2.5 rem capsule that is always the whole, split into
  * its parts. Each part is a pale tint of its chart series, so its words read in the primary ink, and
- * ends in a 3 px edge of the series itself, then 2 px of the page before the next part. Every part is a
+ * ends in a 0.1875 rem edge of the series itself, then 2 px of the page before the next part. Every part is a
  * full-width layer slid along on `translate` so that it ends where it should, earlier parts lying on
  * top, and the capsule clips them all (09-motion.md §6: transform and opacity only; the Usage Meter's
  * way). Colors are the chart tokens (06-color.md §5), which follow all four appearances.
@@ -174,7 +174,7 @@
     background-color var(--motion-feedback) var(--ease-out);
 }
 
-/* Its end: 3 px of the series itself, then 2 px of the page before the next part. */
+/* Its end: 0.1875 rem of the series itself, then 2 px of the page before the next part. */
 .eulen-split-bar-segment::after {
   content: "";
   position: absolute;

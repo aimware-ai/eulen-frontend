@@ -1,5 +1,5 @@
 /*
- * Usage Meter (docs/design/components/UsageMeter.md). An allowance on one card: a 12 px capsule split
+ * Usage Meter (docs/design/components/UsageMeter.md). An allowance on one card: a 0.75 rem capsule split
  * into the parts the allowance went to, parted by 2 px of the page; a hatch to where the period is
  * heading; a mark where even use would stand today; columns of use over the period against an even-use
  * line; and caps as pips or a thin capsule. Every bar slides on `translate` inside a clipping capsule
@@ -198,7 +198,7 @@
   );
 }
 
-/* Marks across the bar, 20 px tall: even use today, and the allowance once usage is past it. The
+/* Marks across the bar, 1.25 rem tall: even use today, and the allowance once usage is past it. The
    layer reaches a little past the bar so a mark at either end keeps its ring; it clips what slides out. */
 .eulen-usage-meter-marks {
   position: absolute;

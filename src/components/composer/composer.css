@@ -1,7 +1,7 @@
 /*
  * The Composer (docs/design/components/Composer.md): the text field's shell (field/text-field.css) grown
  * into the place a student writes to Eulen. Its edge, focus ring and colors are the field's; its corner
- * is the large field's (half its 48 px height), so at one line it reads as the same family. The field
+ * is the large field's (half its 3 rem height), so at one line it reads as the same family. The field
  * grows with its text (textarea/grow.ts); the bar below it holds attach, the send mode and the one
  * primary action.
  */

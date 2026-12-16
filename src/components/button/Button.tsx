@@ -17,7 +17,7 @@ export const BUTTON_VARIANTS = [
 export const BUTTON_SIZES = ["xs", "sm", "md", "lg"] as const;
 
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
-/** Drawn heights of 28, 32, 36 and 48 px; every size answers to a 44 × 44 px hit area. */
+/** Drawn heights of 1.75, 2, 2.25 and 3 rem; every size answers to a 44 × 44 px hit area. */
 export type ButtonSize = (typeof BUTTON_SIZES)[number];
 
 /** Options every button-shaped element shares. */

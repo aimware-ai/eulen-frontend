@@ -1,6 +1,6 @@
 /*
  * The run status card (docs/design/components/RunStatus.md): a Deep research run's or a Council
- * session's own surface. A card's drawing (hairline, 14 px corners, flat), and while the work runs a
+ * session's own surface. A card's drawing (hairline, 0.875 rem corners, flat), and while the work runs a
  * still edge in the working color, Royal Blue. The working light (09-motion.md §4.6, D8) is a CSS port
  * of the `border-beam` technique (MIT, FRONTEND_TECH_STACK.md §6.2): a conic gradient, masked to the
  * border, turned once through a registered angle; working-light.ts decides when a lap may run.

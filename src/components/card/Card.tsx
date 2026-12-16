@@ -16,7 +16,7 @@ export const CARD_SIZES = ["sm", "md", "lg"] as const;
 
 /** `outline`, a hairline on the background; `filled`, a quiet fill with no visible edge. */
 export type CardVariant = (typeof CARD_VARIANTS)[number];
-/** Padding of 12, 16 and 24 px; `sm` is the compact card. */
+/** Padding of 0.75, 1 and 1.5 rem; `sm` is the compact card. */
 export type CardSize = (typeof CARD_SIZES)[number];
 
 function joinClasses(...classes: (string | false | undefined)[]): string {

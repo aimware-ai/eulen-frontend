@@ -309,7 +309,7 @@
   --choice-font-size: 0.8125rem;
 }
 
-/* With a second line, the row keeps 8 px above and below. */
+/* With a second line, the row keeps 0.5 rem above and below. */
 .eulen-choice[data-described]:not([data-layout="card"]) {
   padding-block: 0.5rem;
 }

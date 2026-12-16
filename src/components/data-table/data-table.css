@@ -23,14 +23,14 @@
   color: var(--color-text-primary);
 }
 
-/* Compact: 36 px rows for scanning many. A row with a checkbox keeps the 44 px target (CLAUDE.md §4.2). */
+/* Compact: 2.25 rem rows for scanning many. A row with a checkbox keeps the 44 px target (CLAUDE.md §4.2). */
 .eulen-data-table[data-density="compact"]:not([data-selectable]) {
   --row-height: 2.25rem;
   --cell-padding: var(--space-2);
   --edge-padding: var(--space-3);
 }
 
-/* Plain rows sit on the page; the edge keeps room for a sort button's pill (8 px either side of its
+/* Plain rows sit on the page; the edge keeps room for a sort button's pill (0.5 rem either side of its
    words), so nothing reaches past the table. */
 .eulen-data-table[data-variant="plain"] {
   --edge-padding: var(--space-2);
@@ -218,7 +218,7 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-/* Drawn 32 px tall, answering to the header's whole 44 px height (CLAUDE.md §4.2). */
+/* Drawn 2 rem tall, answering to the header's whole 44 px height (CLAUDE.md §4.2). */
 .eulen-data-table-sort::after {
   content: "";
   position: absolute;
@@ -235,7 +235,7 @@ th[data-align="end"] .eulen-data-table-sort {
   color: var(--color-text-primary);
 }
 
-/* Eulen's ring (06-color.md §4, rule 6), clear of the words; the header's 6 px above and below hold it. */
+/* Eulen's ring (06-color.md §4, rule 6), clear of the words; the header's 0.375 rem above and below hold it. */
 .eulen-data-table-sort:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;

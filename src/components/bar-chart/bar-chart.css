@@ -180,7 +180,7 @@
   display: grid;
   flex-shrink: 0;
   grid-template-rows: var(--marker-row) var(--plot-height) var(--label-row);
-  /* The bars' list reaches 4 px further for its focus rings; the axis follows it. */
+  /* The bars' list reaches 0.25 rem further for its focus rings; the axis follows it. */
   padding-block: 0.25rem;
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);

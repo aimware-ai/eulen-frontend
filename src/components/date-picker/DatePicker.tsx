@@ -43,7 +43,7 @@ import "./date-picker.css";
 
 export const DATE_PICKER_SIZES = ["sm", "md", "lg"] as const;
 
-/** Drawn heights of 32, 36 and 48 px, as the Select; each answers to a 44 px tall hit area. */
+/** Drawn heights of 2, 2.25 and 3 rem, as the Select; each answers to a 44 px tall hit area. */
 export type DatePickerSize = (typeof DATE_PICKER_SIZES)[number];
 
 /**

@@ -233,7 +233,7 @@
   cursor: default;
 }
 
-/* The track is wider than a box: the words sit 12 px from it, on the first line. */
+/* The track is wider than a box: the words sit 0.75 rem from it, on the first line. */
 .eulen-switch-group[data-orientation="horizontal"] .eulen-choice-items {
   column-gap: 2rem;
 }

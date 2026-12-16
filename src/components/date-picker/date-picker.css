@@ -23,12 +23,12 @@
 .eulen-menu.eulen-date-picker-popup {
   /* Seven 44 px day cells (the target floor, CLAUDE.md §4.2) need 308 px and the popup's edge 2 px.
      On a narrow screen the room around them gives way first, so the days keep their size: the margin
-     to the screen's edges (12 px, down to 0), then the popup's padding (12 px, down to 4). They fit
-     down to 318 px of room, which covers the 320 px WCAG reflow width where scrollbars overlay the
-     page (phones, most touch screens). Only in less room do the days share the width, still over
-     the 24 px minimum of WCAG 2.5.8. The room is `--calendar-room`, the page's width without a
-     classic scrollbar, set by DatePicker.tsx, which gives the positioner the same margin
-     (`calendarMargin`). */
+     to the screen's edges (0.75 rem, down to 0), then the popup's padding (0.75 rem, down to 0.25 rem).
+     They fit down to 310 px and 0.5 rem of room (317.2 px at the default text size), which covers the
+     320 px WCAG reflow width where scrollbars overlay the page (phones, most touch screens). Only
+     in less room do the days share the width, still over the 24 px minimum of WCAG 2.5.8. The room
+     is `--calendar-room`, the page's width without a classic scrollbar, set by DatePicker.tsx, which
+     gives the positioner the same margin (`calendarMargin`). */
   --calendar-spare: calc((var(--calendar-room) - 7 * var(--target-min) - 2px) / 2);
   --calendar-margin: clamp(0px, var(--calendar-spare) - 0.75rem, 0.75rem);
   --calendar-padding: clamp(0.25rem, var(--calendar-spare) - var(--calendar-margin), 0.75rem);

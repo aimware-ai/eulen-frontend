@@ -19,7 +19,7 @@ import "./announcement.css";
 
 export const ANNOUNCEMENT_SIZES = ["sm", "md"] as const;
 
-/** Padding of 12 and 16 px: `sm` for a narrow sidebar, `md` for a page corner. */
+/** Padding of 0.75 and 1 rem: `sm` for a narrow sidebar, `md` for a page corner. */
 export type AnnouncementSize = (typeof ANNOUNCEMENT_SIZES)[number];
 
 /** The announcement's one action: a button that runs `onAction`, or a link. */

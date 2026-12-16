@@ -33,7 +33,7 @@ export type TabsVariant = (typeof TABS_VARIANTS)[number];
 
 export const TABS_SIZES = ["sm", "md", "lg"] as const;
 
-/** Tabs drawn 24, 28 and 40 px tall in a capsule of 32, 36 and 48 px (the buttons' heights). */
+/** Tabs drawn 1.5, 1.75 and 2.5 rem tall in a capsule of 2, 2.25 and 3 rem (the buttons' heights). */
 export type TabsSize = (typeof TABS_SIZES)[number];
 
 export type TabsOrientation = "horizontal" | "vertical";

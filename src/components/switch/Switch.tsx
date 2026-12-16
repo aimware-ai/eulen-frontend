@@ -14,7 +14,7 @@ import "./switch.css";
 
 export const SWITCH_SIZES = ["sm", "md", "lg"] as const;
 
-/** Tracks of 28 × 16, 36 × 20 and 44 × 24 px; every row stays 44 px tall. */
+/** Tracks of 1.75 × 1, 2.25 × 1.25 and 2.75 × 1.5 rem; every row stays 44 px tall. */
 export type SwitchSize = (typeof SWITCH_SIZES)[number];
 
 export type SwitchChangeDetails = BaseSwitch.Root.ChangeEventDetails;

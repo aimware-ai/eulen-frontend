@@ -85,7 +85,7 @@ type Entry =
   | { kind: "thread"; key: string; item: ThreadListItem; thread: number };
 
 const MEASURES = {
-  /** Estimated heights before measuring: a row is 44 px, a group label 36 px. */
+  /** Estimated heights before measuring: a row is 44 px, a group label 2.25 rem. */
   row: 44,
   group: 36,
   overscan: 8,

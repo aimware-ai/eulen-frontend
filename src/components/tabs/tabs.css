@@ -1,7 +1,7 @@
 /*
  * Tabs (docs/design/components/Tabs.md). Two looks on one structure: `segmented`, tabs on a pale capsule
  * with the active one raised on a pill of the background edged in the control color, and `line`, tabs
- * over a hairline with a line under the active one. The list is the scroll container: it carries 4 px
+ * over a hairline with a line under the active one. The list is the scroll container: it carries 0.25 rem
  * of padding, so a focus ring is never clipped, and the indicator inside it scrolls with its tab. Base UI
  * measures the active tab and writes --active-tab-left, -top, -width and -height (physical, so they hold
  * in either direction); the indicator glides there on motion.toggle.

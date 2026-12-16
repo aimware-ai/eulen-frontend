@@ -21,7 +21,7 @@
 :is(.eulen-composer, .eulen-text-field)::before {
   content: "";
   position: absolute;
-  /* A 2 px ring, 2 px clear of the shell's own edge, whatever that edge's width. */
+  /* A 2 px ring, its outer edge 0.25 rem outside the shell's own edge, whatever that edge's width. */
   inset: calc(-1 * (var(--trace-edge, 1px) + 0.25rem));
   padding: 2px;
   border-radius: inherit;

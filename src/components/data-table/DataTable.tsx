@@ -193,7 +193,7 @@ export const DATA_TABLE_DENSITIES = ["default", "compact"] as const;
 
 /** `outline`, a hairline around the table (the default); `plain`, rows straight on the page. */
 export type DataTableVariant = (typeof DATA_TABLE_VARIANTS)[number];
-/** Rows of 44 px (`default`) or 36 px (`compact`, for scanning many; rows with a checkbox stay 44). */
+/** Rows of 44 px (`default`) or 2.25 rem (`compact`, for scanning many; rows with a checkbox stay 44). */
 export type DataTableDensity = (typeof DATA_TABLE_DENSITIES)[number];
 /** The shared state model (12-design-system.md §2): `pending` while rows load, `failure` if they did not. */
 export type DataTableStatus = "idle" | "pending" | "failure";

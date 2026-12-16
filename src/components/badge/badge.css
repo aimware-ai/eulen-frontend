@@ -2,7 +2,7 @@
  * Badge (docs/design/components/Badge.md): a static pill drawn in the button family's language
  * (components/Button.md, "The drawing style"): flat fills, continuous fully round corners, and a 1 px
  * border on every variant (transparent but for outline) so all variants have the same box. Sizes are in
- * rem, so a badge grows with the reader's text size; at the default size they draw at 16, 20 and 24 px.
+ * rem, so a badge grows with the reader's text size; they are 1, 1.25 and 1.5 rem tall.
  */
 
 @import "../../styles/visually-hidden.css";

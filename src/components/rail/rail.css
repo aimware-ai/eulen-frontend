@@ -1,6 +1,6 @@
 /*
  * The rail (docs/design/components/Rail.md, 20-chat.md §4.2–§4.3): a flat column on the page's ground.
- * Its rows are 44 px with 10 px corners; the current surface sits on the fill in SemiBold; the sliding
+ * Its rows are 44 px with 0.625 rem corners; the current surface sits on the fill in SemiBold; the sliding
  * highlight moves beneath the surfaces (D31). The frame draws the hairline at its inline end.
  */
 
@@ -128,7 +128,7 @@
 .eulen-rail-account {
   display: flex;
   align-items: center;
-  /* The shortcuts are 36 px drawn and 44 px to press: 8 px apart, their pressing areas never overlap. */
+  /* The shortcuts are 2.25 rem drawn and 44 px to press: 0.5 rem apart, their pressing areas never overlap. */
   gap: var(--space-2);
   padding: var(--space-2);
   border-block-start: 1px solid var(--color-border-hairline);

@@ -19,7 +19,7 @@ export const AVATAR_SIZES = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
 export const AVATAR_SHAPES = ["circle", "square"] as const;
 export const PRESENCE_STATES = ["online", "away", "busy", "offline"] as const;
 
-/** 24, 32, 40, 48, 64 and 96 px. */
+/** 1.5, 2, 2.5, 3, 4 and 6 rem. */
 export type AvatarSize = (typeof AVATAR_SIZES)[number];
 /** Both shapes have continuous corners: a round soft squircle, or a square with 28% corners. */
 export type AvatarShape = (typeof AVATAR_SHAPES)[number];

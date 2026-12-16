@@ -11,7 +11,7 @@ export const CHIP_SIZES = ["sm", "md", "lg"] as const;
 
 /** `filled`, a quiet fill; `outline`, a hairline and no fill. */
 export type ChipVariant = (typeof CHIP_VARIANTS)[number];
-/** Drawn heights of 22, 26 and 32 px; a chip that is pressed answers to a 44 px tall hit area. */
+/** Drawn heights of 1.375, 1.625 and 2 rem; a chip that is pressed answers to a 44 px tall hit area. */
 export type ChipSize = (typeof CHIP_SIZES)[number];
 
 interface ChipLook {

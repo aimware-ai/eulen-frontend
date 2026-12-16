@@ -15,7 +15,7 @@ import "./action-card.css";
 
 export const ACTION_CARD_SIZES = ["sm", "md"] as const;
 
-/** Tiles of 96 × 104 and 120 × 128 px at the default text size; both grow with the text. */
+/** Tiles of 6 × 6.5 and 7.5 × 8 rem; both grow with the text. */
 export type ActionCardSize = (typeof ACTION_CARD_SIZES)[number];
 
 interface ActionCardLook {

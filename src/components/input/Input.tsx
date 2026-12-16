@@ -19,7 +19,7 @@ import "../field/text-field.css";
 
 export const INPUT_SIZES = ["sm", "md", "lg"] as const;
 
-/** Drawn heights of 32, 36 and 48 px, as the Button and the Select; each answers to a 44 px hit area. */
+/** Drawn heights of 2, 2.25 and 3 rem, as the Button and the Select; each answers to a 44 px hit area. */
 export type InputSize = (typeof INPUT_SIZES)[number];
 
 /** Text kinds only: numbers have their own field, which reads both digit systems (NumberField.md). */

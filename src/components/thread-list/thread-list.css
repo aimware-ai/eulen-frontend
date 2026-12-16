@@ -1,6 +1,6 @@
 /*
  * The thread list (docs/design/components/ThreadList.md, 20-chat.md §4.3, §5.2): rows of at least
- * 44 px with 10 px corners, the group labels in the secondary footnote, the current thread on the fill
+ * 44 px with 0.625 rem corners, the group labels in the secondary footnote, the current thread on the fill
  * in SemiBold, and the sliding highlight beneath the rows (D31).
  */
 

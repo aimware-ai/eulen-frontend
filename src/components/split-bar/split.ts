@@ -44,7 +44,7 @@ export const MIN_SEGMENT_PX = 6;
 /** The words inside a part: the space before them, between name and share, and after them. */
 export const LABEL_PAD_START_PX = 12;
 export const LABEL_GAP_PX = 6;
-/** After the words: the part's full-color edge (3 px), the parting gap (2 px) and air. */
+/** After the words: the part's full-color edge (0.1875 rem), the parting gap (2 px) and air. */
 export const LABEL_PAD_END_PX = 13;
 
 /** A finite number of zero or more: the values that can be part of a whole. */

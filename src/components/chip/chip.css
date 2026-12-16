@@ -1,7 +1,7 @@
 /*
  * Chip (docs/design/components/Chip.md): a roomy pill in the button family's drawing (flat fills,
- * continuous fully round corners, a 1 px border on every variant). Sizes are in rem; at the default
- * text size they draw at 22, 26 and 32 px. A chip that is pressed answers to a 44 px tall hit area.
+ * continuous fully round corners, a 1 px border on every variant). Sizes are in rem: chips are
+ * 1.375, 1.625 and 2 rem tall. A chip that is pressed answers to a 44 px tall hit area.
  * The label's shimmer is the shared pending shimmer (src/styles/shimmer.css).
  */
 

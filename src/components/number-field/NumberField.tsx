@@ -27,7 +27,7 @@ import "./number-field.css";
 
 export const NUMBER_FIELD_SIZES = ["sm", "md", "lg"] as const;
 
-/** Drawn heights of 32, 36 and 48 px, as the Input; each answers to a 44 px hit area. */
+/** Drawn heights of 2, 2.25 and 3 rem, as the Input; each answers to a 44 px hit area. */
 export type NumberFieldSize = (typeof NUMBER_FIELD_SIZES)[number];
 
 export type NumberFieldChangeDetails = BaseNumberField.Root.ChangeEventDetails;
