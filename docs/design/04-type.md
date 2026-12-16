@@ -7,14 +7,14 @@ grounding: HIG-TYPOGRAPHY, HIG-LAYOUT, ASC-LARGER-TEXT, WCAG 1.4.4, 1.4.8, 1.4.1
 
 ## 1. Faces and their jobs
 
-**English speaks and reads in Inter; Arabic speaks and reads in Rubik.** The name beside the mark is set in Newsreader (founder decision, 2026-12-16).
+**English speaks and reads in Inter; Arabic speaks and reads in Rubik.** **Newsreader is the brand's typeface** (founder decision, 2026-12-16): the name beside the mark, and the line Eulen says under its character.
 
 | Face | Licence | Job |
 |---|---|---|
 | **Inter** | OFL 1.1 | Everything in English: the interface (navigation, labels, buttons, forms, status, toasts, settings, page titles) and reading text (answers, documents, quoted passages, their headings, marketing headlines). |
 | **Rubik** | OFL 1.1 | The same roles in Arabic: the interface and reading text. |
 | System monospace | — | Code and formulas, in both languages, always left-to-right. |
-| **Newsreader** (Medium, Latin) | OFL 1.1 | The name "Eulen" beside the mark, and nothing else (`16-brand.md` §2.1): never interface or reading text. One file, 23.6 KB, loaded with the workspace's rail and swapped in over a system serif. |
+| **Newsreader** (Medium, Latin) | OFL 1.1 | The brand's typeface, in two places and no others: the name "Eulen" beside the mark, in the workspace's rail and on the public pages (`16-brand.md` §2.1); and the heading under Eulen's character, on the new chat and on every empty, unavailable or failed view that shows it (`components/StateMessage.md`), in Medium at the heading's own size and never a synthesized bold. Newsreader has no Arabic letters, so in Arabic those headings keep Rubik; the name stays in Latin letters in both languages. Never page, thread or section titles, controls, or reading text, so it stays the brand's mark rather than a second interface face. One weight, one file, 23.6 KB, loaded with the mark and swapped in over a system serif. |
 
 Why this pairing:
 

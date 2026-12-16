@@ -22,7 +22,7 @@ The mascot is the face of Eulen, which the backend's voice guide makes a charact
 
 ### 2.1 The name beside the mark
 
-In the workspace's rail, the word **Eulen** stands beside the mark (founder decision, 2026-12-16): set in **Newsreader** Medium, an editorial serif with a newspaper's calm, 1.5 rem on a line of its own height, in `color.text.primary`, 0.5 rem after the mark. It is in Latin letters in both languages and is never translated or transliterated there; in Arabic it sits on the mark's far side as the layout mirrors, read left to right. It is part of the link home, whose accessible name already says Eulen, so it is not read a second time. Newsreader is used for nothing else (`04-type.md` §1).
+In the workspace's rail and on the public pages (sign-in, sign-up, the link's check), the word **Eulen** stands beside the mark (founder decision, 2026-12-16): set in **Newsreader** Medium, an editorial serif with a newspaper's calm, 1.5 rem on a line of its own height, in `color.text.primary`, 0.5 rem after the mark. It is in Latin letters in both languages and is never translated or transliterated there; in Arabic it sits on the mark's far side as the layout mirrors, read left to right. It is part of the link home, whose accessible name already says Eulen, so it is not read a second time. Newsreader is the brand's typeface: beyond the name it sets only the line Eulen says under its character, in English (`04-type.md` §1).
 
 ## 3. Treatment
 

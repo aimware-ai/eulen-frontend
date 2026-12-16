@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { type CharacterState, EulenCharacter } from "../eulen-character";
 import { ReferenceId } from "../reference-id";
+// The brand face, for the line Eulen says under the character.
+import "../brand/brand.css";
 import "./state-message.css";
 
 /**
@@ -52,6 +54,7 @@ export function StateMessage({
     <div
       className={["eulen-state-message", className].filter(Boolean).join(" ")}
       data-tone={tone}
+      data-character={character === undefined ? undefined : ""}
       // A failure is announced at once; an empty or unavailable view is simply the page's content.
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role={tone === "failure" ? "alert" : undefined}
