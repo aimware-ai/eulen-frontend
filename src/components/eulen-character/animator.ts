@@ -39,7 +39,16 @@ export interface AnimatorOptions {
   track: boolean;
   /** `loop`: the state's motion runs while the state holds (work the student started). */
   loop: boolean;
+  /**
+   * Paced by an outside rhythm (the caller's `beat`): it holds still on arrival, and its state's motion
+   * plays only when the state changes here or the beat moves on to a new non-null value.
+   */
+  paced: boolean;
+  beat: number | null;
 }
+
+/** How far back a quiet arrival is dated: past every state's motion and gesture. */
+const QUIET_MS = 60_000;
 
 /** A frame after a long stall (a hidden tab, a slow device) moves the springs this far at most. */
 const MAX_FRAME_S = 0.1;
@@ -85,18 +94,28 @@ export class CharacterAnimator {
   private visible = false;
   private running = false;
   private lastPointer: { x: number; y: number } | null = null;
+  /** Holding still on arrival: a paced character's state has not been seen to begin here yet. */
+  private quiet: boolean;
 
   constructor(parts: CharacterParts, options: AnimatorOptions) {
     this.parts = parts;
     this.options = options;
     this.springs = springsAt(STATES[options.state].pose);
+    this.quiet = options.paced;
   }
 
-  /** A new state or option. A new state starts its motion and gesture over from where the figure is. */
+  /**
+   * A new state or option. A new state starts its motion and gesture over from where the figure is; so
+   * does a paced character's new beat, which replays its state's motion.
+   */
   update(options: AnimatorOptions) {
     const changed = options.state !== this.options.state;
+    const beaten = options.paced && options.beat !== null && options.beat !== this.options.beat;
     this.options = options;
-    if (changed) this.enteredAt = null;
+    if (changed || beaten) {
+      this.enteredAt = null;
+      this.quiet = false;
+    }
     this.wake();
   }
 
@@ -156,10 +175,13 @@ export class CharacterAnimator {
   /** Render step: the springs, the state's motion, its gesture and blinks, written to the drawing. */
   private readonly render = () => {
     const now = frameData.timestamp;
-    const { state, loop } = this.options;
+    const { state, paced } = this.options;
+    // Paced, the state's motion is the beat's: never left running on its own.
+    const loop = this.options.loop && !paced;
     const definition = STATES[state];
     if (this.enteredAt === null) {
-      this.enteredAt = now;
+      // Holding still on arrival: as if the state's motion and gesture had long since played.
+      this.enteredAt = this.quiet ? now - QUIET_MS : now;
       this.blinks = definition.blinks ? blinkTimes(this.seed, AMBIENT_BRIEF_MS - BLINK_MS) : [];
       this.extraBlinks = [];
     }

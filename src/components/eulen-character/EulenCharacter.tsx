@@ -37,6 +37,13 @@ export interface EulenCharacterProps {
    * the student started themselves, as the pending shimmer's `loop` does (09-motion.md §4.5).
    */
   ambient?: "brief" | "loop" | undefined;
+  /**
+   * Paces the character by an outside rhythm (§5.5): given (even as `null`), it holds still on arrival,
+   * and plays its state's motion, briefly, only when its state changes here or `beat` moves on to a new
+   * value. A run's card passes its working light's lap, so the character and the light are one moment
+   * of real progress (09-motion.md §4.6). Not given: the state's motion plays on arrival (`ambient`).
+   */
+  beat?: number | null | undefined;
   className?: string | undefined;
 }
 
@@ -67,6 +74,7 @@ export function EulenCharacter({
   label,
   trackPointer = true,
   ambient = "brief",
+  beat,
   className,
 }: EulenCharacterProps) {
   const reduced = useReducedMotion();
@@ -76,10 +84,12 @@ export function EulenCharacter({
   const small = size === "inline";
   const track = trackPointer && !small;
   const loop = ambient === "loop";
+  const paced = beat !== undefined;
+  const pace = beat ?? null;
   // The drawing's first pose. After it the parts are written from here, never re-rendered by React, so
   // a new state never flashes its end pose before the springs carry the figure there.
   const [still] = useState(() => drawingOf(STATES[state].pose));
-  const options = useEffectEvent(() => ({ state, track, loop }));
+  const options = useEffectEvent(() => ({ state, track, loop, paced, beat: pace }));
 
   // The animator lives while motion is allowed: made when it is, gone when it is reduced.
   useEffect(() => {
@@ -110,8 +120,8 @@ export function EulenCharacter({
     const svg = root.current;
     if (svg === null) return;
     if (reduced) applyDrawing(findParts(svg), drawingOf(STATES[state].pose));
-    else animator.current?.update({ state, track, loop });
-  }, [reduced, state, track, loop]);
+    else animator.current?.update({ state, track, loop, paced, beat: pace });
+  }, [reduced, state, track, loop, paced, pace]);
 
   const name = label === undefined || label === "" ? undefined : label;
   const gradient = (part: string) => `${id}-${part}`;

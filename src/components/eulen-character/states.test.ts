@@ -21,7 +21,7 @@ describe("the character's states", () => {
   });
 
   it("lets the pointer steer only a state that is looking out, never one at work or asleep", () => {
-    for (const state of ["thinking", "working", "sleeping", "completed"] as const) {
+    for (const state of ["thinking", "working", "listening", "sleeping", "completed"] as const) {
       expect(STATES[state].attention).toBe(0);
     }
     for (const state of ["idle", "waiting", "failed"] as const) {
@@ -32,7 +32,14 @@ describe("the character's states", () => {
   it("closes the eyes only to sleep or to rest content, and keeps them open otherwise", () => {
     expect(STATES.sleeping.pose).toMatchObject({ lidLeft: 1, lidRight: 1, smile: 0 });
     expect(STATES.completed.pose).toMatchObject({ lidLeft: 1, lidRight: 1, smile: 1 });
-    for (const state of ["idle", "waiting", "thinking", "working", "failed"] as const) {
+    for (const state of [
+      "idle",
+      "waiting",
+      "thinking",
+      "working",
+      "listening",
+      "failed",
+    ] as const) {
       expect(STATES[state].pose.lidLeft).toBeLessThan(0.5);
       expect(STATES[state].pose.lidRight).toBeLessThan(0.5);
     }
