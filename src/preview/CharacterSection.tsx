@@ -14,6 +14,7 @@ const STATE_NAMES = {
   waiting: "character.state.waiting",
   thinking: "character.state.thinking",
   working: "character.state.working",
+  listening: "character.state.listening",
   completed: "character.state.completed",
   sleeping: "character.state.sleeping",
   failed: "character.state.failed",

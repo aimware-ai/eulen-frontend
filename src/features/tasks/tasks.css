@@ -71,6 +71,20 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Eulen in the task's state (17-character.md §9): beside the task's words, at their start. */
+.eulen-tasks-task-header {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+.eulen-tasks-task-header > :not(.eulen-tasks-character) {
+  grid-column: 2;
+}
+
+.eulen-tasks-character {
+  grid-row: 1 / span 2;
+}
+
 .eulen-tasks-title {
   margin: 0;
   font-size: var(--type-title-2-size);

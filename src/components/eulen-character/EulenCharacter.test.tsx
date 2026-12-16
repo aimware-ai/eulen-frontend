@@ -1,13 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const frameData = { timestamp: 0 };
 const read = vi.fn<(process: () => void, keepAlive?: boolean) => void>();
 const renderStep = vi.fn<(process: () => void, keepAlive?: boolean) => void>();
 const cancelFrame = vi.fn<(process: () => void) => void>();
 vi.mock("motion", () => ({
   frame: { read, render: renderStep },
   cancelFrame,
-  frameData: { timestamp: 0 },
+  frameData,
   MotionGlobalConfig: { skipAnimations: false },
 }));
 
@@ -22,6 +23,21 @@ beforeEach(() => {
 afterEach(() => {
   document.documentElement.removeAttribute("data-reduce-motion");
 });
+
+/** Runs frames until the character stops asking for them, or `limit` ms pass; returns the time. */
+function runFrames(limit: number): number {
+  const step = renderStep.mock.calls.at(-1)?.[0];
+  const readStep = read.mock.calls.at(-1)?.[0];
+  if (step === undefined || readStep === undefined) return 0;
+  const stopsBefore = cancelFrame.mock.calls.length;
+  for (let at = 0; at <= limit; at += 1_000 / 60) {
+    frameData.timestamp += 1_000 / 60;
+    readStep();
+    step();
+    if (cancelFrame.mock.calls.length > stopsBefore) return at;
+  }
+  return limit;
+}
 
 describe("EulenCharacter", () => {
   it("is decorative by default: hidden from assistive technology", () => {
@@ -78,5 +94,30 @@ describe("EulenCharacter", () => {
     );
     const ids = [...container.querySelectorAll("[id]")].map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  describe("paced by a beat", () => {
+    it("holds still on arrival, then plays its state's motion when the beat moves on", () => {
+      const { rerender } = render(<EulenCharacter state="working" beat={null} />);
+      // Its first frame finds nothing to move, and it stops.
+      expect(runFrames(2_000)).toBeLessThan(100);
+      rerender(<EulenCharacter state="working" beat={1} />);
+      // The beat plays the state's motion, briefly: it moves for seconds, then stops within 5 s.
+      const moved = runFrames(10_000);
+      expect(moved).toBeGreaterThan(3_000);
+      expect(moved).toBeLessThan(5_000);
+    });
+
+    it("plays its motion when its state changes while it is shown", () => {
+      const { rerender } = render(<EulenCharacter state="thinking" beat={null} />);
+      expect(runFrames(2_000)).toBeLessThan(100);
+      rerender(<EulenCharacter state="listening" beat={null} />);
+      expect(runFrames(10_000)).toBeGreaterThan(3_000);
+    });
+
+    it("without a beat, plays its state's motion on arrival", () => {
+      render(<EulenCharacter state="working" />);
+      expect(runFrames(10_000)).toBeGreaterThan(3_000);
+    });
   });
 });

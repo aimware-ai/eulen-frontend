@@ -54,6 +54,11 @@ describe("the springs", () => {
   });
 });
 
+/** Where a listening character looks across, `ms` into the state. */
+function listeningLook(ms: number): number {
+  return ambientOffset("listening", ms, 1).gazeX;
+}
+
 describe("a state's own motion", () => {
   it("settles still within 5 s when brief (WCAG 2.2.2), and keeps going when it loops", () => {
     expect(AMBIENT_BRIEF_MS).toBeLessThan(5_000);
@@ -90,6 +95,17 @@ describe("a state's own motion", () => {
       expect(ambientActive(5_000, false)).toBe(false);
       expect(springsAtRest(springs, target)).toBe(true);
     }
+  });
+
+  it("listens across: its look rests on one place, then glances to the next", () => {
+    // Held: the same place a moment apart, early in a rest.
+    expect(listeningLook(100)).toBe(listeningLook(600));
+    // Across: places to both sides over a cycle.
+    const places = [100, 1_200, 2_300, 3_400].map(listeningLook);
+    expect(Math.min(...places)).toBeLessThan(0);
+    expect(Math.max(...places)).toBeGreaterThan(0);
+    // The same in either reading direction: it looks at voices, not at a line.
+    expect(ambientOffset("listening", 1_200, -1).gazeX).toBe(listeningLook(1_200));
   });
 
   it("scans in the page's reading direction", () => {

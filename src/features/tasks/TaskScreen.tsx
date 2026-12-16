@@ -4,6 +4,7 @@ import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink, LinkButton } from "../../components/button";
+import { EulenCharacter } from "../../components/eulen-character";
 import { Facts } from "../../components/facts";
 import { ConfirmModal } from "../../components/modal";
 import { PagedList } from "../../components/paged-list";
@@ -14,6 +15,7 @@ import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { skillNames, useSkillLibrary } from "../skills";
 import { isChangeable, isSelfPaused, useTaskActions } from "./actions";
+import { taskCharacter } from "./character";
 import { isStanding, isTaskKind, type Task, type TaskRun } from "./api";
 import type { MessageId } from "./messages";
 import { flattenPages, useRuns, useTask } from "./queries";
@@ -125,10 +127,23 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
 
   const selfPaused = isSelfPaused(task);
   const changeable = isChangeable(task);
+  // The newest run, from the history's own read (one request): whether one is under way.
+  const latest = flattenPages(useRuns(task.id).data)[0];
+  const character = taskCharacter(task, latest, access === "dormant" && standing);
 
   return (
     <article className="eulen-tasks-task" aria-labelledby="eulen-task-title">
       <header className="eulen-tasks-task-header">
+        {/*
+          Eulen in the task's state (17-character.md §9). A task's page is read, not watched: it holds
+          still on arrival and moves only when the task's state changes while it is open.
+        */}
+        <EulenCharacter
+          className="eulen-tasks-character"
+          state={character}
+          size="small"
+          beat={null}
+        />
         <h2 className="eulen-tasks-title" id="eulen-task-title" dir="auto">
           {task.instruction}
         </h2>

@@ -143,6 +143,11 @@ const TAU = Math.PI * 2;
 const SCAN_LINE_MS = 1_500;
 const SCAN_RETURN_MS = 320;
 
+/** The consult: where the look rests in turn (a share of its travel across), how long, and the glance. */
+const CONSULT_PLACES = [-0.55, 0.1, 0.6, -0.15] as const;
+const CONSULT_MS = 1_100;
+const CONSULT_GLANCE_MS = 240;
+
 function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 }
@@ -181,6 +186,22 @@ export function ambientOffset(state: CharacterState, elapsed: number, readingSig
       const line = Math.floor(elapsed / cycle) % 4;
       offset.gazeY = 0.06 * line - 0.09;
       offset.squash = 0.005 * Math.sin((TAU * elapsed) / cycle);
+      break;
+    }
+    case "consult": {
+      // Four places across, a held look at each and a quick, eased glance between them.
+      const at = elapsed % (CONSULT_MS * CONSULT_PLACES.length);
+      const index = Math.floor(at / CONSULT_MS);
+      const from = CONSULT_PLACES[index]!;
+      const to = CONSULT_PLACES[(index + 1) % CONSULT_PLACES.length]!;
+      const into = at - index * CONSULT_MS;
+      const glance =
+        into < CONSULT_MS - CONSULT_GLANCE_MS
+          ? 0
+          : easeInOut((into - (CONSULT_MS - CONSULT_GLANCE_MS)) / CONSULT_GLANCE_MS);
+      offset.gazeX = from + (to - from) * glance;
+      offset.tilt = 1.4 * (from + (to - from) * glance);
+      offset.squash = 0.006 * Math.sin((TAU * elapsed) / 3_400);
       break;
     }
     case "doze": {

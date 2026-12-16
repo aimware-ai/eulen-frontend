@@ -2,6 +2,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { wcagViolations } from "./axe";
 import { openPlayground } from "./playground";
+import { CHARACTER_STATES } from "../src/components/eulen-character/states";
 
 /**
  * Eulen's character (docs/design/17-character.md) in the design playground, in Chromium, Firefox and
@@ -86,7 +87,7 @@ test.describe("the character", () => {
 
   test("is decorative in every state, and named by the words beside it", async ({ page }) => {
     await openPlayground(page, "en", { section: "character" });
-    await expect(cells(page)).toHaveCount(7);
+    await expect(cells(page)).toHaveCount(CHARACTER_STATES.length);
     for (const character of await cells(page).all()) {
       await expect(character).toHaveAttribute("aria-hidden", "true");
     }
@@ -159,4 +160,33 @@ test.describe("the character", () => {
       expect(await wcagViolations(page, [], ["#character"])).toEqual([]);
     });
   }
+
+  test("is still on a run's card until the work moves, then takes the work's state", async ({
+    page,
+  }) => {
+    await openPlayground(page, "en", { section: "research-trail" });
+    const specimen = page.locator("#research-trail figure.pg-specimen").first();
+    const character = specimen.locator(".eulen-run .eulen-character");
+    await centerInView(character);
+    await expect(character).toHaveAttribute("data-state", "idle");
+    // Waiting to start, nothing has happened: it holds still.
+    expect(await writesOver(character, 1_000)).toBe(0);
+    await specimen.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(character).toHaveAttribute("data-state", "thinking");
+    await specimen.getByRole("button", { name: "Next step", exact: true }).click();
+    await expect(character).toHaveAttribute("data-state", "working");
+    // Its motion is the step's, and settles.
+    await expect.poll(() => writesOver(character, 500), { timeout: 10_000 }).toBe(0);
+  });
+
+  test("hears Council's views out as they form", async ({ page }) => {
+    await openPlayground(page, "en", { section: "council-trail" });
+    const specimen = page.locator("#council-trail figure.pg-specimen").first();
+    const character = specimen.locator(".eulen-run .eulen-character");
+    await centerInView(character);
+    await specimen.getByRole("button", { name: "Start", exact: true }).click();
+    await specimen.getByRole("button", { name: "Next step", exact: true }).click();
+    await expect(character).toHaveAttribute("data-state", "listening");
+    await expect(character).toHaveAttribute("aria-hidden", "true");
+  });
 });

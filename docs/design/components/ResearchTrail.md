@@ -20,7 +20,7 @@ A run takes minutes. "2 rounds done" told the student nothing they could picture
 | Part | What it is |
 |---|---|
 | Card | the Run status card's surface (`RunStatus.md`): hairline, 0.875 rem corners, 1 rem padding, the still working edge and the working light |
-| Header | the badge, "Deep research" and the student's question, as the card's |
+| Header | Eulen, "Deep research" and the student's question, as the card's; Eulen thinks while the run plans and reads once it has parts to look into, a reopened run's steps to read, or the report to write (`17-character.md` §9) |
 | Status line | where the run stands, in words (below) |
 | Detail | a quiet footnote line, only while the stream reconnects |
 | Summary | once folded: "Looked into 3 questions, read 7 sources." in the secondary color |
@@ -83,11 +83,12 @@ A part the plan did not name (the question as a whole, which can appear in a pla
 | Moment | Values | Reduced form |
 |---|---|---|
 | The working light | D8, unchanged: a lap when the run starts and one per step of real progress — the plan, each part whose look ends, the writing — at most every 15 s, never two on the page | none |
+| Eulen | paced by the lap: its state's motion plays with a lap and with a change of state seen here, under 5 s, then still (`17-character.md` §5.5) | its state's still pose |
 | A part arriving after the trail was drawn (`data-entering`) | `motion.enter` (320 ms, strong ease-out), 0.25 rem travel and opacity, `backwards` only | none |
 | A part's line changing | the line fades in on `motion.text` (200 ms); only a change seen here, never the first draw | none |
 | Folding and unfolding | the Disclosure's `motion.resize` | instant |
 
-Nothing loops. Searches arrive several a minute and change one line each; the light is reserved for real progress, so it never runs for searches.
+Nothing loops: Eulen never moves on its own on this card. Searches arrive several a minute and change one line each; the light is reserved for real progress, so it never runs for searches.
 
 ## Sound
 

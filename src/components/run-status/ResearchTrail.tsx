@@ -131,6 +131,11 @@ function Trail({
     () => new Set(questions.map((each) => each.id ?? "")),
   );
 
+  // Eulen at the work (17-character.md §9): thinking while it plans, reading once it has parts to look
+  // into, a page opened mid-run, or the report to write.
+  const planning = !writing && !planned && questions.length === 0 && !reading;
+  const character = planning ? "thinking" : "working";
+
   let words: string;
   if (status === "queued") words = intl.formatMessage({ id: "run.queued" });
   else if (status === "failed") words = intl.formatMessage({ id: "run.failed" });
@@ -160,6 +165,7 @@ function Trail({
       words={words}
       // Real progress, which only rises: the plans, each look's end, and the writing (D8).
       progress={Math.max(peak, milestones)}
+      character={character}
       detail={reconnecting && !ended ? intl.formatMessage({ id: "trail.reconnecting" }) : undefined}
       cancelling={cancelling}
       onCancel={onCancel}

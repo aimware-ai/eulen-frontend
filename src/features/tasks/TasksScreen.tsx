@@ -5,6 +5,7 @@ import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
+import { EulenCharacter } from "../../components/eulen-character";
 import { PagedList } from "../../components/paged-list";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
@@ -230,6 +231,8 @@ function Empty() {
   const renderLink = useRouterAnchor();
   return (
     <section className="eulen-tasks-empty" aria-labelledby="eulen-tasks-empty">
+      {/* Nothing set up yet: Eulen, ready (17-character.md §9). */}
+      <EulenCharacter state="idle" size="medium" />
       <h2 className="eulen-tasks-heading" id="eulen-tasks-empty">
         {t("tasks.empty.title")}
       </h2>

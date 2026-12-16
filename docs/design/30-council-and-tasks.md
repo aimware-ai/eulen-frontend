@@ -132,7 +132,7 @@ In reading order:
 - **The count:** "8 of 50 standing tasks", from `GET /v1/capabilities/tasks`. **New task** is the one primary action, and it is disabled at the limit with the reason beside it.
 - **Standing** (active and paused) first, then **Finished and cancelled**, paged. A row shows the instruction (two lines), the kind's icon and name, the schedule in words ("Every Monday and Thursday at 09:00", "Once, 1 day before 12 January at 10:00", "Once, now"), the state (Active, Paused, Finished, Cancelled), and the next run when one is set. A task that has missed runs shows "Couldn't run lately".
 - **A row's menu** (⋯, named "More for {instruction}"), at the row's end, beside the link and never inside it: what the task's page offers (§6.4), with the same words, so a task is paused, resumed, changed or ended without opening it. Active: Pause, Change, Open conversation, End task. Paused: Resume in Pause's place. Change is absent for a task handed off to run now (K10). A finished or cancelled task keeps only Open conversation, and has no menu when it has no conversation. Pause and Resume act at once with the page's toasts ("Task paused", "Task resumed") and the row shows the new state; End task asks first in the page's own confirmation (K13), then the task moves to Finished and cancelled and focus goes to the standing task that follows it (else the one before it, else New task).
-- **Empty:** the three kinds, each with one sentence and its own "Set up" link to `/tasks/new?type=…`.
+- **Empty:** Eulen, ready (`idle`, medium, `17-character.md` §9), then the three kinds, each with one sentence and its own "Set up" link to `/tasks/new?type=…`.
 - **Dormant:** a Banner: "Your plan doesn't include tasks right now. They're paused, not deleted, and pick up where they were when it does." with See plans.
 
 ### 6.3 `/tasks/new` and `/tasks/$taskId/edit`
@@ -160,7 +160,7 @@ The recurrence is built as an RFC 5545 rule the backend proves (`FREQ=DAILY` or 
 
 ### 6.4 `/tasks/$taskId`
 
-- **Header:** the instruction as the `h1`, the kind, the state badge.
+- **Header:** Eulen at the start, small, in the task's state from the task and its newest run (`17-character.md` §9: a run under way `working`, could not run lately or paused by failures `failed`, paused by the student or the plan `sleeping`, finished `completed`, otherwise `idle`), still on arrival and moving only when that state changes while the page is open; then the instruction as the `h1`, the kind, the state badge.
 - **Controls:** Pause or Resume (one at a time), Change, Open conversation, and End task. Ending is for good (the backend has no way back), so it asks first in a destructive confirmation (K13); everything else acts at once with a toast.
 - **Facts** (`components/Facts.md`): the schedule in words (with the deadline and its lead), the next run (date and time in the account's zone), the page watched (a link, LTR), the citation style, the time zone (LTR), and when it was set up. Each label sits beside its value, and above it where the page has less than 24 rem (the task page stacked them under 30 rem before Facts; the shared width keeps every screen alike).
 - **History**, newest first, paged. One row per run, with when it was due and what happened, in words (§9). Each result links to its place: "Read the result" (`/chat/{thread}?at={message}`), "Follow the research" (the conversation) while a launched run works, or the excerpt itself when there is no message. A row shows what the run cost ("Cost 0.4 credits", "No charge") wherever the backend recorded a figure.

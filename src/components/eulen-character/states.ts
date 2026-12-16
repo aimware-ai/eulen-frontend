@@ -11,6 +11,7 @@ export const CHARACTER_STATES = [
   "waiting",
   "thinking",
   "working",
+  "listening",
   "completed",
   "sleeping",
   "failed",
@@ -58,9 +59,10 @@ export const POSE_KEYS = [
  * - `breathe`: a slow rise and fall;
  * - `ponder`: the gaze drifting along the top of its look, the head swaying with it;
  * - `scan`: the eyes reading line after line, in the reading direction of the page;
+ * - `consult`: the look resting on one place after another across, as on several voices in turn;
  * - `doze`: a sleeper's deeper, slower breath.
  */
-export type Ambient = "breathe" | "ponder" | "scan" | "doze";
+export type Ambient = "breathe" | "ponder" | "scan" | "consult" | "doze";
 
 /**
  * A one-time gesture as a state arrives (§5.3), inside the 450 ms outcome budget (09-motion.md M4):
@@ -138,6 +140,18 @@ export const STATES: Readonly<Record<CharacterState, StateDefinition>> = {
     attention: 0,
     blinks: false,
     ambient: "scan",
+    entrance: null,
+    tempo: 1,
+  },
+  /**
+   * Hearing several views out: level, attentive, the look resting on one and then another across
+   * (Council's views forming, 30-council-and-tasks.md; 17-character.md §4).
+   */
+  listening: {
+    pose: { ...OPEN, gazeY: -0.08, lidLeft: 0.02, lidRight: 0.02, lift: 2 },
+    attention: 0,
+    blinks: true,
+    ambient: "consult",
     entrance: null,
     tempo: 1,
   },
