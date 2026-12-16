@@ -319,7 +319,7 @@ test("slides are written in both languages, and a suggestion reviewed slide by s
 
   // An ask about one slide: the second, chosen in the outline, is the part Eulen rewrites.
   await page
-    .getByRole("region", { name: "Slides" })
+    .getByRole("navigation", { name: "Slides" })
     .getByRole("button", { name: /عملية البناء الضوئي/ })
     .click();
   await page.getByRole("button", { name: "Ask Eulen" }).click();

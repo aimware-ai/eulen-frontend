@@ -35,6 +35,9 @@ Bar heading "Writer". **New document** (primary, ink) at the top. The documents 
 
 ### 4.2 A document (`/writer/$documentId`)
 
+> **Layout superseded on 2026-12-16** by `37-writer-document-workspace.md` (approved): the title, the status and the actions are in the workspace's bar; the toolbar is one row with the text style as a menu; the text is a page on a desk that fits the window; the panels are at the two sides and a strip is under the page. What follows records the earlier layout; what a document does and says is unchanged.
+
+
 In the Writer, the list and a document alike, the workspace's rail starts collapsed whatever the student keeps elsewhere, so the page has the room; it is a hover or a press away (`components/WorkspaceFrame.md`, "The rail, collapsed").
 
 - The title as the page's heading, with **Rename** (pencil) beside it.
@@ -150,6 +153,9 @@ Beside **New document** (primary), **New spreadsheet** and **New slides** (outli
 
 ### 14.2 A spreadsheet
 
+> **Layout superseded on 2026-12-16** by `37-writer-document-workspace.md` §12.1: the bar is the workspace's toolbar row on one line, the grid fills the workspace, the sheets and the formula's note are in the strip. Cells, formulas, words and behavior are unchanged.
+
+
 - **The bar** above the grid: the active cell's address (`B4`, or the range `B2:D9`), left to right; the cell's content in a field at full width ("Content of cell B4"), a formula always as written; under it, for a formula that gives an error, what went wrong ("This formula, or a cell it uses, divides by zero."), and for one not calculated here, "This formula isn’t calculated here. It’s calculated when the file is opened in a spreadsheet app." (A W30); Undo and Redo.
 - **The grid:** column letters across the top, row numbers down the start, both sticky; cells 2.75 rem tall (the 44 px target floor) and 7.5 rem wide; numbers and booleans at the cell's end, text at its start. **Every number in a cell, typed or calculated, is in the interface's digits** (A W38, founder decision, 2026-12-11): Arabic-Indic in Arabic; the bar and editing keep the number as it was typed. **A formula's cell shows its result** (A W33): a number or a date in the interface's digits and at the end, text the formula builds in its own direction at the start, TRUE or FALSE at the end, and an error as its code (`#DIV/0!`), left to right, centred, in the failure tone, said as "Formula error #DIV/0!: This formula, or a cell it uses, divides by zero."; a result is said as "Formula result: 91.5". A formula not calculated here, or before the engine has arrived, is shown as written in its own style and said as "Formula". The active cell has a ring; a selection a wash and a ring, never colour alone. The grid mirrors in Arabic: column A at the inline start.
 - **The sheets** under the grid: each a button with its name, the chosen one marked by a top line and weight; **Add sheet**; the chosen sheet's ⋯ menu: Rename sheet, Delete sheet (with Undo; not offered for the last sheet). A refused name is said in place: "A sheet name can have up to 31 characters, none of [ ] : * ? / \, no apostrophe at the start or end, and can’t be “History”." or "Another sheet is already called “{name}”. Choose another name."
@@ -157,6 +163,9 @@ Beside **New document** (primary), **New spreadsheet** and **New slides** (outli
 - **Reviewing and history:** per sheet, a table of the changed cells, "Cell / Before / After", before struck through and after underlined, each said; "New sheet “X”", "Sheet “X” removed"; unchanged cells counted, not drawn ("12 unchanged cells"); at most 200 rows a table, then "And {count} more cells".
 
 ### 14.3 Slides
+
+> **Layout superseded on 2026-12-16** by `37-writer-document-workspace.md` §12.2: the slides' list is the panel at the inline start, the slide is paper on the desk fitted to the window, its place is said in the strip, and Add slide is in the toolbar. Fields, words and behavior are unchanged.
+
 
 - **The outline** on the inline start (above the slide below 56 rem of the editor's own width): each slide's number (interface digits) and title, or "Untitled slide"; the current one marked; one tab stop, arrow keys, Home and End between slides. **Add slide** after the current one. The current slide's ⋯ menu: Move up, Move down, Delete slide (with Undo).
 - **The slide**, 16:9 on paper with a hairline: the title ("Slide title" as its hint); its points, one field each ("Point {n}"), Enter splitting a point at the caret, Backspace joining or removing; "Add a point" when there are none; its diagram (the server's picture, its source under a disclosure, Update diagram, Remove diagram). **Speaker notes** under the slide. Over a bound, the field says so and why: "A slide title can be up to 200 characters. This one has 214, so it can’t be saved until it’s shorter."

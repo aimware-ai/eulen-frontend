@@ -1,10 +1,23 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ComponentType, type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  type ComponentType,
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
-import { Button } from "../../components/button";
+import { X } from "lucide-react";
+import { Button, IconButton } from "../../components/button";
+import { Sheet } from "../../components/sheet";
 import { toast } from "../../components/toast/toast";
+import { Tooltip } from "../../components/tooltip";
 import { ApiError, useApiClient } from "../../lib/api";
+import { useInlineSizeRem } from "../../lib/layout/media";
 import { useCapabilities } from "../capabilities";
 import { failureToast, inToast } from "../chat/failures";
 import { useMe } from "../preferences/usePreferences";
@@ -27,7 +40,9 @@ import type { Kind } from "./kinds";
 import { proposalsKey, refreshLists } from "./queries";
 import { type Decision, outcome, ReviewView } from "./Review";
 import type { KindViews } from "./views";
+import { NO_START_KEY, OUTLINE_CHOICES, type PageWidth, useDeviceChoice } from "./studio/device";
 import { type T, useT } from "./words";
+import "./studio/studio.css";
 
 /**
  * What the three kinds' editing areas share (31-writer-architecture.md §8, §9, §17): asking Eulen,
@@ -362,9 +377,72 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
 }
 
 /**
- * The editing area's layout, the same for every kind: a stale suggestion's banner; the main column
- * (the kind's toolbar and surface while editing, the review while a suggestion waits, a version's
- * changes in the history); and the panel beside it (the history's entries, or Ask Eulen).
+ * What the document screen says into the workspace it does not draw itself (`DocumentScreen.tsx`): the
+ * banner for what needs the student about saving or the plan, and the save status where the bar has no
+ * room for it.
+ */
+export interface WorkspaceShell {
+  banner: ReactNode;
+  status: ReactNode;
+}
+
+export const WorkspaceShellContext = createContext<WorkspaceShell>({ banner: null, status: null });
+
+/** How the workspace is laid out now, for a kind's toolbar and strip. */
+export interface WorkspaceLayout {
+  /** The editing surface stands on a desk: there is room around it. False on a narrow screen. */
+  desk: boolean;
+  /** The surface is being edited: no suggestion is under review and the history is closed. */
+  editing: boolean;
+  /** Whether the panel at the inline start (the outline, the slides) is shown. */
+  startOpen: boolean;
+  toggleStart: () => void;
+}
+
+const WorkspaceLayoutContext = createContext<WorkspaceLayout>({
+  desk: true,
+  editing: true,
+  startOpen: false,
+  toggleStart: () => undefined,
+});
+
+/** The workspace's layout, for a control in a kind's toolbar or strip (the outline's button, the page's width). */
+export function useWorkspaceLayout(): WorkspaceLayout {
+  return use(WorkspaceLayoutContext);
+}
+
+/** The panel at the inline start: the document's outline, a deck's slides. */
+export interface WorkspaceStart {
+  title: string;
+  closeLabel: string;
+  /** Where this device keeps whether it is open beside the page. */
+  storageKey: string;
+  /**
+   * Where it comes in the keyboard's order: `before` the surface (a deck's slides, chosen first), or
+   * `after` it (a document's outline: the text is one Tab from its toolbar, 32-writer.md §13). It is
+   * drawn at the inline start either way.
+   */
+  order: "before" | "after";
+  /**
+   * Its content. A control in it that chooses a place (a heading, a slide) carries `data-start-go`:
+   * where the panel is a sheet, choosing one closes it.
+   */
+  content: ReactNode;
+}
+
+/** The panel sits beside the surface from this width of the workspace, in rem; above it below. */
+const PANEL_BESIDE_REM = 56;
+/** The start panel sits beside the surface from this width; below, it is a sheet from the inline start. */
+const START_BESIDE_REM = 64;
+/** Below this width the surface fills the workspace edge to edge, with no desk. */
+const DESK_FROM_REM = 40;
+
+/**
+ * The editing area's layout, the same for every kind (37-writer-document-workspace.md §4): one toolbar
+ * row that stays put; under it the kind's surface, which scrolls alone, with a panel at the inline
+ * start (the outline, the slides) and one at the inline end (Ask Eulen, the history), each behind a
+ * hairline; and a quiet strip at the foot. A suggestion's review and a version's changes are read as a
+ * page on the desk, in every kind. What needs the student is said between the toolbar and the surface.
  */
 export function Workspace<C, U>({
   area,
@@ -372,22 +450,37 @@ export function Workspace<C, U>({
   work,
   toolbar,
   surface,
+  place,
+  pageWidth = "fit",
+  start,
+  strip,
   scope,
   onAskClosed,
 }: {
   area: AreaProps<C>;
   editor: KindEditor<C, U>;
   work: ReturnType<typeof useEditingWork<C, U>>;
-  /** Above the surface while editing (the formatting toolbar, the formula bar). */
-  toolbar?: ReactNode;
+  /** The toolbar's row while editing (the formatting toolbar, the formula bar, the deck's controls). */
+  toolbar: ReactNode;
   /** The kind's editing surface, kept mounted while a review or the history is shown. */
   surface: ReactNode;
+  /**
+   * Where the surface stands: `page`, as paper on the desk (a document's text); `desk`, on the desk with
+   * its own paper (a deck's slide); `edge`, filling the workspace and scrolling itself (a grid).
+   */
+  place: "page" | "desk" | "edge";
+  /** The page's width, where the surface is a page. A review and a version fit the window. */
+  pageWidth?: PageWidth;
+  start?: WorkspaceStart;
+  /** The strip under the surface, in this kind's words (the word count, the sheets, the slide's place). */
+  strip: ReactNode;
   /** What an ask may be about, in this kind's words. */
   scope: AskScope;
   /** The Ask panel closed: focus returns to the content. */
   onAskClosed: () => void;
 }) {
   const t = useT();
+  const shell = use(WorkspaceShellContext);
   const timeZone = useMe().data?.timezone ?? undefined;
   const { document, mode, setMode, panel, setPanel, proposal, stale, staleReason } = area;
   const editing = mode === "edit" && proposal === null;
@@ -399,87 +492,212 @@ export function Workspace<C, U>({
         : { title: t("writer.review.stale.title"), body: t("writer.review.stale.body") };
   const { history, shownEntry } = work;
 
-  return (
-    <>
-      {stale === null ? null : (
-        <Banner
-          tone="info"
-          action={
-            <Button variant="outline" size="sm" onClick={() => void work.discardStale()}>
-              {t("writer.review.stale.discard")}
-            </Button>
-          }
-        >
-          <strong>{staleWords.title}</strong> {staleWords.body}
-        </Banner>
-      )}
-      <div
-        className="eulen-writer-layout"
-        data-panel={panel !== null || mode === "history" ? "" : undefined}
+  const root = useRef<HTMLDivElement>(null);
+  // Until the workspace is measured, the window's width stands in, so a phone's first frame is already
+  // the narrow layout (where nothing can be measured, there is room for everything).
+  const [windowRem] = useState(() =>
+    typeof window === "undefined" || typeof ResizeObserver === "undefined"
+      ? Number.POSITIVE_INFINITY
+      : window.innerWidth /
+        (Number.parseFloat(getComputedStyle(window.document.documentElement).fontSize) || 16),
+  );
+  const width = useInlineSizeRem(root) ?? windowRem;
+  const panelBeside = width >= PANEL_BESIDE_REM;
+  const startBeside = width >= START_BESIDE_REM;
+  const desk = width >= DESK_FROM_REM;
+  // Beside the surface, the start panel is as the student left it on this device; as a sheet, it is
+  // opened when wanted and closes once a place is chosen.
+  const [startKept, setStartKept] = useDeviceChoice(
+    start?.storageKey ?? NO_START_KEY,
+    OUTLINE_CHOICES,
+    "open",
+  );
+  const [startSheet, setStartSheet] = useState(false);
+  // A sheet hidden by the layout or by a review is closed, not waiting to come back on its own.
+  if (startSheet && (startBeside || !editing)) setStartSheet(false);
+  const layout: WorkspaceLayout = {
+    desk,
+    editing,
+    startOpen: start !== undefined && (startBeside ? startKept === "open" : startSheet),
+    toggleStart: () => {
+      if (startBeside) setStartKept(startKept === "open" ? "closed" : "open");
+      else setStartSheet(!startSheet);
+    },
+  };
+
+  const side: ReactNode =
+    mode === "history" ? (
+      <aside
+        className="eulen-studio-panel"
+        aria-labelledby="eulen-writer-history-title"
+        tabIndex={-1}
       >
-        <div className="eulen-writer-main">
-          {editing ? toolbar : null}
-          <div hidden={!editing} className="eulen-writer-surface-slot">
-            {surface}
-          </div>
-          {proposal !== null && work.stretches !== null ? (
-            <ReviewView
-              stretches={work.stretches}
-              views={editor.views}
-              proposal={proposal}
-              busy={work.reviewBusy}
-              onFinish={(decisions) => void work.finishReview(decisions)}
-              onDismiss={() => void work.finishReview(new Map())}
-            />
-          ) : null}
-          {mode === "history" && shownEntry !== null ? (
-            <HistoryPreview
-              key={shownEntry.latest.id}
-              kind={editor.kind}
-              views={editor.views}
-              documentId={document.id}
-              entry={shownEntry}
-              isCurrent={shownEntry === history.entries[0]}
-              needsEarlier={work.needsEarlier}
-              restoring={work.restoring}
-              locked={area.locked}
-              onRestore={() => void work.restore(shownEntry)}
-            />
-          ) : null}
+        <div className="eulen-studio-panel-head">
+          <h2 id="eulen-writer-history-title" className="eulen-writer-panel-title">
+            {t("writer.history.title")}
+          </h2>
+          <Tooltip label={t("writer.history.close")} side="bottom">
+            <IconButton
+              label={t("writer.history.close")}
+              variant="ghost"
+              size="sm"
+              onClick={() => setMode("edit")}
+            >
+              <X strokeWidth={2} />
+            </IconButton>
+          </Tooltip>
         </div>
-        {mode === "history" ? (
-          <aside className="eulen-writer-aside" aria-labelledby="eulen-writer-history-title">
-            <div className="eulen-writer-aside-head">
-              <h2 id="eulen-writer-history-title" className="eulen-writer-panel-title">
-                {t("writer.history.title")}
-              </h2>
-              <Button variant="ghost" size="sm" onClick={() => setMode("edit")}>
-                {t("writer.history.close")}
-              </Button>
-            </div>
-            <HistoryList
-              history={history}
-              selected={shownEntry?.latest.id ?? null}
-              onSelect={(entry) => work.setSelected(entry.latest.id)}
-              timeZone={timeZone}
-            />
-          </aside>
-        ) : panel === "ask" && editing ? (
-          <aside className="eulen-writer-aside">
-            <AskPanel
-              entitled={work.entitled}
-              scope={scope}
-              busy={work.askBusy}
-              failure={work.askFailure}
-              onAsk={(instruction, target) => void work.ask(instruction, target)}
-              onClose={() => {
-                setPanel(null);
-                onAskClosed();
-              }}
-            />
-          </aside>
+        <HistoryList
+          history={history}
+          selected={shownEntry?.latest.id ?? null}
+          onSelect={(entry) => work.setSelected(entry.latest.id)}
+          timeZone={timeZone}
+        />
+      </aside>
+    ) : panel === "ask" && editing ? (
+      <aside className="eulen-studio-panel" tabIndex={-1}>
+        <AskPanel
+          entitled={work.entitled}
+          scope={scope}
+          busy={work.askBusy}
+          failure={work.askFailure}
+          onAsk={(instruction, target) => void work.ask(instruction, target)}
+          onClose={() => {
+            setPanel(null);
+            onAskClosed();
+          }}
+        />
+      </aside>
+    ) : null;
+
+  const reading =
+    proposal !== null && work.stretches !== null ? (
+      <ReviewView
+        stretches={work.stretches}
+        views={editor.views}
+        proposal={proposal}
+        busy={work.reviewBusy}
+        onFinish={(decisions) => void work.finishReview(decisions)}
+        onDismiss={() => void work.finishReview(new Map())}
+      />
+    ) : mode === "history" && shownEntry !== null ? (
+      <HistoryPreview
+        key={shownEntry.latest.id}
+        kind={editor.kind}
+        views={editor.views}
+        documentId={document.id}
+        entry={shownEntry}
+        isCurrent={shownEntry === history.entries[0]}
+        needsEarlier={work.needsEarlier}
+        restoring={work.restoring}
+        locked={area.locked}
+        onRestore={() => void work.restore(shownEntry)}
+      />
+    ) : null;
+
+  const startPanel =
+    editing && start !== undefined && startBeside && layout.startOpen ? (
+      <nav
+        className="eulen-studio-outline"
+        data-order={start.order}
+        // Its entries are the keyboard's stops; the scrolling box itself is not one.
+        tabIndex={-1}
+        aria-labelledby="eulen-studio-start-title"
+      >
+        <h2 id="eulen-studio-start-title" className="eulen-studio-outline-title">
+          {start.title}
+        </h2>
+        {start.content}
+      </nav>
+    ) : null;
+
+  const notices = shell.banner !== null || stale !== null;
+  return (
+    <WorkspaceLayoutContext value={layout}>
+      <div
+        className="eulen-studio"
+        ref={root}
+        data-panel={side === null ? undefined : panelBeside ? "beside" : "above"}
+        data-desk={desk ? "" : undefined}
+        data-place={editing ? place : "page"}
+      >
+        {editing ? toolbar : null}
+        {notices ? (
+          <div className="eulen-studio-notices">
+            {shell.banner}
+            {stale === null ? null : (
+              <Banner
+                tone="info"
+                action={
+                  <Button variant="outline" size="sm" onClick={() => void work.discardStale()}>
+                    {t("writer.review.stale.discard")}
+                  </Button>
+                }
+              >
+                <strong>{staleWords.title}</strong> {staleWords.body}
+              </Banner>
+            )}
+          </div>
         ) : null}
+        <div className="eulen-studio-body">
+          {start?.order === "before" ? startPanel : null}
+          {panelBeside ? null : side}
+          <div
+            className="eulen-studio-canvas"
+            // While a suggestion or a version is read, nothing in the page need take focus: the page's
+            // own scrolling is then reachable from the keyboard (WCAG 2.1.1).
+            // While editing, the surface's own fields are the keyboard's way in, so the scroller is no
+            // stop of its own (Firefox would make any scrolling box one).
+            {...(editing
+              ? { tabIndex: -1 }
+              : { tabIndex: 0, role: "region", "aria-label": t("writer.reading.label") })}
+          >
+            {place === "page" ? (
+              <div className="eulen-studio-page" data-width={pageWidth} hidden={!editing}>
+                {surface}
+              </div>
+            ) : (
+              <div className="eulen-studio-surface" hidden={!editing}>
+                {surface}
+              </div>
+            )}
+            {reading === null ? null : (
+              <div className="eulen-studio-page" data-width="fit">
+                {reading}
+              </div>
+            )}
+          </div>
+          {start?.order === "after" ? startPanel : null}
+          {panelBeside ? side : null}
+        </div>
+        <section className="eulen-studio-status" aria-label={t("writer.strip.label")}>
+          {shell.status}
+          {strip}
+        </section>
       </div>
-    </>
+      {start === undefined || startBeside ? null : (
+        <Sheet
+          open={startSheet}
+          onOpenChange={setStartSheet}
+          side="start"
+          title={start.title}
+          closeLabel={start.closeLabel}
+          width="20rem"
+        >
+          {/* The sheet is named for the panel; a choice made in it arrives as its button's click. */}
+          {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the buttons inside are the keyboard's path. */}
+          <div
+            className="eulen-studio-outline-sheet"
+            onClick={(event) => {
+              if (event.target instanceof Element && event.target.closest("[data-start-go]")) {
+                setStartSheet(false);
+              }
+            }}
+          >
+            {start.content}
+          </div>
+        </Sheet>
+      )}
+    </WorkspaceLayoutContext>
   );
 }

@@ -27,6 +27,7 @@ vi.mock("../../lib/auth", () => ({
 }));
 
 const { DocumentScreen } = await import("./DocumentScreen");
+const { DocumentBarSlot } = await import("./studio/bar");
 const { ReviewView } = await import("./Review");
 const { WriterI18n } = await import("./WriterI18n");
 const { compareUnits } = await import("./diff");
@@ -35,6 +36,18 @@ const { SLIDES_KIND } = await import("./slides");
 type SlidesContent = import("./slides").SlidesContent;
 
 const DOC = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e11";
+
+/** The document as the workspace's frame shows it: the bar's place for it, then its screen. */
+function InFrame() {
+  return (
+    <>
+      <header>
+        <DocumentBarSlot />
+      </header>
+      <DocumentScreen documentId={DOC} />
+    </>
+  );
+}
 
 type Handler = (url: string, init: RequestInit | undefined) => Response | undefined;
 const fetchMock = vi.fn<typeof fetch>();
@@ -172,7 +185,7 @@ function open(locale: "en" | "ar" = "en") {
     language: () => locale,
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <DocumentScreen documentId={DOC} /> }),
+    routeTree: createRootRoute({ component: InFrame }),
     history: createMemoryHistory({ initialEntries: [`/writer/${DOC}`] }),
   });
   render(
@@ -185,7 +198,7 @@ function open(locale: "en" | "ar" = "en") {
 }
 
 async function outline() {
-  return within(await screen.findByRole("region", { name: "Slides" }));
+  return within(await screen.findByRole("navigation", { name: "Slides" }));
 }
 
 /** The outline's slides: the buttons that choose one, not the chosen one's menu. */
@@ -244,7 +257,7 @@ describe("the slides editor", () => {
     serve(DECK, "structured");
     open();
     const list = await outline();
-    await userEvent.click(list.getByRole("button", { name: "Add slide" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add slide" }));
     expect(entries(list)).toHaveLength(4);
     expect(entries(list)[1]).toHaveAttribute("aria-current", "true");
     expect(title()).toHaveFocus();
@@ -364,7 +377,7 @@ describe("the slides editor", () => {
     const list = await outline();
     await waitFor(() => expect(title()).toHaveAttribute("readonly"));
     expect(screen.getByText("Not in your plan.")).toBeInTheDocument();
-    expect(list.getByRole("button", { name: "Add slide" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add slide" })).toBeDisabled();
     expect(list.getByRole("button", { name: "More for slide 1" })).toBeDisabled();
     expect(screen.getByRole("textbox", { name: "Point 1" })).toHaveAttribute("readonly");
     expect(screen.getByRole("textbox", { name: "Speaker notes" })).toHaveAttribute("readonly");
@@ -377,7 +390,7 @@ describe("the slides editor", () => {
   it("reads in Arabic, with Arabic-Indic numbers and each field in its own direction", async () => {
     serve(DECK, "structured");
     open("ar");
-    const list = within(await screen.findByRole("region", { name: "الشرائح" }));
+    const list = within(await screen.findByRole("navigation", { name: "الشرائح" }));
     expect(entries(list).map((button) => button.textContent)).toEqual([
       "١Introduction",
       "٢Method",

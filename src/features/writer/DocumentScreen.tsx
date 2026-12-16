@@ -1,13 +1,30 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Ellipsis, FileDown, History as HistoryIcon, PenLine, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  ArrowLeft,
+  Ellipsis,
+  FileDown,
+  History as HistoryIcon,
+  PenLine,
+  Trash2,
+} from "lucide-react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink, IconButton } from "../../components/button";
 import {
   Dropdown,
   DropdownContent,
+  DropdownGroup,
   DropdownItem,
+  DropdownSeparator,
   DropdownTrigger,
 } from "../../components/dropdown";
 import { InlineRename } from "../../components/inline-rename";
@@ -17,6 +34,7 @@ import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
 import { ApiError, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
+import { useMediaQuery } from "../../lib/layout/media";
 import { useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
@@ -36,11 +54,13 @@ import { SHEET_EDITOR } from "./SheetEditor";
 import { SHEET_LIMITS } from "./sheet";
 import { SLIDES_EDITOR } from "./SlidesEditor";
 import { SLIDES_LIMITS } from "./slides";
+import { InBar } from "./studio/bar";
 import { unsavedKey } from "./unsaved";
 import { WriterI18n } from "./WriterI18n";
 import { isolate, kindWords, type T, useT } from "./words";
-import type { KindEditor, Mode, ProposalEvent } from "./Workspace";
+import { type KindEditor, type Mode, type ProposalEvent, WorkspaceShellContext } from "./Workspace";
 import "./writer.css";
+import "./studio/studio.css";
 
 /** What the status line says for a save state, in words; null where nothing needs saying. */
 function statusWords(t: T, state: SaveState): string | null {
@@ -123,14 +143,56 @@ function refusalWords(t: T, state: Extract<SaveState, { kind: "refused" }>, kind
   return error?.serverMessage ?? t("writer.refused.generic");
 }
 
-/** The document's title, renamed in place. */
-function Title({ document }: { document: WriterDocument }) {
+/** The way back to the documents, first in the bar where the bar has room for it. */
+function BackLink() {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  return (
+    <Tooltip label={t("writer.back")} side="bottom">
+      <ButtonLink
+        href="/writer"
+        render={renderLink}
+        variant="ghost"
+        size="sm"
+        iconOnly
+        aria-label={t("writer.back")}
+      >
+        <ArrowLeft strokeWidth={2} className="eulen-writer-mirror" />
+      </ButtonLink>
+    </Tooltip>
+  );
+}
+
+/** The bar while there is no document to head it: what is happening, as the page's heading. */
+function PlainBar({ text }: { text: string }) {
+  return (
+    <InBar>
+      <BackLink />
+      <h1 className="eulen-thread-header-title" dir="auto" tabIndex={-1}>
+        {text}
+      </h1>
+    </InBar>
+  );
+}
+
+/** The document's title, the page's heading, renamed in place. */
+function Title({
+  document,
+  renaming,
+  setRenaming,
+  roomy,
+}: {
+  document: WriterDocument;
+  renaming: boolean;
+  setRenaming: (renaming: boolean) => void;
+  /** The bar has room for Rename beside the title; where it has not, Rename is in the document's menu. */
+  roomy: boolean;
+}) {
   const t = useT();
   const intl = useIntl();
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const [renaming, setRenaming] = useState(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const save = (title: string) => {
     setRenaming(false);
     const trimmed = title.trim();
@@ -172,118 +234,202 @@ function Title({ document }: { document: WriterDocument }) {
         onSave={(title) => save(title)}
         onCancel={() => {
           setRenaming(false);
-          requestAnimationFrame(() => headingRef.current?.focus());
+          requestAnimationFrame(() => heading.current?.focus());
         }}
       />
     );
   }
   return (
-    <div className="eulen-writer-title-row">
-      <h1 ref={headingRef} tabIndex={-1} className="eulen-writer-title" dir="auto">
+    <div className="eulen-studio-title">
+      <h1 ref={heading} tabIndex={-1} className="eulen-thread-header-title" dir="auto">
         {document.title}
       </h1>
-      <Tooltip label={t("writer.title.rename")}>
-        <IconButton
-          label={t("writer.title.rename")}
-          variant="ghost"
-          size="sm"
-          onClick={() => setRenaming(true)}
-        >
-          <PenLine strokeWidth={2} />
-        </IconButton>
-      </Tooltip>
+      {roomy ? (
+        <Tooltip label={t("writer.title.rename")} side="bottom">
+          <IconButton
+            label={t("writer.title.rename")}
+            variant="ghost"
+            size="sm"
+            onClick={() => setRenaming(true)}
+          >
+            <PenLine strokeWidth={2} />
+          </IconButton>
+        </Tooltip>
+      ) : null}
     </div>
   );
 }
 
-/** The download menu: the formats a document of this kind is exported in. */
-function DownloadMenu({
-  document,
-  before,
-}: {
-  document: WriterDocument;
-  before: () => Promise<boolean>;
-}) {
+/** The formats the document downloads in, as a menu's rows. Each saves first, so the file is the page. */
+function useFormatItems(document: WriterDocument, saved: () => Promise<boolean>) {
   const t = useT();
   const exportDocument = useDocumentExport();
-  const formats = EXPORT_FORMATS[document.kind] ?? [];
-  if (formats.length === 0) return null;
+  return (EXPORT_FORMATS[document.kind] ?? []).map((format) => (
+    <DropdownItem
+      key={format}
+      onClick={() => {
+        void saved().then((ok) => {
+          if (ok) exportDocument(document.id, format);
+          else {
+            toast({
+              status: "failure",
+              title: t("writer.export.unsaved"),
+              id: `writer-export-${document.id}`,
+            });
+          }
+        });
+      }}
+    >
+      {t(`writer.export.${format}`)}
+    </DropdownItem>
+  ));
+}
+
+function DownloadMenu({
+  document,
+  saved,
+}: {
+  document: WriterDocument;
+  saved: () => Promise<boolean>;
+}) {
+  const t = useT();
+  const items = useFormatItems(document, saved);
+  // A kind this app has no file formats for is not offered a download.
+  if (items.length === 0) return null;
   return (
     <Dropdown>
       <DropdownTrigger variant="outline" size="sm" leadingIcon={<FileDown strokeWidth={2} />}>
         {t("writer.export")}
       </DropdownTrigger>
       <DropdownContent align="end" width="16rem">
-        {formats.map((format) => (
-          <DropdownItem
-            key={format}
-            onClick={() => {
-              void before().then((saved) => {
-                if (saved) exportDocument(document.id, format);
-                else
-                  toast({
-                    status: "failure",
-                    title: t("writer.export.unsaved"),
-                    id: `writer-export-${document.id}`,
-                  });
-              });
-            }}
-          >
-            {t(`writer.export.${format}`)}
-          </DropdownItem>
-        ))}
-      </DropdownContent>
-    </Dropdown>
-  );
-}
-
-/** The document's own menu. */
-function MoreMenu({ document }: { document: WriterDocument }) {
-  const t = useT();
-  const intl = useIntl();
-  const remove = useDeleteDocument();
-  return (
-    <Dropdown>
-      <Tooltip label={intl.formatMessage({ id: "threadMenu.moreShort" })}>
-        <DropdownTrigger
-          variant="ghost"
-          size="sm"
-          iconOnly
-          label={t("writer.menu", { title: isolate(document.title) })}
-        >
-          <Ellipsis strokeWidth={2} />
-        </DropdownTrigger>
-      </Tooltip>
-      <DropdownContent align="end" width="14rem">
-        <DropdownItem
-          icon={<Trash2 strokeWidth={2} />}
-          variant="destructive"
-          onClick={() => remove(document.id, document.title, true)}
-        >
-          {t("writer.delete")}
-        </DropdownItem>
+        {items}
       </DropdownContent>
     </Dropdown>
   );
 }
 
 /**
- * The status line: what is saved, said where the student looks after typing. It changes every few
- * seconds, so it is not announced; what needs the student (offline, a refusal, a conflict) is, once,
- * by the banner that says it.
+ * The document's actions at the bar's end: Ask Eulen always in sight; History, Download and Delete
+ * beside it where the bar has room, and in one menu where it does not.
  */
-function SaveStatus({ state }: { state: SaveState }) {
+function Actions({
+  document,
+  roomy,
+  asking,
+  askOpen,
+  askDisabled,
+  onAsk,
+  historyOpen,
+  historyDisabled,
+  onHistory,
+  saved,
+  onRename,
+}: {
+  document: WriterDocument;
+  roomy: boolean;
+  asking: boolean;
+  askOpen: boolean;
+  askDisabled: boolean;
+  onAsk: () => void;
+  historyOpen: boolean;
+  historyDisabled: boolean;
+  onHistory: () => void;
+  saved: () => Promise<boolean>;
+  onRename: () => void;
+}) {
   const t = useT();
-  const words = statusWords(t, state);
-  if (words === null) return null;
+  const intl = useIntl();
+  const remove = useDeleteDocument();
+  const formatItems = useFormatItems(document, saved);
+  // Rename opens the title's field, which takes focus itself: the menu then returns none to its
+  // button, which would end the rename at once.
+  const focusMoves = useRef(false);
   return (
-    <p className="eulen-writer-status" data-state={state.kind}>
-      {words}
-    </p>
+    <div className="eulen-studio-actions">
+      <Button
+        variant="accent"
+        size="sm"
+        aria-pressed={askOpen}
+        disabled={askDisabled || asking}
+        onClick={onAsk}
+      >
+        {t("writer.ask.open")}
+      </Button>
+      {roomy ? (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={historyOpen}
+            disabled={historyDisabled}
+            leadingIcon={<HistoryIcon strokeWidth={2} />}
+            onClick={onHistory}
+          >
+            {t("writer.history.open")}
+          </Button>
+          <DownloadMenu document={document} saved={saved} />
+        </>
+      ) : null}
+      <Dropdown
+        onOpenChange={(open) => {
+          if (open) focusMoves.current = false;
+        }}
+      >
+        <Tooltip label={intl.formatMessage({ id: "threadMenu.moreShort" })} side="bottom">
+          <DropdownTrigger
+            variant="ghost"
+            size="sm"
+            iconOnly
+            label={t("writer.menu", { title: isolate(document.title) })}
+          >
+            <Ellipsis strokeWidth={2} />
+          </DropdownTrigger>
+        </Tooltip>
+        <DropdownContent align="end" width="16rem" finalFocus={() => !focusMoves.current}>
+          {roomy ? null : (
+            <>
+              <DropdownItem
+                icon={<PenLine strokeWidth={2} />}
+                onClick={() => {
+                  focusMoves.current = true;
+                  onRename();
+                }}
+              >
+                {t("writer.title.rename")}
+              </DropdownItem>
+              <DropdownItem
+                icon={<HistoryIcon strokeWidth={2} />}
+                disabled={historyDisabled}
+                onClick={onHistory}
+              >
+                {t(historyOpen ? "writer.history.close" : "writer.history.open")}
+              </DropdownItem>
+              {formatItems.length === 0 ? null : (
+                <>
+                  <DropdownSeparator />
+                  <DropdownGroup label={t("writer.export")}>{formatItems}</DropdownGroup>
+                </>
+              )}
+              <DropdownSeparator />
+            </>
+          )}
+          <DropdownItem
+            icon={<Trash2 strokeWidth={2} />}
+            variant="destructive"
+            onClick={() => remove(document.id, document.title, true)}
+          >
+            {t("writer.delete")}
+          </DropdownItem>
+        </DropdownContent>
+      </Dropdown>
+    </div>
   );
 }
 
-/** A document open for editing: its header, and the editing area under it. */
+/**
+ * A document open for editing: its place in the workspace's bar (the title, the save status and its
+ * actions), and the kind's editing area under it (37-writer-document-workspace.md §4.1).
+ */
 function OpenDocument<C, U>({
   document,
   content,
@@ -435,101 +581,99 @@ function OpenDocument<C, U>({
     setMode("history");
   };
 
+  const [renaming, setRenaming] = useState(false);
+  // The bar is the workspace's, so its room is the window's: where the rail is a sheet and the bar
+  // also holds its button and New chat, the title keeps the bar and the rest moves (§4.1).
+  const roomy = useMediaQuery("(min-width: 60rem)", true);
+  const words = statusWords(t, state);
+  // Quiet: it changes every few seconds, so it is not announced; what needs the student (offline, a
+  // refusal, a conflict) is, once, by the banner that says it (32-writer.md B7).
+  const status = words === null ? null : <p className="eulen-studio-saved">{words}</p>;
+  const banner: ReactNode = locked ? (
+    <Banner
+      tone="info"
+      action={
+        <ButtonLink href="/plans" render={renderLink} variant="outline" size="sm">
+          {t("writer.ask.locked.plans")}
+        </ButtonLink>
+      }
+    >
+      <strong>{t("writer.locked.title")}</strong> <LockedWords kind={document.kind} />
+    </Banner>
+  ) : state.kind === "conflict" ? (
+    <Banner
+      tone="warning"
+      action={
+        <span className="eulen-writer-banner-actions">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={settling}
+            onClick={() => void settle("theirs")}
+          >
+            {t("writer.conflict.theirs")}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            loading={settling}
+            onClick={() => void settle("mine")}
+          >
+            {t("writer.conflict.mine")}
+          </Button>
+        </span>
+      }
+    >
+      <strong>{t("writer.conflict.title")}</strong> {t("writer.conflict.body")}
+    </Banner>
+  ) : state.kind === "refused" ? (
+    <Banner
+      tone="failure"
+      action={
+        <Button variant="outline" size="sm" onClick={() => autosave.retryNow()}>
+          {t("writer.status.retry")}
+        </Button>
+      }
+    >
+      {refusalWords(t, state, document.kind)}
+    </Banner>
+  ) : state.kind === "offline" ? (
+    <Banner
+      tone="warning"
+      action={
+        <Button variant="outline" size="sm" onClick={() => autosave.retryNow()}>
+          {t("writer.status.retry")}
+        </Button>
+      }
+    >
+      {t("writer.status.offline")}
+    </Banner>
+  ) : null;
+  const shell = { banner, status: roomy ? null : status };
+
   return (
-    <div className="eulen-settings-page eulen-writer-page">
-      <div className="eulen-writer-doc">
-        <header className="eulen-writer-header">
-          <Title document={document} />
-          <div className="eulen-writer-header-row">
-            <SaveStatus state={state} />
-            <div className="eulen-writer-actions">
-              <Button
-                variant="accent"
-                size="sm"
-                aria-pressed={panel === "ask"}
-                disabled={locked || mode !== "edit" || proposal !== null || asking}
-                onClick={() => setPanel(panel === "ask" ? null : "ask")}
-              >
-                {t("writer.ask.open")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-pressed={mode === "history"}
-                disabled={proposal !== null}
-                leadingIcon={<HistoryIcon strokeWidth={2} />}
-                onClick={() => void openHistory()}
-              >
-                {t("writer.history.open")}
-              </Button>
-              <DownloadMenu
-                document={document}
-                before={() => autosave.flush().then((ok) => ok || autosave.isClean())}
-              />
-              <MoreMenu document={document} />
-            </div>
-          </div>
-        </header>
-        {locked ? (
-          <Banner
-            tone="info"
-            action={
-              <ButtonLink href="/plans" render={renderLink} variant="outline" size="sm">
-                {t("writer.ask.locked.plans")}
-              </ButtonLink>
-            }
-          >
-            <strong>{t("writer.locked.title")}</strong> <LockedWords kind={document.kind} />
-          </Banner>
-        ) : state.kind === "conflict" ? (
-          <Banner
-            tone="warning"
-            action={
-              <span className="eulen-writer-banner-actions">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={settling}
-                  onClick={() => void settle("theirs")}
-                >
-                  {t("writer.conflict.theirs")}
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={settling}
-                  onClick={() => void settle("mine")}
-                >
-                  {t("writer.conflict.mine")}
-                </Button>
-              </span>
-            }
-          >
-            <strong>{t("writer.conflict.title")}</strong> {t("writer.conflict.body")}
-          </Banner>
-        ) : state.kind === "refused" ? (
-          <Banner
-            tone="failure"
-            action={
-              <Button variant="outline" size="sm" onClick={() => autosave.retryNow()}>
-                {t("writer.status.retry")}
-              </Button>
-            }
-          >
-            {refusalWords(t, state, document.kind)}
-          </Banner>
-        ) : state.kind === "offline" ? (
-          <Banner
-            tone="warning"
-            action={
-              <Button variant="outline" size="sm" onClick={() => autosave.retryNow()}>
-                {t("writer.status.retry")}
-              </Button>
-            }
-          >
-            {t("writer.status.offline")}
-          </Banner>
-        ) : null}
+    <>
+      <InBar>
+        <div className="eulen-studio-heading">
+          {roomy ? <BackLink /> : null}
+          <Title document={document} renaming={renaming} setRenaming={setRenaming} roomy={roomy} />
+          {roomy ? status : null}
+        </div>
+        <Actions
+          document={document}
+          roomy={roomy}
+          asking={asking}
+          askOpen={panel === "ask"}
+          askDisabled={locked || mode !== "edit" || proposal !== null}
+          onAsk={() => setPanel(panel === "ask" ? null : "ask")}
+          historyOpen={mode === "history"}
+          historyDisabled={proposal !== null}
+          onHistory={() => void openHistory()}
+          saved={() => autosave.flush().then((ok) => ok || autosave.isClean())}
+          onRename={() => setRenaming(true)}
+        />
+      </InBar>
+      <WorkspaceShellContext value={shell}>
         <Area
           key={generation.key}
           locked={locked}
@@ -549,6 +693,21 @@ function OpenDocument<C, U>({
           settling={settling}
           onAsking={setAsking}
         />
+      </WorkspaceShellContext>
+    </>
+  );
+}
+
+/** The workspace with no document to edit in it: the page, holding what there is to say. */
+function Standing({ busy = false, children }: { busy?: boolean; children: ReactNode }) {
+  return (
+    <div className="eulen-studio" data-desk="" aria-busy={busy || undefined}>
+      <div className="eulen-studio-body">
+        <div className="eulen-studio-canvas">
+          <div className="eulen-studio-page" data-width="standard">
+            {children}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -563,15 +722,12 @@ function Unsupported({
   kind: "kind" | "unreadable";
 }) {
   const t = useT();
+  const words = kindWords(t, document.kind);
   return (
-    <div className="eulen-settings-page eulen-writer-page">
-      <div className="eulen-writer-doc">
-        <header className="eulen-writer-header">
-          <h1 className="eulen-writer-title" dir="auto">
-            {document.title}
-          </h1>
-          <p className="eulen-writer-muted">{kindWords(t, document.kind)}</p>
-        </header>
+    <>
+      <PlainBar text={document.title} />
+      <Standing>
+        {words === null ? null : <p className="eulen-writer-muted">{words}</p>}
         <StateMessage
           tone="unavailable"
           title={t("writer.doc.unsupported.title")}
@@ -579,10 +735,10 @@ function Unsupported({
             kind === "kind" ? "writer.doc.unsupported.body" : "writer.doc.unreadable.body",
           )}
           headingLevel={2}
-          action={<DownloadMenu document={document} before={() => Promise.resolve(true)} />}
+          action={<DownloadMenu document={document} saved={() => Promise.resolve(true)} />}
         />
-      </div>
-    </div>
+      </Standing>
+    </>
   );
 }
 
@@ -625,6 +781,7 @@ function Opened<C, U>({
 
 function DocumentPage({ documentId }: { documentId: string }) {
   const t = useT();
+  const intl = useIntl();
   const renderLink = useRouterAnchor();
   const session = useSession();
   const query = useDocument(documentId);
@@ -633,19 +790,20 @@ function DocumentPage({ documentId }: { documentId: string }) {
   // Opened only from a read made now: a copy cached earlier in the visit may be out of date.
   if (query.isPending || (!query.isFetchedAfterMount && query.isFetching)) {
     return (
-      <div className="eulen-settings-page eulen-writer-page" aria-busy="true">
-        <div className="eulen-writer-doc">
-          <output className="eulen-visually-hidden">{t("writer.doc.loading")}</output>
+      <>
+        <PlainBar text={t("writer.doc.loading")} />
+        <Standing busy>
           <Placeholder variant="lines" count={10} />
-        </div>
-      </div>
+        </Standing>
+      </>
     );
   }
   if (query.isError) {
     const missing = query.error instanceof ApiError && query.error.status === 404;
     return (
-      <div className="eulen-settings-page eulen-writer-page">
-        <div className="eulen-writer-doc">
+      <>
+        <PlainBar text={intl.formatMessage({ id: "writer.title" })} />
+        <Standing>
           <StateMessage
             tone={missing ? "unavailable" : "failure"}
             title={t(missing ? "writer.doc.missing.title" : "writer.doc.failed.title")}
@@ -653,7 +811,7 @@ function DocumentPage({ documentId }: { documentId: string }) {
             reference={
               !missing && query.error instanceof ApiError ? query.error.correlationId : null
             }
-            headingLevel={1}
+            headingLevel={2}
             action={
               missing ? (
                 <ButtonLink href="/writer" render={renderLink} variant="outline">
@@ -666,8 +824,8 @@ function DocumentPage({ documentId }: { documentId: string }) {
               )
             }
           />
-        </div>
-      </div>
+        </Standing>
+      </>
     );
   }
   const document = query.data;

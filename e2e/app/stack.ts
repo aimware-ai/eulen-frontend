@@ -472,11 +472,12 @@ export async function useApi(
 export const NEW_CHAT = /^New chat$/;
 
 /**
- * The account control at the rail's foot (20-chat.md §5.1), named by who is signed in. The rail is
- * beside the content at the tests' desktop size.
+ * The account control at the rail's foot (20-chat.md §5.1), named by who is signed in: the account's
+ * own button, since its block also holds the shortcuts beside it. The rail is beside the content at
+ * the tests' desktop size.
  */
 export function accountButton(page: Page) {
-  return page.locator(".eulen-rail-account").getByRole("button");
+  return page.locator(".eulen-rail-account-button");
 }
 
 /**
