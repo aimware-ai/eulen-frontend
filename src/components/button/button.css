@@ -11,7 +11,7 @@
   --button-padding: 0.8125rem;
   --button-icon: 1rem;
   --button-gap: 0.5rem;
-  --button-font-size: 0.875rem;
+  --button-font-size: 0.9375rem;
   --button-tracking: -0.006em;
 
   /* Variant (primary by default) */
@@ -95,7 +95,7 @@
   --button-padding: 0.6875rem;
   --button-icon: 0.8125rem;
   --button-gap: 0.3125rem;
-  --button-font-size: 0.6875rem;
+  --button-font-size: 0.8333rem;
   --button-tracking: 0.02em;
 }
 
@@ -104,7 +104,7 @@
   --button-padding: 0.75rem;
   --button-icon: 0.875rem;
   --button-gap: 0.375rem;
-  --button-font-size: 0.75rem;
+  --button-font-size: 0.875rem;
   --button-tracking: 0;
 }
 
@@ -119,16 +119,16 @@
 
 /* Arabic is set one pixel larger at every size, and never tracked (04-type.md §2.1, CLAUDE.md §5). */
 .eulen-button:lang(ar) {
-  --button-font-size: 0.9375rem;
+  --button-font-size: 1rem;
 }
 
 .eulen-button[data-size="xs"]:lang(ar) {
-  --button-font-size: 0.75rem;
+  --button-font-size: 0.90625rem;
   --button-tracking: 0;
 }
 
 .eulen-button[data-size="sm"]:lang(ar) {
-  --button-font-size: 0.8125rem;
+  --button-font-size: 0.9375rem;
 }
 
 .eulen-button[data-size="lg"]:lang(ar) {

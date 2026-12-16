@@ -283,13 +283,13 @@ html:has(.pg) {
 .pg-specimen-caption p {
   margin: 0.25rem 0 0;
   max-inline-size: 70ch;
-  font-size: 0.8125rem;
+  font-size: 0.8333rem;
   line-height: 1.25rem;
   color: var(--color-text-secondary);
 }
 
 .pg-specimen-caption p:lang(ar) {
-  font-size: 0.875rem;
+  font-size: 0.90625rem;
   line-height: 1.5rem;
 }
 
@@ -398,7 +398,7 @@ html:has(.pg) {
 
 .pg-hint {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.8333rem;
   line-height: 1.25rem;
   color: var(--color-text-secondary);
 }
@@ -434,13 +434,13 @@ html:has(.pg) {
 
 .pg-card p {
   margin: 2px 0 0;
-  font-size: 0.8125rem;
+  font-size: 0.8333rem;
   line-height: 1.25rem;
   color: var(--color-text-secondary);
 }
 
 .pg-card p:lang(ar) {
-  font-size: 0.875rem;
+  font-size: 0.90625rem;
   line-height: 1.5rem;
 }
 

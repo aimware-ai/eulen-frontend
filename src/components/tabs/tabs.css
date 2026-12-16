@@ -12,7 +12,7 @@
   --tab-height: 1.75rem;
   --tab-padding: 0.75rem;
   --tab-gap: 0.375rem;
-  --tab-font-size: 0.875rem;
+  --tab-font-size: 0.9375rem;
   --tab-tracking: -0.006em;
   --tab-icon: 1rem;
   /* How far the list reaches beyond the drawn bar, above and below, so each tab's 44 px hit area fits
@@ -30,7 +30,7 @@
   --tab-height: 1.5rem;
   --tab-padding: 0.625rem;
   --tab-gap: 0.3125rem;
-  --tab-font-size: 0.75rem;
+  --tab-font-size: 0.875rem;
   --tab-tracking: 0;
   --tab-icon: 0.875rem;
 }
@@ -47,12 +47,12 @@
 /* Labels are tracked as the buttons' at each size. Arabic is set one pixel larger at every size
    (04-type.md §2.1), and never tracked. */
 .eulen-tabs:lang(ar) {
-  --tab-font-size: 0.9375rem;
+  --tab-font-size: 1rem;
   --tab-tracking: 0;
 }
 
 .eulen-tabs[data-size="sm"]:lang(ar) {
-  --tab-font-size: 0.8125rem;
+  --tab-font-size: 0.9375rem;
   --tab-tracking: 0;
 }
 

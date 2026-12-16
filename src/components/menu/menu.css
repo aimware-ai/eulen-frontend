@@ -22,7 +22,7 @@
   overscroll-behavior: contain;
   padding: 0.25rem;
   font-family: var(--font-ui);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.25rem;
   color: var(--color-text-primary);
   background: var(--color-background);
@@ -38,7 +38,7 @@
 }
 
 .eulen-menu:lang(ar) {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.5rem;
 }
 
@@ -260,7 +260,7 @@ a.eulen-menu-item {
 }
 
 .eulen-menu-segment:lang(ar) {
-  font-size: 0.8125rem;
+  font-size: 0.90625rem;
 }
 
 /* Drawn 2 rem tall, answering to the whole 44 px row (CLAUDE.md §4.2); neighbors never overlap. The

@@ -9,7 +9,7 @@
 .eulen-avatar {
   /* Size (md by default) */
   --avatar-size: 2.5rem;
-  --avatar-font-size: 0.875rem;
+  --avatar-font-size: 0.9375rem;
   --avatar-tracking: -0.006em;
   --avatar-ring-width: 2px;
   --avatar-radius: var(--radius-pill);
@@ -38,13 +38,13 @@
 
 .eulen-avatar[data-size="xs"] {
   --avatar-size: 1.5rem;
-  --avatar-font-size: 0.6875rem;
+  --avatar-font-size: 0.8333rem;
   --avatar-tracking: 0.02em;
 }
 
 .eulen-avatar[data-size="sm"] {
   --avatar-size: 2rem;
-  --avatar-font-size: 0.75rem;
+  --avatar-font-size: 0.875rem;
   --avatar-tracking: 0;
 }
 

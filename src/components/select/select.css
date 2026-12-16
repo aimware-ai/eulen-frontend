@@ -24,7 +24,7 @@
   --select-height: 2.25rem;
   --select-padding: 0.875rem;
   --select-icon: 1rem;
-  --select-font-size: 0.875rem;
+  --select-font-size: 0.9375rem;
 
   /* Variant (outline by default): a field on the background, its edge at 3:1 (WCAG 1.4.11). */
   --select-bg: var(--color-background);
@@ -79,7 +79,7 @@
   --select-height: 2rem;
   --select-padding: 0.75rem;
   --select-icon: 0.875rem;
-  --select-font-size: 0.75rem;
+  --select-font-size: 0.875rem;
 }
 
 .eulen-select-trigger[data-size="lg"] {
@@ -91,11 +91,11 @@
 
 /* Arabic is set one pixel larger at every size (04-type.md §2.1). */
 .eulen-select-trigger:lang(ar) {
-  --select-font-size: 0.9375rem;
+  --select-font-size: 1rem;
 }
 
 .eulen-select-trigger[data-size="sm"]:lang(ar) {
-  --select-font-size: 0.8125rem;
+  --select-font-size: 0.9375rem;
 }
 
 .eulen-select-trigger[data-size="lg"]:lang(ar) {

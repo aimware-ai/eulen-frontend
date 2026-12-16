@@ -231,9 +231,12 @@ class NarrowObserver implements ResizeObserver {
     this.#callback = callback;
   }
   observe(target: Element) {
+    this.report(target, 300);
+  }
+  protected report(target: Element, width: number) {
     const entry: ResizeObserverEntry = {
       target,
-      contentRect: new DOMRectReadOnly(0, 0, 300, 48),
+      contentRect: new DOMRectReadOnly(0, 0, width, 48),
       borderBoxSize: [],
       contentBoxSize: [],
       devicePixelContentBoxSize: [],
@@ -248,7 +251,63 @@ class NarrowObserver implements ResizeObserver {
   }
 }
 
+/** Reports every observed element as 800 px wide: a Composer with room for its labels, or not. */
+class WideObserver extends NarrowObserver {
+  override observe(target: Element) {
+    this.report(target, 800);
+  }
+}
+
+/**
+ * Lays the bar's controls out as the browser would: side by side on one row, or with the last one on
+ * a second row. jsdom draws no layout, so the boxes are given.
+ */
+function layOutBar(secondRow: boolean) {
+  return vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: Element,
+  ) {
+    const row = this.parentElement;
+    if (!row?.classList.contains("eulen-composer-bar")) return new DOMRect(0, 0, 800, 48);
+    const index = [...row.children].indexOf(this);
+    const last = index === row.children.length - 1;
+    const top = secondRow && last ? 36 : 0;
+    return new DOMRect(index * 40, top, 32, 32);
+  });
+}
+
 describe("Composer with its controls", () => {
+  it("shows the labels while the bar holds them on one row", async () => {
+    vi.stubGlobal("ResizeObserver", WideObserver);
+    const boxes = layOutBar(false);
+    renderIn(
+      <Composer
+        value=""
+        onValueChange={() => undefined}
+        onSend={() => undefined}
+        controls={<ThinkingControl levels={LEVELS} value="low" onValueChange={() => undefined} />}
+      />,
+    );
+    const trigger = await screen.findByRole("button", { name: "Thinking: Light" });
+    expect(trigger).toHaveTextContent("Light");
+    boxes.mockRestore();
+  });
+
+  it("shows only icons where the labels would wrap the bar, even over 30 rem", async () => {
+    vi.stubGlobal("ResizeObserver", WideObserver);
+    const boxes = layOutBar(true);
+    renderIn(
+      <Composer
+        value=""
+        onValueChange={() => undefined}
+        onSend={() => undefined}
+        controls={<ThinkingControl levels={LEVELS} value="low" onValueChange={() => undefined} />}
+      />,
+    );
+    const trigger = await screen.findByRole("button", { name: "Thinking: Light" });
+    expect(trigger).not.toHaveTextContent("Light");
+    boxes.mockRestore();
+  });
+
   it("shows only icons, named and with tooltips, under 30 rem", async () => {
     vi.stubGlobal("ResizeObserver", NarrowObserver);
     renderIn(

@@ -271,7 +271,7 @@
 .eulen-choice {
   /* Size (md by default) */
   --choice-line: 1.25rem;
-  --choice-font-size: 0.875rem;
+  --choice-font-size: 0.9375rem;
 
   position: relative;
   display: flex;
@@ -294,19 +294,19 @@
 
 .eulen-choice[data-size="sm"] {
   --choice-line: 1rem;
-  --choice-font-size: 0.75rem;
+  --choice-font-size: 0.875rem;
 
   gap: 0.625rem;
 }
 
 .eulen-choice:lang(ar) {
   --choice-line: 1.5rem;
-  --choice-font-size: 0.9375rem;
+  --choice-font-size: 1rem;
 }
 
 .eulen-choice[data-size="sm"]:lang(ar) {
   --choice-line: 1.25rem;
-  --choice-font-size: 0.8125rem;
+  --choice-font-size: 0.9375rem;
 }
 
 /* With a second line, the row keeps 0.5 rem above and below. */
@@ -336,12 +336,12 @@
 }
 
 .eulen-choice[data-size="sm"] .eulen-choice-description {
-  font-size: 0.6875rem;
+  font-size: 0.8333rem;
   line-height: 1rem;
 }
 
 .eulen-choice[data-size="sm"] .eulen-choice-description:lang(ar) {
-  font-size: 0.75rem;
+  font-size: 0.90625rem;
 }
 
 /* The words first, the control at the row's end, as in a settings list. */

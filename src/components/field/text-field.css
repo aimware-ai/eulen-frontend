@@ -12,7 +12,7 @@
   --field-height: 2.25rem;
   --field-padding: 0.875rem;
   --field-icon: 1rem;
-  --field-font-size: 0.875rem;
+  --field-font-size: 0.9375rem;
   --field-leading: 1.25rem;
   --field-radius: 1.125rem;
 
@@ -68,7 +68,7 @@
   --field-height: 2rem;
   --field-padding: 0.75rem;
   --field-icon: 0.875rem;
-  --field-font-size: 0.75rem;
+  --field-font-size: 0.875rem;
   --field-leading: 1rem;
   --field-radius: 1rem;
 }
@@ -84,12 +84,12 @@
 
 /* Arabic is set one pixel larger at every size, with more leading (04-type.md §2.1). */
 .eulen-text-field:lang(ar) {
-  --field-font-size: 0.9375rem;
+  --field-font-size: 1rem;
   --field-leading: 1.5rem;
 }
 
 .eulen-text-field[data-size="sm"]:lang(ar) {
-  --field-font-size: 0.8125rem;
+  --field-font-size: 0.9375rem;
   --field-leading: 1.25rem;
 }
 

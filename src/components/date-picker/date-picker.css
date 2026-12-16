@@ -61,7 +61,7 @@
 
 .eulen-calendar-title {
   overflow: hidden;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: var(--weight-semibold);
   line-height: 1.25rem;
   font-variant-numeric: tabular-nums;
@@ -73,7 +73,7 @@
 }
 
 .eulen-calendar-title:lang(ar) {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.5rem;
 }
 
@@ -93,7 +93,7 @@
 .eulen-calendar-grid th {
   block-size: 2rem;
   padding: 0;
-  font-size: 0.75rem;
+  font-size: 0.8333rem;
   font-weight: var(--weight-regular);
   line-height: 1rem;
   color: var(--color-text-secondary);
@@ -101,7 +101,7 @@
 }
 
 .eulen-calendar-grid th:lang(ar) {
-  font-size: 0.8125rem;
+  font-size: 0.90625rem;
 }
 
 .eulen-calendar-cell {
@@ -153,7 +153,7 @@
   margin: 0;
   padding: 0;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -172,7 +172,7 @@
 }
 
 .eulen-calendar-day:lang(ar) {
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 /* Days of the months either side: quieter, and still a press away. */
@@ -291,13 +291,13 @@
 
 .eulen-date-picker-hint {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.8333rem;
   line-height: 1.125rem;
   color: var(--color-text-secondary);
 }
 
 .eulen-date-picker-hint:lang(ar) {
-  font-size: 0.875rem;
+  font-size: 0.90625rem;
   line-height: 1.375rem;
 }
 
