@@ -208,6 +208,12 @@ test.describe("announcement dismissal, against the backend's contract", () => {
         .click();
       const card = figure.getByRole("region", { name: NOTICE.title });
       await expect(card).toHaveAttribute("data-state", "open");
+      // Read as a reader arrives at the section: from its start, below the playground's settings bar.
+      // Scrolled elsewhere, a specimen above slides under the bar and axe reports its close button as
+      // covered, by where the scroll happened to stop.
+      await page
+        .locator("#announcement")
+        .evaluate((section) => section.scrollIntoView({ block: "start", behavior: "instant" }));
       const results = await new AxeBuilder({ page })
         .include("#announcement")
         .withTags(WCAG_TAGS)

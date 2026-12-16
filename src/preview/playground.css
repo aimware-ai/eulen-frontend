@@ -11,6 +11,14 @@ body:has(.pg) {
   scroll-behavior: smooth;
 }
 
+/* The settings bar is held at the top, so whatever is scrolled into view (a section from the contents,
+   a control reached with the keyboard) comes to rest below it, never under it (WCAG 2.4.11). */
+html:has(.pg) {
+  --pg-bar-height: 4rem;
+
+  scroll-padding-block-start: var(--pg-bar-height);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:has(.pg) {
     scroll-behavior: auto;
@@ -24,8 +32,6 @@ body:has(.pg) {
 .pg {
   /* Both inline sides use it, so it takes the larger inset, right in either direction (05-layout.md §6). */
   --pg-gutter: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --pg-bar-height: 4rem;
-
   min-block-size: 100vh;
   font-family: var(--font-ui);
   color: var(--color-text-primary);
@@ -49,6 +55,10 @@ body:has(.pg) {
 @media (max-width: 40.4438rem) {
   .pg-bar {
     position: static;
+  }
+
+  html:has(.pg) {
+    scroll-padding-block-start: 0;
   }
 }
 
@@ -215,7 +225,8 @@ body:has(.pg) {
 .pg-section {
   padding-block: 3rem 0.5rem;
   border-block-start: 1px solid var(--color-border-hairline);
-  scroll-margin-block-start: calc(var(--pg-bar-height) + 1rem);
+  /* Below the bar, which the page's scroll padding already keeps clear. */
+  scroll-margin-block-start: 1rem;
 }
 
 .pg-section-header {

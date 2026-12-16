@@ -18,13 +18,14 @@ The whole interface is drawn at one ratio, set in one place: the root's font siz
 
 A length in these documents is the `rem` the code writes. Where a document explains a rendered size, it gives the px at the default text size in parentheses: 1.0625 rem (15.3 px).
 
-Three kinds of value stay in `px`, on purpose, because their job is a fixed size on the screen rather than a share of the interface:
+Four kinds of value stay in `px`, on purpose, because their job is a fixed size on the screen rather than a share of the interface:
 
 | Value | Why it does not scale |
 |---|---|
 | Hairlines, borders, field edges, focus rings and offsets, and blur of 2 px and under | They draw an edge. Scaled, they would land between device pixels and turn soft or vanish; at 1 and 2 px they stay crisp at every text size. |
 | The target, `--target-min`, 44 px (§7) | It is an accessibility floor for a finger or a pointer, never a proportion: scaled down, targets would fall under it. |
 | Typed text on a touch screen, never under 16 px (`max(<the role's size>, 16px)` under `(pointer: coarse)`) | Mobile browsers zoom the page when a field whose text is under 16 px takes focus. |
+| The spacing scale, `--space-*` (§3): the one scale's 90% in px, on a 3.6 px base | The space between things does not grow with the reader's text size, so enlarged text keeps the room it needs and the page reflows rather than overflows (§8). At the default text size each step equals its rem (3.6 px = 0.25 rem). |
 
 What is drawn outside the interface is measured in its own pixels and is not part of this scale: pictures and their served sizes, the app icons and favicon (`16-brand.md` §6), emails (`components/AuthEmail.md`), exports and the Writer's slide and document canvases.
 
@@ -41,15 +42,15 @@ A component value that a second component needs is promoted to a shared token in
 
 ## 3. Spacing scale
 
-A base of 0.25 rem (3.6 px at the default text size). These are the steps in use; a step is added only when a design needs a distance the scale lacks, and then here first.
+A base of 3.6 px, the one scale's 90% of a 4 px grid, in px so it holds still as text grows (§1.1, §8). These are the steps in use; a step is added only when a design needs a distance the scale lacks, and then here first.
 
 | Token | Value | Used for (typical) |
 |---|---|---|
-| `--space-1` | 0.25 rem (3.6 px) | an icon and its label; rows inside one group |
-| `--space-2` | 0.5 rem (7.2 px) | controls inside one group; a field's label and input |
-| `--space-3` | 0.75 rem (10.8 px) | a narrow sheet's margin; between a field and the next |
-| `--space-4` | 1 rem (14.4 px) | the page's inline margin on a narrow screen; between groups |
-| `--space-6` | 1.5 rem (21.6 px) | a large card's padding; the page's block margin |
+| `--space-1` | 3.6 px | an icon and its label; rows inside one group |
+| `--space-2` | 7.2 px | controls inside one group; a field's label and input |
+| `--space-3` | 10.8 px | a narrow sheet's margin; between a field and the next |
+| `--space-4` | 14.4 px | the page's inline margin on a narrow screen; between groups |
+| `--space-6` | 21.6 px | a large card's padding; the page's block margin |
 
 The page's own margins never fall under `--space-4`, and on a notched screen they grow to the inset (§6).
 

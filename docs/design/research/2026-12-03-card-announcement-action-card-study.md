@@ -47,7 +47,7 @@ Evidence behind `components/Card.md`, `Announcement.md` and `ActionCard.md`. Not
 
 ## 4. What Eulen adds
 
-- **Tokens:** `--space-6` (1.5 rem, the large card's padding) and the type roles 04-type.md already approves but the hand-written token file lacked (`title-3`, `body`, `callout`, `footnote`, each with its Arabic size), in `src/styles/tokens.css`.
+- **Tokens:** `--space-6` (21.6 px, the large card's padding) and the type roles 04-type.md already approves but the hand-written token file lacked (`title-3`, `body`, `callout`, `footnote`, each with its Arabic size), in `src/styles/tokens.css`.
 - **Dropdown:** `sideOffset` accepts Base UI's offset function, so a menu can open over its trigger.
 - **Avatar:** on a filled card the avatar's surface takes a deeper shade, as a neutral badge does on a secondary button; a card sets `--avatar-ring` to its own surface.
 - **Playground media:** Eulen's character drawn inline in the tokens (`src/preview/CharacterSection.tsx`, `CharacterMedia`), and, for the Action Card, a still of it ready and of it reading, and a 3.2 s, 13 KB video of it reading (its eyes scan line after line, `17-character.md` §4, `working`), recorded from the design playground in the light palette with Playwright and encoded to VP9 WebM with Playwright's own ffmpeg.
