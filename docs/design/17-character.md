@@ -55,15 +55,16 @@ One source of truth, `states.ts`: each state's still pose, the motion it holds, 
 
 | State | Pose | Motion while it holds (§5.2) | Arrival (§5.3) | Pointer (§6) | Driven by |
 |---|---|---|---|---|---|
-| `idle` | Open eyes, looking out, a little toward where the mark looks | breathe; blinks | — | follows, 90% | a page with nothing in it yet: the new chat before the student writes, the Dashboard for a new student, an empty Library, no card sets, no notifications |
+| `idle` | Open eyes, looking out, a little toward where the mark looks | breathe; blinks | — | follows, 90% | a page with nothing in it yet: the new chat before the student writes, the Dashboard for a new student, an empty Library, no card sets, no notifications, no tasks; a run waiting to start or stopped by the student; an active task between runs, or one ended |
 | `waiting` | Looking down to where the student writes, head a little tilted | breathe; blinks | — | 25% | the new chat while the composer has focus and holds words (`useComposerWriting`) |
-| `thinking` | Looking up and aside, head tilted back | ponder: the look drifts along the top, the head sways | — | none | a turn sent or preparing before anything is read (`TurnPhase` `submitting`, `preparing` with no files or sources) |
-| `working` | Looking down, lids a little lowered | scan: the eyes read line after line in the page's reading direction | — | none | a turn reading the student's files or finding sources (`chat.status.files`, `chat.status.sources`) |
-| `completed` | Eyes closed and content (the line curving up) | breathe | one small hop, 450 ms | none | a flashcards session saved (the session's summary) |
-| `sleeping` | Eyes closed (the line curving down), settled lower and wider | doze: a slower, deeper breath | reached slowly (springs at 45%) | none | nothing to do now: no cards due; a paused account's Dashboard |
-| `failed` | Looking down at the words, head tilted; calm, never sad | breathe; blinks | a slight sink and recovery, 420 ms | 35% | a page that could not be shown or loaded: a conversation, the Library, a Library item, a task, the Dashboard |
+| `thinking` | Looking up and aside, head tilted back | ponder: the look drifts along the top, the head sways | — | none | a turn sent or preparing before anything is read (`TurnPhase` `submitting`, `preparing` with no files or sources); Deep research planning (no step yet, "Planning the research"); Council convening (`starting`) |
+| `working` | Looking down, lids a little lowered | scan: the eyes read line after line in the page's reading direction | — | none | a turn reading the student's files or finding sources (`chat.status.files`, `chat.status.sources`); Deep research looking into its parts and writing the report (planned, or reading a reopened run's steps, or `writing`); Council reviewing and writing (`reviewing`, `writing`); a run a member watches; a task's run under way (its newest run `running`) |
+| `listening` | Level and attentive, eyes wide open | consult: the look rests on one place, then glances to the next, across four places in turn | — | none | Council's views forming (`forming`): several views of the question, heard out in turn |
+| `completed` | Eyes closed and content (the line curving up) | breathe | one small hop, 450 ms | none | a flashcards session saved (the session's summary); a Deep research run or Council session finished (`completed`); a task that finished its work (`completed`) |
+| `sleeping` | Eyes closed (the line curving down), settled lower and wider | doze: a slower, deeper breath | reached slowly (springs at 45%) | none | nothing to do now: no cards due; a paused account's Dashboard; a task paused by the student or by the plan |
+| `failed` | Looking down at the words, head tilted; calm, never sad | breathe; blinks | a slight sink and recovery, 420 ms | 35% | a page that could not be shown or loaded: a conversation, the Library, a Library item, a task, the Dashboard; a run that did not finish (`failed`); a task that could not run lately or that its failures paused (`consecutive_failures` above 0) |
 
-States the product does not have are not drawn: there is no "blocked", "excited" or "sad". A turn queued behind others (`TurnPhase` `waiting`) shows no character: it is waiting for others, not for the student.
+States the product does not have are not drawn: there is no "blocked", "excited" or "sad", and no "scheduled": a task between runs has nothing under way, so it is `idle`, and its next run is said in words. A turn queued behind others (`TurnPhase` `waiting`) shows no character: it is waiting for others, not for the student. `listening` is Council's alone: it is the one step whose data is several voices at once, and no other reading of the existing states says that.
 
 ## 5. Motion
 
@@ -87,7 +88,11 @@ One-time, inside the 450 ms outcome budget (M4): `completed` gathers, hops 26 un
 
 The character runs on **Motion's own frame loop** (`frame.read`, `frame.render`): no loop of its own, and no second animation engine (`FRONTEND_TECH_STACK.md` §2.1). It reads where it is in the read step and writes in the render step, so it never forces a layout. It writes only `transform` attributes and `opacity`: nothing is laid out. It subscribes only while there is something to move and stops the moment the figure is still, so a settled character costs nothing (measured: no attribute written over 1.5 s once still). It does not run off screen (an `IntersectionObserver`) or in a hidden tab (no frames are delivered), and it resumes from where it was.
 
-### 5.5 Sound
+### 5.5 Paced by the work
+
+On the surfaces of long work, the character is **paced** (`beat`): it holds still on arrival, and plays its state's motion, briefly, only when the work moves on. A run's card passes its working light's lap as the beat, so the light going round the card and Eulen working at its corner are **one moment of real progress**, not two effects (`09-motion.md` §2, §4.6, D8): a lap at the start and on each step of real progress, at most one every 15 s, never two on the page; between laps both are still, and a card that appears with its work already running holds still until progress arrives. A state that changes while the card is shown (planning to reading, the views forming, the run finishing) is real progress too, and plays. A task's page passes no beat (`null`): it is read, not watched, so the character holds still on arrival and moves only when the task's state changes while the page is open. A paced character never loops.
+
+### 5.6 Sound
 
 None. The character makes no sound of its own: what led to each state has already sounded (`15-sound.md` §1, S5). Its timing is kin to the library's `bubble` material: rounded, short, soft landings.
 
@@ -123,8 +128,13 @@ Restraint: one character per view at most, never in the reading column beside an
 | Flashcards: no sets; nothing due; a session's saved summary | large; inline | `idle`; `sleeping`; `completed` |
 | Notifications: nothing yet | large | `idle` |
 | A task not found or failed to load | medium | `failed` |
+| A Deep research run's card or trail, at the header's start in place of a badge (`RunCard`) | small | waiting to start `idle`; planning `thinking`; looking into its parts and writing `working`; finished `completed`; stopped `idle`; didn't finish `failed`. Paced by the working light (§5.5) |
+| A Council session's trail or card, the same place | small | convening `thinking`; the views forming `listening`; reviewing and writing `working`; then as research. A member watching sees `working` while it runs (the backend tells them no step) |
+| A stored report's or answer's folded run, before its steps are read (`ResearchTrailPlaceholder`) | small | `completed`, still, so nothing moves when the trail takes its place |
+| Tasks: nothing set up yet | medium | `idle` |
+| A task's page, beside its words (`/tasks/$taskId`) | small | from the task and its newest run (`features/tasks/character.ts`): a run under way `working`; could not run lately, or paused by failures `failed`; paused by the student or the plan `sleeping`; finished `completed`; between runs or ended `idle`. Paced with no beat (§5.5) |
 
-**Not placed, deliberately:** Deep research and Council runs, whose one expressive moment is the working light (`09-motion.md` §4.6, D8: at most one expressive effect on screen); agent tasks' run rows, which show a still state; panels and the rail, where a figure would crowd; the Writer and the reader, which are reading surfaces; filtered lists with no match, where the words and Clear are enough.
+**Not placed, deliberately:** the tasks list's rows and a task's run history, where one figure per row would be wallpaper and the badges and words already say each state; the task form, which is the student's own writing; panels and the rail, where a figure would crowd; the Writer and the reader, which are reading surfaces; filtered lists with no match, where the words and Clear are enough. A research trail's parts and a Council trail's views keep their own icons: the character is the run's, once per card.
 
 The State message draws the character above its heading when the caller names a state (`components/StateMessage.md`): large for an empty view, medium and quieter for a problem.
 
@@ -141,7 +151,7 @@ The State message draws the character above its heading when the caller names a 
 | Budget | Value |
 |---|---|
 | Frame loops | none of its own: Motion's one frame loop, subscribed only while moving |
-| Work when still | none (no subscription; verified, no attribute written over 1 s) |
+| Work when still | none (no subscription; verified, no attribute written over 1.5 s) |
 | Per frame while moving | one `getBoundingClientRect` in the read step (only while following the pointer), the springs over eight numbers, about a dozen attribute writes |
 | Layout | none: transforms and opacity only, written after every read |
 | Paint | the character's own box |
@@ -153,11 +163,12 @@ The State message draws the character above its heading when the caller names a 
 
 ```ts
 <EulenCharacter
-  state: CharacterState            // "idle" | "waiting" | "thinking" | "working" | "completed" | "sleeping" | "failed"
+  state: CharacterState            // "idle" | "waiting" | "thinking" | "working" | "listening" | "completed" | "sleeping" | "failed"
   size?: "inline" | "small" | "medium" | "large"   // default "medium"
   label?: string                   // an accessible name; decorative without it
   trackPointer?: boolean           // default true; never at the inline size
   ambient?: "brief" | "loop"       // default "brief" (§5.2)
+  beat?: number | null             // paced by the work (§5.5): still on arrival, its motion on a new beat or state
   className?: string
 />
 ```
@@ -171,12 +182,13 @@ Files: `states.ts` (the states, §4), `motion.ts` (springs, a state's motion, ge
 | E1 | The character's volume: gradients, a sheen and a contact shadow on the mascot | Built, for the character only; the mark itself stays flat (`16-brand.md` §3) | The founders' instruction asks for a soft, dimensional finish; the mark's rule keeps the logo clean wherever it is the logo. |
 | E2 | Ivory eyes with pupils, in every appearance | Built | The mark's open eyes show the ground; a pupil is what lets the character look. Ivory keeps the eyes readable on the dark body. |
 | E3 | `completed` on a flashcards session's saved summary, whatever the score | Built, inline beside "Saved" | It acknowledges that the work was saved, not the score; one hop, then still. The founders may prefer no character there. |
-| E4 | No character on Deep research, Council and agent tasks | As built | The working light is that work's one expressive moment (D8); a second would break the concurrency budget. |
+| E4 | Eulen on Deep research, Council and tasks: at a run's card, in place of its badge, paced by the working light; on a task's page, beside its words; `listening` added for Council's views forming | As built (§5.5, §9) | The founders asked for Eulen where long work happens. Paced by the lap, the character and the light are one moment of real progress, so the concurrency budget holds and nothing moves between real steps or on a reopened page. The badge's kind icon was redundant with the card's words ("Deep research", "Council"), and the outcome glyphs are Eulen's own outcome poses, the words saying each. |
 | E5 | Empty and failed views that carry the character (§9) | As built | The new chat, the Dashboard, the Library, flashcards and notifications; failures of whole pages. Other views keep words alone. |
 
 ## 14. Verification
 
 - **Unit tests** (`pnpm test`): the state table's ranges and rules; the springs (no overshoot, retargeting without a jump, no fling after a stall); the brief window under 5 s and the loop; the scan's direction; blinks' rhythm and shape; the pointer's bound; the drawing; the component's contract (decorative by default, a named image with `label`, its state and size, still poses before motion, Motion's frame loop entered and left, no loop under reduced motion, unique gradient and mask names).
+- **Long work** (2026-12-16): `RunStatusCard.test.tsx`, `ResearchTrail.test.tsx` and `CouncilTrail.test.tsx` hold each run's state on its card; `features/tasks/character.test.ts` the task's; `EulenCharacter.test.tsx` the pacing (still on arrival, its motion on a new beat or state, then still within 5 s). Rendered in the playground's live research and Council trails (light and dark, English and Arabic) and on task pages against the local backend's sign-in, with the tasks' reads stood in, at 1280 and 390 px.
 - **End to end** (`e2e/character.spec.ts`, Chromium, Firefox and WebKit): decorative in every state; the eyes follow the pointer, and not while thinking; still once settled, writing nothing; under reduced motion the still pose whatever the pointer does, and a new state at once; axe clean in English and Arabic.
 - **Rendered** in Chromium on 2026-12-16 in the design playground: every state in light, dark and both increased-contrast appearances; following the pointer left, right, up, down and near; every transition from state to state; the sizes; the status line; English and Arabic; reduced motion; forced colors (emulated); small and large viewports.
 - **Not yet verified:** a performance trace on a low-end Android device; WebKit and Firefox by eye (their end-to-end runs check behavior, not looks); a real forced-colors session (emulated only).

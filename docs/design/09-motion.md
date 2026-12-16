@@ -25,7 +25,7 @@ Motion in Eulen confirms; it does not perform (`02-direction.md`). This document
 | Budget | Rule |
 |---|---|
 | Frequency | Interactions that repeat often (typing, list navigation, each streamed token) get no decorative motion `[D:HIG-MOTION]`. |
-| Concurrency | At most one expressive effect on screen: two working-light laps (§4.6) never run at once. |
+| Concurrency | At most one expressive effect on screen: two working-light laps (§4.6) never run at once. On a run's card, Eulen's motion is paced by the lap (§4.6): the two are one moment of real progress, never two effects. |
 | Duration | Feedback ≤ 200 ms. Surface enter ≤ 350 ms. Outcome ≤ 450 ms. Loops run only while their work runs. Motion that starts on its own and keeps moving for more than 5 s beside content the student can still use needs a way to pause, stop or hide it `[S:WCAG 2.2.2]`; the system reduced-motion setting is not a listed technique for that criterion, and cancelling the work is not a mechanism. So nothing that starts on its own moves for more than 5 s at a time:<br>• the working light moves only in single laps of about 3 s (§4.6, D8);<br>• a spinner or shimmer started by the student's own action (pressing Export, sending a message) may run until the work settles, since that motion does not start on its own;<br>• a spinner or shimmer that starts on its own (for example, on a page the student reopens while work is still running) settles into its reduced form after 5 s, while the status text keeps updating. |
 | Flashing | Nothing flashes more than 3 times per second `[S:WCAG 2.3.1]`. |
 | Blur (D6) | Subtle only: ≤ 2 px, on text spans and on surfaces entering or leaving, on elements under about 25 × 10 rem. Never on large surfaces, backgrounds or while scrolling. Each blurred pattern must pass a performance trace on a low-end Android device. |
@@ -124,14 +124,15 @@ The ring spinner, Eulen's one loading indicator (a faint full ring with a rounde
 ### 4.6 Working (long, genuine work)
 The one expressive moment the direction allows: a slow light travelling around the border of the surface doing the work. It is a CSS port of the `border-beam` technique (MIT, notice kept; `FRONTEND_TECH_STACK.md` §6.2): a conic gradient masked to the border and animated through a registered custom property, in Eulen's palette (never rainbow).
 
-**Where (D8).** Only on deep research runs and Council sessions, on the work's own surface: the research card or trail in its thread and, since D40, the Council trail or card in its thread. Anyone viewing that surface sees it, including the other participants of a shared thread, because the backend broadcasts research and Council progress to all of them. It never appears on toasts, agent tasks (which run on a schedule and show a still working state), uploads, exports, chat or navigation.
+**Where (D8).** Only on deep research runs and Council sessions, on the work's own surface: the research card or trail in its thread and, since D40, the Council trail or card in its thread. Anyone viewing that surface sees it, including the other participants of a shared thread, because the backend broadcasts research and Council progress to all of them. It never appears on toasts, agent tasks (which run on a schedule and are read, not watched: a task's page shows Eulen in the task's state, still on arrival, `17-character.md` §9), uploads, exports, chat or navigation.
 
 **When it moves (D8).**
 1. One lap when the run starts.
 2. One lap each time real progress arrives: a research round completes (`research_progress` reports a higher `batches_completed`), or a Council stage advances (`council_progress` for a member watching, the trail's steps for its student since D40; `council_stage` before).
 3. At most one lap every 15 s. Progress that arrives inside that gap updates the status text only.
 4. Never two laps at once on screen. The backend lets a student run up to three jobs at once; a lap due while another is running is skipped.
-5. Between laps, the surface keeps a still edge in the working color (Royal Blue, `color.brand`, `06-color.md` §1), and the status badge holds still.
+5. Between laps, the surface keeps a still edge in the working color (Royal Blue, `color.brand`, `06-color.md` §1), and Eulen holds still.
+6. **Eulen and the light are one moment.** Eulen's character sits at the card's header start, in the state the work is in (`17-character.md` §9), and is paced by the lap (§5.5 there): its state's motion plays with a lap and with a change of state seen on the card, briefly, and never on its own. So a step of real progress is seen once, as the light going round while Eulen looks up or reads, and the card is otherwise still.
 
 Each bout of motion lasts about 3 s and then stops, so the light stays under WCAG 2.2.2's 5-second line, and every movement means something real happened. The edge shows only while the work runs, fades out on settle, and is hidden in forced-colors mode, where the status text carries the state.
 
@@ -217,7 +218,7 @@ On a new chat the composer rests in the middle of the column, with the new chat'
 
 ### 4.13 The character
 
-Eulen's character moves on critically damped springs between still poses, one per state; a state's own motion is very small and brief (under 5 s) unless it stands beside work the student started; the eyes follow the pointer, softly bounded; arrival gestures stay inside the 450 ms outcome budget. It runs on Motion's frame loop only while something moves. The full specification is `17-character.md` §5–§6.
+Eulen's character moves on critically damped springs between still poses, one per state; a state's own motion is very small and brief (under 5 s) unless it stands beside work the student started; on the surfaces of long work it is paced by the working light instead, still between laps (§4.6, item 6); the eyes follow the pointer, softly bounded; arrival gestures stay inside the 450 ms outcome budget. It runs on Motion's frame loop only while something moves. The full specification is `17-character.md` §5–§6.
 
 ## 5. Reduced motion
 
