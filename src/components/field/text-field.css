@@ -126,15 +126,13 @@
 }
 
 /*
- * Focus: the trace passes once (focus-trace.css), and the edge stays in ink while focus is here, a
- * second pixel of ink drawn outside a 1 px edge so the field does not move.
+ * Focus: the edge is in ink for as long as focus is here, a second pixel of ink drawn outside a 1 px
+ * edge so the field does not move; the trace passes once (focus-trace.css).
  */
 .eulen-text-field:has(.eulen-text-field-control:focus-visible) {
   --trace-color: var(--color-focus);
   border-color: var(--color-focus);
   box-shadow: 0 0 0 calc(2px - var(--field-edge)) var(--color-focus);
-  /* The edge settles into ink as the line finishes its lap, so the line is seen against the resting edge. */
-  transition-delay: calc(var(--motion-focus-trace) * 0.7);
 }
 
 .eulen-text-field[data-invalid] {

@@ -1,15 +1,15 @@
 /*
  * The focus trace (docs/design/08-interaction.md §2.1, 09-motion.md §4.11): where a student types to
- * Eulen or into a field, taking focus is shown by a soft line that starts at the middle of the top
- * edge, travels once around the field and is gone. While the field keeps focus its edge stays in ink,
- * so where the keyboard is remains plain after the line has passed (WCAG 2.4.7). The technique is the
- * working light's (run-status.css): a conic gradient, masked to the edge, turned once through a
- * registered angle. With reduced motion there is no line, only the ink edge; in forced colors the
- * system's own outline stands in for both.
+ * Eulen or into a field, the edge turns to ink at once and stays so for as long as focus is there, and
+ * a soft line, just outside the edge, starts at the middle of the top, travels once around the field
+ * and fades away as it goes. The ink edge is what says where the keyboard is (WCAG 2.4.7); the line
+ * only draws the eye there. The technique is the working light's (run-status.css): a conic gradient,
+ * masked to a ring, turned once through a registered angle. With reduced motion there is no line, only
+ * the ink edge; in forced colors the system's own outline stands in for both.
  *
  * It belongs to the Composer and the text field's shell (Input, Textarea, Number field), which name
  * themselves in the selector lists below. A control with no caret (a button, a link, a row) keeps the
- * still ring: nothing else would say where the keyboard is once a line had passed.
+ * still ring.
  */
 
 @property --eulen-trace-angle {
@@ -21,17 +21,17 @@
 :is(.eulen-composer, .eulen-text-field)::before {
   content: "";
   position: absolute;
-  /* Over the shell's own edge, whatever its width. */
-  inset: calc(-1 * var(--trace-edge, 1px));
+  /* A 2 px ring, 2 px clear of the shell's own edge, whatever that edge's width. */
+  inset: calc(-1 * (var(--trace-edge, 1px) + 4px));
   padding: 2px;
   border-radius: inherit;
   corner-shape: inherit;
   background: conic-gradient(
     from var(--eulen-trace-angle),
     transparent 0deg,
-    transparent 240deg,
-    color-mix(in oklch, var(--trace-color, var(--color-focus)) 30%, transparent) 300deg,
-    var(--trace-color, var(--color-focus)) 352deg,
+    transparent 200deg,
+    color-mix(in oklch, var(--trace-color, var(--color-focus)) 18%, transparent) 280deg,
+    color-mix(in oklch, var(--trace-color, var(--color-focus)) 60%, transparent) 350deg,
     transparent 360deg
   );
   /* Only the edge's ring shows: the padding box less the content box. */
@@ -53,17 +53,18 @@
   scale: -1 1;
 }
 
+/* It is there within the first part of the lap and thins away over the rest, never cut off. */
 @keyframes eulen-focus-trace {
   0% {
     --eulen-trace-angle: 0deg;
     opacity: 0;
   }
 
-  12% {
+  14% {
     opacity: 1;
   }
 
-  82% {
+  40% {
     opacity: 1;
   }
 

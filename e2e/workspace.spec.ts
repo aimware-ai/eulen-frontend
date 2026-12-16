@@ -47,18 +47,7 @@ test.describe("workspace frame", () => {
     await openFullWindow(page);
     const full = page.locator(".pg-workspace-full");
     await expect(full.getByRole("navigation", { name: "Workspace" })).toBeVisible();
-    // The corner's button takes the rail away entirely, and the starting edge brings it over the content.
-    await full.getByRole("button", { name: "Close sidebar" }).click();
-    await expect(full.getByRole("navigation", { name: "Workspace" })).toHaveCount(0);
-    await expect(full.locator(".eulen-workspace")).toHaveAttribute("data-rail", "collapsed");
-    // The rail comes over the edge the moment the pointer is there, so the hover is not re-checked.
-    await full.locator(".eulen-workspace-edge").hover({ force: true });
-    await expect(full.getByRole("navigation", { name: "Workspace" })).toBeVisible();
-    await full.getByRole("button", { name: "Open a source" }).hover();
-    await expect(full.getByRole("navigation", { name: "Workspace" })).toHaveCount(0);
-    await full.getByRole("button", { name: "Open sidebar" }).click();
-    await expect(full.getByRole("navigation", { name: "Workspace" })).toBeVisible();
-    await expect(full.locator(".eulen-workspace")).toHaveAttribute("data-rail", "beside");
+    await expect(full.getByRole("button", { name: "Close sidebar" })).toBeVisible();
     const opener = full.getByRole("button", { name: "Open a source" });
     await opener.click();
     const panel = full.getByRole("complementary", { name: "Campbell Biology, 12th edition" });

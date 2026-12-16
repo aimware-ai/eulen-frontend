@@ -34,10 +34,10 @@ A control is never disabled to say that a form is not yet valid: the student can
 
 Where the student types, taking focus is shown by a soft line, not a ring (`src/styles/focus-trace.css`, `09-motion.md` §4.11):
 
-- It starts at the middle of the field's top edge, travels once around the whole edge in the reading direction (clockwise in English, counter-clockwise in Arabic), and is gone. It never repeats, flashes or loops, and typing does not start it again; moving between the controls inside the Composer does not either.
-- **While the field keeps focus, its edge stays in `color.focus`**, 2 px, settling in as the line finishes: after the line has passed, the ink edge and the caret say where the keyboard is (WCAG 2.4.7). An invalid field's line and edge are in the failure color.
+- **The field's edge turns to `color.focus` at once, 2 px, and stays so for as long as it has focus.** That edge, with the caret, is what says where the keyboard is (WCAG 2.4.7). An invalid field's edge and line are in the failure color.
+- **The line only draws the eye there.** Just outside the edge, a soft line starts at the middle of the top, travels once around the whole field in the reading direction (clockwise in English, counter-clockwise in Arabic) and thins away as it goes: it is never cut off, and never repeats, flashes or loops. Typing does not start it again; moving between the controls inside the Composer does not either.
 - **It belongs to fields typed into**: the Composer and the text field's shell (Input, Textarea, Number field). A control with no caret keeps the ring: once a line had passed, nothing else would say where the keyboard is. Editors with their own cursor (a spreadsheet's cell, a slide's fields, the reader's page number) keep their own.
-- **Reduced motion:** no line; the edge is in ink at once. **Forced colors:** the system's own outline, in `Highlight`.
+- **Reduced motion:** no line; the ink edge alone. **Forced colors:** the system's own outline, in `Highlight`.
 
 ## 3. Moving through a set
 

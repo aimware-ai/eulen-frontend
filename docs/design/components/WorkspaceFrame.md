@@ -39,7 +39,7 @@ unknowns: none
 - **Collapsed, the rail is gone entirely**: no strip, no icons; the content takes its width. The corner button brings it back, and takes it away again.
 - **The choice is the student's and is kept on the device** (`src/lib/layout/rail.ts`, as the appearance is): it is the same on the next visit and after signing in again, and shared by the browser's tabs. Open until they say otherwise.
 - **The Writer starts collapsed**, whatever is kept, so the page has the room. Opening the rail there holds until the student leaves the Writer and changes nothing that is kept; coming back to the Writer collapses it again.
-- **The pointer at the starting edge shows it.** With a pointer that hovers, resting it on the starting edge or on the corner button brings the rail over the content, on the one elevation; the content does not move or reflow. It goes 250 ms after the pointer leaves it. It stays while a menu opened from it is open or a field in it is being typed in, so neither is pulled from under the student. Pressing the corner button while it is shown keeps it open for good.
+- **The pointer at the starting edge shows it.** With a pointer that hovers, resting it on the starting edge or on the corner button brings the rail over the content, on the one elevation; the content does not move or reflow. It starts to go 250 ms after the pointer leaves it. It stays while a menu opened from it is open or a field in it is being typed in, so neither is pulled from under the student. Pressing the corner button while it is shown keeps it open for good.
 - **Without a hovering pointer** (touch), there is no edge: the corner button alone opens it.
 - **Under 64 rem** the rail is a sheet, as before, opened by the same button in the same corner.
 
@@ -55,7 +55,7 @@ unknowns: none
 | Moment | Values | Reduced form |
 |---|---|---|
 | A source opens beside | the panel takes its width on `motion.resize` (its content keeps its own width, so nothing inside reflows) | instant |
-| The collapsed rail is shown at the edge | fades in and travels `motion.exit.travel` from the starting edge, on the menu's entering time; it goes at once | instant |
+| The rail comes or goes, pinned or shown at the edge | one motion in both directions: it fades and travels `motion.exit.travel` from the starting edge on `motion.menu-in` and `ease.out`, and leaves by the same motion run backwards. In its column it also takes and gives back its width over the same time, so the content follows without a jump, and what it holds keeps its own width, so nothing inside reflows. Leaving, it is out of reach (`inert`) and is taken out of the page when the motion ends. Drawn with the page, it is simply there | instant |
 | The sheets | `Sheet.md` | `Sheet.md` |
 
 ## Sound

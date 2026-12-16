@@ -68,23 +68,57 @@
   inset-inline-start: 0;
   z-index: 2;
   box-shadow: var(--elevation-float);
+}
+
+/*
+ * Coming and going, pinned or shown at the edge, the rail makes one motion: it fades and travels a
+ * short way from the starting edge, on the menu's time and curve, and leaves by the same motion run
+ * backwards. In its column it also takes and gives back its width, so the content follows it without a
+ * jump; what it holds keeps its own width meanwhile, so nothing inside reflows.
+ */
+.eulen-workspace-rail {
+  overflow: hidden;
   transition:
+    inline-size var(--motion-menu-in) var(--ease-out),
     opacity var(--motion-menu-in) var(--ease-out),
     translate var(--motion-menu-in) var(--ease-out);
 }
 
+.eulen-workspace-rail > * {
+  flex: none;
+  inline-size: 17.5rem;
+}
+
 @starting-style {
-  .eulen-workspace-rail[data-peek] {
+  .eulen-workspace-rail[data-arriving] {
     opacity: 0;
     translate: calc(-1 * var(--motion-exit-travel)) 0;
   }
 
-  .eulen-workspace-rail[data-peek]:dir(rtl) {
+  .eulen-workspace-rail[data-arriving]:dir(rtl) {
     translate: var(--motion-exit-travel) 0;
+  }
+
+  .eulen-workspace-rail[data-arriving]:not([data-peek]) {
+    inline-size: 0;
   }
 }
 
-.eulen-workspace[data-reduced-motion] .eulen-workspace-rail[data-peek] {
+.eulen-workspace-rail[data-leaving] {
+  opacity: 0;
+  translate: calc(-1 * var(--motion-exit-travel)) 0;
+}
+
+.eulen-workspace-rail[data-leaving]:dir(rtl) {
+  translate: var(--motion-exit-travel) 0;
+}
+
+.eulen-workspace-rail[data-leaving]:not([data-peek]) {
+  inline-size: 0;
+  border-inline-end-color: transparent;
+}
+
+.eulen-workspace[data-reduced-motion] .eulen-workspace-rail {
   transition: none;
 }
 
@@ -247,7 +281,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .eulen-workspace-panel,
-  .eulen-workspace-rail[data-peek] {
+  .eulen-workspace-rail {
     transition: none;
   }
 }

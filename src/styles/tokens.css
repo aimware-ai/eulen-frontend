@@ -130,7 +130,7 @@
   /* Buttons (09-motion.md §4.8–§4.9, components/Button.md) */
   --motion-control-color: 300ms;
   /* The focus trace's one lap around a field (09-motion.md §4.11). */
-  --motion-focus-trace: 900ms;
+  --motion-focus-trace: 1400ms;
   --motion-press: 150ms;
   --motion-press-scale: 0.97;
   /* A checkbox or radio is 14–16 px: at 0.97 its press would not be seen, so it settles further. */

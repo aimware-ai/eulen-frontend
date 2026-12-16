@@ -41,7 +41,7 @@ grounding: WCAG 2.2 (1.3.1, 1.3.5, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.
 
 ## Color
 
-The Select's outline field: `color.background` with a `color.border.control` edge (3:1, WCAG 1.4.11) that darkens to `color.text.secondary` on hover. Placeholder in `color.text.secondary`. **Focus:** the focus trace, once, then the edge in `color.focus` at 2 px while focus stays (`08-interaction.md` §2.1); the failure color when invalid. **Invalid:** the edge in `color.status.failure`. **Disabled:** a hairline edge and the buttons' disabled text. **Read-only:** a dashed edge. **Count:** secondary text; the text color at the limit; the failure color over it (a value set from outside). **Forced colors:** `ButtonText` edge, `GrayText` disabled, `Highlight` ring.
+The Select's outline field: `color.background` with a `color.border.control` edge (3:1, WCAG 1.4.11) that darkens to `color.text.secondary` on hover. Placeholder in `color.text.secondary`. **Focus:** the edge in `color.focus` at 2 px while focus stays, with the focus trace around it once (`08-interaction.md` §2.1); the failure color when invalid. **Invalid:** the edge in `color.status.failure`. **Disabled:** a hairline edge and the buttons' disabled text. **Read-only:** a dashed edge. **Count:** secondary text; the text color at the limit; the failure color over it (a value set from outside). **Forced colors:** `ButtonText` edge, `GrayText` disabled, `Highlight` ring.
 
 ## States
 
@@ -49,7 +49,7 @@ The Select's outline field: `color.background` with a `color.border.control` edg
 |---|---|---|
 | Empty, filled | placeholder, or the value | — |
 | Hover | the edge darkens | — |
-| Focus | the trace, then the ink edge (text fields always show it: the caret is the student's place) | — |
+| Focus | the ink edge, and the trace once (text fields always show it: the caret is the student's place) | — |
 | Invalid | failure edge; the error under the field | `aria-invalid="true"`; set only after a submit, never while typing; cleared by the first change |
 | Disabled | disabled colors | not focusable |
 | Read-only | dashed edge | focusable and selectable, not editable |

@@ -61,7 +61,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | Blocked | the draft stays editable; Send is off but focusable (`aria-disabled`), described by the reason; attach is off; the reason and its action under the frame |
 | Offline | as blocked, with "You're offline. Your message stays here, ready to send when you're back." |
 | Files held over it | the ink edge (`color.text.primary`: 06-color.md §4 rule 1 keeps Royal Blue for Eulen itself; decided 2026-12-13), a fill, the drop hint |
-| Focus | the focus trace around the frame, once; then the frame's edge in `color.focus` while focus stays |
+| Focus | the frame's edge in `color.focus` while focus stays; the focus trace around it, once |
 | A list open | the rows above the frame, the first highlighted; the field keeps focus |
 | A suggestion | the line above the frame until accepted or closed; a closed one stays closed until a different one is offered |
 | Narrower than 30 rem | the controls show their icons only, named and with tooltips (`useComposerCompact`) |

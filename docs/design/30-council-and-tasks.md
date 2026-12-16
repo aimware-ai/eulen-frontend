@@ -241,7 +241,7 @@ Every string is in `src/features/tasks/messages.ts`, in English and Arabic, at f
 ## 10. Accessibility
 
 - **Council's page** (superseded by D40; the Council trail's accessibility is in `components/CouncilTrail.md`): the question is the `h1`. "Answer", "Independent takes" and "Reviews" are `h2`. Tabs are Base UI Tabs (arrows, Home, End). The run status card's `output` is read at each step, and nothing else is announced.
-- **Lists:** task rows (and, until D40, session rows) are links named by their question or instruction, with state and date read after. Each list has one tab stop and moves with arrows, as the thread list does.
+- **Lists:** a task's row is a link named by its instruction, with its state and date read after, and its menu after the link, named for the task. Tab moves through them in order, row by row: each row's link and then its menu is a stop, as in every paged list (`components/PagedList.md`: rows hold their own focusable content, and the list adds no stops and no arrow-key movement). Enter follows the link; Enter or Space opens the menu, which the arrow keys then move through.
 - **The form:** every control is labelled; the weekday checkboxes are a `fieldset` with a `legend`; an error is tied to its field (`aria-describedby`) and focus moves to the first one; time inputs accept either digit system.
 - **End task** is a destructive confirmation with focus on Keep task, the same from the task's page and from its row's menu. A row is a list item holding its link and its menu button as siblings; the menu button is named for its task.
 - **Throughout:** the 44 px targets, forced colors, increased contrast and reduced motion, as the components already do.

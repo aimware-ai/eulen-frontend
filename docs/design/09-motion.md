@@ -195,11 +195,12 @@ A field typed into shows that it took focus by one lap of a soft line around its
 
 | Part | Value |
 |---|---|
-| Lap | `motion.focus-trace`, 900 ms, on `ease.sweep`, once |
-| Line | 2 px, `color.focus`, fading over the trailing third of the turn; in at 12% of the lap, out from 82% |
+| Lap | `motion.focus-trace`, 1,400 ms, on `ease.sweep`, once |
+| Line | 2 px, 2 px clear of the field's edge, `color.focus` at no more than 60%, thinning to nothing over the trailing 160° of the turn |
+| Presence | in by 14% of the lap, whole until 40%, then fading steadily to nothing at the lap's end: no cut-off |
 | Start | the middle of the top edge; clockwise, counter-clockwise in Arabic |
-| After | the field's edge in `color.focus`, settling from 70% of the lap, for as long as focus stays |
-| Reduced | no line; the ink edge at once |
+| The edge | in `color.focus` from the moment focus arrives until it leaves, on the control's own color time |
+| Reduced | no line; the ink edge alone |
 
 ## 5. Reduced motion
 

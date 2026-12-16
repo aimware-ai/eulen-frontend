@@ -32,6 +32,44 @@ const RAIL_BESIDE_REM = 64;
 const PANEL_BESIDE_REM = 88;
 /** How long the pointer may be away from a rail shown on hover before it goes, in ms. */
 const PEEK_LEAVE_MS = 250;
+/** The longest a leaving rail is waited for, should its transition never report its end, in ms. */
+const RAIL_LEAVE_MS = 400;
+
+/** How the rail is shown where it sits at the content's start: in its column, or over the content. */
+type RailMode = "beside" | "peek";
+
+/**
+ * The rail leaving as it came (components/WorkspaceFrame.md §Motion): when it stops being shown it is
+ * kept for the length of its transition, marked as leaving, and then taken out of the page, so going
+ * is the same motion as coming, run backwards. With reduced motion it goes at once.
+ */
+function useLeavingRail(mode: RailMode | null, reduced: boolean) {
+  const [held, setHeld] = useState<RailMode | null>(mode);
+  // Drawn with the page, the rail is simply there; shown later, it arrives.
+  const [arriving, setArriving] = useState(false);
+  const timer = useRef<number | null>(null);
+  const done = useCallback(() => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    setHeld(null);
+  }, []);
+  // What is shown now is what would be held next; nothing is held with reduced motion.
+  if (mode !== null && held !== mode) {
+    setHeld(mode);
+    setArriving(true);
+  }
+  if (mode === null && held !== null && reduced) setHeld(null);
+  const leaving = mode === null && held !== null;
+  useEffect(() => {
+    if (!leaving) return undefined;
+    timer.current = window.setTimeout(done, RAIL_LEAVE_MS);
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = null;
+    };
+  }, [leaving, done]);
+  return { mode: mode ?? held, leaving, arriving, done };
+}
 
 /**
  * The collapsed rail, shown over the content while the pointer is at the workspace's starting edge or
@@ -74,7 +112,31 @@ function usePeek(enabled: boolean) {
   useEffect(() => cancel, [cancel]);
   // No longer collapsed beside the content: nothing is left to show on hover.
   if (!enabled && peek) setPeek(false);
-  return { peek: enabled && peek, rail, enter, leave, end: () => setPeek(false) };
+  const shown = enabled && peek;
+  // While it is shown, where the pointer is decides, wherever it came from: over the rail, the edge or
+  // the corner's button it stays; anywhere else, or out of the window, it starts to go. A browser need
+  // not report the pointer entering a rail that appeared under it, so entering and leaving the rail
+  // itself are not what is listened for.
+  useEffect(() => {
+    if (!shown) return undefined;
+    const move = (event: PointerEvent) => {
+      const over =
+        event.target instanceof Element && event.target.closest("[data-rail-zone]") !== null;
+      if (over === inside.current) return;
+      if (over) enter();
+      else leave();
+    };
+    const out = () => {
+      if (inside.current) leave();
+    };
+    window.addEventListener("pointermove", move);
+    document.documentElement.addEventListener("pointerleave", out);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      document.documentElement.removeEventListener("pointerleave", out);
+    };
+  }, [shown, enter, leave]);
+  return { peek: shown, rail, enter, end: () => setPeek(false) };
 }
 
 /** What opens beside the conversation: one source at a time (`SourcePanel`). */
@@ -203,9 +265,14 @@ export function WorkspaceFrame({
   const railLabel = intl.formatMessage({ id: "rail.open" });
   const collapsed = railBeside && railCollapsed;
   const hover = useMediaQuery("(hover: hover) and (pointer: fine)", false);
-  const { peek, rail: peekRail, enter, leave, end } = usePeek(collapsed && hover);
+  const { peek, rail: peekRail, enter, end } = usePeek(collapsed && hover);
   // The corner's button: the rail's state said in its name and `aria-expanded`, the same in every layout.
   const shown = railBeside ? !collapsed : railOpen;
+  // The rail at the content's start, coming and going by the same motion.
+  const leavingRail = useLeavingRail(
+    !railBeside ? null : !collapsed ? "beside" : peek ? "peek" : null,
+    reduced,
+  );
   const toggleLabel = intl.formatMessage({ id: shown ? "rail.collapse" : "rail.expand" });
 
   return (
@@ -226,8 +293,8 @@ export function WorkspaceFrame({
           aria-haspopup={railBeside ? undefined : "dialog"}
           aria-description={shown ? undefined : railNotice}
           className="eulen-workspace-rail-button"
+          data-rail-zone=""
           onPointerEnter={collapsed ? enter : undefined}
-          onPointerLeave={collapsed ? leave : undefined}
           onClick={(event) => {
             if (railBeside) {
               end();
@@ -257,24 +324,39 @@ export function WorkspaceFrame({
             {rail}
           </Sheet>
         </Suspense>
-      ) : collapsed ? (
+      ) : (
         <>
           {/* The starting edge: the pointer resting there brings the rail over the content. */}
-          {hover ? <div className="eulen-workspace-edge" onPointerEnter={enter} /> : null}
-          {peek ? (
+          {collapsed && hover ? (
+            <div className="eulen-workspace-edge" data-rail-zone="" onPointerEnter={enter} />
+          ) : null}
+          {leavingRail.mode === null ? null : (
             <div
               ref={peekRail}
+              // Keyed by how it is shown: a rail pinned open while it was over the content is drawn anew
+              // in its column, where it arrives as it would from collapsed.
+              key={leavingRail.mode}
               className="eulen-workspace-rail"
-              data-peek=""
-              onPointerEnter={enter}
-              onPointerLeave={leave}
+              data-peek={leavingRail.mode === "peek" ? "" : undefined}
+              data-arriving={leavingRail.arriving ? "" : undefined}
+              data-leaving={leavingRail.leaving ? "" : undefined}
+              // Leaving, nothing in it can be reached.
+              inert={leavingRail.leaving}
+              data-rail-zone={leavingRail.leaving ? undefined : ""}
+              onTransitionEnd={(event) => {
+                if (
+                  leavingRail.leaving &&
+                  event.target === event.currentTarget &&
+                  event.propertyName === "opacity"
+                ) {
+                  leavingRail.done();
+                }
+              }}
             >
               {rail}
             </div>
-          ) : null}
+          )}
         </>
-      ) : (
-        <div className="eulen-workspace-rail">{rail}</div>
       )}
       <div className="eulen-workspace-content">
         <header className="eulen-workspace-bar">

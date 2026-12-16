@@ -49,11 +49,9 @@
   }
 }
 
-/* Focus: the trace passes once (focus-trace.css), and the edge stays in ink while focus is here. */
+/* Focus: the edge is in ink for as long as focus is here; the trace passes once (focus-trace.css). */
 .eulen-composer:has(.eulen-composer-input:focus-visible) {
   border-color: var(--color-focus);
-  /* The edge settles into ink as the line finishes its lap, so the line is seen against the resting edge. */
-  transition-delay: calc(var(--motion-focus-trace) * 0.7);
 }
 
 /* Files held over it: the edge turns to ink (06-color.md §4 rule 1: Royal Blue is only where Eulen is), and

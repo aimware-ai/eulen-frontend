@@ -177,13 +177,22 @@ describe("WorkspaceFrame, the rail collapsed", () => {
     setViewport({ railBeside: true, panelBeside: true });
     renderIn(<Workspace />);
     await user.click(screen.getByRole("button", { name: "Close sidebar" }));
-    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    // It leaves by the motion it came with: marked as leaving and out of reach, then out of the page.
+    const leaving = screen
+      .getByRole("navigation", { name: "Workspace" })
+      .closest(".eulen-workspace-rail");
+    expect(leaving).toHaveAttribute("data-leaving");
+    expect(leaving).toHaveAttribute("inert");
+    await waitFor(() => expect(screen.queryByRole("navigation")).not.toBeInTheDocument());
     const open = screen.getByRole("button", { name: "Open sidebar" });
     expect(open).toHaveAttribute("aria-expanded", "false");
     // The heading is still the page's, with the corner's button before it.
     expect(screen.getByRole("heading", { level: 1, name: "Thermo HW 3" })).toBeInTheDocument();
     await user.click(open);
-    expect(screen.getByRole("navigation", { name: "Workspace" })).toBeInTheDocument();
+    // Coming back after the first paint, it arrives.
+    expect(
+      screen.getByRole("navigation", { name: "Workspace" }).closest(".eulen-workspace-rail"),
+    ).toHaveAttribute("data-arriving");
   });
 
   it("shows the rail over the content while the pointer is at the starting edge, and takes it away after", async () => {
@@ -198,8 +207,11 @@ describe("WorkspaceFrame, the rail collapsed", () => {
     expect(shown).toHaveAttribute("data-peek");
     // Still collapsed: the button offers to open it for good.
     expect(screen.getByRole("button", { name: "Open sidebar" })).toBeInTheDocument();
-    fireEvent.pointerEnter(present(shown));
-    fireEvent.pointerLeave(present(shown));
+    // The pointer over the rail keeps it; the pointer anywhere else lets it go.
+    fireEvent.pointerMove(nav);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(present(shown)).not.toHaveAttribute("data-leaving");
+    fireEvent.pointerMove(screen.getByRole("button", { name: "Open source" }));
     await waitFor(() => expect(screen.queryByRole("navigation")).not.toBeInTheDocument());
   });
 
@@ -209,13 +221,14 @@ describe("WorkspaceFrame, the rail collapsed", () => {
     fireEvent.pointerEnter(present(container.querySelector(".eulen-workspace-edge")));
     const account = screen.getByRole("button", { name: "Account" });
     account.setAttribute("aria-expanded", "true");
-    const shown = present(account.closest(".eulen-workspace-rail"));
-    fireEvent.pointerEnter(shown);
-    fireEvent.pointerLeave(shown);
+    // The pointer left for the menu, which is drawn outside the rail.
+    fireEvent.pointerMove(document.body);
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(screen.getByRole("navigation", { name: "Workspace" })).toBeInTheDocument();
     account.setAttribute("aria-expanded", "false");
-    await waitFor(() => expect(screen.queryByRole("navigation")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("navigation")).not.toBeInTheDocument(), {
+      timeout: 2_000,
+    });
   });
 
   it("offers no hover edge where the pointer cannot hover: the button alone opens it", () => {
