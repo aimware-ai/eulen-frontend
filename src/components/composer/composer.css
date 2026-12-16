@@ -19,7 +19,8 @@
   /* The Composer's own geometry (Composer.md §Anatomy). */
   --composer-radius: 1.5rem;
   --composer-padding: var(--space-2);
-  /* Body text (17 px in English), so a phone never zooms the page when it takes focus (05 §5). */
+  /* Body text; on a touch screen never under 16 px, so a phone never zooms the page when it takes
+     focus (05 §5; field/text-field.css). */
   --field-font-size: var(--type-body-size);
   --field-leading: var(--type-body-leading);
 
@@ -151,14 +152,21 @@
   cursor: text;
 }
 
+/* The field's room above and below its text gives the Composer its height (Composer.md §Anatomy). */
 .eulen-composer-input {
   display: block;
-  padding-block: var(--space-2);
+  padding-block: var(--space-3);
   padding-inline: var(--space-2);
   font-size: var(--field-font-size);
   line-height: var(--field-leading);
   overflow-wrap: break-word;
   resize: none;
+}
+
+@media (pointer: coarse) {
+  .eulen-composer {
+    --field-font-size: max(var(--type-body-size), 16px);
+  }
 }
 
 /* ---------- The bar ---------- */
@@ -263,7 +271,7 @@
 
   .eulen-composer:has(.eulen-composer-input:focus-visible) {
     outline: 2px solid Highlight;
-    outline-offset: 3px;
+    outline-offset: 0.1875rem;
   }
 
   .eulen-composer[data-dragging] {

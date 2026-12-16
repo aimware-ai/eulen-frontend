@@ -199,9 +199,10 @@ function Thread({
 }
 
 /**
- * Chat (20-chat.md): the conversation in one reading column, with the composer floating at its foot.
- * The composer stays mounted from the new chat to the thread its first message makes, so the student's
- * focus and the answer starting to stream are not redrawn.
+ * Chat (20-chat.md): the conversation in one reading column, with the composer floating at its foot,
+ * and in the column's middle on a new chat. The composer stays mounted from the new chat to the thread
+ * its first message makes, so the student's focus and the answer starting to stream are not redrawn,
+ * and it travels between the two places rather than appearing in the other.
  */
 export function ChatScreen() {
   const intl = useIntl();
@@ -225,7 +226,9 @@ export function ChatScreen() {
     groups?.find((group) => group.id === sharedGroupId)?.role === "reader";
 
   return (
-    <div className="eulen-chat">
+    // A new chat holds the composer in the middle of the column; the first message settles it at the
+    // conversation's foot, and a new chat raises it again (20-chat.md §4.2).
+    <div className="eulen-chat" data-start={place.threadId === null ? "" : undefined}>
       <div className="eulen-chat-conversation">
         {place.threadId === null ? (
           <NewChat />
@@ -250,6 +253,7 @@ export function ChatScreen() {
           onResearchChange={setResearch}
         />
       )}
+      <div className="eulen-chat-rise" aria-hidden="true" />
     </div>
   );
 }

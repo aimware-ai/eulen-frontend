@@ -1,7 +1,7 @@
 /*
  * Chat's own layout inside the workspace's main column (20-chat.md §4): the conversation fills the space
- * above the dock and scrolls there; the new chat's line, a thread's loading place and its state messages
- * sit in the reading column, centered.
+ * above the dock and scrolls there; a new chat holds the composer in the column's middle with its line
+ * just above; a thread's loading place and its state messages sit in the reading column, centered.
  */
 
 @import "../../styles/visually-hidden.css";
@@ -15,9 +15,42 @@
 
 .eulen-chat-conversation {
   display: flex;
-  flex: 1;
+  flex: 1 1 0;
   flex-direction: column;
   min-block-size: 0;
+}
+
+/*
+ * Where the composer sits (20-chat.md §4.2). The conversation above the dock and this space below it
+ * share the free height: on a new chat half each, so the composer rests in the column's middle with the
+ * new chat's line just above it; in a thread all of it goes to the conversation and the composer rests at
+ * its foot. The two shares always sum to one, so the composer travels in step with the curve, on the
+ * rail's curve (09-motion.md §4.12), and an interrupted move turns back from where it is.
+ */
+.eulen-chat-rise {
+  flex: 0 1 0;
+}
+
+.eulen-chat-conversation,
+.eulen-chat-rise {
+  transition: flex-grow var(--motion-dock) var(--ease-out);
+}
+
+.eulen-chat[data-start] .eulen-chat-conversation,
+.eulen-chat[data-start] .eulen-chat-rise {
+  flex-grow: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-chat-conversation,
+  .eulen-chat-rise {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-chat-conversation,
+:root[data-reduce-motion] .eulen-chat-rise {
+  transition: none;
 }
 
 .eulen-chat-conversation > .eulen-message-list {
@@ -34,11 +67,11 @@
   padding-inline: var(--space-4);
 }
 
-/* The new chat's line and illustration sit above the composer, in the middle of the space it leaves. */
+/* The new chat's line and illustration sit just above the composer, which rests in the column's middle. */
 .eulen-chat-empty {
   display: grid;
   flex: 1;
-  align-content: center;
+  align-content: end;
   gap: var(--space-6);
   padding-block: var(--space-6);
   overflow-y: auto;
@@ -67,7 +100,7 @@
   padding-inline: var(--space-4);
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 36rem) {
   .eulen-chat-empty,
   .eulen-chat-state,
   .eulen-chat-loading,
