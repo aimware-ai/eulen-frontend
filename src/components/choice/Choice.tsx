@@ -10,7 +10,7 @@ import "./choice.css";
 
 export const CHOICE_SIZES = ["sm", "md"] as const;
 
-/** A 1 rem control on 0.875 rem words (`md`), or 0.875 rem on 0.75 rem for dense lists (`sm`). Rows stay 44 px. */
+/** A 1 rem control on 0.9375 rem words (`md`), or 0.875 rem on 0.875 rem for dense lists (`sm`). Rows stay 44 px. */
 export type ChoiceSize = (typeof CHOICE_SIZES)[number];
 
 /** `inline`: the control beside its words; `card`: a bordered card; `row`: a list row, control at the end. */

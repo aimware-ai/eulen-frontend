@@ -43,11 +43,11 @@ The types allow each mode's props only with that mode (a removable tag cannot al
 
 | Size | Height | Padding (with border) | Gap | Icon | Label, English | Label, Arabic |
 |---|---|---|---|---|---|---|
-| `sm` | 1.375 rem | 0.625 rem | 0.25 rem | 0.75 rem | 0.6875 rem, +0.02em | 0.75 rem |
-| `md` | 1.625 rem | 0.75 rem | 0.3125 rem | 0.875 rem | 0.75 rem | 0.8125 rem |
-| `lg` | 2 rem | 0.875 rem | 0.375 rem | 1 rem | 0.875 rem, −0.006em | 0.9375 rem |
+| `sm` | 1.375 rem | 0.625 rem | 0.25 rem | 0.75 rem | 0.8333 rem, +0.02em | 0.90625 rem |
+| `md` | 1.625 rem | 0.75 rem | 0.3125 rem | 0.875 rem | 0.875 rem | 0.9375 rem |
+| `lg` | 2 rem | 0.875 rem | 0.375 rem | 1 rem | 0.9375 rem, −0.006em | 1 rem |
 
-Weight 600, line height 1, in rem. The button family's drawing: flat, fully round continuous corners, a 1 px border on every variant. A removable tag's cross sits at its end, with 0.25 rem less padding on that side. A chip that is pressed answers to a 44 px tall hit area through an invisible extension (`::after`), so the drawn size stays the reference's. Where chips stack in rows closer than that, neighbouring targets share the space between rows; each still clears WCAG 2.5.8's spacing.
+The labels are the `xs`, `sm` and `md` steps of the control ladders (`04-type.md` §2.4), so the smallest is the 12 px floor (13.05 px in Arabic) at the default text size. Weight 600, line height 1, in rem. The button family's drawing: flat, fully round continuous corners, a 1 px border on every variant. A removable tag's cross sits at its end, with 0.25 rem less padding on that side. A chip that is pressed answers to a 44 px tall hit area through an invisible extension (`::after`), so the drawn size stays the reference's. Where chips stack in rows closer than that, neighbouring targets share the space between rows; each still clears WCAG 2.5.8's spacing.
 
 ## Color and states
 

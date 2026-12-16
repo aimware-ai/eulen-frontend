@@ -46,8 +46,8 @@ A disabled tab that needs a reason takes `aria-describedby` pointing to visible 
 
 | Size | Tab height | Bar height | Padding | Label (Latin / Arabic) | Icon |
 |---|---|---|---|---|---|
-| `sm` | 1.5 rem | 2 rem | 0.625 rem | 0.75 / 0.8125 rem | 0.875 rem |
-| `md` | 1.75 rem | 2.25 rem | 0.75 rem | 0.875 / 0.9375 rem | 1 rem |
+| `sm` | 1.5 rem | 2 rem | 0.625 rem | 0.875 / 0.9375 rem | 0.875 rem |
+| `md` | 1.75 rem | 2.25 rem | 0.75 rem | 0.9375 / 1 rem | 1 rem |
 | `lg` | 2.5 rem | 3 rem | 1 rem | 1 / 1.0625 rem | 1.125 rem |
 
 Sizes are in rem, so tabs grow with the reader's text. Labels are SemiBold, as the buttons', so the active tab does not change width. The bar keeps 0.25 rem between its edge and the tabs, 2 px between tabs. **Segmented:** the bar is a capsule of `color.fill` (`--radius-pill`, continuous corners); the indicator is a pill of `color.background` with a 1 px `color.border.control` edge (3.35:1 against the fill in light, more in the other appearances, so the active tab is told apart by shape as well as by its darker label). Vertical, the bar takes `--radius-card` and the tabs `--radius-menu-item`. **Line:** the bar is a 1 px `color.border.hairline` rule under the tabs (at the inline start when vertical); the indicator is a 2 px line of `color.text.primary` over it. **Targets:** each tab answers to a band at least 44 px tall (the list reaches past the drawn bar, so the scroll never clips the hit area), and is at least as wide as it is tall. Stacked tabs cannot share a band, so a vertical tab is a 44 px row, as a menu's rows are.

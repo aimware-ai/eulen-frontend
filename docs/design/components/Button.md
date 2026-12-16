@@ -28,19 +28,19 @@ Sizes are in rem, so buttons grow with the reader's text size:
 
 | Size | Height | Inline padding | Icon | Gap | Label, English | Label, Arabic |
 |---|---|---|---|---|---|---|
-| `xs` | 1.75 rem | 0.6875 rem | 0.8125 rem | 0.3125 rem | 0.6875 rem, +0.02em | 0.75 rem |
-| `sm` | 2 rem | 0.75 rem | 0.875 rem | 0.375 rem | 0.75 rem | 0.8125 rem |
-| `md` (default) | 2.25 rem | 0.8125 rem | 1 rem | 0.5 rem | 0.875 rem, −0.006em | 0.9375 rem |
+| `xs` | 1.75 rem | 0.6875 rem | 0.8125 rem | 0.3125 rem | 0.8333 rem, +0.02em | 0.90625 rem |
+| `sm` | 2 rem | 0.75 rem | 0.875 rem | 0.375 rem | 0.875 rem | 0.9375 rem |
+| `md` (default) | 2.25 rem | 0.8125 rem | 1 rem | 0.5 rem | 0.9375 rem, −0.006em | 1 rem |
 | `lg` | 3 rem | 1.5 rem | 1.125 rem | 0.625 rem | 1 rem, −0.011em | 1.0625 rem |
 
-- Label weight 600 (SemiBold), line height 1. Arabic is 0.0625 rem larger and never tracked (04-type §2.1, CLAUDE.md §5).
+- Label weight 600 (SemiBold), line height 1. The labels are the control ladders of 04-type §2.4, from the 12 px floor (12 / 12.6 / 13.5 / 14.4 px in English, 13.05 / 13.5 / 14.4 / 15.3 px in Arabic at the default text size); Arabic is never tracked (CLAUDE.md §5).
 - An icon beside the label takes 0.1875 rem off the padding on its side. Icon-only buttons are square.
 - **Target:** every size answers to a 44 × 44 px hit area through an invisible extension (`::after`), so the drawn size stays the reference's while the target meets CLAUDE.md §4.2. Joined segments extend only vertically, so neighbors never overlap.
 - `fullWidth` fills the container; `static` turns off the press scale (segments use it).
 - `ButtonGroup` items share edges: only the outer corners are round, and neighbors overlap by one border. Items sit on the background; the selected item is filled.
 - `SplitButton`: the arrow segment is 0.9 × the height wide. Filled segments are divided by an inset 1 px rule of the label color at 22%; outline segments share one border. The chevron turns 180° while the menu is open.
 - **Menu:** the Dropdown's surface (`components/Dropdown.md`, `src/components/menu/`): 14rem wide (at most the viewport less 1.5 rem), 0.25 rem padding, 0.875 rem radius, the background with a hairline edge and `elevation.float` (06 §4, rule 7: one background). Rows: 44 px tall, 0.625 rem radius, 0.5 × 0.625 rem padding, 1 rem icon, 0.5 rem gap.
-- `LinkButton`: 0.875 / 0.75 / 0.6875 rem (0.9375 / 0.8125 / 0.75 rem in Arabic), weight 400, underline 1 px at a 0.25 rem offset, on hover, always or never; 0.25 rem radius for the focus ring; its hit area reaches 44 px tall.
+- `LinkButton`: 0.9375 / 0.875 / 0.8333 rem (1 / 0.9375 / 0.90625 rem in Arabic) for `md` / `sm` / `xs`, weight 400, underline 1 px at a 0.25 rem offset, on hover, always or never; 0.25 rem radius for the focus ring; its hit area reaches 44 px tall.
 
 ## Color
 

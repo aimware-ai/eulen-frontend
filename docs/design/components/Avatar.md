@@ -32,9 +32,9 @@ grounding: WCAG 2.2 (1.1.1, 1.3.1, 1.4.3, 1.4.11, 2.3.3), HIG-PRINCIPLES
 
 | Size | Box | Initials, English | Group ring |
 |---|---|---|---|
-| `xs` | 1.5 rem | 0.6875 rem, +0.02em | 2 px |
-| `sm` | 2 rem | 0.75 rem | 2 px |
-| `md` | 2.5 rem | 0.875 rem, −0.006em | 2 px |
+| `xs` | 1.5 rem | 0.8333 rem, +0.02em | 2 px |
+| `sm` | 2 rem | 0.875 rem | 2 px |
+| `md` | 2.5 rem | 0.9375 rem, −0.006em | 2 px |
 | `lg` | 3 rem | 1 rem, −0.011em | 2 px |
 | `xl` | 4 rem | 1.25 rem, −0.011em | 2 px |
 | `2xl` | 6 rem | 2 rem, −0.005em | 0.1875 rem |

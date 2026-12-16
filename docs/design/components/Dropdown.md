@@ -35,11 +35,11 @@ Sizes are in rem, so the menu grows with the reader's text size; its offsets fro
 |---|---|
 | Surface | 14rem wide by default (at most the viewport less 1.5 rem; `width` changes it), 0.25 rem padding, 0.875 rem radius with continuous corners, the one background, a 1 px hairline and `elevation.float` (06 §4, rule 7). It scrolls inside the space the viewport leaves (`--available-height`). |
 | Placement | below the trigger, lined up with its end (as the split button's menu), 8 px away, kept 12 px from the viewport's edges; it flips or shifts when there is no room. A submenu opens toward the inline end, 6 px away, its first row lined up with its trigger's row (−5 px). |
-| Row | 44 px tall at least (the target floor, CLAUDE.md §4.2), 0.5 × 0.625 rem padding, 0.625 rem radius, 0.5 rem gap, 1 rem icon; 0.875 rem Regular in English, 0.9375 rem in Arabic. `inset` lines a row without an icon up with rows that have one (2.125 rem). |
-| Inline end | the shortcut (0.75 rem, secondary text, tabular figures, always left to right), the check (1 rem), the submenu's chevron (1 rem, secondary text, mirrored in Arabic) or a trailing icon. |
-| Group label | 0.75 rem SemiBold, secondary text, 0.5 / 0.625 / 0.25 rem padding. |
+| Row | 44 px tall at least (the target floor, CLAUDE.md §4.2), 0.5 × 0.625 rem padding, 0.625 rem radius, 0.5 rem gap, 1 rem icon; 0.9375 rem Regular in English, 1 rem in Arabic; a description is a second line in `caption`. `inset` lines a row without an icon up with rows that have one (2.125 rem). |
+| Inline end | the shortcut (`caption`, 0.8333 rem, 0.90625 rem in Arabic; secondary text, tabular figures, always left to right), the check (1 rem), the submenu's chevron (1 rem, secondary text, mirrored in Arabic) or a trailing icon. |
+| Group label | `caption` SemiBold, 0.8333 rem (0.90625 rem in Arabic), secondary text, 0.5 / 0.625 / 0.25 rem padding. |
 | Separator | 1 px hairline, 0.25 rem margin. |
-| Segmented row | a pill track (2 px padding, the text color at 5%) 0.25 rem from the row's edges and 0.375 rem from the sides; segments 2 rem tall and at least 44 px wide, equal width, 0.75 rem SemiBold (0.8125 rem in Arabic) or a 1 rem icon; the chosen segment sits on an indicator of the text color at 12%. Each segment answers to the whole 44 px row. |
+| Segmented row | a pill track (2 px padding, the text color at 5%) 0.25 rem from the row's edges and 0.375 rem from the sides; segments 2 rem tall and at least 44 px wide, equal width, `caption` SemiBold, 0.8333 rem (0.90625 rem in Arabic), or a 1 rem icon; the chosen segment sits on an indicator of the text color at 12%. Each segment answers to the whole 44 px row. |
 
 ## Color
 

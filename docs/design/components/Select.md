@@ -34,14 +34,14 @@ The data shape, rather than composed children, guarantees that the trigger shows
 
 | Part | Values |
 |---|---|
-| Label | 0.875 rem SemiBold (0.9375 rem in Arabic), the text color, 0.375 rem above the trigger; clicking it focuses the trigger without opening the list |
-| Trigger | a pill with continuous corners, as the buttons; 2 / 2.25 / 3 rem tall with 0.75 / 0.875 / 1.125 rem inline padding; value 0.75 / 0.875 / 1 rem Regular (0.0625 rem larger in Arabic); 0.5 rem gap; at least 12rem wide (except ghost), truncating a long value with an ellipsis; a 44 px tall hit area at every size |
+| Label | 0.9375 rem SemiBold (1 rem in Arabic), the text color, 0.375 rem above the trigger; clicking it focuses the trigger without opening the list |
+| Trigger | a pill with continuous corners, as the buttons; 2 / 2.25 / 3 rem tall with 0.75 / 0.875 / 1.125 rem inline padding; value 0.875 / 0.9375 / 1 rem Regular (0.0625 rem larger in Arabic); 0.5 rem gap; at least 12rem wide (except ghost), truncating a long value with an ellipsis; a 44 px tall hit area at every size |
 | Chevron | 0.875 / 1 / 1.125 rem at the inline end, secondary text; turns 180° while the list is open |
 | Leading icon | at the inline start, the value's size |
 | List | the Dropdown's surface, at least as wide as the trigger, 6 px below it (above it when there is no room below), at most 22rem tall, then it scrolls; it opens with the current value in view |
-| Option | the Dropdown's row (44 px tall at least); a description is a second line at 0.75 rem in secondary text; the chosen option has a check at the inline end |
+| Option | the Dropdown's row (44 px tall at least); a description is a second line in `caption`, 0.8333 rem (0.90625 rem in Arabic), in secondary text; the chosen option has a check at the inline end |
 | Group | a heading (the Dropdown's group label) over its options; groups are divided by a hairline |
-| Hint / error | 0.8125 rem (0.875 rem in Arabic) under the trigger; the error is in the failure color with an alert icon, so it never relies on color |
+| Hint / error | 0.8333 rem (0.90625 rem in Arabic) under the trigger; the error is in the failure color with an alert icon, so it never relies on color |
 
 ## Color
 

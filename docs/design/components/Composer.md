@@ -64,7 +64,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 | Focus | the frame's edge in `color.focus` while focus stays; the focus trace around it, once |
 | A list open | the rows above the frame, the first highlighted; the field keeps focus |
 | A suggestion | the line above the frame until accepted or closed; a closed one stays closed until a different one is offered |
-| Narrower than 30 rem | the controls show their icons only, named and with tooltips (`useComposerCompact`) |
+| The labels would wrap the bar, or narrower than 30 rem | the controls show their icons only, named and with tooltips (`useComposerCompact`) |
 
 ## Behavior
 
@@ -76,6 +76,7 @@ unknowns: none (drafts are kept by the screen, `19-workspace-architecture.md` §
 - **The lists (`/`, `@`)** open when the word under the caret starts with the list's character at the start of a word (never inside one, as in "and/or"); what follows is the query, filtered by the caller. ArrowUp and ArrowDown move, Enter or Tab chooses, Escape closes the list for that word. Choosing takes the typed word out of the draft and calls `onChoose`, which shows the choice as a chip; nothing is ever chosen on its own (C8).
 - **A suggestion** is offered, never applied: Use applies it, the close button removes it.
 - **Growth** is the Textarea's (`textarea/grow.ts`): measured before paint, refitted when the width or fonts change; no animation.
+- **The bar's controls give way only when they must** (`20-chat.md` §5.5). They show their words while the bar holds them on one row, and their icons only, named and with tooltips (`useComposerCompact`), where the words would wrap it; always under 30 rem of width. The choice is made before the change is painted, so the bar is never seen on two rows. The words are tried again when the frame grows wider than where they last wrapped, and when the bar's contents change (the send mode or Stop appears or goes).
 
 ## Motion
 
@@ -115,7 +116,7 @@ Logical sides throughout: attach at the inline start, Send at the inline end, th
 
 ## Tests
 
-`Composer.test.tsx` (Enter, Shift+Enter, composition and 229, blank drafts, Stop and Send as the one primary, the mode menu, blocked, offline, scope, picker and drop, Arabic); `ComposerControls.test.tsx` (skills chips, the suggestion, the `/` list by keys, filtering, the empty words, Escape, no list inside a word, icons only under 30 rem). `e2e/workspace.spec.ts` (the `/` list in a real browser). `e2e/chat.spec.ts` (growth to ten lines then scrolling, sending, the IME's Enter, the mode by keyboard, blocked and offline, the mirrored bar in Arabic, axe in both languages).
+`Composer.test.tsx` (Enter, Shift+Enter, composition and 229, blank drafts, Stop and Send as the one primary, the mode menu, blocked, offline, scope, picker and drop, Arabic); `ComposerControls.test.tsx` (skills chips, the suggestion, the `/` list by keys, filtering, the empty words, Escape, no list inside a word; labels while the bar holds them on one row, icons only where they would wrap it and under 30 rem). `e2e/workspace.spec.ts` (the `/` list in a real browser). `e2e/chat.spec.ts` (growth to ten lines then scrolling, sending, the IME's Enter, the mode by keyboard, blocked and offline, the mirrored bar in Arabic, axe in both languages).
 
 ## Open items
 

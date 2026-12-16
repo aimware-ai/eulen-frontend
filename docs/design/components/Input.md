@@ -32,11 +32,11 @@ grounding: WCAG 2.2 (1.3.1, 1.3.5, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.
 
 | Part | Values |
 |---|---|
-| Label | the Select's: 0.875 rem SemiBold (0.9375 / 1.5 rem in Arabic), 0.375 rem above the field |
-| Field | a pill with continuous corners; 2 / 2.25 / 3 rem tall; 0.75 / 0.875 / 1.125 rem inline padding; text 0.75 / 0.875 / 1 rem Regular (0.0625 rem larger in Arabic), and at least 16 px on touch screens so the page never zooms; a 44 px tall hit area at every size; a press anywhere on it focuses the text |
+| Label | the Select's: 0.9375 rem SemiBold (1 / 1.5 rem in Arabic), 0.375 rem above the field |
+| Field | a pill with continuous corners; 2 / 2.25 / 3 rem tall; 0.75 / 0.875 / 1.125 rem inline padding; text 0.875 / 0.9375 / 1 rem Regular (0.0625 rem larger in Arabic), and at least 16 px on touch screens so the page never zooms; a 44 px tall hit area at every size; a press anywhere on it focuses the text |
 | Icons | 0.875 / 1 / 1.125 rem in secondary text, 0.5 rem from the text |
 | Prefix, suffix | the field's text size in secondary text |
-| Hint, count | one line under the field: the hint at the start, the count (tabular figures) at the end |
+| Hint, count | one line under the field, 0.8333 rem (0.90625 rem in Arabic): the hint at the start, the count (tabular figures) at the end |
 | Error | under the hint, in the failure color with an alert icon, so it never relies on color |
 
 ## Color

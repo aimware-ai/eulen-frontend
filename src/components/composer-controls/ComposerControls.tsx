@@ -39,8 +39,9 @@ interface ControlTriggerProps {
 }
 
 /**
- * A menu trigger in the Composer's bar: a small ghost button with its icon and words; under 30 rem its
- * icon alone, named and with a tooltip (C11). A locked control carries a lock after its words.
+ * A menu trigger in the Composer's bar: a small ghost button with its icon and words; where the words
+ * would wrap the bar, and under 30 rem, its icon alone, named and with a tooltip (C11). A locked
+ * control carries a lock after its words.
  */
 function MenuControlTrigger({ icon, text, name, locked = false }: ControlTriggerProps) {
   const compact = useComposerCompact();

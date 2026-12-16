@@ -36,7 +36,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2), H
 | Box | 1 rem (0.875 rem small), radius 0.3125 rem (0.25 rem) with continuous corners, a 1 px `color.border.control` edge |
 | Fill | ink (`color.text.primary`), not the brand color: the brand is kept for its own places (06-color.md) |
 | Mark | a check or a dash, 0.75 rem (0.625 rem), drawn in the background color with a 0.1875 rem round stroke; the dash mirrors in Arabic, the check does not |
-| Row | the label 0.875 rem (0.9375 rem in Arabic), 0.75 rem from the box; at least 44 px tall, so the whole row is the target; a description adds a 0.75 rem second line |
+| Row | the label 0.9375 rem (1 rem in Arabic), 0.875 rem small (0.9375 rem in Arabic), 0.75 rem from the box; at least 44 px tall, so the whole row is the target; a description adds a second line in `caption`, 0.8333 rem (0.90625 rem in Arabic) |
 | Lone box | its own 44 px hit area |
 | Card | 0.875 rem padding, a hairline edge and the card radius; the icon leads, the words follow, the box closes the first line; the chosen card is outlined in ink |
 | Group | the legend in the field label's style, 0.375 rem above its boxes; horizontal groups wrap with 1.5 rem between boxes; cards fill a grid of columns at least 13rem wide |

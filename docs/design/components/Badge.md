@@ -31,11 +31,11 @@ Sizes are in rem, so badges grow with the reader's text size:
 
 | Size | Height | Padding (with border) | Gap | Icon | Label, English | Label, Arabic |
 |---|---|---|---|---|---|---|
-| `sm` | 1 rem | 0.25 rem | 0.1875 rem | 0.625 rem | 0.6875 rem, +0.02em | 0.75 rem |
-| `md` | 1.25 rem | 0.375 rem | 0.25 rem | 0.75 rem | 0.75 rem | 0.8125 rem |
-| `lg` | 1.5 rem | 0.4375 rem | 0.3125 rem | 0.875 rem | 0.875 rem, −0.006em | 0.9375 rem |
+| `sm` | 1 rem | 0.25 rem | 0.1875 rem | 0.625 rem | 0.8333 rem, +0.02em | 0.90625 rem |
+| `md` | 1.25 rem | 0.375 rem | 0.25 rem | 0.75 rem | 0.875 rem | 0.9375 rem |
+| `lg` | 1.5 rem | 0.4375 rem | 0.3125 rem | 0.875 rem | 0.9375 rem, −0.006em | 1 rem |
 
-Weight 600, line height 1, tabular digits, so a count that changes keeps its width. The dot is 0.375 rem. The minimum width is the height, so one character (a count under ten) is a circle. The drawing is the button family's: a flat fill, fully round continuous corners (`999rem`, `corner-shape: superellipse(1.2)`), and a 1 px border on every variant, transparent but for Outline, so all variants share one box.
+The labels are the `xs`, `sm` and `md` steps of the control ladders (`04-type.md` §2.4), so the smallest is the 12 px floor (13.05 px in Arabic) at the default text size. Weight 600, line height 1, tabular digits, so a count that changes keeps its width. The dot is 0.375 rem. The minimum width is the height, so one character (a count under ten) is a circle. The drawing is the button family's: a flat fill, fully round continuous corners (`999rem`, `corner-shape: superellipse(1.2)`), and a 1 px border on every variant, transparent but for Outline, so all variants share one box.
 
 ## Color
 

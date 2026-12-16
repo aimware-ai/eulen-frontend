@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-Small ghost buttons in the Composer's bar, each an icon and its words: Thinking (a brain; the level's name), Deep research (a telescope) and Council (people), toggles since 2026-12-14, after Attach; Skills (shapes) and Sources (a library; `components/SourcePicker.md`) at the bar's other end, beside Send (`Composer.md`, `trailingControls`). A locked control carries a lock after its words. Under 30 rem of Composer width they show their icons only, named and with tooltips.
+Small ghost buttons in the Composer's bar, each an icon and its words: Thinking (a brain; the level's name), Deep research (a telescope) and Council (people), toggles since 2026-12-14, after Attach; Skills (shapes) and Sources (a library; `components/SourcePicker.md`) at the bar's other end, beside Send (`Composer.md`, `trailingControls`). A locked control carries a lock after its words. They show their words while the bar holds them on one row, and their icons only, named and with tooltips, where the words would wrap it and always under 30 rem of Composer width (`Composer.md`, Behavior).
 
 ## API
 
@@ -55,4 +55,4 @@ Mirrors with the bar; icons do not mirror.
 
 ## Tests
 
-`ComposerControls.test.tsx` (levels, locked and See plans; skills one per category; the toggles, one at a time, with the toggle cue, in both languages; the confirmation, pending and Never mind; locked Deep research and Council; icons only under 30 rem). `e2e/workspace.spec.ts` (Deep research turned on before and after the question, the confirmation on Send; the bar's order; the locked explanation).
+`ComposerControls.test.tsx` (levels, locked and See plans; skills one per category; the toggles, one at a time, with the toggle cue, in both languages; the confirmation, pending and Never mind; locked Deep research and Council; labels while the bar holds them on one row, icons only where they would wrap it and under 30 rem). `e2e/workspace.spec.ts` (Deep research turned on before and after the question, the confirmation on Send; the bar's order; the locked explanation).
