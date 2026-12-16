@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { MessageSquarePlus } from "lucide-react";
 import {
   createContext,
@@ -42,6 +42,18 @@ const SaveToLibrary = lazy(async () => ({
 const ReaderPanel = lazy(async () => ({
   default: (await import("../reader/ReaderPanel")).ReaderPanel,
 }));
+
+/**
+ * The open document's place in the bar, in the proposed document workspace
+ * (37-writer-document-workspace.md §4.1, §9). Under review: it exists in the development server and in
+ * design-preview builds only, and a production build compiles this branch out.
+ */
+const DocumentBarSlot =
+  import.meta.env.VITE_DESIGN_PREVIEW === "true"
+    ? lazy(async () => ({
+        default: (await import("../writer/studio/bar")).DocumentBarSlot,
+      }))
+    : null;
 
 /**
  * A heading in the thread header's place and look, with nothing to open: the new chat's and Settings',
@@ -97,6 +109,28 @@ function Header({ place }: { place: WorkspacePlace }) {
   return (
     <Suspense fallback={<PlainHeading text={intl.formatMessage({ id: "chat.thread.opening" })} />}>
       <ThreadTitle place={{ ...place, threadId: place.threadId }} />
+    </Suspense>
+  );
+}
+
+/**
+ * The header where the proposed document workspace exists: the open document's place in the bar at its
+ * address, and the header as it is everywhere else. Rendered in design-preview builds only.
+ */
+function HeaderWithProposal({
+  place,
+  Slot,
+}: {
+  place: WorkspacePlace;
+  Slot: NonNullable<typeof DocumentBarSlot>;
+}) {
+  const proposedDocument = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/proposed/writer/"),
+  });
+  if (!proposedDocument) return <Header place={place} />;
+  return (
+    <Suspense fallback={null}>
+      <Slot />
     </Suspense>
   );
 }
@@ -276,7 +310,13 @@ function Frame({ children }: { children: ReactNode }) {
         if (inWriter) setWriterRail(next);
         else setRailChoice(next);
       }}
-      header={<Header place={place} />}
+      header={
+        DocumentBarSlot === null ? (
+          <Header place={place} />
+        ) : (
+          <HeaderWithProposal place={place} Slot={DocumentBarSlot} />
+        )
+      }
       newChat={<NewChatButton place={place} />}
       panel={panel}
       corner={<AnnouncementSlot floating />}

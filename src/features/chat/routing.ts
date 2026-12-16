@@ -76,6 +76,11 @@ const SECTIONS: readonly (readonly [prefix: string, page: WorkspacePage])[] = [
   ["/cards", "cards"],
   ["/tasks", "tasks"],
   ["/writer", "writer"],
+  // The proposed document workspace, shown for review in design-preview builds only
+  // (37-writer-document-workspace.md §9); a production build compiles the entry out.
+  ...(import.meta.env.VITE_DESIGN_PREVIEW === "true"
+    ? ([["/proposed/writer", "writer"]] as const)
+    : []),
 ];
 
 /** The page an address belongs to: exactly one of `PAGES`, or under one of `SECTIONS`. */
