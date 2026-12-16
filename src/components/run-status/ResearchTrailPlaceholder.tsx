@@ -1,5 +1,5 @@
-import { Check } from "lucide-react";
 import { useIntl } from "react-intl";
+import { EulenCharacter } from "../eulen-character";
 import "./run-status.css";
 
 export interface ResearchTrailPlaceholderProps {
@@ -37,11 +37,13 @@ export function ResearchTrailPlaceholder({
       aria-label={intl.formatMessage({ id: failed ? `run.${kind}` : `run.${kind}.loading` })}
     >
       <div className="eulen-run-header">
-        <span className="eulen-run-badge" aria-hidden="true">
-          <span className="eulen-run-glyph">
-            <Check strokeWidth={2.25} />
-          </span>
-        </span>
+        <EulenCharacter
+          className="eulen-run-character"
+          state="completed"
+          size="small"
+          trackPointer={false}
+          beat={null}
+        />
         <div className="eulen-run-heading">
           <p className="eulen-run-kind">{intl.formatMessage({ id: `run.${kind}` })}</p>
           {question === null ? (

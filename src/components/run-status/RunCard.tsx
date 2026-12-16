@@ -1,11 +1,10 @@
-import { Check, CircleAlert, Square, Telescope, Users } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { useIntl } from "react-intl";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
 import { Button } from "../button";
+import { type CharacterState, EulenCharacter } from "../eulen-character";
 import { MorphText } from "../morph-text";
-import { Spinner } from "../spinner/Spinner";
 import { useWorkingLight } from "./working-light";
 import "./run-status.css";
 
@@ -20,6 +19,18 @@ const DESIGN_STATUS = {
   cancelled: "idle",
   failed: "failure",
 } as const satisfies Record<RunStatus, string>;
+
+/**
+ * Eulen's character for each status (17-character.md §9), where the caller has nothing more exact:
+ * waiting to start is nothing under way yet; running is work; a stop is the student's, nothing more.
+ */
+const CHARACTER = {
+  queued: "idle",
+  running: "working",
+  completed: "completed",
+  cancelled: "idle",
+  failed: "failed",
+} as const satisfies Record<RunStatus, CharacterState>;
 
 /** The sounds of a run's life (12-design-system.md §8): only for a change seen here, never on arrival. */
 function useRunSounds(status: RunStatus, away: boolean) {
@@ -50,6 +61,11 @@ export interface RunCardProps {
   detail?: ReactNode;
   /** Changes each time real progress arrives: the working light laps on it (D8). */
   progress: string | number;
+  /**
+   * What Eulen is doing while the work runs, where the caller knows more than `status` says (planning,
+   * hearing the views out, reading); the status's own state otherwise.
+   */
+  character?: CharacterState | undefined;
   cancelling?: boolean | undefined;
   onCancel?: (() => void) | undefined;
   action?: ReactNode;
@@ -76,6 +92,7 @@ export function RunCard({
   onCancel,
   action,
   away = false,
+  character,
   children,
   className,
 }: RunCardProps) {
@@ -85,14 +102,6 @@ export function RunCard({
   const titleId = useId();
   const lap = useWorkingLight(surface, status === "running", progress, reduced);
   useRunSounds(status, away);
-
-  let badge;
-  if (status === "queued") badge = <Spinner />;
-  else if (status === "completed") badge = <Check strokeWidth={2.25} />;
-  else if (status === "failed") badge = <CircleAlert strokeWidth={2} />;
-  else if (status === "cancelled") badge = <Square strokeWidth={2.5} fill="currentColor" />;
-  else if (kind === "research") badge = <Telescope strokeWidth={2} />;
-  else badge = <Users strokeWidth={2} />;
 
   const ongoing = status === "queued" || status === "running";
 
@@ -107,11 +116,17 @@ export function RunCard({
     >
       {lap === null ? null : <span key={lap} className="eulen-run-light" aria-hidden="true" />}
       <div className="eulen-run-header">
-        <span className="eulen-run-badge" aria-hidden="true">
-          <span className="eulen-run-glyph" key={status}>
-            {badge}
-          </span>
-        </span>
+        {/*
+          Eulen at the work, in the state it is in. It moves with the working light and only then: the
+          lap and Eulen's motion are one moment of real progress (D8), and between laps both are still.
+        */}
+        <EulenCharacter
+          className="eulen-run-character"
+          state={status === "running" ? (character ?? CHARACTER[status]) : CHARACTER[status]}
+          size="small"
+          trackPointer={false}
+          beat={lap}
+        />
         <div className="eulen-run-heading">
           <p className="eulen-run-kind">
             {intl.formatMessage({ id: kind === "research" ? "run.research" : "run.council" })}

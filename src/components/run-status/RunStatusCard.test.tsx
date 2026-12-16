@@ -41,6 +41,9 @@ function research(props: Partial<RunStatusCardProps> & { rounds?: number } = {})
 
 const light = () => document.querySelector(".eulen-run-light");
 
+/** Eulen at the run's card. */
+const character = () => document.querySelector(".eulen-run .eulen-character");
+
 describe("RunStatusCard", () => {
   it("reports research as rounds done, never against a total", () => {
     const { rerender } = render(inIntl(research({ rounds: 0 })));
@@ -50,6 +53,22 @@ describe("RunStatusCard", () => {
     rerender(inIntl(research({ rounds: 4 })));
     expect(screen.getByRole("status")).toHaveTextContent("4 rounds done");
     expect(screen.getByRole("region", { name: QUESTION })).not.toHaveTextContent(/of \d/);
+  });
+
+  it("shows Eulen in the run's state, decorative, still until the light laps", () => {
+    const { rerender } = render(inIntl(research({ status: "queued" })));
+    expect(character()).toHaveAttribute("data-state", "idle");
+    expect(character()).toHaveAttribute("aria-hidden", "true");
+    rerender(inIntl(research({ rounds: 1 })));
+    expect(character()).toHaveAttribute("data-state", "working");
+    for (const [status, state] of [
+      ["completed", "completed"],
+      ["cancelled", "idle"],
+      ["failed", "failed"],
+    ] as const) {
+      rerender(inIntl(research({ status })));
+      expect(character()).toHaveAttribute("data-state", state);
+    }
   });
 
   it("tells a member watching Council that it works, claiming no step, in Arabic", () => {

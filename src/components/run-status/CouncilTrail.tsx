@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type IntlShape, useIntl } from "react-intl";
 import { Disclosure } from "../disclosure";
+import type { CharacterState } from "../eulen-character";
 import { COUNCIL_TRAIL_MESSAGES } from "./council-trail-messages";
 import { MergedMessages } from "./MergedMessages";
 import { PerspectiveRow, type PerspectiveState } from "./PerspectiveRow";
@@ -72,6 +73,14 @@ export function perspectiveName(
 const STEP_OF_PHASE = { starting: 1, forming: 1, reviewing: 2, writing: 3 } as const;
 const STEPS = 3;
 
+/** Eulen's state at each step (17-character.md §4). */
+const CHARACTER_OF_PHASE = {
+  starting: "thinking",
+  forming: "listening",
+  reviewing: "working",
+  writing: "working",
+} as const satisfies Record<keyof typeof STEP_OF_PHASE, CharacterState>;
+
 /**
  * A Council session's own surface for its student (components/CouncilTrail.md): the Run status card's
  * surface, holding the deliberation as it happens. One row per view: each forms its conclusion, then
@@ -128,6 +137,11 @@ function Trail({
   const [peak, setPeak] = useState(milestones);
   if (milestones > peak) setPeak(milestones);
 
+  // A page opened mid-session has its views to read, not a convening to wait on.
+  const current = reading && phase === "starting" ? "forming" : phase;
+  // Eulen at the work (17-character.md §9): convening, it thinks; while the views form, it hears them
+  // out; reviewing and writing, it reads.
+  const character = CHARACTER_OF_PHASE[current];
   let words: string;
   let step: string | null = null;
   if (status === "queued") words = intl.formatMessage({ id: "run.queued" });
@@ -135,7 +149,6 @@ function Trail({
   else if (status === "cancelled") words = intl.formatMessage({ id: "run.council.stopped" });
   else if (status === "completed") words = intl.formatMessage({ id: "run.council.done" });
   else {
-    const current = reading && phase === "starting" ? "forming" : phase;
     words = intl.formatMessage({ id: `council.trail.${current}` });
     step = intl.formatMessage(
       { id: "run.council.step" },
@@ -155,6 +168,7 @@ function Trail({
       words={words}
       step={step}
       progress={Math.max(peak, milestones)}
+      character={character}
       detail={
         reconnecting && !ended
           ? intl.formatMessage({ id: "council.trail.reconnecting" })

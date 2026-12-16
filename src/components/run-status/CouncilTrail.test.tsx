@@ -56,7 +56,23 @@ const formedLine = () => document.querySelectorAll("output")[1];
 /** What it says, without the marks that isolate a name in its own direction. */
 const formedWords = () => formedLine()?.textContent?.replaceAll(/[⁨⁩]/gu, "");
 
+/** Eulen at the run's card. */
+const character = () => document.querySelector(".eulen-run .eulen-character");
+
 describe("CouncilTrail", () => {
+  it("shows Eulen thinking as it convenes, hearing the views out as they form, then reading", () => {
+    const { rerender } = render(inIntl(trail({ phase: "starting", perspectives: [] })));
+    expect(character()).toHaveAttribute("data-state", "thinking");
+    rerender(inIntl(trail({ phase: "forming" })));
+    expect(character()).toHaveAttribute("data-state", "listening");
+    rerender(inIntl(trail({ phase: "reviewing" })));
+    expect(character()).toHaveAttribute("data-state", "working");
+    rerender(inIntl(trail({ phase: "writing" })));
+    expect(character()).toHaveAttribute("data-state", "working");
+    rerender(inIntl(trail({ status: "completed", phase: "writing" })));
+    expect(character()).toHaveAttribute("data-state", "completed");
+  });
+
   it("names the four views and says each is taking shape, at step 1 of 3", () => {
     render(inIntl(trail()));
     expect(statusLine()).toHaveTextContent("Forming independent views");
