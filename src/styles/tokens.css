@@ -113,6 +113,10 @@
   /* The composer settling from the new chat's middle to the conversation's foot, and back (09-motion.md
      §4.12): the rail's curve, over a time that fits its longer way. */
   --motion-dock: 320ms;
+  /* Thinking's three dots (09-motion.md §4.13): one bounce of the three, each dot a stagger after the
+     last; the figure gives way to them and comes back on motion.enter. */
+  --motion-thinking-dots: 1200ms;
+  --motion-thinking-dots-stagger: 150ms;
   --motion-stack: 320ms;
   --motion-stack-dim: 0.08;
   --motion-stack-shrink: 0.03;

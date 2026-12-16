@@ -2,7 +2,17 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { applyDrawing, CharacterAnimator, type CharacterParts } from "./animator";
 import { drawingOf } from "./drawing";
-import { BODY, CLOSED_EYE, CONTENT_EYE, EYE_BAR, EYES, UPPER_LID, VIEW_BOX } from "./geometry";
+import {
+  BODY,
+  CLOSED_EYE,
+  CONTENT_EYE,
+  EYE_BAR,
+  EYES,
+  THINKING_DOT,
+  THINKING_DOTS,
+  UPPER_LID,
+  VIEW_BOX,
+} from "./geometry";
 import { subscribePointer } from "./pointer";
 import { type CharacterState, STATES } from "./states";
 import "./eulen-character.css";
@@ -133,6 +143,7 @@ export function EulenCharacter({
       className={className === undefined ? "eulen-character" : `eulen-character ${className}`}
       data-state={state}
       data-size={size}
+      data-motion={paced ? "paced" : loop ? "loop" : "brief"}
       viewBox={`${VIEW_BOX.x} ${VIEW_BOX.y} ${VIEW_BOX.width} ${VIEW_BOX.height}`}
       focusable="false"
       {...(name === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": name })}
@@ -166,43 +177,59 @@ export function EulenCharacter({
           );
         })}
       </defs>
-      {/* Flat (§3): the body in one color, two ink eyes on it; no light, shade or shadow. */}
-      <g className="eulen-character-figure" transform={still.figure}>
-        <path className="eulen-character-body" d={BODY} />
-        <g className="eulen-character-face" transform={still.face}>
-          {EYE_INDEXES.map((which) => {
-            const eye = EYES[which];
-            return (
-              <g key={which} transform={eyeTransform(which, small)}>
-                <g mask={url(`eye-${which}`)}>
-                  {/* The eye: one upright rounded bar, which moves with the gaze. */}
-                  <g className="eulen-character-pupil" transform={still.pupils[which]}>
-                    <rect
-                      className="eulen-character-eye"
-                      x={-EYE_BAR.halfWidth}
-                      y={-EYE_BAR.halfHeight}
-                      width={EYE_BAR.halfWidth * 2}
-                      height={EYE_BAR.halfHeight * 2}
-                      rx={EYE_BAR.halfWidth}
-                    />
+      {/*
+        Flat (§3): the body in one color, two eyes on it; no light, shade or shadow. While thinking the
+        figure gives way to three bouncing dots, and comes back when the thinking ends (§4).
+      */}
+      <g className="eulen-character-morph">
+        <g className="eulen-character-figure" transform={still.figure}>
+          <path className="eulen-character-body" d={BODY} />
+          <g className="eulen-character-face" transform={still.face}>
+            {EYE_INDEXES.map((which) => {
+              const eye = EYES[which];
+              return (
+                <g key={which} transform={eyeTransform(which, small)}>
+                  <g mask={url(`eye-${which}`)}>
+                    {/* The eye: one upright rounded bar, which moves with the gaze. */}
+                    <g className="eulen-character-pupil" transform={still.pupils[which]}>
+                      <rect
+                        className="eulen-character-eye"
+                        x={-EYE_BAR.halfWidth}
+                        y={-EYE_BAR.halfHeight}
+                        width={EYE_BAR.halfWidth * 2}
+                        height={EYE_BAR.halfHeight * 2}
+                        rx={EYE_BAR.halfWidth}
+                      />
+                    </g>
                   </g>
+                  <path
+                    className="eulen-character-closed"
+                    d={CLOSED_EYE}
+                    transform={`translate(${eye.cx} ${eye.cy})`}
+                    style={{ opacity: still.closedOpacity[which] }}
+                  />
+                  <path
+                    className="eulen-character-closed eulen-character-content"
+                    d={CONTENT_EYE}
+                    transform={`translate(${eye.cx} ${eye.cy})`}
+                    style={{ opacity: still.contentOpacity[which] }}
+                  />
                 </g>
-                <path
-                  className="eulen-character-closed"
-                  d={CLOSED_EYE}
-                  transform={`translate(${eye.cx} ${eye.cy})`}
-                  style={{ opacity: still.closedOpacity[which] }}
-                />
-                <path
-                  className="eulen-character-closed eulen-character-content"
-                  d={CONTENT_EYE}
-                  transform={`translate(${eye.cx} ${eye.cy})`}
-                  style={{ opacity: still.contentOpacity[which] }}
-                />
-              </g>
-            );
-          })}
+              );
+            })}
+          </g>
         </g>
+      </g>
+      <g className="eulen-character-dots">
+        {THINKING_DOTS.map((cx) => (
+          <circle
+            key={cx}
+            className="eulen-character-dot"
+            cx={cx}
+            cy={THINKING_DOT.cy}
+            r={THINKING_DOT.r}
+          />
+        ))}
       </g>
     </svg>
   );

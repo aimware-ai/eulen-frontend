@@ -85,6 +85,17 @@ describe("EulenCharacter", () => {
     expect(renderStep).not.toHaveBeenCalled();
   });
 
+  it("draws thinking's three dots, and says how long their bounce may run", () => {
+    const { container, rerender } = render(<EulenCharacter state="thinking" ambient="loop" />);
+    const svg = container.querySelector("svg")!;
+    expect(svg.querySelectorAll(".eulen-character-dot")).toHaveLength(3);
+    expect(svg).toHaveAttribute("data-motion", "loop");
+    rerender(<EulenCharacter state="thinking" />);
+    expect(svg).toHaveAttribute("data-motion", "brief");
+    rerender(<EulenCharacter state="thinking" beat={null} />);
+    expect(svg).toHaveAttribute("data-motion", "paced");
+  });
+
   it("gives each character its own mask names", () => {
     const { container } = render(
       <>

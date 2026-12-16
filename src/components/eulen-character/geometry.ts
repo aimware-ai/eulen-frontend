@@ -42,6 +42,13 @@ export const CLOSED_EYE = "M-27,6Q0,30,27,6";
 /** Closed and content, it curves up: the eyes of work that finished (17-character.md §4, `completed`). */
 export const CONTENT_EYE = "M-27,16Q0,-10,27,16";
 
+/**
+ * Thinking's three dots (17-character.md §4): round, in the body's color, across the figure's middle, so
+ * the figure seems to gather into them and come back out of them.
+ */
+export const THINKING_DOT = { cy: 360, r: 46 } as const;
+export const THINKING_DOTS = [111, 261, 411] as const;
+
 /** The figure's ground point: tilting and squashing turn about it, so the character stays seated. */
 export const GROUND = { x: 262, y: 589 } as const;
 

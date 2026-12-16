@@ -66,3 +66,95 @@
     stroke: Canvas;
   }
 }
+
+/* ---------- Thinking: three bouncing dots (§4) ---------- */
+
+/*
+ * While thinking, the figure gathers into three dots in its own color, which bounce one after another;
+ * when the thinking ends they gather back into the figure. Both ways on motion.enter. The bounce runs
+ * until the thinking ends only beside work the student started (`loop`); otherwise it bounces three
+ * times and rests within 5 s (09-motion.md §2), and on a run's card, paced by the working light, the
+ * dots hold still.
+ */
+.eulen-character-morph,
+.eulen-character-dots {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity var(--motion-enter) var(--ease-out-strong),
+    scale var(--motion-enter) var(--ease-out-strong);
+}
+
+.eulen-character-dots {
+  opacity: 0;
+  scale: 0.6;
+}
+
+.eulen-character[data-state="thinking"] .eulen-character-morph {
+  opacity: 0;
+  scale: 0.5;
+}
+
+.eulen-character[data-state="thinking"] .eulen-character-dots {
+  opacity: 1;
+  scale: 1;
+}
+
+.eulen-character-dot {
+  fill: var(--color-character-body);
+  transform-box: fill-box;
+}
+
+.eulen-character[data-state="thinking"]:not([data-motion="paced"]) .eulen-character-dot {
+  animation: eulen-character-dot var(--motion-thinking-dots) var(--ease-standard) 3 both;
+  animation-delay: var(--dot-delay, 0s);
+}
+
+.eulen-character[data-state="thinking"][data-motion="loop"] .eulen-character-dot {
+  animation-iteration-count: infinite;
+}
+
+.eulen-character-dot:nth-child(2) {
+  --dot-delay: var(--motion-thinking-dots-stagger);
+}
+
+.eulen-character-dot:nth-child(3) {
+  --dot-delay: calc(2 * var(--motion-thinking-dots-stagger));
+}
+
+@keyframes eulen-character-dot {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+
+  30% {
+    translate: 0 -60%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-character-morph,
+  .eulen-character-dots {
+    transition: none;
+  }
+
+  .eulen-character[data-state="thinking"] .eulen-character-dot {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] :is(.eulen-character-morph, .eulen-character-dots) {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-character[data-state="thinking"] .eulen-character-dot {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  .eulen-character .eulen-character-dot {
+    fill: CanvasText;
+  }
+}
