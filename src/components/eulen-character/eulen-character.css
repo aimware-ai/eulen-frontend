@@ -1,7 +1,7 @@
 /*
  * Eulen's character (docs/design/17-character.md): sizes in rem, so it follows the interface's scale,
  * and every color a token (tokens-color.css, §3), so it follows the appearance and the contrast. Under
- * forced colors it is drawn in the system's own two colors, flat, its eyes still open in its body.
+ * forced colors it is drawn in the system's own two colors, its eyes still open in its body.
  */
 
 .eulen-character {
@@ -30,58 +30,21 @@
   --character-size: 9rem;
 }
 
-/* ---------- Tones (§3) ---------- */
+/* ---------- Colors (§3): flat, the body and its two ink eyes ---------- */
 
-.eulen-character-tone-light {
-  stop-color: var(--color-character-light);
+.eulen-character-body {
+  fill: var(--color-character-body);
 }
 
-.eulen-character-tone-body {
-  stop-color: var(--color-character-body);
-}
-
-.eulen-character-tone-shade {
-  stop-color: var(--color-character-shade);
-}
-
-.eulen-character-tone-under {
-  stop-color: var(--color-character-under);
-}
-
-.eulen-character-tone-sheen {
-  stop-color: var(--color-character-sheen);
-}
-
-.eulen-character-tone-shadow {
-  stop-color: var(--color-character-shadow);
-}
-
-.eulen-character-tone-eye {
-  stop-color: var(--color-character-eye);
-}
-
-.eulen-character-tone-eye-edge {
-  stop-color: var(--color-character-eye-edge);
-}
-
-.eulen-character-iris {
-  fill: var(--color-character-pupil);
-}
-
-.eulen-character-glint {
+.eulen-character-eye {
   fill: var(--color-character-eye);
 }
 
 .eulen-character-closed {
   fill: none;
-  stroke: var(--color-character-pupil);
+  stroke: var(--color-character-eye);
   stroke-width: 9;
   stroke-linecap: round;
-}
-
-/* At the inline size the sheen and the shadow do not read; the figure stays crisp without them. */
-.eulen-character[data-size="inline"] :is(.eulen-character-sheen, .eulen-character-shadow) {
-  display: none;
 }
 
 /* ---------- Forced colors (§3) ---------- */
@@ -95,19 +58,7 @@
     fill: CanvasText;
   }
 
-  .eulen-character :is(.eulen-character-under, .eulen-character-sheen, .eulen-character-shadow) {
-    display: none;
-  }
-
   .eulen-character .eulen-character-eye {
-    fill: Canvas;
-  }
-
-  .eulen-character .eulen-character-iris {
-    fill: CanvasText;
-  }
-
-  .eulen-character .eulen-character-glint {
     fill: Canvas;
   }
 

@@ -7,47 +7,37 @@ grounding: HIG-MOTION, HIG-PRINCIPLES, WCAG 1.1.1, WCAG 1.4.11, WCAG 2.2.2, WCAG
 
 ## 1. Concept
 
-Eulen's character is the mark come to life: the founders' silhouette, unchanged, given soft volume and two open eyes that look, blink, close and rest. It is the only figure Eulen draws. It is there to make a calm, judgment-free place feel inhabited (`01-brief.md`, *approachable*), and to say, without a word of its own, what Eulen is doing while the words beside it say the same.
+Eulen's character is the mark come to life: the founders' silhouette, unchanged, flat, with two eyes that look, blink, close and rest. Minimal and flat by design: one color for the body, the ground's color for the eyes, and nothing else. It is the only figure Eulen draws. It is there to make a calm, judgment-free place feel inhabited (`01-brief.md`, *approachable*), and to say, without a word of its own, what Eulen is doing while the words beside it say the same.
 
 It is **quietly present, never performing**. It does not react to streaks, plead, sulk or celebrate (`16-brand.md` §2): it looks at the student, waits while they write, thinks, reads, rests, and is content when work finished. Nothing it shows is invented: each state is driven by the product's data (§4), and the character never carries meaning alone (§10).
 
-What it is not: an "AI" orb, a sparkle, a glow, a mascot that dances. No purple-blue gradients (`02-direction.md` §7, item 3): its volume is Royal Blue lightened and deepened, never another hue.
+What it is not: an "AI" orb, a sparkle, a glow, a mascot that dances. No gradients, highlights, shading or shadows (`02-direction.md` §7, item 3): it is Royal Blue, flat.
 
 ## 2. Anatomy
 
-Drawn inline as one SVG, in the source's own coordinates (522 × 589), in a 602 × 700 box that leaves room for a hop, a lean and the shadow (`geometry.ts`).
+Drawn inline as one SVG, in the source's own coordinates (522 × 589), in a 602 × 700 box that leaves room for a hop and a lean (`geometry.ts`).
 
 | Part | What it is |
 |---|---|
-| Body | The source silhouette, never redrawn, distorted or mirrored. A radial gradient lit from the upper start gives it volume. |
-| Underside | The same shape, darkened toward the ground by a soft gradient: the side turned from the light. |
-| Sheen | A soft, matte highlight on the upper start of the head, clipped to the body. It slides against the gaze, so the head seems to turn. |
-| Eyes | The source's two eye shapes, opened: an Ivory eye with a large ink-blue pupil and two small glints. Slightly larger than the mark's (×1.12) so a look reads at every size; at the inline size, the mark's small version (×1.3, 6 units further apart) with a smaller pupil so the Ivory reads, as the mark's open eyes do. |
-| Lids | Not drawn: each eye shows through a mask of its opening less its lid, so where a lid comes down the eye is simply not drawn and the body beneath shows. A lid is always exactly the body's color, at every point of its gradient. |
-| Closed eyes | A line where the lids meet: curving down at rest (sleeping, the bottom of a blink), curving up when content (`completed`). |
-| Contact shadow | A soft ellipse on the ground that tightens and fades as the figure rises. |
+| Body | The source silhouette, never redrawn, distorted or mirrored, in one flat color. |
+| Eyes | Two upright bars with round ends (42 × 100 units, ×1.12 as drawn), where the source's eyes sit, in the ground's color, as the mark's eyes are openings onto the ground. They move with the gaze; at the inline size they sit a little further apart (×1.3, 6 units) so they stay two. |
+| Lids | Not drawn: each eye shows through a mask less its lid, so where a lid comes down the eye is simply not drawn and the body shows. A lid is always exactly the body's color. |
+| Closed eyes | A line in the eyes' color where the lids meet: curving down at rest (sleeping, the bottom of a blink), curving up when content (`completed`). |
 
 ## 3. Color
 
-Every color is a token (`src/styles/tokens-color.css`), so the character follows the appearance and the contrast without code. The body is `color.brand` itself; its light, shade and underside are that blue lightened and deepened.
+Every color is a token (`src/styles/tokens-color.css`), so the character follows the appearance and the contrast without code. Two colors, flat: no gradient, highlight, shade or shadow.
 
-| Token | Light | Light, more contrast | Dark | Dark, more contrast |
-|---|---|---|---|---|
-| `--color-character-body` | `color.brand` `#0035D0` | `#0035D0` | `#4F90F5` | `#869EFC` |
-| `--color-character-light` | `#3C69EC` | `#3C69EC` | `#8CB8FF` | `#B8C7FF` |
-| `--color-character-shade` | `#0029A8` | `#00229A` | `#2A62C8` | `#5A72DA` |
-| `--color-character-under` | `#001C78` | `#001C78` | `#163A85` | `#33459A` |
-| `--color-character-sheen` | `#FFFFFF` (at 16–50%) | the same | the same | the same |
-| `--color-character-eye` | Ivory `#FAF9F7` | the same | the same | the same |
-| `--color-character-eye-edge` | `#DDE2EF` | the same | `#D3DBEC` | `#D6DCF0` |
-| `--color-character-pupil` | `#0A1236` | `#050A24` | `#0A1236` | `#070B22` |
-| `--color-character-shadow` | the ink at 18% | the same | black at 50% | black at 62% |
+| Token | Value | What it colors |
+|---|---|---|
+| `--color-character-body` | `color.brand`: `#0035D0` in light, `#4F90F5` in dark, `#869EFC` in dark with more contrast | the body |
+| `--color-character-eye` | `color.background`: the ground of each appearance | the eyes and the closed-eye lines |
 
-**Contrast (WCAG 1.4.11, 3:1 for a graphic).** The body against the ground is the mark's own: 8.25:1 on Ivory, 5.72:1 and 7.88:1 on the dark grounds (`16-brand.md` §3). Inside the figure (computed), the Ivory eye against the body's mid-tone is 8.25:1 in light, 3.01:1 in dark and 2.40:1 in dark with more contrast, where the ink-blue pupil against the body is 7.69:1 instead (5.76:1 in dark); the pupil against the eye is 14:1 or more in every appearance. So in every appearance the eye is told from the body by at least one of its parts at 3:1 or more, and the look itself, the pupil on Ivory, always is.
+**Contrast (WCAG 1.4.11, 3:1 for a graphic).** Body and eyes are the mark's own pair, the brand color on the ground and the ground in it: 8.25:1 in light, 5.72:1 in dark and 7.88:1 in dark with more contrast (`16-brand.md` §3), for the figure against the page and the eyes against the figure alike.
 
-**Forced colors.** The character takes the system's two colors and opts out of further forcing (`forced-color-adjust: none`), so its drawing stays whole: the body in `CanvasText`, flat (no light, underside, sheen or shadow), the eyes in `Canvas` with `CanvasText` pupils, the closed-eye lines in `Canvas`.
+**Forced colors.** The character takes the system's two colors and opts out of further forcing (`forced-color-adjust: none`), so its drawing stays whole: the body in `CanvasText`, the eyes and the closed-eye lines in `Canvas`.
 
-**Increased contrast.** The deeper shade and pupil above; nothing else changes, since the figure already clears its ground.
+**Increased contrast.** The brand color's own increased-contrast values; nothing else changes.
 
 ## 4. States
 
@@ -98,7 +88,7 @@ None. The character makes no sound of its own: what led to each state has alread
 
 ## 6. The pointer
 
-With a mouse or a pen, the eyes follow the pointer while it is over the page, where the state allows (§4), mixed with the state's own look by its attention. The pull is softly bounded: proportional near the character, approaching but never passing the edge of the eyes' travel far away (`x / √(1 + x²)`, two thirds of the way at 420 CSS px). The pupils travel most, the face less, the sheen against it, and the figure leans up to 2.2° toward the look, so the head seems to turn in three dimensions. Springs smooth every movement: no jitter at any pointer speed. When the pointer leaves the window, the look returns to the state's own.
+With a mouse or a pen, the eyes follow the pointer while it is over the page, where the state allows (§4), mixed with the state's own look by its attention. The pull is softly bounded: proportional near the character, approaching but never passing the edge of the eyes' travel far away (`x / √(1 + x²)`, two thirds of the way at 420 CSS px). The eyes travel most, the face less, and the figure leans up to 2.2° toward the look, so the head seems to turn. Springs smooth every movement: no jitter at any pointer speed. When the pointer leaves the window, the look returns to the state's own.
 
 **Touch** has no pointer to follow: a tap is a brief point of interest the character glances at for 1.4 s, then lets go. A touch's moves (scrolls and drags) are ignored. One set of listeners serves every character on the page, and exists only while a character listens. The inline size never follows the pointer.
 
@@ -112,7 +102,7 @@ With a mouse or a pen, the eyes follow the pointer while it is over the page, wh
 
 ## 8. Sizes
 
-In rem, so the character follows the interface's scale (`html { font-size: 90% }`): `inline` 1.5 rem (beside a line of text), `small` 3 rem, `medium` 6 rem, `large` 9 rem. It is a drawing, not a control: it takes no pointer events and no focus, so no target size applies. Crisp at every size: it is vector, and at the inline size the sheen and shadow, which would not read, are left out.
+In rem, so the character follows the interface's scale (`html { font-size: 90% }`): `inline` 1.5 rem (beside a line of text), `small` 3 rem, `medium` 6 rem, `large` 9 rem. It is a drawing, not a control: it takes no pointer events and no focus, so no target size applies. Crisp at every size: it is vector and flat.
 
 ## 9. Placements
 
@@ -179,15 +169,15 @@ Files: `states.ts` (the states, §4), `motion.ts` (springs, a state's motion, ge
 
 | # | Decision | As built | Why |
 |---|---|---|---|
-| E1 | The character's volume: gradients, a sheen and a contact shadow on the mascot | Built, for the character only; the mark itself stays flat (`16-brand.md` §3) | The founders' instruction asks for a soft, dimensional finish; the mark's rule keeps the logo clean wherever it is the logo. |
-| E2 | Ivory eyes with pupils, in every appearance | Built | The mark's open eyes show the ground; a pupil is what lets the character look. Ivory keeps the eyes readable on the dark body. |
+| E1 | The character is flat, like the mark: one color for the body, no gradient, highlight, shade or shadow | Built (founders' instruction, 2026-12-16) | Minimal, flat, cute and elegant is the intended style; the character stays of a piece with the mark. |
+| E2 | The eyes are upright bars in the ground's color, in every appearance | Built | The mark's eyes are openings onto the ground, so the ground's color is theirs and holds the mark's contrast in every appearance; bars that move with the gaze are what let a flat character look. |
 | E3 | `completed` on a flashcards session's saved summary, whatever the score | Built, inline beside "Saved" | It acknowledges that the work was saved, not the score; one hop, then still. The founders may prefer no character there. |
 | E4 | Eulen on Deep research, Council and tasks: at a run's card, in place of its badge, paced by the working light; on a task's page, beside its words; `listening` added for Council's views forming | As built (§5.5, §9) | The founders asked for Eulen where long work happens. Paced by the lap, the character and the light are one moment of real progress, so the concurrency budget holds and nothing moves between real steps or on a reopened page. The badge's kind icon was redundant with the card's words ("Deep research", "Council"), and the outcome glyphs are Eulen's own outcome poses, the words saying each. |
 | E5 | Empty and failed views that carry the character (§9) | As built | The new chat, the Dashboard, the Library, flashcards and notifications; failures of whole pages. Other views keep words alone. |
 
 ## 14. Verification
 
-- **Unit tests** (`pnpm test`): the state table's ranges and rules; the springs (no overshoot, retargeting without a jump, no fling after a stall); the brief window under 5 s and the loop; the scan's direction; blinks' rhythm and shape; the pointer's bound; the drawing; the component's contract (decorative by default, a named image with `label`, its state and size, still poses before motion, Motion's frame loop entered and left, no loop under reduced motion, unique gradient and mask names).
+- **Unit tests** (`pnpm test`): the state table's ranges and rules; the springs (no overshoot, retargeting without a jump, no fling after a stall); the brief window under 5 s and the loop; the scan's direction; blinks' rhythm and shape; the pointer's bound; the drawing; the component's contract (decorative by default, a named image with `label`, its state and size, still poses before motion, Motion's frame loop entered and left, no loop under reduced motion, unique mask names).
 - **Long work** (2026-12-16): `RunStatusCard.test.tsx`, `ResearchTrail.test.tsx` and `CouncilTrail.test.tsx` hold each run's state on its card; `features/tasks/character.test.ts` the task's; `EulenCharacter.test.tsx` the pacing (still on arrival, its motion on a new beat or state, then still within 5 s). Rendered in the playground's live research and Council trails (light and dark, English and Arabic) and on task pages against the local backend's sign-in, with the tasks' reads stood in, at 1280 and 390 px.
 - **End to end** (`e2e/character.spec.ts`, Chromium, Firefox and WebKit): decorative in every state; the eyes follow the pointer, and not while thinking; still once settled, writing nothing; under reduced motion the still pose whatever the pointer does, and a new state at once; axe clean in English and Arabic.
 - **Rendered** in Chromium on 2026-12-16 in the design playground: every state in light, dark and both increased-contrast appearances; following the pointer left, right, up, down and near; every transition from state to state; the sizes; the status line; English and Arabic; reduced motion; forced colors (emulated); small and large viewports.

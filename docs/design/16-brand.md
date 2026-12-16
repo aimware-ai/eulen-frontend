@@ -45,7 +45,7 @@ The source's orange is not used: it is not one of the founders' colors, it sits 
 
 **Never:** add lettering other than the name as §2.1 sets it; use any color but Royal Blue (or the one-color and forced-color forms); add outlines, shadows, gradients or textures; distort, rotate or crop the mark; place it on a busy photograph; **mirror it in right-to-left layouts** (it is a logo, `CLAUDE.md` §5; its gaze stays to the right in both languages); animate it. These rules are the mark's, wherever it stands as the logo (the rail, the tab, the icons, emails).
 
-**The character.** The same silhouette, given soft volume, open eyes and motion, is Eulen's character (`17-character.md`): it appears where there is nothing to read yet or beside what Eulen is doing, never as the logo. Its gradients, sheen, shadow and motion are its own (`17-character.md` §2–§5); it is never mirrored either, and keeps the mark's rules on color, shape and demographic neutrality.
+**The character.** The same silhouette, flat, with eyes that look and with motion, is Eulen's character (`17-character.md`): it appears where there is nothing to read yet or beside what Eulen is doing, never as the logo. Its eyes and motion are its own (`17-character.md` §2–§5); it is never mirrored either, and keeps the mark's rules on color, shape and demographic neutrality.
 
 **Accessibility:** as a home link or logo, the mark has the accessible name "Eulen"; anywhere it repeats a visible name or decorates, it is hidden from assistive technology. It is a graphic, so it needs 3:1 against its ground (WCAG 1.4.11), which every treatment above meets.
 

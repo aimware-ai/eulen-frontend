@@ -85,7 +85,7 @@ describe("EulenCharacter", () => {
     expect(renderStep).not.toHaveBeenCalled();
   });
 
-  it("gives each character its own gradient and mask names", () => {
+  it("gives each character its own mask names", () => {
     const { container } = render(
       <>
         <EulenCharacter state="idle" />

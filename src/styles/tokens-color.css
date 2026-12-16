@@ -35,20 +35,12 @@
   --color-brand: #0035d0;
   --color-brand-on: #faf9f7;
   /*
-   * Eulen's character (17-character.md §3): Royal Blue given volume, lit from the upper start. The body
-   * is the brand color itself; its light, shade and underside are that blue lightened and deepened, never
-   * another hue (02-direction.md §7, item 3). The eyes are Ivory in every appearance, the pupils a deep
-   * ink-blue, and the contact shadow the ground's own ink, faint.
+   * Eulen's character (17-character.md §3): flat, two colors and nothing else. The body is the brand
+   * color itself; its eyes are the ground's color, as the mark's eyes are openings onto the ground, so
+   * they hold the mark's own contrast in every appearance. No gradient, light, shade or shadow.
    */
   --color-character-body: var(--color-brand);
-  --color-character-light: #3c69ec;
-  --color-character-shade: #0029a8;
-  --color-character-under: #001c78;
-  --color-character-sheen: #ffffff;
-  --color-character-eye: #faf9f7;
-  --color-character-eye-edge: #dde2ef;
-  --color-character-pupil: #0a1236;
-  --color-character-shadow: rgb(31 30 27 / 0.18);
+  --color-character-eye: var(--color-background);
   /*
    * Marks drawn on a student's own file in the reader (35-reader.md §4, B1–B2). A PDF's page is its own
    * paper, light in every appearance, so these keep their light values in every appearance and are not
@@ -117,11 +109,6 @@
   --color-status-info-subtle: #113039;
   --color-brand: #4f90f5;
   --color-brand-on: #171613;
-  --color-character-light: #8cb8ff;
-  --color-character-shade: #2a62c8;
-  --color-character-under: #163a85;
-  --color-character-eye-edge: #d3dbec;
-  --color-character-shadow: rgb(0 0 0 / 0.5);
   --color-chart-series-2: #c3518d;
   --color-chart-series-3: #cd99fe;
   --color-chart-series-4: #2663c9;
@@ -158,11 +145,6 @@
     --color-status-info-subtle: #113039;
     --color-brand: #4f90f5;
     --color-brand-on: #171613;
-    --color-character-light: #8cb8ff;
-    --color-character-shade: #2a62c8;
-    --color-character-under: #163a85;
-    --color-character-eye-edge: #d3dbec;
-    --color-character-shadow: rgb(0 0 0 / 0.5);
     --color-chart-series-2: #c3518d;
     --color-chart-series-3: #cd99fe;
     --color-chart-series-4: #2663c9;
@@ -195,8 +177,6 @@
   --color-status-info: #0c4b5c;
   --color-status-info-subtle: #dff2f9;
   --color-scrim: rgb(17 15 12 / 0.48);
-  --color-character-shade: #00229a;
-  --color-character-pupil: #050a24;
 }
 
 @media (prefers-contrast: more) {
@@ -220,8 +200,6 @@
     --color-status-info: #0c4b5c;
     --color-status-info-subtle: #dff2f9;
     --color-scrim: rgb(17 15 12 / 0.48);
-    --color-character-shade: #00229a;
-    --color-character-pupil: #050a24;
   }
 }
 
@@ -252,12 +230,6 @@
   --color-status-info-subtle: #0b2b34;
   --color-brand: #869efc;
   --color-brand-on: #0a0907;
-  --color-character-light: #b8c7ff;
-  --color-character-shade: #5a72da;
-  --color-character-under: #33459a;
-  --color-character-eye-edge: #d6dcf0;
-  --color-character-pupil: #070b22;
-  --color-character-shadow: rgb(0 0 0 / 0.62);
   --color-scrim: rgb(0 0 0 / 0.72);
 }
 
@@ -287,12 +259,6 @@
     --color-status-info-subtle: #0b2b34;
     --color-brand: #869efc;
     --color-brand-on: #0a0907;
-    --color-character-light: #b8c7ff;
-    --color-character-shade: #5a72da;
-    --color-character-under: #33459a;
-    --color-character-eye-edge: #d6dcf0;
-    --color-character-pupil: #070b22;
-    --color-character-shadow: rgb(0 0 0 / 0.62);
     --color-scrim: rgb(0 0 0 / 0.72);
   }
 }
@@ -323,12 +289,6 @@
     --color-status-info-subtle: #0b2b34;
     --color-brand: #869efc;
     --color-brand-on: #0a0907;
-    --color-character-light: #b8c7ff;
-    --color-character-shade: #5a72da;
-    --color-character-under: #33459a;
-    --color-character-eye-edge: #d6dcf0;
-    --color-character-pupil: #070b22;
-    --color-character-shadow: rgb(0 0 0 / 0.62);
     --color-scrim: rgb(0 0 0 / 0.72);
   }
 }
@@ -359,12 +319,6 @@
     --color-status-info-subtle: #0b2b34;
     --color-brand: #869efc;
     --color-brand-on: #0a0907;
-    --color-character-light: #b8c7ff;
-    --color-character-shade: #5a72da;
-    --color-character-under: #33459a;
-    --color-character-eye-edge: #d6dcf0;
-    --color-character-pupil: #070b22;
-    --color-character-shadow: rgb(0 0 0 / 0.62);
     --color-scrim: rgb(0 0 0 / 0.72);
   }
 }
