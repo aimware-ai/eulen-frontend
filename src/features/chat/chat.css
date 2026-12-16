@@ -21,33 +21,57 @@
 }
 
 /*
- * Where the composer sits (20-chat.md §4.2). The conversation above the dock and this space below it
- * share the free height: on a new chat half each, so the composer rests in the column's middle with the
- * new chat's line just above it; in a thread all of it goes to the conversation and the composer rests at
- * its foot. The two shares always sum to one, so the composer travels in step with the curve, on the
- * rail's curve (09-motion.md §4.12), and an interrupted move turns back from where it is.
+ * Where the composer sits (20-chat.md §4.2). The free height is shared by the headroom above the
+ * conversation and the rise below the composer. On a new chat they take half each and the conversation
+ * keeps its content's height (`--chat-start-content`, measured by the new chat), so the character, its
+ * line, anything opened under it and the composer rest together in the column's middle: whatever opens
+ * there makes room on both sides at once. In a thread all of it goes to the conversation and the composer
+ * rests at its foot. The shares always sum to one and move on the rail's curve (09-motion.md §4.12), so
+ * the composer travels in step and an interrupted move turns back from where it is.
  */
+.eulen-chat-headroom,
 .eulen-chat-rise {
   flex: 0 1 0;
 }
 
+.eulen-chat-headroom,
 .eulen-chat-conversation,
 .eulen-chat-rise {
   transition: flex-grow var(--motion-dock) var(--ease-out);
 }
 
-.eulen-chat[data-start] .eulen-chat-conversation,
+/*
+ * Leaving a new chat, its height eases out with its share, so the composer settles without a jump. On a
+ * new chat a change of height is laid out at once, and the new chat glides what it moved (ChatScreen).
+ */
+.eulen-chat:not([data-start]) .eulen-chat-conversation {
+  transition-property: flex-grow, flex-basis;
+}
+
+.eulen-chat[data-start] .eulen-chat-headroom,
 .eulen-chat[data-start] .eulen-chat-rise {
   flex-grow: 0.5;
 }
 
+/*
+ * Drawn only above its foot, so what glides down into the composer's place while room opens is hidden
+ * under the composer's edge, never drawn past it.
+ */
+.eulen-chat[data-start] .eulen-chat-conversation {
+  flex-grow: 0;
+  flex-basis: var(--chat-start-content, auto);
+  clip-path: inset(-100vmax -100vmax 0 -100vmax);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .eulen-chat-headroom,
   .eulen-chat-conversation,
   .eulen-chat-rise {
     transition: none;
   }
 }
 
+:root[data-reduce-motion] .eulen-chat-headroom,
 :root[data-reduce-motion] .eulen-chat-conversation,
 :root[data-reduce-motion] .eulen-chat-rise {
   transition: none;
@@ -67,14 +91,24 @@
   padding-inline: var(--space-4);
 }
 
-/* The new chat's character and line sit just above the composer, which rests in the column's middle. */
+/*
+ * The new chat's place: its content at the top, read from its first line on, and scrolled within when
+ * the column is shorter than it.
+ */
 .eulen-chat-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+/* The character, its line and the studies nudge, at their own height, which the conversation keeps. */
+.eulen-chat-start {
   display: grid;
-  flex: 1;
-  align-content: end;
+  flex: none;
   gap: var(--space-6);
   padding-block: var(--space-6);
-  overflow-y: auto;
 }
 
 .eulen-chat-state {

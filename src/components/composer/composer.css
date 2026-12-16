@@ -19,6 +19,9 @@
   /* The Composer's own geometry (Composer.md §Anatomy). */
   --composer-radius: 1.5rem;
   --composer-padding: var(--space-2);
+  /* Above and below, twice the sides' room: with the field's own room and the gap to the bar, the
+     Composer stands 7.15 rem at one line, its text, controls and edges where the sides put them. */
+  --composer-padding-block: var(--space-4);
   /* Body text; on a touch screen never under 16 px, so a phone never zooms the page when it takes
      focus (05 §5; field/text-field.css). */
   --field-font-size: var(--type-body-size);
@@ -26,11 +29,11 @@
 
   position: relative;
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   box-sizing: border-box;
   min-inline-size: 0;
   /* Less the edge's second pixel, so the field is the size its anatomy gives. */
-  padding: calc(var(--composer-padding) - 1px);
+  padding: calc(var(--composer-padding-block) - 1px) calc(var(--composer-padding) - 1px);
   font-family: var(--font-ui);
   color: var(--color-text-primary);
   background-color: var(--color-background);
@@ -159,7 +162,7 @@
  */
 .eulen-composer .eulen-composer-input {
   display: block;
-  padding-block: var(--space-1);
+  padding-block: 0.45rem;
   font-size: var(--field-font-size);
   line-height: var(--field-leading);
   overflow-wrap: break-word;
