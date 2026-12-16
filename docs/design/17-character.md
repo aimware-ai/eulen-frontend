@@ -71,11 +71,11 @@ Motion is the character's whole personality and is held to `09-motion.md`: it co
 
 ### 5.1 Springs and transitions
 
-Every part of the pose moves on a critically damped spring (no overshoot, M5) toward its target, from where it is and with the speed it has, so a new state mid-way is taken up without a jump (M7). The eyes are quickest (ω 15), the lids quicker (18), the body slower (8–9), as a head turns after the eyes. A state's `tempo` scales them on the way in (falling asleep at 0.45). A frame after a stall is taken in steps of at most 1/30 s, and no frame counts for more than 0.1 s, so nothing is flung after a hidden tab.
+Every part of the pose moves on a critically damped spring (no overshoot, M5) toward its target, from where it is and with the speed it has, so a new state mid-way is taken up without a jump (M7). The eyes are quickest (ω 15), the lids quicker (18), the body slower (8–9), as a head turns after the eyes. A state's `tempo` scales them on the way in, for its first 1.8 s (falling asleep at 0.45); after it, every state moves at the standard pace. A frame after a stall is taken in steps of at most 1/30 s, and no frame counts for more than 0.1 s, so nothing is flung after a hidden tab.
 
 ### 5.2 A state's own motion
 
-Very small: a breath is 0.9% of height over 3.6 s; the scan moves the look across a line in 1.5 s and back in 0.32 s. It runs **briefly by default**: under 5 s after the state arrives, easing to stillness over the last 0.7 s (WCAG 2.2.2, `09-motion.md` §2), blinks included. A state shown beside work **the student started** (the chat's status line) runs as long as the work does (`ambient="loop"`), exactly as the pending shimmer's `loop` does (§4.5), and stops with it.
+Very small: a breath is 0.9% of height over 3.6 s; the scan moves the look across a line in 1.5 s and back in 0.32 s. It runs **briefly by default**: for 4 s after the state arrives, easing to stillness over the last 0.7 s, and the springs, a little behind, come to rest inside 5 s (WCAG 2.2.2, `09-motion.md` §2), blinks included. A state shown beside work **the student started** (the chat's status line) runs as long as the work does (`ambient="loop"`), exactly as the pending shimmer's `loop` does (§4.5), and stops with it.
 
 Blinks: the first 260 ms after a state arrives (the character looks up at the student), then every 2.6–5.4 s on a rhythm of its own; 190 ms each (closing in 70, held 30). A large glance made by the student's pointer comes with one blink, as a glance does.
 
@@ -85,7 +85,7 @@ One-time, inside the 450 ms outcome budget (M4): `completed` gathers, hops 26 un
 
 ### 5.4 One loop, and only while something moves
 
-The character runs on **Motion's own frame loop** (`frame.read`, `frame.render`): no loop of its own, and no second animation engine (`FRONTEND_TECH_STACK.md` §2.1). It reads where it is in the read step and writes in the render step, so it never forces a layout. It writes only `transform` attributes and `opacity`: nothing is laid out. It subscribes only while there is something to move and stops the moment the figure is still, so a settled character costs nothing (measured: no attribute written over a second once still). It does not run off screen (an `IntersectionObserver`) or in a hidden tab (no frames are delivered), and it resumes from where it was.
+The character runs on **Motion's own frame loop** (`frame.read`, `frame.render`): no loop of its own, and no second animation engine (`FRONTEND_TECH_STACK.md` §2.1). It reads where it is in the read step and writes in the render step, so it never forces a layout. It writes only `transform` attributes and `opacity`: nothing is laid out. It subscribes only while there is something to move and stops the moment the figure is still, so a settled character costs nothing (measured: no attribute written over 1.5 s once still). It does not run off screen (an `IntersectionObserver`) or in a hidden tab (no frames are delivered), and it resumes from where it was.
 
 ### 5.5 Sound
 
@@ -177,5 +177,6 @@ Files: `states.ts` (the states, §4), `motion.ts` (springs, a state's motion, ge
 ## 14. Verification
 
 - **Unit tests** (`pnpm test`): the state table's ranges and rules; the springs (no overshoot, retargeting without a jump, no fling after a stall); the brief window under 5 s and the loop; the scan's direction; blinks' rhythm and shape; the pointer's bound; the drawing; the component's contract (decorative by default, a named image with `label`, its state and size, still poses before motion, Motion's frame loop entered and left, no loop under reduced motion, unique gradient and mask names).
+- **End to end** (`e2e/character.spec.ts`, Chromium, Firefox and WebKit): decorative in every state; the eyes follow the pointer, and not while thinking; still once settled, writing nothing; under reduced motion the still pose whatever the pointer does, and a new state at once; axe clean in English and Arabic.
 - **Rendered** in Chromium on 2026-12-16 in the design playground: every state in light, dark and both increased-contrast appearances; following the pointer left, right, up, down and near; every transition from state to state; the sizes; the status line; English and Arabic; reduced motion; forced colors (emulated); small and large viewports.
-- **Not yet verified:** a performance trace on a low-end Android device; WebKit and Firefox by eye (the end-to-end suite runs the playground in both); a real forced-colors session (emulated only).
+- **Not yet verified:** a performance trace on a low-end Android device; WebKit and Firefox by eye (their end-to-end runs check behavior, not looks); a real forced-colors session (emulated only).
