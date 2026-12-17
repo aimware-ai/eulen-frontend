@@ -47,11 +47,11 @@
 
 ## 3. Composition
 
-Settings reads as a short book about the account, which is the direction's own picture of Eulen ("a well-made study book", `02-direction.md` §3): its contents on one line, then five chapters, each a spread of a margin beside a column (`05-layout.md` §10). Structure is space and hairlines; nothing is boxed or raised, and no color is used that the rest of the workspace does not use.
+Settings reads as a short book about the account, which is the direction's own picture of Eulen ("a well-made study book", `02-direction.md` §3): its contents on one line where the page is wide, then five chapters, each a spread of a margin beside a column (`05-layout.md` §10). Structure is space and hairlines; nothing is boxed or raised, and no color is used that the rest of the workspace does not use.
 
 ### 3.1 The contents
 
-"On this page", then the chapters by number and name, each a link to its place on the page (`/settings#eulen`). It is a navigation landmark named by that visible label. Its names lie under the sliding highlight (`09-motion.md` §4.10). The numbers are two digits in the interface's own (`01`, `٠١`); they are drawn for the eye, and the list numbers its items for assistive technology. Choosing a chapter names it in the address in place of the page's own step in the history, not after it: Back leaves Settings, as it always did, rather than undoing a move down the page.
+The chapters by number and name, each a link to its place on the page (`/settings#eulen`), with no label of their own on the page (founder instruction, 2026-12-17: the line is its names alone). It is a navigation landmark named for assistive technology by the page's title ("Settings", «الإعدادات»). It is shown only where the chapters' margins stand beside their columns (§3.4); in narrower space, phones included, the page is the chapters alone, each still its own address and heading. Its names lie under the sliding highlight (`09-motion.md` §4.10). The numbers are two digits in the interface's own (`01`, `٠١`); they are drawn for the eye, and the list numbers its items for assistive technology. Choosing a chapter names it in the address in place of the page's own step in the history, not after it: Back leaves Settings, as it always did, rather than undoing a move down the page.
 
 ### 3.2 The chapters
 
@@ -79,8 +79,8 @@ Decided by the page's own width, never the device (`05-layout.md` §5):
 
 | The page has | Layout |
 |---|---|
-| 61.5 rem or more | A chapter's head in a margin of 15 rem beside its column, which is 43 rem at most: three cards across, each one's name on a line. The head is held in place while its chapter is read. The contents' label stands in the margin and its names in the column |
-| less | The head above the column, the contents' label above its names, which wrap onto further lines |
+| 61.5 rem or more | A chapter's head in a margin of 15 rem beside its column, which is 43 rem at most: three cards across, each one's name on a line. The head is held in place while its chapter is read. The contents' names stand in the column, the margin above them left empty |
+| less | The head above the column; no contents |
 | 34 rem or more | A kind of notification keeps one line, its two places in columns (§4.5); a fact's actions stand at its line's end (§4.7) |
 | room for two fields of 16 rem | Fields two across, never three, which would part a pair (university and major) |
 

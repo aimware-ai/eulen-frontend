@@ -126,7 +126,9 @@ describe("Settings' contents", () => {
         <SettingsContents onJump={() => undefined} />
       </Page>,
     );
-    const contents = screen.getByRole("navigation", { name: "On this page" });
+    // Named by the page's title, with no label of its own on the page: its links are all it shows.
+    const contents = screen.getByRole("navigation", { name: "Settings" });
+    expect(contents.textContent).toBe("01Profile02Eulen03Look and sound04Notifications05Account");
     const links = within(contents).getAllByRole("link");
     // Named by the chapter alone: the list numbers its items, and the numeral is only drawn.
     expect(links.map((link) => link.textContent)).toEqual([
@@ -148,7 +150,7 @@ describe("Settings' contents", () => {
         <SettingsContents onJump={() => undefined} />
       </Page>,
     );
-    const links = within(screen.getByRole("navigation", { name: "في هذه الصفحة" })).getAllByRole(
+    const links = within(screen.getByRole("navigation", { name: "الإعدادات" })).getAllByRole(
       "link",
     );
     expect(links[0]?.textContent).toBe("٠١الملف الشخصي");

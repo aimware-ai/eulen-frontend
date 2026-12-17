@@ -1,5 +1,6 @@
 /*
- * Settings, composed (23-settings-account.md §3): the page's contents on one line, then its chapters.
+ * Settings, composed (23-settings-account.md §3): in wide space the page's contents on one line, then
+ * its chapters.
  * Each chapter is a spread: a margin holding its number, its name and what it holds, beside a column of
  * its parts. In narrow space the margin stands above the column. Structure from space and hairlines,
  * with the start of a chapter's rule in ink; nothing is boxed or raised (02-direction.md §6, item 3).
@@ -27,19 +28,10 @@
 
 /* ---------- The contents: the chapters by number and name, on one line ---------- */
 
+/* Only in wide space, where the names stand in the column above the chapters (below); in narrow space
+   the page is the chapters alone. */
 .eulen-settings-contents {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1) var(--space-16);
-  align-items: center;
-  padding-block-end: var(--space-6);
-}
-
-.eulen-settings-contents-label {
-  margin: 0;
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
-  color: var(--color-text-secondary);
+  display: none;
 }
 
 /* The names and the highlight that slides under them: the highlight is placed from this element. */
@@ -204,6 +196,17 @@
   .eulen-settings-contents,
   .eulen-settings-chapter {
     grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .eulen-settings-contents {
+    display: grid;
+    column-gap: var(--space-16);
+    padding-block-end: var(--space-6);
+  }
+
+  /* In the column, over the chapters' parts; the margin above it is left empty. */
+  .eulen-settings-contents-names {
+    grid-column: 2;
   }
 
   /* Held where a chapter brought into view leaves it, so it does not move once it is there. A held

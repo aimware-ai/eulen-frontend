@@ -34,8 +34,10 @@ test("lists its chapters, and its contents take the student to one and name it i
     "Notifications",
     "Account",
   ]);
-  const contents = page.getByRole("navigation", { name: "On this page" });
+  // In wide space, the chapters' names alone, with no label of their own.
+  const contents = page.getByRole("navigation", { name: "Settings", exact: true });
   await expect(contents.getByRole("link")).toHaveCount(5);
+  await expect(contents).toHaveText(/^01\s*Profile\s*02\s*Eulen/);
 
   const steps = await page.evaluate(() => window.history.length);
   // More lands above the chapter on the way to it (the chapter before it grows at the travel's first
@@ -91,6 +93,12 @@ test("lists its chapters, and its contents take the student to one and name it i
   // And once more, with nothing in its way.
   await contents.getByRole("link", { name: "Notifications" }).click();
   await expect.poll(() => restOf(page, "Notifications")).toBeCloseTo(0, 0);
+
+  // Where the chapters' margins stand above their columns, as on a phone, the page is the chapters
+  // alone.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(contents).toBeHidden();
+  await expect(page.getByRole("region", { name: "Profile", exact: true })).toBeVisible();
 });
 
 /**

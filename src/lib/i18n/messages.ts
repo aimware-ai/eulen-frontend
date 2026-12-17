@@ -55,7 +55,6 @@ const en = {
   "settings.notifications.title": "Notifications",
   "settings.notifications.always":
     "Emails about your account, such as confirmation links and codes, are always sent.",
-  "settings.contents.label": "On this page",
   "settings.chapter.profile.note": "Your picture, your studies, and how others see you.",
   "settings.chapter.eulen": "Eulen",
   "settings.chapter.eulen.note": "How it answers, and what it remembers about you.",
@@ -1151,7 +1150,6 @@ const ar: Record<MessageId, string> = {
   "settings.presence.title": "مجموعات الدراسة",
   "settings.notifications.title": "الإشعارات",
   "settings.notifications.always": "رسائل حسابك، مثل روابط التأكيد والرموز، تُرسَل دائمًا.",
-  "settings.contents.label": "في هذه الصفحة",
   "settings.chapter.profile.note": "صورتك ودراستك وكيف يراك الآخرون.",
   "settings.chapter.eulen": "Eulen",
   "settings.chapter.eulen.note": "كيف يجيب، وما يتذكّره عنك.",

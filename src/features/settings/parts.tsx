@@ -304,18 +304,16 @@ function numeral(intl: IntlShape, number: number): string {
 
 /**
  * The page's contents (23-settings-account.md §3): its chapters by number and name, each a link to its
- * place on the page (`/settings#eulen`), under the sliding highlight (09-motion.md §4.10). `onJump`
+ * place on the page (`/settings#eulen`), under the sliding highlight (09-motion.md §4.10). Shown only
+ * where the chapters' margins stand beside their columns (settings.css). `onJump`
  * takes the student there in place; a link opened another way (a new tab) is left to the browser.
  */
 export function SettingsContents({ onJump }: { onJump: (chapter: ChapterId) => void }) {
   const t = useT();
   const intl = useIntl();
-  const labelId = useId();
   return (
-    <nav className="eulen-settings-contents" aria-labelledby={labelId}>
-      <p className="eulen-settings-contents-label" id={labelId}>
-        {t("settings.contents.label")}
-      </p>
+    // Named for assistive technology by the page's own title; it shows no label of its own.
+    <nav className="eulen-settings-contents" aria-label={t("settings.title")}>
       {/* The highlight stands beside the list, as the rail's does: a list holds only its items. */}
       <div className="eulen-settings-contents-names">
         <ItemHighlight
