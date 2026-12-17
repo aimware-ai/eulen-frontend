@@ -1,7 +1,7 @@
 /*
  * Eulen's character (docs/design/17-character.md): sizes in rem, so it follows the interface's scale,
  * and every color a token (tokens-color.css, §3), so it follows the appearance and the contrast. Under
- * forced colors it is drawn in the system's own two colors, flat, its eyes still open in its body.
+ * forced colors it is drawn in the system's own two colors, its eyes still open in its body.
  */
 
 .eulen-character {
@@ -30,58 +30,21 @@
   --character-size: 9rem;
 }
 
-/* ---------- Tones (§3) ---------- */
+/* ---------- Colors (§3): flat, the body and its two ink eyes ---------- */
 
-.eulen-character-tone-light {
-  stop-color: var(--color-character-light);
+.eulen-character-body {
+  fill: var(--color-character-body);
 }
 
-.eulen-character-tone-body {
-  stop-color: var(--color-character-body);
-}
-
-.eulen-character-tone-shade {
-  stop-color: var(--color-character-shade);
-}
-
-.eulen-character-tone-under {
-  stop-color: var(--color-character-under);
-}
-
-.eulen-character-tone-sheen {
-  stop-color: var(--color-character-sheen);
-}
-
-.eulen-character-tone-shadow {
-  stop-color: var(--color-character-shadow);
-}
-
-.eulen-character-tone-eye {
-  stop-color: var(--color-character-eye);
-}
-
-.eulen-character-tone-eye-edge {
-  stop-color: var(--color-character-eye-edge);
-}
-
-.eulen-character-iris {
-  fill: var(--color-character-pupil);
-}
-
-.eulen-character-glint {
+.eulen-character-eye {
   fill: var(--color-character-eye);
 }
 
 .eulen-character-closed {
   fill: none;
-  stroke: var(--color-character-pupil);
+  stroke: var(--color-character-eye);
   stroke-width: 9;
   stroke-linecap: round;
-}
-
-/* At the inline size the sheen and the shadow do not read; the figure stays crisp without them. */
-.eulen-character[data-size="inline"] :is(.eulen-character-sheen, .eulen-character-shadow) {
-  display: none;
 }
 
 /* ---------- Forced colors (§3) ---------- */
@@ -95,23 +58,100 @@
     fill: CanvasText;
   }
 
-  .eulen-character :is(.eulen-character-under, .eulen-character-sheen, .eulen-character-shadow) {
-    display: none;
-  }
-
   .eulen-character .eulen-character-eye {
-    fill: Canvas;
-  }
-
-  .eulen-character .eulen-character-iris {
-    fill: CanvasText;
-  }
-
-  .eulen-character .eulen-character-glint {
     fill: Canvas;
   }
 
   .eulen-character .eulen-character-closed {
     stroke: Canvas;
+  }
+}
+
+/* ---------- Thinking: three bouncing dots (§4) ---------- */
+
+/*
+ * While thinking, the figure gathers into three dots in its own color, which bounce one after another;
+ * when the thinking ends they gather back into the figure. Both ways on motion.enter. The dots rise and
+ * fall in turn, first, second, third, each on an even in-and-out curve, then rest a moment, in one
+ * unbroken loop until the thinking ends: thinking is always the student's own work under way
+ * (09-motion.md §2). On a run's card, paced by the working light, the dots hold still.
+ */
+.eulen-character-morph,
+.eulen-character-dots {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity var(--motion-enter) var(--ease-out-strong),
+    scale var(--motion-enter) var(--ease-out-strong);
+}
+
+.eulen-character-dots {
+  opacity: 0;
+  scale: 0.6;
+}
+
+.eulen-character[data-state="thinking"] .eulen-character-morph {
+  opacity: 0;
+  scale: 0.5;
+}
+
+.eulen-character[data-state="thinking"] .eulen-character-dots {
+  opacity: 1;
+  scale: 1;
+}
+
+.eulen-character-dot {
+  fill: var(--color-character-body);
+  transform-box: fill-box;
+}
+
+.eulen-character[data-state="thinking"]:not([data-motion="paced"]) .eulen-character-dot {
+  animation: eulen-character-dot var(--motion-thinking-dots) var(--ease-sweep) infinite both;
+  animation-delay: var(--dot-delay, 0s);
+}
+
+.eulen-character-dot:nth-child(2) {
+  --dot-delay: var(--motion-thinking-dots-stagger);
+}
+
+.eulen-character-dot:nth-child(3) {
+  --dot-delay: calc(2 * var(--motion-thinking-dots-stagger));
+}
+
+/* Up and down in the first 44% of the loop, each half on the even curve, then at rest. */
+@keyframes eulen-character-dot {
+  0%,
+  44%,
+  100% {
+    translate: 0 0;
+  }
+
+  22% {
+    translate: 0 -55%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eulen-character-morph,
+  .eulen-character-dots {
+    transition: none;
+  }
+
+  .eulen-character[data-state="thinking"] .eulen-character-dot {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion] :is(.eulen-character-morph, .eulen-character-dots) {
+  transition: none;
+}
+
+:root[data-reduce-motion] .eulen-character[data-state="thinking"] .eulen-character-dot {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  .eulen-character .eulen-character-dot {
+    fill: CanvasText;
   }
 }

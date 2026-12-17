@@ -59,7 +59,8 @@ test("the first message makes its thread, takes its address, and streams its ans
   const student = await newStudent();
   await openApp(page, student);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New chat");
-  await expect(page.getByRole("heading", { name: "What are we working on?" })).toBeVisible();
+  // The new chat's opening line, which follows the time of day.
+  await expect(page.locator(".eulen-chat-start").getByRole("heading", { level: 2 })).toBeVisible();
 
   const question = `Explain this (${randomUUID()})`;
   await send(page, question);

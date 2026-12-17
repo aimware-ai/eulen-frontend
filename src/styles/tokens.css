@@ -63,6 +63,9 @@
   /* A usage meter's figure (04-type.md §2.1, title-1; components/UsageMeter.md). */
   --type-title-1-size: 1.75rem;
   --type-title-1-leading: 2.125rem;
+  /* Eulen's line under its large character (04-type.md §2.1, display): 1.5 times title-2, set close. */
+  --type-display-size: 2.0625rem;
+  --type-display-leading: 2.375rem;
 }
 
 /* The face follows a stated language too, where a component has not set its own (a code face). */
@@ -113,6 +116,10 @@
   /* The composer settling from the new chat's middle to the conversation's foot, and back (09-motion.md
      §4.12): the rail's curve, over a time that fits its longer way. */
   --motion-dock: 320ms;
+  /* Thinking's three dots (09-motion.md §4.13): one bounce of the three, each dot a stagger after the
+     last; the figure gives way to them and comes back on motion.enter. */
+  --motion-thinking-dots: 1800ms;
+  --motion-thinking-dots-stagger: 220ms;
   --motion-stack: 320ms;
   --motion-stack-dim: 0.08;
   --motion-stack-shrink: 0.03;
@@ -245,4 +252,6 @@
   --type-title-2-leading: 2.25rem;
   --type-title-1-size: 1.875rem;
   --type-title-1-leading: 2.75rem;
+  --type-display-size: 2.25rem;
+  --type-display-leading: 3.25rem;
 }

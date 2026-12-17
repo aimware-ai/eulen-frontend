@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
@@ -11,6 +11,8 @@ import { useMe } from "../preferences/usePreferences";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
 import { useComposerField } from "./focus";
+import { greetingFor, untilNextPart } from "./greeting";
+import { useStartPlace } from "./start-place";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 
 import { useWorkspacePlace } from "./routing";
@@ -63,21 +65,51 @@ function NewChatNudge() {
 }
 
 /**
- * The new chat (`/`): Eulen's character and the line above the composer, until the first message. The
- * character is ready, and waits on the student while they write (17-character.md §9).
+ * The new chat's opening line (20-chat.md §4.4): one of the lines for the time of day on the student's
+ * clock, chosen as the new chat opens and kept while it stays, so it never changes under them; if the
+ * page is still open when the next part of the day begins, a line for that part takes its place.
+ */
+function useGreeting() {
+  const [greeting, setGreeting] = useState(() => greetingFor(new Date()));
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      const wait = untilNextPart(new Date());
+      if (wait === null) return;
+      // A second past the edge, so the clock is surely in the next part when it is read.
+      timer = setTimeout(() => {
+        setGreeting(greetingFor(new Date()));
+        schedule();
+      }, wait + 1000);
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, []);
+  return greeting;
+}
+
+/**
+ * The new chat (`/`): Eulen's character and its opening line above the composer, until the first
+ * message. The character is ready, and waits on the student while they write (17-character.md §9). It
+ * rests with the composer in the column's middle, and what opens in it makes room above and below (§4.2).
  */
 function NewChat() {
   const intl = useIntl();
   const writing = useComposerWriting();
+  const greeting = useGreeting();
+  const content = useRef<HTMLDivElement>(null);
+  useStartPlace(content);
   return (
     <div className="eulen-chat-empty">
-      <StateMessage
-        tone="empty"
-        headingLevel={2}
-        title={intl.formatMessage({ id: "chat.newChat.title" })}
-        character={writing ? "waiting" : "idle"}
-      />
-      <NewChatNudge />
+      <div ref={content} className="eulen-chat-start">
+        <StateMessage
+          tone="empty"
+          headingLevel={2}
+          title={intl.formatMessage({ id: greeting })}
+          character={writing ? "waiting" : "idle"}
+        />
+        <NewChatNudge />
+      </div>
     </div>
   );
 }
@@ -232,9 +264,10 @@ export function ChatScreen() {
     groups?.find((group) => group.id === sharedGroupId)?.role === "reader";
 
   return (
-    // A new chat holds the composer in the middle of the column; the first message settles it at the
-    // conversation's foot, and a new chat raises it again (20-chat.md §4.2).
+    // A new chat holds itself and the composer together in the middle of the column; the first message
+    // settles the composer at the conversation's foot, and a new chat raises it again (20-chat.md §4.2).
     <div className="eulen-chat" data-start={place.threadId === null ? "" : undefined}>
+      <div className="eulen-chat-headroom" aria-hidden="true" />
       <div className="eulen-chat-conversation">
         {place.threadId === null ? (
           <NewChat />

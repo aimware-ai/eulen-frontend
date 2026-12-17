@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { z } from "../src/lib/api/zod";
+import { ROOT_SCALE } from "../src/lib/layout/scale";
 
 /**
  * The app's first screen, from the build these tests use (no sign-in server needed): the home address
@@ -48,6 +49,33 @@ test.describe("app shell", () => {
       expect(response.status(), path!).toBe(200);
       // Not the app's page, which the server sends for an address it has no file for.
       expect(response.headers()["content-type"], path!).not.toContain("text/html");
+    }
+  });
+
+  test("centres the name's capitals on the mark beside it, at the default and at 200% text", async ({
+    page,
+  }) => {
+    await page.goto("/sign-in");
+    const home = page.locator(".eulen-frame-home");
+    await expect(home.locator(".eulen-wordmark")).toHaveText("Eulen");
+    await page.evaluate(() => document.fonts.ready);
+    // The browser's text size doubled doubles the root (e2e/scale.ts).
+    for (const root of ["", `${ROOT_SCALE * 200}%`]) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, root);
+      const { mark, name, fontSize } = await home.evaluate((link) => {
+        const word = link.querySelector(".eulen-wordmark")!;
+        return {
+          mark: link.querySelector(".eulen-mark")!.getBoundingClientRect().toJSON() as DOMRect,
+          name: word.getBoundingClientRect().toJSON() as DOMRect,
+          fontSize: Number.parseFloat(getComputedStyle(word).fontSize),
+        };
+      });
+      // The name's box is its capitals' band alone (16-brand.md §2.1), not the line with its ascent
+      // and descent, and that band's middle is the mark's.
+      expect(name.height).toBeLessThan(fontSize * 0.75);
+      expect(Math.abs(name.y + name.height / 2 - (mark.y + mark.height / 2))).toBeLessThan(0.5);
     }
   });
 

@@ -2,7 +2,17 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { applyDrawing, CharacterAnimator, type CharacterParts } from "./animator";
 import { drawingOf } from "./drawing";
-import { BODY, CLOSED_EYE, CONTENT_EYE, EYES, GROUND, UPPER_LID, VIEW_BOX } from "./geometry";
+import {
+  BODY,
+  CLOSED_EYE,
+  CONTENT_EYE,
+  EYE_BAR,
+  EYES,
+  THINKING_DOT,
+  THINKING_DOTS,
+  UPPER_LID,
+  VIEW_BOX,
+} from "./geometry";
 import { subscribePointer } from "./pointer";
 import { type CharacterState, STATES } from "./states";
 import "./eulen-character.css";
@@ -10,7 +20,7 @@ import "./eulen-character.css";
 /**
  * The character's sizes (docs/design/17-character.md §8), in rem so they follow the interface's scale:
  * - `inline`: beside a line of text (the chat's status line), 1.5 rem, drawn with the mark's small
- *   eyes (16-brand.md §2) and without its sheen and shadow, which do not read at that size;
+ *   eyes set a little further apart (16-brand.md §2), so they stay two at that size;
  * - `small`: 3 rem; `medium`: 6 rem; `large`: 9 rem, the empty and failed views' size.
  */
 export type CharacterSize = "inline" | "small" | "medium" | "large";
@@ -63,7 +73,7 @@ function eyeTransform(index: 0 | 1, small: boolean): string {
 }
 
 /**
- * Eulen's character (docs/design/17-character.md): the founders' mascot with soft volume, open eyes
+ * Eulen's character (docs/design/17-character.md): the founders' mascot, flat, with two ink eyes
  * that look, blink and close, and a small, calm motion for each state. Inline SVG drawn in the color
  * tokens, so it follows the appearance, contrast and forced colors. Still under reduced motion: each
  * state is then its pose alone.
@@ -124,8 +134,8 @@ export function EulenCharacter({
   }, [reduced, state, track, loop, paced, pace]);
 
   const name = label === undefined || label === "" ? undefined : label;
-  const gradient = (part: string) => `${id}-${part}`;
-  const url = (part: string) => `url(#${gradient(part)})`;
+  const localId = (part: string) => `${id}-${part}`;
+  const url = (part: string) => `url(#${localId(part)})`;
 
   return (
     <svg
@@ -133,63 +143,22 @@ export function EulenCharacter({
       className={className === undefined ? "eulen-character" : `eulen-character ${className}`}
       data-state={state}
       data-size={size}
+      data-motion={paced ? "paced" : loop ? "loop" : "brief"}
       viewBox={`${VIEW_BOX.x} ${VIEW_BOX.y} ${VIEW_BOX.width} ${VIEW_BOX.height}`}
       focusable="false"
       {...(name === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": name })}
     >
       <defs>
-        {/* The body's volume: lit from the upper start, deepening toward its far edge (§3). */}
-        <radialGradient
-          id={gradient("body")}
-          gradientUnits="userSpaceOnUse"
-          cx="190"
-          cy="170"
-          r="470"
-          fx="170"
-          fy="140"
-        >
-          <stop offset="0" className="eulen-character-tone-light" />
-          <stop offset="0.48" className="eulen-character-tone-body" />
-          <stop offset="1" className="eulen-character-tone-shade" />
-        </radialGradient>
-        {/* The underside, turned from the light: a soft occlusion toward the ground. */}
-        <linearGradient
-          id={gradient("under")}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1="300"
-          x2="0"
-          y2="600"
-        >
-          <stop offset="0" className="eulen-character-tone-under" stopOpacity="0" />
-          <stop offset="1" className="eulen-character-tone-under" stopOpacity="0.38" />
-        </linearGradient>
-        <radialGradient id={gradient("sheen")}>
-          <stop offset="0" className="eulen-character-tone-sheen" stopOpacity="0.5" />
-          <stop offset="0.55" className="eulen-character-tone-sheen" stopOpacity="0.16" />
-          <stop offset="1" className="eulen-character-tone-sheen" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={gradient("shadow")}>
-          <stop offset="0" className="eulen-character-tone-shadow" stopOpacity="1" />
-          <stop offset="1" className="eulen-character-tone-shadow" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={gradient("eye")} cx="0.4" cy="0.32" r="0.75">
-          <stop offset="0" className="eulen-character-tone-eye" />
-          <stop offset="1" className="eulen-character-tone-eye-edge" />
-        </radialGradient>
-        <clipPath id={gradient("body-clip")}>
-          <path d={BODY} />
-        </clipPath>
         {/*
-          Each eye shows through a mask: its opening, less its lids. Where a lid comes down, the eye is
-          simply not drawn and the body beneath shows, so a lid is always the body's own color.
+          Each eye shows through a mask, less its lid: where a lid comes down the eye is simply not
+          drawn and the body shows, so a lid is always the body's own color.
         */}
         {EYE_INDEXES.map((which) => {
           const eye = EYES[which];
           return (
             <mask
               key={which}
-              id={gradient(`eye-${which}`)}
+              id={localId(`eye-${which}`)}
               maskUnits="userSpaceOnUse"
               x={eye.cx - 60}
               y={eye.cy - 70}
@@ -197,7 +166,7 @@ export function EulenCharacter({
               height="140"
             >
               {/* A luminance mask's white shows and its black hides: mask values, not colors. */}
-              <path d={eye.path} fill="white" />
+              <rect x={eye.cx - 60} y={eye.cy - 70} width="120" height="140" fill="white" />
               <path
                 className="eulen-character-lid"
                 fill="black"
@@ -208,60 +177,59 @@ export function EulenCharacter({
           );
         })}
       </defs>
-      <g
-        className="eulen-character-shadow"
-        transform={still.shadow}
-        style={{ opacity: still.shadowOpacity }}
-      >
-        <ellipse cx={GROUND.x + 22} cy={GROUND.y + 16} rx="196" ry="17" fill={url("shadow")} />
-      </g>
-      <g className="eulen-character-figure" transform={still.figure}>
-        <path className="eulen-character-body" d={BODY} fill={url("body")} />
-        <path className="eulen-character-under" d={BODY} fill={url("under")} />
-        <g clipPath={url("body-clip")}>
-          <g className="eulen-character-sheen" transform={still.sheen}>
-            <ellipse
-              cx="178"
-              cy="128"
-              rx="118"
-              ry="70"
-              transform="rotate(-24 178 128)"
-              fill={url("sheen")}
-            />
-          </g>
-        </g>
-        <g className="eulen-character-face" transform={still.face}>
-          {EYE_INDEXES.map((which) => {
-            const eye = EYES[which];
-            return (
-              <g key={which} transform={eyeTransform(which, small)}>
-                <g mask={url(`eye-${which}`)}>
-                  <path className="eulen-character-eye" d={eye.path} fill={url("eye")} />
-                  <g className="eulen-character-pupil" transform={still.pupils[which]}>
-                    {/* At the inline size a smaller pupil leaves the eye's Ivory to read, as the mark's does. */}
-                    <g transform={small ? "scale(0.6)" : undefined}>
-                      <ellipse className="eulen-character-iris" rx="27" ry="39" />
-                      <circle className="eulen-character-glint" cx="-9" cy="-15" r="8.5" />
-                      <circle className="eulen-character-glint" cx="10" cy="15" r="3.5" />
+      {/*
+        Flat (§3): the body in one color, two eyes on it; no light, shade or shadow. While thinking the
+        figure gives way to three bouncing dots, and comes back when the thinking ends (§4).
+      */}
+      <g className="eulen-character-morph">
+        <g className="eulen-character-figure" transform={still.figure}>
+          <path className="eulen-character-body" d={BODY} />
+          <g className="eulen-character-face" transform={still.face}>
+            {EYE_INDEXES.map((which) => {
+              const eye = EYES[which];
+              return (
+                <g key={which} transform={eyeTransform(which, small)}>
+                  <g mask={url(`eye-${which}`)}>
+                    {/* The eye: one upright rounded bar, which moves with the gaze. */}
+                    <g className="eulen-character-pupil" transform={still.pupils[which]}>
+                      <rect
+                        className="eulen-character-eye"
+                        x={-EYE_BAR.halfWidth}
+                        y={-EYE_BAR.halfHeight}
+                        width={EYE_BAR.halfWidth * 2}
+                        height={EYE_BAR.halfHeight * 2}
+                        rx={EYE_BAR.halfWidth}
+                      />
                     </g>
                   </g>
+                  <path
+                    className="eulen-character-closed"
+                    d={CLOSED_EYE}
+                    transform={`translate(${eye.cx} ${eye.cy})`}
+                    style={{ opacity: still.closedOpacity[which] }}
+                  />
+                  <path
+                    className="eulen-character-closed eulen-character-content"
+                    d={CONTENT_EYE}
+                    transform={`translate(${eye.cx} ${eye.cy})`}
+                    style={{ opacity: still.contentOpacity[which] }}
+                  />
                 </g>
-                <path
-                  className="eulen-character-closed"
-                  d={CLOSED_EYE}
-                  transform={`translate(${eye.cx} ${eye.cy})`}
-                  style={{ opacity: still.closedOpacity[which] }}
-                />
-                <path
-                  className="eulen-character-closed eulen-character-content"
-                  d={CONTENT_EYE}
-                  transform={`translate(${eye.cx} ${eye.cy})`}
-                  style={{ opacity: still.contentOpacity[which] }}
-                />
-              </g>
-            );
-          })}
+              );
+            })}
+          </g>
         </g>
+      </g>
+      <g className="eulen-character-dots">
+        {THINKING_DOTS.map((cx) => (
+          <circle
+            key={cx}
+            className="eulen-character-dot"
+            cx={cx}
+            cy={THINKING_DOT.cy}
+            r={THINKING_DOT.r}
+          />
+        ))}
       </g>
     </svg>
   );
@@ -280,8 +248,6 @@ function findParts(svg: SVGSVGElement): CharacterParts {
   return {
     root: svg,
     figure: group(".eulen-character-figure"),
-    shadow: group(".eulen-character-shadow"),
-    sheen: group(".eulen-character-sheen"),
     face: group(".eulen-character-face"),
     pupils: groups(".eulen-character-pupil"),
     lids: paths(".eulen-character-lid"),

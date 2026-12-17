@@ -20,11 +20,11 @@ describe("the character's states", () => {
     }
   });
 
-  it("lets the pointer steer only a state that is looking out, never one at work or asleep", () => {
-    for (const state of ["thinking", "working", "listening", "sleeping", "completed"] as const) {
+  it("lets the pointer steer only a state that is looking out or listening, never one at work or asleep", () => {
+    for (const state of ["thinking", "working", "sleeping", "completed"] as const) {
       expect(STATES[state].attention).toBe(0);
     }
-    for (const state of ["idle", "waiting", "failed"] as const) {
+    for (const state of ["idle", "waiting", "listening", "failed"] as const) {
       expect(STATES[state].attention).toBeGreaterThan(0);
     }
   });

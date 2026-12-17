@@ -12,13 +12,27 @@
   fill: var(--color-brand);
 }
 
-/* The name beside the mark (16-brand.md §2.1): an editorial serif, in ink, sized to the mark. */
+/* The name beside the mark (16-brand.md §2.1): an editorial serif, in ink, sized to the mark. Its box
+   is trimmed to its capitals, cap height to baseline, so the row that centres it beside the mark puts
+   the letters on the mark's middle; untrimmed, Newsreader's ascent and descent set them high, the
+   capitals' top level with the ears. The trim follows the face's own metrics at every text size and
+   gives the same baseline in Chromium, Firefox and WebKit. */
 .eulen-wordmark {
   font-family: var(--font-wordmark);
   font-size: 1.5rem;
   font-weight: 500;
   line-height: 1;
   color: var(--color-text-primary);
+  text-box: trim-both cap alphabetic;
+}
+
+/* An engine that cannot trim (an older system web view) lowers the letters by the same amount,
+   measured for Newsreader in Firefox and WebKit. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .eulen-wordmark {
+    position: relative;
+    inset-block-start: 0.1em;
+  }
 }
 
 @media (forced-colors: active) {

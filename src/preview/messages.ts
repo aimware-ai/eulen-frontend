@@ -584,7 +584,7 @@ const en = {
 
   "section.character.title": "Character",
   "section.character.lead":
-    "Eulen’s character: the mark with soft volume, eyes that look and blink, and a small, calm motion for each state the product’s data drives. Point at it: its eyes follow. With reduced motion, each state is a still pose.",
+    "Eulen’s character: the mark, flat, with eyes that look and blink, and a small, calm motion for each state the product’s data drives. Point at it: its eyes follow. With reduced motion, each state is a still pose.",
   "character.transitions": "From state to state",
   "character.transitions.caption":
     "Choose a state: the character is carried there from wherever it is, and its motion keeps running here so each can be watched.",
@@ -2509,7 +2509,7 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.plan.saved": "حُفظت الخطة ليوم {date}",
   "section.character.title": "الشخصية",
   "section.character.lead":
-    "شخصية Eulen: الشعار بحجم ناعم، وعينان تنظران وترمشان، وحركة صغيرة هادئة لكل حالة تحددها بيانات المنتج. أشِر إليها لتتبع عيناها المؤشر. ومع تقليل الحركة تصبح كل حالة وضعية ثابتة.",
+    "شخصية Eulen: الشعار مسطّحًا، بعينين تنظران وترمشان، وحركة صغيرة هادئة لكل حالة تحددها بيانات المنتج. أشِر إليها لتتبع عيناها المؤشر. ومع تقليل الحركة تصبح كل حالة وضعية ثابتة.",
   "character.transitions": "من حالة إلى حالة",
   "character.transitions.caption":
     "اختر حالة: تنتقل الشخصية إليها من حيث هي، وتستمر حركتها هنا لتُشاهَد كل حالة.",

@@ -31,7 +31,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     <div className="eulen-frame">
       <SkipLink />
       <header className="eulen-frame-bar">
-        <HomeLink />
+        <HomeLink wordmark />
         <LanguageSwitch />
       </header>
       <main className="eulen-frame-main" id="main" tabIndex={-1} data-kind="public">
