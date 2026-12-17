@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
 import { API, apiGet, newStudent, notify, remember, type Session } from "./backend";
@@ -38,6 +38,11 @@ test("lists its chapters, and its contents take the student to one and name it i
   await expect(contents.getByRole("link")).toHaveCount(5);
 
   const steps = await page.evaluate(() => window.history.length);
+  // More lands above the chapter in the middle of the travel to it (the chapter before it grows at
+  // the travel's sixth step, once it is well under way): the travel goes on to where the chapter now
+  // is, and ends exactly there.
+  const before = page.getByRole("region", { name: "Look and sound", exact: true });
+  await landAtScroll(before, 300, 6);
   await contents.getByRole("link", { name: "Notifications" }).click();
   await expect(page).toHaveURL(/\/settings#notifications$/);
   const heading = page.getByRole("heading", { name: "Notifications", level: 2 });
@@ -50,27 +55,94 @@ test("lists its chapters, and its contents take the student to one and name it i
   await expect(page.getByText("Password", { exact: true })).toBeVisible();
   await expect(heading).toBeInViewport();
   await expect(page.getByRole("group", { name: "Usage window" })).toBeInViewport();
+  await expect.poll(() => restOf(page, "Notifications")).toBeCloseTo(0, 0);
 
   // The page is moved by something other than the student or the page itself, back to its start:
-  // the chapter is not held against that. Choosing the chapter already named goes there again.
+  // the chapter is not held against that, then or when the page next changes size.
   const scroller = page.locator(".eulen-settings-page");
-  await scroller.evaluate((element) => element.scrollTo(0, 0));
+  await scroller.evaluate((column) => column.scrollTo(0, 0));
   await expect(heading).not.toBeInViewport();
+  await grow(before, 350);
+  expect(await scroller.evaluate((column) => column.scrollTop)).toBe(0);
+
+  // Choosing the chapter already named goes there again. This time someone else's scroll cuts the
+  // travel short at its first step: the page is left where that put it, then and when it next
+  // changes size.
+  await scroller.evaluate((column) => {
+    column.addEventListener(
+      "scroll",
+      () => {
+        column.scrollTop = 0;
+      },
+      { once: true },
+    );
+    column.addEventListener("scrollend", () => column.setAttribute("data-cut-short", ""), {
+      once: true,
+    });
+  });
   await contents.getByRole("link", { name: "Notifications" }).click();
-  await expect(heading).toBeInViewport();
+  await expect(scroller).toHaveAttribute("data-cut-short", "");
+  const left = await scroller.evaluate((column) => column.scrollTop);
+  await grow(before, 400);
+  expect(await scroller.evaluate((column) => column.scrollTop)).toBe(left);
+  await expect(heading).not.toBeInViewport();
+
+  // And once more, with nothing in its way.
+  await contents.getByRole("link", { name: "Notifications" }).click();
+  await expect.poll(() => restOf(page, "Notifications")).toBeCloseTo(0, 0);
 });
 
 /**
  * How far a chapter's top edge lies from where the page's content begins (the scrolling column's own
- * margin above it), in CSS px.
+ * margin above it), in CSS px. The chapter is looked for on the page itself: the area the app's brief
+ * messages appear in is a region named "Notifications" too.
  */
 function restOf(page: Page, chapter: string): Promise<number> {
-  return page.getByRole("region", { name: chapter, exact: true }).evaluate((part) => {
+  const column = page.locator(".eulen-settings-page");
+  return column.getByRole("region", { name: chapter, exact: true }).evaluate((part) => {
     const scroller = part.closest(".eulen-settings-page");
     if (scroller === null) throw new Error("The chapter is not in the page's scrolling column");
     const lead = Number.parseFloat(getComputedStyle(scroller).paddingTop);
     return part.getBoundingClientRect().top - scroller.getBoundingClientRect().top - lead;
   });
+}
+
+/**
+ * Gives `part` `room` px more at its end, as what is still loading above the chapter after it does when
+ * it arrives, and lets two frames pass, so the page has heard of its new size.
+ */
+async function grow(part: Locator, room: number): Promise<void> {
+  await part.evaluate(
+    (element, px) =>
+      new Promise<void>((done) => {
+        element.style.paddingBlockEnd = `${px}px`;
+        requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      }),
+    room,
+  );
+}
+
+/**
+ * Gives `part` `room` px more at its end at the `step`-th scroll of the page's column to be reported
+ * from now, before the page itself hears of that scroll: more arriving above a chapter at a moment the
+ * test chooses.
+ */
+function landAtScroll(part: Locator, room: number, step = 1): Promise<void> {
+  return part.evaluate(
+    (element, [px, nth]) => {
+      const column = element.closest(".eulen-settings-page");
+      let reported = 0;
+      const land = (event: Event) => {
+        if (event.target !== column) return;
+        reported += 1;
+        if (reported < nth) return;
+        document.removeEventListener("scroll", land, true);
+        element.style.paddingBlockEnd = `${px}px`;
+      };
+      document.addEventListener("scroll", land, true);
+    },
+    [room, step] as const,
+  );
 }
 
 test("brings a chapter the address names to the same place in every browser, and keeps it there", async ({
@@ -99,16 +171,9 @@ test("brings a chapter the address names to the same place in every browser, and
   // next had pushed it, that scroll was taken for someone else's, and the chapter was left
   // 287.67 px away. Memory's own room stands in for what arrives, twice: the second time as the
   // report of the scroll the first one caused begins, before the page hears of it.
-  await page.getByRole("region", { name: "Memory" }).evaluate((memory) => {
-    document.addEventListener(
-      "scroll",
-      () => {
-        memory.style.paddingBlockEnd = "400px";
-      },
-      { capture: true, once: true },
-    );
-    memory.style.paddingBlockEnd = "200px";
-  });
+  const memory = page.getByRole("region", { name: "Memory" });
+  await landAtScroll(memory, 400);
+  await grow(memory, 200);
   await expect.poll(() => restOf(page, "Look and sound")).toBeCloseTo(0, 0);
 
   // The student changes something in it: the page is laid out again, and the chapter stays where it

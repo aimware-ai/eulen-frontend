@@ -48,8 +48,12 @@ interface Arrival {
   arrived: boolean;
   /** It is over: the student has moved through the page themselves since the part was named. */
   over: boolean;
-  /** The part has come to rest where it was brought: a scroll that leaves it elsewhere is not ours. */
-  rested: boolean;
+  /**
+   * The page is travelling to the part, in a smooth scroll of its own that has not ended. Scrolls
+   * reported meanwhile are that travel's steps, and are not judged; once it has ended, a scroll that
+   * leaves the part away from its place is not ours.
+   */
+  travelling: boolean;
   /**
    * The page's height when the part was last brought into view. Any other is the page having changed
    * shape since, whenever that is noticed and by whatever reports it; the same is not.
@@ -59,7 +63,7 @@ interface Arrival {
 
 /** A naming nothing has been done for yet. */
 function unanswered(naming: string | null): Arrival {
-  return { naming, arrived: false, over: false, rested: false, height: null };
+  return { naming, arrived: false, over: false, travelling: false, height: null };
 }
 
 /**
@@ -87,6 +91,28 @@ export const SettingsAddress = createContext<SettingsPlace>({
  * then on, the page is theirs.
  */
 const OWN_MOVES = ["wheel", "touchstart", "keydown", "pointerdown", "click"] as const;
+
+/**
+ * Keys that do nothing alone (UI Events' modifier keys): held for another key, or pressed to change
+ * the keyboard's state or its language, as a student writing in Arabic and English does while a page
+ * loads. Pressing one is not a move through the page.
+ */
+const MODIFIER_KEYS: ReadonlySet<string> = new Set([
+  "Alt",
+  "AltGraph",
+  "CapsLock",
+  "Control",
+  "Fn",
+  "FnLock",
+  "Hyper",
+  "Meta",
+  "NumLock",
+  "ScrollLock",
+  "Shift",
+  "Super",
+  "Symbol",
+  "SymbolLock",
+]);
 
 /** The naming a place makes: null where the address names no part. */
 function namingOf(hash: string, jumps: number): string | null {
@@ -118,7 +144,8 @@ export function useSettingsPlace(hash: string, jumps: number): SettingsPlace {
     const stop = () => {
       for (const move of OWN_MOVES) window.removeEventListener(move, end, true);
     };
-    const end = () => {
+    const end = (event: Event) => {
+      if (event instanceof KeyboardEvent && MODIFIER_KEYS.has(event.key)) return;
       mine.over = true;
       stop();
     };
@@ -159,6 +186,15 @@ function restsInView(part: HTMLElement, column: Element): boolean {
  * each other push the part again before the scroll that brought it back is reported, and it is
  * brought back once more. One that finds it away with the page the size it was is someone else's.
  *
+ * While the page travels to the part, its scrolls are the travel's own steps and are not judged: a
+ * travel begun in the middle of another first carries on the old way (105 to 138 px in Chromium and
+ * Firefox), so nearer or farther says nothing. More arriving on the way sends the travel on to where
+ * the part now is, rather than ending it with a jump (and an instant scroll in the middle of a smooth
+ * one can miss: on a bare page, Chromium ended 53 to 171 px past the place asked for). The travel is
+ * over when the scroll ends (`scrollend`, reported once, at the end of the last scroll, in every
+ * engine) or the part is found at its place; a scroll that ends with the part elsewhere and the page
+ * the size it was has been cut short by someone else.
+ *
  * This is the only thing that brings a part into view. No element carries the address as its `id`, so
  * the browser's own handling of an address's fragment, and the router's, find nothing to scroll to.
  * With one, the router brought the part's place into view before the part had loaded, a first jump
@@ -178,51 +214,50 @@ function useAddressedPart(anchor: string | undefined, ready: boolean) {
     if (arrival.over) return undefined;
     const column = part.closest(".eulen-settings-page");
     const page = part.closest<HTMLElement>(".eulen-settings");
+    /** Brings the part into view: travelling there, or at once. */
+    const bring = (travel: boolean) => {
+      part.scrollIntoView({ block: "start", behavior: travel ? "smooth" : "auto" });
+      arrival.height = page?.offsetHeight ?? null;
+      // A travel is under way only where there is somewhere to go.
+      arrival.travelling = travel && column !== null && !restsInView(part, column);
+    };
     if (!arrival.arrived) {
       if (!ready) return undefined;
       arrival.arrived = true;
       headingRef.current?.focus({ preventScroll: true });
-      part.scrollIntoView({
-        block: "start",
-        behavior: jumps > 0 && !prefersReducedMotion() ? "smooth" : "auto",
-      });
-      if (column !== null && page !== null) {
-        arrival.rested = restsInView(part, column);
-        arrival.height = page.offsetHeight;
-      }
+      bring(jumps > 0 && !prefersReducedMotion());
     }
     // Kept in place from here on, whether or not its own content is being read again.
     if (column === null || page === null) return undefined;
 
-    const bringBack = () => {
-      arrival.height = page.offsetHeight;
-      part.scrollIntoView({ block: "start" });
-    };
     let observer: ResizeObserver | undefined;
     const stop = () => {
       observer?.disconnect();
       column.removeEventListener("scroll", followScroll);
+      column.removeEventListener("scrollend", followScroll);
     };
-    const followScroll = () => {
+    /** A scroll of the column, or the end of one. */
+    const followScroll = (event: Event) => {
       if (arrival.over) {
         stop();
       } else if (restsInView(part, column)) {
-        arrival.rested = true;
+        arrival.travelling = false;
       } else if (page.offsetHeight !== arrival.height) {
         // Reported after more had arrived above the part, ahead of the observer's own report of it.
-        bringBack();
-      } else if (arrival.rested) {
+        bring(arrival.travelling);
+      } else if (!arrival.travelling || event.type === "scrollend") {
         arrival.over = true;
         stop();
       }
     };
     column.addEventListener("scroll", followScroll, { passive: true });
+    column.addEventListener("scrollend", followScroll, { passive: true });
     if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(() => {
         if (arrival.over) {
           stop();
         } else if (page.offsetHeight !== arrival.height) {
-          bringBack();
+          bring(arrival.travelling);
         }
       });
       observer.observe(page);

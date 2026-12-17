@@ -325,7 +325,7 @@ describe("a part the address names", () => {
     pageHeight = 2430;
     act(() => observer.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
-    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
 
     // The student scrolls: from then on the page is theirs, and nothing watches it any more.
     fireEvent.wheel(window);
@@ -354,7 +354,7 @@ describe("a part the address names", () => {
     );
     act(() => observers.at(-1)?.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
-    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
     expect(screen.getByRole("heading", { level: 3, name: "Memory" })).toHaveFocus();
 
     rerender(
@@ -386,6 +386,24 @@ describe("a part the address names", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { level: 3, name: "Memory" })).not.toHaveFocus();
     expect(observers).toHaveLength(0);
+  });
+
+  it("does not take a key that does nothing alone for a move", async () => {
+    const { rerender } = render(
+      <Page hash="memory">
+        <Memory ready={false} />
+      </Page>,
+    );
+    // The keyboard's language changed while the part loads (Alt and Shift, as a student writing in
+    // Arabic and English does), and keys held for another: none of them moves through the page.
+    await userEvent.keyboard("{Alt>}{Shift}{/Alt}{Control}{Meta}{CapsLock}");
+    rerender(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { level: 3, name: "Memory" })).toHaveFocus();
   });
 
   it("takes an activation made any way for the student's own move", () => {
@@ -440,7 +458,7 @@ describe("a part the address names", () => {
     partTop = 288;
     fireEvent.scroll(column);
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
-    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
 
     // The observer's report of that size follows, with nothing left to do, and the keeping goes on.
     partTop = 0;
@@ -449,6 +467,57 @@ describe("a part the address names", () => {
     pageHeight = 2500;
     act(() => observers.at(-1)?.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(3);
+  });
+
+  it("goes on travelling to where the part now is when more arrives on the way", () => {
+    // An earlier chapter, from further down the page: above its place, and travelled to.
+    partTop = -900;
+    render(
+      <Page hash="memory" jumps={1}>
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: "start", behavior: "smooth" });
+    const column = columnPartWayDown();
+    // A step of the travel: away from its place still, with the page the size it was. Its own.
+    partTop = -500;
+    fireEvent.scroll(column);
+    // More arrives above it on the way. The travel goes on to where the part now is, rather than
+    // ending with a jump.
+    pageHeight = 2300;
+    partTop = -200;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "smooth" });
+
+    // The travel ends at the part's place. From here on it is brought back at once.
+    partTop = 0;
+    fireEvent(column, new Event("scrollend"));
+    pageHeight = 2400;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(3);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
+  });
+
+  it("takes a travel cut short for someone else's doing, and leaves the page where that put it", () => {
+    partTop = -900;
+    render(
+      <Page hash="memory" jumps={1}>
+        <Memory ready />
+      </Page>,
+    );
+    const column = columnPartWayDown();
+    partTop = -500;
+    fireEvent.scroll(column);
+    // A scroll that is not the travel's (a script's, a screen reader's, a voice's) ends it somewhere
+    // else: the scroll is over, the part is not at its place, and the page is the size it was.
+    partTop = -1400;
+    fireEvent.scroll(column);
+    fireEvent(column, new Event("scrollend"));
+    pageHeight = 2600;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(observers.at(-1)?.connected).toBe(false);
   });
 
   it("is brought back when the page had already grown by the observer's first report", () => {
@@ -463,7 +532,7 @@ describe("a part the address names", () => {
     pageHeight = 2215;
     act(() => observer.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
-    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
   });
 
   it("leaves a part the address does not name where it is", () => {
