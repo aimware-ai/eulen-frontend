@@ -77,7 +77,7 @@ for (const locale of ["en", "ar"] as const) {
       await settle(page.locator("body"));
       expect(await wcagViolations(page), "/").toEqual([]);
       await page.goto("/settings");
-      await expect(page.getByRole("radiogroup").first()).toBeVisible();
+      await settingsLoaded(page);
       expect(await wcagViolations(page), "/settings").toEqual([]);
     });
   }
@@ -146,6 +146,17 @@ test("names every sign-in control in Arabic, and keeps addresses left to right",
 });
 
 /**
+ * Waits until Settings has drawn the account's own parts, in either language: the profile, and the
+ * kinds of notification, which arrive last (they need the account, then the plan, as the levels of how
+ * Eulen answers do). The display's choices are drawn while the account still loads, so they say
+ * nothing of it.
+ */
+async function settingsLoaded(page: Page): Promise<void> {
+  await expect(page.locator(".eulen-settings-identity")).toBeVisible();
+  await expect(page.locator(".eulen-settings-notify").getByRole("switch").first()).toBeVisible();
+}
+
+/**
  * Whether the page scrolls sideways: wider than the screen, or, for a page of the workspace, wider than
  * its own scrolling column, which the window's width says nothing about.
  */
@@ -206,7 +217,7 @@ test("holds at 200% text on a 320 px screen, and at 300% on a phone, without scr
     await signedIn.goto(path);
     await expect(signedIn.getByRole("heading", { level: 1 })).toBeVisible();
     // Settings is measured with the account's own parts drawn, not while their places are held.
-    if (path === "/settings") await expect(signedIn.getByRole("radiogroup").first()).toBeVisible();
+    if (path === "/settings") await settingsLoaded(signedIn);
     await signedIn.evaluate(() => (document.documentElement.style.fontSize = "200%"));
     expect(await scrollsSideways(signedIn), `${path} at 200%, 320 px`).toBe(false);
   }
