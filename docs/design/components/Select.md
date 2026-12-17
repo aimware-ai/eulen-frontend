@@ -26,7 +26,8 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.3.2, 4.
 | `error` | string | — | what is wrong and how to fix it; marks the field invalid and is read as its description |
 | `variant` | `outline`, `secondary`, `ghost` | `outline` | outline for forms; secondary filled; ghost for a toolbar or a sentence |
 | `size` | `sm`, `md`, `lg` | `md` | 2, 2.25 and 3 rem |
-| `fullWidth`, `leadingIcon`, `id` | — | — | — |
+| `fullWidth` | boolean | false | fills the width of its container, however narrow: the 12 rem least width is for a select that sizes itself |
+| `leadingIcon`, `id` | — | — | — |
 
 The data shape, rather than composed children, guarantees that the trigger shows the chosen option's label and that typeahead reads every option's label.
 
@@ -35,7 +36,7 @@ The data shape, rather than composed children, guarantees that the trigger shows
 | Part | Values |
 |---|---|
 | Label | 0.9375 rem SemiBold (1 rem in Arabic), the text color, 0.375 rem above the trigger; clicking it focuses the trigger without opening the list |
-| Trigger | a pill with continuous corners, as the buttons; 2 / 2.25 / 3 rem tall with 0.75 / 0.875 / 1.125 rem inline padding; value 0.875 / 0.9375 / 1 rem Regular (0.0625 rem larger in Arabic); 0.5 rem gap; at least 12rem wide (except ghost), truncating a long value with an ellipsis; a 44 px tall hit area at every size |
+| Trigger | a pill with continuous corners, as the buttons; 2 / 2.25 / 3 rem tall with 0.75 / 0.875 / 1.125 rem inline padding; value 0.875 / 0.9375 / 1 rem Regular (0.0625 rem larger in Arabic); 0.5 rem gap; at least 12 rem wide (except ghost, and full width, which is as wide as its container), truncating a long value with an ellipsis; a 44 px tall hit area at every size |
 | Chevron | 0.875 / 1 / 1.125 rem at the inline end, secondary text; turns 180° while the list is open |
 | Leading icon | at the inline start, the value's size |
 | List | the Dropdown's surface, at least as wide as the trigger, 6 px below it (above it when there is no room below), at most 22rem tall, then it scrolls; it opens with the current value in view |

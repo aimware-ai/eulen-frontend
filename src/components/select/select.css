@@ -71,8 +71,11 @@
   inset-inline: -1px;
 }
 
+/* Full width takes its container's width however narrow that is: the least width is for a select
+   that sizes itself, and would push this one past a narrow column at large text (04-type.md §6). */
 .eulen-select[data-full-width] .eulen-select-trigger {
   inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .eulen-select-trigger[data-size="sm"] {
