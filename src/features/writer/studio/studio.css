@@ -273,7 +273,7 @@
 .eulen-studio-page:has(.eulen-writer-editor:focus-visible) {
   box-shadow:
     0 0 0 1px var(--color-border-hairline),
-    inset 0 3px 0 0 var(--color-focus);
+    inset 0 0.1875rem 0 0 var(--color-focus);
 }
 
 /* A heading reached from the outline stops a little under the toolbar, not against it. */
@@ -392,7 +392,7 @@
   overflow-wrap: anywhere;
   background: none;
   border: 0;
-  border-inline-start: 3px solid transparent;
+  border-inline-start: 0.1875rem solid transparent;
   border-radius: var(--radius-menu-item);
   cursor: pointer;
 }
@@ -546,8 +546,8 @@
 
   /* Forced colors draw no shadow, so the line at the page's head would be lost: the text keeps a ring. */
   .eulen-studio-page .eulen-writer-editor:focus-visible {
-    outline: 3px solid Highlight;
-    outline-offset: 4px;
+    outline: 0.1875rem solid Highlight;
+    outline-offset: 0.25rem;
   }
 
   .eulen-studio-toolbar [data-pressed],
