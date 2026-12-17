@@ -90,6 +90,22 @@ async function movingTransitions(page: Page): Promise<string[]> {
 }
 
 /**
+ * Whether the page scrolls sideways on a 320 px screen with text at 200% (05-layout.md §8), set as the
+ * app's own reflow test sets it (`e2e/app/a11y.spec.ts`): wider than the screen, or than its own
+ * scrolling column. The weeks' bars may scroll in their own row (components/BarChart.md); nothing they
+ * hold may widen the page, which a student's real weeks, drawn only with real study days, would show.
+ */
+async function scrollsSidewaysWhenNarrow(page: Page): Promise<boolean> {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  return page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll(".eulen-settings-page")].some(
+      (element) => element.scrollWidth > element.clientWidth,
+    ),
+  );
+}
+
+/**
  * A request to the API from the test, sent once more if the server had closed the idle kept-alive
  * connection under it (undici's "other side closed"). Every write carries an `Idempotency-Key`, so a
  * write sent again is the same write.
@@ -228,6 +244,7 @@ test.describe("The Dashboard", () => {
     // Full motion here, so the reduced-motion check below has something it would catch.
     expect(await movingTransitions(page)).not.toEqual([]);
     expect(await wcagViolations(page)).toEqual([]);
+    await expect.poll(() => scrollsSidewaysWhenNarrow(page)).toBe(false);
 
     await links.nth(0).click();
     await expect(page).toHaveURL(new RegExp(`/chat/${older}$`));
@@ -345,5 +362,6 @@ test.describe("The Dashboard", () => {
     await expect(page.getByText("يوم واحد على التوالي")).toBeVisible();
     await expect(page.getByRole("heading", { name: "الرصيد" })).toBeVisible();
     expect(await wcagViolations(page)).toEqual([]);
+    await expect.poll(() => scrollsSidewaysWhenNarrow(page)).toBe(false);
   });
 });
