@@ -21,6 +21,10 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: 0,
   timeout: 90_000,
+  // On CI the run ends itself before the workflow's step limit (35 minutes, real-backend.yml), so a
+  // run that goes long still writes its report, with its traces, for the upload that follows; cut off by
+  // the runner, it wrote none (run 50159821770, WebKit). The suite takes 17 to 23 minutes there.
+  globalTimeout: isCI ? 32 * 60_000 : 0,
   expect: { timeout: 30_000 },
   reporter: isCI
     ? [["github"], ["html", { open: "never", outputFolder: "playwright-report-backend" }]]

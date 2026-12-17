@@ -70,8 +70,9 @@ jobs:
     if: needs.access.outputs.available == 'true'
     runs-on: ubuntu-latest
     # The backend image builds in about five minutes on a cold runner; the browser install and the
-    # tests each have their own limit below, and this ceiling only catches what they cannot.
-    timeout-minutes: 45
+    # tests each have their own limit below, and this ceiling only catches what they cannot: it holds
+    # the setup, the tests' 35 minutes and the report's upload.
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -123,8 +124,12 @@ jobs:
             sudo cp "$HOME"/.cache/playwright-apt/*.deb /var/cache/apt/archives/
           fi
           pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      # The tests took 16.8 to 22.4 minutes on the runners (WebKit the longest) in the green runs of
+      # 2026-12-16 and 17, and the suite grows with each surface. Under a limit of 25 minutes one slow
+      # test cut a WebKit run off before Playwright wrote its report, so the failure left no trace. The run
+      # ends itself at 32 minutes (playwright.backend.config.ts, globalTimeout), inside this limit.
       - name: Real-backend tests
-        timeout-minutes: 25
+        timeout-minutes: 35
         run: pnpm test:backend --project=${{ matrix.browser }}
       - name: Stack logs
         if: failure()
