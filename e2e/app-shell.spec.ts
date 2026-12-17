@@ -65,10 +65,13 @@ test.describe("app shell", () => {
         document.documentElement.style.fontSize = size;
       }, root);
       const { mark, name, fontSize } = await home.evaluate((link) => {
+        // The two measures the check reads, as plain numbers that cross back to the test.
         const word = link.querySelector(".eulen-wordmark")!;
+        const markBox = link.querySelector(".eulen-mark")!.getBoundingClientRect();
+        const nameBox = word.getBoundingClientRect();
         return {
-          mark: link.querySelector(".eulen-mark")!.getBoundingClientRect().toJSON() as DOMRect,
-          name: word.getBoundingClientRect().toJSON() as DOMRect,
+          mark: { y: markBox.y, height: markBox.height },
+          name: { y: nameBox.y, height: nameBox.height },
           fontSize: Number.parseFloat(getComputedStyle(word).fontSize),
         };
       });
