@@ -42,15 +42,19 @@
   color: var(--color-text-secondary);
 }
 
-.eulen-settings-contents-list {
+/* The names and the highlight that slides under them: the highlight is placed from this element. */
+.eulen-settings-contents-names {
   position: relative;
   isolation: isolate;
+  /* Each line's first name starts on the column's edge: its row's own padding hangs outside it. */
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+.eulen-settings-contents-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   margin: 0;
-  /* Each line's first name starts on the column's edge: its row's own padding hangs outside it. */
-  margin-inline-start: calc(-1 * var(--space-3));
   padding: 0;
   list-style: none;
 }

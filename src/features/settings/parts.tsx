@@ -124,32 +124,35 @@ export function SettingsContents({ onJump }: { onJump: (chapter: ChapterId) => v
       <p className="eulen-settings-contents-label" id={labelId}>
         {t("settings.contents.label")}
       </p>
-      <ol className="eulen-settings-contents-list">
+      {/* The highlight stands beside the list, as the rail's does: a list holds only its items. */}
+      <div className="eulen-settings-contents-names">
         <ItemHighlight
           items=".eulen-settings-contents-link"
           className="eulen-settings-contents-highlight"
         />
-        {CHAPTERS.map((chapter, index) => (
-          <li key={chapter.id}>
-            <a
-              className="eulen-settings-contents-link"
-              href={`/settings#${chapter.id}`}
-              onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-                if (!isPlainClick(event)) return;
-                event.preventDefault();
-                cue("navigate", { emphasis: "subtle", input: soundInput(event) });
-                onJump(chapter.id);
-              }}
-            >
-              {/* The list numbers its own items for assistive technology; the numeral is its drawing. */}
-              <span className="eulen-settings-contents-number" aria-hidden="true">
-                {numeral(intl, index + 1)}
-              </span>
-              <span>{t(chapter.title)}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
+        <ol className="eulen-settings-contents-list">
+          {CHAPTERS.map((chapter, index) => (
+            <li key={chapter.id}>
+              <a
+                className="eulen-settings-contents-link"
+                href={`/settings#${chapter.id}`}
+                onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                  if (!isPlainClick(event)) return;
+                  event.preventDefault();
+                  cue("navigate", { emphasis: "subtle", input: soundInput(event) });
+                  onJump(chapter.id);
+                }}
+              >
+                {/* The list numbers its own items for assistive technology; the numeral is its drawing. */}
+                <span className="eulen-settings-contents-number" aria-hidden="true">
+                  {numeral(intl, index + 1)}
+                </span>
+                <span>{t(chapter.title)}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
     </nav>
   );
 }
