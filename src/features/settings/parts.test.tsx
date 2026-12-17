@@ -34,6 +34,9 @@ let pageHeight = 0;
  */
 let partTop = 0;
 
+/** How far down the scrolling column stands, once a test has given it sizes (`columnPartWayDown`). */
+let columnTop = 0;
+
 beforeEach(() => {
   // jsdom lays nothing out: scrolling and sizes are stood in for, and their calls read.
   Element.prototype.scrollIntoView = scrollIntoView;
@@ -44,6 +47,7 @@ beforeEach(() => {
     return this.classList.contains("eulen-settings") ? pageHeight : 0;
   });
   partTop = 0;
+  columnTop = 1200;
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
     this: HTMLElement,
   ) {
@@ -247,7 +251,7 @@ function columnPartWayDown(): Element {
   Object.defineProperties(column, {
     scrollHeight: { value: 3000 },
     clientHeight: { value: 800 },
-    scrollTop: { value: 1200 },
+    scrollTop: { get: () => columnTop },
   });
   return column;
 }
@@ -512,12 +516,39 @@ describe("a part the address names", () => {
     // A scroll that is not the travel's (a script's, a screen reader's, a voice's) ends it somewhere
     // else: the scroll is over, the part is not at its place, and the page is the size it was.
     partTop = -1400;
+    columnTop = 0;
     fireEvent.scroll(column);
     fireEvent(column, new Event("scrollend"));
+    // WebKit reports a scroll after its end, where Chromium and Firefox report it before: the same
+    // scroll, with the column where the end left it, and no sign that the travel goes on.
+    fireEvent.scroll(column);
     pageHeight = 2600;
     act(() => observers.at(-1)?.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(observers.at(-1)?.connected).toBe(false);
+  });
+
+  it("does not take the end of an earlier scroll, heard on the way, for the travel's own", () => {
+    partTop = -900;
+    render(
+      <Page hash="memory" jumps={1}>
+        <Memory ready />
+      </Page>,
+    );
+    const column = columnPartWayDown();
+    partTop = -500;
+    fireEvent.scroll(column);
+    // The end of a scroll made before the travel began (the student's wheel a moment earlier, or
+    // the travel's own first leg) is heard in the middle of it, and the travel goes on.
+    fireEvent(column, new Event("scrollend"));
+    partTop = -300;
+    columnTop = 1500;
+    fireEvent.scroll(column);
+    // Still travelling, and still kept: more arriving sends the travel on.
+    pageHeight = 2300;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "smooth" });
   });
 
   it("is brought back when the page had already grown by the observer's first report", () => {

@@ -49,11 +49,17 @@ interface Arrival {
   /** It is over: the student has moved through the page themselves since the part was named. */
   over: boolean;
   /**
-   * The page is travelling to the part, in a smooth scroll of its own that has not ended. Scrolls
-   * reported meanwhile are that travel's steps, and are not judged; once it has ended, a scroll that
-   * leaves the part away from its place is not ours.
+   * The page is travelling to the part, in a smooth scroll of its own: its steps are not judged.
+   * When it is not, a scroll that leaves the part away from its place is not ours.
    */
   travelling: boolean;
+  /**
+   * How far down the column stood when a scroll ended in the middle of a travel, with the part away
+   * from its place and the page the size it was: the travel was cut short there by someone else,
+   * unless a later step finds the column somewhere else (the end heard was then an earlier scroll's,
+   * and the travel goes on). Null while no such end stands.
+   */
+  cutAt: number | null;
   /**
    * The page's height when the part was last brought into view. Any other is the page having changed
    * shape since, whenever that is noticed and by whatever reports it; the same is not.
@@ -63,7 +69,7 @@ interface Arrival {
 
 /** A naming nothing has been done for yet. */
 function unanswered(naming: string | null): Arrival {
-  return { naming, arrived: false, over: false, travelling: false, height: null };
+  return { naming, arrived: false, over: false, travelling: false, cutAt: null, height: null };
 }
 
 /**
@@ -191,9 +197,12 @@ function restsInView(part: HTMLElement, column: Element): boolean {
  * Firefox), so nearer or farther says nothing. More arriving on the way sends the travel on to where
  * the part now is, rather than ending it with a jump (and an instant scroll in the middle of a smooth
  * one can miss: on a bare page, Chromium ended 53 to 171 px past the place asked for). The travel is
- * over when the scroll ends (`scrollend`, reported once, at the end of the last scroll, in every
- * engine) or the part is found at its place; a scroll that ends with the part elsewhere and the page
- * the size it was has been cut short by someone else.
+ * over when the part is found at its place. A scroll that ends (`scrollend`, reported once, at the
+ * end of the last scroll, in every engine) with the part elsewhere and the page the size it was has
+ * been cut short by someone else, and the page then stays where that put it. That is acted on only
+ * when the page next changes size, and not if a step has since found the column somewhere else: the
+ * end heard may be an earlier scroll's. (A step that finds the column where the end left it is that
+ * same scroll: WebKit reports a scroll after its end, Chromium and Firefox before.)
  *
  * This is the only thing that brings a part into view. No element carries the address as its `id`, so
  * the browser's own handling of an address's fragment, and the router's, find nothing to scroll to.
@@ -220,6 +229,7 @@ function useAddressedPart(anchor: string | undefined, ready: boolean) {
       arrival.height = page?.offsetHeight ?? null;
       // A travel is under way only where there is somewhere to go.
       arrival.travelling = travel && column !== null && !restsInView(part, column);
+      arrival.cutAt = null;
     };
     if (!arrival.arrived) {
       if (!ready) return undefined;
@@ -236,18 +246,38 @@ function useAddressedPart(anchor: string | undefined, ready: boolean) {
       column.removeEventListener("scroll", followScroll);
       column.removeEventListener("scrollend", followScroll);
     };
+    /** The page has changed size since the part was last brought into view. */
+    const followSize = () => {
+      if (arrival.cutAt === null) {
+        bring(arrival.travelling);
+      } else {
+        // The travel was cut short, and nothing since has shown otherwise: the page stays where
+        // that put it.
+        arrival.over = true;
+        stop();
+      }
+    };
     /** A scroll of the column, or the end of one. */
     const followScroll = (event: Event) => {
       if (arrival.over) {
         stop();
       } else if (restsInView(part, column)) {
         arrival.travelling = false;
+        arrival.cutAt = null;
       } else if (page.offsetHeight !== arrival.height) {
         // Reported after more had arrived above the part, ahead of the observer's own report of it.
-        bring(arrival.travelling);
-      } else if (!arrival.travelling || event.type === "scrollend") {
+        followSize();
+      } else if (!arrival.travelling) {
         arrival.over = true;
         stop();
+      } else if (event.type === "scrollend") {
+        // Not acted on until the page next changes size: the end heard may be an earlier scroll's
+        // (the student's wheel a moment before, the travel's own first leg).
+        arrival.cutAt = column.scrollTop;
+      } else if (arrival.cutAt !== null && Math.abs(column.scrollTop - arrival.cutAt) > 1) {
+        // A step that finds the column elsewhere: the travel goes on. One that finds it where the
+        // end left it is that same scroll, which WebKit reports after its end.
+        arrival.cutAt = null;
       }
     };
     column.addEventListener("scroll", followScroll, { passive: true });
@@ -257,7 +287,7 @@ function useAddressedPart(anchor: string | undefined, ready: boolean) {
         if (arrival.over) {
           stop();
         } else if (page.offsetHeight !== arrival.height) {
-          bring(arrival.travelling);
+          followSize();
         }
       });
       observer.observe(page);

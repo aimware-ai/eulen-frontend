@@ -38,11 +38,10 @@ test("lists its chapters, and its contents take the student to one and name it i
   await expect(contents.getByRole("link")).toHaveCount(5);
 
   const steps = await page.evaluate(() => window.history.length);
-  // More lands above the chapter in the middle of the travel to it (the chapter before it grows at
-  // the travel's sixth step, once it is well under way): the travel goes on to where the chapter now
-  // is, and ends exactly there.
+  // More lands above the chapter on the way to it (the chapter before it grows at the travel's first
+  // step): the travel goes on to where the chapter now is, and ends exactly there.
   const before = page.getByRole("region", { name: "Look and sound", exact: true });
-  await landAtScroll(before, 300, 6);
+  await landAtNextScroll(before, 300);
   await contents.getByRole("link", { name: "Notifications" }).click();
   await expect(page).toHaveURL(/\/settings#notifications$/);
   const heading = page.getByRole("heading", { name: "Notifications", level: 2 });
@@ -56,13 +55,17 @@ test("lists its chapters, and its contents take the student to one and name it i
   await expect(heading).toBeInViewport();
   await expect(page.getByRole("group", { name: "Usage window" })).toBeInViewport();
   await expect.poll(() => restOf(page, "Notifications")).toBeCloseTo(0, 0);
+  await expect(before).toHaveCSS("padding-bottom", "300px");
+  // The travel is over, and the chapter still kept: more arriving brings it back.
+  await grow(before, 330);
+  await expect.poll(() => restOf(page, "Notifications")).toBeCloseTo(0, 0);
 
   // The page is moved by something other than the student or the page itself, back to its start:
   // the chapter is not held against that, then or when the page next changes size.
   const scroller = page.locator(".eulen-settings-page");
   await scroller.evaluate((column) => column.scrollTo(0, 0));
   await expect(heading).not.toBeInViewport();
-  await grow(before, 350);
+  expect(await scrollsAfterGrowing(before, 360)).toBe(false);
   expect(await scroller.evaluate((column) => column.scrollTop)).toBe(0);
 
   // Choosing the chapter already named goes there again. This time someone else's scroll cuts the
@@ -82,9 +85,7 @@ test("lists its chapters, and its contents take the student to one and name it i
   });
   await contents.getByRole("link", { name: "Notifications" }).click();
   await expect(scroller).toHaveAttribute("data-cut-short", "");
-  const left = await scroller.evaluate((column) => column.scrollTop);
-  await grow(before, 400);
-  expect(await scroller.evaluate((column) => column.scrollTop)).toBe(left);
+  expect(await scrollsAfterGrowing(before, 400)).toBe(false);
   await expect(heading).not.toBeInViewport();
 
   // And once more, with nothing in its way.
@@ -123,26 +124,53 @@ async function grow(part: Locator, room: number): Promise<void> {
 }
 
 /**
- * Gives `part` `room` px more at its end at the `step`-th scroll of the page's column to be reported
- * from now, before the page itself hears of that scroll: more arriving above a chapter at a moment the
- * test chooses.
+ * Gives `part` `room` px more at its end, then watches the page's column for thirty frames: whether it
+ * was scrolled in that time, long enough for a travel begun in answer to show. Two frames pass first,
+ * so the report of a scroll made just before is not taken for one.
  */
-function landAtScroll(part: Locator, room: number, step = 1): Promise<void> {
+function scrollsAfterGrowing(part: Locator, room: number): Promise<boolean> {
   return part.evaluate(
-    (element, [px, nth]) => {
-      const column = element.closest(".eulen-settings-page");
-      let reported = 0;
-      const land = (event: Event) => {
-        if (event.target !== column) return;
-        reported += 1;
-        if (reported < nth) return;
-        document.removeEventListener("scroll", land, true);
-        element.style.paddingBlockEnd = `${px}px`;
-      };
-      document.addEventListener("scroll", land, true);
-    },
-    [room, step] as const,
+    (element, px) =>
+      new Promise<boolean>((done) => {
+        const column = element.closest(".eulen-settings-page");
+        let scrolled = false;
+        const note = () => {
+          scrolled = true;
+        };
+        let frames = 0;
+        const wait = () => {
+          frames += 1;
+          if (frames === 2) {
+            column?.addEventListener("scroll", note);
+            element.style.paddingBlockEnd = `${px}px`;
+          }
+          if (frames < 32) {
+            requestAnimationFrame(wait);
+          } else {
+            column?.removeEventListener("scroll", note);
+            done(scrolled);
+          }
+        };
+        requestAnimationFrame(wait);
+      }),
+    room,
   );
+}
+
+/**
+ * Gives `part` `room` px more at its end at the next scroll of the page's column to be reported, before
+ * the page itself hears of that scroll: more arriving above a chapter at a moment the test chooses.
+ */
+function landAtNextScroll(part: Locator, room: number): Promise<void> {
+  return part.evaluate((element, px) => {
+    const column = element.closest(".eulen-settings-page");
+    const land = (event: Event) => {
+      if (event.target !== column) return;
+      document.removeEventListener("scroll", land, true);
+      element.style.paddingBlockEnd = `${px}px`;
+    };
+    document.addEventListener("scroll", land, true);
+  }, room);
 }
 
 test("brings a chapter the address names to the same place in every browser, and keeps it there", async ({
@@ -172,7 +200,7 @@ test("brings a chapter the address names to the same place in every browser, and
   // 287.67 px away. Memory's own room stands in for what arrives, twice: the second time as the
   // report of the scroll the first one caused begins, before the page hears of it.
   const memory = page.getByRole("region", { name: "Memory" });
-  await landAtScroll(memory, 400);
+  await landAtNextScroll(memory, 400);
   await grow(memory, 200);
   await expect.poll(() => restOf(page, "Look and sound")).toBeCloseTo(0, 0);
 
