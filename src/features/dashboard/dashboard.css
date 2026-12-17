@@ -1,78 +1,114 @@
 /*
- * The Dashboard (33-dashboard.md §7): one column on a narrow page; on a wide one, two, with what needs
- * the student now and their conversations at the reading start, and their study days, recap and
- * allowance beside them. The document's order is the reading order at every width. Sections are
- * grouped by space and a heading, not boxed (CLAUDE.md §4.2, grouping).
+ * The Dashboard (33-dashboard.md §7), composed as the front page of the student's studies: their own
+ * day at its head, then a band for each part, each opened by a hairline whose start is in ink and the
+ * part's name, as Settings' chapters open (23-settings-account.md §3.2). What needs the student now and
+ * the conversations to pick up run the page's width; the study days set the weeks beside the run of
+ * days; the week's recap and the allowance share the last band where there is room. Structure is space
+ * and hairlines; nothing is boxed or raised (02-direction.md §6, item 3). The document's order is the
+ * reading order at every width, and each layout follows the space it has, never the device
+ * (05-layout.md §5).
  */
 
-.eulen-dashboard-page {
-  position: relative;
+/* The page's own scrolling column, with a composed page's room above and below (05-layout.md §10). */
+.eulen-settings-page.eulen-dashboard-page {
+  padding-block: var(--space-8) var(--space-16);
 }
 
 .eulen-dashboard-body {
+  container: dashboard / inline-size;
   display: grid;
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
   align-content: start;
   inline-size: 100%;
   max-inline-size: 72rem;
   margin-inline: auto;
-  container-type: inline-size;
 }
 
-.eulen-dashboard-grid {
-  display: grid;
-  gap: var(--space-6);
-  align-items: start;
+/* ---------- The head: the student's own day ---------- */
+
+.eulen-dashboard-dateline {
+  margin: 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
-@container (inline-size >= 56rem) {
-  .eulen-dashboard-grid {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: var(--space-6);
-  }
+.eulen-dashboard-weekday {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
 }
 
-.eulen-dashboard-column,
-.eulen-dashboard-section,
-.eulen-dashboard-group,
-.eulen-dashboard-streak {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  min-inline-size: 0;
+/* What follows the day stands closer to it than the bands stand to one another: the day heads them
+   all. Drawn up on that element, always taller than the pull, since a grid row never shrinks below
+   nothing: on the day's own one-line row the pull would be lost, and the gap would follow its height. */
+.eulen-dashboard-body > .eulen-dashboard-dateline + * {
+  margin-block-start: calc(var(--space-4) - var(--space-12));
 }
 
-.eulen-dashboard-column {
-  gap: var(--space-6);
-}
+/* ---------- A band: its rule, its name, what it holds ---------- */
 
 .eulen-dashboard-section {
-  gap: var(--space-4);
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-content: start;
+  min-inline-size: 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-hairline);
 }
 
-.eulen-dashboard-streak {
-  gap: var(--space-1);
+/* Where a band begins, its rule starts in ink. */
+.eulen-dashboard-section::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: 0;
+  inline-size: 3rem;
+  border-block-start: 1px solid var(--color-text-primary);
 }
 
+/* The band's name, small and in ink under its rule: what the band holds leads, not its name. */
 .eulen-dashboard-heading {
-  margin: 0;
-  font-size: var(--type-headline-size);
-  line-height: var(--type-headline-leading);
-  font-weight: var(--weight-semibold);
-}
-
-.eulen-dashboard-subheading {
   margin: 0;
   font-size: var(--type-subhead-size);
   line-height: var(--type-subhead-leading);
   font-weight: var(--weight-semibold);
-  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
+
+/* The last band's two parts: the recap at the reading start, the allowance beside it. One alone
+   takes the band's width. */
+.eulen-dashboard-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12) var(--space-16);
+  align-items: start;
+}
+
+@container dashboard (inline-size >= 56rem) {
+  .eulen-dashboard-pair {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .eulen-dashboard-pair > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Words shared by the bands ---------- */
 
 .eulen-dashboard-muted,
 .eulen-dashboard-strong,
 .eulen-dashboard-figure,
-.eulen-dashboard-recap-text {
+.eulen-dashboard-recap-text,
+.eulen-dashboard-lead-title,
+.eulen-dashboard-lead-body,
+.eulen-dashboard-invite-title,
+.eulen-dashboard-invite-body {
   margin: 0;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -88,49 +124,112 @@
   font-weight: var(--weight-semibold);
 }
 
-.eulen-dashboard-figure {
-  font-size: var(--type-title-3-size);
-  line-height: var(--type-title-3-leading);
-  font-weight: var(--weight-semibold);
-}
+/* ---------- Up next: the lead, then what the tasks hold ---------- */
 
-.eulen-dashboard-recap-text {
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-leading);
-  max-inline-size: 65ch;
-}
-
-/* Cards due: the one emphasized action of the page when there is one (CLAUDE.md §4.2, emphasis). */
-.eulen-dashboard-due {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-card);
-}
-
-.eulen-dashboard-due-text {
+.eulen-dashboard-next {
   display: grid;
-  gap: var(--space-1);
-  flex: 1 1 14rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8) var(--space-16);
+  align-items: start;
+}
+
+/* Wide: the lead at the reading start, the tasks' lists beside it; either alone takes the width. */
+@container (inline-size >= 56rem) {
+  .eulen-dashboard-next {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .eulen-dashboard-next > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Cards due: the page's one emphasized element, by its size, its place and its ink button (D10). */
+.eulen-dashboard-lead {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
   min-inline-size: 0;
 }
 
-.eulen-dashboard-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
+.eulen-dashboard-lead-title {
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+}
+
+.eulen-dashboard-lead-body {
+  max-inline-size: 34rem;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
   color: var(--color-text-secondary);
 }
 
-.eulen-dashboard-icon svg {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+.eulen-dashboard-lead-action {
+  margin-block-start: var(--space-4);
+}
+
+/* Deadlines, findings and the invitation: columns of their own where there is room for two. */
+.eulen-dashboard-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-8) var(--space-16);
+  align-items: start;
+}
+
+.eulen-dashboard-group {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.eulen-dashboard-subheading {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* A Max student with no task: an invitation, worded as one, rather than a list's name. */
+.eulen-dashboard-invite {
+  justify-items: start;
+}
+
+.eulen-dashboard-invite-title {
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+}
+
+.eulen-dashboard-invite-body {
+  max-inline-size: 34rem;
+  margin-block-end: var(--space-2);
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Entries: one link each, below a hairline, under the sliding highlight ---------- */
+
+/* The highlight is placed from this element, under the entries' words (09-motion.md §4.10). */
+.eulen-dashboard-options {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+}
+
+.eulen-dashboard-highlight {
+  z-index: -1;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
 }
 
 .eulen-dashboard-list,
+.eulen-dashboard-strip,
 .eulen-dashboard-items {
   display: grid;
   margin: 0;
@@ -138,55 +237,117 @@
   list-style: none;
 }
 
-.eulen-dashboard-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
-  border-block-end: 1px solid var(--color-border-hairline);
+/* The conversations side by side, each in a column of its own where the page has room for one,
+   down the page where it has not: the columns keep one width however many there are. */
+.eulen-dashboard-strip {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  column-gap: var(--space-6);
 }
 
-.eulen-dashboard-row:last-child {
-  border-block-end: 0;
+/* The highlight's ground hangs just under the hairline, clear of it. */
+.eulen-dashboard-entry {
+  display: grid;
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  border-block-start: 1px solid var(--color-border-hairline);
 }
 
-.eulen-dashboard-row .eulen-dashboard-icon {
-  min-block-size: var(--type-body-leading);
-}
-
-.eulen-dashboard-row-link {
+/* The words keep the hairline's edge; the link's padding, where the highlight is drawn, hangs outside
+   it, as Settings' contents do. */
+.eulen-dashboard-entry-link {
   display: grid;
   gap: var(--space-1);
-  flex: 1;
+  align-content: start;
   min-inline-size: 0;
   min-block-size: var(--target-min);
-  align-content: center;
+  box-sizing: border-box;
+  margin-inline: calc(-1 * var(--space-3));
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   color: inherit;
   text-decoration: none;
   border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.eulen-dashboard-row-link:focus-visible {
-  outline: 0.1875rem solid var(--color-focus);
-  outline-offset: 2px;
+.eulen-dashboard-entry-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
-.eulen-dashboard-row-title {
+/* A title or an instruction is cut at two lines, three in a column; its link's name keeps it whole. */
+.eulen-dashboard-entry-title {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-leading);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .eulen-dashboard-row-link:hover .eulen-dashboard-row-title {
-    text-decoration: underline;
+.eulen-dashboard-strip .eulen-dashboard-entry-title {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* ---------- Your study days: the run of days beside the weeks ---------- */
+
+.eulen-dashboard-study {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8) var(--space-16);
+  align-items: start;
+}
+
+/* Wide: the weeks take the larger part; the run of days alone takes the width. */
+@container (inline-size >= 48rem) {
+  .eulen-dashboard-study {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
+
+  .eulen-dashboard-study > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.eulen-dashboard-streak {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.eulen-dashboard-figure {
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+}
+
+/* How a day counts, a step apart from the run it explains. */
+.eulen-dashboard-rule {
+  max-inline-size: 22rem;
+  margin-block-start: var(--space-3);
+}
+
+/* ---------- Your week: the recap, set as Eulen's own writing ---------- */
+
+/* The week's dates, then the paragraph they head. */
+.eulen-dashboard-recap {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+/* The reading role, as an answer's text is (04-type.md §2.2): in the recap's own language and sizes. */
+.eulen-dashboard-recap-text {
+  max-inline-size: var(--reading-measure);
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
 }
 
 /* The recap's facts, a step below the disclosure that shows them. */
@@ -196,6 +357,17 @@
 
 .eulen-dashboard-items {
   gap: var(--space-1);
+}
+
+/* ---------- Allowance ---------- */
+
+/* With the band's width to itself, the two meters stand side by side, each at its own measure
+   (components/UsageMeter.md), together at the band's start. */
+@container (inline-size >= 40rem) {
+  .eulen-dashboard-allowance .eulen-allowance-meters {
+    grid-template-columns: repeat(2, minmax(0, 28rem));
+    column-gap: var(--space-8);
+  }
 }
 
 .eulen-dashboard-inline-failure {
@@ -208,4 +380,24 @@
 .eulen-dashboard-inline-failure p {
   margin: 0;
   color: var(--color-status-failure);
+}
+
+/* ---------- Forced colors: the system's own colors; the pointer's place by an outline ---------- */
+
+@media (forced-colors: active) {
+  .eulen-dashboard-section,
+  .eulen-dashboard-section::before,
+  .eulen-dashboard-entry {
+    border-color: CanvasText;
+  }
+
+  .eulen-dashboard-entry-link:hover {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .eulen-dashboard-entry-link:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

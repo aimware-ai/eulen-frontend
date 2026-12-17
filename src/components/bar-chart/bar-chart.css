@@ -212,6 +212,10 @@
 }
 
 .eulen-bar-chart-column {
+  /* The containing block of what it holds out of the flow (its words for assistive technology), so
+     the row's scrolling clips that too: placed from the plot, outside the row, it would widen the page
+     when the bars scroll (05-layout.md §8). */
+  position: relative;
   display: grid;
   flex: 1 1 0;
   grid-template-rows: var(--marker-row) var(--plot-height) minmax(var(--label-row), auto);

@@ -124,6 +124,7 @@ From `03-ia-map.md` §2, as built in `src/features/shell/shell.css`:
 | Public column | one centered column, at most 26 rem; its top margin grows with the screen's height, from `--space-6` up to 5 rem |
 | Signed-in page | one column of at most 40 rem |
 | Settings | a composed page of at most 62 rem (`23-settings-account.md` §3): where the page has 61.5 rem, each chapter is a margin of 15 rem beside a column of at most 43 rem, `--space-16` apart, the margin held while its chapter is read; in narrower space the margin stands above the column. `--space-8` above the page's content and `--space-16` under it |
+| Dashboard | a composed page of at most 72 rem (`33-dashboard.md` §7): the student's day at its head, then bands `--space-12` apart, each opened by a hairline whose first 3 rem are in ink; inside a band, two parts stand 7 : 5 (the study days 1 : 2) where it has room, `--space-16` apart, and one above the other where it has not. `--space-8` above the page's content and `--space-16` under it |
 | Corner | announcements in the bottom inline-end corner, at most 22 rem wide, `--space-4` from the edges |
 
 ## 11. Scrolling

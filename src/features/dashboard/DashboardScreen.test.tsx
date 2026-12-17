@@ -166,6 +166,11 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
+/** The page's date at its head: one `time`, its weekday and its date read as one. */
+function dateline(): HTMLElement {
+  return screen.getByText((_, element) => element?.tagName === "TIME");
+}
+
 function setup(locale: "en" | "ar" = "en") {
   // The interface's language, as the app holds it: the page's own words follow it.
   setDeviceLocale(locale);
@@ -196,6 +201,9 @@ describe("DashboardScreen", () => {
     expect(
       await screen.findByRole("heading", { name: "Pick up where you left off" }),
     ).toBeVisible();
+    // The page is dated by the student's own day, as the backend counts it.
+    expect(dateline()).toHaveTextContent("Thursday, December 10");
+    expect(dateline()).toHaveAttribute("datetime", "2026-12-10");
     const conversations = screen.getByRole("list", { name: "Your recent conversations" });
     const links = within(conversations).getAllByRole("link");
     expect(links[0]).toHaveAttribute("href", `/chat/${THREAD}`);
@@ -493,6 +501,7 @@ describe("DashboardScreen", () => {
   it("speaks Arabic with its own digits and leaves an English recap marked as English", async () => {
     setup("ar");
     expect(await screen.findByRole("heading", { name: "تابِع من حيث توقفت" })).toBeVisible();
+    expect(dateline()).toHaveTextContent("الخميس، ١٠ ديسمبر");
     expect(screen.getByText("٤ أيام على التوالي")).toBeInTheDocument();
     expect(screen.getByText("You studied on four days, mostly thermodynamics.")).toHaveAttribute(
       "lang",

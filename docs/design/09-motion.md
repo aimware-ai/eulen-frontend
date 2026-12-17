@@ -187,7 +187,7 @@ When a student moves across a set of sibling options, by pointer or by keyboard,
 **Implementation.** `src/components/highlight/slide-highlight.ts` places the surface. It measures the option with `offsetLeft` and `offsetTop` (unaffected by a popup's opening scale), moves the surface with `translate`, `width` and `height`, follows attribute changes through a `MutationObserver` and size changes through a `ResizeObserver`, and copies the option's `data-variant`. The motion is in `highlight.css` (`.eulen-highlight`). What the surface follows is the caller's:
 
 - `SlidingHighlight` (`src/components/menu/`) follows Base UI's `data-highlighted`: the Dropdown, the Select and the split button's menu.
-- `ItemHighlight` (`src/components/highlight/`) follows the pointer and keyboard focus, for options that take focus themselves: the Date Picker's days, the Time Picker's rows, the Timeline's points, the Radio's rows and the chapters' names in Settings' contents (`23-settings-account.md` §3.1).
+- `ItemHighlight` (`src/components/highlight/`) follows the pointer and keyboard focus, for options that take focus themselves: the Date Picker's days, the Time Picker's rows, the Timeline's points, the Radio's rows, the chapters' names in Settings' contents (`23-settings-account.md` §3.1) and the Dashboard's conversations, deadlines and findings (`33-dashboard.md` §7).
 
 A new component in scope renders one of the two inside the element that holds its options, gives the surface its layer and shape, and paints no hover or focus fill on the options themselves.
 
