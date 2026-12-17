@@ -1,6 +1,6 @@
 # The Dashboard: design brief and architecture
 
-- **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Dashboard in this session, which stands in for the brief approval `CLAUDE.md` §4.1 requires (named once, here, as docs 23, 24 and 30 did). Decisions D1–D18 (§11) were lead decisions, approved by the founders 2026-12-14 (D37), the founders keeping Chat as the first screen (D2); the share card (D9) and what tasks report (D18) were put to them and **decided by the founders on 2026-12-10**: the share card is deferred to a surface of its own, and tasks keep reporting every surfaced result. **Composed as a front page on 2026-12-17** at the founders' instruction of that day (raise the page's art direction while keeping Eulen's identity and every function): §6, §7, §10 and D19 as they now stand; the composition awaits their review.
+- **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Dashboard in this session, which stands in for the brief approval `CLAUDE.md` §4.1 requires (named once, here, as docs 23, 24 and 30 did). Decisions D1–D18 (§11) were lead decisions, approved by the founders 2026-12-14 (D37), the founders keeping Chat as the first screen (D2); the share card (D9) and what tasks report (D18) were put to them and **decided by the founders on 2026-12-10**: the share card is deferred to a surface of its own, and tasks keep reporting every surfaced result. **Composed as a front page on 2026-12-17** at the founders' instruction of that day (raise the page's art direction while keeping Eulen's identity and every function): §6, §7, §9, §10, D18's wording, D19 and §12.2 as they now stand; the composition awaits their review.
 - **Inherits:** `01-brief.md` (calm, trustworthy, approachable), `02-direction.md` ("Quiet Editorial": ink on paper, space and hairlines group, one accent), `04-type.md`, `05-layout.md`, `06-color.md` (D30: interface charts drawn by the client), `08-interaction.md`, `09-motion.md`, `15-sound.md`, `17-character.md`, and the component specs in `components/` (Bar Chart, Usage Meter, State message, Disclosure, Banner, Button).
 - **Extends:** `19-workspace-architecture.md` §3, which reserved `/dashboard`; `03-ia-map.md`; `20-chat.md` §5.1 (the rail); `21-plans-usage-billing-architecture.md` P6 (the comparison's rows); `27-notifications.md` N4 (rows without a destination); `30-council-and-tasks.md` K2 (tasks' own surface, which the Dashboard links to).
 - **Sources, read for this document:** `eulen-backend` at `e83b0848` (main) and the branch `feat/dashboard` (§4.1):
@@ -138,7 +138,7 @@ The page reads as the front page of the student's studies (D19), in the language
 - **Your study days:** the run of days (`title-2`) and how a day counts beside the weeks, which take two thirds of the band from 48 rem: how often is read before how long a run (D7). Under 48 rem, one above the other.
 - **Your week and Allowance:** side by side (7 : 5) from 56 rem, one above the other below it. One alone (a new student's allowance) takes the band's width, where its two meters stand side by side at their own measure (28 rem each).
 - **Entries** (conversations, deadlines, findings): one link each, under a hairline, the title at `headline` (cut at two lines, three in a column) and its time at `footnote`; at least 44 px tall. The words keep the hairline's edge; the link's padding hangs outside it, where the sliding highlight is drawn.
-- Tokens only (`dashboard.css`): `--space-*`, `--type-*`, `--color-*`, `--radius-menu-item`, `--corner-shape`, `--target-min`, `--reading-measure`.
+- Tokens only (`dashboard.css`): `--space-*`, `--type-*`, `--weight-*`, `--color-*`, `--radius-menu-item`, `--corner-shape`, `--target-min`, `--reading-measure`.
 - **Motion:** the sliding highlight (`09-motion.md` §4.10) over each set of entries, as over the rail's conversations; nothing else of the page's own. The Bar Chart's bars ease to their values and the summary rolls, under reduced motion as the component already does; the Disclosure opens on `motion.resize`.
 - **Sound:** the components' own (a link's `navigate`, the Disclosure's `toggle`). The page plays nothing on arrival.
 
@@ -175,7 +175,7 @@ Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a r
 
 | State | What shows |
 |---|---|
-| Loading | placeholders in both columns, `aria-busy`, "Loading your dashboard" said once |
+| Loading | placeholders in the bands' places, under their rules (§7), `aria-busy`, "Loading your dashboard" said once |
 | Success | the sections that hold something (§6) |
 | Partial | any section without data is absent; the allowance has its own loading and failure in place |
 | Empty (new student) | the invitation (§6.7) and the allowance |

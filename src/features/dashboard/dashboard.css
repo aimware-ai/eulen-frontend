@@ -29,8 +29,6 @@
 
 .eulen-dashboard-dateline {
   margin: 0;
-  /* Closer to the first band than the bands are to one another: it heads them all. */
-  margin-block-end: calc(var(--space-4) - var(--space-12));
   font-size: var(--type-callout-size);
   line-height: var(--type-callout-leading);
   color: var(--color-text-secondary);
@@ -40,6 +38,13 @@
 .eulen-dashboard-weekday {
   font-weight: var(--weight-semibold);
   color: var(--color-text-primary);
+}
+
+/* What follows the day stands closer to it than the bands stand to one another: the day heads them
+   all. Drawn up on that element, always taller than the pull, since a grid row never shrinks below
+   nothing: on the day's own one-line row the pull would be lost, and the gap would follow its height. */
+.eulen-dashboard-body > .eulen-dashboard-dateline + * {
+  margin-block-start: calc(var(--space-4) - var(--space-12));
 }
 
 /* ---------- A band: its rule, its name, what it holds ---------- */
@@ -190,7 +195,6 @@
 
 /* A Max student with no task: an invitation, worded as one, rather than a list's name. */
 .eulen-dashboard-invite {
-  gap: var(--space-2);
   justify-items: start;
 }
 
