@@ -1,6 +1,6 @@
 # The Dashboard: design brief and architecture
 
-- **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Dashboard in this session, which stands in for the brief approval `CLAUDE.md` §4.1 requires (named once, here, as docs 23, 24 and 30 did). Decisions D1–D18 (§11) were lead decisions, approved by the founders 2026-12-14 (D37), the founders keeping Chat as the first screen (D2); the share card (D9) and what tasks report (D18) were put to them and **decided by the founders on 2026-12-10**: the share card is deferred to a surface of its own, and tasks keep reporting every surfaced result.
+- **Status:** written and built on 2026-12-10 under the founders' instruction to design, build and deliver the Dashboard in this session, which stands in for the brief approval `CLAUDE.md` §4.1 requires (named once, here, as docs 23, 24 and 30 did). Decisions D1–D18 (§11) were lead decisions, approved by the founders 2026-12-14 (D37), the founders keeping Chat as the first screen (D2); the share card (D9) and what tasks report (D18) were put to them and **decided by the founders on 2026-12-10**: the share card is deferred to a surface of its own, and tasks keep reporting every surfaced result. **Composed as a front page on 2026-12-17** at the founders' instruction of that day (raise the page's art direction while keeping Eulen's identity and every function): §6, §7, §10 and D19 as they now stand; the composition awaits their review.
 - **Inherits:** `01-brief.md` (calm, trustworthy, approachable), `02-direction.md` ("Quiet Editorial": ink on paper, space and hairlines group, one accent), `04-type.md`, `05-layout.md`, `06-color.md` (D30: interface charts drawn by the client), `08-interaction.md`, `09-motion.md`, `15-sound.md`, `17-character.md`, and the component specs in `components/` (Bar Chart, Usage Meter, State message, Disclosure, Banner, Button).
 - **Extends:** `19-workspace-architecture.md` §3, which reserved `/dashboard`; `03-ia-map.md`; `20-chat.md` §5.1 (the rail); `21-plans-usage-billing-architecture.md` P6 (the comparison's rows); `27-notifications.md` N4 (rows without a destination); `30-council-and-tasks.md` K2 (tasks' own surface, which the Dashboard links to).
 - **Sources, read for this document:** `eulen-backend` at `e83b0848` (main) and the branch `feat/dashboard` (§4.1):
@@ -90,14 +90,14 @@ Made by a subagent under `CLAUDE.md` §1.3, reviewed by the lead, on `eulen-back
 
 Shown only when something in it is real (D3).
 
-- **Cards due** (any plan with a dashboard), when `cards_due > 0`: one bordered block, the page's one emphasized element: "12 cards are due for review", "From your sets, mixed together so you practice telling them apart." (Flashcards' own words), and **Review** (primary; named "Review due cards" for assistive technology) to `/cards/review`. Why first: practice testing and distributed practice are the two techniques Dunlosky et al. 2013 (*Psychological Science in the Public Interest* 14(1)) rate of high utility, and "due" here is the student's own forgetting predicted by FSRS (doc 29), not a quota.
+- **Cards due** (any plan with a dashboard), when `cards_due > 0`: the page's lead and its one emphasized element, by size and place rather than a box (D19): "12 cards are due for review" at `title-1`, "From your sets, mixed together so you practice telling them apart." (Flashcards' own words) under it, and **Review** (primary, large; named "Review due cards" for assistive technology) to `/cards/review`. Why first: practice testing and distributed practice are the two techniques Dunlosky et al. 2013 (*Psychological Science in the Public Interest* 14(1)) rate of high utility, and "due" here is the student's own forgetting predicted by FSRS (doc 29), not a quota.
 - **Coming up** (Max): each deadline as a row, the task's instruction and "Due in 3 days", leading to the task.
 - **Found by your tasks** (Max): each run of a task that delivered something in the last 30 days (the backend's `monitoring_results`, which despite the name holds any task whose run surfaced a result: a changed page, preparation material, a research report; D18), as a row with the instruction and "Found yesterday", leading to the message it was written as, or to the task when that cannot be opened (D12).
 - **A Max student with no standing task** (blueprint §9.8): "Hand off work that keeps going", one sentence on what a task does and where its results go, and **Set up a task**. A Max student whose tasks stand but have nothing coming up gets nothing here: their tasks are quiet, which is normal.
 
 ### 6.2 Pick up where you left off
 
-Up to five conversations, most recently active first (BD1): the title (or "Untitled"), and "Last active 2 hours ago". Each row is one link. The rail lists the same conversations; on a phone the rail is a sheet away, and here they sit beside what is due.
+Up to five conversations, most recently active first (BD1): the title (or "Untitled", cut at three lines), and "Last active 2 hours ago". Each is one link under a hairline; where the page has room they stand side by side, one column each, in the order of reading. The rail lists the same conversations; on a phone the rail is a sheet away, and here they sit under what is due.
 
 ### 6.3 Your study days: the streak
 
@@ -112,7 +112,7 @@ A Bar Chart (D30), "Days you studied, by week": the last 8 weeks, each bar the n
 
 ### 6.5 Your week
 
-The latest recap: its dates ("30 November – 6 December"), then the summary paragraph, in its own language and direction (BD5). Under it, a Disclosure, **What this recap is drawn from**, holds the facts it was phrased from (§17.3: "everything in it actually happened"), in the interface's words and digits: days studied ("4 of 7"), messages answered, the run at the week's end (only when there was one), topics, what tasks found (Max), milestones. A student who has studied but has no recap yet reads when it comes: "At the start of each week, a recap of the week before appears here, for any week you studied in." A recap whose facts this app cannot read still shows its summary, without them.
+The latest recap: its dates ("30 November – 6 December"), then the summary paragraph, in its own language and direction (BD5), set in the reading role (`reading-body`, `04-type.md` §2.2) at the reading measure, as Eulen's writing is wherever it is read. Under it, a Disclosure, **What this recap is drawn from**, holds the facts it was phrased from (§17.3: "everything in it actually happened"), in the interface's words and digits: days studied ("4 of 7"), messages answered, the run at the week's end (only when there was one), topics, what tasks found (Max), milestones. A student who has studied but has no recap yet reads when it comes: "At the start of each week, a recap of the week before appears here, for any week you studied in." A recap whose facts this app cannot read still shows its summary, without them.
 
 ### 6.6 Allowance
 
@@ -128,11 +128,19 @@ Read on arrival, again when the tab returns (TanStack Query's focus refetch), an
 
 ## 7. Composition
 
-- One column centered, up to 72 rem. In a container 56 rem or wider, two columns (3 : 2): **Up next** and **Pick up where you left off** at the reading start; **Your study days**, **Your week** and **Allowance** beside them. The document order is the reading order at every width (WCAG 1.3.2), and RTL mirrors the columns.
-- Sections are grouped by space and an `h2` (`type.headline`), not boxed; only Cards due has a hairline border, since it is the one thing to act on (`CLAUDE.md` §4.2: one emphasized element per view). Rows are 44 px targets divided by hairlines.
-- Tokens only (`dashboard.css`): `--space-*`, `--type-*`, `--color-*`, `--radius-card`, `--target-min`.
-- Motion: none of the page's own. The Bar Chart's bars ease to their values and the summary rolls, under reduced motion as the component already does; the Disclosure opens on `motion.resize`.
-- Sound: the components' own (a link's `navigate`, the Disclosure's `toggle`). The page plays nothing on arrival.
+The page reads as the front page of the student's studies (D19), in the language Settings' chapters set for a composed page (`23-settings-account.md` §3.2): structure from space and hairlines, nothing boxed or raised, no colour the rest of the workspace does not use.
+
+- **The frame:** one column centered, up to 72 rem, `--space-8` above and `--space-16` below (a composed page, `05-layout.md` §10). Every layout below is decided by the space it has (container queries), never the device; the document order is the reading order at every width (WCAG 1.3.2), and RTL mirrors every column.
+- **The head:** the student's own day, from the backend's `activity.today` (the day the streak and the weeks count by), its weekday in ink and the date after it in the secondary colour, one `time` for assistive technology: "Thursday, December 17", «الخميس، ١٧ ديسمبر». It sits `--space-4` above the first band.
+- **The bands,** `--space-12` apart, in the order of §6: Up next; Pick up where you left off; Your study days; then Your week beside Allowance. Each opens with a hairline across the band whose first 3 rem are in ink (as a Settings chapter's rule in narrow space) and its name, an `h2` at `subhead`, semibold, in ink: small, because what the band holds leads, not its name.
+- **Up next:** the lead (Cards due, §6.1) at the reading start; Coming up, Found by your tasks and the invitation beside it (7 : 5) where the band is 56 rem or wider, under it otherwise, in columns of their own where there is room for two (24 rem each). Either alone takes the band's width. The groups' names are `h3` at `subhead` in the secondary colour; the invitation's is a `title-3`, as it is an invitation rather than a list's name.
+- **Pick up where you left off:** the conversations side by side, each in a column at least 12.5 rem wide (five across at the page's widest, down the page on a phone), each under its own hairline.
+- **Your study days:** the run of days (`title-2`) and how a day counts beside the weeks, which take two thirds of the band from 48 rem: how often is read before how long a run (D7). Under 48 rem, one above the other.
+- **Your week and Allowance:** side by side (7 : 5) from 56 rem, one above the other below it. One alone (a new student's allowance) takes the band's width, where its two meters stand side by side at their own measure (28 rem each).
+- **Entries** (conversations, deadlines, findings): one link each, under a hairline, the title at `headline` (cut at two lines, three in a column) and its time at `footnote`; at least 44 px tall. The words keep the hairline's edge; the link's padding hangs outside it, where the sliding highlight is drawn.
+- Tokens only (`dashboard.css`): `--space-*`, `--type-*`, `--color-*`, `--radius-menu-item`, `--corner-shape`, `--target-min`, `--reading-measure`.
+- **Motion:** the sliding highlight (`09-motion.md` §4.10) over each set of entries, as over the rail's conversations; nothing else of the page's own. The Bar Chart's bars ease to their values and the summary rolls, under reduced motion as the component already does; the Disclosure opens on `motion.resize`.
+- **Sound:** the components' own (a link's `navigate`, the Disclosure's `toggle`). The page plays nothing on arrival.
 
 ## 8. Words
 
@@ -179,12 +187,13 @@ Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a r
 | Over the limit | the allowance's meters in their warning state, as on Plan and usage |
 | Max, no task | the invitation in Up next (§6.1) |
 | Broken streak | the last day studied (§6.3) |
-| Long content | titles and instructions cut at two lines with the full text in the link's name; the page scrolls |
+| Long content | titles and instructions cut at two lines (a conversation's column, three) with the full text in the link's name; the page scrolls |
 
 ## 10. Accessibility
 
-- **Structure:** the bar's `h1`, an `h2` per section, `h3` for the groups in Up next. Lists are lists; each row is one link whose name is its title and its time.
-- **Keyboard:** every row, button and the Disclosure in reading order; the Bar Chart's bars by arrow keys, each read with its week and value (the component's contract).
+- **Structure:** the bar's `h1`, then the day as one `time` with its `datetime`, an `h2` per section, `h3` for the groups in Up next. Lists are lists; each entry is one link whose name is its title and its time.
+- **Keyboard:** every entry, button and the Disclosure in reading order; the sliding highlight follows keyboard focus among a set's entries, with the focus ring on the entry; the Bar Chart's bars by arrow keys, each read with its week and value (the component's contract).
+- **Forced colors:** the rules in `CanvasText`; the highlight gives way to an outline under the pointer and `Highlight` for focus, as Settings' contents do.
 - **Meaning never by color alone:** cards due is words and a button; "near" in the allowance is the meter's words.
 - **Language of parts:** the recap's `lang` (BD5); every name a person or Eulen wrote resolves its own direction.
 - **Throughout:** 44 px targets, visible focus, forced colors, increased contrast, reduced motion and 200% text, as the components already do.
@@ -210,7 +219,8 @@ Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a r
 | D15 | Notifications without a destination | the recap and the streak lead to `/dashboard` | N4: a row gains its link when its surface ships |
 | D16 | Plans comparison | "Dashboard" (three values) and "Weekly recap" rows | P6: a row appears when its surface ships; "full" is said as what it adds, so a student can picture it |
 | D17 | Idle versus paused | two different pages | a paused student has lost nothing; Idle has never had it (blueprint §10.5) |
-| D18 | `monitoring_results` holds every task's surfaced result, not only watched pages (found by the backend subagent: `agent.queries.monitored_results` and the recap's task findings filter on `surfaced`, not on kind) | the Dashboard says "Found by your tasks" with a neutral icon, true for every kind; the backend is unchanged. **Founder decision, 2026-12-10:** the recap and the Dashboard keep including every task's surfaced result (preparation material and research reports too); the documents that name recurring monitoring only are corrected to match | the words must match what the list holds; narrowing the backend changes what the weekly recap reports, a product decision |
+| D18 | `monitoring_results` holds every task's surfaced result, not only watched pages (found by the backend subagent: `agent.queries.monitored_results` and the recap's task findings filter on `surfaced`, not on kind) | the Dashboard says "Found by your tasks", true for every kind (its rows' neutral icon went with every row icon in D19); the backend is unchanged. **Founder decision, 2026-12-10:** the recap and the Dashboard keep including every task's surfaced result (preparation material and research reports too); the documents that name recurring monitoring only are corrected to match | the words must match what the list holds; narrowing the backend changes what the weekly recap reports, a product decision |
+| D19 | How the page is composed (founder instruction, 2026-12-17: art direction at an award-winning standard, with Eulen's identity and every function kept) | a front page (§7): the student's day at its head; bands opened by a hairline whose start is in ink and a small name; cards due as the lead by size and place instead of a box; the conversations side by side; the weeks given two thirds of their band; the recap in the reading role beside the allowance; no icon on the rows; the sliding highlight over each set of entries | hierarchy from scale, space and rules, in the language Settings' chapters set, so the workspace reads as one book; what a band holds leads and its name recedes; giving the weeks the room keeps how often ahead of how long a run (D7); the highlight is the standard for a set of options (D31), and the rail already applies it to the same conversations; the row icons repeated what each group's name says. Nothing new in colour, motion, sound or character (`02-direction.md` §6, `17-character.md` §9) |
 
 ## 12. Verification
 
@@ -231,3 +241,12 @@ Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a r
 - **After rebasing onto `main` with the Reader** (`ccd1e4f`, eulen-backend `f09e20a5`): typecheck, lint and formatting clean; the whole unit suite passed (135 files, 1200 tests); `pnpm size` within every budget (§8.1 records the first route's number); the five Dashboard tests passed against the real backend in Chromium, Firefox and WebKit (15 of 15).
 - **After rebasing onto `main` with Institutions and the reader's second step** (`6ca4bb9`, eulen-backend `f1534752`, 2026-12-11): typecheck, lint and formatting clean; the whole unit suite passed (143 files, 1273 tests); `pnpm size` within every budget (§8.1); against the real backend in Chromium, the Dashboard's, Institutions', the reader's and plans' specs passed, 39 of 39.
 - **Not verified:** a real iPhone, VoiceOver, and Safari's Adaptive Dark Mode; a monitoring finding end to end (it needs a watched page that changes; its link rule is covered by the backend's tests and the component test).
+
+### 12.2 Results of the composition (2026-12-17 to 18, D19)
+
+- **Unit and component (Vitest):** the Dashboard's and the Bar Chart's, 59 of 59, the page's date at its head in English and Arabic among them.
+- **Real backend** (`e2e/backend/dashboard.spec.ts`, Chromium, against the local stack): the five tests passed, axe and the reduced-motion probe among them. The spec now also holds the page at 320 px with text at 200%, in English and Arabic (below).
+- **Visual QA** (review build against the local real backend; three seeded students: Max with cards due, deadlines, a finding, five conversations, eight weeks of study and a recap; Plus with a run through yesterday and nothing due; a new Max student), every screenshot opened: light and dark, LTR and RTL, at 1440, 1280, 1024, 390 and 320 px, 320 px with text at 200%, more contrast, forced colors, the highlight under the pointer and under keyboard focus; Chromium, plus WebKit (English) and Firefox (Arabic) at 1280 px. No page scrolled sideways.
+- **Found and fixed:** at 320 px with text at 200% and real study weeks drawn, the page's column scrolled sideways by 299 px. The bars scroll in their own row by design, but each bar's words for assistive technology are placed out of the flow, and their containing block was the plot, outside the row, so the row's scrolling did not clip them. Each bar's column is now their containing block (`bar-chart.css`). The app's reflow test never opens the Dashboard, and a new account draws no weeks, so nothing had shown it; the real-backend spec now checks it in both directions, and failed before the fix.
+- **Recorded, not changed:** WebKit reports "ResizeObserver loop completed with undelivered notifications" on this page; `main`'s build reports the same, so it is not this change's, and it has no visible effect. In Firefox an English title in the Arabic page aligns to the page's start rather than its own (Chromium aligns it to its own); both read correctly, and the titles' markup (`dir="auto"`) is unchanged from before.
+- **Not verified:** as in §12.1: a real iPhone, VoiceOver and Safari's Adaptive Dark Mode.
