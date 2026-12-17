@@ -1,7 +1,8 @@
 /*
  * What Eulen remembers (23-settings-account.md §4.7): each fact as reading text, with what it depends
- * on under it in the quieter line and its actions after. Structure from space and hairlines, as the
- * sections are (shell.css).
+ * on under it in the quieter line and its actions after: at the line's end where there is room, under
+ * the words where there is not. Structure from space and hairlines, as the page's parts are
+ * (settings.css).
  */
 
 .eulen-memory-list {
@@ -45,4 +46,28 @@
   font-size: var(--type-headline-size);
   line-height: var(--type-headline-leading);
   font-weight: var(--weight-semibold);
+}
+
+/* In the page's wider column, a fact's actions stand at its line's end, as a row's action does. A
+   fact being corrected keeps the whole line for its form. */
+@container settings (min-inline-size: 34rem) {
+  .eulen-memory-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+    align-items: start;
+  }
+
+  .eulen-memory-content,
+  .eulen-memory-context {
+    grid-column: 1;
+  }
+
+  .eulen-memory-item > .eulen-settings-actions {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  .eulen-memory-item > .eulen-settings-form {
+    grid-column: 1 / -1;
+  }
 }

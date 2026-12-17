@@ -223,6 +223,9 @@ describe("the study groups list's row menu", () => {
   });
 
   it("keeps the group and the confirmation when the backend refuses, and says so", async () => {
+    // The refusal is one the client tries again, waiting a random share of its backoff (up to 1.2 s
+    // in all) before it gives up; none, here, so the answer is not awaited past the test's patience.
+    vi.spyOn(Math, "random").mockReturnValue(0);
     const user = userEvent.setup();
     refuse = true;
     setup();

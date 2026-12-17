@@ -1,6 +1,8 @@
+import { useId } from "react";
+import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
-import { Switch, SwitchGroup } from "../../components/switch";
+import { Switch } from "../../components/switch";
 import { toast } from "../../components/toast/toast";
 import { ApiError } from "../../lib/api";
 import type { MessageId } from "../../lib/i18n/messages";
@@ -12,8 +14,7 @@ import {
   useNotificationPreferences,
   useSetNotificationPreference,
 } from "./notifications";
-import { SettingsSection, useT } from "./parts";
-import { useIntl } from "react-intl";
+import { SettingsBlock, SettingsChapter, useT } from "./parts";
 
 /**
  * The kinds of notification, by the names the emails' footers use (components/AuthEmail.md §7.2), in
@@ -35,9 +36,46 @@ const CHANNELS: readonly { id: NotificationChannel; name: MessageId }[] = [
 ];
 
 /**
+ * One kind of notification: its name, then a switch for each place. A group named by the kind, so each
+ * switch is read with it ("Usage window, In Eulen"). The place's name is the switch's own label: drawn
+ * beside it in narrow space, where pressing the words turns the switch as any label does, and kept for
+ * assistive technology alone in wide space, where it stands once above the column (settings.css).
+ */
+function Kind({
+  name,
+  setting,
+  onChange,
+}: {
+  name: string;
+  setting: Record<NotificationChannel, boolean>;
+  onChange: (channel: NotificationChannel, enabled: boolean) => void;
+}) {
+  const t = useT();
+  const nameId = useId();
+  return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset cannot be a subgrid row in every supported browser, and the group needs no form semantics of its own
+    <div className="eulen-settings-notify-row" role="group" aria-labelledby={nameId}>
+      <span className="eulen-settings-notify-name" id={nameId}>
+        {name}
+      </span>
+      {CHANNELS.map((channel) => (
+        <div key={channel.id} className="eulen-settings-notify-cell">
+          <Switch
+            className="eulen-settings-notify-switch"
+            label={<span className="eulen-settings-notify-channel">{t(channel.name)}</span>}
+            checked={setting[channel.id]}
+            onCheckedChange={(enabled) => onChange(channel.id, enabled)}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * What Eulen notifies the student about, and where (23-settings-account.md §4.5): for each kind the plan
  * can produce (S9), a switch for Eulen's own notifications and one for email (S10), each saved at once.
- * Linked to as `/settings#notifications` (the notification centre's way here).
+ * Its own chapter, linked to as `/settings#notifications` (the notification centre's way here).
  */
 export function NotificationsSection() {
   const t = useT();
@@ -102,34 +140,40 @@ export function NotificationsSection() {
             ),
           ),
       });
-    body = CATEGORIES.filter((category) => produced(category.id)).flatMap((category) => {
-      const setting = preferences.data.find((each) => each.category === category.id);
-      if (setting === undefined) return [];
-      return [
-        <SwitchGroup key={category.id} legend={t(category.name)} orientation="horizontal">
+    body = (
+      <div className="eulen-settings-notify">
+        {/* Drawn once above the columns in wide space; each switch already carries its place's name. */}
+        <div className="eulen-settings-notify-head" aria-hidden="true">
+          <span />
           {CHANNELS.map((channel) => (
-            <Switch
-              key={channel.id}
-              label={t(channel.name)}
-              checked={setting[channel.id]}
-              onCheckedChange={(enabled) =>
-                save({ category: category.id, channel: channel.id, enabled })
-              }
-            />
+            <span key={channel.id}>{t(channel.name)}</span>
           ))}
-        </SwitchGroup>,
-      ];
-    });
+        </div>
+        {CATEGORIES.filter((category) => produced(category.id)).flatMap((category) => {
+          const setting = preferences.data.find((each) => each.category === category.id);
+          if (setting === undefined) return [];
+          return [
+            <Kind
+              key={category.id}
+              name={t(category.name)}
+              setting={setting}
+              onChange={(channel, enabled) => save({ category: category.id, channel, enabled })}
+            />,
+          ];
+        })}
+      </div>
+    );
   }
 
   return (
-    <SettingsSection
-      title={t("settings.notifications.title")}
-      note={t("settings.notifications.description")}
-      anchor="notifications"
+    <SettingsChapter
+      id="notifications"
       ready={(preferences.data !== undefined && plan !== undefined) || failed}
     >
-      {body}
-    </SettingsSection>
+      <SettingsBlock>
+        {body}
+        <p className="eulen-settings-said">{t("settings.notifications.always")}</p>
+      </SettingsBlock>
+    </SettingsChapter>
   );
 }

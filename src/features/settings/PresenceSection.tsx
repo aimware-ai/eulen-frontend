@@ -3,7 +3,7 @@ import { Radio, RadioGroup } from "../../components/radio";
 import type { MessageId } from "../../lib/i18n/messages";
 import { type PresenceMode, usePresenceMode, useSetPresenceMode } from "../people";
 import type { Me } from "../preferences";
-import { SettingsSection, useT } from "./parts";
+import { SettingsBlock, useT } from "./parts";
 
 const MODES: { value: PresenceMode; label: MessageId; description: MessageId }[] = [
   {
@@ -31,9 +31,11 @@ export function PresenceSection({ me }: { me: Me }) {
   const [failed, setFailed] = useState(false);
   const mode = chosen ?? live ?? me.presence_mode;
   return (
-    <SettingsSection title={t("settings.presence.title")}>
+    <SettingsBlock title={t("settings.presence.title")}>
       <RadioGroup
         legend={t("presence.mode.label")}
+        // Cards: each way of appearing has a line saying what others then see.
+        variant="cards"
         value={mode}
         disabled={pending}
         onValueChange={(value) => {
@@ -60,6 +62,6 @@ export function PresenceSection({ me }: { me: Me }) {
           />
         ))}
       </RadioGroup>
-    </SettingsSection>
+    </SettingsBlock>
   );
 }

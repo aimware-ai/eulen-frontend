@@ -16,7 +16,7 @@ import { type AuthFailure, useAuth } from "../../lib/auth";
 import { failureMessageId, normalizeEmail } from "../auth/copy";
 import type { Me } from "../preferences";
 import { useIntl } from "react-intl";
-import { ltr, SettingsRow, SettingsSection, useT } from "./parts";
+import { ltr, SettingsBlock, SettingsRow, useT } from "./parts";
 
 const METHODS_KEY = ["auth", "methods"] as const;
 
@@ -287,12 +287,12 @@ function Password({ me, password, providers }: { me: Me; password: boolean; prov
   );
 }
 
-/** The account's sign-in details (23-settings-account.md §4.2). */
+/** How the account signs in (23-settings-account.md §4.2), the first part of the Account chapter. */
 export function AccountSection({ me }: { me: Me }) {
   const t = useT();
   const methods = useSignInMethods();
   return (
-    <SettingsSection title={t("settings.account.title")}>
+    <SettingsBlock title={t("settings.signIn.title")}>
       <Email me={me} pending={methods.data?.pendingEmail ?? null} />
       {methods.data !== undefined ? (
         <Password me={me} password={methods.data.password} providers={methods.data.providers} />
@@ -308,6 +308,6 @@ export function AccountSection({ me }: { me: Me }) {
           }
         />
       ) : null}
-    </SettingsSection>
+    </SettingsBlock>
   );
 }

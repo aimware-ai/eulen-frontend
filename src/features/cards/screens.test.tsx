@@ -251,6 +251,9 @@ describe("CardsScreen", () => {
   });
 
   it("keeps a set whose deletion was refused, and says so", async () => {
+    // The refusal is one the client tries again, waiting a random share of its backoff (up to 1.2 s
+    // in all) before it gives up; none, here, so the answer is not awaited past the test's patience.
+    vi.spyOn(Math, "random").mockReturnValue(0);
     const user = userEvent.setup();
     on("GET", "/v1/card-sets", () => json(200, [cardSet()]));
     on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 0 }));

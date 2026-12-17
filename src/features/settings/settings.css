@@ -1,8 +1,232 @@
 /*
- * Settings' own parts (23-settings-account.md §3): a labelled value with its action, and a form's
- * fields and actions. Structure from space and hairlines, as the sections already are (shell.css).
+ * Settings, composed (23-settings-account.md §3): in wide space the page's contents on one line, then
+ * its chapters.
+ * Each chapter is a spread: a margin holding its number, its name and what it holds, beside a column of
+ * its parts. In narrow space the margin stands above the column. Structure from space and hairlines,
+ * with the start of a chapter's rule in ink; nothing is boxed or raised (02-direction.md §6, item 3).
+ * Widths follow the space the page has (a container query), never the device (05-layout.md §5).
  */
 
+/* The page's own scrolling column: more room above and below than a plain page's. */
+.eulen-settings-page.eulen-settings-view {
+  padding-block: var(--space-8) var(--space-16);
+}
+
+/* The page at its widest: the margin (15 rem), the space between, and a column of 43 rem, which holds
+   three choice cards across with each one's name on a line (05-layout.md §8, §10). */
+.eulen-page.eulen-settings {
+  container: settings / inline-size;
+  gap: 0;
+  max-inline-size: 62rem;
+}
+
+/* Where the account did not load: the failure, and the display's own part, in the column alone. */
+.eulen-page.eulen-settings-fallback {
+  gap: 0;
+  max-inline-size: 43rem;
+}
+
+/* ---------- The contents: the chapters by number and name, on one line ---------- */
+
+/* Only in wide space, where the names stand in the column above the chapters (below); in narrow space
+   the page is the chapters alone. */
+.eulen-settings-contents {
+  display: none;
+}
+
+/* The names and the highlight that slides under them: the highlight is placed from this element. */
+.eulen-settings-contents-names {
+  position: relative;
+  isolation: isolate;
+  /* Each line's first name starts on the column's edge: its row's own padding hangs outside it. */
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+.eulen-settings-contents-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-settings-contents-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-block-size: var(--target-min);
+  padding-inline: var(--space-3);
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eulen-settings-contents-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-settings-contents-number,
+.eulen-settings-numeral {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sliding highlight (09-motion.md §4.10) under the name the pointer or the keyboard is on. */
+.eulen-settings-contents-highlight {
+  z-index: -1;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+}
+
+/* ---------- A chapter: its margin, then its column ---------- */
+
+.eulen-settings-chapter {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6) var(--space-16);
+  padding-block: var(--space-12);
+  border-block-start: 1px solid var(--color-border-hairline);
+  /* Brought into view where the page's content begins (the column's own padding), not against the
+     bar. */
+  scroll-margin-block-start: var(--space-8);
+}
+
+.eulen-settings-chapter:last-child {
+  padding-block-end: 0;
+}
+
+/* Where a chapter begins, its rule starts in ink. */
+.eulen-settings-chapter::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: 0;
+  inline-size: 3rem;
+  border-block-start: 1px solid var(--color-text-primary);
+}
+
+.eulen-settings-chapter-head {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+/* The number at its name's size and in the quieter color: told apart by weight and tone, not scale. */
+.eulen-settings-numeral {
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+}
+
+.eulen-settings-chapter-title {
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.eulen-settings-chapter-note {
+  margin: 0;
+  margin-block-start: var(--space-2);
+  max-inline-size: 28rem;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+/* The column keeps a measure a line of help can be read at, however wide the page is. */
+.eulen-settings-chapter-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  max-inline-size: 43rem;
+}
+
+/* ---------- A chapter's parts, one under the other behind a hairline ---------- */
+
+.eulen-settings-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-8);
+  border-block-start: 1px solid var(--color-border-hairline);
+  scroll-margin-block-start: var(--space-8);
+}
+
+.eulen-settings-block:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.eulen-settings-block:last-child {
+  padding-block-end: 0;
+}
+
+.eulen-settings-block-title {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* A heading the address can name takes focus so reading starts there. It is not a control, so it
+   draws no focus ring. */
+.eulen-settings-chapter-title:focus,
+.eulen-settings-block-title:focus {
+  outline: none;
+}
+
+/* ---------- In wide space: the margin beside the column, and held while its chapter is read ---------- */
+
+/* From the width at which the column beside the margin still holds three choice cards across, each
+   one's name on a line. */
+@container settings (min-inline-size: 61.5rem) {
+  .eulen-settings-contents,
+  .eulen-settings-chapter {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .eulen-settings-contents {
+    display: grid;
+    column-gap: var(--space-16);
+    padding-block-end: var(--space-6);
+  }
+
+  /* In the column, over the chapters' parts; the margin above it is left empty. */
+  .eulen-settings-contents-names {
+    grid-column: 2;
+  }
+
+  /* Held where a chapter brought into view leaves it, so it does not move once it is there. A held
+     element's place is counted from the scrolling column's own padding (`--space-8`, measured in
+     Chromium and WebKit), which is also where the chapter's rule comes to rest: the head is then the
+     chapter's padding below both. */
+  .eulen-settings-chapter-head {
+    position: sticky;
+    inset-block-start: var(--space-12);
+    align-self: start;
+  }
+
+  .eulen-settings-chapter::before {
+    inline-size: 15rem;
+  }
+}
+
+/* ---------- Parts of the parts ---------- */
+
+/* A labelled value with its action. */
 .eulen-settings-row {
   display: flex;
   flex-wrap: wrap;
@@ -27,9 +251,28 @@
   overflow-wrap: anywhere;
 }
 
+/* A line of words in a value's place: it takes the room, and its action keeps the row's end. */
+.eulen-settings-row > .eulen-settings-said {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
 .eulen-settings-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+}
+
+/* Fields side by side where there is room for two, one under the other where there is not; never
+   three across, which would part a pair. */
+.eulen-settings-fields {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(16rem, calc((100% - var(--space-4)) / 2))), 1fr)
+  );
+  gap: var(--space-4);
+  align-items: start;
 }
 
 .eulen-settings-actions {
@@ -37,13 +280,6 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: flex-start;
-}
-
-.eulen-settings-picture {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
 }
 
 .eulen-settings-said {
@@ -57,12 +293,171 @@
   display: none;
 }
 
-/* A section the address can name (`/settings#memory`): brought into view with room above it, and its
-   heading focused so reading starts there. A heading is not a control, so it draws no focus ring. */
-.eulen-settings-heading[tabindex="-1"] {
-  scroll-margin-block-start: var(--space-6);
+/* ---------- The profile's opening: the picture, and who the account says it is ---------- */
+
+.eulen-settings-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
 }
 
-.eulen-settings-heading[tabindex="-1"]:focus {
-  outline: none;
+.eulen-settings-identity-text {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-settings-identity-name {
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-settings-identity-name[data-kind="address"] {
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+}
+
+.eulen-settings-identity-studies {
+  margin: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.eulen-settings-identity-picture {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+/* The picture's limits, which arrive after the page: the line is theirs from the start. */
+.eulen-settings-identity-hint {
+  margin: 0;
+  min-block-size: var(--type-footnote-leading);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Notifications: each kind on a line, its two places in columns ---------- */
+
+.eulen-settings-notify {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.eulen-settings-notify-head {
+  display: none;
+}
+
+.eulen-settings-notify-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-6);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+/* The first kind follows only the places' names, which are not drawn here: no rule above it. */
+.eulen-settings-notify-head + .eulen-settings-notify-row {
+  border-block-start: 0;
+}
+
+.eulen-settings-notify-name {
+  flex: 1 1 100%;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-settings-notify-cell {
+  display: flex;
+  align-items: center;
+}
+
+.eulen-settings-notify-channel,
+.eulen-settings-notify-head {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+/* Where there is room, the places stand once above their columns, and each kind keeps one line. */
+@container settings (min-inline-size: 34rem) {
+  .eulen-settings-notify {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: var(--space-8);
+  }
+
+  .eulen-settings-notify-head,
+  .eulen-settings-notify-row {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: center;
+  }
+
+  .eulen-settings-notify-head {
+    padding-block-end: var(--space-2);
+    justify-items: center;
+  }
+
+  .eulen-settings-notify-row {
+    padding-block: 0;
+  }
+
+  .eulen-settings-notify-head + .eulen-settings-notify-row {
+    border-block-start: 1px solid var(--color-border-hairline);
+  }
+
+  .eulen-settings-notify-name {
+    font-weight: var(--weight-regular);
+  }
+
+  .eulen-settings-notify-cell {
+    justify-content: center;
+  }
+
+  /* A switch's place is read, not drawn, here: it stands above the column. The words keep no room,
+     and the switch keeps a whole target's width around it (05-layout.md §7). */
+  .eulen-settings-notify-cell .eulen-settings-notify-switch {
+    gap: 0;
+    justify-content: center;
+    min-inline-size: var(--target-min);
+  }
+
+  .eulen-settings-notify-channel {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Forced colors: the system's own colors; the pointer's place by an outline ---------- */
+
+@media (forced-colors: active) {
+  .eulen-settings-contents-link:hover {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .eulen-settings-contents-link:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .eulen-settings-chapter,
+  .eulen-settings-block,
+  .eulen-settings-notify-row {
+    border-color: CanvasText;
+  }
 }

@@ -4,7 +4,7 @@ import { Select, type SelectOption } from "../../components/select";
 import { Switch } from "../../components/switch";
 import { useCapabilities } from "../capabilities";
 import { deviceTimeZone, type Me, useSetAccountPreference } from "../preferences";
-import { SettingsRow, SettingsSection, useT } from "./parts";
+import { SettingsBlock, SettingsRow, useT } from "./parts";
 
 /**
  * The levels the deployment offers, in its order, with the composer's words for each (20-chat.md §10,
@@ -62,30 +62,37 @@ export function AnswersSection({ me }: { me: Me }) {
   const device = deviceTimeZone();
 
   return (
-    <SettingsSection title={t("settings.answers.title")}>
+    <SettingsBlock title={t("settings.answers.title")}>
       {capabilities === undefined ? null : (
-        <Select
-          label={t("settings.thinking.label")}
-          description={t("settings.thinking.description")}
-          options={options}
-          value={me.reasoning_default}
-          onValueChange={(value) => {
-            if (value !== null && value !== me.reasoning_default) setThinking(value);
-          }}
-        />
+        // The two levels side by side where there is room, and where the plan has Council; each as
+        // wide as its place, however narrow (a select of its own width would not fit a small screen
+        // at large text).
+        <div className="eulen-settings-fields">
+          <Select
+            label={t("settings.thinking.label")}
+            description={t("settings.thinking.description")}
+            fullWidth
+            options={options}
+            value={me.reasoning_default}
+            onValueChange={(value) => {
+              if (value !== null && value !== me.reasoning_default) setThinking(value);
+            }}
+          />
+          {capabilities.capabilities.council ? (
+            <Select
+              label={t("settings.councilThinking.label")}
+              fullWidth
+              options={options}
+              value={me.council_reasoning_default}
+              onValueChange={(value) => {
+                if (value !== null && value !== me.council_reasoning_default) {
+                  setCouncilThinking(value);
+                }
+              }}
+            />
+          ) : null}
+        </div>
       )}
-      {capabilities?.capabilities.council === true ? (
-        <Select
-          label={t("settings.councilThinking.label")}
-          options={options}
-          value={me.council_reasoning_default}
-          onValueChange={(value) => {
-            if (value !== null && value !== me.council_reasoning_default) {
-              setCouncilThinking(value);
-            }
-          }}
-        />
-      ) : null}
       <Switch
         label={t("settings.webSearch.label")}
         description={t("settings.webSearch.description")}
@@ -118,6 +125,6 @@ export function AnswersSection({ me }: { me: Me }) {
         }
       />
       <p className="eulen-settings-said">{t("settings.timezone.description")}</p>
-    </SettingsSection>
+    </SettingsBlock>
   );
 }

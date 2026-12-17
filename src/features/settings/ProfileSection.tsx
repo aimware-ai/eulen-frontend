@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ChangeEvent, type FormEvent, useId, useRef, useState } from "react";
-import { useIntl } from "react-intl";
+import { type ChangeEvent, type FormEvent, type ReactNode, useId, useRef, useState } from "react";
+import { type IntlShape, useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { Input } from "../../components/input";
 import { ConfirmModal } from "../../components/modal";
@@ -27,15 +27,32 @@ import {
   withProfile,
 } from "../preferences/profile";
 import { failureToast } from "../chat/failures";
-import { SettingsSection, useT } from "./parts";
+import { SettingsBlock, useT } from "./parts";
 
 interface Said {
   message: string;
   reference: string | null;
 }
 
-/** The account's picture: change it, or remove it (components/Avatar.md §Picture). */
-function Picture({ me }: { me: Me }) {
+/**
+ * What the account says it studies, as one line: its major and university, whichever it names. Each
+ * name keeps its own direction inside the sentence.
+ */
+function studiesOf(me: Me, intl: IntlShape): ReactNode {
+  const university = me.university === null ? null : <bdi>{me.university.name}</bdi>;
+  const major = me.major === null ? null : <bdi>{me.major.name}</bdi>;
+  if (university !== null && major !== null) {
+    return intl.formatMessage({ id: "settings.identity.studies" }, { major, university });
+  }
+  return major ?? university;
+}
+
+/**
+ * The profile's opening: the account's picture, with the way to change or remove it
+ * (components/Avatar.md §Picture), beside the name and studies the account holds now, which follow
+ * what is saved below.
+ */
+function Identity({ me }: { me: Me }) {
   const t = useT();
   const intl = useIntl();
   const capabilities = usePictureCapabilities();
@@ -75,73 +92,92 @@ function Picture({ me }: { me: Me }) {
       },
     );
 
+  const studies = studiesOf(me, intl);
   return (
-    <div className="eulen-settings-picture">
+    <div className="eulen-settings-identity">
       <PersonAvatar
         size="2xl"
         showPresence={false}
         person={{ user_id: me.id, display_name: me.display_name, picture: me.picture }}
       />
-      <div className="eulen-settings-form">
-        <input
-          ref={fileRef}
-          className="eulen-visually-hidden"
-          type="file"
-          tabIndex={-1}
-          aria-hidden="true"
-          accept={capabilities?.accepted_types.join(",")}
-          onChange={onFile}
-        />
-        {me.picture_suspended ? (
-          <p className="eulen-settings-said">{t("picture.error.suspended")}</p>
-        ) : null}
-        <div className="eulen-settings-actions">
-          {me.picture_suspended ? null : (
-            <Button
-              variant="outline"
-              size="sm"
-              {...(capabilities === undefined ? {} : { "aria-describedby": hintId })}
-              loading={uploading}
-              loadingLabel={intl.formatMessage(
-                { id: "picture.uploading" },
-                { progress: progress ?? 0 },
-              )}
-              onClick={() => fileRef.current?.click()}
-            >
-              {t(me.picture === null ? "picture.choose" : "picture.change")}
-            </Button>
-          )}
-          {me.picture === null ? null : (
-            <ConfirmModal
-              trigger={
-                <Button variant="ghost" size="sm" disabled={uploading}>
-                  {t("picture.remove")}
-                </Button>
-              }
-              title={t("picture.remove.title")}
-              description={t(
-                me.picture.source === "upload"
-                  ? "picture.remove.upload"
-                  : "picture.remove.provider",
-              )}
-              confirmLabel={t("picture.remove.confirm")}
-              pendingLabel={t("picture.remove.pending")}
-              onConfirm={onRemove}
-            />
-          )}
-        </div>
-        {capabilities === undefined || me.picture_suspended ? null : (
-          <p id={hintId} className="eulen-settings-said">
-            {intl.formatMessage(
-              { id: "picture.hint" },
-              { size: capabilities.max_bytes / 1_000_000 },
-            )}
+      <div className="eulen-settings-identity-text">
+        {me.display_name === null ? (
+          // No name yet: the address the account signs in with stands for it, set quieter than a
+          // name, since an address is long and is not what the student is called.
+          <p className="eulen-settings-identity-name" data-kind="address">
+            <bdi dir="ltr">{me.email}</bdi>
+          </p>
+        ) : (
+          <p className="eulen-settings-identity-name">
+            <bdi dir="auto">{me.display_name}</bdi>
           </p>
         )}
-        <p className="eulen-settings-said" aria-live="polite">
-          {said?.message}
-        </p>
-        {said?.reference ? <ReferenceId id={said.reference} /> : null}
+        {studies === null ? null : <p className="eulen-settings-identity-studies">{studies}</p>}
+        <div className="eulen-settings-identity-picture">
+          <input
+            ref={fileRef}
+            className="eulen-visually-hidden"
+            type="file"
+            tabIndex={-1}
+            aria-hidden="true"
+            accept={capabilities?.accepted_types.join(",")}
+            onChange={onFile}
+          />
+          {me.picture_suspended ? (
+            <p className="eulen-settings-said">{t("picture.error.suspended")}</p>
+          ) : null}
+          <div className="eulen-settings-actions">
+            {me.picture_suspended ? null : (
+              <Button
+                variant="outline"
+                size="sm"
+                {...(capabilities === undefined ? {} : { "aria-describedby": hintId })}
+                loading={uploading}
+                loadingLabel={intl.formatMessage(
+                  { id: "picture.uploading" },
+                  { progress: progress ?? 0 },
+                )}
+                onClick={() => fileRef.current?.click()}
+              >
+                {t(me.picture === null ? "picture.choose" : "picture.change")}
+              </Button>
+            )}
+            {me.picture === null ? null : (
+              <ConfirmModal
+                trigger={
+                  <Button variant="ghost" size="sm" disabled={uploading}>
+                    {t("picture.remove")}
+                  </Button>
+                }
+                title={t("picture.remove.title")}
+                description={t(
+                  me.picture.source === "upload"
+                    ? "picture.remove.upload"
+                    : "picture.remove.provider",
+                )}
+                confirmLabel={t("picture.remove.confirm")}
+                pendingLabel={t("picture.remove.pending")}
+                onConfirm={onRemove}
+              />
+            )}
+          </div>
+          {me.picture_suspended ? null : (
+            // The limits are read after the page is drawn: their line is kept meanwhile, so nothing
+            // under the profile moves when they arrive.
+            <p id={hintId} className="eulen-settings-identity-hint">
+              {capabilities === undefined
+                ? null
+                : intl.formatMessage(
+                    { id: "picture.hint" },
+                    { size: capabilities.max_bytes / 1_000_000 },
+                  )}
+            </p>
+          )}
+          <p className="eulen-settings-said" aria-live="polite">
+            {said?.message}
+          </p>
+          {said?.reference ? <ReferenceId id={said.reference} /> : null}
+        </div>
       </div>
     </div>
   );
@@ -213,27 +249,37 @@ function Details({ me }: { me: Me }) {
       onSubmit={(event) => void save(event)}
       noValidate
     >
-      <Input
-        label={t("settings.profile.name")}
-        value={fields.display_name}
-        onValueChange={set("display_name")}
-        autoComplete="name"
-        dir="auto"
-      />
-      <Input
-        label={t("settings.profile.university")}
-        description={t("settings.profile.studies.description")}
-        value={fields.university}
-        onValueChange={set("university")}
-        autoComplete="organization"
-        dir="auto"
-      />
-      <Input
-        label={t("settings.profile.major")}
-        value={fields.major}
-        onValueChange={set("major")}
-        dir="auto"
-      />
+      <p className="eulen-settings-said">{t("settings.profile.description")}</p>
+      <div className="eulen-settings-fields">
+        <Input
+          label={t("settings.profile.name")}
+          value={fields.display_name}
+          onValueChange={set("display_name")}
+          autoComplete="name"
+          dir="auto"
+        />
+        <Input
+          label={t("settings.profile.residence")}
+          value={fields.residence}
+          onValueChange={set("residence")}
+          autoComplete="country-name"
+          dir="auto"
+        />
+        <Input
+          label={t("settings.profile.university")}
+          description={t("settings.profile.studies.description")}
+          value={fields.university}
+          onValueChange={set("university")}
+          autoComplete="organization"
+          dir="auto"
+        />
+        <Input
+          label={t("settings.profile.major")}
+          value={fields.major}
+          onValueChange={set("major")}
+          dir="auto"
+        />
+      </div>
       <RadioGroup
         legend={t("settings.profile.role")}
         value={fields.role === "" ? null : fields.role}
@@ -245,13 +291,6 @@ function Details({ me }: { me: Me }) {
         <Radio value="student" label={t("settings.profile.role.student")} />
         <Radio value="teacher" label={t("settings.profile.role.teacher")} />
       </RadioGroup>
-      <Input
-        label={t("settings.profile.residence")}
-        value={fields.residence}
-        onValueChange={set("residence")}
-        autoComplete="country-name"
-        dir="auto"
-      />
       {refused === null ? null : (
         <p className="eulen-settings-said" role="alert" dir="auto">
           {refused}
@@ -272,18 +311,19 @@ function Details({ me }: { me: Me }) {
   );
 }
 
-/** The student's profile (23-settings-account.md §4.1): the picture, then their details. */
+/**
+ * The student's profile (23-settings-account.md §4.1), the opening of its chapter: the picture beside
+ * who the account says it is, then their details.
+ */
 export function ProfileSection({ me }: { me: Me }) {
-  const t = useT();
   return (
-    // Linked to as `/settings#profile` (the chat's line naming the student's studies).
-    <SettingsSection
-      title={t("settings.profile.title")}
-      note={t("settings.profile.description")}
-      anchor="profile"
-    >
-      <Picture me={me} />
-      <Details me={me} />
-    </SettingsSection>
+    <>
+      <SettingsBlock>
+        <Identity me={me} />
+      </SettingsBlock>
+      <SettingsBlock>
+        <Details me={me} />
+      </SettingsBlock>
+    </>
   );
 }

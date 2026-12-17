@@ -203,6 +203,11 @@
   --space-4: 14.4px;
   /* A large card's padding (components/Card.md). */
   --space-6: 21.6px;
+  /* A composed page's larger distances (05-layout.md §3; Settings, 23-settings-account.md §3): between
+     the parts of a chapter, around a chapter, and between a chapter's margin and its column. */
+  --space-8: 28.8px;
+  --space-12: 43.2px;
+  --space-16: 57.6px;
   --target-min: 44px;
   /* A dialog's corners (components/Modal.md): a large floating surface. */
   --radius-dialog: 1.25rem;
