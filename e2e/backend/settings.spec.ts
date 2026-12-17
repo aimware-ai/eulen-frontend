@@ -37,15 +37,22 @@ test("lists its chapters, and its contents take the student to one and name it i
   const contents = page.getByRole("navigation", { name: "On this page" });
   await expect(contents.getByRole("link")).toHaveCount(5);
 
+  const steps = await page.evaluate(() => window.history.length);
   await contents.getByRole("link", { name: "Notifications" }).click();
   await expect(page).toHaveURL(/\/settings#notifications$/);
   const heading = page.getByRole("heading", { name: "Notifications", level: 2 });
   await expect(heading).toBeFocused();
+  // Named in the address in place of the page's own step: Back still leaves Settings.
+  expect(await page.evaluate(() => window.history.length)).toBe(steps);
+  // Everything the page reads has arrived by now (what Eulen remembers, the kinds of notification,
+  // and last how the account signs in), and the chapter is where it was brought, not pushed away.
+  await expect(page.getByText(/^Nothing yet\./)).toBeVisible();
+  await expect(page.getByText("Password", { exact: true })).toBeVisible();
   await expect(heading).toBeInViewport();
-  // What was still loading above it has arrived by now: it is where it was brought, not pushed away.
   await expect(page.getByRole("group", { name: "Usage window" })).toBeInViewport();
 
-  // The contents are still above, and choosing the chapter already named goes there again.
+  // The page is moved by something other than the student or the page itself, back to its start:
+  // the chapter is not held against that. Choosing the chapter already named goes there again.
   const scroller = page.locator(".eulen-settings-page");
   await scroller.evaluate((element) => element.scrollTo(0, 0));
   await expect(heading).not.toBeInViewport();

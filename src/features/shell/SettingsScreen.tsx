@@ -1,6 +1,6 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
@@ -30,6 +30,7 @@ import {
   SettingsBlock,
   SettingsChapter,
   SettingsContents,
+  useSettingsPlace,
 } from "../settings/parts";
 import { PresenceSection } from "../settings/PresenceSection";
 import { ProfileSection } from "../settings/ProfileSection";
@@ -122,6 +123,25 @@ function DisplaySettings({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
   );
 }
 
+/**
+ * The way to Plan and usage (`/plan`, 22-plans-brief.md). It needs nothing of the account, so it is
+ * drawn where the account did not load too, as the page's own part (level 2).
+ */
+function PlanLink({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  return (
+    <SettingsBlock title={t("app.plan")} headingLevel={headingLevel}>
+      <div className="eulen-settings-row">
+        <p className="eulen-settings-said">{t("settings.plan.description")}</p>
+        <ButtonLink href="/plan" render={renderLink} variant="outline" size="sm">
+          {t("app.plan")}
+        </ButtonLink>
+      </div>
+    </SettingsBlock>
+  );
+}
+
 /** A part's place, held while the account loads (23-settings-account.md §8). */
 function Held({ lines }: { lines: number }) {
   return (
@@ -139,22 +159,24 @@ function Held({ lines }: { lines: number }) {
  * view once it has loaded.
  *
  * The chapters keep their places while the account loads. Where it did not load, that is said once, in
- * place, with Try again and the reference (§8), and the display, which is this browser's own, stays.
+ * place, with Try again and the reference (§8); the display, which is this browser's own, and the way
+ * to Plan and usage stay.
  */
 export function SettingsScreen() {
   const t = useT();
-  const renderLink = useRouterAnchor();
   const navigate = useNavigate();
   const hash = useRouterState({ select: (state) => state.location.hash });
   const [jumps, setJumps] = useState(0);
-  const place = useMemo(() => ({ hash, jumps }), [hash, jumps]);
+  const place = useSettingsPlace(hash, jumps);
   const me = useMe();
   const account = me.data;
 
   const jump = (chapter: ChapterId) => {
     setJumps((count) => count + 1);
-    // The address names the chapter; the chapter itself travels into view (`useAddressedPart`).
-    void navigate({ to: "/settings", hash: chapter, hashScrollIntoView: false });
+    // The address names the chapter, and the chapter itself travels into view (`useAddressedPart`).
+    // In place of the page's step in the history, not after it: Back then leaves Settings as it
+    // always did, instead of undoing a move down the page that nothing on the page would show.
+    void navigate({ to: "/settings", hash: chapter, hashScrollIntoView: false, replace: true });
   };
 
   if (account === undefined && !me.isPending) {
@@ -174,6 +196,7 @@ export function SettingsScreen() {
               : {})}
           />
           <DisplaySettings headingLevel={2} />
+          <PlanLink headingLevel={2} />
         </div>
       </div>
     );
@@ -182,7 +205,7 @@ export function SettingsScreen() {
   return (
     <SettingsAddress value={place}>
       <div className="eulen-settings-page eulen-settings-view">
-        <div className="eulen-page eulen-settings">
+        <div className="eulen-page eulen-settings" aria-busy={account === undefined || undefined}>
           <SettingsContents onJump={jump} />
           <SettingsChapter id="profile" ready={account !== undefined}>
             {account === undefined ? (
@@ -230,14 +253,7 @@ export function SettingsScreen() {
           )}
           <SettingsChapter id="account" ready={account !== undefined}>
             {account === undefined ? <Held lines={3} /> : <AccountSection me={account} />}
-            <SettingsBlock title={t("app.plan")}>
-              <div className="eulen-settings-row">
-                <p className="eulen-settings-said">{t("settings.plan.description")}</p>
-                <ButtonLink href="/plan" render={renderLink} variant="outline" size="sm">
-                  {t("app.plan")}
-                </ButtonLink>
-              </div>
-            </SettingsBlock>
+            <PlanLink />
             {account === undefined ? null : <DeleteAccountSection me={account} />}
           </SettingsChapter>
         </div>

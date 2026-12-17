@@ -5,6 +5,7 @@ import {
   use,
   useEffect,
   useId,
+  useMemo,
   useRef,
 } from "react";
 import { type IntlShape, useIntl } from "react-intl";
@@ -35,31 +36,108 @@ export function useT(): (id: MessageId, values?: Record<string, string | number>
   return (id, values) => intl.formatMessage({ id }, values);
 }
 
-/**
- * Where on the page the student is being taken, which the Settings screen provides from the router:
- * the fragment of the address (`memory` in `/settings#memory`, with or without its `#`; empty where
- * nothing names a part), and how many times the page's own contents have been used to go somewhere, so
- * choosing the part already named goes there again.
- */
-export interface SettingsPlace {
-  hash: string;
-  jumps: number;
+/** How one naming of a part in the address has been answered so far, shared by the whole page. */
+interface Arrival {
+  /** The naming: the address's fragment and how many times the page's contents had been used. */
+  naming: string | null;
+  /** The part it names has been brought into view. */
+  arrived: boolean;
+  /** It is over: the student has moved through the page themselves since the part was named. */
+  over: boolean;
 }
 
-export const SettingsAddress = createContext<SettingsPlace>({ hash: "", jumps: 0 });
+/**
+ * Where on the page the student is being taken, which the Settings screen provides from the router
+ * (`useSettingsPlace`): the fragment of the address (`memory` in `/settings#memory`, with or without
+ * its `#`; empty where nothing names a part), how many times the page's own contents have been used to
+ * go somewhere, so choosing the part already named goes there again, and how that naming has been
+ * answered so far.
+ */
+interface SettingsPlace {
+  hash: string;
+  jumps: number;
+  arrival: { current: Arrival };
+}
 
-/** What a student does to move through the page themselves: from then on, the page is theirs. */
-const OWN_MOVES = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+export const SettingsAddress = createContext<SettingsPlace>({
+  hash: "",
+  jumps: 0,
+  arrival: { current: { naming: null, arrived: false, over: false } },
+});
+
+/**
+ * What a student does to move through the page themselves, with a wheel, a finger, a key, a press,
+ * or an activation however it is made (a screen reader's or a voice's arrives as a click alone): from
+ * then on, the page is theirs.
+ */
+const OWN_MOVES = ["wheel", "touchstart", "keydown", "pointerdown", "click"] as const;
+
+/** The naming a place makes: null where the address names no part. */
+function namingOf(hash: string, jumps: number): string | null {
+  return hash.replace(/^#/, "") === "" ? null : `${hash}:${jumps}`;
+}
+
+/**
+ * The record of `naming`, begun afresh when the address has named something else since. The page and
+ * the part it names both ask for it, in whichever order their effects run.
+ */
+function arrivalFor(record: { current: Arrival }, naming: string): Arrival {
+  if (record.current.naming !== naming) {
+    record.current = { naming, arrived: false, over: false };
+  }
+  return record.current;
+}
+
+/**
+ * The page's place for its parts, from the address's fragment and the count of the contents' uses.
+ * From the moment the address names a part, the student's own move ends that naming for good: one who
+ * has gone somewhere else while the part was loading is not taken to it, and one who has moved on
+ * since it arrived is not brought back. Used once, by the page.
+ */
+export function useSettingsPlace(hash: string, jumps: number): SettingsPlace {
+  const arrival = useRef<Arrival>({ naming: null, arrived: false, over: false });
+  const naming = namingOf(hash, jumps);
+  useEffect(() => {
+    if (naming === null) return undefined;
+    const mine = arrivalFor(arrival, naming);
+    if (mine.over) return undefined;
+    const stop = () => {
+      for (const move of OWN_MOVES) window.removeEventListener(move, end, true);
+    };
+    const end = () => {
+      mine.over = true;
+      stop();
+    };
+    for (const move of OWN_MOVES) {
+      window.addEventListener(move, end, { capture: true, passive: true });
+    }
+    return stop;
+  }, [naming]);
+  return useMemo(() => ({ hash, jumps, arrival }), [hash, jumps]);
+}
+
+/**
+ * Whether `part` lies where bringing it into view leaves it: its top at the column's, less its own
+ * scroll margin, or as near as the column's end allows.
+ */
+function restsInView(part: HTMLElement, column: Element): boolean {
+  const lead = Number.parseFloat(getComputedStyle(part).scrollMarginTop) || 0;
+  const offset = part.getBoundingClientRect().top - column.getBoundingClientRect().top;
+  const atEnd = column.scrollTop >= column.scrollHeight - column.clientHeight - 1;
+  return Math.abs(offset - lead) <= 1 || (atEnd && offset > lead);
+}
 
 /**
  * Brings a part of the page into view when the address names it (`/settings#memory`), once its own
  * content is `ready`. Its heading takes focus, so a keyboard or screen-reader user starts there too.
- * Once per arrival at that address: at once when the page opens there, and travelling there when the
- * page's own contents were used (at once again where motion is reduced, 09-motion.md §5).
+ * Once for each naming, however often the part's content is read again: at once when the page opens
+ * there, and travelling there when the page's own contents were used (at once again where motion is
+ * reduced, 09-motion.md §5).
  *
  * The part is then kept where it was brought while the rest of the page takes shape: what is still
  * loading above it (the facts Eulen remembers, the plan's levels) would otherwise push it out of view
- * after it arrived. It is kept until the student moves through the page themselves, and never after.
+ * after it arrived. That ends with the student's own move (`useSettingsPlace`), or with a scroll that
+ * is not this hook's own (a script's, a screen reader's), and never resumes.
  *
  * This is the only thing that brings a part into view. No element carries the address as its `id`, so
  * the browser's own handling of an address's fragment, and the router's, find nothing to scroll to.
@@ -68,40 +146,61 @@ const OWN_MOVES = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
  * another place than this one (its first content against the edge, its rule above the view).
  */
 function useAddressedPart(anchor: string | undefined, ready: boolean) {
-  const { hash, jumps } = use(SettingsAddress);
+  const { hash, jumps, arrival: record } = use(SettingsAddress);
   const partRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const addressed = anchor !== undefined && hash.replace(/^#/, "") === anchor;
-  const arrival = addressed && ready ? `${hash}:${jumps}` : null;
+  const naming = addressed ? namingOf(hash, jumps) : null;
   useEffect(() => {
     const part = partRef.current;
-    if (arrival === null || part === null) return undefined;
-    headingRef.current?.focus({ preventScroll: true });
-    part.scrollIntoView({
-      block: "start",
-      behavior: jumps > 0 && !prefersReducedMotion() ? "smooth" : "auto",
-    });
-
-    const page = part.closest<HTMLElement>(".eulen-settings");
-    if (page === null || typeof ResizeObserver === "undefined") return undefined;
-    // The page's height as the part was brought into view. A report of any other is the page having
-    // changed shape since, whenever the observer first reports; a report of the same is not.
-    let height = page.offsetHeight;
-    const observer = new ResizeObserver(() => {
-      if (page.offsetHeight === height) return;
-      height = page.offsetHeight;
-      part.scrollIntoView({ block: "start" });
-    });
-    const release = () => {
-      observer.disconnect();
-      for (const move of OWN_MOVES) window.removeEventListener(move, release, true);
-    };
-    observer.observe(page);
-    for (const move of OWN_MOVES) {
-      window.addEventListener(move, release, { capture: true, passive: true });
+    if (naming === null || !ready || part === null) return undefined;
+    const arrival = arrivalFor(record, naming);
+    if (arrival.over) return undefined;
+    if (!arrival.arrived) {
+      arrival.arrived = true;
+      headingRef.current?.focus({ preventScroll: true });
+      part.scrollIntoView({
+        block: "start",
+        behavior: jumps > 0 && !prefersReducedMotion() ? "smooth" : "auto",
+      });
     }
-    return release;
-  }, [arrival, jumps]);
+
+    const column = part.closest(".eulen-settings-page");
+    const page = part.closest<HTMLElement>(".eulen-settings");
+    /** The part has come to rest where it was brought: a scroll that leaves it elsewhere is not ours. */
+    let rested = column !== null && restsInView(part, column);
+    let observer: ResizeObserver | undefined;
+    const stop = () => {
+      observer?.disconnect();
+      column?.removeEventListener("scroll", followScroll);
+    };
+    const followScroll = () => {
+      if (arrival.over || column === null) {
+        stop();
+      } else if (restsInView(part, column)) {
+        rested = true;
+      } else if (rested) {
+        arrival.over = true;
+        stop();
+      }
+    };
+    column?.addEventListener("scroll", followScroll, { passive: true });
+    if (page !== null && typeof ResizeObserver !== "undefined") {
+      // The page's height as the part was brought into view. A report of any other is the page having
+      // changed shape since, whenever the observer first reports; a report of the same is not.
+      let height = page.offsetHeight;
+      observer = new ResizeObserver(() => {
+        if (arrival.over) {
+          stop();
+        } else if (page.offsetHeight !== height) {
+          height = page.offsetHeight;
+          part.scrollIntoView({ block: "start" });
+        }
+      });
+      observer.observe(page);
+    }
+    return stop;
+  }, [naming, ready, jumps, record]);
   return { partRef, headingRef };
 }
 

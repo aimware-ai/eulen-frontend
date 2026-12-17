@@ -9,7 +9,7 @@ const cue = vi.fn<(name: string, options?: unknown) => void>();
 vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
 
 const { CHAPTERS } = await import("./chapters");
-const { SettingsAddress, SettingsBlock, SettingsChapter, SettingsContents } =
+const { SettingsAddress, SettingsBlock, SettingsChapter, SettingsContents, useSettingsPlace } =
   await import("./parts");
 
 /**
@@ -28,6 +28,12 @@ const observers: { report: () => void; connected: boolean }[] = [];
 /** The page's height, which jsdom does not lay out: what `offsetHeight` answers for the page. */
 let pageHeight = 0;
 
+/**
+ * How far down its scrolling column a part lies, which jsdom does not lay out either: 0 is where
+ * bringing it into view leaves it.
+ */
+let partTop = 0;
+
 beforeEach(() => {
   // jsdom lays nothing out: scrolling and sizes are stood in for, and their calls read.
   Element.prototype.scrollIntoView = scrollIntoView;
@@ -36,6 +42,13 @@ beforeEach(() => {
     this: HTMLElement,
   ) {
     return this.classList.contains("eulen-settings") ? pageHeight : 0;
+  });
+  partTop = 0;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const part = this.matches(".eulen-settings-chapter, section.eulen-settings-block");
+    return new DOMRect(0, part ? partTop : 0, 0, 0);
   });
   vi.stubGlobal(
     "ResizeObserver",
@@ -84,10 +97,21 @@ function Page({
 }) {
   return (
     <I18nProvider locale={locale}>
-      <SettingsAddress value={{ hash, jumps }}>
-        <div className="eulen-settings">{children}</div>
-      </SettingsAddress>
+      <Place hash={hash} jumps={jumps}>
+        {children}
+      </Place>
     </I18nProvider>
+  );
+}
+
+/** The page as the Settings screen makes it: its place from the address, its scrolling column. */
+function Place({ hash, jumps, children }: { hash: string; jumps: number; children: ReactNode }) {
+  return (
+    <SettingsAddress value={useSettingsPlace(hash, jumps)}>
+      <div className="eulen-settings-page">
+        <div className="eulen-settings">{children}</div>
+      </div>
+    </SettingsAddress>
   );
 }
 
@@ -288,11 +312,98 @@ describe("a part the address names", () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
     expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
 
-    // The student scrolls: from then on the page is theirs.
+    // The student scrolls: from then on the page is theirs, and nothing watches it any more.
     fireEvent.wheel(window);
-    expect(observer.connected).toBe(false);
     pageHeight = 2600;
     act(() => observer.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(observer.connected).toBe(false);
+  });
+
+  it("is not brought into view again when its content is read again", () => {
+    const { rerender } = render(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    // A read that failed is tried again, or read again when the window is looked at: the part is
+    // not ready for a moment, then ready again, at the same address.
+    rerender(
+      <Page hash="memory">
+        <Memory ready={false} />
+      </Page>,
+    );
+    rerender(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    // It is still kept in place while the page takes shape.
+    pageHeight = 2300;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a student who moved on while it loaded where they are", async () => {
+    const { rerender } = render(
+      <Page hash="memory">
+        <Memory ready={false} />
+      </Page>,
+    );
+    // Typing in another part of the page, say, before this one has loaded.
+    await userEvent.keyboard("a");
+    rerender(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 3, name: "Memory" })).not.toHaveFocus();
+    expect(observers).toHaveLength(0);
+  });
+
+  it("takes an activation made any way for the student's own move", () => {
+    render(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    // A screen reader's or a voice's activation arrives as a click, with no key or pointer before it.
+    fireEvent.click(document.body);
+    pageHeight = 2300;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops keeping it in place at a scroll that is not its own", () => {
+    render(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    const column = document.querySelector(".eulen-settings-page");
+    if (column === null) throw new Error("The page has no scrolling column");
+    // A column with more below it than it shows, part of the way down: not at its end, where a part
+    // may rest short of its place.
+    Object.defineProperties(column, {
+      scrollHeight: { value: 3000 },
+      clientHeight: { value: 800 },
+      scrollTop: { value: 1200 },
+    });
+    // Its own scroll leaves the part at rest: still kept.
+    fireEvent.scroll(column);
+    pageHeight = 2300;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+
+    // A scroll that leaves it elsewhere (a script's, a screen reader's) is the page being moved by
+    // someone else: it is not brought back afterwards.
+    partTop = 640;
+    fireEvent.scroll(column);
+    pageHeight = 2600;
+    act(() => observers.at(-1)?.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
