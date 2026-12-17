@@ -1,0 +1,323 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import type { Locale } from "../../lib/i18n/locales";
+
+const cue = vi.fn<(name: string, options?: unknown) => void>();
+vi.mock("../../lib/sound/sound", () => ({ cue, soundInput: () => "mouse" }));
+
+const { CHAPTERS } = await import("./chapters");
+const { SettingsAddress, SettingsBlock, SettingsChapter, SettingsContents } =
+  await import("./parts");
+
+/**
+ * The page's composition (23-settings-account.md §3): its contents, its chapters and their parts, and
+ * how a part the address names is brought into view and kept there.
+ */
+
+const scrollIntoView = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+
+/**
+ * The observers made, each with the callback its part is kept in place by. A browser reports once as
+ * observing starts and again at each change of size; here a test makes each report itself.
+ */
+const observers: { report: () => void; connected: boolean }[] = [];
+
+/** The page's height, which jsdom does not lay out: what `offsetHeight` answers for the page. */
+let pageHeight = 0;
+
+beforeEach(() => {
+  // jsdom lays nothing out: scrolling and sizes are stood in for, and their calls read.
+  Element.prototype.scrollIntoView = scrollIntoView;
+  pageHeight = 2000;
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.classList.contains("eulen-settings") ? pageHeight : 0;
+  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private readonly entry: { report: () => void; connected: boolean };
+      constructor(callback: () => void) {
+        const entry = {
+          report: () => {
+            if (entry.connected) callback();
+          },
+          connected: false,
+        };
+        this.entry = entry;
+        observers.push(entry);
+      }
+      observe() {
+        this.entry.connected = true;
+      }
+      disconnect() {
+        this.entry.connected = false;
+      }
+    },
+  );
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  document.documentElement.removeAttribute("data-reduce-motion");
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  scrollIntoView.mockReset();
+  cue.mockReset();
+  observers.length = 0;
+});
+
+function Page({
+  locale = "en",
+  hash = "",
+  jumps = 0,
+  children,
+}: {
+  locale?: Locale;
+  hash?: string;
+  jumps?: number;
+  children: ReactNode;
+}) {
+  return (
+    <I18nProvider locale={locale}>
+      <SettingsAddress value={{ hash, jumps }}>
+        <div className="eulen-settings">{children}</div>
+      </SettingsAddress>
+    </I18nProvider>
+  );
+}
+
+describe("Settings' contents", () => {
+  it("lists the chapters in order, each a link to its place on the page", () => {
+    render(
+      <Page>
+        <SettingsContents onJump={() => undefined} />
+      </Page>,
+    );
+    const contents = screen.getByRole("navigation", { name: "On this page" });
+    const links = within(contents).getAllByRole("link");
+    // Named by the chapter alone: the list numbers its items, and the numeral is only drawn.
+    expect(links.map((link) => link.textContent)).toEqual([
+      "01Profile",
+      "02Eulen",
+      "03Look and sound",
+      "04Notifications",
+      "05Account",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      CHAPTERS.map((chapter) => `/settings#${chapter.id}`),
+    );
+    expect(within(contents).getByRole("link", { name: "Look and sound" })).toBe(links[2]);
+  });
+
+  it("writes the numerals in Arabic's own digits", () => {
+    render(
+      <Page locale="ar">
+        <SettingsContents onJump={() => undefined} />
+      </Page>,
+    );
+    const links = within(screen.getByRole("navigation", { name: "في هذه الصفحة" })).getAllByRole(
+      "link",
+    );
+    expect(links[0]?.textContent).toBe("٠١الملف الشخصي");
+    expect(links[4]?.textContent).toBe("٠٥الحساب");
+  });
+
+  it("takes the student to a chapter in place, and leaves a link opened another way alone", async () => {
+    const onJump = vi.fn<(chapter: string) => void>();
+    render(
+      <Page>
+        <SettingsContents onJump={onJump} />
+      </Page>,
+    );
+    const link = screen.getByRole("link", { name: "Notifications" });
+    await userEvent.click(link);
+    expect(onJump).toHaveBeenCalledExactlyOnceWith("notifications");
+    expect(cue).toHaveBeenCalledExactlyOnceWith("navigate", { emphasis: "subtle", input: "mouse" });
+
+    // Opened in another tab: the browser's own, with nothing heard or moved here. (jsdom opens no
+    // tab, so the click is stopped once it has passed the link untouched.)
+    let leftToTheBrowser = false;
+    document.addEventListener(
+      "click",
+      (event) => {
+        leftToTheBrowser = !event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true },
+    );
+    fireEvent.click(link, { ctrlKey: true });
+    expect(leftToTheBrowser).toBe(true);
+    expect(onJump).toHaveBeenCalledTimes(1);
+    expect(cue).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a chapter of Settings", () => {
+  it("is a region named by its level-2 heading, with its number only drawn", () => {
+    render(
+      <Page>
+        <SettingsChapter id="eulen">
+          <SettingsBlock title="Answers">
+            <p>How much Eulen thinks first</p>
+          </SettingsBlock>
+          <SettingsBlock>
+            <p>An opening with no name of its own</p>
+          </SettingsBlock>
+        </SettingsChapter>
+      </Page>,
+    );
+    const chapter = screen.getByRole("region", { name: "Eulen" });
+    // Its address is not its `id`: only the page's own code brings a part into view, never the
+    // browser's handling of the address, which differs between engines.
+    expect(document.getElementById("eulen")).toBeNull();
+    expect(within(chapter).getByRole("heading", { level: 2, name: "Eulen" })).toBeDefined();
+    expect(within(chapter).getByText("02")).toHaveAttribute("aria-hidden", "true");
+    expect(
+      within(chapter).getByText("How it answers, and what it remembers about you."),
+    ).toBeDefined();
+    // A named part is a region under a level-3 heading; an unnamed one is neither.
+    expect(
+      within(within(chapter).getByRole("region", { name: "Answers" })).getByRole("heading", {
+        level: 3,
+        name: "Answers",
+      }),
+    ).toBeDefined();
+    expect(within(chapter).getAllByRole("heading")).toHaveLength(2);
+  });
+
+  it("heads a part at level 2 where the part stands on the page alone", () => {
+    render(
+      <Page>
+        <SettingsBlock title="Display" headingLevel={2}>
+          <p>Appearance</p>
+        </SettingsBlock>
+      </Page>,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Display" })).toBeDefined();
+  });
+});
+
+/** A chapter with one part of its own address, as Memory is in the Eulen chapter. */
+function Memory({ ready }: { ready: boolean }) {
+  return (
+    <SettingsChapter id="eulen">
+      <SettingsBlock title="Memory" anchor="memory" ready={ready}>
+        <p>What Eulen remembers</p>
+      </SettingsBlock>
+    </SettingsChapter>
+  );
+}
+
+describe("a part the address names", () => {
+  it("is brought into view at once when the page opens there, once it is ready, with its heading focused", () => {
+    const { rerender } = render(
+      <Page hash="memory">
+        <Memory ready={false} />
+      </Page>,
+    );
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    rerender(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: "start", behavior: "auto" });
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole("region", { name: "Memory" }));
+    expect(screen.getByRole("heading", { level: 3, name: "Memory" })).toHaveFocus();
+
+    // Drawn again with nothing new in the address: it is not brought back.
+    rerender(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("travels into view when the page's contents were used, and again for the part already named", () => {
+    const { rerender } = render(
+      <Page hash="#eulen" jumps={1}>
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: "start", behavior: "smooth" });
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole("region", { name: "Eulen" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Eulen" })).toHaveFocus();
+
+    rerender(
+      <Page hash="#eulen" jumps={2}>
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it("arrives at once where motion is reduced", () => {
+    document.documentElement.setAttribute("data-reduce-motion", "");
+    render(
+      <Page hash="eulen" jumps={1}>
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: "start", behavior: "auto" });
+  });
+
+  it("is kept in place while the page takes shape, until the student moves through it themselves", () => {
+    render(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    const [observer] = observers;
+    if (observer === undefined) throw new Error("Nothing watches the page's size");
+
+    // The observer's first report, of the size the page already had: nothing has moved.
+    act(() => observer.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    // What was loading above it arrives, and the page grows: it is brought back, at once.
+    pageHeight = 2430;
+    act(() => observer.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
+
+    // The student scrolls: from then on the page is theirs.
+    fireEvent.wheel(window);
+    expect(observer.connected).toBe(false);
+    pageHeight = 2600;
+    act(() => observer.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it("is brought back when the page had already grown by the observer's first report", () => {
+    render(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    const [observer] = observers;
+    if (observer === undefined) throw new Error("Nothing watches the page's size");
+    // The page grew between the part's arrival and the first report, which is then the only one.
+    pageHeight = 2215;
+    act(() => observer.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
+  });
+
+  it("leaves a part the address does not name where it is", () => {
+    render(
+      <Page hash="notifications">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(observers).toHaveLength(0);
+  });
+});

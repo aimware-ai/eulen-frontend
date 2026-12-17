@@ -9,7 +9,7 @@ import { cue } from "../../lib/sound/sound";
 import { failureToast } from "../chat/failures";
 import type { Me } from "../preferences";
 import { deleteAccount } from "../preferences/api";
-import { ltr, SettingsSection, useT } from "./parts";
+import { ltr, SettingsBlock, useT } from "./parts";
 
 /**
  * Deleting the account (23-settings-account.md §4.6, S6): what happens, said plainly and true to
@@ -37,7 +37,7 @@ export function DeleteAccountSection({ me }: { me: Me }) {
   }
 
   return (
-    <SettingsSection title={t("settings.delete.title")} note={t("settings.delete.body")}>
+    <SettingsBlock title={t("settings.delete.title")} note={t("settings.delete.body")}>
       <div className="eulen-settings-actions">
         <ConfirmModal
           trigger={
@@ -53,6 +53,6 @@ export function DeleteAccountSection({ me }: { me: Me }) {
           onConfirm={remove}
         />
       </div>
-    </SettingsSection>
+    </SettingsBlock>
   );
 }

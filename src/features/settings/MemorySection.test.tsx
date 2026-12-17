@@ -186,7 +186,9 @@ describe("Memory in Settings", () => {
   it("lists facts set aside by a move apart, and brings one back into use", async () => {
     page = { memories: [IN_USE, SET_ASIDE], limit: 200 };
     renderSection();
-    const heading = await screen.findByRole("heading", { name: "Not in use now", level: 3 });
+    // Under Memory's own heading, which is the third level of its chapter.
+    expect(screen.getByRole("heading", { name: "Memory", level: 3 })).toBeDefined();
+    const heading = await screen.findByRole("heading", { name: "Not in use now", level: 4 });
     const group = heading.parentElement;
     if (group === null) throw new Error("The set-aside group has no container");
     expect(within(group).getByText("My lab is on Tuesdays")).toBeDefined();

@@ -51,6 +51,9 @@ A base of 3.6 px, the one scale's 90% of a 4 px grid, in px so it holds still as
 | `--space-3` | 10.8 px | a narrow sheet's margin; between a field and the next |
 | `--space-4` | 14.4 px | the page's inline margin on a narrow screen; between groups |
 | `--space-6` | 21.6 px | a large card's padding; the page's block margin |
+| `--space-8` | 28.8 px | between the parts of a chapter on a composed page; such a page's margin above its content (Settings, `23-settings-account.md` §3) |
+| `--space-12` | 43.2 px | around a chapter of a composed page |
+| `--space-16` | 57.6 px | between a chapter's margin and its column; under a composed page's last line |
 
 The page's own margins never fall under `--space-4`, and on a notched screen they grow to the inset (§6).
 
@@ -101,7 +104,8 @@ The behavior on a notched iPhone is confirmed on the device in the pre-release p
 - Nothing that holds text has a fixed block size; rows grow and single-line rows may wrap.
 - Each app screen reflows without horizontal scrolling at 320 CSS px with text at 200%, and at 390 CSS px with text at 300% (`e2e/app/a11y.spec.ts`).
 - Arabic is set larger and with more leading than Latin at the same role (`04-type.md` §2), so a layout is checked in Arabic, not only in English.
-- A column of controls or prose is 26 to 40 rem wide (the sign-in column 26 rem, a signed-in page 40 rem).
+- A column of controls or prose is 26 to 43 rem wide (the sign-in column 26 rem, a signed-in page 40 rem, Settings' column 43 rem, which holds three choice cards across with each one's name on a line).
+- A page's own scrolling column reflows as the window does: the test reads the column's width as well as the window's, since a column that scrolls sideways inside a window that does not is the same failure.
 
 ## 9. Direction
 
@@ -118,7 +122,8 @@ From `03-ia-map.md` §2, as built in `src/features/shell/shell.css`:
 | Bar | 3.5 rem high, the mark at its start and the language switch or account menu at its end, `--space-4` inline padding (grown to the insets, §6), a hairline below. The boot skeleton draws the same bar, so the swap moves nothing |
 | Page | the rest of the height; `--space-6` above and below, `--space-4` at the sides |
 | Public column | one centered column, at most 26 rem; its top margin grows with the screen's height, from `--space-6` up to 5 rem |
-| Signed-in page | one column of at most 40 rem (home, Settings) |
+| Signed-in page | one column of at most 40 rem |
+| Settings | a composed page of at most 62 rem (`23-settings-account.md` §3): where the page has 61.5 rem, each chapter is a margin of 15 rem beside a column of at most 43 rem, `--space-16` apart, the margin held while its chapter is read; in narrower space the margin stands above the column. `--space-8` above the page's content and `--space-16` under it |
 | Corner | announcements in the bottom inline-end corner, at most 22 rem wide, `--space-4` from the edges |
 
 ## 11. Scrolling

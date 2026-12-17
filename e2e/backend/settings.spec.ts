@@ -21,6 +21,81 @@ async function openSettings(page: Page, session: Session): Promise<void> {
   });
 }
 
+test("lists its chapters, and its contents take the student to one and name it in the address", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  await openSettings(page, student);
+  // Five chapters, in the order the page reads (23-settings-account.md §3).
+  await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
+    "Profile",
+    "Eulen",
+    "Look and sound",
+    "Notifications",
+    "Account",
+  ]);
+  const contents = page.getByRole("navigation", { name: "On this page" });
+  await expect(contents.getByRole("link")).toHaveCount(5);
+
+  await contents.getByRole("link", { name: "Notifications" }).click();
+  await expect(page).toHaveURL(/\/settings#notifications$/);
+  const heading = page.getByRole("heading", { name: "Notifications", level: 2 });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  // What was still loading above it has arrived by now: it is where it was brought, not pushed away.
+  await expect(page.getByRole("group", { name: "Usage window" })).toBeInViewport();
+
+  // The contents are still above, and choosing the chapter already named goes there again.
+  const scroller = page.locator(".eulen-settings-page");
+  await scroller.evaluate((element) => element.scrollTo(0, 0));
+  await expect(heading).not.toBeInViewport();
+  await contents.getByRole("link", { name: "Notifications" }).click();
+  await expect(heading).toBeInViewport();
+});
+
+/**
+ * How far a chapter's top edge lies from where the page's content begins (the scrolling column's own
+ * margin above it), in CSS px.
+ */
+function restOf(page: Page, chapter: string): Promise<number> {
+  return page.getByRole("region", { name: chapter, exact: true }).evaluate((part) => {
+    const scroller = part.closest(".eulen-settings-page");
+    if (scroller === null) throw new Error("The chapter is not in the page's scrolling column");
+    const lead = Number.parseFloat(getComputedStyle(scroller).paddingTop);
+    return part.getBoundingClientRect().top - scroller.getBoundingClientRect().top - lead;
+  });
+}
+
+test("brings a chapter the address names to the same place in every browser, and keeps it there", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  // Something to load above the chapter after the page is drawn: what Eulen remembers.
+  await remember(student, 3);
+  await page.addInitScript((raw) => {
+    window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
+  }, student.raw);
+  await page.goto("/settings#look");
+  await expect(page.getByRole("heading", { name: "Look and sound", level: 2 })).toBeFocused({
+    timeout: 30_000,
+  });
+  // Every part above and below it has loaded.
+  await expect(page.locator(".eulen-memory-content")).toHaveCount(3);
+  await expect(page.getByRole("group", { name: "Usage window" })).toBeVisible();
+  // Its rule rests where the page's content begins: not pushed down by what loaded above it since, and
+  // in the same place whichever browser draws it.
+  await expect.poll(() => restOf(page, "Look and sound")).toBeCloseTo(0, 0);
+
+  // The student changes something in it: the page is laid out again, and the chapter stays where it
+  // is.
+  const contrast = page.getByRole("radiogroup", { name: "Contrast" });
+  await contrast.getByRole("radio", { name: "High" }).check();
+  await expect(page.locator("html")).toHaveAttribute("data-contrast", "more");
+  await contrast.getByRole("radio", { name: "Match this device" }).check();
+  await expect(page.locator("html")).not.toHaveAttribute("data-contrast", "more");
+  expect(await restOf(page, "Look and sound")).toBeCloseTo(0, 0);
+});
+
 const meSchema = z.object({
   display_name: z.string().nullable(),
   university: z.object({ name: z.string() }).nullable(),
@@ -215,9 +290,9 @@ test("adds, corrects and forgets what Eulen remembers, as the backend stores it"
   await page.addInitScript((raw) => {
     window.localStorage.setItem("eulen.auth", JSON.stringify(raw));
   }, student.raw);
-  // Its stable address: the section, in view, its heading focused.
+  // Its stable address: the part, in view, its heading focused (a part of the Eulen chapter).
   await page.goto("/settings#memory");
-  const heading = page.getByRole("heading", { name: "Memory", level: 2 });
+  const heading = page.getByRole("heading", { name: "Memory", level: 3 });
   await expect(heading).toBeFocused({ timeout: 30_000 });
   await expect(heading).toBeInViewport();
   await expect(page.getByText(/^Nothing yet\./)).toBeVisible();
@@ -237,7 +312,10 @@ test("adds, corrects and forgets what Eulen remembers, as the backend stores it"
   const words = page.getByRole("textbox", { name: "What Eulen remembers" });
   await expect(words).toBeFocused();
   await words.fill("I prefer diagrams to worked examples");
-  await page.locator("#memory").getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Memory" })
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
   await expect(page.locator(".eulen-memory-content")).toHaveText([
     "I prefer diagrams to worked examples",
   ]);
@@ -272,7 +350,7 @@ test("lists what a move set aside, and brings it back when it is still true", as
 
   await openSettings(page, student);
   const group = page.locator(".eulen-memory-group");
-  await expect(group.getByRole("heading", { name: "Not in use now", level: 3 })).toBeVisible();
+  await expect(group.getByRole("heading", { name: "Not in use now", level: 4 })).toBeVisible();
   await expect(group).toContainText("My lab is on Tuesdays");
   await expect(group).toContainText("From when you were at");
   await group.getByRole("button", { name: "Still true of me" }).click();

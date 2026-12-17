@@ -30,7 +30,7 @@ import {
 } from "../memory";
 import type { Me } from "../preferences";
 import "./memory.css";
-import { SettingsSection, useT } from "./parts";
+import { SettingsBlock, useT } from "./parts";
 
 /** What the backend said about a fact it would not take, in its words where it gave them. */
 function refusal(error: unknown, t: ReturnType<typeof useT>): string | null {
@@ -542,7 +542,8 @@ export function MemorySection({ me }: { me: Me }) {
         {inUse.length === 0 ? null : list(inUse)}
         {setAside.length === 0 ? null : (
           <div className="eulen-memory-group">
-            <h3 className="eulen-memory-group-title">{t("settings.memory.setAside.title")}</h3>
+            {/* Under Memory's own heading, which is the chapter's third level. */}
+            <h4 className="eulen-memory-group-title">{t("settings.memory.setAside.title")}</h4>
             <p className="eulen-settings-said">{t("settings.memory.setAside.description")}</p>
             {list(setAside)}
           </div>
@@ -552,13 +553,13 @@ export function MemorySection({ me }: { me: Me }) {
   }
 
   return (
-    <SettingsSection
+    <SettingsBlock
       title={t("settings.memory.title")}
       note={t("settings.memory.description")}
       anchor="memory"
       ready={page !== undefined || memories.isError}
     >
       {body}
-    </SettingsSection>
+    </SettingsBlock>
   );
 }
