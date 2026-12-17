@@ -93,6 +93,24 @@ test("brings a chapter the address names to the same place in every browser, and
   // in the same place whichever browser draws it.
   await expect.poll(() => restOf(page, "Look and sound")).toBeCloseTo(0, 0);
 
+  // More arrives above it while one of the page's own scrolls has yet to be reported: the chapter
+  // is brought back all the same. On CI (run 49965235408, Firefox) five answers landed within 52 ms
+  // of the chapter's arrival, the scroll that had brought it back after one was reported once the
+  // next had pushed it, that scroll was taken for someone else's, and the chapter was left
+  // 287.67 px away. Memory's own room stands in for what arrives, twice: the second time as the
+  // report of the scroll the first one caused begins, before the page hears of it.
+  await page.getByRole("region", { name: "Memory" }).evaluate((memory) => {
+    document.addEventListener(
+      "scroll",
+      () => {
+        memory.style.paddingBlockEnd = "400px";
+      },
+      { capture: true, once: true },
+    );
+    memory.style.paddingBlockEnd = "200px";
+  });
+  await expect.poll(() => restOf(page, "Look and sound")).toBeCloseTo(0, 0);
+
   // The student changes something in it: the page is laid out again, and the chapter stays where it
   // is.
   const contrast = page.getByRole("radiogroup", { name: "Contrast" });

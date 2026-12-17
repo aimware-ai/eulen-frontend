@@ -237,6 +237,21 @@ function Memory({ ready }: { ready: boolean }) {
   );
 }
 
+/**
+ * The page's scrolling column with more below it than it shows, part of the way down: not at its end,
+ * where a part may rest short of its place. jsdom gives a column no sizes of its own.
+ */
+function columnPartWayDown(): Element {
+  const column = document.querySelector(".eulen-settings-page");
+  if (column === null) throw new Error("The page has no scrolling column");
+  Object.defineProperties(column, {
+    scrollHeight: { value: 3000 },
+    clientHeight: { value: 800 },
+    scrollTop: { value: 1200 },
+  });
+  return column;
+}
+
 describe("a part the address names", () => {
   it("is brought into view at once when the page opens there, once it is ready, with its heading focused", () => {
     const { rerender } = render(
@@ -320,7 +335,7 @@ describe("a part the address names", () => {
     expect(observer.connected).toBe(false);
   });
 
-  it("is not brought into view again when its content is read again", () => {
+  it("is not brought into view again when its content is read again, and goes on being kept in place", () => {
     const { rerender } = render(
       <Page hash="memory">
         <Memory ready />
@@ -328,22 +343,31 @@ describe("a part the address names", () => {
     );
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     // A read that failed is tried again, or read again when the window is looked at: the part is
-    // not ready for a moment, then ready again, at the same address.
+    // not ready for a moment, then ready again, at the same address. Something above it changes
+    // size in that same moment (another part being read again): the keeping is the naming's, not
+    // one drawing of the part's, so the part is brought back while its own content is still away.
+    pageHeight = 2140;
     rerender(
       <Page hash="memory">
         <Memory ready={false} />
       </Page>,
     );
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
+    expect(screen.getByRole("heading", { level: 3, name: "Memory" })).toHaveFocus();
+
     rerender(
       <Page hash="memory">
         <Memory ready />
       </Page>,
     );
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    // It is still kept in place while the page takes shape.
-    pageHeight = 2300;
+    // Ready again: no second arrival, and still kept in place while the page takes shape.
     act(() => observers.at(-1)?.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    pageHeight = 2300;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(3);
   });
 
   it("leaves a student who moved on while it loaded where they are", async () => {
@@ -383,28 +407,48 @@ describe("a part the address names", () => {
         <Memory ready />
       </Page>,
     );
-    const column = document.querySelector(".eulen-settings-page");
-    if (column === null) throw new Error("The page has no scrolling column");
-    // A column with more below it than it shows, part of the way down: not at its end, where a part
-    // may rest short of its place.
-    Object.defineProperties(column, {
-      scrollHeight: { value: 3000 },
-      clientHeight: { value: 800 },
-      scrollTop: { value: 1200 },
-    });
+    const column = columnPartWayDown();
     // Its own scroll leaves the part at rest: still kept.
     fireEvent.scroll(column);
     pageHeight = 2300;
     act(() => observers.at(-1)?.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
 
-    // A scroll that leaves it elsewhere (a script's, a screen reader's) is the page being moved by
-    // someone else: it is not brought back afterwards.
+    // A scroll that leaves it elsewhere with the page the size it was (a script's, a screen
+    // reader's) is the page being moved by someone else: it is not brought back afterwards.
     partTop = 640;
     fireEvent.scroll(column);
     pageHeight = 2600;
     act(() => observers.at(-1)?.report());
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(observers.at(-1)?.connected).toBe(false);
+  });
+
+  it("is brought back when a scroll is reported after the page has grown, ahead of the page's new size", () => {
+    render(
+      <Page hash="memory">
+        <Memory ready />
+      </Page>,
+    );
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    const column = columnPartWayDown();
+    // Several answers land within a frame of each other. The scroll that brought the part back
+    // after one is reported once the next has already pushed it: the part is away from its place,
+    // and the page is no longer the size it was. That is the page taking shape, not someone else's
+    // scroll (it was taken for one on CI, run 49965235408, and the chapter left 287.67 px away).
+    pageHeight = 2288;
+    partTop = 288;
+    fireEvent.scroll(column);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start" });
+
+    // The observer's report of that size follows, with nothing left to do, and the keeping goes on.
+    partTop = 0;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    pageHeight = 2500;
+    act(() => observers.at(-1)?.report());
+    expect(scrollIntoView).toHaveBeenCalledTimes(3);
   });
 
   it("is brought back when the page had already grown by the observer's first report", () => {

@@ -36,7 +36,11 @@ export function useT(): (id: MessageId, values?: Record<string, string | number>
   return (id, values) => intl.formatMessage({ id }, values);
 }
 
-/** How one naming of a part in the address has been answered so far, shared by the whole page. */
+/**
+ * How one naming of a part in the address has been answered so far, shared by the whole page. It is
+ * the naming's, not one drawing of the part's: the part is drawn again whenever its own content is
+ * read again, and what was done for the naming carries on across that.
+ */
 interface Arrival {
   /** The naming: the address's fragment and how many times the page's contents had been used. */
   naming: string | null;
@@ -44,6 +48,18 @@ interface Arrival {
   arrived: boolean;
   /** It is over: the student has moved through the page themselves since the part was named. */
   over: boolean;
+  /** The part has come to rest where it was brought: a scroll that leaves it elsewhere is not ours. */
+  rested: boolean;
+  /**
+   * The page's height when the part was last brought into view. Any other is the page having changed
+   * shape since, whenever that is noticed and by whatever reports it; the same is not.
+   */
+  height: number | null;
+}
+
+/** A naming nothing has been done for yet. */
+function unanswered(naming: string | null): Arrival {
+  return { naming, arrived: false, over: false, rested: false, height: null };
 }
 
 /**
@@ -62,7 +78,7 @@ interface SettingsPlace {
 export const SettingsAddress = createContext<SettingsPlace>({
   hash: "",
   jumps: 0,
-  arrival: { current: { naming: null, arrived: false, over: false } },
+  arrival: { current: unanswered(null) },
 });
 
 /**
@@ -82,9 +98,7 @@ function namingOf(hash: string, jumps: number): string | null {
  * the part it names both ask for it, in whichever order their effects run.
  */
 function arrivalFor(record: { current: Arrival }, naming: string): Arrival {
-  if (record.current.naming !== naming) {
-    record.current = { naming, arrived: false, over: false };
-  }
+  if (record.current.naming !== naming) record.current = unanswered(naming);
   return record.current;
 }
 
@@ -95,7 +109,7 @@ function arrivalFor(record: { current: Arrival }, naming: string): Arrival {
  * since it arrived is not brought back. Used once, by the page.
  */
 export function useSettingsPlace(hash: string, jumps: number): SettingsPlace {
-  const arrival = useRef<Arrival>({ naming: null, arrived: false, over: false });
+  const arrival = useRef<Arrival>(unanswered(null));
   const naming = namingOf(hash, jumps);
   useEffect(() => {
     if (naming === null) return undefined;
@@ -136,8 +150,14 @@ function restsInView(part: HTMLElement, column: Element): boolean {
  *
  * The part is then kept where it was brought while the rest of the page takes shape: what is still
  * loading above it (the facts Eulen remembers, the plan's levels) would otherwise push it out of view
- * after it arrived. That ends with the student's own move (`useSettingsPlace`), or with a scroll that
- * is not this hook's own (a script's, a screen reader's), and never resumes.
+ * after it arrived. That goes on while the part's own content is read again. It ends with the
+ * student's own move (`useSettingsPlace`), or with a scroll that is not this hook's own (a script's,
+ * a screen reader's), and never resumes.
+ *
+ * A scroll does not say whose it is, so the page's size does. One that finds the part away from its
+ * place once the page has changed size is the page taking shape: answers landing within a frame of
+ * each other push the part again before the scroll that brought it back is reported, and it is
+ * brought back once more. One that finds it away with the page the size it was is someone else's.
  *
  * This is the only thing that brings a part into view. No element carries the address as its `id`, so
  * the browser's own handling of an address's fragment, and the router's, find nothing to scroll to.
@@ -153,48 +173,56 @@ function useAddressedPart(anchor: string | undefined, ready: boolean) {
   const naming = addressed ? namingOf(hash, jumps) : null;
   useEffect(() => {
     const part = partRef.current;
-    if (naming === null || !ready || part === null) return undefined;
+    if (naming === null || part === null) return undefined;
     const arrival = arrivalFor(record, naming);
     if (arrival.over) return undefined;
+    const column = part.closest(".eulen-settings-page");
+    const page = part.closest<HTMLElement>(".eulen-settings");
     if (!arrival.arrived) {
+      if (!ready) return undefined;
       arrival.arrived = true;
       headingRef.current?.focus({ preventScroll: true });
       part.scrollIntoView({
         block: "start",
         behavior: jumps > 0 && !prefersReducedMotion() ? "smooth" : "auto",
       });
+      if (column !== null && page !== null) {
+        arrival.rested = restsInView(part, column);
+        arrival.height = page.offsetHeight;
+      }
     }
+    // Kept in place from here on, whether or not its own content is being read again.
+    if (column === null || page === null) return undefined;
 
-    const column = part.closest(".eulen-settings-page");
-    const page = part.closest<HTMLElement>(".eulen-settings");
-    /** The part has come to rest where it was brought: a scroll that leaves it elsewhere is not ours. */
-    let rested = column !== null && restsInView(part, column);
+    const bringBack = () => {
+      arrival.height = page.offsetHeight;
+      part.scrollIntoView({ block: "start" });
+    };
     let observer: ResizeObserver | undefined;
     const stop = () => {
       observer?.disconnect();
-      column?.removeEventListener("scroll", followScroll);
+      column.removeEventListener("scroll", followScroll);
     };
     const followScroll = () => {
-      if (arrival.over || column === null) {
+      if (arrival.over) {
         stop();
       } else if (restsInView(part, column)) {
-        rested = true;
-      } else if (rested) {
+        arrival.rested = true;
+      } else if (page.offsetHeight !== arrival.height) {
+        // Reported after more had arrived above the part, ahead of the observer's own report of it.
+        bringBack();
+      } else if (arrival.rested) {
         arrival.over = true;
         stop();
       }
     };
-    column?.addEventListener("scroll", followScroll, { passive: true });
-    if (page !== null && typeof ResizeObserver !== "undefined") {
-      // The page's height as the part was brought into view. A report of any other is the page having
-      // changed shape since, whenever the observer first reports; a report of the same is not.
-      let height = page.offsetHeight;
+    column.addEventListener("scroll", followScroll, { passive: true });
+    if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(() => {
         if (arrival.over) {
           stop();
-        } else if (page.offsetHeight !== height) {
-          height = page.offsetHeight;
-          part.scrollIntoView({ block: "start" });
+        } else if (page.offsetHeight !== arrival.height) {
+          bringBack();
         }
       });
       observer.observe(page);
