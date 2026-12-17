@@ -44,6 +44,15 @@ const ReaderPanel = lazy(async () => ({
 }));
 
 /**
+ * The open document's place in the bar (37-writer-document-workspace.md §4.1): the document's screen
+ * fills it with its title, save status and actions. Loaded with the first document opened, so it is
+ * not in the first signed-in page's JavaScript (FRONTEND_TECH_STACK.md §8.1 D).
+ */
+const DocumentBarSlot = lazy(async () => ({
+  default: (await import("../writer/studio/bar")).DocumentBarSlot,
+}));
+
+/**
  * A heading in the thread header's place and look, with nothing to open: the new chat's and Settings',
  * and a thread's while its menu loads. Keeps the header's menus out of the first signed-in page's
  * JavaScript (FRONTEND_TECH_STACK.md §8.1 D).
@@ -81,6 +90,13 @@ const PAGE_TITLES: Readonly<Record<WorkspacePage, MessageId>> = {
 /** The bar's header, by where the workspace is: a thread, a study group, another page, or the new chat. */
 function Header({ place }: { place: WorkspacePlace }) {
   const intl = useIntl();
+  if (place.documentId !== null) {
+    return (
+      <Suspense fallback={null}>
+        <DocumentBarSlot />
+      </Suspense>
+    );
+  }
   if (place.groupId !== null) {
     return (
       <Suspense fallback={<PlainHeading text={intl.formatMessage({ id: "groups.title" })} />}>

@@ -8,64 +8,71 @@
 
 /* ---------------------------------------------------------------- The formula bar ---------- */
 
-.eulen-sheet-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding-block: var(--space-1);
-  border-block-end: 1px solid var(--color-border-hairline);
+/*
+ * In the workspace's toolbar row (studio.css): the address in a box of its own and the cell's content in
+ * a field that takes the rest of the row, both the height of the row's controls, on one line.
+ */
+.eulen-studio-toolbar-group.eulen-sheet-bar {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
 }
 
-/* The active cell's address: a reference, so left to right in Western digits in either language. */
+/* The selected cells' address: a reference, so left to right in Western digits in either language. */
 .eulen-sheet-bar-address {
   display: flex;
+  flex: none;
   align-items: center;
-  min-inline-size: 5rem;
-  min-block-size: var(--target-min);
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 6rem;
+  block-size: 2.25rem;
   padding-inline: var(--space-2);
+  overflow: hidden;
   font-family: var(--font-code);
   font-size: var(--type-callout-size);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
   border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
 }
 
-/*
- * Room for the field and one line of its note, whether or not there is one: moving onto a formula
- * whose error is explained there does not push the grid down (at narrow widths a longer note still
- * adds lines). At least the field, the gap and a line of the note, at the larger leading Arabic needs.
- */
 .eulen-sheet-bar-field {
   flex: 1;
-  min-inline-size: min(100%, 12rem);
-  min-block-size: calc(var(--target-min) + var(--space-2) + var(--type-subhead-leading));
+  min-inline-size: 0;
 }
 
-.eulen-sheet-bar-history {
-  display: flex;
-  gap: var(--space-1);
+/* Why a formula went wrong, or that it is not calculated here: at the strip's end, after the sheets. */
+.eulen-sheet-note {
+  text-align: end;
 }
 
 /* ---------------------------------------------------------------- The grid ----------------- */
 
 .eulen-sheet {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
   min-inline-size: 0;
 }
 
 /* Its own scroller, both ways: the letters stay at the top and the numbers at the inline start. */
 .eulen-sheet-grid {
   position: relative;
-  block-size: clamp(16rem, 60dvh, 40rem);
+  flex: 1;
+  min-block-size: 0;
   overflow: auto;
   overscroll-behavior: contain;
   background-color: var(--color-background);
-  border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-control);
   user-select: none;
+}
+
+/* With a panel above it, the grid and the panel scroll as one, so the grid keeps a height of its own. */
+.eulen-studio[data-panel="above"] .eulen-sheet-grid {
+  flex: none;
+  inline-size: 100%;
+  block-size: clamp(16rem, 60dvh, 40rem);
 }
 
 .eulen-sheet-canvas {

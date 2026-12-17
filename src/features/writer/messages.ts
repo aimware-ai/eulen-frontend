@@ -2,6 +2,7 @@ import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
 import { SHEET_MESSAGES, type SheetMessageId } from "./messages-sheet";
 import { SLIDES_MESSAGES, type SlidesMessageId } from "./messages-slides";
+import { STUDIO_MESSAGES, type StudioMessageId } from "./studio/messages";
 
 /**
  * The Writer's own words (32-writer.md §9, §10), in English and Arabic. Kept apart from the app's
@@ -242,7 +243,7 @@ const en = {
 };
 
 type OwnMessageId = keyof typeof en;
-type WriterMessageId = OwnMessageId | SheetMessageId | SlidesMessageId;
+type WriterMessageId = OwnMessageId | SheetMessageId | SlidesMessageId | StudioMessageId;
 
 const ar: Record<OwnMessageId, string> = {
   "writer.new": "مستند جديد",
@@ -475,6 +476,6 @@ const ar: Record<OwnMessageId, string> = {
 export type MessageId = AppMessageId | WriterMessageId;
 
 export const WRITER_MESSAGES: Record<Locale, Record<WriterMessageId, string>> = {
-  en: { ...en, ...SHEET_MESSAGES.en, ...SLIDES_MESSAGES.en },
-  ar: { ...ar, ...SHEET_MESSAGES.ar, ...SLIDES_MESSAGES.ar },
+  en: { ...en, ...SHEET_MESSAGES.en, ...SLIDES_MESSAGES.en, ...STUDIO_MESSAGES.en },
+  ar: { ...ar, ...SHEET_MESSAGES.ar, ...SLIDES_MESSAGES.ar, ...STUDIO_MESSAGES.ar },
 };
