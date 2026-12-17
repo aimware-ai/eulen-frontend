@@ -37,9 +37,9 @@ const CHANNELS: readonly { id: NotificationChannel; name: MessageId }[] = [
 
 /**
  * One kind of notification: its name, then a switch for each place. A group named by the kind, so each
- * switch is read with it ("Usage window, In Eulen"). The place's name is written beside its switch in
- * narrow space and once above the column in wide space (settings.css); the switch carries it as its
- * own name either way.
+ * switch is read with it ("Usage window, In Eulen"). The place's name is the switch's own label: drawn
+ * beside it in narrow space, where pressing the words turns the switch as any label does, and kept for
+ * assistive technology alone in wide space, where it stands once above the column (settings.css).
  */
 function Kind({
   name,
@@ -59,16 +59,14 @@ function Kind({
         {name}
       </span>
       {CHANNELS.map((channel) => (
-        <span key={channel.id} className="eulen-settings-notify-cell">
+        <div key={channel.id} className="eulen-settings-notify-cell">
           <Switch
-            aria-label={t(channel.name)}
+            className="eulen-settings-notify-switch"
+            label={<span className="eulen-settings-notify-channel">{t(channel.name)}</span>}
             checked={setting[channel.id]}
             onCheckedChange={(enabled) => onChange(channel.id, enabled)}
           />
-          <span className="eulen-settings-notify-channel" aria-hidden="true">
-            {t(channel.name)}
-          </span>
-        </span>
+        </div>
       ))}
     </div>
   );

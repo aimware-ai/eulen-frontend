@@ -206,8 +206,10 @@
     grid-template-columns: 15rem minmax(0, 1fr);
   }
 
-  /* Held where a chapter brought into view leaves it (its own padding under where the page's content
-     begins), so it does not move once it is there. */
+  /* Held where a chapter brought into view leaves it, so it does not move once it is there. A held
+     element's place is counted from the scrolling column's own padding (`--space-8`, measured in
+     Chromium and WebKit), which is also where the chapter's rule comes to rest: the head is then the
+     chapter's padding below both. */
   .eulen-settings-chapter-head {
     position: sticky;
     inset-block-start: var(--space-12);
@@ -359,7 +361,8 @@
   border-block-start: 1px solid var(--color-border-hairline);
 }
 
-.eulen-settings-notify-row:first-of-type {
+/* The first kind follows only the places' names, which are not drawn here: no rule above it. */
+.eulen-settings-notify-head + .eulen-settings-notify-row {
   border-block-start: 0;
 }
 
@@ -372,8 +375,6 @@
 .eulen-settings-notify-cell {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-block-size: var(--target-min);
 }
 
 .eulen-settings-notify-channel,
@@ -407,7 +408,7 @@
     padding-block: 0;
   }
 
-  .eulen-settings-notify-row:first-of-type {
+  .eulen-settings-notify-head + .eulen-settings-notify-row {
     border-block-start: 1px solid var(--color-border-hairline);
   }
 
@@ -419,8 +420,22 @@
     justify-content: center;
   }
 
+  /* A switch's place is read, not drawn, here: it stands above the column. The words keep no room,
+     and the switch keeps a whole target's width around it (05-layout.md §7). */
+  .eulen-settings-notify-cell .eulen-settings-notify-switch {
+    gap: 0;
+    justify-content: center;
+    min-inline-size: var(--target-min);
+  }
+
   .eulen-settings-notify-channel {
-    display: none;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
