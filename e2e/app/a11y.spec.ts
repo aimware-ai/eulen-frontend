@@ -145,10 +145,15 @@ test("names every sign-in control in Arabic, and keeps addresses left to right",
   await expect(page.locator("[dir=ltr]").filter({ hasText: account.email }).last()).toBeVisible();
 });
 
-/** Whether the page scrolls sideways: wider than the screen. */
+/**
+ * Whether the page scrolls sideways: wider than the screen, or, for a page of the workspace, wider than
+ * its own scrolling column, which the window's width says nothing about.
+ */
 function scrollsSideways(page: Page): Promise<boolean> {
-  return page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  return page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll(".eulen-settings-page")].some(
+      (element) => element.scrollWidth > element.clientWidth,
+    ),
   );
 }
 
@@ -200,6 +205,8 @@ test("holds at 200% text on a 320 px screen, and at 300% on a phone, without scr
   for (const path of ["/", "/settings"]) {
     await signedIn.goto(path);
     await expect(signedIn.getByRole("heading", { level: 1 })).toBeVisible();
+    // Settings is measured with the account's own parts drawn, not while their places are held.
+    if (path === "/settings") await expect(signedIn.getByRole("radiogroup").first()).toBeVisible();
     await signedIn.evaluate(() => (document.documentElement.style.fontSize = "200%"));
     expect(await scrollsSideways(signedIn), `${path} at 200%, 320 px`).toBe(false);
   }
