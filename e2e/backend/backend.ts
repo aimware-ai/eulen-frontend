@@ -165,6 +165,15 @@ export async function putOnPlan(
 }
 
 /**
+ * Pauses the student's plan as a failed payment does (`e2e/backend-stack/pause.py`): the plan they hold is
+ * kept, and what it gave waits (`capabilities.dormant`). Without blocking the test's event loop, as
+ * `putOnPlan` does.
+ */
+export async function pausePlan(session: Session): Promise<void> {
+  await inBackend("pause.py", [session.accountId]);
+}
+
+/**
  * Gives the student `count` remembered facts ("Fact number 1" …) through eulen-backend's own writer
  * (`e2e/backend-stack/remember.py`), which holds them to the limit as every fact is held.
  */

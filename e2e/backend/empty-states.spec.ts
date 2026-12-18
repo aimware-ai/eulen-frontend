@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect, type Page, test } from "@playwright/test";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { API, newStudent, onPlan, type Session } from "./backend";
+import { API, newStudent, pausePlan, putOnPlan, repeatableFetch, type Session } from "./backend";
 
 /**
  * Every screen with nothing to show, against a real eulen-backend (docs/design/17-character.md §9): a new
@@ -24,8 +24,10 @@ async function openApp(page: Page, session: Session, path: string, locale = "en"
 /** A Max student: every screen is theirs, with nothing in any of them yet. */
 async function maxStudent(language = "en"): Promise<Session> {
   const student = await newStudent();
-  onPlan(student, "max");
-  const saved = await fetch(`${API}/v1/me/preferences`, {
+  // Not `onPlan`, whose `spawnSync` holds this process while the server closes the connection the sign-in
+  // left open ("other side closed" on the next write); and the write is sent again once if it still is.
+  await putOnPlan(student, "max");
+  const saved = await repeatableFetch(`${API}/v1/me/preferences`, {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${student.accessToken}`,
@@ -93,6 +95,24 @@ test.describe("English", () => {
 
     await page.getByRole("link", { name: "Dashboard" }).click();
     await expectEmptyView(page, "Your studying, in one place");
+    expect(await wcagViolations(page)).toEqual([]);
+  });
+
+  test("Tasks on a paused plan: the same view, asleep, with nothing to set up", async ({
+    page,
+    browserName,
+  }) => {
+    await guardFirefoxAriaReflection(page, browserName);
+    const student = await maxStudent();
+    // Paused as a failed payment pauses it: Max is held, nothing of it is in force, nothing is lost.
+    await pausePlan(student);
+    await openApp(page, student, "/tasks");
+    await expectEmptyView(page, "Hand off work that keeps going", "sleeping");
+    // The plan's own notice says why, once, with the way to its plans; there is nothing here to start.
+    await expect(page.getByText(/Your plan doesn’t include tasks right now/u)).toBeVisible();
+    await expect(page.getByRole("link", { name: "See plans" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Set up: / })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "New task" })).toHaveCount(0);
     expect(await wcagViolations(page)).toEqual([]);
   });
 
