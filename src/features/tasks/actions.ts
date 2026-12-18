@@ -6,7 +6,7 @@ import { useApiClient } from "../../lib/api";
 import { failureToast } from "../chat/failures";
 import { actOnTask, isEnded, isStanding, type Task, type TaskAction } from "./api";
 import type { MessageId } from "./messages";
-import { forgetTask, refreshTask } from "./queries";
+import { dropFromLists, forgetTask, refreshTask } from "./queries";
 import { whenOf } from "./schedule";
 
 /** A task that paused itself after runs that failed: resuming it is the way on (§6.4). */
@@ -23,9 +23,12 @@ export function isChangeable(task: Task): boolean {
  * Pausing, resuming and ending a task (30-council-and-tasks.md §6.2, §6.4), the same from the list's row
  * and the task's own page: every reading of the tasks is taken again, and a toast says what happened. A
  * paused or resumed task's new state is kept as the backend answered it. An ended task (one the student
- * ended, or one the backend answers is ended) is gone from the student's tasks, so nothing of it is kept:
- * from its own page, `leaveOnEnd` takes them back to the list first, so the page is never left showing it. A failure is said with Try again (not for ending, which is
- * asked again through its confirmation) and rejects, so a confirmation stays open.
+ * ended, or one the backend answers is ended) is gone from the student's tasks, so nothing of it is kept.
+ * From its own page, `leaveOnEnd` takes them back to the list first, so the page is never left showing it,
+ * and the lists are drawn without it from the first moment. From its row, the row leaves when the list is
+ * read again, which is after its confirmation has closed and handed focus on. A failure is said with Try
+ * again (not for ending, which is asked again through its confirmation) and rejects, so a confirmation
+ * stays open.
  */
 export function useTaskActions(
   task: Task,
@@ -58,7 +61,11 @@ export function useTaskActions(
         );
         if (ended) {
           toast({ status: "success", title });
-          await leaveOnEnd?.();
+          if (leaveOnEnd !== undefined) {
+            // This page does not read the lists, so they can lose the task before it is left.
+            dropFromLists(queryClient, task.id);
+            await leaveOnEnd();
+          }
           void forgetTask(queryClient, task.id);
           return;
         }

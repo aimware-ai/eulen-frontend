@@ -5,14 +5,17 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { CAPABILITIES_KEY } from "../capabilities";
 import { capabilitiesSchema } from "../capabilities/api";
 import { ME_KEY, type Me } from "../preferences";
+import { flattenPages, type TaskPages } from "./queries";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -177,6 +180,39 @@ afterEach(() => {
   toast.mockClear();
 });
 
+/** The standing list's place in the cache, and the count beside it: what the page is drawn from before it is read again. */
+const STANDING_LIST = ["tasks", "list", "active", "paused"] as const;
+const COUNT = ["tasks", "capabilities"] as const;
+
+/**
+ * The page a student comes back to, drawn from what the cache holds when it first appears (read once, as
+ * its first paint is), without reading the backend: whatever it holds then is what they would see first.
+ */
+function CachedList() {
+  const queryClient = useQueryClient();
+  const [drawn] = useState(() => ({
+    rows: flattenPages(queryClient.getQueryData<TaskPages>(STANDING_LIST)).map(
+      (each) => each.instruction,
+    ),
+    count: queryClient.getQueryData<{ standing: number; max_standing: number }>(COUNT),
+  }));
+  return (
+    <>
+      <p>The list of tasks</p>
+      {drawn.count === undefined ? null : (
+        <p>
+          {drawn.count.standing} of {drawn.count.max_standing} standing tasks
+        </p>
+      )}
+      <ul>
+        {drawn.rows.map((instruction) => (
+          <li key={instruction}>{instruction}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function setup(path: "page" | "edit" = "page") {
   const client = createApiClient({
     baseUrl: "https://api.test",
@@ -203,7 +239,7 @@ function setup(path: "page" | "edit" = "page") {
   const list = createRoute({
     getParentRoute: () => root,
     path: "/tasks",
-    component: () => <p>The list of tasks</p>,
+    component: CachedList,
   });
   const router = createRouter({
     routeTree: root.addChildren([page, edit, list]),
@@ -219,6 +255,13 @@ function setup(path: "page" | "edit" = "page") {
     </I18nProvider>,
   );
   return { router, queryClient };
+}
+
+async function endFromPage() {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "End task" }));
+  const dialog = await screen.findByRole("alertdialog", { name: "End this task?" });
+  await user.click(within(dialog).getByRole("button", { name: "End task" }));
 }
 
 describe("a task that was ended", () => {
@@ -243,12 +286,9 @@ describe("a task that was ended", () => {
     expect(screen.queryByText("This task has ended, so it can’t be changed.")).toBeNull();
   });
 
-  it("takes the student back to the list when they end it from its page, never showing it as cancelled", async () => {
-    const user = userEvent.setup();
+  it("takes the student back to the list when they end it from its page, and keeps nothing of it", async () => {
     const { router, queryClient } = setup();
-    await user.click(await screen.findByRole("button", { name: "End task" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "End this task?" });
-    await user.click(within(dialog).getByRole("button", { name: "End task" }));
+    await endFromPage();
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
     expect(await screen.findByText("The list of tasks")).toBeVisible();
@@ -258,5 +298,28 @@ describe("a task that was ended", () => {
     await waitFor(() =>
       expect(queryClient.getQueryData(["tasks", "task", TASK_ID])).toBeUndefined(),
     );
+  });
+
+  it("is not on the list they come back to, nor in the count beside it, even before they are read again", async () => {
+    const { router, queryClient } = setup();
+    // The student came from the list a moment ago, so the cache still holds it, with the task in it and
+    // in the count of what stands.
+    queryClient.setQueryData(STANDING_LIST, {
+      pageParams: [null],
+      pages: [{ body: [task("active")], nextCursor: null }],
+    });
+    queryClient.setQueryData(COUNT, {
+      max_standing: 50,
+      standing: 1,
+      monitoring_check_credits: "0.5",
+    });
+    await endFromPage();
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
+    expect(await screen.findByText("The list of tasks")).toBeVisible();
+    // First drawn from the cache: the task they ended is not there for a moment and then gone, and no
+    // figure still counts it (the backend gives the new one).
+    expect(screen.queryByText("Tell me when week 5 is posted")).toBeNull();
+    expect(screen.queryByText(/standing tasks/u)).toBeNull();
   });
 });
