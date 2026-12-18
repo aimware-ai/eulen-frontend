@@ -49,6 +49,32 @@ const CAPABILITIES = capabilitiesSchema.parse({
   default_interval: "year",
 });
 
+/** A plan with no tasks at all: Plus is held and in force, and its matrix has none. */
+const WITHOUT_TASKS = capabilitiesSchema.parse({
+  tier: "plus",
+  held_tier: "plus",
+  status: "active",
+  dormant: false,
+  capabilities: { ...matrix, agent_tasks: false },
+  reasoning: { levels: ["low"], default: "low" },
+  tiers: { plus: { ...matrix, agent_tasks: false } },
+  plans: [],
+  default_interval: "year",
+});
+
+/** The plan paused: Max is held, Idle is in force, so nothing new can start and what is held waits. */
+const DORMANT = capabilitiesSchema.parse({
+  tier: "idle",
+  held_tier: "max",
+  status: "paused",
+  dormant: true,
+  capabilities: { ...matrix, agent_tasks: false },
+  reasoning: { levels: ["low"], default: "low" },
+  tiers: { idle: { ...matrix, agent_tasks: false }, max: matrix },
+  plans: [],
+  default_interval: "year",
+});
+
 const WATCH = "8d3c2b1a-0f9e-4d8c-9b7a-6f5e4d3c2b1a";
 const PREP = "8d3c2b1a-0f9e-4d8c-9b7a-6f5e4d3c2b1b";
 const DONE = "8d3c2b1a-0f9e-4d8c-9b7a-6f5e4d3c2b1c";
@@ -177,7 +203,7 @@ afterEach(() => {
   setDeviceLocale("en");
 });
 
-function setup(locale: "en" | "ar" = "en") {
+function setup(locale: "en" | "ar" = "en", capabilities = CAPABILITIES) {
   // The feature's own words follow the interface's language, as the app's do.
   setDeviceLocale(locale);
   const client = createApiClient({
@@ -189,7 +215,7 @@ function setup(locale: "en" | "ar" = "en") {
     language: () => locale,
   });
   const queryClient = createQueryClient();
-  queryClient.setQueryData(CAPABILITIES_KEY, CAPABILITIES);
+  queryClient.setQueryData(CAPABILITIES_KEY, capabilities);
   const router = createRouter({
     routeTree: createRootRoute({ component: TasksScreen }),
     history: createMemoryHistory({ initialEntries: ["/tasks"] }),
@@ -452,5 +478,95 @@ describe("an ended task", () => {
     ).toBeVisible();
     expect(document.querySelector(".eulen-character")).toHaveAttribute("data-size", "large");
     expect(screen.queryByText("مُنهاة")).toBeNull();
+  });
+});
+
+/**
+ * The finished tasks are answered by `finished` (a refusal by default, which is not a failure that is read
+ * again by itself), and everything else as the backend holds it.
+ */
+function answerFinished(
+  finished: () => Response | Promise<Response> = () =>
+    json({ error: { code: "forbidden", message: null } }, 403),
+) {
+  const read = fetchMock.getMockImplementation();
+  fetchMock.mockImplementation((input, init) => {
+    const url = new URL(urlOf(input));
+    const asksFinished =
+      (init?.method ?? "GET") === "GET" &&
+      url.pathname === "/v1/tasks" &&
+      url.searchParams.getAll("status").includes("completed");
+    if (asksFinished) return Promise.resolve(finished());
+    return read?.(input, init) ?? Promise.reject(new Error("no answer"));
+  });
+}
+
+describe("a Finished part that could not be read", () => {
+  it("is read again in place: the standing tasks stay, and only the part holds its own place", async () => {
+    const user = userEvent.setup();
+    tasks = [task()];
+    let answer: () => Response | Promise<Response> = () =>
+      json({ error: { code: "forbidden", message: null } }, 403);
+    answerFinished(() => answer());
+    setup();
+    const part = await screen.findByRole("region", { name: "Finished" });
+    const later = Promise.withResolvers<Response>();
+    answer = () => later.promise;
+    await user.click(within(part).getByRole("button", { name: "Try again" }));
+    // Nothing the page had drawn goes: not the standing tasks, and not the part itself.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "Finished" }).querySelector(".eulen-placeholder"),
+      ).not.toBeNull(),
+    );
+    expect(screen.getByRole("list", { name: "Your standing tasks" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    later.resolve(
+      json([task({ id: DONE, instruction: "Compare the two papers", status: "completed" })]),
+    );
+    expect(await screen.findByRole("list", { name: "Your finished tasks" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Your standing tasks" })).toBeInTheDocument();
+  });
+
+  it("is not hidden behind Tasks aren't in your plan, which is said only when it could be read", async () => {
+    tasks = [];
+    setup("en", WITHOUT_TASKS);
+    expect(await screen.findByRole("heading", { name: "Tasks aren’t in your plan" })).toBeVisible();
+
+    cleanup();
+    answerFinished();
+    setup("en", WITHOUT_TASKS);
+    // It could be holding tasks the plan no longer includes: the failure is said in place instead.
+    expect(await screen.findByRole("region", { name: "Finished" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Tasks aren’t in your plan" })).toBeNull();
+  });
+});
+
+describe("the page's own empty view", () => {
+  it("is drawn for a paused plan too, asleep, with nothing to set up that the plan cannot start", async () => {
+    // Every task ended (or none ever made) while the plan is paused: the page must not be a bare banner.
+    tasks = [task({ status: "cancelled" })];
+    setup("en", DORMANT);
+    expect(
+      await screen.findByRole("heading", { name: "Hand off work that keeps going" }),
+    ).toBeVisible();
+    expect(screen.getByText(/Your plan doesn’t include tasks right now/u)).toBeVisible();
+    const character = document.querySelector(".eulen-character");
+    expect(character).toHaveAttribute("data-state", "sleeping");
+    expect(character).toHaveAttribute("data-size", "large");
+    expect(character).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("link", { name: /^Set up: / })).toBeNull();
+    expect(screen.queryByRole("link", { name: "New task" })).toBeNull();
+  });
+
+  it("is not drawn beside a Finished part that could not be read: nothing is known to be missing", async () => {
+    tasks = [];
+    answerFinished();
+    setup();
+    const part = await screen.findByRole("region", { name: "Finished" });
+    expect(within(part).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    // It could be hiding finished tasks, so the page does not say there are none.
+    expect(screen.queryByRole("heading", { name: "Hand off work that keeps going" })).toBeNull();
+    expect(document.querySelector(".eulen-character")).toBeNull();
   });
 });

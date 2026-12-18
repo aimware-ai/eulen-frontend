@@ -55,6 +55,9 @@ function TasksPage() {
   const limits = useTaskCapabilities(access === "entitled");
   const standingRows = flattenPages(standing.data);
   const finishedRows = flattenPages(finished.data);
+  // The Finished part, read again after it failed, has no data and so is pending again: it holds its own
+  // place meanwhile, and the page keeps what it has drawn.
+  const finishedRetry = isRetrying(finished);
 
   // The plan could not be read: say so, never guess that tasks are not the student's.
   if (capabilities.isError && access === undefined) {
@@ -65,7 +68,7 @@ function TasksPage() {
     );
   }
 
-  if (capabilities.isPending || standing.isPending || finished.isPending) {
+  if (capabilities.isPending || standing.isPending || (finished.isPending && !finishedRetry)) {
     return (
       <Page scroller={scroller}>
         <Placeholder variant="lines" count={2} />
@@ -92,7 +95,10 @@ function TasksPage() {
     );
   }
 
-  const nothing = standingRows.length === 0 && finishedRows.length === 0;
+  // A Finished part that could not be read, or is being read again, may be holding tasks: nothing is said
+  // to be missing, by the empty view or by the plan.
+  const nothing =
+    standingRows.length === 0 && finishedRows.length === 0 && !finished.isError && !finishedRetry;
 
   // Another plan, and nothing of the student's here: say so, rather than an empty page (C9).
   if (access === "none" && nothing) {
@@ -166,7 +172,7 @@ function TasksPage() {
           {t("tasks.dormant")}
         </Banner>
       )}
-      {nothing && access === "entitled" ? <Empty /> : null}
+      {nothing ? <Empty entitled={access === "entitled"} /> : null}
       {standingRows.length > 0 ? (
         <TaskSection
           id="eulen-tasks-standing"
@@ -177,7 +183,7 @@ function TasksPage() {
           scroller={scroller}
         />
       ) : null}
-      {finishedRows.length > 0 || finished.isError ? (
+      {finishedRows.length > 0 || finished.isError || finishedRetry ? (
         <TaskSection
           id="eulen-tasks-finished"
           heading={t("tasks.finished")}
@@ -225,9 +231,11 @@ function Page({
 
 /**
  * No task yet (§6.2): the page's own empty view, drawn as every other's is (Eulen, ready, a line and a
- * sentence; 17-character.md §9), then the three kinds, each with its own way in.
+ * sentence; 17-character.md §9), then, where the plan can start one, the three kinds, each with its own
+ * way in. A paused plan has the same view with Eulen asleep, as a paused account's Dashboard does, and
+ * none of the ways in: what it cannot start is said once, above, by the plan's own notice.
  */
-function Empty() {
+function Empty({ entitled }: { entitled: boolean }) {
   const intl = useIntl();
   const t = (id: MessageId, values?: Record<string, string>) => intl.formatMessage({ id }, values);
   const renderLink = useRouterAnchor();
@@ -235,35 +243,44 @@ function Empty() {
     <div className="eulen-tasks-empty">
       <StateMessage
         tone="empty"
-        character="idle"
+        character={entitled ? "idle" : "sleeping"}
         title={t("tasks.empty.title")}
         description={t("tasks.empty.body")}
         headingLevel={2}
       />
-      <ul className="eulen-tasks-kinds">
-        {TASK_KINDS.map((kind) => (
-          <li key={kind} className="eulen-tasks-kind">
-            <span className="eulen-tasks-kind-icon" aria-hidden="true">
-              <KindIcon kind={kind} />
-            </span>
-            <span className="eulen-tasks-kind-text">
-              <span className="eulen-tasks-kind-name">{t(`tasks.kind.${kind}`)}</span>
-              <span className="eulen-tasks-muted">{t(`tasks.kind.${kind}.description`)}</span>
-            </span>
-            <ButtonLink
-              href={`/tasks/new?type=${kind}`}
-              render={renderLink}
-              variant="outline"
-              size="sm"
-              aria-label={t("tasks.setUp.kind", { kind: t(`tasks.kind.${kind}`) })}
-            >
-              {t("tasks.setUp")}
-            </ButtonLink>
-          </li>
-        ))}
-      </ul>
+      {entitled ? (
+        <ul className="eulen-tasks-kinds">
+          {TASK_KINDS.map((kind) => (
+            <li key={kind} className="eulen-tasks-kind">
+              <span className="eulen-tasks-kind-icon" aria-hidden="true">
+                <KindIcon kind={kind} />
+              </span>
+              <span className="eulen-tasks-kind-text">
+                <span className="eulen-tasks-kind-name">{t(`tasks.kind.${kind}`)}</span>
+                <span className="eulen-tasks-muted">{t(`tasks.kind.${kind}.description`)}</span>
+              </span>
+              <ButtonLink
+                href={`/tasks/new?type=${kind}`}
+                render={renderLink}
+                variant="outline"
+                size="sm"
+                aria-label={t("tasks.setUp.kind", { kind: t(`tasks.kind.${kind}`) })}
+              >
+                {t("tasks.setUp")}
+              </ButtonLink>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
+}
+
+type TaskRead = ReturnType<typeof useStandingTasks>;
+
+/** A part read again after it failed has no data, so it is pending again: it is not a first load. */
+function isRetrying(query: TaskRead): boolean {
+  return query.isPending && query.errorUpdateCount > 0;
 }
 
 function TaskSection({
@@ -278,7 +295,7 @@ function TaskSection({
   heading: string;
   label: string;
   rows: readonly Task[];
-  query: ReturnType<typeof useStandingTasks>;
+  query: TaskRead;
   scroller: RefObject<HTMLDivElement | null>;
 }) {
   const intl = useIntl();
@@ -289,7 +306,9 @@ function TaskSection({
       <h2 className="eulen-tasks-heading" id={id}>
         {heading}
       </h2>
-      {query.isError && rows.length === 0 ? (
+      {isRetrying(query) ? (
+        <Placeholder variant="rows" count={2} />
+      ) : query.isError && rows.length === 0 ? (
         <StateMessage
           tone="failure"
           title={t("tasks.failed")}
