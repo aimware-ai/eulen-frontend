@@ -55,7 +55,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-2);
+  /* More's small button reaches 7.6 px past its edge to its 44 px target: `--target-gap` keeps that
+     clear of the button beside it (05-layout.md §7). */
+  gap: var(--target-gap);
   margin-inline-start: auto;
 }
 
@@ -91,9 +93,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  /* A control is 36 px drawn and 44 px to press: 8 px apart, the pressing areas meet and never overlap
-     (05-layout.md §7). */
-  gap: var(--space-2);
+  /* A control is 2.25 rem drawn (32.4 px at the default text size) and 44 px to press: `--target-gap`
+     apart, the pressing areas meet and never overlap (05-layout.md §7). */
+  gap: var(--target-gap);
   min-inline-size: 0;
 }
 
@@ -495,14 +497,14 @@
 
 /*
  * Beside the rail, the strip is as tall as the rail's account block (rail.css `.eulen-rail-account`: a
- * hairline, `--space-2` above and below, and its button, which is the taller of the target and its
- * small avatar, 2 rem, with the button's `--space-1` above and below), so the two hairlines are one
- * line across the workspace at any text size. The strip's own hairline is inside that height, and both
- * stand on the same safe-area inset.
+ * hairline, `--space-2` above and below, and its tallest part: the target, the account button's small
+ * avatar, 2 rem, with the button's `--space-1` above and below, or the shortcuts, 2.25 rem drawn), so
+ * the two hairlines are one line across the workspace at any text size. The strip's own hairline is
+ * inside that height, and both stand on the same safe-area inset.
  */
 .eulen-workspace[data-rail="beside"] .eulen-studio-status {
   min-block-size: calc(
-    1px + 2 * var(--space-2) + max(var(--target-min), 2rem + 2 * var(--space-1)) +
+    1px + 2 * var(--space-2) + max(var(--target-min), 2rem + 2 * var(--space-1), 2.25rem) +
       env(safe-area-inset-bottom)
   );
 }
