@@ -19,11 +19,10 @@ describe("Eulen on a task's page", () => {
     expect(taskCharacter(task("active"), undefined, true)).toBe("sleeping");
   });
 
-  it("is ready between runs, done when the task finished, and idle once ended", () => {
+  it("is ready between runs, and done when the task finished", () => {
     expect(taskCharacter(task("active"), { status: "succeeded" }, false)).toBe("idle");
     expect(taskCharacter(task("active"), undefined, false)).toBe("idle");
     expect(taskCharacter(task("completed"), { status: "succeeded" }, false)).toBe("completed");
-    expect(taskCharacter(task("cancelled"), undefined, false)).toBe("idle");
   });
 
   it("never reads a status it does not know as work", () => {

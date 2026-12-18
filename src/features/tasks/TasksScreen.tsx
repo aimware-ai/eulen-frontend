@@ -5,7 +5,6 @@ import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Banner } from "../../components/banner";
 import { Button, ButtonLink } from "../../components/button";
-import { EulenCharacter } from "../../components/eulen-character";
 import { PagedList } from "../../components/paged-list";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
@@ -16,7 +15,7 @@ import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { type Task, TASK_KINDS, type TaskKind, isTaskKind } from "./api";
 import type { MessageId } from "./messages";
-import { flattenPages, useEndedTasks, useStandingTasks, useTaskCapabilities } from "./queries";
+import { flattenPages, useFinishedTasks, useStandingTasks, useTaskCapabilities } from "./queries";
 import { instantWords, scheduleWords } from "./schedule";
 import { TaskMenu } from "./TaskMenu";
 import { TasksI18n } from "./TasksI18n";
@@ -52,10 +51,10 @@ function TasksPage() {
   const access = surfaceAccess(capabilities.data, "agent_tasks");
   const known = access !== undefined;
   const standing = useStandingTasks(known);
-  const ended = useEndedTasks(known);
+  const finished = useFinishedTasks(known);
   const limits = useTaskCapabilities(access === "entitled");
   const standingRows = flattenPages(standing.data);
-  const endedRows = flattenPages(ended.data);
+  const finishedRows = flattenPages(finished.data);
 
   // The plan could not be read: say so, never guess that tasks are not the student's.
   if (capabilities.isError && access === undefined) {
@@ -66,7 +65,7 @@ function TasksPage() {
     );
   }
 
-  if (capabilities.isPending || standing.isPending || ended.isPending) {
+  if (capabilities.isPending || standing.isPending || finished.isPending) {
     return (
       <Page scroller={scroller}>
         <Placeholder variant="lines" count={2} />
@@ -93,7 +92,7 @@ function TasksPage() {
     );
   }
 
-  const nothing = standingRows.length === 0 && endedRows.length === 0;
+  const nothing = standingRows.length === 0 && finishedRows.length === 0;
 
   // Another plan, and nothing of the student's here: say so, rather than an empty page (C9).
   if (access === "none" && nothing) {
@@ -178,13 +177,13 @@ function TasksPage() {
           scroller={scroller}
         />
       ) : null}
-      {endedRows.length > 0 || ended.isError ? (
+      {finishedRows.length > 0 || finished.isError ? (
         <TaskSection
-          id="eulen-tasks-ended"
-          heading={t("tasks.ended")}
-          label={t("tasks.ended.label")}
-          rows={endedRows}
-          query={ended}
+          id="eulen-tasks-finished"
+          heading={t("tasks.finished")}
+          label={t("tasks.finished.label")}
+          rows={finishedRows}
+          query={finished}
           scroller={scroller}
         />
       ) : null}
@@ -224,19 +223,23 @@ function Page({
   );
 }
 
-/** No task yet: the three kinds, each with its own way in (§6.2). */
+/**
+ * No task yet (§6.2): the page's own empty view, drawn as every other's is (Eulen, ready, a line and a
+ * sentence; 17-character.md §9), then the three kinds, each with its own way in.
+ */
 function Empty() {
   const intl = useIntl();
   const t = (id: MessageId, values?: Record<string, string>) => intl.formatMessage({ id }, values);
   const renderLink = useRouterAnchor();
   return (
-    <section className="eulen-tasks-empty" aria-labelledby="eulen-tasks-empty">
-      {/* Nothing set up yet: Eulen, ready (17-character.md §9). */}
-      <EulenCharacter state="idle" size="medium" />
-      <h2 className="eulen-tasks-heading" id="eulen-tasks-empty">
-        {t("tasks.empty.title")}
-      </h2>
-      <p className="eulen-tasks-muted">{t("tasks.empty.body")}</p>
+    <div className="eulen-tasks-empty">
+      <StateMessage
+        tone="empty"
+        character="idle"
+        title={t("tasks.empty.title")}
+        description={t("tasks.empty.body")}
+        headingLevel={2}
+      />
       <ul className="eulen-tasks-kinds">
         {TASK_KINDS.map((kind) => (
           <li key={kind} className="eulen-tasks-kind">
@@ -259,7 +262,7 @@ function Empty() {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 

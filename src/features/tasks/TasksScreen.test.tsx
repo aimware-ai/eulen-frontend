@@ -4,7 +4,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
@@ -242,8 +242,10 @@ describe("the tasks list's row menu", () => {
     await user.keyboard("{Escape}");
 
     // A task that is over keeps only the way to its conversation.
-    const ended = screen.getByRole("list", { name: "Your finished and cancelled tasks" });
-    await user.click(within(ended).getByRole("button", { name: menuOf("Compare the two papers") }));
+    const finished = screen.getByRole("list", { name: "Your finished tasks" });
+    await user.click(
+      within(finished).getByRole("button", { name: menuOf("Compare the two papers") }),
+    );
     expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
       "Open conversation",
     ]);
@@ -252,9 +254,9 @@ describe("the tasks list's row menu", () => {
   it("offers no menu for a finished task with no conversation", async () => {
     tasks = [task({ id: DONE, status: "completed", thread_id: null })];
     setup();
-    const ended = await screen.findByRole("list", { name: "Your finished and cancelled tasks" });
-    expect(within(ended).getByRole("link")).toBeInTheDocument();
-    expect(within(ended).queryByRole("button")).toBeNull();
+    const finished = await screen.findByRole("list", { name: "Your finished tasks" });
+    expect(within(finished).getByRole("link")).toBeInTheDocument();
+    expect(within(finished).queryByRole("button")).toBeNull();
   });
 
   it("pauses and resumes from the row, and the list says so", async () => {
@@ -296,7 +298,7 @@ describe("the tasks list's row menu", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/chat/${THREAD}`));
   });
 
-  it("ends a task only once confirmed, then moves it to the ended ones and focus to the next", async () => {
+  it("ends a task only once confirmed, then takes it off the list and moves focus to the next", async () => {
     const user = userEvent.setup();
     setup();
     const list = await standing();
@@ -311,10 +313,8 @@ describe("the tasks list's row menu", () => {
 
     await waitFor(() => expect(actions()).toEqual([`/v1/tasks/${WATCH}?action=cancel`]));
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(1));
-    const ended = screen.getByRole("list", { name: "Your finished and cancelled tasks" });
-    await waitFor(() =>
-      expect(within(ended).getByText("Tell me when week 5 is posted")).toBeInTheDocument(),
-    );
+    // Not moved to another part of the list: gone.
+    expect(screen.queryByText("Tell me when week 5 is posted")).toBeNull();
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Task ended" }));
     await waitFor(() =>
       expect(within(list).getByRole("link", { name: /Prepare me for the midterm/u })).toHaveFocus(),
@@ -353,5 +353,86 @@ describe("the tasks list's row menu", () => {
       "فتح المحادثة",
       "إنهاء المهمة",
     ]);
+  });
+});
+
+/** The statuses each read of the list asked for, one entry per request. */
+function listedStatuses(): string[] {
+  return fetchMock.mock.calls
+    .filter(([input, init]) => {
+      const url = new URL(urlOf(input));
+      return (init?.method ?? "GET") === "GET" && url.pathname === "/v1/tasks";
+    })
+    .map(([input]) => new URL(urlOf(input)).searchParams.getAll("status").join(","));
+}
+
+async function endFromRow(instruction: string) {
+  const user = userEvent.setup();
+  const list = await standing();
+  await user.click(within(list).getByRole("button", { name: menuOf(instruction) }));
+  await user.click(await screen.findByRole("menuitem", { name: "End task" }));
+  const dialog = await screen.findByRole("alertdialog");
+  await user.click(within(dialog).getByRole("button", { name: "End task" }));
+}
+
+describe("an ended task", () => {
+  it("leaves the list for good: never listed as ended, and nothing left saying Cancelled", async () => {
+    setup();
+    await endFromRow("Tell me when week 5 is posted");
+    await waitFor(() => expect(actions()).toEqual([`/v1/tasks/${WATCH}?action=cancel`]));
+    await waitFor(() => expect(screen.queryByText("Tell me when week 5 is posted")).toBeNull());
+    expect(screen.queryByText("Cancelled")).toBeNull();
+    expect(screen.queryByText(/cancelled/iu)).toBeNull();
+    // The finished ones are asked for as finished alone, so an ended task is never read back.
+    expect(new Set(listedStatuses())).toEqual(new Set(["active,paused", "completed"]));
+    expect(screen.getByRole("list", { name: "Your finished tasks" })).toBeInTheDocument();
+  });
+
+  it("is not shown when the backend still holds it, on a fresh load", async () => {
+    tasks = [
+      task({ id: WATCH, status: "cancelled" }),
+      task({ id: DONE, instruction: "Compare the two papers", status: "completed" }),
+    ];
+    setup();
+    const finished = await screen.findByRole("list", { name: "Your finished tasks" });
+    expect(within(finished).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(finished).getByText("Compare the two papers")).toBeInTheDocument();
+    expect(screen.queryByText("Tell me when week 5 is posted")).toBeNull();
+    expect(screen.queryByText("Cancelled")).toBeNull();
+  });
+
+  it("leaves Eulen's empty state when it was the last task, and keeps it after a reload", async () => {
+    tasks = [task()];
+    setup();
+    await endFromRow("Tell me when week 5 is posted");
+    const heading = await screen.findByRole("heading", { name: "Hand off work that keeps going" });
+    expect(heading).toBeVisible();
+    // Eulen above it, large and ready, drawn for the eye alone.
+    const character = document.querySelector(".eulen-character");
+    expect(character).toHaveAttribute("data-state", "idle");
+    expect(character).toHaveAttribute("data-size", "large");
+    expect(character).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByRole("link", { name: /^Set up: / })).toHaveLength(3);
+    expect(screen.queryByText("Cancelled")).toBeNull();
+    // Focus lands on the way to a new one, as no task is left to take it.
+    await waitFor(() => expect(screen.getByRole("link", { name: "New task" })).toHaveFocus());
+
+    // A reload reads the lists again from the backend, which still holds the task as cancelled.
+    cleanup();
+    setup();
+    expect(
+      await screen.findByRole("heading", { name: "Hand off work that keeps going" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Tell me when week 5 is posted")).toBeNull();
+  });
+
+  it("is the same empty state in Arabic, with the words of the finished ones", async () => {
+    tasks = [task({ status: "cancelled" })];
+    setup("ar");
+    expect(
+      await screen.findByRole("heading", { name: "سلّم عملًا يستمر من تلقاء نفسه" }),
+    ).toBeVisible();
+    expect(document.querySelector(".eulen-character")).toHaveAttribute("data-size", "large");
+    expect(screen.queryByText("مُنهاة")).toBeNull();
   });
 });

@@ -15,10 +15,12 @@ const STATUS: Readonly<Record<string, { words: TasksMessageId; badge: BadgeVaria
   active: { words: "tasks.status.active", badge: "success" },
   paused: { words: "tasks.status.paused", badge: "warning" },
   completed: { words: "tasks.status.completed", badge: "neutral" },
-  cancelled: { words: "tasks.status.cancelled", badge: "neutral" },
 };
 
-/** A task's state as a badge; a state the app does not know reads as paused, never as running. */
+/**
+ * A task's state as a badge; a state the app does not know reads as paused, never as running. A task the
+ * student ended is never shown, so it has none (`isEnded`).
+ */
 export function taskStatusOf(status: string): { words: TasksMessageId; badge: BadgeVariant } {
   return STATUS[status] ?? { words: "tasks.status.paused", badge: "warning" };
 }

@@ -6,7 +6,7 @@ import { useApiClient } from "../../lib/api";
 import { failureToast } from "../chat/failures";
 import { actOnTask, isStanding, type Task, type TaskAction } from "./api";
 import type { MessageId } from "./messages";
-import { refreshTask } from "./queries";
+import { forgetTask, refreshTask } from "./queries";
 import { whenOf } from "./schedule";
 
 /** A task that paused itself after runs that failed: resuming it is the way on (§6.4). */
@@ -21,11 +21,16 @@ export function isChangeable(task: Task): boolean {
 
 /**
  * Pausing, resuming and ending a task (30-council-and-tasks.md §6.2, §6.4), the same from the list's row
- * and the task's own page: the backend's answer is kept, every reading of the tasks is taken again, and
- * a toast says what happened. A failure is said with Try again (not for ending, which is asked again
- * through its confirmation) and rejects, so a confirmation stays open.
+ * and the task's own page: every reading of the tasks is taken again, and a toast says what happened. A
+ * paused or resumed task's new state is kept as the backend answered it. An ended task is gone from the
+ * student's tasks, so nothing of it is kept: from its own page, `leaveOnEnd` takes them back to the list
+ * first, so the page is never left showing it. A failure is said with Try again (not for ending, which is
+ * asked again through its confirmation) and rejects, so a confirmation stays open.
  */
-export function useTaskActions(task: Task): {
+export function useTaskActions(
+  task: Task,
+  leaveOnEnd?: () => Promise<unknown>,
+): {
   act: (action: TaskAction) => Promise<void>;
   /** The action under way, for a control that shows it. */
   acting: TaskAction | null;
@@ -39,19 +44,23 @@ export function useTaskActions(task: Task): {
   const act = (action: TaskAction): Promise<void> => {
     setActing(action);
     return actOnTask(client, task.id, action).then(
-      (updated) => {
+      async (updated) => {
         setActing(null);
+        const title = t(
+          action === "pause"
+            ? "tasks.page.paused"
+            : action === "resume"
+              ? "tasks.page.resumed"
+              : "tasks.page.ended",
+        );
+        if (action === "cancel") {
+          toast({ status: "success", title });
+          await leaveOnEnd?.();
+          void forgetTask(queryClient, task.id);
+          return;
+        }
         void refreshTask(queryClient, updated);
-        toast({
-          status: "success",
-          title: t(
-            action === "pause"
-              ? "tasks.page.paused"
-              : action === "resume"
-                ? "tasks.page.resumed"
-                : "tasks.page.ended",
-          ),
-        });
+        toast({ status: "success", title });
       },
       (error: unknown) => {
         setActing(null);

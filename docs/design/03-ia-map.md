@@ -22,7 +22,7 @@
 | `/read/attachment/$attachmentId` | signed in | A file attached in a conversation, in the reader, with the same parameters; another student's attachment says so in place | signed out → `/sign-in?next=…` |
 | `/council` | signed in | A redirect to `/` (a new chat). Council is a mode of Chat, turned on in the composer (`20-chat.md` §19, §21; `12-design-system.md` D40) | signed out → `/sign-in?next=…` |
 | `/council/$sessionId` | signed in | A redirect to the session's thread (`/chat/<thread_id>`), where its deliberation and answer are; a session with no thread, or one that cannot be read, goes to `/` (D40) | signed out → `/sign-in?next=…` |
-| `/tasks` | signed in | Tasks: standing ones first, then finished and cancelled (`30-council-and-tasks.md` §6.2) | signed out → `/sign-in?next=…` |
+| `/tasks` | signed in | Tasks: standing ones first, then finished; a task the student ended is gone (`30-council-and-tasks.md` §6.2, K17) | signed out → `/sign-in?next=…` |
 | `/tasks/new` | signed in | Set up a task; `?type=` the kind, `?thread=` the conversation its results go to (§6.3) | signed out → `/sign-in?next=…` |
 | `/tasks/$taskId` | signed in | One task: what it does, when it runs, its history and its controls (§6.4) | signed out → `/sign-in?next=…` |
 | `/tasks/$taskId/edit` | signed in | Change a standing task (§6.3) | signed out → `/sign-in?next=…` |

@@ -6,9 +6,9 @@ import {
 } from "@tanstack/react-query";
 import { type Page, useApiClient } from "../../lib/api";
 import {
-  ENDED,
   fetchTask,
   fetchTaskCapabilities,
+  FINISHED,
   listRuns,
   listTasks,
   STANDING,
@@ -43,9 +43,9 @@ export function useStandingTasks(enabled = true) {
   return useTaskList(STANDING, enabled);
 }
 
-/** Finished and cancelled tasks, newest first. */
-export function useEndedTasks(enabled = true) {
-  return useTaskList(ENDED, enabled);
+/** Finished tasks, newest first. A task the student ended is not among them. */
+export function useFinishedTasks(enabled = true) {
+  return useTaskList(FINISHED, enabled);
 }
 
 /** One task, read again when the tab returns: a run may have changed its next one. */
@@ -88,5 +88,15 @@ export function flattenPages<T>(data: InfiniteData<Page<T[]>> | undefined): T[] 
 /** A task changed: its page, its runs, the lists and the count read it again; the task is kept as known. */
 export function refreshTask(queryClient: QueryClient, task: Task): Promise<void> {
   queryClient.setQueryData(taskKey(task.id), task);
+  return queryClient.invalidateQueries({ queryKey: TASKS_KEY });
+}
+
+/**
+ * A task was ended: it is gone from the student's tasks, so nothing of it is kept or read again (a way
+ * back to its address reads it afresh and finds it gone), and the lists and the count read afresh.
+ */
+export function forgetTask(queryClient: QueryClient, taskId: string): Promise<void> {
+  queryClient.removeQueries({ queryKey: taskKey(taskId) });
+  queryClient.removeQueries({ queryKey: runsKey(taskId) });
   return queryClient.invalidateQueries({ queryKey: TASKS_KEY });
 }

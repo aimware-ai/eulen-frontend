@@ -8,8 +8,9 @@ import type { Task, TaskRun } from "./api";
  * - a task that could not run lately, or that its failures paused, is a problem (`failed`);
  * - a task paused by the student or by the plan rests until it is resumed (`sleeping`);
  * - a task that finished its work is done (`completed`);
- * - an active task between runs, or one ended, has nothing under way (`idle`).
- * A status this client does not know reads as nothing under way, never as work.
+ * - an active task between runs has nothing under way (`idle`).
+ * A status this client does not know reads as nothing under way, never as work. A task the student ended
+ * is never drawn (`isEnded`).
  */
 export function taskCharacter(
   task: Pick<Task, "status" | "consecutive_failures">,

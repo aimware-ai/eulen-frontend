@@ -66,6 +66,31 @@ const taskSchema = z.object({
   monitoring_target_url: z.string().nullable(),
 });
 
+/** A page to watch, set up through the API as the form would send it. */
+function watching(session: Session, instruction: string) {
+  return apiSend(session, "POST", "/v1/tasks", {
+    kind: "recurring_monitoring",
+    instruction,
+    schedule_kind: "recurring",
+    rrule: "FREQ=DAILY;BYHOUR=9;BYMINUTE=0;BYSECOND=0",
+    timezone: "Asia/Amman",
+    monitoring_target_url: "https://example.com/syllabus",
+  });
+}
+
+/** Ends a task from its row's menu, confirming. */
+async function endFromRow(page: Page, instruction: string): Promise<void> {
+  await page
+    .getByRole("list", { name: "Your standing tasks" })
+    .getByRole("button", { name: new RegExp(`More for .*${instruction}`, "u") })
+    .click();
+  await page.getByRole("menuitem", { name: "End task" }).click();
+  await page
+    .getByRole("alertdialog", { name: "End this task?" })
+    .getByRole("button", { name: "End task" })
+    .click();
+}
+
 /** A Max student whose account keeps time in Amman, as the page's clock does. */
 async function maxStudent(): Promise<Session> {
   const student = await newStudent();
@@ -205,12 +230,80 @@ test.describe("Tasks", () => {
     await page.getByRole("button", { name: "End task" }).click();
     const dialog = page.getByRole("alertdialog", { name: "End this task?" });
     await expect(dialog.getByRole("button", { name: "Keep task" })).toBeFocused();
+    await expect(dialog).toContainText("It’s removed from your tasks");
     await dialog.getByRole("button", { name: "End task" }).click();
     await expect(page.getByText("Task ended").first()).toBeVisible();
+    // The student is taken back to the list, which no longer has it: the backend keeps the record (the
+    // account's export holds it), the app never shows it again, and the only task gone leaves Eulen.
+    await expect(page).toHaveURL(/\/tasks$/u);
     expect(taskSchema.parse(await apiGet(student, `/v1/tasks/${task.id}`)).status).toBe(
       "cancelled",
     );
-    await expect(page.getByRole("link", { name: "Change" })).toHaveCount(0);
+    const column = page.locator(".eulen-tasks-column");
+    await expect(
+      column.getByRole("heading", { name: "Hand off work that keeps going" }),
+    ).toBeVisible();
+    await expect(column.getByText(changed)).toHaveCount(0);
+    await expect(column.getByText("Cancelled")).toHaveCount(0);
+  });
+
+  test("takes an ended task off the list for good, and leaves Eulen's empty state when none is left", async ({
+    browser,
+  }) => {
+    const student = await maxStudent();
+    const older = taskSchema.parse(await watching(student, `Watch the syllabus ${randomUUID()}`));
+    const newer = taskSchema.parse(
+      await watching(student, `Watch the reading list ${randomUUID()}`),
+    );
+    const page = await openAs(browser, student, "/tasks");
+    const column = page.locator(".eulen-tasks-column");
+    const standing = page.getByRole("list", { name: "Your standing tasks" });
+    await expect(standing.getByRole("listitem")).toHaveCount(2);
+
+    // Ended from its row: gone at once, the neighbour takes focus, and the reload cannot bring it back.
+    await endFromRow(page, older.instruction);
+    await expect(page.getByText("Task ended").first()).toBeVisible();
+    await expect(standing.getByRole("listitem")).toHaveCount(1);
+    await expect(column.getByText(older.instruction)).toHaveCount(0);
+    await expect(
+      standing.getByRole("link", { name: new RegExp(newer.instruction, "u") }),
+    ).toBeFocused();
+    expect(taskSchema.parse(await apiGet(student, `/v1/tasks/${older.id}`)).status).toBe(
+      "cancelled",
+    );
+    await page.reload();
+    await expect(standing.getByRole("listitem")).toHaveCount(1);
+    await expect(column.getByText(older.instruction)).toHaveCount(0);
+    await expect(column.getByText("Cancelled")).toHaveCount(0);
+
+    // The last one ended: Eulen, ready, with the three ways in; focus on the way to a new task.
+    await endFromRow(page, newer.instruction);
+    const heading = column.getByRole("heading", { name: "Hand off work that keeps going" });
+    await expect(heading).toBeVisible();
+    await expect(column.locator(".eulen-character")).toHaveAttribute("data-state", "idle");
+    await expect(column.locator(".eulen-character")).toHaveAttribute("data-size", "large");
+    await expect(column.getByRole("link", { name: /^Set up: / })).toHaveCount(3);
+    await expect(column.getByRole("link", { name: "New task" })).toBeFocused();
+    expect(await wcagViolations(page)).toEqual([]);
+    await page.reload();
+    await expect(heading).toBeVisible();
+    await expect(column.getByText("Cancelled")).toHaveCount(0);
+  });
+
+  test("is not there to open or change once ended, and says what became of it", async ({
+    browser,
+  }) => {
+    const student = await maxStudent();
+    const task = taskSchema.parse(await watching(student, `Watch the syllabus ${randomUUID()}`));
+    await apiSend(student, "PATCH", `/v1/tasks/${task.id}?action=cancel`);
+    for (const path of [`/tasks/${task.id}`, `/tasks/${task.id}/edit`]) {
+      const page = await openAs(browser, student, path);
+      await expect(page.getByRole("heading", { name: "This task isn’t here" })).toBeVisible();
+      await expect(page.getByText("It was ended, so it’s no longer in your tasks.")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back to Tasks" }).last()).toBeVisible();
+      await expect(page.getByText("Cancelled")).toHaveCount(0);
+      expect(await wcagViolations(page)).toEqual([]);
+    }
   });
 
   test("is absent from the rail on a plan without it, and says so at its address", async ({
