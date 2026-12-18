@@ -29,6 +29,7 @@ Version lines were checked on npm on 2026-11-20; the sign-in, logging, monitorin
 | UI runtime | React | 19.x | Rendering. |
 | Build | Vite | 8.x | Dev server and production build. |
 | Routing | TanStack Router, SPA mode | 1.x | Type-safe routes, search-param state, route loaders, code splitting. |
+| Marketing site | TanStack Start (`@tanstack/react-start`), every page pre-rendered to static HTML (`site/`) | 1.x | The public site at `eulen.ai`, on the same React and TanStack Router, in the app's design system; served as files, never rendered per request (§3.2, founder decision 2026-12-18). |
 | Styling | Plain CSS over CSS custom-property tokens (`src/styles/`) | — | Each component's stylesheet beside it, reading semantic tokens by role; container queries in CSS. No Tailwind (D32, §3.3). |
 | Components | Eulen's own (`src/components/`) | — | **The** component library: React components on Base UI, styled with the plain CSS above, each specified in `docs/design/components/`. shadcn/ui's official registry is a source to port from, not installed (D32, §3.3). |
 | Primitives | Base UI (`@base-ui/react`) | 1.x | **The only** headless primitive layer: focus, keyboard, ARIA, positioning. |
@@ -145,6 +146,8 @@ The project was scaffolded on 2026-11-28 at the founders' instruction, as the fi
 
 **Added with the workspace's frame (2026-12-16, founder instruction; D41):** Newsreader (`@fontsource/newsreader` 5.3.1, OFL-1.1, pinned exactly, no install script, outside `minimumReleaseAge` when installed), the face of the name "Eulen" beside the mark (`docs/design/16-brand.md` §2.1). **Widened the same day** at the founders' instruction (#111's later work, landed 2026-12-18): Newsreader is the brand's typeface for its own lines alone, the name beside the mark, in the rail and in the public pages' bar, and Eulen's line under its character (the new chat's greeting, a State message's heading beside the character), in Latin only (Arabic keeps Rubik), never interface or reading text (`04-type.md` §1). One file is shipped, its Latin Medium (`latin-500`), 23.6 KB of WOFF2, loaded with the brand's parts (`src/components/brand/brand.css`: the mark, the name, the State message) and swapped in over a system serif, so no text waits for it; its licence ships under `third-party/`. It is not a first-paint font (the interface's faces, unchanged, are what the first paint waits on), but since the public pages' bar shows the name it is fetched there too: measured 2026-12-18 on `/sign-in`, the fonts fetched total 87.1 KB in English (4 files) and 118.1 KB in Arabic (6 files), Newsreader's 23.1 KB among them, within §8.1's 150 KB. With the first signed-in screen the fonts fetched measured 107.2 KB in English and 168.4 KB in Arabic before the widening. The founders keep it as a font, not as drawn outlines, and keep Arabic's sizes as they are (2026-12-16). No other dependency: the rail's collapse, the focus trace (`src/styles/focus-trace.css`, the working light's technique) and the scroll rule are plain CSS and React.
 
+**Added with the marketing site's foundation (2026-12-18, founder decision; §3.2):** TanStack Start (`@tanstack/react-start` 1.170.1, MIT), with the TanStack Router line it is released with (`@tanstack/react-router` 1.171.0) in the site's own package (`site/package.json`, a pnpm workspace package beside the app, which stays the root package). Its tree is MIT apart from build-time tools already in the stack's licences (lightningcss, MPL-2.0, through Vite); nothing in it runs an install script. With it: the site's routes and root document (`site/src/`), English at `/` and Arabic at `/ar`, both pre-rendered; its stylesheet, which imports the app's typefaces and tokens (`site/src/styles/site.css`); its production image and server (`site/Dockerfile`, `site/server/Caddyfile`); its policy and compressed files, written after the build by the app's own build tools (`site/build-tools/server-artifacts.ts`, §8.2); and its tests in Chromium, Firefox and WebKit against that image (`e2e/site`, `pnpm test:site`). No page has content yet: the front pages carry only the document, its language and direction, until the site's design direction is set (`CLAUDE.md` §4.1), and the site is not deployed until they do. Measured on that foundation: the one script every page loads (React, the router and Start's client) is 94.0 KB brotli; the site's byte and lab budgets are set with its first page (§9.2).
+
 **Recorded deviations:**
 - Oxlint reserves the plugin name `react-hooks` for its native rules, so `rules-of-hooks` and `exhaustive-deps` run natively and `eslint-plugin-react-hooks` loads under the alias `react-compiler` for the React Compiler rules. It loads and reports under Oxlint (checked on 2026-11-28), so the ESLint fallback in §3.14 is not needed for it.
 - Prettier does not format Markdown or `docs/`: those documents keep their hand-maintained tables, and reformatting them would rewrite every table in the repository.
@@ -163,9 +166,9 @@ TypeScript and Vite are founder decisions (`AIMWARE_CONCEPT.md` §4.13). React i
 - Eulen is a signed-in workspace authenticated by a bearer token held in the client (§4.1). Server rendering cannot render a user's data without that token, so SSR buys little for the product surface. Anara reached the same conclusion: in its production frontend, the signed-in workspace runs with `ssr: false` behind a server-rendered shell.
 - The desktop app is planned on Tauri (`AIMWARE_CONCEPT.md` §4.12), which serves a static bundle. An SPA ships there unchanged.
 - TanStack Router gives typed routes, typed search params (URL state for filters, open panels and selected sources survives reload and deep links) and route loaders that prefetch through TanStack Query.
-- **Upgrade path:** TanStack Start uses the same route tree. If public marketing pages later need SSR for search indexing, they can move to Start without rewriting the app. That is a future decision, not part of this standard.
+- **The marketing site is TanStack Start, pre-rendered (founder decision, 2026-12-18).** Public pages must be readable by search engines and fast on a first visit, which an SPA's empty document is not. The site lives in the same repository as its own workspace package (`site/`), built and deployed as its own service (§8.3), so the app's build, budgets and releases are untouched by it. Start was chosen over a second framework because it is the same React and the same router (no second router or i18n library, §2.1), and it renders every page to a static file at build time (`prerender`), so the site needs no server-side rendering at request time and Caddy serves it as the app's files are served. Every language has its own address, English at `/` and Arabic at `/ar` (`site/src/locales.ts`), so each can be indexed and shared; the document's `lang` and `dir` are in the pre-rendered HTML. The site is drawn in the app's design system by importing the app's typefaces and tokens (`site/src/styles/site.css`), so the two cannot drift. Prices on the site are never written into it: they come from the backend when a page loads (§4.4).
 
-**Rejected:** Next.js (server-first model fights bearer auth and Tauri), React Router framework mode (weaker type safety for search params), TanStack Start now (SSR cost with no current consumer).
+**Rejected:** Next.js (server-first model fights bearer auth and Tauri), React Router framework mode (weaker type safety for search params), TanStack Start for the app (SSR cost with no consumer: the signed-in workspace cannot be rendered without the student's token). For the marketing site (2026-12-18): a separate repository (a second copy of the tokens, typefaces, brand and the rules in `CLAUDE.md`, which drift), pre-rendering inside the app's build (it would put public pages behind the app's budgets and releases, and the app's `/` is the new chat), and Astro or another site framework (a second router and component model beside the app's).
 
 ### 3.3 Components: Eulen's own, on Base UI, in plain CSS (D32)
 
@@ -825,6 +828,8 @@ The Playwright performance tests route the network to responses recorded from th
 - **Rollout.** Staging runs the policy in report-only mode first. Production enforces it from the first release.
 - **Referrer.** `Referrer-Policy: strict-origin-when-cross-origin`, so no path or query string leaves the origin in a `Referer` header.
 
+- **The marketing site's policy** (2026-12-18). The site's pages carry the router's inline scripts, which differ from page to page and from build to build, so the site's build allows exactly the ones it wrote, by their SHA-256 hashes, read from every pre-rendered page (`site/build-tools/server-artifacts.ts`, with the app's `inlineCode`). It is the app's policy without what only the app needs: no Turnstile, no auth or storage origin, no workers, no named Trusted Types policy (`trusted-types 'none'`, with `require-trusted-types-for 'script'`), and `connect-src 'self'` until a page needs the API. It is sent as the app's is, under `CSP_HEADER`. Verified in Chromium, Firefox and WebKit against the image with no violation, and shown to catch one: the same image with the hashes removed fails the test (`e2e/site/site.spec.ts`). It has no report endpoint until the site has monitoring.
+
 **2. Content sanitization.** Sanitization keeps hostile content from becoming script.
 - **Model output** renders through Streamdown, its raw HTML parsed into a tree and sanitized to GitHub's safe set, its pictures shown as their descriptions (`src/features/answer/sanitize.ts`, §3.6).
 - **User-authored text** renders as text, never as HTML.
@@ -863,6 +868,7 @@ The Playwright performance tests route the network to responses recorded from th
 
 **Decision.**
 - **Platform:** the production frontend runs on Railway, on the Pro plan.
+- **Domains (founder decision, 2026-12-18):** the marketing site at `eulen.ai` (staging `staging.eulen.ai`), the app at `app.eulen.ai` (staging `app-staging.eulen.ai`). Before then the app was to be served at `eulen.ai`; nothing had been deployed, so the move changed configuration and documents only.
 - **Region:** EU West (Amsterdam, `europe-west4-drams3a`). It is the nearest suitable European region, as the founders instructed, and the only European region Railway offers (`docs.railway.com/deployments/regions`).
 - **Fallback:** Cloudflare Workers static assets is the recorded alternative, under the switch conditions below.
 - **Evidence:** the investigation of 2026-11-21: Railway's documentation and pricing, the Railpack source, and live probes of Railway's and Cloudflare's edges.
@@ -878,7 +884,7 @@ The Playwright performance tests route the network to responses recorded from th
   - `production`;
   - `staging`;
   - pull-request environments based on `staging`.
-- **Service.** One service, `web`, built from the repository's `Dockerfile` (Railway uses a root `Dockerfile` when present), with 2 replicas and a health check on `/health`.
+- **Services.** Two, from this repository. `web`, the app, built from the repository's `Dockerfile` (Railway uses a root `Dockerfile` when present), with 2 replicas and a health check on `/health`. `site`, the marketing site, built from `site/Dockerfile` with the repository's root as its context (it imports the app's typefaces, tokens and build tools), with the same pinned images, the same health check and replica count, and watch paths so it rebuilds only for `site/`, `src/styles/`, `build-tools/`, the lockfile and the workspace files.
 - **Why a Dockerfile and not Railpack's automatic build.** Railpack installs Caddy "latest" for Vite apps, unpinned. The Dockerfile pins the build image (`node:26`) and the server image (`caddy:2`) by digest, so every deploy is reproducible and the exact image can be tested locally.
 - **Build stage.** pnpm with a frozen lockfile runs the production build. The build also:
   - writes a `.br` and a `.gz` copy beside every text file, using Node's built-in zlib (no added dependency);
@@ -892,7 +898,8 @@ The Playwright performance tests route the network to responses recorded from th
   - Files under `/assets/` are served only if they exist. A missing one returns `404`, never the app's HTML, which a stale chunk request would otherwise try to parse as JavaScript.
   - Every other path that is not a file returns `index.html` (the SPA fallback).
   - An error response (a missing file) is sent with `Cache-Control: no-store`, so a file briefly missing during a deploy is never cached at the edge (added 2026-12-04).
-  - `www.eulen.ai` redirects permanently to `eulen.ai`.
+  - `www.eulen.ai` redirects permanently to `eulen.ai`: the site's server does it since 2026-12-18 (`site/server/Caddyfile`), and the app's no longer names any host.
+  - **The site** serves files only: a page's address is its pre-rendered HTML, a trailing slash leads to the address without it, and an address with no page is a `404`, never a fallback page (`site/server/Caddyfile`). Its headers, compression and caching are the app's, below.
 - **Compression.** Files are served pre-compressed: Brotli where the browser accepts it, gzip otherwise, with `Vary: Accept-Encoding`. Nothing is compressed on the fly. Railway's CDN forwards an origin-compressed response "as-is" (`docs.railway.com/networking/cdn`), so the browser gets exactly the variant the origin chose.
 - **Caching.**
   - Hashed files under `/assets/` are sent with `Cache-Control: public, max-age=31536000, immutable`.
@@ -921,9 +928,9 @@ The Playwright performance tests route the network to responses recorded from th
   - `staging` deploys `main` against the backend's staging environment;
   - pull-request environments are enabled, based on `staging`, and deleted on merge or close.
 - **Domains:**
-  - `eulen.ai` on production: the apex, through the DNS provider's CNAME flattening or ALIAS, both of which Railway supports, plus `www.eulen.ai`;
-  - `staging.eulen.ai` on staging.
-  - That is three of the Pro plan's 20 custom domains. Railway issues the TLS certificates (Let's Encrypt, renewed automatically, TLS 1.2 and 1.3).
+  - `site` on production: `eulen.ai`, the apex, through the DNS provider's CNAME flattening or ALIAS, both of which Railway supports, plus `www.eulen.ai`; on staging, `staging.eulen.ai`;
+  - `web` on production: `app.eulen.ai`; on staging, `app-staging.eulen.ai` (one level under `eulen.ai`, so any certificate for `*.eulen.ai` covers it);
+  - That is five of the Pro plan's 20 custom domains. Railway issues the TLS certificates (Let's Encrypt, renewed automatically, TLS 1.2 and 1.3).
 - **Incidents:** the WAF's Under Attack mode is available.
 
 **Changes other systems need**
@@ -940,7 +947,7 @@ The Playwright performance tests route the network to responses recorded from th
 - **Residual risk in staging, accepted.** A `*.up.railway.app` hostname belongs to whichever Railway project claims it first. While no preview holds one of these names, someone else can claim it, and a staging sign-in link that names it would send that sign-in's result there. Production is not exposed. Decided 2026-12-03 by the lead, under the founder's instruction to add the preview pattern to staging's allow list: the preview entries are accepted, and staging holds only the team's test accounts, never real student data or real credentials. The decision is revisited if staging ever holds real users or if previews move to custom domains under `eulen.ai`.
 - **Billing.** No change needed: Stripe's return URLs already point at `https://eulen.ai/…` (the backend's billing configuration).
 
-**Monitoring.** Railway checks health only while it deploys. Sentry uptime monitors check `https://eulen.ai/health` and `https://eulen.ai/` every minute from several regions, open an issue after 3 consecutive failures and alert the team (`docs.sentry.io/product/uptime-monitoring/`). The plan's monitor allowance is confirmed when they are set up.
+**Monitoring.** Railway checks health only while it deploys. Sentry uptime monitors check `https://app.eulen.ai/health`, `https://app.eulen.ai/`, `https://eulen.ai/health` and `https://eulen.ai/` every minute from several regions, open an issue after 3 consecutive failures and alert the team (`docs.sentry.io/product/uptime-monitoring/`). The plan's monitor allowance is confirmed when they are set up.
 
 **Rollback and version skew**
 - **Rollback** is Railway's one-click action. Images are kept for 120 hours on Pro; after that, a redeploy rebuilds that commit with its frozen lockfile. Because `index.html` is never cached, a rollback reaches students on their next navigation. The measured rollback time is recorded here at the first deployment.
@@ -951,6 +958,8 @@ The Playwright performance tests route the network to responses recorded from th
 - CPU: near idle, $0.20–0.50 (at roughly $20 per vCPU-month);
 - egress: only CDN misses and `index.html` revalidations, about 1 GB, $0.05 (at $0.05 per GB). CDN hits use no egress.
 
+The site adds about as much again: two more Caddy instances serving static files.
+
 Pull-request environments bill only while they run.
 
 **Acceptance checks** (first deployment; all must pass before production traffic)
@@ -960,7 +969,7 @@ Pull-request environments bill only while they run.
 4. **Missing files.** A missing `/assets/` file returns `404`, not HTML.
 5. **Budgets.** The lab budgets of §8.1 pass against the deployed staging URL.
 6. **Reporting.** CSP reports from staging arrive in Sentry.
-7. **Transport.** HTTP/2 is negotiated, and the TLS certificate is valid for `eulen.ai` and `www.eulen.ai`.
+7. **Transport.** HTTP/2 is negotiated, and the TLS certificates are valid for `eulen.ai`, `www.eulen.ai` and `app.eulen.ai`.
 8. **Backend region.** The backend's region is read in the Railway dashboard and recorded in `eulen-backend`'s `OPERATIONS.md` §1 ("Region"). On 2026-12-03 there was none to read, because no Eulen environment exists on Railway yet; the check is repeated once the backend is provisioned. The backend is provisioned in EU West, beside the frontend, because every signed-in request crosses between the two (decided 2026-12-03 by the lead, under the founder's instruction); only a proposal for a different region goes to the founders. The same section records that Railway offers no Middle East region and that EU West (Amsterdam) is the nearest of its four regions to the Middle East.
 
 **Switch to Cloudflare Workers static assets** when any of these holds:
@@ -1016,8 +1025,9 @@ The build output stays the same. A `_headers` file (up to 100 rules, 2,000 chara
 | First signed-in route's byte budget | 340 KB brotli when the new chat became the first signed-in route; 400 KB as Chat, Study groups and Library completed it; 420 KB as Eulen's character joined it. Every other budget unchanged. Founder decisions. | 2026-12-06, 2026-12-08, 2026-12-16 | §8.1 D. |
 | The Writer's editors | Plate for documents and jsdiff for comparing versions (jsdiff approved by the founder); the spreadsheet and slide editors before launch, with no dependency added. Founder instruction and decision. | 2026-12-10 | §2.3, §3.9; `docs/design/31-writer-architecture.md`. |
 | The Writer's formula engine | An engine of our own on formulajs (E1, option C); no WebAssembly engine, no GPL. Founder decision. | 2026-12-11 | §2.3; `docs/design/31-writer-architecture.md` §17. |
-| Newsreader | The brand's typeface for its own lines alone: the name beside the mark, and Eulen's line under its character; Latin only. Founder instruction (D41), widened the same day. | 2026-12-16 | §2, §2.3; `docs/design/04-type.md`, `16-brand.md`. |
+| Newsreader | The brand's typeface for its own lines alone: the name beside the mark, and Eulen's line under its character; Latin only. Founder instruction (D41), widened the same day. | 2026-12-16 | §2, §2.3; `docs/design/04-type.md`, `16-brand.md`. || Marketing site and domains | The marketing site at `eulen.ai` in this repository (`site/`), on TanStack Start with every page pre-rendered, its own Railway service; the app moves to `app.eulen.ai`; staging `staging.eulen.ai` and `app-staging.eulen.ai`; public prices only ever from the backend, read when the page loads. Founder decision; foundation only, with no page content until the site's design direction is set. | 2026-12-18 | §2, §2.3, §3.2, §8.2, §8.3. |
 
 ### 9.2 Open
 
-None.
+- **The marketing site's design direction** (`CLAUDE.md` §4.1): a written brief, approved by the founders, before any page has content.
+- **The marketing site's budgets** (§8.1): its byte and lab budgets, set with its first page.

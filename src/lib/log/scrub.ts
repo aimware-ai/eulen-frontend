@@ -20,7 +20,7 @@ const JWT = /eyJ[\w-]*\.[\w-]+\.[\w-]*/g;
 const URL_WITH_QUERY =
   /((?:https?:\/\/[^\s"'<>?#]+)|(?:^|(?<=[\s"'(]))\/[^\s"'<>?#]*)[?#][^\s"'<>]*/g;
 
-/** `value` with its query string and fragment removed: `https://eulen.ai/verify?code=…` → `https://eulen.ai/verify`. */
+/** `value` with its query string and fragment removed: `https://app.eulen.ai/verify?code=…` → `https://app.eulen.ai/verify`. */
 export function withoutQuery(value: string): string {
   return value.replace(URL_WITH_QUERY, "$1");
 }

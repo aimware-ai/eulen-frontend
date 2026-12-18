@@ -10,8 +10,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
-    "lint": "oxlint --type-aware --deny-warnings && stylelint \"src/**/*.css\"",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && pnpm --filter eulen-site typecheck",
+    "lint": "oxlint --type-aware --deny-warnings && stylelint \"{src,site/src}/**/*.css\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "fonts:fallbacks": "node build-tools/font-fallbacks.ts",
@@ -22,6 +22,7 @@
     "test:e2e": "playwright test",
     "test:app": "playwright test --config playwright.app.config.ts",
     "test:backend": "playwright test --config playwright.backend.config.ts",
+    "test:site": "playwright test --config playwright.site.config.ts",
     "size": "size-limit",
     "lighthouse": "lhci autorun --config=lighthouse/mobile.json && lhci autorun --config=lighthouse/desktop.json"
   },

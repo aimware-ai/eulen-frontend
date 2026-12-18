@@ -10,7 +10,7 @@ import { parseDsn, type PublicConfig } from "./public-config.ts";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
 
-function sha256(text: string): string {
+export function sha256(text: string): string {
   return `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
 }
 

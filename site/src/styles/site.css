@@ -1,0 +1,6 @@
+/*
+ * The site is drawn in the app's design system (CLAUDE.md §4.1): its typefaces and its tokens, from the
+ * app's own stylesheets, so the two can never drift apart.
+ */
+@import "../../../src/styles/fonts.css";
+@import "../../../src/styles/tokens.css";

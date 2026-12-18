@@ -1,4 +1,7 @@
 # pnpm settings (FRONTEND_TECH_STACK.md §3.12).
+# The app is the workspace's root package; the marketing site is its one other package (§3.2).
+packages:
+  - site
 # Versions published less than three days ago are not installed.
 minimumReleaseAge: 4320
 # No dependency runs an install script; any package that asks to is listed here and reviewed in its
