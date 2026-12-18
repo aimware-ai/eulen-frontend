@@ -11,7 +11,7 @@ import { useMe } from "../preferences/usePreferences";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
 import { useComposerField } from "./focus";
-import { greetingFor, untilNextPart } from "./greeting";
+import { dayPartOf, greetingFor, untilNextPart } from "./greeting";
 import { useStartPlace } from "./start-place";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 
@@ -70,22 +70,38 @@ function NewChatNudge() {
  * page is still open when the next part of the day begins, a line for that part takes its place.
  */
 function useGreeting() {
-  const [greeting, setGreeting] = useState(() => greetingFor(new Date()));
+  const [greeting, setGreeting] = useState(() => {
+    const now = new Date();
+    return { part: dayPartOf(now), line: greetingFor(now) };
+  });
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => {
-      const wait = untilNextPart(new Date());
+    // Only a new part of the day changes the line: a clock set back, or a timer that fires early or
+    // late, leaves the student's line as it is.
+    const check = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      const part = dayPartOf(now);
+      setGreeting((current) =>
+        part === current.part ? current : { part, line: greetingFor(now) },
+      );
+      const wait = untilNextPart(now);
       if (wait === null) return;
       // A second past the edge, so the clock is surely in the next part when it is read.
-      timer = setTimeout(() => {
-        setGreeting(greetingFor(new Date()));
-        schedule();
-      }, wait + 1000);
+      timer = setTimeout(check, wait + 1000);
     };
-    schedule();
-    return () => clearTimeout(timer);
+    // A device that slept holds its timers; coming back to the page reads the clock again at once.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    check();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
-  return greeting;
+  return greeting.line;
 }
 
 /**

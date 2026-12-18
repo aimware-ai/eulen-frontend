@@ -12,7 +12,9 @@ describe("the new chat's opening line", () => {
     expect(dayPartOf(at(5, 29))).toBe("preSunrise");
     expect(dayPartOf(at(5, 30))).toBe("sunrise");
     expect(dayPartOf(at(7, 0))).toBe("morning");
-    expect(dayPartOf(at(11, 30))).toBe("midday");
+    // "Good afternoon" is one of midday's lines: it never shows before noon.
+    expect(dayPartOf(at(11, 59))).toBe("morning");
+    expect(dayPartOf(at(12, 0))).toBe("midday");
     expect(dayPartOf(at(14, 30))).toBe("lateAfternoon");
     expect(dayPartOf(at(17, 30))).toBe("sunset");
     expect(dayPartOf(at(19, 0))).toBe("evening");
@@ -45,5 +47,13 @@ describe("the new chat's opening line", () => {
   it("knows how long until the next part begins, across midnight too", () => {
     expect(untilNextPart(at(6, 59, 30))).toBe(30_000);
     expect(untilNextPart(at(23, 0))).toBe(5 * 60 * 60 * 1000);
+  });
+
+  it("finds the next part on the local clock, not by a count of minutes", () => {
+    // Whatever the zone's clock does between them, the edge is the calendar's own 04:00 the next day.
+    const late = at(23, 30);
+    const wait = untilNextPart(late)!;
+    const edge = new Date(late.getTime() + wait);
+    expect([edge.getDate(), edge.getHours(), edge.getMinutes()]).toEqual([17, 4, 0]);
   });
 });

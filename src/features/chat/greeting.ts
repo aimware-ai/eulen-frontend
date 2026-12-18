@@ -15,19 +15,20 @@ export type DayPart =
   | "evening"
   | "lateNight";
 
-/** Where each part begins, in minutes after midnight, in the day's order. */
+/**
+ * Where each part begins, in minutes after midnight, in the day's order. Midday begins at noon, since
+ * one of its lines says "Good afternoon": no line may say what the clock does not.
+ */
 const STARTS: readonly (readonly [DayPart, number])[] = [
   ["preSunrise", 4 * 60],
   ["sunrise", 5 * 60 + 30],
   ["morning", 7 * 60],
-  ["midday", 11 * 60 + 30],
+  ["midday", 12 * 60],
   ["lateAfternoon", 14 * 60 + 30],
   ["sunset", 17 * 60 + 30],
   ["evening", 19 * 60],
   ["lateNight", 23 * 60],
 ];
-
-const DAY = 24 * 60;
 
 /** The line shown when the time cannot be read. */
 export const FALLBACK_GREETING: MessageId = "chat.newChat.title";
@@ -77,12 +78,22 @@ export function greetingFor(date: Date, random: number = Math.random()): Message
   return lines[index] ?? FALLBACK_GREETING;
 }
 
-/** Milliseconds from a moment until the next part begins, or null when the time cannot be read. */
+/**
+ * Milliseconds from a moment until the next part begins, or null when the time cannot be read. The next
+ * part's first minute is built from the local calendar, so a change of the clock (to or from summer
+ * time) moves it with the clock, rather than by a count of minutes the clock no longer keeps.
+ */
 export function untilNextPart(date: Date): number | null {
   const minutes = minutesOf(date);
   if (minutes === null) return null;
-  const next =
-    STARTS.map(([, start]) => start).find((start) => start > minutes) ?? DAY + STARTS[0]![1];
-  const seconds = date.getSeconds() + date.getMilliseconds() / 1000;
-  return Math.max(0, ((next - minutes) * 60 - seconds) * 1000);
+  const later = STARTS.map(([, start]) => start).find((start) => start > minutes);
+  const start = later ?? STARTS[0]![1];
+  const next = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() + (later === undefined ? 1 : 0),
+    Math.floor(start / 60),
+    start % 60,
+  );
+  return Math.max(0, next.getTime() - date.getTime());
 }

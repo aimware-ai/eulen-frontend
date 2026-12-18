@@ -26,7 +26,7 @@ The full range of abilities and assistive technology of `01-brief.md` applies to
 
 - **Calm:** one primary action (Send), one emphasized element per view (the student's draft, or the answer while it streams). The rail and the header are quiet: neutrals only, no badges or counts competing with the conversation.
 - **Trustworthy:** Royal Blue appears in the conversation only where Eulen shows evidence (citation markers, source chips, the source panel's rule) and on the mark. Reasoning, skills and who-did-what are stated plainly in words; nothing is styled to look more certain than it is.
-- **Approachable:** the new chat opens with Eulen's character and the blueprint's line, "What are we working on?" (§9.8); the character looks out, follows the pointer, and waits on the student while they write (`17-character.md` §4). Errors are text with a next step, the character calm beside them.
+- **Approachable:** the new chat opens with Eulen's character and a line for the time of day (§4.4), the blueprint's "What are we working on?" (§9.8) when the time cannot be read; the character looks out, follows the pointer, and waits on the student while they write (`17-character.md` §4). Errors are text with a next step, the character calm beside them.
 
 ## 4. Composition
 
@@ -80,14 +80,14 @@ The line under Eulen on a new chat follows the time of day on the student's own 
 |---|---|---|
 | Before sunrise, 04:00 to 05:29 | Early start. What's first? · A quiet hour. Where do we start? · Ahead of the day. What first? | بداية مبكرة. ما الأول؟ · ساعة هادئة. من أين نبدأ؟ · قبل أن يبدأ اليوم. بماذا نبدأ؟ |
 | Sunrise, 05:30 to 06:59 | Good morning · A fresh start. What's on your mind? · Morning's just begun. Where to? | صباح الخير · بداية جديدة. ما الذي يشغل بالك؟ · الصباح في أوله. إلى أين؟ |
-| Morning, 07:00 to 11:29 | Good morning · Coffee ready? Let's begin. · What's on today's list? | صباح الخير · القهوة جاهزة؟ لنبدأ. · ماذا على قائمة اليوم؟ |
-| Midday, 11:30 to 14:29 | Good afternoon · Midday. What's next? · Lunch break, or one more thing? | نهارك سعيد · منتصف النهار. ما التالي؟ · استراحة غداء، أم مسألة أخرى؟ |
+| Morning, 07:00 to 11:59 | Good morning · Coffee ready? Let's begin. · What's on today's list? | صباح الخير · القهوة جاهزة؟ لنبدأ. · ماذا على قائمة اليوم؟ |
+| Midday, 12:00 to 14:29 | Good afternoon · Midday. What's next? · Lunch break, or one more thing? | نهارك سعيد · منتصف النهار. ما التالي؟ · استراحة غداء، أم مسألة أخرى؟ |
 | Late afternoon, 14:30 to 17:29 | Good afternoon · Tea and a fresh question? · One more push before evening? | نهارك سعيد · شاي وسؤال جديد؟ · جولة أخرى قبل المساء؟ |
 | Sunset, 17:30 to 18:59 | Good evening · The day's winding down. One more? · Wrapping up the day? | مساء الخير · اليوم يوشك أن ينتهي. سؤال أخير؟ · نختم اليوم معًا؟ |
 | Evening, 19:00 to 22:59 | Good evening · A calm evening. What's on your mind? · Evening study session? | مساء الخير · مساء هادئ. ما الذي يشغل بالك؟ · جلسة مذاكرة مسائية؟ |
 | Late night, 23:00 to 03:59 | Still up? I'm here. · Late one tonight. What's up? · The quiet hours. Where do we start? | سهرة الليلة؟ أنا هنا. · ليلة طويلة؟ ما الأمر؟ · ساعات الليل الهادئة. من أين نبدأ؟ |
 
-- **Honest about what it knows.** The parts are bands of the local clock, not the sun's real hours, which would need where the student is; so no line says the sun is up or down, and the sunrise and sunset lines carry the hour's mood instead (§6 of `CLAUDE.md`, honesty).
+- **Honest about what it knows.** The parts are bands of the local clock, not the sun's real hours, which would need where the student is; so no line says the sun is up or down, and the sunrise and sunset lines carry the hour's mood instead (§6 of `CLAUDE.md`, honesty). Midday begins at noon, since "Good afternoon" is one of its lines (2026-12-18; it began at 11:30). The line changes only when the part of the day does: a clock set back or a device waking from sleep reads the clock again, and keeps the line if the part is the same.
 - **Eulen's voice** (`EULEN_VOICE.md` §1, §5): short, first person, contractions, no exclamation marks or emoji; warm by attentiveness, never cheerleading.
 - **Arabic** is written in its own terms, not translated word for word, and never addresses the student by gender: no second-person verbs or adjectives, which Arabic marks for gender; "we" and noun phrases instead (`CLAUDE.md` §6.2).
 - **Short enough for one line** at the display size on a wide column; on a narrow one the line scales to fit (`components/StateMessage.md`).
@@ -232,7 +232,7 @@ The working light stays on the Run status card only (D8).
 
 | State | Shown as |
 |---|---|
-| New chat, idle | Eulen's character (large, decorative; `idle`, `waiting` while the student writes) and "What are we working on?" (`title-2`) above the composer, centered in the column; gone once the first message is sent |
+| New chat, idle | Eulen's character (large, decorative; `idle`, `waiting` while the student writes) and the line for the time of day (§4.4; `display`, in Newsreader in Latin) above the composer, centered in the column; gone once the first message is sent |
 | Thread, loading | header and composer at once; three placeholder messages in the column; the draft typeable |
 | Thread, not available | a state message: "This conversation isn't available" and why, in the backend's terms, with "New chat"; the character, `failed` |
 | Thread, failed to load | a state message: "Couldn't open this conversation", "Try again", the reference; the character, `failed` |
@@ -246,7 +246,7 @@ Every string exists in English and Arabic, whole messages with named placeholder
 
 | Key purpose | English | Arabic |
 |---|---|---|
-| New chat's line | What are we working on? | على ماذا نعمل؟ |
+| New chat's line | the line for the time of day (§4.4); when the time cannot be read: What are we working on? | الجملة بحسب وقت اليوم (§4.4)؛ وحين يتعذّر قراءة الوقت: على ماذا نعمل؟ |
 | Rail button | Open sidebar; Close sidebar | فتح الشريط الجانبي؛ إغلاق الشريط الجانبي |
 | Rail sheet's name | Conversations | المحادثات |
 | New chat | New chat | محادثة جديدة |
@@ -345,7 +345,7 @@ The onboarding brief this document deferred to, for Chat's part of it (blueprint
 
 - **Why.** Eulen finds what fits a student's courses from their university and major (`EULEN_BACKEND_ARCHITECTURE.md` §10.5). A student who never said them gets answers that could be sharper; a student asked for them before they can start is the blocking onboarding the blueprint rules out.
 - **How.** No wizard, no flag: the account has no onboarding state by design (eulen-backend `accounts/schemas.py`, "absence is the onboarding surface"), so the nudge is offered while the profile lacks the university or the major, the two fields the backend's own course nudge reads.
-  1. **On the new chat**, under "What are we working on?": "Tell me what you're studying and I'll get sharper about it." with **Add it** and **Skip for now** (the blueprint's words).
+  1. **On the new chat**, under the line for the time of day (§4.4): "Tell me what you're studying and I'll get sharper about it." with **Add it** and **Skip for now** (the blueprint's words).
   2. **Once more, under an answer** whose stream said `course_context_missing` (a question about a course, with the university or major missing): the same nudge, the one second chance, then never again.
 - **Add it** opens a few short steps in place, one question each (blueprint §9.2; N12, founder instruction 2026-12-14): **1** University and Major, **2** You use Eulen (To study, To teach: the backend's `Role`, which changes tone only, §9.3), **3** Name, **4** Where you live. "Step 2 of 4" sits above each, in the interface's digits, and is said politely as each step comes (a status line that changes in place); Back returns, Next moves on (Done on the last), and **Not now** leaves at any step. What the profile already holds is filled in, to correct; focus moves into each step's first control. Every field is optional and says what it does for the student, in Eulen's voice (`EULEN_VOICE.md` §4.2; N7):
   - University and Major, one line under both, read with each: "I use your university and major to find what fits your courses."
