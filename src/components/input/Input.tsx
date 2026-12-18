@@ -55,6 +55,11 @@ interface InputOwnProps extends NativeInputProps {
   leadingIcon?: ReactNode;
   /** A decorative icon at the end of the field. */
   trailingIcon?: ReactNode;
+  /**
+   * One control at the very end of the field, inside its edge, such as the Search field's Clear. A press
+   * on it keeps the focus in the field; it stays reachable by Tab.
+   */
+  action?: ReactNode;
   /** Text fixed before the value, such as `https://`. Read as part of the description. */
   prefix?: string;
   /** Text fixed after the value. Read as part of the description. */
@@ -85,6 +90,7 @@ export function Input({
   error,
   leadingIcon,
   trailingIcon,
+  action,
   prefix,
   suffix,
   showCount,
@@ -194,6 +200,9 @@ export function Input({
             {trailingIcon}
           </span>
         ) : null}
+        {action === undefined || action === null ? null : (
+          <span className="eulen-text-field-action">{action}</span>
+        )}
       </div>
       <FieldMessages
         description={description}

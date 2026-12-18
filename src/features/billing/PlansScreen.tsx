@@ -9,7 +9,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "../../comp
 import { Facts } from "../../components/facts";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
-import { Tabs, TabsList, TabsTab } from "../../components/tabs";
+import { Segment, SegmentedControl } from "../../components/segmented-control";
 import { ApiError } from "../../lib/api";
 import type { MessageId } from "./messages";
 import { useOnline } from "../../lib/network/online";
@@ -211,8 +211,8 @@ function Plans() {
           <StateMessage tone="unavailable" title={t("plans.unavailable")} />
         ) : (
           <>
-            <Tabs
-              variant="segmented"
+            <SegmentedControl
+              aria-label={t("plans.interval.label")}
               value={interval}
               onValueChange={(next) => {
                 if (next === "year" || next === "month") {
@@ -220,11 +220,9 @@ function Plans() {
                 }
               }}
             >
-              <TabsList aria-label={t("plans.interval.label")}>
-                <TabsTab value="year">{t("plans.interval.year")}</TabsTab>
-                <TabsTab value="month">{t("plans.interval.month")}</TabsTab>
-              </TabsList>
-            </Tabs>
+              <Segment value="year">{t("plans.interval.year")}</Segment>
+              <Segment value="month">{t("plans.interval.month")}</Segment>
+            </SegmentedControl>
 
             <ul className="eulen-plans-list">
               {ordered.map((tier) => {
