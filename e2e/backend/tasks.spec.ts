@@ -259,11 +259,14 @@ test.describe("Tasks", () => {
     const column = page.locator(".eulen-tasks-column");
     const standing = page.getByRole("list", { name: "Your standing tasks" });
     await expect(standing.getByRole("listitem")).toHaveCount(2);
+    await expect(column.getByText("2 of 50 standing tasks")).toBeVisible();
 
-    // Ended from its row: gone at once, the neighbour takes focus, and the reload cannot bring it back.
+    // Ended from its row: gone at once, the neighbour takes focus, the count follows, and the reload
+    // cannot bring it back.
     await endFromRow(page, older.instruction);
     await expect(page.getByText("Task ended").first()).toBeVisible();
     await expect(standing.getByRole("listitem")).toHaveCount(1);
+    await expect(column.getByText("1 of 50 standing tasks")).toBeVisible();
     await expect(column.getByText(older.instruction)).toHaveCount(0);
     await expect(
       standing.getByRole("link", { name: new RegExp(newer.instruction, "u") }),

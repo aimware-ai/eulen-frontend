@@ -426,6 +426,24 @@ describe("an ended task", () => {
     expect(screen.queryByText("Tell me when week 5 is posted")).toBeNull();
   });
 
+  it("is taken off the list, and said so, when the backend answers another action with it ended", async () => {
+    const user = userEvent.setup();
+    setup();
+    const list = await standing();
+    // Ended in another tab before this one acted: pausing it answers with the ended task.
+    tasks = tasks.map((each) => (each.id === WATCH ? { ...each, status: "cancelled" } : each));
+    acted = (id) => json(tasks.find((each) => each.id === id));
+    await user.click(
+      within(list).getByRole("button", { name: menuOf("Tell me when week 5 is posted") }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Pause" }));
+    await waitFor(() => expect(actions()).toEqual([`/v1/tasks/${WATCH}?action=pause`]));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Task ended" }));
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Task paused" }));
+    await waitFor(() => expect(screen.queryByText("Tell me when week 5 is posted")).toBeNull());
+    expect(screen.queryByText("Cancelled")).toBeNull();
+  });
+
   it("is the same empty state in Arabic, with the words of the finished ones", async () => {
     tasks = [task({ status: "cancelled" })];
     setup("ar");
