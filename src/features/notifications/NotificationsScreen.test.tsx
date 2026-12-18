@@ -8,6 +8,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { NOTIFICATIONS_KEY } from "./queries";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
 
@@ -75,6 +76,11 @@ function readCalls() {
   return fetchMock.mock.calls.filter(
     ([input, init]) => init?.method === "POST" && urlOf(input).endsWith("/v1/notifications/read"),
   );
+}
+
+/** How many times the second page was asked for. */
+function secondPageCalls(): number {
+  return fetchMock.mock.calls.filter(([input]) => urlOf(input).includes("cursor=c2")).length;
 }
 
 /** jsdom has no ResizeObserver: nothing is laid out, so nothing ever resizes. */
@@ -276,6 +282,42 @@ describe("NotificationsScreen", () => {
     second = streakPage;
     within(alert).getByRole("button", { name: "Try again" }).click();
     expect(await screen.findByText("7 days in a row")).toBeInTheDocument();
+  });
+
+  it("shows it is reading on again while Try again is under way, and the failure stays until it ends", async () => {
+    // Nothing marks rows read here: the only change to the list is the retry itself.
+    marked = () => new Promise<Response>(() => undefined);
+    let second: () => Response | Promise<Response> = refusal;
+    listed = (url) =>
+      url.includes("cursor=c2") ? second() : json(200, [UNKNOWN], { "X-Next-Cursor": "c2" });
+    setup();
+    const alert = await screen.findByRole("alert");
+    const later = Promise.withResolvers<Response>();
+    second = () => later.promise;
+    within(alert).getByRole("button", { name: "Try again" }).click();
+    // The request is held open: the button says it is working (and ignores a second press), not the same alert unchanged.
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("alert")).getByRole("button", { name: /Try again/u }),
+      ).toHaveAttribute("aria-busy", "true"),
+    );
+    later.resolve(streakPage());
+    expect(await screen.findByText("7 days in a row")).toBeInTheDocument();
+  });
+
+  it("asks again, with nobody pressing anything, when a write to the list wipes the failure", async () => {
+    marked = () => new Promise<Response>(() => undefined);
+    let second = refusal;
+    listed = (url) =>
+      url.includes("cursor=c2") ? second() : json(200, [UNKNOWN], { "X-Next-Cursor": "c2" });
+    const { queryClient } = setup();
+    await screen.findByRole("alert");
+    expect(secondPageCalls()).toBe(1);
+    // Rows marked read are written into the list from elsewhere, and that clears the failure it holds.
+    second = streakPage;
+    queryClient.setQueryData(NOTIFICATIONS_KEY, (data: unknown) => data);
+    expect(await screen.findByText("7 days in a row")).toBeInTheDocument();
+    expect(secondPageCalls()).toBe(2);
   });
 
   it("says a failure in place with its reference, and tries again", async () => {

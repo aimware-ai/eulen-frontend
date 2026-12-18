@@ -368,7 +368,9 @@ function Notifications() {
         action={
           <Button
             variant="outline"
-            onClick={() => void (stalled ? query.fetchNextPage() : query.refetch())}
+            // Reading on keeps its failure until it ends, so the button says it is under way.
+            loading={isFetchingNextPage}
+            onClick={() => void (stalled ? fetchNextPage() : query.refetch())}
           >
             {t("notifications.tryAgain")}
           </Button>
