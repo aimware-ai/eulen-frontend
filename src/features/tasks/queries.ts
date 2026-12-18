@@ -6,9 +6,9 @@ import {
 } from "@tanstack/react-query";
 import { type Page, useApiClient } from "../../lib/api";
 import {
-  ENDED,
   fetchTask,
   fetchTaskCapabilities,
+  FINISHED,
   listRuns,
   listTasks,
   STANDING,
@@ -19,7 +19,8 @@ import {
 
 /** The tasks' server state: every key under `["tasks"]`. */
 export const TASKS_KEY = ["tasks"] as const;
-const listKey = (statuses: readonly TaskStatus[]) => ["tasks", "list", ...statuses] as const;
+const LISTS_KEY = ["tasks", "list"] as const;
+const listKey = (statuses: readonly TaskStatus[]) => [...LISTS_KEY, ...statuses] as const;
 export const taskKey = (taskId: string) => ["tasks", "task", taskId] as const;
 const runsKey = (taskId: string) => ["tasks", "runs", taskId] as const;
 const CAPABILITIES_KEY = ["tasks", "capabilities"] as const;
@@ -43,9 +44,9 @@ export function useStandingTasks(enabled = true) {
   return useTaskList(STANDING, enabled);
 }
 
-/** Finished and cancelled tasks, newest first. */
-export function useEndedTasks(enabled = true) {
-  return useTaskList(ENDED, enabled);
+/** Finished tasks, newest first. A task the student ended is not among them. */
+export function useFinishedTasks(enabled = true) {
+  return useTaskList(FINISHED, enabled);
 }
 
 /** One task, read again when the tab returns: a run may have changed its next one. */
@@ -88,5 +89,36 @@ export function flattenPages<T>(data: InfiniteData<Page<T[]>> | undefined): T[] 
 /** A task changed: its page, its runs, the lists and the count read it again; the task is kept as known. */
 export function refreshTask(queryClient: QueryClient, task: Task): Promise<void> {
   queryClient.setQueryData(taskKey(task.id), task);
+  return queryClient.invalidateQueries({ queryKey: TASKS_KEY });
+}
+
+/**
+ * What the student is about to arrive at, drawn from the cache before it is read again, without a task
+ * that has just been ended: every cached list loses it (one that does not hold it is left as it is, with
+ * whatever failure it carries), and the count beside them, which still counts it, is forgotten rather than
+ * shown stale or reckoned here, so that no figure is drawn until the backend gives the new one.
+ */
+export function dropFromLists(queryClient: QueryClient, taskId: string): void {
+  queryClient.setQueriesData<TaskPages>({ queryKey: LISTS_KEY }, (data) => {
+    const held = data?.pages.some((page) => page.body.some((task) => task.id === taskId));
+    if (data === undefined || held !== true) return undefined;
+    return {
+      ...data,
+      pages: data.pages.map((page) => ({
+        ...page,
+        body: page.body.filter((task) => task.id !== taskId),
+      })),
+    };
+  });
+  queryClient.removeQueries({ queryKey: CAPABILITIES_KEY });
+}
+
+/**
+ * A task was ended: it is gone from the student's tasks, so nothing of it is kept or read again (a way
+ * back to its address reads it afresh and finds it gone), and the lists and the count read afresh.
+ */
+export function forgetTask(queryClient: QueryClient, taskId: string): Promise<void> {
+  queryClient.removeQueries({ queryKey: taskKey(taskId) });
+  queryClient.removeQueries({ queryKey: runsKey(taskId) });
   return queryClient.invalidateQueries({ queryKey: TASKS_KEY });
 }

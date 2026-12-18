@@ -156,6 +156,7 @@ describe("CardsScreen", () => {
     on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 0 }));
     setup(CardsScreen);
     expect(await screen.findByRole("heading", { name: "No sets yet" })).toBeInTheDocument();
+    expect(document.querySelector(".eulen-character")).toHaveAttribute("data-size", "large");
     expect(screen.getByRole("link", { name: "New set" })).toHaveAttribute("href", "/cards/new");
     expect(screen.queryByRole("link", { name: "Review due cards" })).toBeNull();
   });

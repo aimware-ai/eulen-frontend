@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, MessageSquareText, Pause, PencilLine, Play } from "lucide-react";
 import { type RefObject, useRef } from "react";
 import { useIntl } from "react-intl";
@@ -16,7 +17,7 @@ import { useRouterAnchor } from "../chat/anchor";
 import { skillNames, useSkillLibrary } from "../skills";
 import { isChangeable, isSelfPaused, useTaskActions } from "./actions";
 import { taskCharacter } from "./character";
-import { isStanding, isTaskKind, type Task, type TaskRun } from "./api";
+import { isEnded, isStanding, isTaskKind, type Task, type TaskRun } from "./api";
 import type { MessageId } from "./messages";
 import { flattenPages, useRuns, useTask } from "./queries";
 import { instantWords, scheduleWords } from "./schedule";
@@ -58,6 +59,21 @@ function TaskPage({ taskId }: { taskId: string }) {
     </ButtonLink>
   );
 
+  const notHere = (why: MessageId) => (
+    <StateMessage
+      tone="unavailable"
+      character="failed"
+      title={t("tasks.page.notFound.title")}
+      description={t(why)}
+      headingLevel={2}
+      action={
+        <ButtonLink href="/tasks" render={renderLink} variant="outline">
+          {t("tasks.page.notFound.back")}
+        </ButtonLink>
+      }
+    />
+  );
+
   let body;
   if (query.isPending) {
     body = (
@@ -69,18 +85,7 @@ function TaskPage({ taskId }: { taskId: string }) {
   } else if (query.isError) {
     const missing = query.error instanceof ApiError && query.error.code === "not_found";
     body = missing ? (
-      <StateMessage
-        tone="unavailable"
-        character="failed"
-        title={t("tasks.page.notFound.title")}
-        description={t("tasks.page.notFound.body")}
-        headingLevel={2}
-        action={
-          <ButtonLink href="/tasks" render={renderLink} variant="outline">
-            {t("tasks.page.notFound.back")}
-          </ButtonLink>
-        }
-      />
+      notHere("tasks.page.notFound.body")
     ) : (
       <StateMessage
         tone="failure"
@@ -95,6 +100,9 @@ function TaskPage({ taskId }: { taskId: string }) {
         }
       />
     );
+  } else if (isEnded(query.data.status)) {
+    // The student ended it, so it is gone from their tasks: its address says so, as a missing one does.
+    body = notHere("tasks.page.ended.body");
   } else {
     body = <TaskBody task={query.data} scroller={scroller} />;
   }
@@ -114,9 +122,11 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
   const t = (id: MessageId, values?: Record<string, string | number>) =>
     intl.formatMessage({ id }, values);
   const renderLink = useRouterAnchor();
+  const navigate = useNavigate();
   const access = surfaceAccess(useCapabilities().data, "agent_tasks");
   const library = useSkillLibrary().data;
-  const { act, acting } = useTaskActions(task);
+  // Ending a task takes the student back to the list, which no longer has it (§6.4).
+  const { act, acting } = useTaskActions(task, () => navigate({ to: "/tasks" }));
   const status = taskStatusOf(task.status);
   const standing = isStanding(task.status);
   const names = skillNames(library);

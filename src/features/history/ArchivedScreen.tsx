@@ -112,6 +112,7 @@ function ArchivedPage() {
     body = (
       <StateMessage
         tone="empty"
+        character="idle"
         headingLevel={2}
         title={intl.formatMessage({ id: "history.archived.empty.title" })}
         description={intl.formatMessage({ id: "history.archived.empty.body" })}

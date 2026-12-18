@@ -24,6 +24,7 @@ import { deviceTimeZone, useMe } from "../preferences/usePreferences";
 import { useSkillLibrary } from "../skills";
 import {
   createTask,
+  isEnded,
   isStanding,
   LEADS,
   leadOf,
@@ -178,14 +179,18 @@ function EditTask({ taskId }: { taskId: string }) {
       </Frame>
     );
   }
-  if (query.isError) {
-    const missing = query.error instanceof ApiError && query.error.code === "not_found";
+  // A task the student ended is gone from their tasks, as a missing one is (§6.4).
+  const ended = query.isSuccess && isEnded(query.data.status);
+  if (query.isError || ended) {
+    const missing = ended || (query.error instanceof ApiError && query.error.code === "not_found");
     return (
       <Frame back={back}>
         <StateMessage
           tone={missing ? "unavailable" : "failure"}
           title={t(missing ? "tasks.page.notFound.title" : "tasks.page.failed")}
-          {...(missing ? { description: t("tasks.page.notFound.body") } : {})}
+          {...(missing
+            ? { description: t(ended ? "tasks.page.ended.body" : "tasks.page.notFound.body") }
+            : {})}
           reference={query.error instanceof ApiError ? query.error.correlationId : null}
           headingLevel={2}
           action={

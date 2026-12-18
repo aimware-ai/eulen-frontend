@@ -368,6 +368,10 @@ describe("studying a set", () => {
     expect(
       await screen.findByRole("heading", { name: "Nothing is due in this set" }),
     ).toBeVisible();
+    // Eulen at rest, as across every set's due cards: nothing to do now.
+    const character = document.querySelector(".eulen-character");
+    expect(character).toHaveAttribute("data-state", "sleeping");
+    expect(character).toHaveAttribute("data-size", "large");
     expect(screen.getByRole("link", { name: "Study all" })).toHaveAttribute(
       "href",
       `/cards/${SET}/study`,

@@ -4,9 +4,9 @@ import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
 import { failureToast } from "../chat/failures";
-import { actOnTask, isStanding, type Task, type TaskAction } from "./api";
+import { actOnTask, isEnded, isStanding, type Task, type TaskAction } from "./api";
 import type { MessageId } from "./messages";
-import { refreshTask } from "./queries";
+import { dropFromLists, forgetTask, refreshTask } from "./queries";
 import { whenOf } from "./schedule";
 
 /** A task that paused itself after runs that failed: resuming it is the way on (§6.4). */
@@ -21,11 +21,19 @@ export function isChangeable(task: Task): boolean {
 
 /**
  * Pausing, resuming and ending a task (30-council-and-tasks.md §6.2, §6.4), the same from the list's row
- * and the task's own page: the backend's answer is kept, every reading of the tasks is taken again, and
- * a toast says what happened. A failure is said with Try again (not for ending, which is asked again
- * through its confirmation) and rejects, so a confirmation stays open.
+ * and the task's own page: every reading of the tasks is taken again, and a toast says what happened. A
+ * paused or resumed task's new state is kept as the backend answered it. An ended task (one the student
+ * ended, or one the backend answers is ended) is gone from the student's tasks, so nothing of it is kept.
+ * From its own page, `leaveOnEnd` takes them back to the list first, so the page is never left showing it,
+ * and the lists are drawn without it from the first moment. From its row, the row leaves when the list is
+ * read again, which is after its confirmation has closed and handed focus on. A failure is said with Try
+ * again (not for ending, which is asked again through its confirmation) and rejects, so a confirmation
+ * stays open.
  */
-export function useTaskActions(task: Task): {
+export function useTaskActions(
+  task: Task,
+  leaveOnEnd?: () => Promise<unknown>,
+): {
   act: (action: TaskAction) => Promise<void>;
   /** The action under way, for a control that shows it. */
   acting: TaskAction | null;
@@ -39,19 +47,30 @@ export function useTaskActions(task: Task): {
   const act = (action: TaskAction): Promise<void> => {
     setActing(action);
     return actOnTask(client, task.id, action).then(
-      (updated) => {
+      async (updated) => {
         setActing(null);
-        void refreshTask(queryClient, updated);
-        toast({
-          status: "success",
-          title: t(
-            action === "pause"
+        // What the backend answers is what is so: a task it reports ended is an ended task, whatever was
+        // asked of it (it may have been ended elsewhere since this view was drawn).
+        const ended = action === "cancel" || isEnded(updated.status);
+        const title = t(
+          ended
+            ? "tasks.page.ended"
+            : action === "pause"
               ? "tasks.page.paused"
-              : action === "resume"
-                ? "tasks.page.resumed"
-                : "tasks.page.ended",
-          ),
-        });
+              : "tasks.page.resumed",
+        );
+        if (ended) {
+          toast({ status: "success", title });
+          if (leaveOnEnd !== undefined) {
+            // This page does not read the lists, so they can lose the task before it is left.
+            dropFromLists(queryClient, task.id);
+            await leaveOnEnd();
+          }
+          void forgetTask(queryClient, task.id);
+          return;
+        }
+        void refreshTask(queryClient, updated);
+        toast({ status: "success", title });
       },
       (error: unknown) => {
         setActing(null);

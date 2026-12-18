@@ -15,7 +15,7 @@ const decimal = z.union([z.string(), z.number()]).transform((value) => String(va
 
 export { isTaskKind, TASK_KINDS, type TaskKind } from "./kinds";
 
-/** `TaskStatus`. Read as a string: the backend may add one. */
+/** `TaskStatus`. Read as a string: the backend may add one. `cancelled` is a task the student ended. */
 export type TaskStatus = "active" | "paused" | "completed" | "cancelled";
 
 /** `PreparationLead`: how far ahead of a one-time deadline the preparation runs. */
@@ -96,9 +96,17 @@ export function isStanding(status: string): boolean {
   return status === "active" || status === "paused";
 }
 
-/** The statuses each part of the list shows (§6.2). */
+/**
+ * Whether the student ended it. An ended task is gone from every view of theirs (§6.2): the backend keeps
+ * its record, so no list asks for it, and its address says it is not there.
+ */
+export function isEnded(status: string): boolean {
+  return status === "cancelled";
+}
+
+/** The statuses each part of the list shows (§6.2): a task the student ended is in neither. */
 export const STANDING: readonly TaskStatus[] = ["active", "paused"];
-export const ENDED: readonly TaskStatus[] = ["completed", "cancelled"];
+export const FINISHED: readonly TaskStatus[] = ["completed"];
 
 export const PAGE_SIZE = 50;
 

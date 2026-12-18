@@ -254,3 +254,25 @@ describe("the study groups list's row menu", () => {
     expect(await screen.findByRole("menuitem", { name: "حذف المجموعة" })).toBeInTheDocument();
   });
 });
+
+describe("the study groups list with no group yet", () => {
+  it("shows Eulen, ready, as every screen with nothing in it yet does", async () => {
+    groups = [];
+    setup();
+    expect(await screen.findByRole("heading", { name: "No study groups yet" })).toBeVisible();
+    expect(
+      screen.getByText("Groups are invite-only: ask a group's owner to send you a link."),
+    ).toBeVisible();
+    const character = document.querySelector(".eulen-character");
+    expect(character).toHaveAttribute("data-state", "idle");
+    expect(character).toHaveAttribute("data-size", "large");
+    expect(character).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("is the same view in Arabic", async () => {
+    groups = [];
+    setup("ar");
+    expect(await screen.findByRole("heading", { name: "لا توجد مجموعات دراسة بعد" })).toBeVisible();
+    expect(document.querySelector(".eulen-character")).toHaveAttribute("data-size", "large");
+  });
+});

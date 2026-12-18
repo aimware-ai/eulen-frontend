@@ -338,30 +338,62 @@ function Notifications() {
   const queryClient = useQueryClient();
   useEffect(() => () => keepFirstPage(queryClient), [queryClient]);
 
+  // Rows came that this app cannot say (N5) and more follow: there is nothing to draw yet, so the page
+  // reads on until a page has something to draw or there are no more, and is never left blank meanwhile.
+  // Decided from the query as it stands after every render, as the list's own loading is, and not from
+  // what changed: a write from elsewhere (rows marked read) can wipe a failure behind this page's back,
+  // and reading on must then be asked for again rather than forgotten.
+  const readingOn = entries.length === 0 && query.hasNextPage;
+  const stalled = readingOn && query.isFetchNextPageError;
+  const { fetchNextPage, isFetchingNextPage } = query;
+  useEffect(() => {
+    if (readingOn && !stalled && !isFetchingNextPage) void fetchNextPage();
+  });
+
   const reference = query.error instanceof ApiError ? query.error.correlationId : null;
+  const loading = query.isPending || (readingOn && !stalled);
+  const failed = (query.isError && query.data === undefined) || stalled;
+  // The page's own empty view, drawn as every other's is (17-character.md §9), with the one thing the
+  // student can do with nothing yet: choose what reaches them.
+  const empty = !loading && !failed && entries.length === 0;
   let body;
-  if (query.isPending) {
+  if (loading) {
     body = <Placeholder variant="rows" count={6} />;
-  } else if (query.isError && query.data === undefined) {
+  } else if (failed) {
     body = (
       <StateMessage
         tone="failure"
         title={t("notifications.failed.title")}
         reference={reference}
         action={
-          <Button variant="outline" onClick={() => void query.refetch()}>
+          <Button
+            variant="outline"
+            // Reading on keeps its failure until it ends, so the button says it is under way.
+            loading={isFetchingNextPage}
+            onClick={() => void (stalled ? fetchNextPage() : query.refetch())}
+          >
             {t("notifications.tryAgain")}
           </Button>
         }
       />
     );
-  } else if (entries.length === 0 && !query.hasNextPage) {
+  } else if (empty) {
     body = (
       <StateMessage
         tone="empty"
         character="idle"
         title={t("notifications.empty.title")}
         description={t("notifications.empty.body")}
+        action={
+          <ButtonLink
+            href="/settings#notifications"
+            render={renderLink}
+            variant="outline"
+            leadingIcon={<SlidersHorizontal strokeWidth={2} />}
+          >
+            {t("notifications.settings")}
+          </ButtonLink>
+        }
       />
     );
   } else {
@@ -382,17 +414,19 @@ function Notifications() {
   return (
     <div ref={scroller} className="eulen-settings-page eulen-notifications-page">
       <div className="eulen-notifications-column">
-        <div className="eulen-notifications-toolbar">
-          <ButtonLink
-            href="/settings#notifications"
-            render={renderLink}
-            variant="ghost"
-            size="sm"
-            leadingIcon={<SlidersHorizontal strokeWidth={2} />}
-          >
-            {t("notifications.settings")}
-          </ButtonLink>
-        </div>
+        {empty ? null : (
+          <div className="eulen-notifications-toolbar">
+            <ButtonLink
+              href="/settings#notifications"
+              render={renderLink}
+              variant="ghost"
+              size="sm"
+              leadingIcon={<SlidersHorizontal strokeWidth={2} />}
+            >
+              {t("notifications.settings")}
+            </ButtonLink>
+          </div>
+        )}
         {online ? null : (
           <output className="eulen-notifications-offline">{t("notifications.offline")}</output>
         )}

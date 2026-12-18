@@ -47,6 +47,7 @@ export function GroupsScreen() {
     content = (
       <StateMessage
         tone="empty"
+        character="idle"
         headingLevel={2}
         title={intl.formatMessage({ id: "groups.list.empty" })}
         description={intl.formatMessage({

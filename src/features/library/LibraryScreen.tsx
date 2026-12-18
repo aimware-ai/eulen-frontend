@@ -237,6 +237,7 @@ function ListPage() {
     body = (
       <StateMessage
         tone="empty"
+        character="idle"
         title={intl.formatMessage({ id: "library.none.title" })}
         description={intl.formatMessage({ id: "library.none.body" })}
         headingLevel={2}
