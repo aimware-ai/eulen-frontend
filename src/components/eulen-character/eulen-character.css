@@ -30,7 +30,7 @@
   --character-size: 9rem;
 }
 
-/* ---------- Colors (§3): flat, the body and its two ink eyes ---------- */
+/* ---------- Colors (§3): flat, the body and its two eyes in the ground's color ---------- */
 
 .eulen-character-body {
   fill: var(--color-character-body);
@@ -72,9 +72,9 @@
 /*
  * While thinking, the figure gathers into three dots in its own color, which bounce one after another;
  * when the thinking ends they gather back into the figure. Both ways on motion.enter. The dots rise and
- * fall in turn, first, second, third, each on an even in-and-out curve, then rest a moment, in one
- * unbroken loop until the thinking ends: thinking is always the student's own work under way
- * (09-motion.md §2). On a run's card, paced by the working light, the dots hold still.
+ * fall in turn from the inline start, each on an even in-and-out curve, then rest a moment: in a loop
+ * while the student's own work is under way (`loop`, 09-motion.md §2), twice otherwise (`brief`). On a
+ * run's card, paced by the working light, the dots hold still.
  */
 .eulen-character-morph,
 .eulen-character-dots {
@@ -105,17 +105,42 @@
   transform-box: fill-box;
 }
 
-.eulen-character[data-state="thinking"]:not([data-motion="paced"]) .eulen-character-dot {
-  animation: eulen-character-dot var(--motion-thinking-dots) var(--ease-sweep) infinite both;
-  animation-delay: var(--dot-delay, 0s);
+/*
+ * The bounce exists only where nothing asks for less motion, the device or Eulen's own setting, so no
+ * rule's weight can bring it back (09-motion.md M8). `loop` runs while the thinking holds, for the
+ * student's own work (§5.2); `brief`, the default, bounces twice and settles still within 5 s (two
+ * rounds and the stagger: about 4 s; WCAG 2.2.2). Paced by a run's working light, the dots hold still.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion])
+    .eulen-character[data-state="thinking"]:is([data-motion="loop"], [data-motion="brief"])
+    .eulen-character-dot {
+    animation: eulen-character-dot var(--motion-thinking-dots) var(--ease-sweep) infinite both;
+    animation-delay: var(--dot-delay, 0s);
+  }
+
+  :root:not([data-reduce-motion])
+    .eulen-character[data-state="thinking"][data-motion="brief"]
+    .eulen-character-dot {
+    animation-iteration-count: 2;
+  }
 }
 
+/* The wave runs in the reading direction: from the inline start, so right to left in Arabic (M6). */
 .eulen-character-dot:nth-child(2) {
   --dot-delay: var(--motion-thinking-dots-stagger);
 }
 
 .eulen-character-dot:nth-child(3) {
   --dot-delay: calc(2 * var(--motion-thinking-dots-stagger));
+}
+
+.eulen-character:dir(rtl) .eulen-character-dot:nth-child(1) {
+  --dot-delay: calc(2 * var(--motion-thinking-dots-stagger));
+}
+
+.eulen-character:dir(rtl) .eulen-character-dot:nth-child(3) {
+  --dot-delay: 0s;
 }
 
 /* Up and down in the first 44% of the loop, each half on the even curve, then at rest. */
@@ -131,23 +156,16 @@
   }
 }
 
+/* Reduced: the dots appear at once and hold still (17-character.md §10). */
 @media (prefers-reduced-motion: reduce) {
   .eulen-character-morph,
   .eulen-character-dots {
     transition: none;
   }
-
-  .eulen-character[data-state="thinking"] .eulen-character-dot {
-    animation: none;
-  }
 }
 
 :root[data-reduce-motion] :is(.eulen-character-morph, .eulen-character-dots) {
   transition: none;
-}
-
-:root[data-reduce-motion] .eulen-character[data-state="thinking"] .eulen-character-dot {
-  animation: none;
 }
 
 @media (forced-colors: active) {

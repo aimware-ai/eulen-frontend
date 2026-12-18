@@ -1,7 +1,7 @@
 /**
  * The character's drawing, in the founders' source coordinates (docs/design/brand/source/
  * eulen-character.svg, 522 × 589): the silhouette, unchanged, and where its two eyes sit, each drawn
- * as one upright ink bar with a lid (docs/design/17-character.md §2).
+ * as one upright bar with a lid, in the ground's color (docs/design/17-character.md §2).
  */
 
 /** The silhouette's outline, without the eye openings. */

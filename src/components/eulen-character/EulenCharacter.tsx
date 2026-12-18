@@ -73,8 +73,8 @@ function eyeTransform(index: 0 | 1, small: boolean): string {
 }
 
 /**
- * Eulen's character (docs/design/17-character.md): the founders' mascot, flat, with two ink eyes
- * that look, blink and close, and a small, calm motion for each state. Inline SVG drawn in the color
+ * Eulen's character (docs/design/17-character.md): the founders' mascot, flat, with two eyes in the
+ * ground's color that look, blink and close, and a small, calm motion for each state. Inline SVG drawn in the color
  * tokens, so it follows the appearance, contrast and forced colors. Still under reduced motion: each
  * state is then its pose alone.
  */

@@ -133,7 +133,7 @@ The one expressive moment the direction allows: a slow light travelling around t
 3. At most one lap every 15 s. Progress that arrives inside that gap updates the status text only.
 4. Never two laps at once on screen. The backend lets a student run up to three jobs at once; a lap due while another is running is skipped.
 5. Between laps, the surface keeps a still edge in the working color (Royal Blue, `color.brand`, `06-color.md` §1), and Eulen holds still.
-6. **Eulen and the light are one moment.** Eulen's character sits at the card's header start, in the state the work is in (`17-character.md` §9), and is paced by the lap (§5.5 there): its state's motion plays with a lap and with a change of state seen on the card, briefly, and never on its own. So a step of real progress is seen once, as the light going round while Eulen looks up or reads, and the card is otherwise still.
+6. **Eulen and the light are one moment.** Eulen's character sits at the card's header start, in the state the work is in (`17-character.md` §9), and is paced by the lap (§5.5 there): its state's motion plays with a lap and with a change of state seen on the card, briefly, and never on its own. So a step of real progress is seen once, as the light going round while Eulen thinks (its dots, held still on the card) or reads, and the card is otherwise still.
 
 Each bout of motion lasts about 3 s and then stops, so the light stays under WCAG 2.2.2's 5-second line, and every movement means something real happened. The edge shows only while the work runs, fades out on settle, and is hidden in forced-colors mode, where the status text carries the state.
 

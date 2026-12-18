@@ -97,7 +97,8 @@ With a mouse or a pen, the eyes follow the pointer while it is over the page, wh
 - **The figure is never mirrored**: it is the logo (`16-brand.md` §3). Its rest gaze leans the same way in both languages.
 - **The gaze is physical**: it looks at where the pointer really is.
 - **The scan follows the page's reading direction**: right to left in Arabic, because the character is reading what the student reads (`working`).
-- Everything else (thinking's upward look, the lean, the hop) is physical and the same in both directions.
+- **Thinking's dots bounce in the reading direction**: from the inline start, so right to left in Arabic (`09-motion.md` M6).
+- Everything else (the lean, the hop) is physical and the same in both directions.
 - Beside a status line, the character sits at the line's start, which is the right in Arabic: the layout mirrors, the drawing does not.
 
 ## 8. Sizes
@@ -110,7 +111,7 @@ Restraint: one character per view at most, never in the reading column beside an
 
 | Where | Size | State |
 |---|---|---|
-| The new chat (`/`), above "What are we working on?" | large | `idle`; `waiting` while the student writes |
+| The new chat (`/`), above the line for the time of day (`20-chat.md` §4.4) | large | `idle`; `waiting` while the student writes |
 | The chat's status line, while a turn prepares (`TurnStatus`) | inline | `thinking`, or `working` while files and sources are read; gone once words arrive |
 | A conversation that is not available or failed to open | medium | `failed` |
 | The Dashboard: a new student's welcome; a paused account; a failed load | large; medium | `idle`; `sleeping`; `failed` |

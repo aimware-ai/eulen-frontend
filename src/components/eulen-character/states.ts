@@ -126,7 +126,10 @@ export const STATES: Readonly<Record<CharacterState, StateDefinition>> = {
     entrance: null,
     tempo: 1,
   },
-  /** Before the first word: the look turns up and aside, as when working something out. */
+  /**
+   * Before the first word: the figure gathers into three bouncing dots (eulen-character.css); behind
+   * them its look turns up and aside, as when working something out, and is there when they part.
+   */
   thinking: {
     pose: {
       ...OPEN,
