@@ -131,7 +131,7 @@ Each block resolves its own direction and its script's reading sizes; the interf
 | B7 | Save status | Quiet line; banners only when the student is needed | Calm; no announcement every few seconds. |
 | B8 | No Save button | Ctrl/⌘+S saves now, for the habit | Nothing to forget; the habit still works. |
 | B9 | Toolbar scope | The model's formatting only | Nothing offered that would not be saved. |
-| B10 | No character | Even when empty | 02-direction §6.4 lists the Writer among the places without the character. |
+| B10 | No character | Even when empty | 02-direction §6.4 lists the Writer among the places without the character. Kept on 2026-12-18, when every other page's empty view was made to carry it (`17-character.md` E6): the founders chose the Writer as the one exception. |
 | B11 | Italic | Inter's drawn italic for English; Arabic upright | No synthetic italics (`CLAUDE.md` §5); Arabic has no italic. |
 | B12 | Icons for history entries | The student's pen, a speech mark for Eulen's change, undo, the clock | No sparkles or AI clichés (02-direction §7.3). |
 

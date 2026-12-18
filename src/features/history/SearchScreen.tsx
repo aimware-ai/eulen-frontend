@@ -174,6 +174,7 @@ function SearchPage() {
     body = (
       <StateMessage
         tone="empty"
+        character="idle"
         headingLevel={2}
         title={intl.formatMessage({ id: "history.search.idle.title" })}
         description={intl.formatMessage({ id: "history.search.idle.body" })}
@@ -205,6 +206,7 @@ function SearchPage() {
     body = (
       <StateMessage
         tone="empty"
+        character="idle"
         headingLevel={2}
         title={intl.formatMessage({ id: "history.search.none.title" })}
         description={intl.formatMessage({ id: "history.search.none.body" })}

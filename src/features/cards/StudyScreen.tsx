@@ -959,12 +959,14 @@ function Loading({ title, exit }: { title: string; exit: { href: string; label: 
   );
 }
 
+/** A session with no cards to study: Eulen at rest, as across every set's due cards (17-character.md §9). */
 function EmptyNotice({ title, body, href }: { title: string; body: string; href: string }) {
   const t = useT();
   const renderLink = useRouterAnchor();
   return (
     <StateMessage
       tone="empty"
+      character="sleeping"
       title={title}
       description={body}
       headingLevel={2}

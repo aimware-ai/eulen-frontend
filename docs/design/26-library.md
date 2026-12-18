@@ -149,7 +149,7 @@ Every string exists in both languages, whole messages with named placeholders; n
 | Kinds | All · Files · Passages · References | الكل · الملفات · المقتطفات · المراجع |
 | Tag filter | Tag · All tags | الوسم · كل الوسوم |
 | Empty | Your Library is empty. / Add your course files, or save a passage from an answer, and find them here whenever you need them. | مكتبتك فارغة. / أضف ملفات مقرراتك، أو احفظ مقتطفًا من إجابة، وستجدها هنا متى احتجت إليها. |
-| No results | No items match. / Clear search and filters | لا توجد عناصر مطابقة. / مسح البحث والتصفية |
+| No results (with Eulen, `idle`, as the empty Library: `17-character.md` E6) | No items match. / Clear search and filters | لا توجد عناصر مطابقة. / مسح البحث والتصفية |
 | Failed | Couldn't load your Library. / Try again | تعذّر تحميل مكتبتك. / حاول مرة أخرى |
 | On their way | On their way | قيد الإضافة |
 | Waiting / Uploading / Reading / Ready | Waiting · Uploading, {percent} · Reading · Ready | في الانتظار · جارٍ الرفع، {percent} · جارٍ القراءة · جاهز |

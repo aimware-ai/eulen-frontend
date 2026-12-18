@@ -158,7 +158,11 @@ afterEach(() => {
   setDeviceLocale("en");
 });
 
-function setup({ tasks = true, locale = "en" }: { tasks?: boolean; locale?: "en" | "ar" } = {}) {
+function setup({
+  tasks = true,
+  locale = "en",
+  path = "/search?q=krebs",
+}: { tasks?: boolean; locale?: "en" | "ar"; path?: string } = {}) {
   // The feature's own words follow the interface's language, as the app's do.
   setDeviceLocale(locale);
   const client = createApiClient({
@@ -182,7 +186,7 @@ function setup({ tasks = true, locale = "en" }: { tasks?: boolean; locale?: "en"
   });
   const router = createRouter({
     routeTree: root.addChildren([app.addChildren([search])]),
-    history: createMemoryHistory({ initialEntries: ["/search?q=krebs"] }),
+    history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
     <I18nProvider locale={locale}>
@@ -283,5 +287,36 @@ describe("the search results' row actions", () => {
       within(list).getByRole("button", { name: "مزيد من الخيارات: Krebs cycle" }),
     ).toBeInTheDocument();
     expect(within(list).getByRole("button", { name: "إعادة Krebs revision" })).toBeInTheDocument();
+  });
+});
+
+/** Eulen above an empty view: large, ready, and drawn for the eye alone. */
+function expectEulen() {
+  const character = document.querySelector(".eulen-character");
+  expect(character).toHaveAttribute("data-state", "idle");
+  expect(character).toHaveAttribute("data-size", "large");
+  expect(character).toHaveAttribute("aria-hidden", "true");
+}
+
+describe("the search screen's empty views", () => {
+  it("shows Eulen before anything is searched for", async () => {
+    setup({ path: "/search" });
+    expect(await screen.findByRole("heading", { name: "Find a conversation" })).toBeVisible();
+    expectEulen();
+  });
+
+  it("shows Eulen when nothing matches, with what to try", async () => {
+    threads = [];
+    setup();
+    expect(await screen.findByRole("heading", { name: "No conversations match" })).toBeVisible();
+    expect(screen.getByText("Try other words, or fewer of them.")).toBeVisible();
+    expectEulen();
+  });
+
+  it("is the same in Arabic", async () => {
+    threads = [];
+    setup({ locale: "ar" });
+    expect(await screen.findByRole("heading", { name: "لا توجد محادثات مطابقة" })).toBeVisible();
+    expectEulen();
   });
 });

@@ -27,6 +27,8 @@ One centered column of at most 26 rem (40 rem for an empty view under the charac
 
 The caller names the state its data says (`17-character.md` §4): `idle` for nothing yet, `sleeping` for nothing to do now, `failed` for a page that could not be shown. A small state message inside a panel carries none.
 
+**A page's own empty view always names one** (`17-character.md` E6): an `empty` view that stands where a screen's whole content would be (a list with no item, a search or filter nothing matches, a page not yet used) is drawn with `character="idle"` (`sleeping` where there is nothing to do now), large, on every screen but the Writer's, which keeps words alone (`32-writer.md` B10). What belongs to the screen beside it stays the screen's: the page's own toolbar above it, and any content below it (Tasks' three ways in). A state inside a panel, a section of a page or a table keeps no character, and says it with a heading level of 3 or in its own words.
+
 ## Behavior
 
 The words say what happened and what to do next; a failure carries its reference in a secondary position (D9).
@@ -53,4 +55,4 @@ None of its own: the caller's words.
 
 ## Tests
 
-`StateMessage.test.tsx` (empty with the character, large and decorative, and no alert; a problem's character medium, and none when none is named; failure announced with action and reference).
+`StateMessage.test.tsx` (empty with the character, large and decorative, and no alert; a problem's character medium, and none when none is named; failure announced with action and reference). That every page's own empty view carries the character is held where each screen is tested (the Tasks, Notifications, Study groups, Search and Flashcards screens' tests) and end to end against the real backend in `e2e/backend/empty-states.spec.ts`, in English and Arabic, with the Writer asserted as the exception.
