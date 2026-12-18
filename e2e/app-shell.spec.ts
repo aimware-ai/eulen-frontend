@@ -79,6 +79,11 @@ test.describe("app shell", () => {
       // and descent, and that band's middle is the mark's.
       expect(name.height).toBeLessThan(fontSize * 0.75);
       expect(Math.abs(name.y + name.height / 2 - (mark.y + mark.height / 2))).toBeLessThan(0.5);
+      // The mark's own version for the size it is drawn at: small to 28 px, standard above (§3).
+      await expect(home.locator(".eulen-mark")).toHaveAttribute(
+        "data-version",
+        mark.height > 28 ? "standard" : "small",
+      );
     }
   });
 
