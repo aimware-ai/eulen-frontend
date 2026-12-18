@@ -1,0 +1,560 @@
+/*
+ * A document of any kind in the workspace (37-writer-document-workspace.md §4, §12): the toolbar's row,
+ * then everything under it for the kind's surface, which scrolls alone (a document's page and a deck's
+ * slide as paper on a desk, a spreadsheet's grid from edge to edge); a panel at the inline start (the
+ * outline, the slides) and one at the inline end, each behind a hairline; a quiet strip at the foot. Flat, as
+ * the direction asks (02-direction §5): the desk is the fill tone and the page is the ground with a
+ * hairline around it, as a page is in the reader (`reader.css`). Logical sides and tokens only.
+ */
+
+/* ---------------------------------------------------------------- In the workspace's bar --- */
+
+/* The bar's row may break: at large text on a narrow screen the actions go under the title. */
+.eulen-studio-bar {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+/* The title and what belongs with it keep the row; they give way before the actions go under them. */
+.eulen-studio-heading {
+  display: flex;
+  flex: 1 1 6rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-studio-title {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+/* The title takes the words it has, so Rename sits at its end, not at the bar's. */
+.eulen-studio-title .eulen-thread-header-title {
+  flex: 0 1 auto;
+}
+
+.eulen-studio-title .eulen-thread-header-title:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-link);
+}
+
+.eulen-studio-saved {
+  flex: none;
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-studio-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  /* More's small button reaches 7.6 px past its edge to its 44 px target: `--target-gap` keeps that
+     clear of the button beside it (05-layout.md §7). */
+  gap: var(--target-gap);
+  margin-inline-start: auto;
+}
+
+/* ---------------------------------------------------------------- The frame --------------- */
+
+.eulen-studio {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.eulen-studio-toolbar {
+  flex: none;
+  border-block-end: 1px solid var(--color-border-hairline);
+  outline: none;
+}
+
+.eulen-studio-toolbar-row {
+  display: flex;
+  /* One row wherever one can hold it (the toolbar moves controls into its menu first); a second only
+     at text sizes no row could hold, so nothing is ever off the edge. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  box-sizing: border-box;
+  min-block-size: 3rem;
+  padding-inline: max(var(--space-2), env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+.eulen-studio-toolbar-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  /* A control is 2.25 rem drawn (32.4 px at the default text size) and 44 px to press: `--target-gap`
+     apart, the pressing areas meet and never overlap (05-layout.md §7). */
+  gap: var(--target-gap);
+  min-inline-size: 0;
+}
+
+/* The text style gives way before the row breaks. */
+.eulen-studio-toolbar-group:has(.eulen-studio-style) {
+  flex: 0 1 auto;
+}
+
+.eulen-studio-toolbar-group + .eulen-studio-toolbar-group {
+  padding-inline-start: var(--space-2);
+  border-inline-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-studio-toolbar [data-pressed] {
+  background-color: var(--color-fill);
+}
+
+/* Wide enough for the longest style's name in either language, so the row does not shift as it changes. */
+.eulen-studio-style {
+  min-inline-size: 0;
+}
+
+.eulen-studio-style .eulen-select-trigger {
+  inline-size: 9rem;
+  max-inline-size: 100%;
+}
+
+.eulen-studio-notices {
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-studio-body {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* ---------------------------------------------------------------- The desk and the page ---- */
+
+.eulen-studio-canvas {
+  /* The page's margins follow the room the page has, not the window's (05-layout.md §5). */
+  container-type: inline-size;
+  flex: 1;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.eulen-studio-canvas:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-studio[data-desk] .eulen-studio-canvas {
+  padding: var(--space-6) var(--space-4);
+  background-color: var(--color-fill);
+}
+
+.eulen-studio-page {
+  box-sizing: border-box;
+  inline-size: 100%;
+  /* The paper reaches the foot of the desk however little is written on it. */
+  min-block-size: 100%;
+  margin-inline: auto;
+  padding-block: var(--space-6);
+  padding-inline: var(--space-4);
+  background-color: var(--color-background);
+}
+
+.eulen-studio[data-desk] .eulen-studio-page {
+  box-shadow: 0 0 0 1px var(--color-border-hairline);
+}
+
+/* Standard: the reading measure (40 rem) with a page's margins around it, whatever the room. */
+.eulen-studio[data-desk] .eulen-studio-page[data-width="standard"] {
+  max-inline-size: 52rem;
+}
+
+/*
+ * Fit to window, the default: the paper spans the desk, and the text grows with it, as a page does
+ * when a word processor fits it to the window's width. The text's size, its leading and its measure
+ * are scaled together (`--studio-scale`), so a line holds about as many words at every size and the
+ * page keeps its proportions; only how much of the screen it fills changes. The scale steps with the
+ * room the page has (the canvas is the container), from 1 on a small screen to 1.5 on a very wide one.
+ */
+.eulen-studio[data-desk] .eulen-studio-page[data-width="fit"] > * {
+  max-inline-size: calc(44rem * var(--studio-scale, 1));
+  margin-inline: auto;
+}
+
+@container (min-width: 60rem) {
+  .eulen-studio[data-desk] .eulen-studio-page[data-width="fit"] {
+    --studio-scale: 1.1;
+  }
+}
+
+@container (min-width: 68rem) {
+  .eulen-studio[data-desk] .eulen-studio-page[data-width="fit"] {
+    --studio-scale: 1.2;
+  }
+}
+
+@container (min-width: 78rem) {
+  .eulen-studio[data-desk] .eulen-studio-page[data-width="fit"] {
+    --studio-scale: 1.3;
+  }
+}
+
+@container (min-width: 90rem) {
+  .eulen-studio[data-desk] .eulen-studio-page[data-width="fit"] {
+    --studio-scale: 1.4;
+  }
+}
+
+@container (min-width: 102rem) {
+  .eulen-studio[data-desk] .eulen-studio-page[data-width="fit"] {
+    --studio-scale: 1.5;
+  }
+}
+
+/* Each script's own reading sizes (tokens.css, by the block's direction), times the page's scale. */
+.eulen-studio-page .eulen-writer-surface :is(.eulen-writer-p, .eulen-writer-li) {
+  font-size: calc(var(--type-reading-body-size) * var(--studio-scale, 1));
+  line-height: calc(var(--type-reading-body-leading) * var(--studio-scale, 1));
+}
+
+.eulen-studio-page .eulen-writer-surface .eulen-writer-h1 {
+  font-size: calc(var(--type-reading-heading-1-size) * var(--studio-scale, 1));
+  line-height: calc(var(--type-reading-heading-1-leading) * var(--studio-scale, 1));
+}
+
+.eulen-studio-page .eulen-writer-surface .eulen-writer-h2 {
+  font-size: calc(var(--type-reading-heading-2-size) * var(--studio-scale, 1));
+  line-height: calc(var(--type-reading-heading-2-leading) * var(--studio-scale, 1));
+}
+
+.eulen-studio-page .eulen-writer-surface .eulen-writer-h3 {
+  font-size: calc(var(--type-reading-heading-3-size) * var(--studio-scale, 1));
+  line-height: calc(var(--type-reading-heading-3-leading) * var(--studio-scale, 1));
+}
+
+@container (min-width: 36rem) {
+  .eulen-studio-page {
+    padding-block: 3rem;
+    padding-inline: 3rem;
+  }
+}
+
+@container (min-width: 52rem) {
+  .eulen-studio-page {
+    padding-block: 4.5rem;
+    padding-inline: 6rem;
+  }
+}
+
+/* The page sets the measure here: the text, a review and a version each take the page's width. */
+.eulen-studio-page .eulen-writer-surface {
+  max-inline-size: none;
+}
+
+.eulen-studio-page .eulen-writer-editor {
+  min-block-size: 60vh;
+  padding-block: 0 var(--space-6);
+}
+
+/* The page is the text's ground, so the ring around the whole text would only repeat the page's edge:
+   the focused text is shown by its caret, and by a line at the page's head for the keyboard. */
+.eulen-studio-page .eulen-writer-editor:focus-visible {
+  outline: none;
+}
+
+.eulen-studio-page:has(.eulen-writer-editor:focus-visible) {
+  box-shadow:
+    0 0 0 1px var(--color-border-hairline),
+    inset 0 0.1875rem 0 0 var(--color-focus);
+}
+
+/* A heading reached from the outline stops a little under the toolbar, not against it. */
+.eulen-studio-page :is(.eulen-writer-h1, .eulen-writer-h2, .eulen-writer-h3) {
+  scroll-margin-block-start: var(--space-6);
+}
+
+/*
+ * A review's or a version's bar stays in reach while what it is about scrolls under it, where the page
+ * has the height to spare (on a desk); on a small screen it scrolls away with the page, so the changes
+ * are never left a sliver. A control reached by the keyboard stops below the bar, not under it.
+ */
+.eulen-studio[data-desk] .eulen-studio-canvas[role="region"] {
+  scroll-padding-block-start: 8rem;
+}
+
+.eulen-studio[data-desk]
+  .eulen-studio-page
+  :is(.eulen-writer-review-bar, .eulen-writer-history-preview-bar) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding-block: var(--space-3);
+  background-color: var(--color-background);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+/* ---------------------------------------------------------------- Other surfaces ----------- */
+
+/* A deck's slide stands on the desk with its own paper; a grid fills the workspace and scrolls itself. */
+.eulen-studio[data-place="desk"]:not([data-desk]) .eulen-studio-canvas {
+  padding: var(--space-3);
+  background-color: var(--color-fill);
+}
+
+.eulen-studio-surface {
+  box-sizing: border-box;
+  min-inline-size: 0;
+}
+
+.eulen-studio[data-place="edge"] .eulen-studio-canvas {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--color-background);
+}
+
+.eulen-studio[data-place="edge"] .eulen-studio-surface {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* ---------------------------------------------------------------- The outline -------------- */
+
+.eulen-studio-outline {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  inline-size: 15rem;
+  padding: var(--space-4) var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-inline-end: 1px solid var(--color-border-hairline);
+}
+
+/* After the surface for the keyboard, at the inline start for the eye. */
+.eulen-studio-outline[data-order="after"] {
+  order: -1;
+}
+
+.eulen-studio-outline-sheet {
+  display: grid;
+  padding: var(--space-2);
+}
+
+.eulen-studio-outline-title {
+  margin: 0;
+  padding-inline: var(--space-2);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-studio-outline-empty {
+  margin: 0;
+  padding-inline: var(--space-2);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.eulen-studio-outline-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-studio-outline-item {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  font: inherit;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+  text-align: start;
+  overflow-wrap: anywhere;
+  background: none;
+  border: 0;
+  border-inline-start: 0.1875rem solid transparent;
+  border-radius: var(--radius-menu-item);
+  cursor: pointer;
+}
+
+/* The level is shown by where the heading starts, and the first level by its weight as well. */
+.eulen-studio-outline-item[data-level="1"] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.eulen-studio-outline-item[data-level="2"] {
+  padding-inline-start: var(--space-4);
+}
+
+.eulen-studio-outline-item[data-level="3"] {
+  padding-inline-start: var(--space-6);
+}
+
+/* Where the cursor is: a ground and a line at the start, so not by color alone. */
+.eulen-studio-outline-item[aria-current] {
+  color: var(--color-text-primary);
+  background-color: var(--color-fill);
+  border-inline-start-color: var(--color-text-primary);
+}
+
+.eulen-studio-outline-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-studio-outline-item:hover {
+    color: var(--color-text-primary);
+    background-color: var(--color-fill);
+  }
+}
+
+/* ---------------------------------------------------------------- The panel ---------------- */
+
+.eulen-studio-panel {
+  display: grid;
+  flex: none;
+  gap: var(--space-3);
+  align-content: start;
+  box-sizing: border-box;
+  inline-size: 22rem;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-inline-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-studio-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Without room beside the page, the panel is above it and the two scroll as one, so neither is
+   left a sliver of the height (32-writer.md §4.2: "above it where narrower"). */
+.eulen-studio[data-panel="above"] .eulen-studio-body {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.eulen-studio[data-panel="above"] .eulen-studio-panel {
+  inline-size: 100%;
+  overflow-y: visible;
+  border-inline-start: 0;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-studio[data-panel="above"] .eulen-studio-canvas {
+  overflow-y: visible;
+}
+
+.eulen-studio[data-panel="above"] .eulen-studio-page {
+  min-block-size: 0;
+}
+
+/* ---------------------------------------------------------------- The strip under the page - */
+
+.eulen-studio-status {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  box-sizing: border-box;
+  min-block-size: 2.25rem;
+  padding-block-end: env(safe-area-inset-bottom);
+  padding-inline: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+/*
+ * Beside the rail, the strip is as tall as the rail's account block (rail.css `.eulen-rail-account`: a
+ * hairline, `--space-2` above and below, and its tallest part: the target, the account button's small
+ * avatar, 2 rem, with the button's `--space-1` above and below, or the shortcuts, 2.25 rem drawn), so
+ * the two hairlines are one line across the workspace at any text size. The strip's own hairline is
+ * inside that height, and both stand on the same safe-area inset.
+ */
+.eulen-workspace[data-rail="beside"] .eulen-studio-status {
+  min-block-size: calc(
+    1px + 2 * var(--space-2) + max(var(--target-min), 2rem + 2 * var(--space-1), 2.25rem) +
+      env(safe-area-inset-bottom)
+  );
+}
+
+/* With nothing to say (a spreadsheet's review has no sheets to choose), the strip is not drawn. */
+.eulen-studio-status:not(:has(> :not(:empty))) {
+  display: none;
+}
+
+.eulen-studio-words {
+  flex: none;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A live region: it keeps its place when it has nothing to say, and takes the room between the ends. */
+.eulen-studio-cited {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-studio-width {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+@media (forced-colors: active) {
+  .eulen-studio-toolbar,
+  .eulen-studio-notices,
+  .eulen-studio-outline,
+  .eulen-studio-panel,
+  .eulen-studio-status {
+    border-color: CanvasText;
+  }
+
+  .eulen-studio[data-desk] .eulen-studio-page {
+    outline: 1px solid CanvasText;
+  }
+
+  /* Forced colors draw no shadow, so the line at the page's head would be lost: the text keeps a ring. */
+  .eulen-studio-page .eulen-writer-editor:focus-visible {
+    outline: 0.1875rem solid Highlight;
+    outline-offset: 0.25rem;
+  }
+
+  .eulen-studio-toolbar [data-pressed],
+  .eulen-studio-outline-item[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -1,7 +1,15 @@
 import type { TRange } from "platejs";
-import { Plate, PlateContent, usePlateEditor, useEditorSelector } from "platejs/react";
-import { useCallback, useState } from "react";
+import {
+  Plate,
+  PlateContent,
+  useEditorRef,
+  useEditorSelector,
+  usePlateEditor,
+} from "platejs/react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { Select } from "../../components/select";
 import { toast } from "../../components/toast/toast";
+import { useLocale } from "../../lib/i18n/preference";
 import { opening } from "./AskPanel";
 import { DOC_VIEWS } from "./BlocksView";
 import { caretBlock, currentLink } from "./commands";
@@ -10,26 +18,124 @@ import {
   citationSchema,
   type DocContent,
   DOC_KIND,
+  type EditorValue,
   fromEditor,
   toEditor,
 } from "./content";
 import { WRITER_PLUGINS } from "./schema";
-import { handleShortcut, LinkDialog, Toolbar } from "./Toolbar";
+import {
+  OUTLINE_KEY,
+  PAGE_WIDTH_KEY,
+  PAGE_WIDTHS,
+  type PageWidth,
+  useDeviceChoice,
+} from "./studio/device";
+import { Outline } from "./studio/Outline";
+import { StudioToolbar } from "./studio/StudioToolbar";
+import { outlineOf, sectionOf, wordsIn } from "./studio/text";
+import { handleShortcut, LinkDialog } from "./Toolbar";
 import { isolate, useT } from "./words";
-import { type AreaProps, type KindEditor, useEditingWork, Workspace } from "./Workspace";
+import {
+  type AreaProps,
+  type KindEditor,
+  useEditingWork,
+  useWorkspaceLayout,
+  Workspace,
+} from "./Workspace";
 
 /**
- * A document's editing area (31-writer-architecture.md §10): the text on Plate, its formatting toolbar,
- * and what is cited where the cursor rests; the ask's part is the block the cursor is in.
+ * A document's editing area (31-writer-architecture.md §10, 37-writer-document-workspace.md §4): the
+ * text on Plate, as a page on the desk; its formatting toolbar; its outline at the inline start; and
+ * under the page the word count, what is cited where the cursor rests, and the page's width. The ask's
+ * part is the block the cursor is in.
  */
 function DocArea(props: AreaProps<DocContent>) {
-  const t = useT();
   const { autosave, content } = props;
-  const editor = usePlateEditor({ plugins: WRITER_PLUGINS, value: toEditor(content) });
+  const [value, setValue] = useState<EditorValue>(() => toEditor(content));
+  const editor = usePlateEditor({ plugins: WRITER_PLUGINS, value });
   const work = useEditingWork(props, DOC_EDITOR);
+  return (
+    <Plate
+      editor={editor}
+      readOnly={work.readOnly}
+      onValueChange={({ value: next }) => {
+        setValue(next);
+        autosave.edit(fromEditor(next));
+      }}
+    >
+      <DocWorkspace area={props} work={work} value={value} />
+    </Plate>
+  );
+}
+
+function isPageWidth(value: string | null): value is PageWidth {
+  return PAGE_WIDTHS.some((width) => width === value);
+}
+
+/** How many words the text being edited holds; a review or a version is not counted. */
+function WordCount({ count }: { count: number }) {
+  const t = useT();
+  const { editing } = useWorkspaceLayout();
+  return <p className="eulen-studio-words">{editing ? t("studio.words", { count }) : null}</p>;
+}
+
+/** The page's width, offered where the page stands on a desk: edge to edge, it would change nothing. */
+function WidthChoice({
+  value,
+  onChange,
+}: {
+  value: PageWidth;
+  onChange: (next: PageWidth) => void;
+}) {
+  const t = useT();
+  const { desk, editing } = useWorkspaceLayout();
+  // A review and a version always fit the window, so there is nothing to choose while one is read.
+  if (!desk || !editing) return null;
+  return (
+    <Select
+      aria-label={t("studio.width.label")}
+      className="eulen-studio-width"
+      variant="ghost"
+      size="sm"
+      value={value}
+      options={PAGE_WIDTHS.map((each) => ({ value: each, label: t(`studio.width.${each}`) }))}
+      onValueChange={(next) => {
+        if (isPageWidth(next)) onChange(next);
+      }}
+    />
+  );
+}
+
+/**
+ * The shared workspace, inside the editor's provider: it reads where the cursor is (the outline's
+ * current heading, the part an ask may be about, the cited passage).
+ */
+function DocWorkspace({
+  area,
+  work,
+  value,
+}: {
+  area: AreaProps<DocContent>;
+  work: ReturnType<typeof useEditingWork<DocContent, Block>>;
+  value: EditorValue;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const editor = useEditorRef();
+  const { autosave } = area;
+  const [pageWidth, setPageWidth] = useDeviceChoice(PAGE_WIDTH_KEY, PAGE_WIDTHS, "fit");
+
+  // Read after the keystroke is drawn: typing never waits for the outline or the count.
+  const read = useDeferredValue(value);
+  const entries = useMemo(() => outlineOf(read), [read]);
+  const words = useMemo(() => wordsIn(read, locale), [read, locale]);
+  const caret = useEditorSelector((current) => caretBlock(current), [], {
+    equalityFn: (a, b) => a?.index === b?.index && a?.start === b?.start,
+  });
+  const at = useEditorSelector((current) => current.selection?.anchor.path[0] ?? null, []);
+
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkSelection, setLinkSelection] = useState<TRange | null>(null);
-
   const openLink = useCallback(() => {
     const link = currentLink(editor);
     if (editor.selection === null || (editor.api.isCollapsed() && link === null)) {
@@ -41,20 +147,21 @@ function DocArea(props: AreaProps<DocContent>) {
   }, [editor, t]);
 
   return (
-    <Plate
-      editor={editor}
-      readOnly={work.readOnly}
-      onValueChange={({ value }) => autosave.edit(fromEditor(value))}
-    >
-      <DocWorkspace
-        area={props}
+    <>
+      <Workspace
+        area={area}
+        editor={DOC_EDITOR}
         work={work}
-        toolbar={
-          <>
-            <Toolbar disabled={work.readOnly} onLink={openLink} />
-            <CitationNote />
-          </>
-        }
+        place="page"
+        pageWidth={pageWidth}
+        toolbar={<StudioToolbar disabled={work.readOnly} onLink={openLink} />}
+        start={{
+          title: t("studio.outline.title"),
+          closeLabel: t("studio.outline.close"),
+          storageKey: OUTLINE_KEY,
+          order: "after",
+          content: <Outline entries={entries} current={sectionOf(entries, at)} />,
+        }}
         surface={
           <div className="eulen-writer-surface" data-reading-text="">
             <PlateContent
@@ -71,6 +178,25 @@ function DocArea(props: AreaProps<DocContent>) {
             />
           </div>
         }
+        strip={
+          <>
+            <WordCount count={words} />
+            <CitationNote />
+            <WidthChoice value={pageWidth} onChange={setPageWidth} />
+          </>
+        }
+        scope={{
+          part:
+            caret === null
+              ? null
+              : {
+                  target: { type: "block", index: caret.index },
+                  label: t("writer.ask.scope.block", { start: opening(caret.start) }),
+                },
+          partNone: t("writer.ask.scope.blockNone"),
+          partHelp: t("writer.ask.scope.blockHelp"),
+          whole: t("writer.ask.scope.whole"),
+        }}
         onAskClosed={() => editor.tf.focus()}
       />
       {linkOpen ? (
@@ -81,45 +207,18 @@ function DocArea(props: AreaProps<DocContent>) {
           selection={linkSelection}
         />
       ) : null}
-    </Plate>
-  );
-}
-
-/** The shared workspace, inside the editor's provider, so the ask knows the block the cursor is in. */
-function DocWorkspace(
-  props: Omit<Parameters<typeof Workspace<DocContent, Block>>[0], "editor" | "scope">,
-) {
-  const t = useT();
-  const caret = useEditorSelector((current) => caretBlock(current), [], {
-    equalityFn: (a, b) => a?.index === b?.index && a?.start === b?.start,
-  });
-  return (
-    <Workspace
-      {...props}
-      editor={DOC_EDITOR}
-      scope={{
-        part:
-          caret === null
-            ? null
-            : {
-                target: { type: "block", index: caret.index },
-                label: t("writer.ask.scope.block", { start: opening(caret.start) }),
-              },
-        partNone: t("writer.ask.scope.blockNone"),
-        partHelp: t("writer.ask.scope.blockHelp"),
-        whole: t("writer.ask.scope.whole"),
-      }}
-    />
+    </>
   );
 }
 
 /**
- * Where the cursor rests on cited text, the passage it rests on, said beside the text (and announced):
- * the evidence is reachable without a pointer (02-direction §6.5). The page is the source's own
- * locator, kept in its own digits (FRONTEND_TECH_STACK.md §5.4).
+ * Where the cursor rests on cited text, the passage it rests on, said in the strip under the page (and
+ * announced): the evidence is reachable without a pointer (02-direction §6.5). The page is the source's
+ * own locator, kept in its own digits (FRONTEND_TECH_STACK.md §5.4).
  */
 function CitationNote() {
   const t = useT();
+  const { editing } = useWorkspaceLayout();
   const citation = useEditorSelector(
     (current) => {
       const marks = current.api.marks();
@@ -129,9 +228,10 @@ function CitationNote() {
     [],
     { equalityFn: (a, b) => a?.chunk_id === b?.chunk_id && a?.quote === b?.quote },
   );
+  // Only of the text being edited: a review or a version has no cursor in it.
   return (
-    <p className="eulen-writer-cited-note" aria-live="polite">
-      {citation === null
+    <p className="eulen-studio-cited" aria-live="polite">
+      {citation === null || !editing
         ? null
         : citation.page === null || citation.page === undefined
           ? t("writer.cited", { quote: isolate(citation.quote) })

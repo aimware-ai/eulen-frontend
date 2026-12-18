@@ -96,7 +96,7 @@ The behavior on a notched iPhone is confirmed on the device in the pre-release p
 
 - Every interactive target is at least `--target-min` (44 × 44 px), inline text links excepted (`CLAUDE.md` §4.2). Nothing is ever below the 24 px floor of WCAG 2.2 (2.5.8).
 - A small visible glyph keeps a 44 px hit area around it rather than growing; a control that settles while pressed keeps its whole area for the press (`12-design-system.md` §7 item 6, `09-motion.md` §4.8).
-- Adjacent targets do not overlap their hit areas.
+- Adjacent targets do not overlap their hit areas. Standard icon buttons in a row (2.25 rem drawn) stand `--target-gap` apart: the larger of `--space-2` and the target less their drawn size, 11.6 px at the default text size, since the 90% scale draws them smaller than the 44 px target, which does not scale. The Writer's toolbar and bar and the rail's shortcuts use it.
 - Held by `e2e/press-target.spec.ts` and the app's accessibility tests (`e2e/app/a11y.spec.ts`).
 
 ## 8. Text growth and reflow

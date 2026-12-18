@@ -128,8 +128,9 @@
 .eulen-rail-account {
   display: flex;
   align-items: center;
-  /* The shortcuts are 2.25 rem drawn and 44 px to press: 0.5 rem apart, their pressing areas never overlap. */
-  gap: var(--space-2);
+  /* The shortcuts are 2.25 rem drawn and 44 px to press: `--target-gap` apart, their pressing areas
+     meet and never overlap (05-layout.md §7). */
+  gap: var(--target-gap);
   padding: var(--space-2);
   border-block-start: 1px solid var(--color-border-hairline);
 }

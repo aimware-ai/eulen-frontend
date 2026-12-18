@@ -102,7 +102,10 @@ test("a new document is written, formatted and saved as it is typed, in English 
 
   const editor = editorOf(page);
   await editor.click();
-  await page.getByRole("button", { name: "Heading 1" }).click();
+  // The text style is one menu in the toolbar's row; choosing from it leaves the cursor in the text.
+  await page.getByRole("combobox", { name: "Text style" }).click();
+  await page.getByRole("option", { name: "Heading 1" }).click();
+  await expect(editor).toBeFocused();
   await page.keyboard.type("Photosynthesis");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Plants turn light into ");

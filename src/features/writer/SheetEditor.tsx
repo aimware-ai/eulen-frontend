@@ -86,7 +86,7 @@ const SIZE_REM = {
 } as const;
 
 /** The least the grid shows, and how far it reaches past the used cells to grow into. */
-const SHOWN = { rows: 50, columns: 12 } as const;
+const SHOWN = { rows: 50, columns: 26 } as const;
 const MARGIN = { rows: 20, columns: 5 } as const;
 /** Rows and columns drawn beyond each edge of the view, so a page key or a fast scroll finds them ready. */
 /** How far, in CSS pixels, a held pointer moves before a press becomes a drag that selects. */
@@ -782,75 +782,87 @@ function SheetArea(props: AreaProps<SheetContent>) {
     }
   };
 
+  // The formula is in the bar and its result in the cell. What the strip adds is why it went wrong,
+  // or that it is not calculated here.
+  // The grid is being edited: no suggestion is under review and the history is closed.
+  const editing = props.mode === "edit" && props.proposal === null;
+  const noteId = useId();
+  const formulaNote =
+    activeResult?.kind === "error"
+      ? t(ERROR_WORDS[activeResult.code])
+      : activeResult?.kind === "unsupported"
+        ? t("writer.sheet.formula.note")
+        : null;
+
+  /**
+   * The formula bar, in the workspace's toolbar row (37-writer-document-workspace.md §12.1): undo and
+   * redo at the start, as in a document's; the selected cells' address in a box of its own; and the
+   * cell's content in a field that takes the rest of the row. The three are one height on one line.
+   */
   const formulaBar = (
-    <div className="eulen-sheet-bar">
-      <span className="eulen-sheet-bar-address" dir="ltr">
-        {rangeAddress(selection)}
-      </span>
-      <Input
-        className="eulen-sheet-bar-field"
-        size="sm"
-        aria-label={t("writer.sheet.bar.label", { address: reference(activeAddress) })}
-        value={barText}
-        readOnly={readOnly}
-        dir={barText.startsWith("=") ? "ltr" : "auto"}
-        // The formula is here; its result is in the cell. What the bar adds is why it went wrong, or
-        // that it is not calculated here.
-        description={
-          activeResult?.kind === "error"
-            ? t(ERROR_WORDS[activeResult.code])
-            : activeResult?.kind === "unsupported"
-              ? t("writer.sheet.formula.note")
-              : undefined
-        }
-        spellCheck={false}
-        autoComplete="off"
-        onFocus={() => {
-          if (readOnly || writingRef.current !== null) return;
-          setWriting({ tab: tabIndex, point: active, text: null, place: "bar" });
-        }}
-        onValueChange={(next) => {
-          if (readOnly) return;
-          const current = writingRef.current;
-          setWriting({
-            tab: current?.tab ?? tabIndex,
-            point: current?.point ?? active,
-            place: "bar",
-            text: next,
-          });
-        }}
-        onKeyDown={onBarKeyDown}
-        onBlur={() => {
-          if (writingRef.current?.place === "bar") commit();
-        }}
-      />
-      <div className="eulen-sheet-bar-history">
-        <Tooltip label={t("writer.format.undo")} side="bottom">
-          <IconButton
-            label={t("writer.format.undo")}
-            variant="ghost"
-            size="sm"
-            aria-keyshortcuts={SHORTCUTS.undo}
-            disabled={readOnly || !history.canUndo}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={undo}
-          >
-            <Undo2 strokeWidth={2} className="eulen-writer-mirror" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip label={t("writer.format.redo")} side="bottom">
-          <IconButton
-            label={t("writer.format.redo")}
-            variant="ghost"
-            size="sm"
-            aria-keyshortcuts={SHORTCUTS.redo}
-            disabled={readOnly || !history.canRedo}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={redo}
-          >
-            <Redo2 strokeWidth={2} className="eulen-writer-mirror" />
-          </IconButton>
-        </Tooltip>
+    <div className="eulen-studio-toolbar">
+      <div className="eulen-studio-toolbar-row">
+        <div className="eulen-studio-toolbar-group">
+          <Tooltip label={t("writer.format.undo")} side="bottom">
+            <IconButton
+              label={t("writer.format.undo")}
+              variant="ghost"
+              aria-keyshortcuts={SHORTCUTS.undo}
+              disabled={readOnly || !history.canUndo}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={undo}
+            >
+              <Undo2 strokeWidth={2} className="eulen-writer-mirror" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip label={t("writer.format.redo")} side="bottom">
+            <IconButton
+              label={t("writer.format.redo")}
+              variant="ghost"
+              aria-keyshortcuts={SHORTCUTS.redo}
+              disabled={readOnly || !history.canRedo}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={redo}
+            >
+              <Redo2 strokeWidth={2} className="eulen-writer-mirror" />
+            </IconButton>
+          </Tooltip>
+        </div>
+        <div className="eulen-studio-toolbar-group eulen-sheet-bar">
+          {/* Not announced as it changes: the grid says each cell as it is reached. */}
+          <span className="eulen-sheet-bar-address" dir="ltr">
+            {rangeAddress(selection)}
+          </span>
+          <Input
+            className="eulen-sheet-bar-field"
+            aria-label={t("writer.sheet.bar.label", { address: reference(activeAddress) })}
+            value={barText}
+            readOnly={readOnly}
+            dir={barText.startsWith("=") ? "ltr" : "auto"}
+            // Said with the field, and shown in the strip under the grid.
+            aria-describedby={noteId}
+            spellCheck={false}
+            autoComplete="off"
+            onFocus={() => {
+              if (readOnly || writingRef.current !== null) return;
+              setWriting({ tab: tabIndex, point: active, text: null, place: "bar" });
+            }}
+            onValueChange={(next) => {
+              if (readOnly) return;
+              const current = writingRef.current;
+              setWriting({
+                tab: current?.tab ?? tabIndex,
+                point: current?.point ?? active,
+                place: "bar",
+                text: next,
+              });
+            }}
+            onKeyDown={onBarKeyDown}
+            onBlur={() => {
+              if (writingRef.current?.place === "bar") commit();
+            }}
+          />
+        </div>
       </div>
     </div>
   );
@@ -1161,12 +1173,16 @@ function SheetArea(props: AreaProps<SheetContent>) {
       area={props}
       editor={SHEET_EDITOR}
       work={work}
+      place="edge"
       toolbar={formulaBar}
-      surface={
-        <div className="eulen-sheet">
-          {grid}
-          {tabs}
-        </div>
+      surface={<div className="eulen-sheet">{grid}</div>}
+      strip={
+        <>
+          {editing ? tabs : null}
+          <p id={noteId} className="eulen-studio-cited eulen-sheet-note">
+            {editing ? formulaNote : null}
+          </p>
+        </>
       }
       scope={{
         part:

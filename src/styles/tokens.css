@@ -217,6 +217,10 @@
   --space-12: 43.2px;
   --space-16: 57.6px;
   --target-min: 44px;
+  /* Between standard icon buttons in a row (2.25 rem drawn, components/Button.md), the least space that
+     keeps their 44 px pressing areas from overlapping (05-layout.md §7): drawn at the 90% scale they are
+     smaller than the target, which is not scaled. From about 136% text they reach it, and `--space-2`. */
+  --target-gap: max(var(--space-2), calc(var(--target-min) - 2.25rem));
   /* A dialog's corners (components/Modal.md): a large floating surface. */
   --radius-dialog: 1.25rem;
 }
