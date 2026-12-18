@@ -1,7 +1,8 @@
 /*
  * The State message (docs/design/components/StateMessage.md): one centered column, at most 26 rem, in
  * the space the missing content would take. An empty view's heading is a title-2, the size of the
- * view's one line of welcome; an unavailable or failed view's is a title-3.
+ * view's one line of welcome; an unavailable or failed view's is a title-3. Under the character the
+ * heading is Eulen's own line, and an empty view's is the display line, in a column of 40 rem (below).
  */
 
 .eulen-state-message {

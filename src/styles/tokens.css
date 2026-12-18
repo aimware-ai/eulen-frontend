@@ -91,7 +91,8 @@
 }
 
 :root {
-  /* The wordmark only (16-brand.md §2.1): never interface or reading text. */
+  /* The brand's own lines only (16-brand.md §2.1, 04-type.md §1): the name beside the mark and Eulen's
+     line under its character, in Latin; never interface or reading text. */
   --font-wordmark: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --weight-regular: 400;
   --weight-semibold: 600;

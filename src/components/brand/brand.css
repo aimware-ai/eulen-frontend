@@ -1,4 +1,5 @@
-/* The wordmark's face (docs/design/04-type.md §1): Newsreader Medium, Latin only, for the name alone. */
+/* The brand's face (docs/design/04-type.md §1): Newsreader Medium, Latin only, for the name beside the
+   mark and Eulen's line under its character. */
 @import "@fontsource/newsreader/latin-500.css";
 
 /* The mark in the page's appearance (docs/design/16-brand.md §Treatment): `--color-brand` carries the

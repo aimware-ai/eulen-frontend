@@ -11,7 +11,7 @@ unknowns: none
 
 ## Anatomy
 
-One centered column of at most 26 rem: Eulen's character where the caller names a state (large, 9 rem, for an empty view; medium, 6 rem, for an unavailable or failed one), the heading (display, 1.5 times title-2 and always on one line, scaled to the column where it is narrower, for an empty view under the character; title-2 for one without it; title-3 otherwise; under the character it is Eulen's own line, set in the brand face, Newsreader Medium, and in Arabic in the interface's face, `04-type.md` §1), a sentence in the secondary body, one action, and for a failure the copyable reference.
+One centered column of at most 26 rem (40 rem for an empty view under the character, whose one-line heading needs the room; its sentence keeps 26 rem): Eulen's character where the caller names a state (large, 9 rem, for an empty view; medium, 6 rem, for an unavailable or failed one), the heading (display, 1.5 times title-2 and always on one line, scaled to the column where it is narrower, for an empty view under the character; title-2 for one without it; title-3 otherwise; under the character it is Eulen's own line, set in the brand face, Newsreader Medium, and in Arabic in the interface's face, `04-type.md` §1), a sentence in the secondary body, one action, and for a failure the copyable reference.
 
 ## API
 
