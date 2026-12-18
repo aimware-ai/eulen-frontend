@@ -132,6 +132,24 @@ test("a task's result leads to the thread it is in", async ({ page, browserName 
   await expect(page).toHaveURL(new RegExp(`/chat/${threadId}$`, "u"));
 });
 
+test("with none yet, says so with Eulen and leads to what can be chosen", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newStudent();
+  await openApp(page, student, "/notifications");
+  await expect(page.getByRole("heading", { name: "Nothing yet" })).toBeVisible();
+  await expect(page.locator(".eulen-character")).toHaveAttribute("data-state", "idle");
+  await expect(page.locator(".eulen-character")).toHaveAttribute("data-size", "large");
+  // One way on, inside the empty view, with no second link left floating above it.
+  const choose = page.getByRole("link", { name: "Choose what you’re notified about" });
+  await expect(choose).toHaveCount(1);
+  expect(await wcagViolations(page)).toEqual([]);
+  await choose.click();
+  await expect(page).toHaveURL(/\/settings#notifications$/u);
+});
+
 test("the page and the rail in Arabic", async ({ page, browserName }) => {
   await guardFirefoxAriaReflection(page, browserName);
   const student = await newStudent();

@@ -41,7 +41,7 @@ const UNKNOWN = {
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-let listed: (url: string) => Response;
+let listed: (url: string) => Response | Promise<Response>;
 /** The instant the backend writes on the rows one mark-read request marks. */
 const STAMP = "2026-12-09T10:00:00.123456Z";
 let marked: () => Promise<Response>;
@@ -55,6 +55,20 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 
 function urlOf(input: Parameters<typeof fetch>[0]): string {
   return typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+}
+
+/** The backend refusing a page of notifications. */
+function refusal(): Response {
+  return json(
+    403,
+    { error: { code: "forbidden", message: null } },
+    { "X-Correlation-ID": "ref-456" },
+  );
+}
+
+/** A page holding the one row this app can say. */
+function streakPage(): Response {
+  return json(200, [STREAK]);
 }
 
 function readCalls() {
@@ -209,10 +223,59 @@ describe("NotificationsScreen", () => {
     expect(readCalls()).toHaveLength(0);
   });
 
-  it("says when there is nothing yet", async () => {
+  it("says when there is nothing yet, with Eulen and the way to choose what arrives", async () => {
     listed = () => json(200, []);
     setup();
     expect(await screen.findByRole("heading", { name: "Nothing yet" })).toBeInTheDocument();
+    const character = document.querySelector(".eulen-character");
+    expect(character).toHaveAttribute("data-state", "idle");
+    expect(character).toHaveAttribute("data-size", "large");
+    expect(character).toHaveAttribute("aria-hidden", "true");
+    // The one way on is the empty view's own action, not a second link left floating above it.
+    const links = screen.getAllByRole("link", { name: /Choose what you’re notified about/u });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "/settings#notifications");
+    expect(document.querySelector(".eulen-notifications-toolbar")).toBeNull();
+  });
+
+  it("is never left blank while it reads past rows it cannot say, and ends in Nothing yet", async () => {
+    const later = Promise.withResolvers<Response>();
+    listed = (url) =>
+      url.includes("cursor=c2") ? later.promise : json(200, [UNKNOWN], { "X-Next-Cursor": "c2" });
+    setup();
+    // The first page has nothing this app can say and a second follows: held places, not an empty list.
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([input]) => urlOf(input).includes("cursor=c2"))).toBe(true),
+    );
+    expect(document.querySelector(".eulen-placeholder")).not.toBeNull();
+    expect(screen.queryByRole("list", { name: "Your notifications" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Nothing yet" })).toBeNull();
+    later.resolve(json(200, []));
+    expect(await screen.findByRole("heading", { name: "Nothing yet" })).toBeInTheDocument();
+  });
+
+  it("goes on to the first row it can say, past the ones it cannot", async () => {
+    listed = (url) =>
+      url.includes("cursor=c2")
+        ? json(200, [STREAK])
+        : json(200, [UNKNOWN], { "X-Next-Cursor": "c2" });
+    setup();
+    expect(await screen.findByText("7 days in a row")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Nothing yet" })).toBeNull();
+  });
+
+  it("says when it cannot read on past rows it cannot say, and reads on when asked again", async () => {
+    let second = refusal;
+    listed = (url) =>
+      url.includes("cursor=c2") ? second() : json(200, [UNKNOWN], { "X-Next-Cursor": "c2" });
+    setup();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("We couldn’t load your notifications");
+    expect(alert).toHaveTextContent("ref-456");
+    expect(screen.queryByRole("heading", { name: "Nothing yet" })).toBeNull();
+    second = streakPage;
+    within(alert).getByRole("button", { name: "Try again" }).click();
+    expect(await screen.findByText("7 days in a row")).toBeInTheDocument();
   });
 
   it("says a failure in place with its reference, and tries again", async () => {
