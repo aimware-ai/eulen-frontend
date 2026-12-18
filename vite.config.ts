@@ -384,7 +384,12 @@ export default defineConfig(({ command, mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: ["./src/test/setup.ts"],
-      include: ["src/**/*.test.{ts,tsx}", "build-tools/**/*.test.ts"],
+      include: [
+        "src/**/*.test.{ts,tsx}",
+        "build-tools/**/*.test.ts",
+        "site/src/**/*.test.ts",
+        "site/build-tools/**/*.test.ts",
+      ],
       coverage: {
         provider: "v8",
         include: ["src/**/*.{ts,tsx}"],

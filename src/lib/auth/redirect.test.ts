@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { failureOf, failureOfRedirect } from "./failures";
 import { captureAuthRedirect, safeReturnPath, takeAuthRedirect } from "./redirect";
 
-const ORIGIN = "https://eulen.ai";
+const ORIGIN = "https://app.eulen.ai";
 
 /** An error as the sign-in library raises it: its words are not what the app reads. */
 function error(code: string, status = 400) {

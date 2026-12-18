@@ -4,11 +4,14 @@
 .claude
 node_modules
 dist
+**/node_modules
+**/dist
 coverage
 playwright-report
 test-results
 blob-report
 server/generated
+**/server/generated
 e2e
 docs
 *.md

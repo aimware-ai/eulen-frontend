@@ -32,9 +32,6 @@
 		defer
 	}
 
-	@www host www.eulen.ai
-	redir @www https://eulen.ai{uri} permanent
-
 	handle /health {
 		respond 200
 	}
