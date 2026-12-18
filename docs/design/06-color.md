@@ -335,7 +335,7 @@ They are not overridden by the dark or increased-contrast blocks. In forced colo
 
 ### 5.10 Eulen's character
 
-The character (`17-character.md` §3) is Royal Blue given volume: its body is `color.brand`, and its light, shade and underside are that blue lightened and deepened, never another hue, in each of the four appearances (`--color-character-*` in `src/styles/tokens-color.css`). Its eyes are Ivory and its pupils a deep ink-blue in every appearance. It is Eulen itself, so it is one of the brand color's places (`02-direction.md` §6, item 1).
+The character (`17-character.md` §3) is flat, in two colors: its body is `color.brand` and its eyes `color.background`, the mark's own pair, in each of the four appearances (`--color-character-*` in `src/styles/tokens-color.css`). It is Eulen itself, so it is one of the brand color's places (`02-direction.md` §6, item 1).
 
 ## 6. Verification
 

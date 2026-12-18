@@ -21,7 +21,7 @@ export function SkipLink() {
   );
 }
 
-/** The mark, as the link home; in the workspace's rail, with the name beside it. */
+/** The mark, as the link home; with the name beside it in the workspace's rail and on the public pages. */
 export function HomeLink({ wordmark = false }: { wordmark?: boolean }) {
   const t = useT();
   return (

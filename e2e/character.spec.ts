@@ -154,6 +154,29 @@ test.describe("the character", () => {
     ).toHaveCSS("opacity", "1");
   });
 
+  test("bounces thinking's dots only while nothing asks for less motion", async ({ page }) => {
+    await openPlayground(page, "en", { section: "character" });
+    const character = stage(page);
+    await centerInView(character);
+    await page.getByRole("button", { name: "Thinking", exact: true }).click();
+    await expect(character).toHaveAttribute("data-state", "thinking");
+    const bouncing = () =>
+      character
+        .locator(".eulen-character-dot")
+        .evaluateAll(
+          (dots) =>
+            dots
+              .flatMap((dot) => dot.getAnimations())
+              .filter((animation) => animation.playState === "running").length,
+        );
+    // With motion, the dots bounce: the check below would see it.
+    await expect.poll(bouncing).toBeGreaterThan(0);
+    // The device asks for less motion, Eulen's own setting untouched: they hold still at once
+    // (17-character.md §10).
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(bouncing).toBe(0);
+  });
+
   for (const language of ["en", "ar"] as const) {
     test(`passes axe in its section (${language})`, async ({ page }) => {
       await openPlayground(page, language, { section: "character" });

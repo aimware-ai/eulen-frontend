@@ -24,8 +24,6 @@ import { type CharacterState, type Pose, POSE_KEYS, STATES } from "./states";
 export interface CharacterParts {
   root: SVGSVGElement;
   figure: SVGGElement;
-  shadow: SVGGElement;
-  sheen: SVGGElement;
   face: SVGGElement;
   pupils: readonly [SVGGElement, SVGGElement];
   lids: readonly [SVGPathElement, SVGPathElement];
@@ -60,9 +58,6 @@ const REACH_PX = 420;
 /** Writes a drawing into the parts: only `transform` and `opacity`, nothing that lays out. */
 export function applyDrawing(parts: CharacterParts, drawing: Drawing) {
   parts.figure.setAttribute("transform", drawing.figure);
-  parts.shadow.setAttribute("transform", drawing.shadow);
-  parts.shadow.style.opacity = String(drawing.shadowOpacity);
-  parts.sheen.setAttribute("transform", drawing.sheen);
   parts.face.setAttribute("transform", drawing.face);
   for (const index of [0, 1] as const) {
     parts.pupils[index].setAttribute("transform", drawing.pupils[index]);

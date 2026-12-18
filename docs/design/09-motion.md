@@ -44,6 +44,7 @@ Values were derived from the measured references (study §3–§5), moved toward
 | `motion.icon` | an icon or glyph swapping | 200 ms cross-fade, scale 0.8 → 1 | 250 ms |
 | `motion.resize` | a surface changing height or width | 240 ms, strong ease-out | 240 ms |
 | `motion.dock` | the composer settling from the new chat's middle to the conversation's foot, and back (§4.12) | 320 ms, ease-out (the rail's curve) | the rail's own motion: `motion.menu-in` on ease-out over its 17.5 rem |
+| `motion.thinking-dots` | the character's thinking: three dots bouncing one after another (§4.13) | one loop of 1,800 ms on `ease.sweep`: each dot rises and falls in the first 44% of it, 220 ms after the last (`--motion-thinking-dots-stagger`), then all rest; it loops until the thinking ends; the figure gives way to them and comes back on `motion.enter` | the familiar three-dot wait, kept slow and low |
 | `motion.enter` | a surface appearing (toast, menu, sheet, dialog) | 320 ms, strong ease-out; travel 0.75 rem; scale 0.98 → 1; blur 2 → 0 px | 350 ms, 48 px, 0.97, 2 px |
 | `motion.exit` | a surface leaving | 200 ms, ease-in; travel 0.5 rem; opacity to 0; blur 0 → 2 px | 250 ms, 16 px, 2 px |
 | `motion.outcome` | pending resolving to success or failure (§4.4) | 450 ms in total | 150–200 ms swap (A); ~950 ms badge plus ~2.6 s card effects (A+) |
@@ -132,7 +133,7 @@ The one expressive moment the direction allows: a slow light travelling around t
 3. At most one lap every 15 s. Progress that arrives inside that gap updates the status text only.
 4. Never two laps at once on screen. The backend lets a student run up to three jobs at once; a lap due while another is running is skipped.
 5. Between laps, the surface keeps a still edge in the working color (Royal Blue, `color.brand`, `06-color.md` §1), and Eulen holds still.
-6. **Eulen and the light are one moment.** Eulen's character sits at the card's header start, in the state the work is in (`17-character.md` §9), and is paced by the lap (§5.5 there): its state's motion plays with a lap and with a change of state seen on the card, briefly, and never on its own. So a step of real progress is seen once, as the light going round while Eulen looks up or reads, and the card is otherwise still.
+6. **Eulen and the light are one moment.** Eulen's character sits at the card's header start, in the state the work is in (`17-character.md` §9), and is paced by the lap (§5.5 there): its state's motion plays with a lap and with a change of state seen on the card, briefly, and never on its own. So a step of real progress is seen once, as the light going round while Eulen thinks (its dots, held still on the card) or reads, and the card is otherwise still.
 
 Each bout of motion lasts about 3 s and then stops, so the light stays under WCAG 2.2.2's 5-second line, and every movement means something real happened. The edge shows only while the work runs, fades out on settle, and is hidden in forced-colors mode, where the status text carries the state.
 
@@ -206,11 +207,12 @@ A field typed into shows that it took focus by one lap of a soft line around its
 
 ### 4.12 The composer's place
 
-On a new chat the composer rests in the middle of the column, with the new chat's line just above it; once the first message is sent it rests at the conversation's foot for the rest of the thread (`20-chat.md` §4.2). It is one composer throughout, so it travels between the two places rather than appearing in the other, and it moves as the rail does when it collapses and comes back (`components/WorkspaceFrame.md`): on the same ease-out curve, with what is beside it following in step, so nothing jumps.
+On a new chat the composer rests in the middle of the column together with Eulen and the new chat's line above it, centred as one group; once the first message is sent it rests at the conversation's foot for the rest of the thread (`20-chat.md` §4.2). It is one composer throughout, so it travels between the two places rather than appearing in the other, and it moves as the rail does when it collapses and comes back (`components/WorkspaceFrame.md`): on the same ease-out curve, with what is beside it following in step, so nothing jumps.
 
 | Part | Value |
 |---|---|
-| What moves | the column's free height, shared between the conversation above the composer and the space below it: half each on a new chat, all to the conversation in a thread. The shares always sum to one, so the composer's place follows the curve exactly |
+| What moves | the column's free height, shared between the space above the conversation and the space below the composer: half each on a new chat, where the conversation keeps the new chat's own height, all to the conversation in a thread. The shares always sum to one and the new chat's height eases out with its share, so the composer's place follows the curve exactly |
+| When the new chat's height changes | (the studies nudge's steps opening or closing) the layout takes the new height at once, and Eulen with its line and the composer glide from where they were drawn, by half the change each, apart or together: the same 320 ms ease-out, interruptible from where they are |
 | Time and curve | `motion.dock`, 320 ms on `ease.out`: longer than the rail's 150 ms because its way is longer (about half the column), within the 350 ms a surface may take |
 | Both ways | the same motion settles it and raises it again; a move interrupted by the other turns back from where it is (M7) |
 | Content | the new chat's line leaves with the new chat; the thread's first message and its answer arrive in place above the moving composer, which never covers them |
@@ -218,7 +220,7 @@ On a new chat the composer rests in the middle of the column, with the new chat'
 
 ### 4.13 The character
 
-Eulen's character moves on critically damped springs between still poses, one per state; a state's own motion is very small and brief (under 5 s) unless it stands beside work the student started; on the surfaces of long work it is paced by the working light instead, still between laps (§4.6, item 6); the eyes follow the pointer, softly bounded; arrival gestures stay inside the 450 ms outcome budget. It runs on Motion's frame loop only while something moves. The full specification is `17-character.md` §5–§6.
+Eulen's character moves on critically damped springs between still poses, one per state; a state's own motion is very small and brief (under 5 s) unless it stands beside work the student started; on the surfaces of long work it is paced by the working light instead, still between laps (§4.6, item 6); the eyes follow the pointer, softly bounded; arrival gestures stay inside the 450 ms outcome budget. Thinking is three bouncing dots the figure gathers into and comes back out of (`motion.thinking-dots`, `17-character.md` §4); reduced, the dots appear at once and hold still. It runs on Motion's frame loop only while something moves. The full specification is `17-character.md` §5–§6.
 
 ## 5. Reduced motion
 

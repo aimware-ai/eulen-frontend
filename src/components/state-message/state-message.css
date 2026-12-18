@@ -1,7 +1,8 @@
 /*
  * The State message (docs/design/components/StateMessage.md): one centered column, at most 26 rem, in
  * the space the missing content would take. An empty view's heading is a title-2, the size of the
- * view's one line of welcome; an unavailable or failed view's is a title-3.
+ * view's one line of welcome; an unavailable or failed view's is a title-3. Under the character the
+ * heading is Eulen's own line, and an empty view's is the display line, in a column of 40 rem (below).
  */
 
 .eulen-state-message {
@@ -34,6 +35,48 @@
 .eulen-state-message[data-tone="empty"] .eulen-state-message-title {
   font-size: var(--type-title-2-size);
   line-height: var(--type-title-2-leading);
+}
+
+/*
+ * Under Eulen's character the heading is Eulen's own line, set in the brand face (04-type.md §1;
+ * 16-brand.md §2.1): Newsreader Medium, its one weight, never a synthesized bold. Newsreader has no
+ * Arabic letters, so in Arabic the line keeps the interface's face.
+ */
+.eulen-state-message[data-character] .eulen-state-message-title:not(:lang(ar)) {
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-synthesis: none;
+}
+
+/*
+ * Under the large character of an empty view (the new chat's welcome) the line is the view's display
+ * type, 1.5 times title-2, so it holds its own beside the figure, on one line of up to 40 rem. Where the
+ * column is narrower than the line, it is scaled to the column's width rather than wrapped (fit.ts);
+ * only under body text's size, at very large text, does it wrap.
+ */
+.eulen-state-message[data-tone="empty"][data-character] {
+  max-inline-size: 40rem;
+}
+
+/* Its sentence keeps the column's reading width under the wider line. */
+.eulen-state-message[data-tone="empty"][data-character] .eulen-state-message-description {
+  max-inline-size: 26rem;
+}
+
+.eulen-state-message[data-tone="empty"][data-character] .eulen-state-message-title {
+  /* The column's width, never the line's: an unwrapped line must not widen the column or the page. */
+  box-sizing: border-box;
+  inline-size: 100%;
+  contain: inline-size;
+  font-size: var(--one-line-size, var(--type-display-size));
+  line-height: var(--type-display-leading);
+  white-space: nowrap;
+}
+
+.eulen-state-message[data-tone="empty"][data-character] .eulen-state-message-title[data-wraps] {
+  line-height: 1.3;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 .eulen-state-message-description {

@@ -102,7 +102,7 @@ The founders supplied Eulen's identity after this direction was accepted. Where 
 | Logo and character | No logo; "No mascot" (§7, item 5) | The founders' mascot is the logo, and, as the character, the only figure Eulen draws; the name stands beside it in the workspace's rail | `16-brand.md`, `17-character.md` |
 | Colour | One chromatic accent meaning evidence; hue open | One brand colour, Royal Blue, for the mascot and evidence, on one background, Ivory; text and borders are neutrals in Ivory's tone; semantic colours for system states (success, warning, failure, information), separate from the brand. Chosen from the founders' options (Ink Blue, Royal Blue, Amber Gold; White, Ivory, Stone) at their instruction to use one of each | `06-color.md` |
 | Typefaces | §8 | Inter for English and Rubik for Arabic, for the interface and reading in each script | `04-type.md` |
-| The character | Objects of study; artist and budget open | The mascot itself, given soft volume and open eyes, animated by state and the pointer; no people (2026-12-16) | `17-character.md` |
+| The character | Objects of study; artist and budget open | The mascot itself, flat, with eyes that look, animated by state and the pointer; no people (2026-12-16) | `17-character.md` |
 | Charts | Not covered | Royal Blue leads the series of a chart Eulen draws (a chart is Eulen's own work); the other series stay clear of every state colour, and chart and diagram structure is neutral. At the founders' instruction (D17) | `06-color.md` §5 |
 
 The logo-swap test (§10) is re-run on mockups as before. The Claude look-alike risk the direction named (warm cream with a coral accent) is one reason the mascot appears in Royal Blue rather than its source orange (`16-brand.md` §3).

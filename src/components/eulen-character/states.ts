@@ -59,10 +59,14 @@ export const POSE_KEYS = [
  * - `breathe`: a slow rise and fall;
  * - `ponder`: the gaze drifting along the top of its look, the head swaying with it;
  * - `scan`: the eyes reading line after line, in the reading direction of the page;
- * - `consult`: the look resting on one place after another across, as on several voices in turn;
+ * - `consult`: the look resting on one place after another across, as on several voices in turn, the
+ *   eyes narrowing now and then on one of them, as when listening closely;
+ * - `wander`: a bored look about, to one side, to the other, then up, as a wait drags on;
+ * - `innocent`: the look up and away, swaying, with one quick peek back, as if it had nothing to do
+ *   with what happened;
  * - `doze`: a sleeper's deeper, slower breath.
  */
-export type Ambient = "breathe" | "ponder" | "scan" | "consult" | "doze";
+export type Ambient = "breathe" | "ponder" | "scan" | "consult" | "wander" | "innocent" | "doze";
 
 /**
  * A one-time gesture as a state arrives (§5.3), inside the 450 ms outcome budget (09-motion.md M4):
@@ -76,6 +80,8 @@ export interface StateDefinition {
   pose: Pose;
   /** How far the pointer steers the gaze, 0 (not at all) to 1 (fully). */
   attention: number;
+  /** Whether the look turns away from the pointer, up and to the other side, rather than toward it. */
+  avoids?: boolean;
   /** Whether the eyes blink while the state's motion runs. */
   blinks: boolean;
   ambient: Ambient;
@@ -108,16 +114,22 @@ export const STATES: Readonly<Record<CharacterState, StateDefinition>> = {
     entrance: null,
     tempo: 1,
   },
-  /** The student is writing to Eulen: it looks down to where they write, and waits. */
+  /**
+   * The student is writing to Eulen: it waits, a little bored, lids heavy, looking about and up as if
+   * wondering how much longer, then settling with its look down to where they write.
+   */
   waiting: {
-    pose: { ...OPEN, gazeY: 0.62, tilt: 2.5, lift: 2 },
+    pose: { ...OPEN, gazeX: 0.1, gazeY: 0.4, lidLeft: 0.3, lidRight: 0.3, tilt: 3, lift: 1 },
     attention: 0.25,
     blinks: true,
-    ambient: "breathe",
+    ambient: "wander",
     entrance: null,
     tempo: 1,
   },
-  /** Before the first word: the look turns up and aside, as when working something out. */
+  /**
+   * Before the first word: the figure gathers into three bouncing dots (eulen-character.css); behind
+   * them its look turns up and aside, as when working something out, and is there when they part.
+   */
   thinking: {
     pose: {
       ...OPEN,
@@ -149,7 +161,7 @@ export const STATES: Readonly<Record<CharacterState, StateDefinition>> = {
    */
   listening: {
     pose: { ...OPEN, gazeY: -0.08, lidLeft: 0.02, lidRight: 0.02, lift: 2 },
-    attention: 0,
+    attention: 0.4,
     blinks: true,
     ambient: "consult",
     entrance: null,
@@ -182,20 +194,23 @@ export const STATES: Readonly<Record<CharacterState, StateDefinition>> = {
     tempo: 0.45,
   },
   /**
-   * Something could not be shown or done: calm and attentive, never sad (16-brand.md §2), the head
-   * tilted and the look on the words below that say what to do.
+   * Something could not be shown or done: after a small "oops", it looks up and away, swaying a
+   * little, as if it had nothing to do with it, and turns its look away from the pointer; never sad
+   * (16-brand.md §2), and the words below say what to do.
    */
   failed: {
     pose: {
       ...OPEN,
-      gazeX: -0.2,
-      gazeY: 0.55,
-      tilt: -6,
-      lift: -2,
+      gazeX: 0.5,
+      gazeY: -0.6,
+      lidLeft: 0.1,
+      lidRight: 0.1,
+      tilt: 3,
     },
-    attention: 0.35,
+    attention: 0.45,
+    avoids: true,
     blinks: true,
-    ambient: "breathe",
+    ambient: "innocent",
     entrance: "settle",
     tempo: 1,
   },

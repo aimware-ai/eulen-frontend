@@ -7,7 +7,7 @@ describe("a pose's drawing", () => {
     for (const state of CHARACTER_STATES) {
       const drawing = drawingOf(STATES[state].pose);
       expect(drawing).toEqual(drawingOf(STATES[state].pose));
-      for (const transform of [drawing.figure, drawing.face, drawing.sheen, ...drawing.pupils])
+      for (const transform of [drawing.figure, drawing.face, ...drawing.pupils])
         expect(transform).toMatch(/^(translate|rotate|scale)/);
     }
   });
@@ -19,11 +19,5 @@ describe("a pose's drawing", () => {
     expect(drawingOf(STATES.sleeping.pose).contentOpacity).toEqual([0, 0]);
     expect(drawingOf(STATES.completed.pose).closedOpacity).toEqual([0, 0]);
     expect(drawingOf(STATES.completed.pose).contentOpacity).toEqual([1, 1]);
-  });
-
-  it("lifts the shadow away as the figure rises", () => {
-    const grounded = drawingOf(STATES.idle.pose);
-    const raised = drawingOf({ ...STATES.idle.pose, lift: 26 });
-    expect(raised.shadowOpacity).toBeLessThan(grounded.shadowOpacity);
   });
 });
