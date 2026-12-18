@@ -88,6 +88,7 @@ export type Deadline = z.output<typeof deadlineSchema>;
  * A task's run that delivered something in the last 30 days (Max): `monitoring_results`, which despite
  * its name holds any task whose run surfaced a result (a changed page, preparation material, a research
  * report; `agent.queries.monitored_results`), so the page calls them what the student's tasks found.
+ * Whatever became of the task, they stay: a task the student ended is not filtered out (D20).
  */
 const findingSchema = z.object({
   task_id: z.uuid(),

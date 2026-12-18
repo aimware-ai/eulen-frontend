@@ -135,6 +135,7 @@ async function apiSend(session: Session, method: string, path: string, body?: un
 }
 
 const threadSchema = z.object({ id: z.uuid() });
+const taskSchema = z.object({ id: z.uuid(), thread_id: z.uuid() });
 
 /** Opens a conversation and names it, as a student renaming it would. */
 async function conversation(session: Session, title: string): Promise<string> {
@@ -149,10 +150,11 @@ const dashboardSchema = z.object({
   latest_recap: z
     .object({
       summary: z.string(),
-      facts: z.object({ days_studied: z.number() }),
+      facts: z.object({ days_studied: z.number(), task_results: z.array(z.string()).default([]) }),
       language: z.string().nullable(),
     })
     .nullable(),
+  monitoring_results: z.array(z.object({ instruction: z.string() })).default([]),
 });
 
 /** Reads the API as `session`'s student, outside the page. */
@@ -336,6 +338,76 @@ test.describe("The Dashboard", () => {
     await expect(deadline).toHaveAttribute("href", `/tasks/${task.id}`);
     await expect(deadline).toContainText("Due in 3 days");
     await expect(page.getByText("Hand off work that keeps going")).toHaveCount(0);
+  });
+
+  test("keeps what an ended task found: still on the page and in the week's recap", async ({
+    browser,
+  }) => {
+    // A preparation run now, then a recap: two waits for the backend's own jobs.
+    test.slow();
+    const student = await newStudent();
+    onPlan(student, "max");
+    await apiSend(student, "PATCH", "/v1/me/preferences", { timezone: "Asia/Amman" });
+    // Studied in the week the recap is made for.
+    await answeredTurn(
+      student,
+      await conversation(student, `Thermodynamics ${randomUUID().slice(0, 8)}`),
+    );
+
+    const instruction = `The thermodynamics midterm ${randomUUID().slice(0, 8)}`;
+    const task = taskSchema.parse(
+      await apiSend(student, "POST", "/v1/tasks", {
+        kind: "deadline_prep",
+        instruction,
+        schedule_kind: "deadline",
+        timezone: "Asia/Amman",
+        run_now: true,
+      }),
+    );
+    const found = async () =>
+      (await dashboardOf(student)).monitoring_results.map((finding) => finding.instruction);
+    await expect.poll(found, { timeout: 90_000 }).toContain(instruction);
+
+    // The student ends it. What it found is not theirs to lose with it (33-dashboard.md D20): the
+    // page never filters by a task's state, and nor does the backend.
+    await apiSend(student, "PATCH", `/v1/tasks/${task.id}?action=cancel`);
+    expect(
+      z.object({ status: z.string() }).parse(await apiRead(student, `/v1/tasks/${task.id}`)),
+    ).toEqual({ status: "cancelled" });
+    expect(await found()).toContain(instruction);
+
+    // Into the middle of last week, then the backend's own sweep, as the recap's test does.
+    const weekday = (new Date().getUTCDay() + 6) % 7;
+    await backdate(student, weekday + 4);
+    await scheduleRecap(student);
+    await expect
+      .poll(async () => (await dashboardOf(student)).latest_recap?.facts.task_results ?? [], {
+        timeout: 60_000,
+      })
+      .toContain(instruction);
+    expect(await found()).toContain(instruction);
+
+    const page = await openAs(browser, student, "/dashboard");
+    const finding = page
+      .getByRole("list", { name: "Found by your tasks" })
+      .getByRole("link", { name: new RegExp(instruction) });
+    await expect(finding).toHaveAttribute("href", new RegExp(`^/chat/${task.thread_id}\\?at=`));
+    const recap = page.getByRole("region", { name: "Your week" });
+    await recap.getByRole("button", { name: "What this recap is drawn from" }).click();
+    await expect(
+      recap
+        .locator(".eulen-fact")
+        .filter({ hasText: "Found by your tasks" })
+        .getByText(instruction),
+    ).toBeVisible();
+    expect(await wcagViolations(page)).toEqual([]);
+
+    // The finding leads to what the task wrote, in the task's own conversation.
+    await finding.click();
+    await expect(page).toHaveURL(new RegExp(`/chat/${task.thread_id}`));
+    await expect(
+      page.getByText("Task material: three practice questions and what to cover next."),
+    ).toBeVisible();
   });
 
   test("is absent from an Idle student's rail and says why at its address", async ({ browser }) => {
