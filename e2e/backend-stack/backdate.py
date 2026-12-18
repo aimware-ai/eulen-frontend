@@ -14,7 +14,9 @@ history as it would be. Moved together, so no two of them disagree about a day:
 - `daily_activity.local_day`, the roll the streak and the recap read (§17.2);
 - `generations.created_at`, from which that roll is counted;
 - `messages.created_at`, by which a recap finds the week's topics;
-- `threads.created_at` and `last_activity_at`, by which the Dashboard orders conversations.
+- `threads.created_at` and `last_activity_at`, by which the Dashboard orders conversations;
+- `task_runs.scheduled_instant`, `started_at` and `finished_at` of the student's tasks, by which the
+  Dashboard finds what their tasks delivered and a recap what they surfaced in the week (§17.1, §17.3).
 
 Nothing else is touched.
 """
@@ -73,6 +75,27 @@ async def main(user_id: str, days: int) -> None:
                     "UPDATE threads SET created_at = created_at - make_interval(days => :days), "
                     "last_activity_at = last_activity_at - make_interval(days => :days) "
                     "WHERE user_id = :user_id"
+                ),
+                values,
+            )
+            # `(task_id, scheduled_instant)` is unique too, so a task's runs move out of the way first, as
+            # the roll's days do: none is moved onto the instant of one that has not yet moved.
+            await session.execute(
+                text(
+                    "UPDATE task_runs "
+                    "SET scheduled_instant = scheduled_instant - make_interval(days => :far) "
+                    "WHERE task_id IN (SELECT id FROM scheduled_tasks WHERE user_id = :user_id)"
+                ),
+                values,
+            )
+            await session.execute(
+                text(
+                    "UPDATE task_runs "
+                    "SET scheduled_instant = scheduled_instant "
+                    "+ make_interval(days => CAST(:far AS integer) - CAST(:days AS integer)), "
+                    "started_at = started_at - make_interval(days => :days), "
+                    "finished_at = finished_at - make_interval(days => :days) "
+                    "WHERE task_id IN (SELECT id FROM scheduled_tasks WHERE user_id = :user_id)"
                 ),
                 values,
             )
