@@ -35,6 +35,7 @@ import { Tooltip } from "../../components/tooltip";
 import { ApiError, useApiClient } from "../../lib/api";
 import { useSession } from "../../lib/auth";
 import { useMediaQuery } from "../../lib/layout/media";
+import { minViewportWidth } from "../../lib/layout/scale";
 import { useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
@@ -583,8 +584,9 @@ function OpenDocument<C, U>({
 
   const [renaming, setRenaming] = useState(false);
   // The bar is the workspace's, so its room is the window's: where the rail is a sheet and the bar
-  // also holds its button and New chat, the title keeps the bar and the rest moves (§4.1).
-  const roomy = useMediaQuery("(min-width: 60rem)", true);
+  // also holds its button and New chat, the title keeps the bar and the rest moves (§4.1). The width
+  // is the interface's 60 rem, scaled for a viewport query (05-layout.md §1.1).
+  const roomy = useMediaQuery(minViewportWidth(60), true);
   const words = statusWords(t, state);
   // Quiet: it changes every few seconds, so it is not announced; what needs the student (offline, a
   // refusal, a conflict) is, once, by the banner that says it (32-writer.md B7).

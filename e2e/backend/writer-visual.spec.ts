@@ -102,9 +102,11 @@ for (const at of LOOKS) {
       await openRail.click();
       const account = page.locator(".eulen-workspace-rail .eulen-rail-account");
       await expect(account).toBeVisible();
+      // One line to a fraction of a pixel: since the spacing scale is fractional (7.2 px steps), Chromium
+      // and WebKit round the two blocks' heights to 1/64 px differently, both painting on one device pixel.
       await expect
         .poll(async () => top(await strip.boundingBox()) - top(await account.boundingBox()))
-        .toBe(0);
+        .toBeCloseTo(0, 1);
       await page
         .getByRole("button", { name: ar ? "إغلاق الشريط الجانبي" : "Close sidebar" })
         .click();

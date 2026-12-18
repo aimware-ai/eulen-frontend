@@ -554,7 +554,7 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
 
   const surface = (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the editor's shortcuts, caught as they bubble from its fields; each field is its own keyboard path.
-    <div className="eulen-slides" ref={surfaceRef} onKeyDown={onShortcut}>
+    <div ref={surfaceRef} onKeyDown={onShortcut}>
       <div className="eulen-slides-stage" data-reading-text="">
         <section
           className="eulen-slides-frame"

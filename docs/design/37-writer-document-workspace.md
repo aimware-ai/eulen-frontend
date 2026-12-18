@@ -52,7 +52,7 @@ Below 60 rem of window, where the rail is a sheet and the bar also holds its but
 
 ### 4.2 The toolbar
 
-One row, 3 rem, that stays put: **Outline** · **Undo**, **Redo** · **Text style** (a menu: Paragraph, Heading 1 to 3) · **Bold**, **Italic**, **Link** · **Bulleted list**, **Numbered list**. Controls are the standard size (36 px drawn, 44 px to press). It offers exactly what the document stores (`32-writer.md` B9). Controls stand 8 px apart, so their pressing areas meet and never overlap. Under 38 rem of row, Link and the two lists move into one **More formatting** menu; under 26 rem (a phone) Undo and Redo join them, keeping their shortcuts. Only where text is enlarged past what any row could hold does the row break onto a second line, so no control is ever off the edge. While a suggestion is reviewed or the history is open, the row is not shown, as today.
+One row, 3 rem, that stays put: **Outline** · **Undo**, **Redo** · **Text style** (a menu: Paragraph, Heading 1 to 3) · **Bold**, **Italic**, **Link** · **Bulleted list**, **Numbered list**. Controls are the standard size (2.25 rem drawn, 32.4 px at the default text size; 44 px to press). It offers exactly what the document stores (`32-writer.md` B9). Controls stand `--target-gap` apart (11.6 px at the default text size, `--space-2` from about 136% text), so their pressing areas meet and never overlap (`05-layout.md` §7). Under 38 rem of row, Link and the two lists move into one **More formatting** menu; under 26 rem (a phone) Undo and Redo join them, keeping their shortcuts. Only where text is enlarged past what any row could hold does the row break onto a second line, so no control is ever off the edge. While a suggestion is reviewed or the history is open, the row is not shown, as today.
 
 ### 4.3 The desk and the page
 
@@ -60,11 +60,11 @@ Everything under the toolbar. The desk is the fill tone; the page is the ground 
 
 **Page width** is the student's, kept on the device:
 
-- **Fit to window**, the default. The paper spans the desk, and the text grows with it, as a page does when a word processor fits it to the window's width. The text's size, its leading and its measure are scaled together, so a line holds about as many words at every size (about 80 characters) and the page keeps its proportions: what is written looks the same, larger. The scale steps with the room the page has: 1 under 60 rem, then 1.1, 1.2, 1.3, 1.4, and 1.5 from 102 rem. Each script's own reading sizes are what is scaled, so Arabic keeps its larger size and leading. Measured in the build: at 1440 px with the outline closed the text column is 845 px of a 1,160 px surface (73%, at 21.6 px); with the outline open, 696 of 920 (76%, at 18 px); at 1920 px, 986 of 1,640 (60%, at 25.2 px). The first proposal's column was 640 px at every width.
+- **Fit to window**, the default. The paper spans the desk, and the text grows with it, as a page does when a word processor fits it to the window's width. The text's size, its leading and its measure are scaled together, so a line holds about as many words at every size (about 80 characters) and the page keeps its proportions: what is written looks the same, larger. The scale steps with the room the page has: 1 under 60 rem, then 1.1, 1.2, 1.3, 1.4, and 1.5 from 102 rem. Each script's own reading sizes are what is scaled, so Arabic keeps its larger size and leading. Measured in #109's build, before the interface was drawn at 90% (`05-layout.md` §1.1; the proportions hold, the pixels are now smaller): at 1440 px with the outline closed the text column was 845 px of a 1,160 px surface (73%, at 21.6 px); with the outline open, 696 of 920 (76%, at 18 px); at 1920 px, 986 of 1,640 (60%, at 25.2 px). The first proposal's column was 640 px at every width.
 - **Standard**: a 52 rem sheet, the 40 rem reading measure with a page's margins, at the interface's reading size whatever the room.
 - **Full width**: the sheet fills the workspace at the reading size, for those who want the longest lines.
 
-The page's margins follow the room it has (16 px, then 3 rem, then 6 rem at the sides). Under 40 rem of workspace the page fills it edge to edge with no desk, and the width is not offered because it would change nothing. Nothing about a phone or a tablet changes with the default: under 60 rem the scale is 1.
+The page's margins follow the room it has (`--space-4`, 14.4 px, then 3 rem, then 6 rem at the sides). Under 40 rem of workspace the page fills it edge to edge with no desk, and the width is not offered because it would change nothing. Nothing about a phone or a tablet changes with the default: under 60 rem the scale is 1.
 
 A suggestion's review and a version's changes are read on the same page, in place of the text (`32-writer.md` B6); their bar stays at the page's head while they scroll.
 
@@ -105,7 +105,7 @@ Every surface is flat, divided by hairlines; the only colour is the Accent on As
 | X4 | The outline | Built, open by default where there is room | Closed by default; or not built |
 | X5 | Text style | One menu | Four buttons, as today |
 | X6 | The strip | Word count, cited passage, page width | No strip: the count on demand |
-| X7 | Control size in the toolbar | Standard (36 px) | Small (32 px), as today |
+| X7 | Control size in the toolbar | Standard (2.25 rem; 36 px when decided, 32.4 px at the 90% scale) | Small (2 rem; 32 px then, 28.8 px now), as today |
 | X8 | The way back | "All documents" arrow before the title | None, as today (the rail) |
 | X9 | Zoom | No separate control: Fit to window scales the page to the room, and the browser's zoom covers the rest | A zoom control in the strip, with the scale shown as a percentage |
 | X10 | The cited passage's line | In the strip | Under the toolbar, as today |
@@ -160,4 +160,4 @@ The same frame, the same bar, the same panels and strip, the same review and his
 
 ### 12.3 What is the same in all three
 
-The bar and its narrow form; undo and redo first in the row; controls at the standard size, 8 px apart; the panels' widths, hairlines and thresholds; the strip's height, which is the rail's account block's where the rail is beside it; a suggestion's review and a version's changes on a page that fits the window; every state's words; focus, direction and forced colors.
+The bar and its narrow form; undo and redo first in the row; controls at the standard size, `--target-gap` apart; the panels' widths, hairlines and thresholds; the strip's height, which is the rail's account block's where the rail is beside it; a suggestion's review and a version's changes on a page that fits the window; every state's words; focus, direction and forced colors.
