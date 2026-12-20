@@ -1,0 +1,62 @@
+/*
+ * Eulen's contour field (docs/design/39-site-hero-and-footer.md). The canvas fills whatever positions
+ * it; its look is read from these properties, so a section sets its own: `color` for the rings, and the
+ * lengths and strengths below. Lengths are registered, so the script reads them already in pixels.
+ */
+
+@property --field-spacing {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 18px;
+}
+
+@property --field-gap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 16px;
+}
+
+@property --field-line {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+
+@property --field-falloff {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 480px;
+}
+
+@property --field-reach {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 100px;
+}
+
+.contour-field {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  /* A drawing: the pointer and the selection pass through it to what is under it. */
+  pointer-events: none;
+  user-select: none;
+  /* Shown once its first frame is drawn; with motion reduced this short fade is its only arrival. */
+  opacity: 0;
+  transition: opacity var(--motion-enter) var(--ease-out-strong);
+}
+
+.contour-field[data-drawn] {
+  opacity: 1;
+}
+
+.contour-field[data-field="unavailable"] {
+  display: none;
+}
+
+/* Forced colors keep the page's own two colors: the field is decoration, and goes. */
+@media (forced-colors: active) {
+  .contour-field {
+    display: none;
+  }
+}

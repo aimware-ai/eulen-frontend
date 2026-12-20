@@ -1,0 +1,56 @@
+/*
+ * The bridge out of the night (docs/design/41-site-bridge-and-page.md §1). A short stretch of the night
+ * after the last Moment, over which Eulen, lifted out of its window, grows until its body is the whole
+ * screen. The growing character is drawn on a fixed layer above the night and below the next section,
+ * which rises over it in the same color. EulenBridge writes its box from the scroll's position.
+ */
+
+.eulen-bridge {
+  block-size: 80lvh;
+  background-color: var(--site-night);
+}
+
+.eulen-bridge-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  contain: strict;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.eulen-bridge[data-active] .eulen-bridge-layer {
+  visibility: visible;
+}
+
+.eulen-bridge-figure {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+
+.eulen-bridge-figure > .eulen-character {
+  --character-size: 100%;
+}
+
+/* While the bridge carries Eulen, the one in its window is not drawn: there is only ever one. */
+@media (forced-colors: none) {
+  [data-eulen-bridge][data-away] {
+    visibility: hidden;
+  }
+}
+
+/* With motion reduced, chosen in CSS so the pre-rendered page already has its height: no stretch of
+   night and no growing character; the night meets the next section directly. Either the device's
+   setting or the visitor's choice on the page (`data-reduce-motion`) turns it on. Under forced colors
+   the same: the passage would be one system color. */
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .eulen-bridge {
+    display: none;
+  }
+}
+
+:root[data-reduce-motion] .eulen-bridge {
+  display: none;
+}

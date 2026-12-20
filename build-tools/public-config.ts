@@ -44,8 +44,8 @@ const REQUIRED = [
   "VITE_ENVIRONMENT",
 ] as const;
 
-/** An origin only: scheme, host and port, no path, query or fragment. */
-function checkOrigin(name: string, value: string, secure: boolean): string | null {
+/** An origin only: scheme, host and port, no path, query or fragment. Null when it is one. */
+export function checkOrigin(name: string, value: string, secure: boolean): string | null {
   let url: URL;
   try {
     url = new URL(value);

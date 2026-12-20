@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inlineCode, sha256 } from "../../build-tools/csp.ts";
 import { precompress } from "../../build-tools/precompress.ts";
+import { checkOrigin } from "../../build-tools/public-config.ts";
 
 /**
  * After the site's build (FRONTEND_TECH_STACK.md §8.2, §8.3): the Content Security Policy for every
@@ -20,21 +21,55 @@ export function htmlFiles(directory: string): string[] {
   });
 }
 
-/** The site's policy, allowing the inline scripts and styles of every page in `pages`. */
-export function sitePolicy(pages: readonly string[]): string {
+const ENTITIES: Record<string, string> = {
+  "&amp;": "&",
+  "&quot;": '"',
+  "&#x27;": "'",
+  "&#39;": "'",
+  "&lt;": "<",
+  "&gt;": ">",
+};
+
+/**
+ * The value of every `style` attribute in `html`, as the browser reads it (the entities React writes
+ * into an attribute decoded), which is what a hash of it must match.
+ */
+export function styleAttributes(html: string): string[] {
+  return [...html.matchAll(/<[a-z][^>]*?\sstyle="([^"]*)"/gi)].map((match) =>
+    (match[1] ?? "").replaceAll(/&(?:amp|quot|#x27|#39|lt|gt);/g, (entity) => ENTITIES[entity]!),
+  );
+}
+
+/**
+ * The site's policy, allowing the inline scripts and styles of every page in `pages`, and connections to
+ * its own origin and to `api`, the `eulen-backend` the pages read the plans from
+ * (docs/design/38-site-structure.md §6), when one is given.
+ *
+ * Pre-rendered components write a few `style` attributes into the page (Base UI's collapsible panels
+ * set their size variables there, for Home's questions). Each is allowed by the hash of its exact value
+ * under 'unsafe-hashes', which admits only attributes whose value hashes match, never 'unsafe-inline';
+ * Chromium, Firefox and WebKit all apply a listed value and refuse any other.
+ */
+export function sitePolicy(pages: readonly string[], api?: string): string {
   const scripts = new Set<string>();
   const styles = new Set<string>();
+  const attributes = new Set<string>();
   for (const html of pages) {
     const code = inlineCode(html);
     for (const script of code.scripts) scripts.add(sha256(script));
     for (const style of code.styles) styles.add(sha256(style));
+    for (const value of styleAttributes(html)) attributes.add(sha256(value));
   }
   return [
     "default-src 'self'",
     ["script-src 'self'", ...[...scripts].toSorted()].join(" "),
-    ["style-src 'self'", ...[...styles].toSorted()].join(" "),
+    [
+      "style-src 'self'",
+      ...(attributes.size === 0 ? [] : ["'unsafe-hashes'"]),
+      ...[...new Set([...styles, ...attributes])].toSorted(),
+    ].join(" "),
     "img-src 'self' data:",
-    "connect-src 'self'",
+    ["connect-src 'self'", ...(api === undefined ? [] : [api])].join(" "),
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -42,6 +77,18 @@ export function sitePolicy(pages: readonly string[]): string {
     "require-trusted-types-for 'script'",
     "trusted-types 'none'",
   ].join("; ");
+}
+
+/**
+ * The API origin the build was given (`VITE_API_URL`, the same variable and rules as the app's), or none.
+ * The pages read it at build time to fetch the plans; the policy must allow exactly that origin.
+ */
+export function apiOrigin(env: Record<string, string | undefined>): string | undefined {
+  const value = (env["VITE_API_URL"] ?? "").trim();
+  if (value === "") return undefined;
+  const problem = checkOrigin("VITE_API_URL", value, env["VITE_ENVIRONMENT"] === "production");
+  if (problem !== null) throw new Error(problem);
+  return value.replace(/\/+$/, "");
 }
 
 /** The Caddy snippet that sends `policy`, under the header name the environment gives, as the app's. */
@@ -61,6 +108,14 @@ if (import.meta.main) {
   const pages = htmlFiles(CLIENT);
   if (pages.length === 0) throw new Error(`No pre-rendered page in ${CLIENT}`);
   mkdirSync(fileURLToPath(new URL("../server/generated/", import.meta.url)), { recursive: true });
-  writeFileSync(SNIPPET, caddySnippet(sitePolicy(pages.map((page) => readFileSync(page, "utf8")))));
+  writeFileSync(
+    SNIPPET,
+    caddySnippet(
+      sitePolicy(
+        pages.map((page) => readFileSync(page, "utf8")),
+        apiOrigin(process.env),
+      ),
+    ),
+  );
   precompress(CLIENT);
 }

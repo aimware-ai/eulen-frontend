@@ -103,8 +103,12 @@ export default {
   },
   overrides: [
     {
-      // Where the values are written: the token files themselves.
-      files: ["src/styles/tokens.css", "src/styles/tokens-color.css"],
+      // Where the values are written: the token files themselves, the app's and the marketing site's own.
+      files: [
+        "src/styles/tokens.css",
+        "src/styles/tokens-color.css",
+        "site/src/styles/site-tokens.css",
+      ],
       rules: {
         "color-no-hex": null,
         "color-named": null,

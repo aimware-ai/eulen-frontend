@@ -20,4 +20,30 @@ export default defineConfig({
   // `localhost`, that server can listen on IPv6 alone where `localhost` resolves to `::1` first (the
   // Linux image), while the fetch reaches for 127.0.0.1 and is refused; one IPv4 address serves both.
   preview: { host: "127.0.0.1" },
+  // The development server bundles these up front. The hero's showcase draws the app's chat components,
+  // which load their answer renderer only when an answer arrives; found that late, the dependencies
+  // would be bundled mid-visit and the page reloaded under the reviewer.
+  optimizeDeps: {
+    include: [
+      "@base-ui/react/alert-dialog",
+      "@base-ui/react/button",
+      "@base-ui/react/collapsible",
+      "@base-ui/react/dialog",
+      "@base-ui/react/direction-provider",
+      "@base-ui/react/menu",
+      "@base-ui/react/popover",
+      "@base-ui/react/tooltip",
+      "@base-ui/react/use-render",
+      "@logtape/logtape",
+      "@logtape/redaction",
+      "@tanstack/react-query",
+      "cuelume",
+      "lucide-react",
+      "mdast-util-from-markdown",
+      "react-intl",
+      "rehype-harden",
+      "streamdown",
+      "zod",
+    ],
+  },
 });

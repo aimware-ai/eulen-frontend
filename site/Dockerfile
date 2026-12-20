@@ -11,6 +11,10 @@ COPY site/package.json ./site/
 COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 COPY . .
+# The `eulen-backend` origin Home reads the plans from, and the deployment's name (https is required
+# in production); empty, the pages connect to their own origin only.
+ARG VITE_API_URL=""
+ARG VITE_ENVIRONMENT=""
 RUN pnpm --filter eulen-site build
 
 FROM caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b

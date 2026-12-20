@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>04 · Pricing — Eulen site wireframes</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+  .seg { display: inline-flex; border: 1.5px solid #000; }
+  .seg > span { min-block-size: 44px; display: inline-flex; align-items: center; padding: 0 16px; }
+  .seg > span + span { border-inline-start: 1.5px solid #000; }
+  .seg > .on { font-weight: 700; outline: 3px solid #000; outline-offset: -5px; }
+  .plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  @container frame (max-width: 720px) { .plans { grid-template-columns: minmax(0, 1fr); } }
+  .price { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  table.wf td.v { text-align: center; }
+  .rowsrc { display: block; font: 11px/1.3 Consolas, "Courier New", monospace; margin-block-start: 3px; }
+  .group th { border-block-start: 3px solid #000 !important; }
+  .stacked dt { font-weight: 700; margin-block-start: 14px; padding-block-start: 10px; border-block-start: 1.5px solid #000; }
+  .stacked dd { margin: 4px 0 0; display: grid; grid-template-columns: 70px 1fr; }
+</style>
+</head>
+<body>
+
+<header class="sheet-title">
+  <div>
+    <h1>04 · Pricing</h1>
+    <p><code>/pricing</code> &middot; <code>/ar/pricing</code> &middot; the period in the address: <code>?interval=month</code> (absent: the backend's default)</p>
+  </div>
+  <div class="meta">
+    <p>Eulen marketing site &middot; structure only</p>
+    <p>No visual design, no copy: every label names a purpose</p>
+    <p>Draft for founder review &middot; 2026-12-18, revised 2026-12-19 &middot; its states: sheet 05</p>
+  </div>
+</header>
+
+<template id="pricing">
+<div class="page">
+  <div data-part="header"></div>
+  <main>
+    <section class="sec" style="border-block-start:0">
+      <span class="sec-tag">Page head</span>
+      <div class="stack measure" style="position:relative">
+        <span class="n mark">1</span>
+        <h1 class="slot h1">H1 &middot; plans and prices</h1>
+        <div class="lines short"><i></i><i></i></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Plans</span>
+      <div class="actions" style="justify-content:space-between;position:relative">
+        <span class="n mark">2</span>
+        <div class="actions"><span class="lbl" style="margin:0">Billing period</span><div class="seg"><span class="on">Yearly</span><span>Monthly</span></div><span class="data">default_interval</span></div>
+        <span class="lbl" style="margin:0">Prices in {currency} <span class="data">plans[].currency</span></span>
+      </div>
+
+      <div class="plans" style="margin-block-start:24px;position:relative">
+        <span class="n mark">3</span>
+        <div class="box stack">
+          <h2 class="slot h3">Idle</h2>
+          <p class="price">free</p>
+          <p class="lbl">wording open: Idle has no price in <code>plans</code></p>
+          <span class="btn wide out">Start free</span>
+          <p class="lbl">What it includes <span class="data">tiers.idle</span></p>
+          <div class="lines"><i></i><i></i><i></i></div>
+        </div>
+        <div class="box heavy stack">
+          <h2 class="slot h3">Plus</h2>
+          <p class="price">amount</p>
+          <p class="lbl">per month, billed yearly <span class="data">plans[plus, year]</span></p>
+          <p class="lbl">about {daily} a day <span class="data">daily_equivalent</span></p>
+          <span class="btn primary wide out">Choose Plus</span>
+          <p class="lbl">Everything in Idle, and: <span class="data">tiers: plus vs idle</span></p>
+          <div class="lines"><i></i><i></i><i></i><i></i></div>
+          <p class="note">the emphasized plan: Plus (decided 2026-12-19)</p>
+        </div>
+        <div class="box stack">
+          <h2 class="slot h3">Pro</h2>
+          <p class="price">amount</p>
+          <p class="lbl">per month, billed yearly <span class="data">plans[pro, year]</span></p>
+          <p class="lbl">about {daily} a day</p>
+          <span class="btn wide out">Choose Pro</span>
+          <p class="lbl">Everything in Plus, and:</p>
+          <div class="lines"><i></i><i></i></div>
+        </div>
+        <div class="box stack">
+          <h2 class="slot h3">Max</h2>
+          <p class="price">amount</p>
+          <p class="lbl">per month, billed yearly <span class="data">plans[max, year]</span></p>
+          <p class="lbl">about {daily} a day</p>
+          <span class="btn wide out">Choose Max</span>
+          <p class="lbl">Everything in Pro, and:</p>
+          <div class="lines"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+
+      <div class="cols" style="--c:3;margin-block-start:24px;position:relative">
+        <span class="n mark">4</span>
+        <p class="lbl">One line, once: paying happens on a secure page, then the student comes back to Eulen</p>
+        <span class="link out">Have an activation key? &rarr; app /activate</span>
+        <span class="link">Buying for students? &rarr; /institutions</span>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Compare</span>
+      <div class="stack measure" style="position:relative">
+        <span class="n mark">5</span>
+        <h2 class="slot h2">H2 &middot; every plan, side by side</h2>
+        <p class="lbl">Rows from the backend's matrix and limits; a row appears only where plans differ or a student would look for it</p>
+      </div>
+      <table class="wf wide-only" style="margin-block-start:24px">
+        <thead>
+          <tr><th style="inline-size:30%">Plans (row stays in view while the table scrolls)</th><th>Idle<br><span class="btn sm out">Start free</span></th><th>Plus<br><span class="btn sm primary out">Choose</span></th><th>Pro<br><span class="btn sm out">Choose</span></th><th>Max<br><span class="btn sm out">Choose</span></th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><th colspan="5">Group: how much you can use</th></tr>
+          <tr><th>Messages<span class="rowsrc">tier_limits, as multiples of Plus (P3)</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr><th>Web searches<span class="rowsrc">tier_limits</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr class="group"><th colspan="5">Group: thinking and research</th></tr>
+          <tr><th>Thinking levels<span class="rowsrc">reasoning + tiers[].reasoning_levels</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr><th>Deep research<span class="rowsrc">tiers[].deep_research + deep_research_runs_per_5d</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr><th>Council<span class="rowsrc">tiers[].council</span></th><td class="v">&mdash;</td><td class="v">&mdash;</td><td class="v">&mdash;</td><td class="v">&#10003;</td></tr>
+          <tr class="group"><th colspan="5">Group: writing and studying</th></tr>
+          <tr><th>Writer, and drafting with Eulen<span class="rowsrc">tiers[].writer, writer_drafting</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr><th>Flashcards and quizzes<span class="rowsrc">tiers[].card_sets, card_generation</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr><th>Dashboard, weekly recap<span class="rowsrc">tiers[].dashboard, weekly_recap</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr class="group"><th colspan="5">Group: together, and in the background</th></tr>
+          <tr><th>Study groups<span class="rowsrc">tiers[].study_groups, study_group_membership</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr><th>Tasks<span class="rowsrc">tiers[].agent_tasks, scheduled_tasks</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+          <tr><th>When Eulen is busy<span class="rowsrc">tiers[].queue_priority</span></th><td class="v">value</td><td class="v">value</td><td class="v">value</td><td class="v">value</td></tr>
+        </tbody>
+      </table>
+      <dl class="stacked narrow-only" style="margin-block-start:16px">
+        <dt>Group: how much you can use</dt>
+        <dt style="border-block-start-style:dashed">Messages</dt>
+        <dd><span>Idle</span><span>value</span></dd><dd><span>Plus</span><span>value</span></dd><dd><span>Pro</span><span>value</span></dd><dd><span>Max</span><span>value</span></dd>
+        <dt style="border-block-start-style:dashed">Web searches</dt>
+        <dd><span>Idle</span><span>value</span></dd><dd><span>Plus</span><span>value</span></dd><dd><span>Pro</span><span>value</span></dd><dd><span>Max</span><span>value</span></dd>
+        <dt>Group: thinking and research</dt>
+        <dt style="border-block-start-style:dashed">Deep research</dt>
+        <dd><span>Idle</span><span>value</span></dd><dd><span>Plus</span><span>value</span></dd><dd><span>Pro</span><span>value</span></dd><dd><span>Max</span><span>value</span></dd>
+        <dt style="border-block-start-style:dashed">&hellip; every row of the wide table, in the same order</dt>
+      </dl>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Questions</span>
+      <div class="split" style="--a:4fr;--b:8fr;position:relative">
+        <span class="n mark">6</span>
+        <h2 class="slot h2">H2 &middot; questions about paying</h2>
+        <div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><span>Cancelling, and what happens to my work</span><span>+</span></div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><span>Changing plan or period</span><span>+</span></div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><span>A paused plan</span><span>+</span></div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><span>Refunds (policy: open)</span><span>+</span></div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><span>Currency and tax (open)</span><span>+</span></div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><span>A plan from my university</span><span>+</span></div>
+          <div class="rule"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Closing</span>
+      <div class="stack center" style="position:relative">
+        <span class="n mark">G3</span>
+        <h2 class="slot h2">H2 &middot; the closing invitation</h2>
+        <div class="actions"><span class="btn primary out">Primary: Start free</span><span class="link out">Sign in</span></div>
+      </div>
+    </section>
+  </main>
+  <div data-part="footer"></div>
+</div>
+</template>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Wide (1440 px), prices loaded</p>
+    <div class="frame" data-w="wide" data-use="pricing" data-lang="en"></div>
+  </div>
+  <aside class="legend">
+    <h2>What each part is for</h2>
+    <ol>
+      <li><span class="n">1</span><b>Page head</b><p>The page's subject and one lead. No offer, no urgency, no savings line (P7).</p></li>
+      <li><span class="n">2</span><b>Billing period</b><p>Two choices in the order and with the default the backend gives (<code>default_interval</code>: yearly first). Switching changes every price in place and the address (<code>?interval=month</code>), so a shared link shows the same prices. Shown only when a period other than the default is priced; otherwise the period is stated, not offered.</p><p>The currency, from the response, once for the page.</p></li>
+      <li><span class="n">3</span><b>The four plans</b><p>In the backend's order (Idle, Plus, Pro, Max), mirrored in Arabic. Each card: name; amount for the period; "about {daily} a day" from <code>daily_equivalent</code>, a unit conversion, never a discount; the action; what the plan adds over the one before, derived from the matrix.</p><p>The action sits right under the price, so every card's action is at the same height whatever its list's length. One primary action on the page: the emphasized plan's (Plus, decided by the founders on 2026-12-19, as <span class="src">22-plans-brief.md</span> P1 and the app; one rule for both app and site).</p><p><i>Choose</i> <span class="src">&rarr; app.eulen.ai/sign-up?next=/plans?interval=&hellip;</span>; Idle's <i>Start free</i> <span class="src">&rarr; /sign-up</span>. Idle has no entry in <code>plans</code>: how "free" is said is open; no amount is written for it.</p></li>
+      <li><span class="n">4</span><b>Under the plans</b><p>The payment line once, not on each card. A key from an institution goes to <code>/activate</code> in the app; buyers go to /institutions.</p></li>
+      <li><span class="n">5</span><b>Comparison</b><p>A real table: plans as columns, groups of rows, each row a fact from the response (its source under its name in this drawing only). The row of plan names and actions stays in view while the table scrolls. A row appears only where plans differ or a student would look for it; a value the site has no words for leaves its row out for every plan (rules of <span class="src">22-plans-brief.md</span> §5.1, so the site and the app compare plans the same way).</p><p>The allowance rows say how much each plan holds as a multiple of Plus's (P3), as the app's comparison does. How the windows reset is not explained here: the app shows it where a limit is met (Plan and usage's meters, the composer's notice with its reset time), and the binding terms are the Terms'. A section on how limits work was removed at the founders' instruction (2026-12-19; <span class="src">38-site-structure.md</span> §5).</p></li>
+      <li><span class="n">6</span><b>Questions about paying</b><p>Disclosure rows, closed at first. Refunds, currency and tax wait on the founders (open).</p></li>
+      <li><span class="n">G3</span><b>Closing band</b><p>As on sheet 01.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Narrow (390 px), prices loaded</p>
+    <div class="frame" data-w="narrow" data-use="pricing" data-lang="en"></div>
+  </div>
+  <aside class="legend">
+    <h2>Narrow: what changes</h2>
+    <ol>
+      <li><span class="n">2</span><b>Billing period</b><p>Above the first plan; the currency line under it.</p></li>
+      <li><span class="n">3</span><b>Plans</b><p>One under another, in the same order; the emphasized plan is not moved to the top, so the ladder reads one way at every width.</p></li>
+      <li><span class="n">5</span><b>Comparison</b><p>Not a table cut off at the side: each row becomes a short list, the row's name and then each plan's value, in the same order as the wide table. Nothing is hidden behind a sideways scroll.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<script src="wireframe.js"></script>
+</body>
+</html>

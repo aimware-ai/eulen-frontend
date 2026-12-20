@@ -206,13 +206,13 @@ export function EulenCharacter({
                     className="eulen-character-closed"
                     d={CLOSED_EYE}
                     transform={`translate(${eye.cx} ${eye.cy})`}
-                    style={{ opacity: still.closedOpacity[which] }}
+                    opacity={still.closedOpacity[which]}
                   />
                   <path
                     className="eulen-character-closed eulen-character-content"
                     d={CONTENT_EYE}
                     transform={`translate(${eye.cx} ${eye.cy})`}
-                    style={{ opacity: still.contentOpacity[which] }}
+                    opacity={still.contentOpacity[which]}
                   />
                 </g>
               );

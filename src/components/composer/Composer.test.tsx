@@ -14,6 +14,7 @@ vi.mock("../../lib/sound/sound", () => ({
 }));
 
 const { Composer } = await import("./Composer");
+const { useComposerCompact } = await import("./compact");
 
 beforeEach(() => {
   cue.mockClear();
@@ -24,6 +25,18 @@ function renderIn(ui: ReactNode, locale: "en" | "ar" = "en") {
 }
 
 type Props = Partial<ComposerProps> & { initial?: string };
+
+/** An observer that never reports: what the bar shows must not wait for one. */
+class SilentObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+/** Says whether the bar shows its controls' icons only, or their labels. */
+function Shown() {
+  return <span>{useComposerCompact() ? "icons" : "labels"}</span>;
+}
 
 /** A Composer that holds its own draft, as a screen would. */
 function Harness({ initial = "", onSend = () => undefined, ...props }: Props) {
@@ -207,6 +220,35 @@ describe("Composer", () => {
       </I18nProvider>,
     );
     expect(composer).not.toHaveAttribute("data-dragging");
+  });
+
+  describe("its bar's labels", () => {
+    it("gives way to icons from the first frame under 30 rem, before any observer reports", () => {
+      vi.stubGlobal("ResizeObserver", SilentObserver);
+      try {
+        // jsdom lays nothing out: the Composer is 0 px wide, under 30 rem.
+        renderIn(<Harness controls={<Shown />} />);
+        expect(screen.getByText("icons")).toBeInTheDocument();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("keeps its labels from the first frame where they fit on one row", () => {
+      vi.stubGlobal("ResizeObserver", SilentObserver);
+      const wide = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(0, 0, 800, 40));
+      const laidOut = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+      try {
+        renderIn(<Harness controls={<Shown />} />);
+        expect(screen.getByText("labels")).toBeInTheDocument();
+      } finally {
+        wide.mockRestore();
+        laidOut.mockRestore();
+        vi.unstubAllGlobals();
+      }
+    });
   });
 
   it("speaks Arabic, with each line's direction its own", () => {

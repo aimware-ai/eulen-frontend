@@ -1,0 +1,429 @@
+/*
+ * Moments (docs/design/40-site-moments.md): the night a student studies in. One flat indigo ground
+ * with nothing on it (founders' instruction, 2026-12-19), Ivory words, and each moment a lit window
+ * onto Eulen, glowing warm like a desk lamp; the product inside each window is on its own light
+ * surface.
+ */
+
+.moments {
+  container: moments / inline-size;
+  overflow: clip;
+  padding-block: clamp(4rem, 10cqi, 8rem) clamp(5rem, 12cqi, 9rem);
+  padding-inline: clamp(1.25rem, 6vw, 8rem);
+  background-color: var(--site-night);
+  color: var(--site-color-ivory);
+}
+
+/* ---------- The opening: the words ---------- */
+
+.moments-head {
+  position: relative;
+  max-inline-size: 84rem;
+  margin-inline: auto;
+  padding-block-start: clamp(1rem, 4cqi, 3rem);
+}
+
+.moments-heading {
+  max-inline-size: 34rem;
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(2.5rem, 5.4cqi, 4.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.moments-heading:lang(ar) {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+.moments-lead {
+  margin: 1.25rem 0 0;
+  max-inline-size: 28rem;
+  font-size: clamp(1.0625rem, 1.5cqi, 1.3rem);
+  line-height: 1.55;
+  color: color-mix(in oklab, var(--site-color-ivory) 78%, var(--site-night));
+}
+
+/* ---------- The five moments, alternating sides ---------- */
+
+.moments-list {
+  display: grid;
+  gap: clamp(5rem, 11cqi, 9.5rem);
+  max-inline-size: 84rem;
+  margin: clamp(3rem, 6cqi, 5rem) auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moment {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  align-items: center;
+  column-gap: clamp(2.5rem, 7cqi, 6.5rem);
+}
+
+/* Reversed, the columns swap too, so every window has the wide column. */
+.moment[data-side="end"] {
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
+}
+
+.moment[data-side="end"] .moment-words {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.moment[data-side="end"] .moment-window {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.moment-title {
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(1.75rem, 3.2cqi, 2.6rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.moment-title:lang(ar) {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+
+.moment-text {
+  margin: 1rem 0 0;
+  max-inline-size: 26rem;
+  font-size: clamp(1.0625rem, 1.4cqi, 1.2rem);
+  line-height: 1.6;
+  color: color-mix(in oklab, var(--site-color-ivory) 80%, var(--site-night));
+}
+
+/* What of Eulen the window shows: a quiet line, lit like the window it names. */
+.moment-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.5rem 0 0;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--site-lamp);
+}
+
+.moment-label::before {
+  content: "";
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--site-lamp);
+  box-shadow: 0 0 0.75rem var(--site-lamp);
+}
+
+/* ---------- The lit window ---------- */
+
+.moment-window {
+  position: relative;
+  /* Every window one size, a wide rectangle (about 1.8 : 1 on a wide screen), never shorter than
+     its content needs. */
+  block-size: clamp(24rem, 34cqi, 28rem);
+}
+
+.moment-window-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  overflow: clip;
+  border-radius: var(--radius-dialog);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  text-align: start;
+  /* The window is the column: the app's message and answer fill it rather than their own 40rem. */
+  --reading-measure: 100%;
+}
+
+/* A conversation that runs past the window fades at its foot, so it reads as going on, not cut. */
+.moment-thread {
+  mask-image: linear-gradient(black calc(100% - 4.5rem), transparent);
+  display: grid;
+  flex: 1;
+  min-block-size: 0;
+  /* A conversation that fits its window sits in its middle; one that runs past it starts at the top. */
+  align-content: safe center;
+  gap: 1rem;
+  padding: 1.5rem clamp(1rem, 3cqi, 1.75rem);
+  overflow: clip;
+}
+
+/* One that fits shows whole, with no fade. */
+.moment-thread[data-fits] {
+  mask-image: none;
+}
+
+/* Flashcards: the card from the student's own lecture. */
+.moment-study {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1rem;
+  block-size: 100%;
+  padding: 1.25rem clamp(1rem, 3cqi, 1.75rem);
+}
+
+.moment-study-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--type-footnote-size);
+  color: var(--color-text-secondary);
+}
+
+.moment-study-set {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.moment-study .eulen-study-card {
+  align-self: center;
+}
+
+.moment-study-controls {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* The new chat, late: Eulen awake, and the line it says at this hour. */
+.moment-newchat {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  block-size: 100%;
+  padding: 1rem clamp(0.75rem, 3cqi, 1.5rem) clamp(0.75rem, 3cqi, 1.25rem);
+}
+
+.moment-newchat-welcome {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.moment-newchat-line {
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-leading);
+}
+
+.moment-newchat-line:lang(ar),
+:lang(ar) > .moment-newchat-line {
+  font-family: var(--font-ui);
+}
+
+/* The Library, searched across courses. */
+.moment-library {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1.25rem clamp(1rem, 3cqi, 1.75rem);
+}
+
+.moment-library-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: var(--target-min);
+  padding-inline: 0.85rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+}
+
+.moment-library-search svg {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.moment-library-query {
+  flex: 1;
+  font-weight: var(--weight-semibold);
+}
+
+.moment-library-count {
+  font-size: var(--type-footnote-size);
+  color: var(--color-text-secondary);
+}
+
+.moment-library-results {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moment-library-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.85rem;
+  padding-block: 0.9rem;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.moment-library-cover {
+  inline-size: 2.4rem;
+  block-size: auto;
+  aspect-ratio: 3 / 4;
+  border-radius: 0.3rem;
+  box-shadow: 0 0 0 1px var(--color-border-hairline);
+  object-fit: cover;
+}
+
+.moment-library-text {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.moment-library-title {
+  font-weight: var(--weight-semibold);
+}
+
+.moment-library-match {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.moment-library-match mark {
+  padding-inline: 0.15em;
+  border-radius: 0.2em;
+  background-color: color-mix(in oklab, var(--color-brand) 18%, transparent);
+  color: var(--color-text-primary);
+}
+
+.moment-library-course {
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-fill);
+  font-size: var(--type-caption-size);
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- One live detail per window, the first time it is seen ---------- */
+
+.moments[data-live] .moment-reveal {
+  transition:
+    opacity var(--motion-enter) var(--ease-out-strong),
+    translate var(--motion-enter) var(--ease-out-strong);
+  transition-delay: calc(var(--motion-enter) * 3);
+}
+
+.moments[data-live] .moment:not([data-seen]) .moment-reveal {
+  opacity: 0;
+  translate: 0 0.5rem;
+}
+
+/* The passage: Eulen's highlight sweeps across the line it found. */
+.moment-highlight {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--color-brand) 14%, transparent),
+    color-mix(in oklab, var(--color-brand) 14%, transparent)
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  border-radius: var(--radius-card);
+}
+
+.moments[data-live] .moment-highlight {
+  transition: background-size calc(var(--motion-enter) * 3) var(--ease-standard);
+  transition-delay: var(--motion-enter);
+}
+
+.moments[data-live] .moment:not([data-seen]) .moment-highlight {
+  background-size: 0% 100%;
+}
+
+:dir(rtl) .moment-highlight {
+  background-position: 100% 0;
+}
+
+/* The Library: its results arrive one after another. */
+.moments[data-live] .moment-stagger {
+  transition: opacity var(--motion-enter) var(--ease-out-strong);
+}
+
+.moments[data-live] .moment-stagger:nth-child(2) {
+  transition-delay: var(--motion-enter);
+}
+
+.moments[data-live] .moment-stagger:nth-child(3) {
+  transition-delay: calc(var(--motion-enter) * 2);
+}
+
+.moments[data-live] .moment:not([data-seen]) .moment-stagger {
+  opacity: 0;
+}
+
+/* Wide, the windows are wider than the app's column they were drawn at: what is inside them is drawn
+   larger with them, so the product reads at the window's scale and fills it as it did. */
+@container moments (inline-size >= 1100px) {
+  .moment-window-stage > * {
+    zoom: 1.12;
+  }
+}
+
+/* ---------- Narrow: the words, then the window ---------- */
+
+@container moments (inline-size < 820px) {
+  .moment,
+  .moment[data-side="end"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2rem;
+  }
+
+  .moment[data-side="end"] .moment-words,
+  .moment[data-side="end"] .moment-window {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .moment-window {
+    block-size: 24rem;
+  }
+
+  /* The card and the search results never fade out: narrow, their windows grow to show all of them. */
+  .moment-window:is([data-moment="exam"], [data-moment="courses"]) {
+    display: grid;
+    block-size: auto;
+    min-block-size: 24rem;
+  }
+
+  .moment-window:is([data-moment="exam"], [data-moment="courses"]) .moment-window-stage {
+    block-size: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .moments,
+  .moment-window-stage {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  /* With no border in the page's own colors, the window keeps its edge here. */
+  .moment-window-stage {
+    border: 1px solid CanvasText;
+  }
+}

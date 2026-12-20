@@ -1,0 +1,82 @@
+/*
+ * The marketing site's own values (docs/design/39-site-hero-and-footer.md). By the founders'
+ * instruction of 2026-12-19 the site is free in its design and inherits only the minimum brand identity:
+ * the name and its lockup, the mark, Royal Blue, Ivory and Eulen's character. The app's tokens
+ * (src/styles/) stay the site's base; what the site adds is written once, here, and used by role.
+ */
+
+:root {
+  /*
+   * Royal Blue and Ivory, the identity's two colors (16-brand.md): what stands on a field of Royal Blue
+   * is Ivory (8.25:1).
+   */
+  --site-color-royal: #0035d0;
+  --site-color-ivory: #faf9f7;
+
+  /*
+   * The contour field's arrival (site-hero.css): the rings spread from Eulen across the section once,
+   * when it is first shown, at a pace that crosses a wide hero in about this long.
+   */
+  --site-motion-field-reveal: 1800ms;
+
+  /* The showcase's cursor gliding to a control (timeline.ts, `cursorMove`). */
+  --site-motion-cursor-glide: 600ms;
+
+  /*
+   * The header's bar (site-header.css): it lies over the top of the first section, which keeps this
+   * much clear above its own words.
+   */
+  --site-header-height: 4rem;
+
+  /*
+   * The night the Moments section is set in: the hours a student studies alone. Ivory words on it hold 15:1; the lamp is the warm light its windows give.
+   */
+  --site-night: #0c1230;
+  --site-night-deep: #070a1e;
+  --site-lamp: #ffc77a;
+
+  /*
+   * Eulen's mark where it stands on the night (the header's dark glass): the app's own brand blue for a
+   * dark ground (tokens-color.css, dark), since the site itself has no dark appearance.
+   */
+  --site-brand-on-night: #4f90f5;
+
+  /*
+   * The contour field's strength (alpha) beside Eulen and far from it. With more contrast the far rings
+   * recede further, so the words over them stand on as plain a ground as the field allows.
+   */
+  --site-field-near: 0.72;
+  --site-field-far: 0.08;
+
+  /*
+   * The path down from the hero (scroll-path.css): white, the founders' choice; it runs over the night
+   * of Moments, where it holds 18.3:1.
+   */
+  --site-ink-white: #ffffff;
+
+  /*
+   * The student's pen marks on Moments' windows (scroll-path.css): #d05a7a, the founders' choice. On the
+   * windows' light ground it holds 3.7:1.
+   */
+  --site-ink-pen: #d05a7a;
+
+  /*
+   * Home's hand-drawn ink (home.css): the closing's lilac line to Start free and mint line to Sign in,
+   * and the rose enzyme over the languages: the founders' #b8a2f0, #86d8b8 and #f29ab0, deepened so they
+   * stay plain to see on the page's light ground (3.7:1, 3.5:1 and 3.7:1, where the given ones are 2.1,
+   * 1.6 and 2.0).
+   */
+  --site-ink-lilac: #8a6fdc;
+  --site-ink-mint: #2c9672;
+  --site-ink-rose: #d05a7a;
+}
+
+:root[data-contrast="more"] {
+  --site-field-far: 0.05;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-contrast]) {
+    --site-field-far: 0.05;
+  }
+}

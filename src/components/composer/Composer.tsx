@@ -318,7 +318,13 @@ export function Composer({
     const element = frame.current;
     const row = bar.current;
     if (!element || !row || typeof ResizeObserver === "undefined") return undefined;
-    let width = element.getBoundingClientRect().width;
+    // The frame's content width, as the observer reports it: its layout width, whatever transform a
+    // container entering with a scale applies, less its padding.
+    const style = getComputedStyle(element);
+    let width =
+      element.clientWidth -
+      (Number.parseFloat(style.paddingLeft) || 0) -
+      (Number.parseFloat(style.paddingRight) || 0);
     let settingUp = true;
     const show = (next: boolean) => {
       if (next === shown.current) return;
@@ -328,8 +334,7 @@ export function Composer({
       if (settingUp) setCompact(next);
       else flushSync(() => setCompact(next));
     };
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) if (entry.target === element) width = entry.contentRect.width;
+    const decide = () => {
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       if (width < 30 * rem) {
         show(true);
@@ -344,7 +349,15 @@ export function Composer({
         wrapped.current = { width, contents: contents.current };
         show(true);
       }
+    };
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) if (entry.target === element) width = entry.contentRect.width;
+      decide();
     });
+    // Decided now as well, before the first paint (the page is already laid out to read the width),
+    // so the observer's first report finds the bar settled. Changed in that report instead, the bar
+    // would resize what other observers on the page were just told about, a loop the browser reports.
+    decide();
     observer.observe(element);
     observer.observe(row);
     settingUp = false;

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>07 · About — Eulen site wireframes</title>
+<link rel="stylesheet" href="wireframe.css">
+</head>
+<body>
+
+<header class="sheet-title">
+  <div>
+    <h1>07 · About</h1>
+    <p><code>/about</code> &middot; <code>/ar/about</code> &middot; from the footer</p>
+  </div>
+  <div class="meta">
+    <p>Eulen marketing site &middot; structure only</p>
+    <p>No visual design, no copy: every label names a purpose</p>
+    <p>Draft for founder review &middot; 2026-12-18</p>
+  </div>
+</header>
+
+<template id="about">
+<div class="page">
+  <div data-part="header"></div>
+  <main>
+    <section class="sec" style="border-block-start:0">
+      <span class="sec-tag">Why Eulen</span>
+      <div class="stack measure" style="position:relative">
+        <span class="n mark">1</span>
+        <h1 class="slot h1">H1 &middot; why Eulen exists</h1>
+        <div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="lines"><i></i><i></i><i></i><i></i></div>
+        <div class="lines"><i></i><i></i><i></i></div>
+        <p class="note">one reading column, a few short paragraphs; who speaks (the company, or Eulen as "I"): open</p>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Principles</span>
+      <div class="stack measure" style="position:relative">
+        <span class="n mark">2</span>
+        <h2 class="slot h2">H2 &middot; what Eulen keeps to</h2>
+      </div>
+      <div class="cols" style="--c:3;margin-block-start:24px">
+        <div class="stack sm"><h3 class="slot h4">H3 &middot; it shows its work</h3><div class="lines short"><i></i><i></i></div></div>
+        <div class="stack sm"><h3 class="slot h4">H3 &middot; it says when it isn't sure</h3><div class="lines short"><i></i><i></i></div></div>
+        <div class="stack sm"><h3 class="slot h4">H3 &middot; it drafts with you, never for you</h3><div class="lines short"><i></i><i></i></div></div>
+        <div class="stack sm"><h3 class="slot h4">H3 &middot; two languages, one Eulen</h3><div class="lines short"><i></i><i></i></div></div>
+        <div class="stack sm"><h3 class="slot h4">H3 &middot; your work stays yours</h3><div class="lines short"><i></i><i></i></div></div>
+        <div class="stack sm"><h3 class="slot h4">H3 &middot; limits said before you reach them</h3><div class="lines short"><i></i><i></i></div></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Who makes Eulen</span>
+      <div class="split" style="--a:5fr;--b:7fr;position:relative">
+        <span class="n mark">3</span>
+        <h2 class="slot h2">H2 &middot; who makes Eulen</h2>
+        <div class="box dash stack"><p class="lbl">The company, and the facts the founders choose to state (content open)</p><div class="lines short"><i></i><i></i><i></i></div></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Contact</span>
+      <div class="split" style="--a:5fr;--b:7fr;position:relative">
+        <span class="n mark">4</span>
+        <h2 class="slot h2">H2 &middot; how to reach us</h2>
+        <div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><b>Students</b><span class="link">support email</span></div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><b>Institutions</b><span class="link">&rarr; /institutions#contact</span></div>
+          <div class="rule"></div><div class="actions" style="justify-content:space-between;padding:12px 0"><b>Anything else</b><span class="link">email (open)</span></div>
+          <div class="rule"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Closing</span>
+      <div class="stack center" style="position:relative">
+        <span class="n mark">G3</span>
+        <h2 class="slot h2">H2 &middot; the closing invitation</h2>
+        <div class="actions"><span class="btn primary out">Primary: Start free</span><span class="link out">Sign in</span></div>
+      </div>
+    </section>
+  </main>
+  <div data-part="footer"></div>
+</div>
+</template>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Wide (1440 px)</p>
+    <div class="frame" data-w="wide" data-use="about" data-lang="en"></div>
+  </div>
+  <aside class="legend">
+    <h2>What each part is for</h2>
+    <ol>
+      <li><span class="n">1</span><b>Why Eulen</b><p>A short piece in one reading column: built for students first, the way the blueprint's vision puts it (§1.2). Prose, not claims: no figures, no investors, no team photograph unless the founders want one (open). Who speaks, the company or Eulen in its own voice (<span class="src">EULEN_VOICE.md</span> §3): open.</p></li>
+      <li><span class="n">2</span><b>Principles</b><p>Six commitments a visitor can hold Eulen to, each already true in the product: shows its work, says when unsure, drafts with the student, two languages at parity, the student's work stays theirs, limits said before they are reached.</p></li>
+      <li><span class="n">3</span><b>Who makes Eulen</b><p>The company behind Eulen and the facts the founders want public. Dashed: content open.</p></li>
+      <li><span class="n">4</span><b>Contact</b><p>One row per kind of person, each with one way to reach someone. Addresses stay left to right in Arabic.</p></li>
+      <li><span class="n">G3</span><b>Closing band</b><p>As on sheet 01.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Narrow (390 px)</p>
+    <div class="frame" data-w="narrow" data-use="about" data-lang="en"></div>
+  </div>
+  <aside class="legend">
+    <h2>Narrow: what changes</h2>
+    <ol>
+      <li><span class="n">2</span><b>Principles</b><p>One column.</p></li>
+      <li><span class="n">4</span><b>Contact</b><p>Each row keeps its label and its link on one line where they fit, and wraps the link under its label where they do not.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<script src="wireframe.js"></script>
+</body>
+</html>

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { failureOf, failureOfRedirect } from "./failures";
-import { captureAuthRedirect, safeReturnPath, takeAuthRedirect } from "./redirect";
+import {
+  captureAuthRedirect,
+  rememberSignUpReturn,
+  safeReturnPath,
+  takeAuthRedirect,
+  takeSignUpReturn,
+} from "./redirect";
 
 const ORIGIN = "https://app.eulen.ai";
 
@@ -92,5 +98,31 @@ describe("the sign-in server's refusals", () => {
     expect(failureOfRedirect("access_denied", "otp_expired")).toBe("link_expired");
     expect(failureOfRedirect("access_denied", null)).toBe("provider_denied");
     expect(failureOfRedirect("server_error", "unexpected_failure")).toBe("unexpected");
+  });
+});
+
+describe("where an email sign-up was headed", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("is handed over once, while fresh", () => {
+    rememberSignUpReturn("/plans?interval=month", 1000);
+    expect(takeSignUpReturn(1000 + DAY)).toBe("/plans?interval=month");
+    expect(takeSignUpReturn(1000 + DAY)).toBeNull();
+  });
+
+  it("is dropped once a day old, or from a clock that ran backwards", () => {
+    rememberSignUpReturn("/plans", 1000);
+    expect(takeSignUpReturn(1001 + DAY)).toBeNull();
+    rememberSignUpReturn("/plans", 5000);
+    expect(takeSignUpReturn(4000)).toBeNull();
+  });
+
+  it("is never anything but a path in the app", () => {
+    rememberSignUpReturn("https://elsewhere.example/plans", 0);
+    expect(takeSignUpReturn(0)).toBeNull();
+    window.localStorage.setItem("eulen.auth.signUpReturn", "not json");
+    expect(takeSignUpReturn(0)).toBeNull();
+    rememberSignUpReturn(null);
+    expect(takeSignUpReturn(0)).toBeNull();
   });
 });

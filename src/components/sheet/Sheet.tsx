@@ -14,6 +14,8 @@ export type SheetSide = "start" | "end";
 export interface SheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Once opening or closing has finished: its motion ended, and on closing the page released. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   side: SheetSide;
   /** Names the sheet, and heads it unless `hideTitle`. */
   title: string;
@@ -49,6 +51,7 @@ function soundClose(open: boolean, details: { isCanceled: boolean; reason: strin
 export function Sheet({
   open,
   onOpenChange,
+  onOpenChangeComplete,
   side,
   title,
   hideTitle = false,
@@ -80,6 +83,7 @@ export function Sheet({
         onOpenChange(next);
         soundClose(next, details);
       }}
+      onOpenChangeComplete={onOpenChangeComplete}
       swipeDirection={toStart ? "left" : "right"}
     >
       <Drawer.Portal>

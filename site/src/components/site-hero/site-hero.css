@@ -1,0 +1,106 @@
+/*
+ * The Home page's hero (docs/design/39-site-hero-and-footer.md §2). Wide, the words take the reading
+ * start and Eulen the end, and the showcase (Eulen's Chat, playing a conversation) sits under them,
+ * centered and wider than the words. Narrow, Eulen stands under the words and the showcase under Eulen.
+ * The contour field fills the whole section behind all three; the section's own ground shows wherever
+ * the field is absent.
+ */
+
+.site-hero {
+  container: site-hero / inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "words figure";
+  align-items: center;
+  column-gap: clamp(2rem, 6vw, 7rem);
+  min-block-size: clamp(34rem, 86svh, 52rem);
+  /* The header lies over the section's top (site-header.css): its words start clear of it. */
+  padding-block: calc(var(--site-header-height) + clamp(3rem, 10vh, 6rem)) clamp(3rem, 9vh, 6rem);
+  padding-inline: clamp(1.25rem, 7vw, 9rem);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+/* With a showcase the section is as tall as its rows, so the showcase begins on the first screen. */
+.site-hero[data-showcase] {
+  grid-template-areas:
+    "words figure"
+    "showcase showcase";
+  row-gap: clamp(2.5rem, 6vh, 4rem);
+  min-block-size: 0;
+  padding-block: calc(var(--site-header-height) + clamp(1.5rem, 4vh, 2.75rem))
+    clamp(3rem, 8vh, 5rem);
+}
+
+.site-hero-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* The rings: Eulen's own blue, strongest beside it, a trace by the far edge. */
+  color: var(--color-brand);
+  --field-spacing: 17px;
+  --field-gap: 15px;
+  --field-line: 1px;
+  --field-near: var(--site-field-near);
+  --field-far: var(--site-field-far);
+  --field-falloff: 260px;
+  --field-reach: 96px;
+  --field-lift: 2.4;
+  --field-glow: 1.4;
+}
+
+.site-hero-content {
+  grid-area: words;
+  max-inline-size: 40rem;
+}
+
+.site-hero-figure {
+  grid-area: figure;
+  align-self: end;
+  justify-self: center;
+  margin-inline-end: clamp(0rem, 4vw, 4rem);
+}
+
+.site-hero-showcase {
+  grid-area: showcase;
+  justify-self: center;
+  inline-size: min(100%, 76rem);
+}
+
+/* Larger than the app's sizes: here Eulen is the section's one figure. */
+.site-hero .site-hero-character.eulen-character {
+  --character-size: clamp(11rem, 20vw, 21rem);
+}
+
+/* Narrow: the words first, Eulen under them, the rings rising around it. */
+@container site-hero (inline-size < 760px) {
+  .site-hero-content,
+  .site-hero-figure,
+  .site-hero-showcase {
+    grid-column: 1 / -1;
+  }
+
+  .site-hero-content {
+    grid-row: 1;
+  }
+
+  .site-hero-figure {
+    grid-row: 2;
+  }
+
+  .site-hero-showcase {
+    grid-row: 3;
+  }
+
+  .site-hero-figure {
+    margin-block-start: clamp(2.5rem, 8vh, 4rem);
+    margin-inline-end: 0;
+  }
+
+  .site-hero .site-hero-character.eulen-character {
+    --character-size: clamp(8.5rem, 38cqi, 11rem);
+  }
+}

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>01 · Shared parts — Eulen site wireframes</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+  .mega { position: relative; margin: 0 var(--gutter); border: 3.5px solid #000; border-block-start-width: 1.5px; padding: 22px 26px 16px; background: #fff; }
+  .mega-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.2fr) minmax(0, 1.3fr); gap: 12px 28px; align-items: start; }
+  .mega-head { margin: 0; font: 700 11px/1.3 Consolas, "Courier New", monospace; text-transform: uppercase; border-block-end: 1.5px solid #000; padding-block-end: 6px; }
+  .mega-col { display: grid; gap: 14px; align-content: start; }
+  .grp { display: block; font-size: 13px; }
+  .item { display: grid; gap: 4px; }
+  .item > i, .one { display: block; border-block-start: 1.5px solid #000; inline-size: 86%; margin-block: 7px 3px; }
+  .item > code, .mega-col > code { font-size: 11px; }
+  .mega-foot { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin-block-start: 20px; padding-block-start: 14px; border-block-start: 1.5px solid #000; }
+  .mega-foot .grow { flex: 1; }
+</style>
+</head>
+<body style="inline-size:2140px">
+
+<header class="sheet-title">
+  <div>
+    <h1>01 · Shared parts</h1>
+    <p>On every page, in both languages: the header with Product's panel, the menu at narrow widths, the language switch, the skip link, the closing band and the footer</p>
+  </div>
+  <div class="meta">
+    <p>Eulen marketing site &middot; structure only</p>
+    <p>No visual design, no copy: every label names a purpose</p>
+    <p>Draft for founder review &middot; 2026-12-18, revised 2026-12-19</p>
+  </div>
+</header>
+
+<template id="header-wide">
+  <div class="page">
+    <div class="box dash" style="margin:10px var(--gutter);display:inline-block;position:relative"><span class="n mark">S</span>Skip to content (shown on keyboard focus only) &rarr; <code>main</code></div>
+    <div data-part="header"></div>
+    <div class="sec tight" style="border:0"><div class="lines short" style="max-inline-size:520px"><i></i><i></i></div><p class="note">the page's content (scrolls under the header)</p></div>
+  </div>
+</template>
+
+<template id="header-panel">
+  <div class="page">
+    <div data-part="header" data-open="product"></div>
+    <div class="mega">
+      <span class="n mark">P</span>
+      <div class="mega-grid">
+        <p class="mega-head" style="grid-column:1 / span 3">Parts of Eulen: the Product page's chapters, grouped by what the student does</p>
+        <p class="mega-head">Moments: on Home</p>
+        <p class="mega-head">Featured</p>
+
+        <div class="mega-col">
+          <b class="grp">Group: asking and understanding</b>
+          <div class="item"><b class="link">Chat</b><i></i><code>/product#chat</code></div>
+          <div class="item"><b class="link">Library and Reader</b><i></i><code>/product#library</code></div>
+        </div>
+        <div class="mega-col">
+          <b class="grp">Group: writing and practising</b>
+          <div class="item"><b class="link">Writer</b><i></i><code>/product#writer</code></div>
+          <div class="item"><b class="link">Flashcards and quizzes</b><i></i><code>/product#flashcards</code></div>
+        </div>
+        <div class="mega-col">
+          <b class="grp">Group: over time and together</b>
+          <div class="item"><b class="link">Dashboard and memory</b><i></i><code>/product#dashboard</code></div>
+          <div class="item"><b class="link">Tasks</b><i></i><code>/product#tasks</code></div>
+          <div class="item"><b class="link">Study groups</b><i></i><code>/product#groups</code></div>
+        </div>
+        <div class="mega-col">
+          <span class="link">Before an exam, with too much to read</span>
+          <span class="link">A passage that doesn't make sense</span>
+          <span class="link">An assignment due</span>
+          <span class="link">A question you'd rather not ask out loud</span>
+          <span class="link">Many courses at once</span>
+          <code>/#&hellip; each moment's own address</code>
+        </div>
+        <div class="mega-col box">
+          <div class="media" style="--h:120px"><span>A still of Home's demonstration</span></div>
+          <i class="one"></i>
+          <span class="link">See it on Home &rarr; /#demonstration</span>
+        </div>
+      </div>
+      <div class="mega-foot">
+        <span class="link">All of Product, part by part &rarr; /product</span>
+        <span class="link">Also in Eulen &rarr; /product#also</span>
+        <span class="link">Privacy and security &rarr; /privacy-and-security</span>
+        <span class="grow"></span>
+        <span class="link">Compare plans &rarr; /pricing</span>
+      </div>
+    </div>
+    <div class="sec tight" style="border:0"><div class="box dash"><p class="note" style="margin:0">The page, under the panel: neither dimmed nor pushed down</p></div></div>
+  </div>
+</template>
+
+<template id="menu-open">
+  <div class="page">
+    <header class="hdr">
+      <span class="logo">Eulen</span><span class="grow"></span>
+      <span class="btn sm primary out">Start free</span>
+      <span class="btn sm"><span class="icon" style="inline-size:16px;block-size:16px"></span>Close</span>
+    </header>
+    <div class="sec" style="border:0;position:relative;min-block-size:640px">
+      <span class="n mark" style="inset-inline-start:8px;inset-block-start:8px">M</span>
+      <p class="lbl" style="margin:0 0 14px">Menu: a sheet over the page, full height</p>
+      <div class="stack">
+        <div class="box actions" style="justify-content:space-between"><b>Product</b><span>+</span></div>
+        <div class="box">Pricing</div>
+        <div class="box">Institutions</div>
+        <div class="box">About</div>
+        <div class="rule"></div>
+        <div class="box" lang="ar">العربية <small class="lbl" style="display:inline">(the same page in Arabic)</small></div>
+        <div class="box out">Sign in</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="menu-product">
+  <div class="page">
+    <header class="hdr">
+      <span class="logo">Eulen</span><span class="grow"></span>
+      <span class="btn sm primary out">Start free</span>
+      <span class="btn sm"><span class="icon" style="inline-size:16px;block-size:16px"></span>Close</span>
+    </header>
+    <div class="sec" style="border:0;position:relative">
+      <span class="n mark" style="inset-inline-start:8px;inset-block-start:8px">M</span>
+      <p class="lbl" style="margin:0 0 14px">Menu, with Product opened in place</p>
+      <div class="stack">
+        <div class="box stack sm">
+          <div class="actions" style="justify-content:space-between"><b>Product</b><span>&minus;</span></div>
+          <b class="grp">Group: asking and understanding</b>
+          <span class="link">Chat</span><span class="link">Library and Reader</span>
+          <b class="grp">Group: writing and practising</b>
+          <span class="link">Writer</span><span class="link">Flashcards and quizzes</span>
+          <b class="grp">Group: over time and together</b>
+          <span class="link">Dashboard and memory</span><span class="link">Tasks</span><span class="link">Study groups</span>
+          <b class="grp">Moments</b>
+          <span class="link">Before an exam, with too much to read</span>
+          <span class="link">A passage that doesn't make sense</span>
+          <span class="link">An assignment due</span>
+          <span class="link">A question you'd rather not ask out loud</span>
+          <span class="link">Many courses at once</span>
+          <b class="grp">Featured</b>
+          <span class="link">See Home's demonstration</span>
+          <div class="rule"></div>
+          <span class="link">All of Product</span><span class="link">Also in Eulen</span><span class="link">Privacy and security</span><span class="link">Compare plans</span>
+        </div>
+        <div class="box">Pricing</div>
+        <div class="box">Institutions</div>
+        <div class="box">About</div>
+        <div class="rule"></div>
+        <div class="box" lang="ar">العربية</div>
+        <div class="box out">Sign in</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="closing">
+  <div class="page">
+    <section class="sec" style="border:0;position:relative">
+      <span class="n mark" style="inset-inline-start:8px;inset-block-start:8px">G3</span>
+      <div class="stack center">
+        <h2 class="slot h2">H2 &middot; the page's closing invitation</h2>
+        <div class="lines short" style="inline-size:min(520px,100%)"><i></i><i></i></div>
+        <div class="actions"><span class="btn primary out">Primary: Start free</span><span class="link out">Sign in</span></div>
+      </div>
+    </section>
+    <div data-part="footer"></div>
+  </div>
+</template>
+
+<div class="row">
+  <div class="stack lg">
+    <div class="frame-wrap">
+      <p class="caption">Header, wide (1440 px), with the skip link focused</p>
+      <div class="frame" data-w="wide" data-use="header-wide" data-lang="en"></div>
+    </div>
+    <div class="frame-wrap">
+      <p class="caption">Header, wide, with Product's panel open</p>
+      <div class="frame" data-w="wide" data-use="header-panel" data-lang="en"></div>
+    </div>
+    <div class="frame-wrap">
+      <p class="caption">Closing band and footer, wide</p>
+      <div class="frame" data-w="wide" data-use="closing" data-lang="en"></div>
+    </div>
+  </div>
+  <aside class="legend">
+    <h2>What each part is for</h2>
+    <ol>
+      <li><span class="n">S</span><b>Skip link</b><p>The first focusable element on every page; appears on focus and moves focus to <code>main</code>.</p></li>
+      <li><span class="n">G1</span><b>Header</b><p>The brand (the mark and the name) leads Home. Three destinations: <i>Product</i>, a button that opens a panel (P), then <i>Pricing</i> and <i>Institutions</i> as plain links, since each is one page with nothing under it to choose. About and Contact stay in the footer: they are looked for rarely, and a second panel of three links would add a choice to every visit. Privacy and security, the one a student weighs before starting, is also in Product's panel.</p><p>At the end: the language switch, <i>Sign in</i> for students coming back, and <i>Start free</i>. <i>Start free</i> is the same action as each page's primary; how much weight it carries in the bar is a design decision (open).</p><p>Stays at the top while the page scrolls: open (design). If it does, the page keeps focused elements clear of it (<code>scroll-padding</code>).</p></li>
+      <li><span class="n">P</span><b>Product's panel</b> (founder instruction, 2026-12-19)<p>Under the bar, as wide as the page's content, over the page: neither dimmed nor pushed down. Three columns hold the Product page's seven chapters, grouped by what the student does (asking and understanding; writing and practising; over time and together), each a name, a one-line purpose and a link to its chapter. A fourth column holds Home's five moments, each linking to its place on Home; the fifth, one featured item: a still of Home's demonstration, linking to it. Under them, the onward links: all of Product, Also in Eulen, Privacy and security, Compare plans.</p><p>The featured place holds the demonstration rather than prices: plans at a glance would make the header a fifth reader of <code>GET /v1/plans</code>, on every page, with loading and failure inside a menu, while Pricing is the next link in the bar. The panel is pre-rendered whole: nothing in it waits for the backend.</p><p><b>Behavior.</b> A disclosure, not an ARIA menu: <i>Product</i> is a <code>button</code> with <code>aria-expanded</code> and <code>aria-controls</code>, and the panel is a named group of ordinary links, so screen readers and keys treat them as links. It opens on click, Enter or Space, and, for a fine pointer only, on hover after a short intent delay, so a pointer crossing the bar opens nothing; touch opens it on tap alone. Escape closes it and returns focus to <i>Product</i>. It follows <i>Product</i> in the document, so Tab goes from <i>Product</i> into the panel and then on to <i>Pricing</i>. It closes when focus leaves it, when the pointer leaves the bar and the panel (after a short grace delay), on a click outside, and when a link in it is chosen. One panel open at a time. Non-modal: nothing is trapped and the page stays live. Nothing in it is reachable by hover alone, and every destination is also on the page it names and, for every page, in the footer.</p></li>
+      <li><span class="n">L</span><b>Language switch</b><p>Two languages, so a link, not a menu: it names the other language in that language (<i>العربية</i> on English pages, <i>English</i> on Arabic ones, marked with its <code>lang</code>) and goes to the same page in it, keeping the query and the fragment (<code>/pricing?interval=month</code> &harr; <code>/ar/pricing?interval=month</code>).</p><p>Never chosen for the visitor by where they are. Whether a first visit follows the browser's language: open.</p></li>
+      <li><span class="n">G3</span><b>Closing band</b><p>The page's primary action once more where the page ends, then <i>Sign in</i>. Its heading and the action can differ by page (Institutions closes on Contact).</p></li>
+      <li><span class="n">G2</span><b>Footer</b><p>Every page of the site in three groups, the language switch again, <i>Sign in</i>, then the signature band, then the company line. Social links only if the founders keep any (open).</p><p>Visual treatment designed and built: <span class="src">docs/design/39-site-hero-and-footer.md</span>; live on the site's development server at <code>/preview</code>.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Header, wide (1440 px), with Product's panel open, Arabic: right to left</p>
+    <div class="frame" data-w="wide" data-use="header-panel" data-lang="ar" dir="rtl"></div>
+  </div>
+  <aside class="legend">
+    <h2>Arabic: what changes</h2>
+    <p style="margin:0 0 12px">The same panel, mirrored with the bar through logical start and end. The notes in this frame stay in English for the reader of the drawing.</p>
+    <ol>
+      <li><span class="n">P</span><b>Mirrored, not redrawn</b><p>The groups read from the right; the moments come after them and the featured still is at the left. In the onward row, <i>Compare plans</i> sits at the left end. The chevron on <i>Product</i> points down in both languages; arrows that mean onward point left.</p></li>
+      <li><span class="n">&harr;</span><b>Names</b><p>Chapters and moments carry the Arabic page's names, and each link leads to the Arabic page's chapter or moment. Plan names stay in Latin script (P8). Addresses in the drawing are notes, not text on the page.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Header, narrow (390 px)</p>
+    <div class="frame" data-w="narrow" data-use="header-wide" data-lang="en"></div>
+  </div>
+  <div class="frame-wrap">
+    <p class="caption">Menu open, narrow</p>
+    <div class="frame" data-w="narrow" data-use="menu-open" data-lang="en"></div>
+  </div>
+  <div class="frame-wrap">
+    <p class="caption">Menu, with Product opened</p>
+    <div class="frame" data-w="narrow" data-use="menu-product" data-lang="en"></div>
+  </div>
+  <div class="frame-wrap">
+    <p class="caption">Closing band and footer, narrow</p>
+    <div class="frame" data-w="narrow" data-use="closing" data-lang="en"></div>
+  </div>
+  <aside class="legend" style="min-inline-size:340px">
+    <h2>Narrow: what changes</h2>
+    <ol>
+      <li><span class="n">G1</span><b>Header</b><p>The name, <i>Start free</i> and <i>Menu</i>. Everything else is in the menu; nothing is dropped at this width.</p></li>
+      <li><span class="n">M</span><b>Menu</b><p>A sheet over the page: Product, the other three pages, the language, <i>Sign in</i>. It is modal: focus moves into it, stays inside, and <i>Close</i>, Escape or choosing a page closes it; focus then returns to <i>Menu</i>. The page behind does not scroll. <i>Start free</i> stays in reach.</p><p><i>Product</i> is a disclosure in the menu, closed at first, holding what the wide panel holds: the three groups, the moments, the featured link and the onward links. Names only: the one-line purposes and the still are left out at this width, and each name leads to the chapter or moment that says it. It is the menu's second level and its last: the groups inside are headed lists, never disclosures of their own. Every row is at least 44 px tall.</p></li>
+      <li><span class="n">G2</span><b>Footer</b><p>The groups two by two, then the signature band; nothing folds away.</p></li>
+    </ol>
+    <h3>Every page, every width</h3>
+    <ul>
+      <li>Landmarks: <code>header</code>, <code>nav</code> (named), <code>main</code>, <code>footer</code>; one <code>h1</code> per page, then <code>h2</code> per section.</li>
+      <li>Focus order is reading order; reading order is document order at every width and in both directions.</li>
+      <li>Moving to another page of the site without a full reload puts focus on its <code>h1</code>, so a screen reader says where the visitor now is. A link to a place on the same page (a moment on Home) moves focus to that place's heading.</li>
+      <li>Every target at least 44 &times; 44 px (links inside text excepted).</li>
+      <li>Arabic pages are the same structure mirrored (sheet 02, last row; Product's panel, second row above).</li>
+    </ul>
+  </aside>
+</div>
+
+<script src="wireframe.js"></script>
+</body>
+</html>
