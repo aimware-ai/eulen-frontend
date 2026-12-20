@@ -9,14 +9,14 @@ describe("links into the app", () => {
       const url = new URL(appLink("/sign-in", locale));
       expect(url.origin).toBe(APP_ORIGIN);
       expect(url.pathname).toBe("/sign-in");
-      expect(addressLocale(url.search)).toBe(locale);
+      expect(addressLocale(url.search, url.pathname)).toBe(locale);
     }
   });
 
   it("carry a chosen plan's period to the app's plans, as a return path the app accepts", () => {
     const url = new URL(planSignUp("ar", "month"));
     expect(url.pathname).toBe("/sign-up");
-    expect(addressLocale(url.search)).toBe("ar");
+    expect(addressLocale(url.search, url.pathname)).toBe("ar");
     const search = Object.fromEntries(url.searchParams);
     expect(validateNext(search)).toEqual({ next: "/plans?interval=month" });
   });

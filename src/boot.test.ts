@@ -72,6 +72,15 @@ describe("the boot script", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  it("reads ?lang= only on sign-in and sign-up, and leaves every other address as it is", () => {
+    window.history.replaceState(null, "", "/preview/reader?file=arabic&lang=ar");
+    expect(addressLocale()).toBeNull();
+    expect(boot({ "eulen.locale": "en" }, ["en"]).lang).toBe("en");
+    expect(window.location.search).toBe("?file=arabic&lang=ar");
+    expect(window.localStorage.getItem("eulen.locale")).toBe("en");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("sets the chosen appearance and contrast, and leaves them to the device otherwise", () => {
     expect(boot({ "eulen.appearance": "dark", "eulen.contrast": "more" }, ["en"])).toMatchObject({
       appearance: "dark",

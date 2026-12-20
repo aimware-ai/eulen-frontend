@@ -31,12 +31,14 @@
             return null;
           }
         }
-        // A link from the marketing site names its language (`?lang=`): it becomes this device's choice,
-        // and leaves the address, so a later choice on this page survives a reload.
+        // A link from the marketing site to sign-in or sign-up names its language (`?lang=`): it becomes
+        // this device's choice, and leaves the address, so a later choice on the page survives a reload.
+        // No other address is read: the design playground's pages use `?lang=` for their own switch.
         var query = new URLSearchParams(window.location.search);
-        var asked = query.get("lang");
+        var fromSite = /^\/sign-(in|up)\/?$/.test(window.location.pathname);
+        var asked = fromSite ? query.get("lang") : null;
         var locale = asked === "en" || asked === "ar" ? asked : read("eulen.locale");
-        if (query.has("lang")) {
+        if (fromSite && query.has("lang")) {
           if (asked === "en" || asked === "ar") {
             try {
               window.localStorage.setItem("eulen.locale", asked);
