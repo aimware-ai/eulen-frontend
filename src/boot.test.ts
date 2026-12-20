@@ -63,7 +63,12 @@ describe("the boot script", () => {
       expect(addressLocale(search) ?? "ar").toBe(expected);
       expect(boot({ "eulen.locale": "ar" }, ["ar"]).lang).toBe(expected);
       expect(window.localStorage.getItem("eulen.locale")).toBe(stored);
+      // The address keeps everything but `lang`, so a later choice survives a reload.
+      expect(new URLSearchParams(window.location.search).has("lang")).toBe(false);
     }
+    window.history.replaceState(null, "", "/sign-up?next=%2Fplans&lang=en#top");
+    boot({}, ["en"]);
+    expect(`${window.location.search}${window.location.hash}`).toBe("?next=%2Fplans#top");
     window.history.replaceState(null, "", "/");
   });
 

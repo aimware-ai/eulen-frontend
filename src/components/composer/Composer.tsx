@@ -318,14 +318,13 @@ export function Composer({
     const element = frame.current;
     const row = bar.current;
     if (!element || !row || typeof ResizeObserver === "undefined") return undefined;
-    // The frame's content width, as the observer reports it.
+    // The frame's content width, as the observer reports it: its layout width, whatever transform a
+    // container entering with a scale applies, less its padding.
     const style = getComputedStyle(element);
     let width =
-      element.getBoundingClientRect().width -
+      element.clientWidth -
       (Number.parseFloat(style.paddingLeft) || 0) -
-      (Number.parseFloat(style.paddingRight) || 0) -
-      (Number.parseFloat(style.borderLeftWidth) || 0) -
-      (Number.parseFloat(style.borderRightWidth) || 0);
+      (Number.parseFloat(style.paddingRight) || 0);
     let settingUp = true;
     const show = (next: boolean) => {
       if (next === shown.current) return;

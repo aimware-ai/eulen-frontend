@@ -239,11 +239,13 @@ describe("Composer", () => {
       const wide = vi
         .spyOn(HTMLElement.prototype, "getBoundingClientRect")
         .mockReturnValue(new DOMRect(0, 0, 800, 40));
+      const laidOut = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
       try {
         renderIn(<Harness controls={<Shown />} />);
         expect(screen.getByText("labels")).toBeInTheDocument();
       } finally {
         wide.mockRestore();
+        laidOut.mockRestore();
         vi.unstubAllGlobals();
       }
     });

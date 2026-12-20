@@ -133,11 +133,8 @@ test.describe("a first visit in the Middle East", () => {
     await expect(page).toHaveURL(/:\d+\/$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
-
-  test("never moves an address the visitor was given", async ({ page }) => {
-    await page.goto("/ar");
-    await expect(page).toHaveURL(/\/ar$/);
-  });
+  // That no other address is moved is held by first-visit.test.ts, which runs this same script: while
+  // `/` is the site's only English page, no page here could show it.
 });
 
 test.describe("a first visit elsewhere", () => {

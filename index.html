@@ -31,12 +31,24 @@
             return null;
           }
         }
-        var asked = /[?&]lang=(en|ar)(&|$)/.exec(window.location.search);
-        var locale = asked ? asked[1] : read("eulen.locale");
-        if (asked) {
-          try {
-            window.localStorage.setItem("eulen.locale", locale);
-          } catch (e) {}
+        // A link from the marketing site names its language (`?lang=`): it becomes this device's choice,
+        // and leaves the address, so a later choice on this page survives a reload.
+        var query = new URLSearchParams(window.location.search);
+        var asked = query.get("lang");
+        var locale = asked === "en" || asked === "ar" ? asked : read("eulen.locale");
+        if (query.has("lang")) {
+          if (asked === "en" || asked === "ar") {
+            try {
+              window.localStorage.setItem("eulen.locale", asked);
+            } catch (e) {}
+          }
+          query.delete("lang");
+          var rest = query.toString();
+          window.history.replaceState(
+            window.history.state,
+            "",
+            window.location.pathname + (rest ? "?" + rest : "") + window.location.hash,
+          );
         }
         if (locale !== "en" && locale !== "ar") {
           locale = "en";
