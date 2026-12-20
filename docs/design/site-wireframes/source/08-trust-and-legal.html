@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>08 · Privacy and security, and the legal pages — Eulen site wireframes</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+  .withindex { display: grid; grid-template-columns: 240px minmax(0, 760px); gap: 56px; align-items: start; }
+  @container frame (max-width: 720px) { .withindex { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+  .doc-sec + .doc-sec { margin-block-start: 36px; }
+</style>
+</head>
+<body>
+
+<header class="sheet-title">
+  <div>
+    <h1>08 · Privacy and security, and the legal pages</h1>
+    <p><code>/privacy-and-security</code> (plain words) &middot; <code>/privacy</code> and <code>/terms</code> (the legal texts, one template) &middot; each also under <code>/ar</code></p>
+  </div>
+  <div class="meta">
+    <p>Eulen marketing site &middot; structure only</p>
+    <p>No visual design, no copy: every label names a purpose</p>
+    <p>Draft for founder review &middot; 2026-12-18</p>
+  </div>
+</header>
+
+<template id="trust">
+<div class="page">
+  <div data-part="header"></div>
+  <main>
+    <section class="sec" style="border-block-start:0">
+      <span class="sec-tag">Page head</span>
+      <div class="stack measure" style="position:relative">
+        <span class="n mark">1</span>
+        <h1 class="slot h1">H1 &middot; what happens to your work</h1>
+        <div class="lines short"><i></i><i></i></div>
+        <p class="lbl">Last updated {date}</p>
+      </div>
+    </section>
+    <section class="sec">
+      <span class="sec-tag">In short</span>
+      <div class="cols" style="--c:3;position:relative">
+        <span class="n mark">2</span>
+        <div class="box stack sm"><h2 class="slot h4">What Eulen keeps</h2><div class="lines short"><i></i><i></i></div></div>
+        <div class="box stack sm"><h2 class="slot h4">What Eulen remembers, and how you change it</h2><div class="lines short"><i></i><i></i></div></div>
+        <div class="box stack sm"><h2 class="slot h4">Export and delete</h2><div class="lines short"><i></i><i></i></div></div>
+        <div class="box stack sm"><h2 class="slot h4">If your institution provides your plan</h2><div class="lines short"><i></i><i></i></div></div>
+        <div class="box stack sm"><h2 class="slot h4">Paying</h2><div class="lines short"><i></i><i></i></div></div>
+        <div class="box stack sm"><h2 class="slot h4">Asking us about your data</h2><div class="lines short"><i></i><i></i></div></div>
+      </div>
+    </section>
+    <section class="sec">
+      <span class="sec-tag">In full</span>
+      <div class="withindex">
+        <nav class="box stack sm" style="position:relative" aria-label="On this page">
+          <span class="n mark">3</span>
+          <b>On this page</b>
+          <span class="link">Section 1</span><span class="link">Section 2</span><span class="link">Section 3</span><span class="link">&hellip;</span>
+        </nav>
+        <div>
+          <div class="doc-sec stack"><h2 class="slot h3">H2 &middot; one subject from "in short", in full</h2><div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="doc-sec stack"><h2 class="slot h3">H2 &middot; the next subject</h2><div class="lines"><i></i><i></i><i></i><i></i></div></div>
+          <div class="doc-sec stack"><h2 class="slot h3">H2 &middot; how it is protected</h2><div class="lines"><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="doc-sec stack" style="position:relative"><span class="n mark">4</span><h2 class="slot h3">H2 &middot; the legal texts</h2><div class="actions"><span class="link">Privacy policy &rarr; /privacy</span><span class="link">Terms &rarr; /terms</span></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div data-part="footer"></div>
+</div>
+</template>
+
+<template id="legal">
+<div class="page">
+  <div data-part="header"></div>
+  <main>
+    <section class="sec" style="border-block-start:0">
+      <span class="sec-tag">Document head</span>
+      <div class="stack measure" style="position:relative">
+        <span class="n mark">5</span>
+        <h1 class="slot h1">H1 &middot; the document's title</h1>
+        <p class="lbl">Effective {date} &middot; previous versions (open)</p>
+        <div class="box dash">Which language's text governs: open (legal)</div>
+      </div>
+    </section>
+    <section class="sec">
+      <span class="sec-tag">Document</span>
+      <div class="withindex">
+        <nav class="box stack sm" style="position:relative" aria-label="Contents">
+          <span class="n mark">6</span>
+          <b class="wide-only">Contents</b>
+          <div class="narrow-only actions" style="justify-content:space-between"><b>Contents</b><span>+</span></div>
+          <span class="link wide-only">1. Section</span><span class="link wide-only">2. Section</span><span class="link wide-only">3. Section</span><span class="link wide-only">&hellip;</span>
+        </nav>
+        <div style="position:relative">
+          <span class="n mark">7</span>
+          <div class="doc-sec stack"><h2 class="slot h3">H2 &middot; 1. numbered section</h2><div class="lines"><i></i><i></i><i></i><i></i><i></i></div><h3 class="slot h4">H3 &middot; 1.1 numbered part</h3><div class="lines"><i></i><i></i><i></i></div></div>
+          <div class="doc-sec stack"><h2 class="slot h3">H2 &middot; 2. numbered section</h2><div class="lines"><i></i><i></i><i></i><i></i></div></div>
+          <div class="doc-sec stack"><h2 class="slot h3">H2 &middot; 3. numbered section</h2><div class="lines"><i></i><i></i><i></i><i></i><i></i></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div data-part="footer"></div>
+</div>
+</template>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Privacy and security, wide (1440 px)</p>
+    <div class="frame" data-w="wide" data-use="trust" data-lang="en"></div>
+  </div>
+  <aside class="legend">
+    <h2>Privacy and security</h2>
+    <ol>
+      <li><span class="n">1</span><b>Page head</b><p>For students, the people who pay for them, and institutions. Plain words; the date it last changed.</p></li>
+      <li><span class="n">2</span><b>In short</b><p>Six answers a visitor can read in a minute, each opening onto its full section. Only what is true in the product today: memory is shown and editable, work can be exported and the account deleted, an institution sees use and never content, payment happens on a secure page.</p></li>
+      <li><span class="n">3</span><b>In full</b><p>A reading column with its contents beside it (above it when narrow). No certificates or badges: Eulen has none to show, and none is implied.</p><p>Naming the companies that process data (payment, hosting) is a legal duty for the privacy policy; whether this plain page names them too is open (<span class="src">CLAUDE.md</span> §6.1 and the law, weighed by the founders).</p></li>
+      <li><span class="n">4</span><b>The legal texts</b><p>The two documents this page explains. This page has no sales action: nothing competes with reading it.</p></li>
+    </ol>
+    <h2 style="margin-block-start:28px">The legal pages (one template)</h2>
+    <ol>
+      <li><span class="n">5</span><b>Document head</b><p>Title, the date it takes effect, earlier versions if the founders keep them. Which language's text governs: open (legal).</p></li>
+      <li><span class="n">6</span><b>Contents</b><p>Every numbered section as a link; beside the text when wide, a closed row above it when narrow.</p></li>
+      <li><span class="n">7</span><b>Numbered sections</b><p>Numbered headings that each have an address, so support can link to a clause.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">A legal page, wide (1440 px)</p>
+    <div class="frame" data-w="wide" data-use="legal" data-lang="en"></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Privacy and security, narrow (390 px)</p>
+    <div class="frame" data-w="narrow" data-use="trust" data-lang="en"></div>
+  </div>
+  <div class="frame-wrap">
+    <p class="caption">A legal page, narrow (390 px)</p>
+    <div class="frame" data-w="narrow" data-use="legal" data-lang="en"></div>
+  </div>
+</div>
+
+<script src="wireframe.js"></script>
+</body>
+</html>

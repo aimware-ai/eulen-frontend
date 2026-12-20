@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>03 · Product — Eulen site wireframes</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+  .withindex { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; align-items: start; }
+  @container frame (max-width: 720px) { .withindex { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+  .chapter + .chapter { margin-block-start: 64px; padding-block-start: 40px; border-block-start: 1.5px solid #000; }
+</style>
+</head>
+<body>
+
+<header class="sheet-title">
+  <div>
+    <h1>03 · Product</h1>
+    <p><code>/product</code> &middot; <code>/ar/product</code> &middot; each chapter has its own address (<code>/product#writer</code>)</p>
+  </div>
+  <div class="meta">
+    <p>Eulen marketing site &middot; structure only</p>
+    <p>No visual design, no copy: every label names a purpose</p>
+    <p>Draft for founder review &middot; 2026-12-18</p>
+  </div>
+</header>
+
+<template id="product">
+<div class="page">
+  <div data-part="header"></div>
+  <main>
+    <section class="sec" style="border-block-start:0">
+      <span class="sec-tag">Page head</span>
+      <div class="stack measure" style="position:relative">
+        <span class="n mark">1</span>
+        <h1 class="slot h1">H1 &middot; what Eulen does, part by part</h1>
+        <div class="lines short"><i></i><i></i></div>
+        <div class="actions"><span class="btn primary out">Primary: Start free</span><span class="link">See plans &rarr; /pricing</span></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Chapters</span>
+      <div class="withindex">
+        <nav class="box stack sm" style="position:relative" aria-label="On this page">
+          <span class="n mark">2</span>
+          <b class="wide-only">On this page</b>
+          <div class="narrow-only actions" style="justify-content:space-between"><b>On this page</b><span>+</span></div>
+          <div class="wide-only stack sm">
+            <span class="link"><b>Chat</b> (current)</span>
+            <span class="link">Library and Reader</span>
+            <span class="link">Writer</span>
+            <span class="link">Flashcards and quizzes</span>
+            <span class="link">Study groups</span>
+            <span class="link">Tasks</span>
+            <span class="link">Dashboard and memory</span>
+            <span class="link">Also in Eulen</span>
+          </div>
+          <p class="note wide-only">stays in view beside the chapters</p>
+          <p class="note narrow-only">closed at first; the same eight links</p>
+        </nav>
+
+        <div>
+          <article class="chapter stack" style="position:relative">
+            <span class="n mark">3</span>
+            <h2 class="slot h2">H2 &middot; Chat <small>asking, answers with their sources, thinking, deep research, Council</small></h2>
+            <div class="actions" style="position:relative">
+              <span class="n" style="margin-inline-end:6px">4</span>
+              <span class="lbl" style="margin:0">Included in:</span>
+              <span class="data">matrix</span>
+              <div class="chips"><span class="chip">Idle</span><span class="chip">Plus</span><span class="chip">Pro</span><span class="chip">Max</span></div>
+            </div>
+            <div class="lines short measure"><i></i><i></i></div>
+            <div class="media" style="--h:340px"><span>Demonstration: an answer with its sources, written for this page</span></div>
+            <div class="cols" style="--c:2;position:relative">
+              <span class="n mark">5</span>
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific 1: answers show their sources</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific 2: how hard Eulen thinks</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific 3: deep research <span class="data">runs per 5 days</span></h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific 4: Council <span class="data">matrix</span></h3><div class="lines short"><i></i><i></i></div></div>
+            </div>
+          </article>
+
+          <article class="chapter stack">
+            <h2 class="slot h2">H2 &middot; Library and Reader <small>your files and imports; reading whole, or at the cited passage</small></h2>
+            <div class="actions"><span class="lbl" style="margin:0">Included in:</span><div class="chips"><span class="chip">Idle</span><span class="chip">Plus</span><span class="chip">Pro</span><span class="chip">Max</span></div></div>
+            <div class="lines short measure"><i></i><i></i></div>
+            <div class="media" style="--h:300px"><span>Demonstration: a cited passage opened in the reader</span></div>
+            <div class="cols" style="--c:2">
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific</h3><div class="lines short"><i></i><i></i></div></div>
+            </div>
+          </article>
+
+          <article class="chapter stack">
+            <h2 class="slot h2">H2 &middot; Writer <small>documents, spreadsheets and slides; Eulen suggests, the student decides</small></h2>
+            <div class="actions"><span class="lbl" style="margin:0">Included in:</span><div class="chips"><span class="chip">Idle</span><span class="chip">Plus</span><span class="chip">Pro</span><span class="chip">Max</span></div><span class="note">(a part of a chapter can differ by plan: said in its specific)</span></div>
+            <div class="lines short measure"><i></i><i></i></div>
+            <div class="media" style="--h:300px"><span>Demonstration: a suggested change waiting for the student's decision</span></div>
+            <div class="cols" style="--c:2">
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><h3 class="slot h4">H3 &middot; specific</h3><div class="lines short"><i></i><i></i></div></div>
+            </div>
+          </article>
+
+          <article class="chapter stack">
+            <h2 class="slot h2">H2 &middot; Flashcards and quizzes</h2>
+            <div class="actions"><span class="lbl" style="margin:0">Included in:</span><div class="chips"><span class="chip">Idle</span><span class="chip">Plus</span><span class="chip">Pro</span><span class="chip">Max</span></div></div>
+            <div class="lines short measure"><i></i><i></i></div>
+            <div class="media" style="--h:260px"><span>Demonstration</span></div>
+          </article>
+
+          <article class="chapter stack">
+            <h2 class="slot h2">H2 &middot; Study groups</h2>
+            <div class="actions"><span class="lbl" style="margin:0">Included in:</span><div class="chips"><span class="chip off">Idle</span><span class="chip">Plus</span><span class="chip">Pro</span><span class="chip">Max</span></div><span class="note">(a struck plan: not included, as the matrix says)</span></div>
+            <div class="lines short measure"><i></i><i></i></div>
+            <div class="media" style="--h:260px"><span>Demonstration</span></div>
+          </article>
+
+          <article class="chapter stack">
+            <h2 class="slot h2">H2 &middot; Tasks <small>work Eulen does on a schedule, its results waiting in notifications</small></h2>
+            <div class="actions"><span class="lbl" style="margin:0">Included in:</span><div class="chips"><span class="chip off">Idle</span><span class="chip off">Plus</span><span class="chip off">Pro</span><span class="chip">Max</span></div></div>
+            <div class="lines short measure"><i></i><i></i></div>
+            <div class="media" style="--h:260px"><span>Demonstration</span></div>
+          </article>
+
+          <article class="chapter stack">
+            <h2 class="slot h2">H2 &middot; Dashboard and memory <small>what needs the student now, their week, what Eulen remembers</small></h2>
+            <div class="actions"><span class="lbl" style="margin:0">Included in:</span><div class="chips"><span class="chip">&hellip;</span></div><span class="note">(dashboard by plan; memory on every plan)</span></div>
+            <div class="lines short measure"><i></i><i></i></div>
+            <div class="media" style="--h:260px"><span>Demonstration</span></div>
+          </article>
+
+          <article class="chapter stack" style="position:relative">
+            <span class="n mark">6</span>
+            <h2 class="slot h2">H2 &middot; also in Eulen</h2>
+            <div class="cols" style="--c:3">
+              <div class="stack sm"><span class="icon"></span><h3 class="slot h4">H3 &middot; search and the archive</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><span class="icon"></span><h3 class="slot h4">H3 &middot; notifications</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><span class="icon"></span><h3 class="slot h4">H3 &middot; export</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><span class="icon"></span><h3 class="slot h4">H3 &middot; language and display</h3><div class="lines short"><i></i><i></i></div></div>
+              <div class="stack sm"><span class="icon"></span><h3 class="slot h4">H3 &middot; sounds and motion</h3><div class="lines short"><i></i><i></i></div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <span class="sec-tag">Closing</span>
+      <div class="stack center" style="position:relative">
+        <span class="n mark">G3</span>
+        <h2 class="slot h2">H2 &middot; the closing invitation</h2>
+        <div class="actions"><span class="btn primary out">Primary: Start free</span><span class="link out">Sign in</span></div>
+      </div>
+    </section>
+  </main>
+  <div data-part="footer"></div>
+</div>
+</template>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Wide (1440 px)</p>
+    <div class="frame" data-w="wide" data-use="product" data-lang="en"></div>
+  </div>
+  <aside class="legend">
+    <h2>What each part is for</h2>
+    <ol>
+      <li><span class="n">1</span><b>Page head</b><p>Names the page's subject, one lead, the primary action and a way to the prices.</p></li>
+      <li><span class="n">2</span><b>On this page</b><p>The chapters as links, with the one being read marked (<code>aria-current</code>). Beside the chapters while they scroll, so the page's length never hides where you are. Each chapter has its own address, so the Home page's moments and a student's shared link land on it.</p></li>
+      <li><span class="n">3</span><b>A chapter, drawn for each part of Eulen</b><p>The part's name (<code>h2</code>), which plans include it, one lead, a demonstration and 2–4 specifics. Seven chapters: Chat, Library and Reader, Writer, Flashcards and quizzes, Study groups, Tasks, Dashboard and memory. Only what a student can use in the app today is described (P6 in <span class="src">22-plans-brief.md</span>), and a chapter is added when its part ships.</p></li>
+      <li><span class="n">4</span><b>Included in</b><p>The four plans, each marked included or not, read from the backend's matrix (<code>tiers</code> in <code>GET /v1/plans</code>), the same matrix the app's comparison reads. While it loads, the line keeps its place with placeholders; if it cannot load, the line is left out rather than guessed. Where only part of a chapter differs by plan, the specific says so.</p></li>
+      <li><span class="n">5</span><b>Specifics</b><p>Two to four facts a student can check, each a short heading and two lines. A number appears only if it is a plan's (deep research runs, from the backend).</p></li>
+      <li><span class="n">6</span><b>Also in Eulen</b><p>The smaller parts, briefly, so the chapters stay about the large ones.</p></li>
+      <li><span class="n">G3</span><b>Closing band</b><p>As on sheet 01.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Narrow (390 px)</p>
+    <div class="frame" data-w="narrow" data-use="product" data-lang="en"></div>
+  </div>
+  <aside class="legend">
+    <h2>Narrow: what changes</h2>
+    <ol>
+      <li><span class="n">2</span><b>On this page</b><p>Above the chapters and closed at first: one row that opens to the same links. It does not follow the scroll, so the header is the only bar over the page.</p></li>
+      <li><span class="n">3</span><b>Chapters</b><p>One column: name, plans, lead, demonstration, specifics.</p></li>
+      <li><span class="n">4</span><b>Included in</b><p>The four plans wrap to a second line if they must; never cut.</p></li>
+    </ol>
+  </aside>
+</div>
+
+<script src="wireframe.js"></script>
+</body>
+</html>
