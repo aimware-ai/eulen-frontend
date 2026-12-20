@@ -1,6 +1,8 @@
 /*
- * The site is drawn in the app's design system (CLAUDE.md §4.1): its typefaces and its tokens, from the
- * app's own stylesheets, so the two can never drift apart.
+ * The site starts from the app's design system: its typefaces and its tokens, from the app's own
+ * stylesheets, so what the two share can never drift apart. Beyond the minimum brand identity the site
+ * is free in its design (founders' instruction, 2026-12-19); the values it adds are its own tokens.
  */
 @import "../../../src/styles/fonts.css";
 @import "../../../src/styles/tokens.css";
+@import "./site-tokens.css";

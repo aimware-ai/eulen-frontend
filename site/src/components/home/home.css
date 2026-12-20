@@ -1,0 +1,779 @@
+/*
+ * Home after Moments (docs/design/41-site-bridge-and-page.md). "How Eulen answers" stands on Eulen's own
+ * color, the body the bridge has just made the whole screen (`--color-character-body`); at its foot the
+ * morning rises as a wide arc, and the rest of the page is read in it, on the page's light ground.
+ */
+
+/* ---------- Shared ---------- */
+
+.home-answers,
+.home-morning {
+  container: home / inline-size;
+}
+
+.home-head {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 40rem;
+}
+
+.home-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  max-inline-size: none;
+}
+
+.home-heading {
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(2.1rem, 4.4cqi, 3.6rem);
+  line-height: 1.08;
+  text-wrap: balance;
+  /* A word longer than a narrow column at the largest text sizes breaks, hyphenated, rather than being cut. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.home-heading:lang(ar),
+.home-closing-heading:lang(ar),
+.home-title:lang(ar) {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+
+.home-lead {
+  margin: 0;
+  max-inline-size: 34rem;
+  font-size: clamp(1.0625rem, 1.45cqi, 1.25rem);
+  line-height: 1.6;
+  color: var(--home-quiet, var(--color-text-secondary));
+}
+
+.home-title {
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(1.45rem, 2.2cqi, 1.9rem);
+  line-height: 1.15;
+}
+
+.home-text {
+  margin: 0;
+  max-inline-size: 26rem;
+  font-size: var(--type-body-size);
+  line-height: 1.6;
+  color: var(--home-quiet, var(--color-text-secondary));
+}
+
+/*
+ * A text link (43-site-interaction.md §2): underlined in a soft tone of its own color, the line
+ * deepening to the full color under the pointer on the app's link time (`motion.link-color`). Its
+ * row reaches the 44 px target.
+ */
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  color: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, currentcolor 40%, transparent);
+  text-underline-offset: 0.25em;
+  border-radius: var(--radius-link);
+  corner-shape: var(--corner-shape);
+  transition: text-decoration-color var(--motion-link-color) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-link:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+.home-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.home-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A window onto Eulen: the product on its own surface. On Eulen's color
+   (How Eulen answers) it stands with no border or shadow; in the morning it keeps both. */
+.home-window {
+  block-size: 23rem;
+}
+
+.home-window-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  overflow: clip;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-dialog);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  box-shadow: 0 1.5rem 3.5rem -1.5rem color-mix(in oklab, var(--site-night-deep) 45%, transparent);
+  text-align: start;
+}
+
+.home-thread {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1.25rem clamp(1rem, 2.4cqi, 1.5rem);
+  mask-image: linear-gradient(black calc(100% - 3.5rem), transparent);
+}
+
+.home-opened {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-card);
+  background-color: var(--color-fill);
+}
+
+.home-review {
+  padding: 1.25rem clamp(1rem, 2.4cqi, 1.5rem);
+}
+
+.home-review-surface {
+  font-size: var(--type-callout-size);
+  line-height: 1.6;
+}
+
+.home-review-surface ins {
+  margin-inline-start: 0.3em;
+}
+
+/* ---------- How Eulen answers: on Eulen's own color ---------- */
+
+/* The ground is the character's body color and the words are the color made to stand on it, so both
+   follow the contrast: Royal Blue and Ivory. It rises over the bridge's layer (z-index), which is already this color. */
+.home-answers {
+  --home-quiet: color-mix(in oklab, var(--color-brand-on) 86%, var(--color-character-body));
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: clamp(3rem, 7cqi, 5.5rem);
+  padding-block: clamp(3rem, 7cqi, 6rem) 0;
+  padding-inline: clamp(1.25rem, 6vw, 8rem);
+  background-color: var(--color-character-body);
+  color: var(--color-brand-on);
+}
+
+.home-answers > .home-head {
+  justify-self: center;
+  max-inline-size: 44rem;
+  text-align: center;
+}
+
+.home-answers .home-lead {
+  margin-inline: auto;
+}
+
+.home-behaviors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(1.5rem, 3cqi, 2.75rem);
+  inline-size: 100%;
+  max-inline-size: 84rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.home-behavior {
+  display: grid;
+  /* Never wider than its column: a window's widest line wraps or clips inside it, at any text size. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+
+/* The middle behavior stands a little lower, so the three read as a sequence, not a grid of cards. */
+.home-behavior[data-behavior="unsure"] {
+  margin-block-start: clamp(0rem, 6cqi, 5rem);
+}
+
+.home-behavior .home-window {
+  block-size: 26rem;
+  margin-block-start: 1rem;
+}
+
+.home-pair .home-window {
+  block-size: 16rem;
+}
+
+.home-answers .home-window-stage {
+  border: 0;
+  box-shadow: none;
+}
+
+/* The morning rising at the section's foot: a wide arc of the page's ground. */
+.home-dawn {
+  block-size: clamp(5rem, 14cqi, 11rem);
+  margin-inline: calc(clamp(1.25rem, 6vw, 8rem) * -1);
+  border-start-start-radius: 50% 100%;
+  border-start-end-radius: 50% 100%;
+  background-color: var(--color-background);
+}
+
+/* One live detail per window, the first time it is seen. */
+.home-answers[data-live] .home-reveal {
+  transition:
+    opacity var(--motion-enter) var(--ease-out-strong),
+    translate var(--motion-enter) var(--ease-out-strong);
+  transition-delay: calc(var(--motion-enter) * 3);
+}
+
+.home-answers[data-live] .home-behavior:not([data-seen]) .home-reveal {
+  opacity: 0;
+  translate: 0 0.5rem;
+}
+
+/* ---------- The morning ---------- */
+
+.home-morning {
+  display: grid;
+  /* Its sections are never wider than the page, whatever the widest thing in them at any text size. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(6rem, 12cqi, 10rem);
+  padding-block: clamp(2rem, 5cqi, 4rem) clamp(5rem, 10cqi, 8rem);
+  padding-inline: clamp(1.25rem, 6vw, 8rem);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.home-morning > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2rem, 4cqi, 3.5rem);
+  inline-size: 100%;
+  max-inline-size: 76rem;
+  margin-inline: auto;
+}
+
+/* Languages: the same exchange in each, side by side. */
+.home-pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.5rem, 4cqi, 3.5rem);
+  margin-block-start: 3rem;
+}
+
+.home-pair-side {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+
+.home-caption {
+  font-size: var(--type-subhead-size);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/*
+ * The enzyme the windows' question is about, drawn in the margin above them (enzyme.ts): beside the
+ * lead, where the second window begins. The lead ends short of it at every width and text size, so
+ * the two never meet. It is drawn facing the reading direction, its product flying off toward the
+ * line's end.
+ */
+.home-languages > .home-head {
+  max-inline-size: none;
+}
+
+.home-languages .home-heading {
+  max-inline-size: 40rem;
+}
+
+.home-languages .home-lead {
+  max-inline-size: min(34rem, 48% - 1.5rem);
+}
+
+.home-enzyme {
+  position: absolute;
+  inset-block-end: calc(100% + 0.75rem);
+  inset-inline-start: 48%;
+  inline-size: min(clamp(6.5rem, 15cqi, 11rem), 50%);
+  block-size: auto;
+  aspect-ratio: 800 / 540;
+  overflow: visible;
+  fill: var(--site-ink-rose);
+  pointer-events: none;
+}
+
+.home-enzyme:dir(rtl) {
+  scale: -1 1;
+}
+
+.home-facts,
+.home-commitment-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem clamp(1.5rem, 3cqi, 3rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-commitment-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.home-fact,
+.home-commitment {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.home-fact-title {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+
+.home-fact-text {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.home-commitment-icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin-block-end: 0.5rem;
+  color: var(--color-brand);
+}
+
+/* Plans: four tiles, the emphasized one in Royal Blue. */
+.home-plan-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-plan {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-block-size: 9.5rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+}
+
+.home-plan[data-emphasis] {
+  border: 2px solid var(--color-brand);
+  background-color: color-mix(in oklab, var(--color-brand) 8%, var(--color-background));
+}
+
+.home-plan-name {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: var(--type-title-2-size);
+}
+
+.home-plan-price {
+  margin: 0;
+  font-size: var(--type-headline-size);
+  font-weight: var(--weight-semibold);
+}
+
+.home-plan-daily {
+  margin: 0;
+  font-size: var(--type-subhead-size);
+  color: var(--color-text-secondary);
+}
+
+.home-plan-placeholder {
+  display: block;
+  inline-size: 7rem;
+  block-size: 1.1rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-fill);
+}
+
+.home-plan-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.home-plan-status:empty {
+  display: none;
+}
+
+/*
+ * Institutions: one band in two halves. The campus fills its half to the band's edges, clipped by the
+ * band's corners; the words keep the band's padding in theirs.
+ */
+.home-morning > .home-institutions {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-radius: var(--radius-dialog);
+  background-color: color-mix(in oklab, var(--color-brand) 7%, var(--color-background));
+}
+
+/* Its own size never sets the row's height: the words do, and the campus covers whatever they leave. */
+.home-institutions-art {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 22rem;
+  object-fit: cover;
+  contain: size;
+}
+
+.home-institutions-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+  align-self: center;
+  padding: clamp(2rem, 5cqi, 4rem);
+  max-inline-size: 40rem;
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+/* Questions: the heading beside the list. */
+.home-morning > .home-questions {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+}
+
+/*
+ * Each question is a row between hairlines (43-site-interaction.md §3). The highlight slides beneath
+ * the rows (Questions.tsx), inset from the hairlines, with a list row's corners; the rows paint no
+ * fill of their own.
+ */
+.home-question-list {
+  position: relative;
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.home-question-highlight {
+  z-index: 0;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+}
+
+.home-question {
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.home-question-heading {
+  margin: 0;
+  padding-block: 0.25rem;
+  font: inherit;
+}
+
+.home-question-trigger {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-family: inherit;
+  font-size: var(--type-headline-size);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+  text-align: start;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-question-trigger:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+/* The chevron turns to face up while its answer is open (motion.chevron), in the secondary color, and
+   takes the question's own color while the question is lit or open. */
+.home-question-chevron {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--color-text-secondary);
+  transition:
+    rotate var(--motion-chevron) var(--ease-standard),
+    color var(--motion-control-color) var(--ease-standard);
+}
+
+.home-question-trigger[data-panel-open] .home-question-chevron {
+  rotate: 180deg;
+  color: var(--color-text-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-question-trigger:hover .home-question-chevron {
+    color: var(--color-text-primary);
+  }
+}
+
+/* The answer opens to its height and closes back to nothing (motion.resize), as the Disclosure's
+   panel does. */
+.home-question-panel {
+  box-sizing: border-box;
+  block-size: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition: block-size var(--motion-resize) var(--ease-standard);
+}
+
+.home-question-panel[data-starting-style],
+.home-question-panel[data-ending-style] {
+  block-size: 0;
+}
+
+.home-question-answer {
+  margin: 0;
+  padding: 0.25rem 1rem 1.5rem;
+  max-inline-size: 40rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* The closing: Eulen, and two hand-drawn lines from it to the two ways in (ClosingLines.tsx). */
+.home-morning > .home-closing {
+  position: relative;
+  justify-items: center;
+  gap: 1.5rem;
+  text-align: center;
+}
+
+.home-closing-eulen {
+  inline-size: min(21%, 6.3rem);
+}
+
+/* Over the section in its own pixels; the pointer passes through to the actions. */
+.home-lines {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-line[data-line="arrow"] {
+  fill: var(--site-ink-lilac);
+}
+
+.home-line[data-line="star"] {
+  fill: var(--site-ink-mint);
+}
+
+.home-closing-heading {
+  margin: 0;
+  max-inline-size: 18ch;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(2.4rem, 5.4cqi, 4.4rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.home-closing .home-lead {
+  margin-inline: auto;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+/* ---------- Narrower ---------- */
+
+@container home (inline-size < 1000px) {
+  .home-behaviors {
+    grid-template-columns: minmax(0, 1fr);
+    max-inline-size: 36rem;
+    gap: 4rem;
+  }
+
+  .home-behavior[data-behavior="unsure"] {
+    margin-block-start: 0;
+  }
+
+  .home-commitment-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-plan-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container home (inline-size < 720px) {
+  .home-pair,
+  .home-facts,
+  .home-commitment-list,
+  .home-morning > .home-questions,
+  .home-morning > .home-institutions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Stacked, the campus above the words, at the painting's own proportions. */
+  .home-institutions-art {
+    block-size: auto;
+    min-block-size: 0;
+    aspect-ratio: 3 / 2;
+    contain: none;
+  }
+
+  /*
+   * One window under the other: the lead takes the full width, and the enzyme moves to the line's end
+   * above the first window, in a margin made tall enough for it.
+   */
+  .home-languages .home-lead {
+    max-inline-size: 34rem;
+  }
+
+  .home-pair {
+    margin-block-start: 4rem;
+  }
+
+  .home-enzyme {
+    inset-inline: auto 0.25rem;
+    inline-size: 6.5rem;
+  }
+
+  /* The plans as rows, name and price, so all four stay comparable in one view. */
+  .home-plan-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .home-plan {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 1rem;
+    min-block-size: 0;
+    padding: 1rem 1.25rem;
+    border-radius: 0;
+    border-block-start-width: 0;
+  }
+
+  .home-plan:first-child {
+    border-block-start-width: 1px;
+    border-start-start-radius: var(--radius-card);
+    border-start-end-radius: var(--radius-card);
+  }
+
+  .home-plan:last-child {
+    border-end-start-radius: var(--radius-card);
+    border-end-end-radius: var(--radius-card);
+  }
+
+  .home-plan[data-emphasis] {
+    border-block-start-width: 2px;
+  }
+
+  .home-plan-name {
+    grid-row: span 2;
+    margin: 0;
+  }
+
+  .home-plan-price,
+  .home-plan-daily {
+    text-align: end;
+  }
+
+  .home-window {
+    block-size: 22rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .home-answers,
+  .home-morning,
+  .home-window-stage,
+  .home-morning > .home-institutions {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .home-dawn {
+    display: none;
+  }
+
+  .home-line[data-line],
+  .home-enzyme {
+    fill: CanvasText;
+  }
+
+  /* With no border in the page's own colors, the window keeps its edge here. */
+  .home-answers .home-window-stage {
+    border: 1px solid CanvasText;
+  }
+
+  .home-link {
+    color: LinkText;
+    text-decoration-color: currentcolor;
+  }
+
+  .home-question-trigger,
+  .home-question-chevron {
+    color: ButtonText;
+  }
+
+  .home-question-trigger:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* ---------- Reduced motion (09-motion.md §5): the states stay, nothing travels or turns ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .home-link,
+  .home-question-chevron,
+  .home-question-panel {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] :is(.home-link, .home-question-chevron, .home-question-panel) {
+  transition: none;
+}

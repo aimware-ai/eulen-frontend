@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as Char123LocaleChar125RouteRouteImport } from './routes/{-$locale}/route'
 import { Route as Char123LocaleChar125IndexRouteImport } from './routes/{-$locale}/index'
+import { Route as Char123LocaleChar125PreviewRouteImport } from './routes/{-$locale}/preview'
+import { Route as Char123LocaleChar125PreviewNotFoundRouteImport } from './routes/{-$locale}/preview_.not-found'
 
 const Char123LocaleChar125RouteRoute =
   Char123LocaleChar125RouteRouteImport.update({
@@ -24,25 +26,52 @@ const Char123LocaleChar125IndexRoute =
     path: '/',
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any)
+const Char123LocaleChar125PreviewRoute =
+  Char123LocaleChar125PreviewRouteImport.update({
+    id: '/preview',
+    path: '/preview',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125PreviewNotFoundRoute =
+  Char123LocaleChar125PreviewNotFoundRouteImport.update({
+    id: '/preview_/not-found',
+    path: '/preview/not-found',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
+  '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/preview/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
 }
 export interface FileRoutesByTo {
+  '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/preview/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
+  '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/preview_/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/{-$locale}' | '/{-$locale}/'
+  fullPaths:
+    | '/{-$locale}'
+    | '/{-$locale}/preview'
+    | '/{-$locale}/'
+    | '/{-$locale}/preview/not-found'
   fileRoutesByTo: FileRoutesByTo
-  to: '/{-$locale}'
-  id: '__root__' | '/{-$locale}' | '/{-$locale}/'
+  to: '/{-$locale}/preview' | '/{-$locale}' | '/{-$locale}/preview/not-found'
+  id:
+    | '__root__'
+    | '/{-$locale}'
+    | '/{-$locale}/preview'
+    | '/{-$locale}/'
+    | '/{-$locale}/preview_/not-found'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -65,16 +94,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char123LocaleChar125IndexRouteImport
       parentRoute: typeof Char123LocaleChar125RouteRoute
     }
+    '/{-$locale}/preview': {
+      id: '/{-$locale}/preview'
+      path: '/preview'
+      fullPath: '/{-$locale}/preview'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/preview_/not-found': {
+      id: '/{-$locale}/preview_/not-found'
+      path: '/preview/not-found'
+      fullPath: '/{-$locale}/preview/not-found'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewNotFoundRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
   }
 }
 
 interface Char123LocaleChar125RouteRouteChildren {
+  Char123LocaleChar125PreviewRoute: typeof Char123LocaleChar125PreviewRoute
   Char123LocaleChar125IndexRoute: typeof Char123LocaleChar125IndexRoute
+  Char123LocaleChar125PreviewNotFoundRoute: typeof Char123LocaleChar125PreviewNotFoundRoute
 }
 
 const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChildren =
   {
+    Char123LocaleChar125PreviewRoute: Char123LocaleChar125PreviewRoute,
     Char123LocaleChar125IndexRoute: Char123LocaleChar125IndexRoute,
+    Char123LocaleChar125PreviewNotFoundRoute:
+      Char123LocaleChar125PreviewNotFoundRoute,
   }
 
 const Char123LocaleChar125RouteRouteWithChildren =
