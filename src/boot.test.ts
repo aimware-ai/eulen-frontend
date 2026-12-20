@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import html from "../index.html?raw";
-import { browserLocale } from "./lib/i18n/preference";
+import { addressLocale, browserLocale } from "./lib/i18n/preference";
 
 /**
  * The boot script in `index.html` runs before any bundle, so it repeats the choices of
@@ -49,6 +49,22 @@ describe("the boot script", () => {
   it("prefers the language this device chose, and ignores a stored value it does not know", () => {
     expect(boot({ "eulen.locale": "ar" }, ["en"])).toMatchObject({ lang: "ar", dir: "rtl" });
     expect(boot({ "eulen.locale": "xx" }, ["ar"])).toMatchObject({ lang: "ar", dir: "rtl" });
+  });
+
+  it("takes the language an address asks for, as the app does, and keeps it as the device's choice", () => {
+    // The device chose Arabic before; an address may ask otherwise. `stored` is what the device keeps.
+    for (const [search, expected, stored] of [
+      ["?lang=en", "en", "en"],
+      ["?next=%2Fplans&lang=en", "en", "en"],
+      ["?lang=fr", "ar", "ar"],
+      ["?language=en", "ar", "ar"],
+    ] as const) {
+      window.history.replaceState(null, "", `/sign-up${search}`);
+      expect(addressLocale(search) ?? "ar").toBe(expected);
+      expect(boot({ "eulen.locale": "ar" }, ["ar"]).lang).toBe(expected);
+      expect(window.localStorage.getItem("eulen.locale")).toBe(stored);
+    }
+    window.history.replaceState(null, "", "/");
   });
 
   it("sets the chosen appearance and contrast, and leaves them to the device otherwise", () => {

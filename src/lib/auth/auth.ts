@@ -15,6 +15,7 @@ import {
   OAUTH_CALLBACK_PATH,
   rememberReturnPath,
   takeReturnPath,
+  takeSignUpReturn,
   VERIFY_PATH,
 } from "./redirect";
 
@@ -441,6 +442,9 @@ export function createAuth(options: AuthOptions): Auth {
       await initialized;
       const flow = redirect?.flow ?? null;
       const returnTo = redirect?.path === OAUTH_CALLBACK_PATH ? takeReturnPath() : null;
+      // A confirmed email sign-up goes on to where it was headed (a plan chosen on the marketing site),
+      // taken only once the link has worked, so a resent link still finds it.
+      const confirmed = () => returnTo ?? (flow === "signup" ? takeSignUpReturn() : null);
       if (redirect === null) return { ok: false, failure: "link_expired", flow };
       if (redirect.error !== null) {
         const failure = failureOfRedirect(redirect.error, redirect.errorCode);
@@ -463,7 +467,7 @@ export function createAuth(options: AuthOptions): Auth {
           if (flow === "email_change") {
             return { ok: true, recovery: false, returnTo: "/settings", emailChange: "done" };
           }
-          return { ok: true, recovery, returnTo, emailChange: null };
+          return { ok: true, recovery, returnTo: confirmed(), emailChange: null };
         }
         // The sign-in server's own link for an email change (its templates, where eulen-backend's
         // email hook is not in front of it) confirms the first address with a redirect that carries
@@ -488,7 +492,12 @@ export function createAuth(options: AuthOptions): Auth {
             return { ok: true, recovery: false, returnTo: "/settings", emailChange: "done" };
           }
           await revokeReplaced(before.session);
-          return { ok: true, recovery: type === "recovery", returnTo, emailChange: null };
+          return {
+            ok: true,
+            recovery: type === "recovery",
+            returnTo: confirmed(),
+            emailChange: null,
+          };
         }
       } catch (error) {
         log.warn("Finishing a sign-in redirect failed: {error}", { error: describeError(error) });

@@ -19,8 +19,10 @@ vi.mock("../../lib/sound/sound", () => ({
 const signUp =
   vi.fn<() => Promise<{ ok: true; confirmationSent: boolean } | { ok: false; failure: string }>>();
 const signInWith = vi.fn<() => Promise<{ ok: true }>>();
+const rememberSignUpReturn = vi.fn<(path: string | null) => void>();
 vi.mock("../../lib/auth", () => ({
   useAuth: () => ({ signUp, signInWith }),
+  rememberSignUpReturn,
 }));
 vi.mock("./useCaptcha", () => ({
   useCaptcha: () => ({
@@ -45,13 +47,14 @@ afterEach(() => {
   forgetKey();
   signUp.mockReset();
   signInWith.mockReset();
+  rememberSignUpReturn.mockReset();
   vi.unstubAllGlobals();
 });
 
-function setup() {
+function setup(returnTo: string | null = null) {
   vi.stubGlobal("DOMMatrixReadOnly", RestingMatrix);
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <SignUpForm returnTo={null} /> }),
+    routeTree: createRootRoute({ component: () => <SignUpForm returnTo={returnTo} /> }),
     history: createMemoryHistory({ initialEntries: ["/sign-up"] }),
   });
   render(
@@ -151,5 +154,14 @@ describe("SignUpForm's activation key (36-institution.md §6.1)", () => {
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     await userEvent.setup().click(disclosure);
     expect(await screen.findByRole("textbox", { name: "Activation key" })).toHaveValue("");
+  });
+
+  it("keeps where the sign-up was headed for its confirmation link (38-site-structure.md Q12)", async () => {
+    signUp.mockResolvedValue({ ok: true, confirmationSent: true });
+    const user = setup("/plans?interval=month");
+    await fillAccount(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
+    expect(rememberSignUpReturn).toHaveBeenCalledWith("/plans?interval=month");
   });
 });

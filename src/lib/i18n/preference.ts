@@ -4,8 +4,8 @@ import { LOCALES, type Locale } from "./locales";
 /**
  * The interface language (FRONTEND_TECH_STACK.md §5, §7.2).
  *
- * Before sign-in, this device's choice decides, stored in this browser and shared by its tabs; with no
- * choice yet, the browser's preferred languages pick English or Arabic. Once the signed-in account's
+ * Before sign-in, this device's choice decides, stored in this browser and shared by its tabs. An
+ * address with `?lang=` (a link from the marketing site) makes that choice. With no choice yet, the browser's preferred languages pick English or Arabic. Once the signed-in account's
  * `preferred_language` is known (from `GET /v1/me`), it decides instead, because the backend writes
  * every email and message in it; the device keeps it too, so the next visit opens in it before
  * anything loads. The boot script in `index.html` makes the same choice before the first paint
@@ -29,7 +29,22 @@ export function browserLocale(languages: readonly string[] = navigator.languages
   return "en";
 }
 
+/**
+ * The language an address asks for with `?lang=` (`en` or `ar`), or null: the marketing site's links
+ * into the app carry the language the visitor was reading it in (38-site-structure.md Q8), so sign-up
+ * and everything after it open in that language. It is taken as this device's choice.
+ */
+export function addressLocale(search: string = window.location.search): Locale | null {
+  const asked = new URLSearchParams(search).get("lang");
+  return isLocale(asked) ? asked : null;
+}
+
 function readDevice(): Locale {
+  const asked = addressLocale();
+  if (asked !== null) {
+    writeDevice(asked);
+    return asked;
+  }
   try {
     const stored = window.localStorage.getItem(LOCALE_KEY);
     if (isLocale(stored)) return stored;
