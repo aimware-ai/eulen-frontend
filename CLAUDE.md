@@ -174,6 +174,13 @@ Start with `frontend-craft:using-frontend-craft` (the router), then load every s
 
 Every feature provides complete keyboard operation with visible focus, correct screen-reader semantics, usable layouts at large text sizes, dark and increased-contrast appearances, forced-colors support, reduced-motion alternatives, meaning never conveyed by color alone, and the target sizes in §4.2. An inaccessible feature is not complete.
 
+**Testing exceptions for the marketing site** (founders' decision, 2026-12-20; `docs/design/38-site-structure.md` §9.1). For `site/` only, three checks are permanently not required:
+- testing with a screen reader (VoiceOver or any other);
+- testing on a real phone;
+- measuring motion's frame times on a low-end device.
+
+The floor itself still binds the site in full. Its semantics, keyboard operation, large text, forced colors, reduced motion and target sizes are verified by automated means: role and name queries in unit tests, an axe WCAG 2.2 AA scan of each page in the site's end-to-end tests, and scripted keyboard and display runs. Where a site document lists these three checks as not verified, they are not owed. The app is unchanged: every check above still applies to it.
+
 ### 4.5 How to treat these laws
 
 They are heuristics. Most of the evidence comes from laboratory tasks, not interfaces. Use them as design inputs, then validate against real behavior. Never cite a number (for example "7±2" or "400 ms") as a law. Use the budgets above.
@@ -187,7 +194,7 @@ The marketing site (`site/`, served at `eulen.ai`) is **free, open and creativel
   - The site writes its own values in `site/src/styles/site-tokens.css`.
   - Site designs may be explored and built for the founders to review, without waiting for an approved brief.
 - **Expressive and user-facing.** The site is creative, expressive and warm. Its messaging speaks to the people it is for: their deepest needs and aspirations, and the value Eulen brings them. It never talks technology or architecture.
-- **What still binds it:** the accessibility floor (§4.4), the bilingual experience (§5), the copy constraints and honesty rule (§6), and security (§7.4).
+- **What still binds it:** the accessibility floor (§4.4, with its testing exceptions for the site), the bilingual experience (§5), the copy constraints and honesty rule (§6), and security (§7.4).
 
 ---
 
