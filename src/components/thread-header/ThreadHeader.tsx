@@ -26,6 +26,10 @@ export interface ThreadHeaderProps {
   onUnshare?: (() => void) | undefined;
   /** Sets up a task whose results go to it, on a plan with tasks. */
   onMakeTask?: (() => void) | undefined;
+  /** The course it is filed under, as a link to the course's page (46-courses.md §4.4). */
+  course?: ReactNode;
+  /** Takes it out of that course (its creator). */
+  onLeaveCourse?: (() => void) | undefined;
   /**
    * The title's heading level. Default 1: in the app it is the page's one `h1`. A page that shows the
    * header inside its own outline (the design playground) lowers it.
@@ -49,6 +53,8 @@ export function ThreadHeader({
   onShare,
   onUnshare,
   onMakeTask,
+  course,
+  onLeaveCourse,
   headingLevel = 1,
 }: ThreadHeaderProps) {
   const Heading = `h${headingLevel}` as const;
@@ -96,10 +102,15 @@ ${renaming}`,
           </Heading>
         </Tooltip>
       )}
+      {course && !renaming ? <div className="eulen-thread-header-course">{course}</div> : null}
       {members ? <div className="eulen-thread-header-members">{members}</div> : null}
       {!newChat &&
       !renaming &&
-      ((canManage && onRename && onArchive) || onShare || onUnshare || onMakeTask) ? (
+      ((canManage && onRename && onArchive) ||
+        onShare ||
+        onUnshare ||
+        onMakeTask ||
+        onLeaveCourse) ? (
         <ThreadMenu
           size="sm"
           title={shown}
@@ -108,6 +119,7 @@ ${renaming}`,
           onShare={onShare}
           onUnshare={onUnshare}
           onMakeTask={onMakeTask}
+          onLeaveCourse={onLeaveCourse}
         />
       ) : null}
     </div>

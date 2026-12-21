@@ -20,6 +20,8 @@ import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
 import { useThreadDetail } from "../conversation";
+import { courseLabel, languageOf } from "../courses/api";
+import { useCourse } from "../courses/queries";
 import { deviceTimeZone, useMe } from "../preferences/usePreferences";
 import { useSkillLibrary } from "../skills";
 import {
@@ -59,6 +61,8 @@ export interface NewTaskSearch {
   /** The kind to start with: `type`, since `kind` is the Library's filter in the shared search. */
   type?: TaskKind;
   thread?: string;
+  /** The course to prepare for (46-courses.md): the kind is then preparation, and fixed. */
+  course?: string;
 }
 
 const DEFAULT_TIME = "09:00";
@@ -161,7 +165,12 @@ function NewTask({ search }: { search: NewTaskSearch }) {
   }
   return (
     <Frame back={back}>
-      <TaskForm task={null} initialKind={search.type ?? null} threadId={search.thread ?? null} />
+      <TaskForm
+        task={null}
+        initialKind={search.type ?? null}
+        threadId={search.thread ?? null}
+        courseId={search.course ?? null}
+      />
     </Frame>
   );
 }
@@ -218,7 +227,12 @@ function EditTask({ taskId }: { taskId: string }) {
   }
   return (
     <Frame back={back}>
-      <TaskForm task={task} initialKind={task.kind} threadId={task.thread_id} />
+      <TaskForm
+        task={task}
+        initialKind={task.kind}
+        threadId={task.thread_id}
+        courseId={task.course_id}
+      />
     </Frame>
   );
 }
@@ -235,10 +249,13 @@ function TaskForm({
   task,
   initialKind,
   threadId,
+  courseId,
 }: {
   task: Task | null;
   initialKind: TaskKind | null;
   threadId: string | null;
+  /** The course a preparation prepares for: fixes the kind, and is named above the instruction. */
+  courseId: string | null;
 }) {
   const intl = useIntl();
   const t = (id: MessageId, values?: Record<string, string | number>) =>
@@ -251,6 +268,8 @@ function TaskForm({
   const limits = useTaskCapabilities();
   const library = useSkillLibrary().data;
   const thread = useThreadDetail(threadId);
+  const course = useCourse(courseId);
+  const locale = languageOf(intl);
   const editing = task !== null;
 
   const timeZone = task?.timezone ?? me?.timezone ?? deviceTimeZone() ?? "UTC";
@@ -377,7 +396,7 @@ function TaskForm({
     }
     const { run_now: runNow, ...body } = definition();
     setPending(true);
-    const request = { ...body, kind, thread_id: threadId, run_now: runNow };
+    const request = { ...body, kind, thread_id: threadId, run_now: runNow, course_id: courseId };
     const signature = JSON.stringify(request);
     if (key.current === null || key.current.body !== signature) {
       key.current = { body: signature, value: crypto.randomUUID() };
@@ -543,7 +562,15 @@ function TaskForm({
         {t(editing ? "tasks.form.editTitle" : "tasks.form.newTitle")}
       </h2>
 
-      {editing ? null : (
+      {courseId === null ? null : (
+        <p className="eulen-tasks-course" dir="auto">
+          {course.data === undefined
+            ? t("tasks.form.course.loading")
+            : t("tasks.form.course", { course: courseLabel(locale, course.data) })}
+        </p>
+      )}
+
+      {editing || courseId !== null ? null : (
         <RadioGroup
           legend={t("tasks.form.kind")}
           variant="cards"

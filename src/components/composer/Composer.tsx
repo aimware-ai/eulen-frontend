@@ -1,5 +1,6 @@
 import {
   ArrowUp,
+  BookMarked,
   BookOpen,
   GraduationCap,
   Info,
@@ -45,10 +46,13 @@ import "./composer.css";
 export interface ComposerScope {
   /** Tells the chips apart: the source's own identifier. */
   id: string;
-  /** What the student sees: the Library item's or the file's name, or "My course". */
+  /** What the student sees: the Library item's or the file's name, a course's, or "My studies". */
   label: string;
-  /** Decides the chip's icon: a file, a Library item or the student's course narrows the answer to it. */
-  kind: "library_item" | "attachment" | "course_context";
+  /**
+   * Decides the chip's icon: a file, a Library item, a catalogue course or what the student studies
+   * narrows the answer to it.
+   */
+  kind: "library_item" | "attachment" | "course" | "course_context";
   /** Takes this source away; with the last one gone, the answer is scoped automatically again. */
   onRemove: () => void;
 }
@@ -57,6 +61,7 @@ export interface ComposerScope {
 const SCOPE_ICONS: Record<ComposerScope["kind"], ReactNode> = {
   attachment: <Paperclip strokeWidth={2} />,
   library_item: <BookOpen strokeWidth={2} />,
+  course: <BookMarked strokeWidth={2} />,
   course_context: <GraduationCap strokeWidth={2} />,
 };
 

@@ -1,5 +1,6 @@
 import {
   Bell,
+  BookMarked,
   Building2,
   GalleryVerticalEnd,
   LayoutDashboard,
@@ -185,6 +186,16 @@ export function WorkspaceRail({
           current: place.page === null,
         },
         ...dashboardSurface,
+        {
+          // On every plan: the catalogue and what the student files under a course are open to all
+          // (46-courses.md §3); first of their material, since a course gathers the rest.
+          id: "courses",
+          group: "material",
+          label: intl.formatMessage({ id: "courses.title" }),
+          icon: <BookMarked strokeWidth={2} />,
+          href: "/courses",
+          current: place.page === "courses",
+        },
         {
           // On every plan: the backend gates nothing about the Library (25-library-architecture.md §3).
           id: "library",

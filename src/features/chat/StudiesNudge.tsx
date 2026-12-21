@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { GraduationCap } from "lucide-react";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { Input } from "../../components/input";
@@ -16,22 +16,26 @@ import {
   profileFieldsOf,
   profileRefusal,
   withProfile,
+  withUniversity,
 } from "../preferences/profile";
+import { MY_COURSES_KEY } from "../courses/queries";
+import { StudiesFields } from "../courses/StudiesFields";
 import { failureToast } from "./failures";
 import { keepStudiesNudgeState } from "./studies";
 import "./studies-nudge.css";
 
 /**
- * The nudge's steps, one question at a time (20-chat.md §16, N12): what the student studies first, which
- * the backend reads to find what fits their courses, then how they use Eulen, their name, and where they
- * live, in the blueprint's order (§9.2).
+ * The nudge's steps, one question at a time (20-chat.md §16, N12; 46-courses.md §4.1): how the student uses
+ * Eulen first, to study or to teach, which frames every question after it; then the university and major,
+ * picked from the catalogue, which the backend reads to find what fits their courses; then their name
+ * and where they live.
  */
-const STEPS = ["studies", "role", "name", "residence"] as const;
+const STEPS = ["role", "studies", "name", "residence"] as const;
 type Step = (typeof STEPS)[number];
 
 /** The profile's fields each step asks for. */
 const STEP_FIELDS: Record<Step, readonly (keyof ProfileFields)[]> = {
-  studies: ["university", "major"],
+  studies: ["university_id", "major_id"],
   role: ["role"],
   name: ["display_name"],
   residence: ["residence"],
@@ -42,7 +46,7 @@ export interface StudiesNudgeView {
   step: "offer" | "form" | "saved";
   /** The question on screen, an index into the steps. */
   at: number;
-  /** The fields as typed. */
+  /** The fields as typed and picked. */
   fields: ProfileFields;
   /**
    * The profile as it was when the form opened, moved on by each step saved: what a save is measured
@@ -69,7 +73,7 @@ export interface StudiesNudgeProps {
   onViewChange?: ((view: StudiesNudgeView) => void) | undefined;
 }
 
-/** eulen-backend `reference.MAX_NAME_LENGTH`: the bound on every free-text field of the profile. */
+/** eulen-backend `ProfileName`'s bound: the most a free-text field of the profile holds. */
 const MAX_LENGTH = 200;
 
 /** The change one step makes: only its own fields, and only those that changed. */
@@ -111,7 +115,6 @@ export function StudiesNudge({ me, onSkip, view, onViewChange }: StudiesNudgePro
   const saving = useRef(false);
   const [refused, setRefused] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
-  const whyId = useId();
   const add = useRef<HTMLButtonElement>(null);
   const savedLine = useRef<HTMLOutputElement>(null);
   const moved = useRef(false);
@@ -165,6 +168,10 @@ export function StudiesNudge({ me, onSkip, view, onViewChange }: StudiesNudgePro
     try {
       const answer = await updateProfile(client, body, crypto.randomUUID());
       queryClient.setQueryData<Me>(ME_KEY, (current) => withProfile(current, answer.me));
+      // The student's own courses follow their university and major.
+      if ("university_id" in body || "major_id" in body) {
+        void queryClient.invalidateQueries({ queryKey: MY_COURSES_KEY });
+      }
       // Eulen's own words when the studies moved (blueprint §5.10), kept to the end of the steps.
       const signal = answer.signals.find((each) => each.name === "profile.context_changed");
       // Answered: never offered again on this device, even if a step is still empty.
@@ -236,33 +243,18 @@ export function StudiesNudge({ me, onSkip, view, onViewChange }: StudiesNudgePro
             )}
           </output>
           {step === "studies" ? (
-            <>
-              <Input
-                size="sm"
-                label={t("settings.profile.university")}
-                aria-describedby={whyId}
-                value={fields.university}
-                onValueChange={set("university")}
-                autoComplete="organization"
-                dir="auto"
-                maxLength={MAX_LENGTH}
-                showCount={false}
+            <div className="eulen-studies-nudge-wide">
+              <StudiesFields
+                universityId={fields.university_id}
+                majorId={fields.major_id}
+                onUniversityChange={(id) =>
+                  change({ ...shown, fields: withUniversity(shown.fields, id) })
+                }
+                onMajorChange={set("major_id")}
+                me={me}
+                description={t("chat.studies.studies.description")}
               />
-              <Input
-                size="sm"
-                label={t("settings.profile.major")}
-                aria-describedby={whyId}
-                value={fields.major}
-                onValueChange={set("major")}
-                dir="auto"
-                maxLength={MAX_LENGTH}
-                showCount={false}
-              />
-              {/* The two fields' one why, under both and read with each. */}
-              <p id={whyId} className="eulen-studies-nudge-why" dir="auto">
-                {t("chat.studies.studies.description")}
-              </p>
-            </>
+            </div>
           ) : step === "role" ? (
             <RadioGroup
               size="sm"

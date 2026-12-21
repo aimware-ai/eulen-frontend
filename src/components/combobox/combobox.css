@@ -1,0 +1,132 @@
+/*
+ * The Combobox (docs/design/components/Combobox.md): an outline field like the Select's trigger, holding
+ * an input and its buttons. The label, hint and error are the shared field parts
+ * (src/components/field/field.css); the list is the shared menu surface (src/components/menu/menu.css).
+ */
+
+.eulen-combobox {
+  display: grid;
+  gap: 0.375rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-family: var(--font-ui);
+}
+
+.eulen-combobox-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 2.25rem;
+  padding-inline: 0.875rem 0.25rem;
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  transition-property: border-color;
+  transition-duration: var(--motion-control-color);
+  transition-timing-function: var(--ease-out);
+}
+
+.eulen-combobox-field:hover {
+  border-color: var(--color-text-secondary);
+}
+
+.eulen-combobox-field:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0.1875rem;
+}
+
+.eulen-combobox-field[data-invalid] {
+  border-color: var(--color-status-failure);
+}
+
+.eulen-combobox-input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+}
+
+/* Arabic is set one pixel larger (04-type.md §2.1). */
+.eulen-combobox-input:lang(ar) {
+  font-size: 1rem;
+}
+
+.eulen-combobox-input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.eulen-combobox-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-secondary);
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+/* The hit area reaches 44 px (CLAUDE.md §4.2) without changing the drawn size. */
+.eulen-combobox-button::after {
+  content: "";
+  position: absolute;
+  inset: calc((1.75rem - var(--target-min)) / 2);
+}
+
+.eulen-combobox-button:hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-fill);
+}
+
+.eulen-combobox-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0.125rem;
+}
+
+.eulen-combobox-button svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.eulen-combobox-popup {
+  inline-size: var(--anchor-width);
+  max-block-size: min(20rem, var(--available-height));
+  overflow-y: auto;
+}
+
+.eulen-combobox-list:empty {
+  display: none;
+}
+
+.eulen-combobox-empty:empty {
+  display: none;
+}
+
+.eulen-combobox-empty {
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+@media (forced-colors: active) {
+  .eulen-combobox-field {
+    border-color: CanvasText;
+  }
+}

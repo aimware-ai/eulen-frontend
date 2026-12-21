@@ -30,6 +30,16 @@ export function validateThreadSearch(search: Record<string, unknown>): ThreadSea
   };
 }
 
+/** The new chat's search: a course page's "Ask about this course" names its course (46-courses.md §4.4). */
+export interface NewChatSearch {
+  course?: string;
+}
+
+export function validateNewChatSearch(search: Record<string, unknown>): NewChatSearch {
+  const course = id().safeParse(search["course"]);
+  return course.success ? { course: course.data } : {};
+}
+
 /** A page of the workspace that is not Chat, by its address. */
 export type WorkspacePage =
   | "settings"
@@ -38,6 +48,7 @@ export type WorkspacePage =
   | "billing"
   | "groups"
   | "library"
+  | "courses"
   | "cards"
   | "notifications"
   | "search"
@@ -64,7 +75,8 @@ const PAGES: Readonly<Record<string, WorkspacePage>> = {
 
 /**
  * The pages that own every address under their own: study groups (the list, a group, joining one), the
- * Library (its list, an item, the import, and its files in the reader), Flashcards (the sets, a set,
+ * Library (its list, an item, the import, and its files in the reader), Courses (the student's and a
+ * course's page, 46-courses.md §4), Flashcards (the sets, a set,
  * making one, studying, a past session), tasks (the list, a task, setting
  * one up and changing it) and the reader for a conversation's attachments (34-reader-architecture.md §3).
  */
@@ -72,6 +84,7 @@ const SECTIONS: readonly (readonly [prefix: string, page: WorkspacePage])[] = [
   ["/groups", "groups"],
   ["/library", "library"],
   ["/read/library", "library"],
+  ["/courses", "courses"],
   ["/read/attachment", "reader"],
   ["/cards", "cards"],
   ["/tasks", "tasks"],

@@ -1,0 +1,352 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { setDeviceLocale } from "../../lib/i18n/preference";
+import { ME_KEY, type Me } from "../preferences";
+
+vi.mock("../../lib/sound/sound", () => ({
+  cue: vi.fn<() => void>(),
+  soundInput: () => "mouse",
+  TYPING_FIELD_PROPS: {},
+}));
+vi.mock("../../lib/auth", () => ({ useAuth: () => ({ onSignOut: () => () => undefined }) }));
+// The Library's row actions can start a chat from an item, through the drafts the app provides.
+vi.mock("../drafts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../drafts")>()),
+  useDraftActions: () => ({ update: vi.fn<() => void>() }),
+}));
+
+const { CoursesScreen } = await import("./CoursesScreen");
+const { CourseScreen } = await import("./CourseScreen");
+
+/** Made-up catalogue entries: test data, never a real university's. */
+const NORTHFIELD = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e60",
+  name_en: "Northfield University",
+  name_ar: "جامعة نورثفيلد",
+};
+const SOUTHVALE = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e61",
+  name_en: "Southvale College",
+  name_ar: "كلية ساوثفيل",
+};
+const CELLS = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e70",
+  code: "BIO 101",
+  name_en: "Cell biology",
+  name_ar: "علم الخلية",
+  university: NORTHFIELD,
+  withdrawn: false,
+};
+const GENETICS = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e71",
+  code: null,
+  name_en: "Genetics",
+  name_ar: "علم الوراثة",
+  university: NORTHFIELD,
+  withdrawn: false,
+};
+const OPTICS = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e72",
+  code: "PHY 230",
+  name_en: "Optics",
+  name_ar: "البصريات",
+  university: SOUTHVALE,
+  withdrawn: true,
+};
+
+const ME: Me = {
+  id: "5f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f",
+  email: "student@example.com",
+  email_verified: true,
+  role: "student",
+  display_name: null,
+  picture: null,
+  presence_mode: "automatic",
+  picture_suspended: false,
+  residence: null,
+  university: { id: NORTHFIELD.id, name: "Northfield University" },
+  major: { id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e80", name: "Biology" },
+  preferred_language: "en",
+  web_search_enabled: false,
+  sounds_enabled: true,
+  reduce_motion: false,
+  auto_resume: true,
+  reasoning_default: "low",
+  council_reasoning_default: "low",
+  timezone: null,
+  created_at: "2026-12-03T09:00:00+00:00",
+  institution_admin: false,
+};
+
+/** `GET /v1/capabilities` in the backend's shape: Idle, or Max with tasks. */
+function plan(max: boolean) {
+  return {
+    tier: max ? "max" : "idle",
+    held_tier: max ? "max" : "idle",
+    status: "active",
+    dormant: false,
+    capabilities: {
+      reasoning_levels: ["none"],
+      deep_research: "none",
+      council: false,
+      study_groups: false,
+      study_group_membership: false,
+      dashboard: "none",
+      writer: "document",
+      agent_tasks: max,
+    },
+    reasoning: { levels: ["none"], default: "none" },
+    tiers: {},
+    plans: [],
+    default_interval: "year",
+  };
+}
+
+const fetchMock = vi.fn<typeof fetch>();
+type Handler = (url: URL) => Response | undefined;
+let handlers: Handler[] = [];
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function urlOf(input: Parameters<typeof fetch>[0]): URL {
+  return new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+}
+
+/** Answers GET `path` (without its query) with `answer`. */
+function on(path: string, answer: (url: URL) => Response) {
+  handlers.push((url) => (url.pathname === path ? answer(url) : undefined));
+}
+
+/** Requests made to `path`, with their queries. */
+function requested(path: string): URL[] {
+  return fetchMock.mock.calls.map(([input]) => urlOf(input)).filter((url) => url.pathname === path);
+}
+
+beforeEach(() => {
+  handlers = [];
+  fetchMock.mockImplementation((input) => {
+    const url = urlOf(input);
+    for (const handler of handlers) {
+      const answer = handler(url);
+      if (answer !== undefined) return Promise.resolve(answer);
+    }
+    return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+  setDeviceLocale("en");
+});
+
+function setup(Screen: () => ReactElement, me: Me = ME, locale: "en" | "ar" = "en") {
+  const client = createApiClient({
+    baseUrl: "https://api.test",
+    tokens: {
+      getAccessToken: () => Promise.resolve("token"),
+      refreshAccessToken: () => Promise.resolve("token"),
+    },
+    language: () => locale,
+  });
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(ME_KEY, me);
+  const router = createRouter({
+    routeTree: createRootRoute({ component: Screen }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  render(
+    <I18nProvider locale={locale}>
+      <ApiProvider client={client} queryClient={queryClient}>
+        <RouterProvider router={router} />
+      </ApiProvider>
+    </I18nProvider>,
+  );
+}
+
+describe("CoursesScreen", () => {
+  it("lists the study plan by year and semester, each course a link to its page", async () => {
+    on("/v1/courses/mine", () =>
+      json(200, [
+        { course: CELLS, year: 1, semester: 1 },
+        { course: GENETICS, year: 2, semester: null },
+      ]),
+    );
+    setup(CoursesScreen);
+    expect(
+      await screen.findByText("From the study plan of Biology at Northfield University."),
+    ).toBeInTheDocument();
+    const first = screen.getByRole("region", { name: "Year 1, semester 1" });
+    expect(within(first).getByRole("link", { name: /Cell biology/ })).toHaveAttribute(
+      "href",
+      `/courses/${CELLS.id}`,
+    );
+    expect(within(first).getByText("BIO 101")).toBeInTheDocument();
+    const second = screen.getByRole("region", { name: "Year 2" });
+    expect(within(second).getByRole("link", { name: "Genetics" })).toBeInTheDocument();
+  });
+
+  it("asks for a university and major before a plan, and never reads one without them", async () => {
+    setup(CoursesScreen, { ...ME, major: null });
+    expect(
+      await screen.findByRole("heading", { name: "Choose your university and major" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open your profile" })).toHaveAttribute(
+      "href",
+      "/settings#profile",
+    );
+    expect(requested("/v1/courses/mine")).toHaveLength(0);
+  });
+
+  it("says a plan with no courses honestly, and still offers the search", async () => {
+    on("/v1/courses/mine", () => json(200, []));
+    setup(CoursesScreen);
+    expect(
+      await screen.findByRole("heading", { name: "No courses are listed for your major yet" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search courses" })).toBeInTheDocument();
+  });
+
+  it("finds any course by what was typed, with its university, once typing settles", async () => {
+    on("/v1/courses/mine", () => json(200, []));
+    on("/v1/courses", () => json(200, [OPTICS]));
+    setup(CoursesScreen);
+    await userEvent.type(
+      await screen.findByRole("searchbox", { name: "Search courses" }),
+      "optics",
+    );
+    const list = await screen.findByRole("list", { name: "Find any course" });
+    expect(within(list).getByRole("link", { name: /Optics/ })).toHaveAttribute(
+      "href",
+      `/courses/${OPTICS.id}`,
+    );
+    expect(within(list).getByText("PHY 230 · Southvale College")).toBeInTheDocument();
+    expect(within(list).getByText("No longer offered")).toBeInTheDocument();
+    // One search for what settled, not one per key.
+    expect(requested("/v1/courses").map((url) => url.searchParams.get("q"))).toEqual(["optics"]);
+  });
+
+  it("says when a search finds nothing, and when it failed, with Try again", async () => {
+    on("/v1/courses/mine", () => json(200, []));
+    let failing = false;
+    on("/v1/courses", () =>
+      failing ? json(500, { error: { code: "internal", message: null } }) : json(200, []),
+    );
+    setup(CoursesScreen);
+    const field = await screen.findByRole("searchbox", { name: "Search courses" });
+    await userEvent.type(field, "zzz");
+    expect(await screen.findByText("No course matches “zzz”.")).toBeInTheDocument();
+    failing = true;
+    await userEvent.type(field, "q");
+    const alert = await screen.findByRole("alert", {}, { timeout: 5000 });
+    expect(alert).toHaveTextContent("Couldn’t search the courses");
+    failing = false;
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No course matches “zzzq”.")).toBeInTheDocument();
+  });
+
+  it("shows the catalogue's Arabic names in Arabic", async () => {
+    setDeviceLocale("ar");
+    on("/v1/courses/mine", () => json(200, [{ course: CELLS, year: 1, semester: 2 }]));
+    setup(CoursesScreen, { ...ME, preferred_language: "ar" }, "ar");
+    expect(await screen.findByRole("link", { name: /علم الخلية/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "مقرراتك" })).toBeInTheDocument();
+  });
+});
+
+/** Serves everything a course page reads for `course`, empty, on `max` or Idle. */
+function serveCourse(course: typeof CELLS | typeof OPTICS, max = false) {
+  on(`/v1/courses/${course.id}`, () => json(200, course));
+  on("/v1/capabilities", () => json(200, plan(max)));
+  on("/v1/capabilities/attachments", () =>
+    json(200, {
+      accepted: [{ mime: "application/pdf", extensions: [".pdf"], max_bytes: 50_000_000 }],
+      max_per_message: 10,
+    }),
+  );
+  on("/v1/library/items", () => json(200, []));
+  on("/v1/card-sets", () => json(200, []));
+  on("/v1/card-reviews/due", () => json(200, { cards: [], total_due: 0 }));
+  on("/v1/threads", () => json(200, { threads: [], next_cursor: null }));
+  on("/v1/tasks", () => json(200, []));
+}
+
+describe("CourseScreen", () => {
+  it("gathers the course's work, each part read for this course only", async () => {
+    serveCourse(CELLS);
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    expect(await screen.findByRole("heading", { level: 2, name: "Cell biology" })).toBeVisible();
+    expect(screen.getByText("علم الخلية")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask about this course" })).toHaveAttribute(
+      "href",
+      `/?course=${CELLS.id}`,
+    );
+    expect(screen.getByRole("link", { name: "All courses" })).toHaveAttribute("href", "/courses");
+    for (const part of ["Your materials", "Flashcards", "Conversations", "Exam preparation"]) {
+      expect(await screen.findByRole("heading", { level: 3, name: part })).toBeInTheDocument();
+    }
+    expect(await screen.findByText("Conversations about this course show here.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "New set" })).toHaveAttribute(
+      "href",
+      `/cards/new?course=${CELLS.id}`,
+    );
+    await waitFor(() => {
+      for (const path of ["/v1/library/items", "/v1/card-sets", "/v1/threads"]) {
+        expect(requested(path).at(-1)?.searchParams.get("course_id")).toBe(CELLS.id);
+      }
+    });
+  });
+
+  it("says exam preparation is part of Max on another plan, and offers it on Max", async () => {
+    serveCourse(CELLS);
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    expect(await screen.findByText("Exam preparation is part of Max.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/plans");
+    expect(requested("/v1/tasks")).toHaveLength(0);
+  });
+
+  it("sets up exam preparation for the course on Max", async () => {
+    serveCourse(CELLS, true);
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    expect(await screen.findByRole("link", { name: "Prepare for an exam" })).toHaveAttribute(
+      "href",
+      `/tasks/new?course=${CELLS.id}`,
+    );
+    await waitFor(() =>
+      expect(requested("/v1/tasks").at(-1)?.searchParams.get("course_id")).toBe(CELLS.id),
+    );
+  });
+
+  it("still opens a withdrawn course, and says so", async () => {
+    serveCourse(OPTICS);
+    setup(() => <CourseScreen courseId={OPTICS.id} />);
+    expect(
+      await screen.findByText("This course is no longer offered. What you filed here stays."),
+    ).toBeVisible();
+    expect(screen.getByText("No longer offered")).toBeInTheDocument();
+  });
+
+  it("says a course the catalogue does not hold is not there", async () => {
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    expect(
+      await screen.findByRole("heading", { name: "This course isn’t in the catalogue" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+});

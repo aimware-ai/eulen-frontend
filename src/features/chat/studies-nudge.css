@@ -63,7 +63,6 @@
 .eulen-studies-nudge-form > .eulen-studies-nudge-actions,
 .eulen-studies-nudge-wide,
 .eulen-studies-nudge-progress,
-.eulen-studies-nudge-why,
 .eulen-studies-nudge-refused {
   grid-column: 1 / -1;
 }
@@ -74,16 +73,6 @@
   font-size: var(--type-footnote-size);
   line-height: var(--type-footnote-leading);
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-secondary);
-}
-
-/* The university's and the major's one why, under both, as a field's description reads. */
-.eulen-studies-nudge-why {
-  margin: 0;
-  /* Close under the fields it explains: the form's gap, less. */
-  margin-block-start: calc(-1 * var(--space-2));
-  font-size: var(--type-footnote-size);
-  line-height: var(--type-footnote-leading);
   color: var(--color-text-secondary);
 }
 

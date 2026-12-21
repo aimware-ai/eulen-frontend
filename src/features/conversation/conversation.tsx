@@ -34,6 +34,7 @@ import {
   deleteFeedback,
   deleteMessage,
   fetchThread,
+  fileThread,
   listThreads,
   type Message,
   putFeedback,
@@ -543,6 +544,20 @@ export function useThreads() {
 }
 
 /**
+ * The student's conversations filed under one course (46-courses.md §4.3), newest first: a course page's
+ * list. Under `THREADS_KEY`, so whatever refreshes the thread list refreshes this too.
+ */
+export function useCourseThreads(courseId: string) {
+  const client = useApiClient();
+  return useInfiniteQuery({
+    queryKey: [...THREADS_KEY, "course", courseId],
+    queryFn: ({ pageParam, signal }) => listThreads(client, pageParam, signal, courseId),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page: ThreadPage) => page.next_cursor,
+  });
+}
+
+/**
  * One reading of a thread from the cache, read once if it is not there: for what shows the thread
  * beside the conversation (its header, a source), which `useThread` keeps current.
  */
@@ -670,6 +685,23 @@ export function useRenameThread() {
     mutationFn: ({ threadId, title }: { threadId: string; title: string }) =>
       renameThread(client, threadId, title),
     onSuccess: (thread: Thread) => writeThread(queryClient, thread),
+  });
+}
+
+/**
+ * Files a conversation under a course, or (null) takes it out of the one it is in (46-courses.md §4.4).
+ * Every course page's list is read again: the conversation may have left one and joined another.
+ */
+export function useFileThread() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ threadId, course }: { threadId: string; course: string | null }) =>
+      fileThread(client, threadId, course),
+    onSuccess: (thread: Thread) => {
+      writeThread(queryClient, thread);
+      void queryClient.invalidateQueries({ queryKey: [...THREADS_KEY, "course"] });
+    },
   });
 }
 

@@ -7,10 +7,11 @@ import {
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { z } from "../../lib/api/zod";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
+import { setDeviceLocale } from "../../lib/i18n/preference";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -362,6 +363,18 @@ describe("studying a set", () => {
     expect(screen.getByText("Not quite")).toBeVisible();
   });
 
+  it("asks how much time there is before reviewing a set's due cards, never before studying it all", async () => {
+    serveSet([FLASH_1, FLASH_2]);
+    const user = userEvent.setup();
+    setup(() => <SetStudyScreen setId={SET} scope="due" attempt={null} />, `/cards/${SET}/study`);
+    expect(
+      await screen.findByRole("heading", { name: "How much time do you have today?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "20 minutes" }));
+    expect(await screen.findByText("Prompt 1")).toBeVisible();
+    expect(screen.getByText("About 20 minutes left")).toBeVisible();
+  });
+
   it("says so when nothing in the set is due", async () => {
     serveSet([]);
     setup(() => <SetStudyScreen setId={SET} scope="due" attempt={null} />, `/cards/${SET}/study`);
@@ -379,32 +392,57 @@ describe("studying a set", () => {
   });
 });
 
+const COURSE = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a07";
+const OTHER_CARD = card(5, "flashcard");
+
+/** Two due cards from two sets, in the backend's interleaved order; the asked addresses are kept. */
+function serveDue(): string[] {
+  const asked: string[] = [];
+  on("GET", "/v1/card-reviews/due", (url) => {
+    asked.push(url);
+    return json(200, {
+      cards: [
+        {
+          card_set_id: SET,
+          card_set_title: "Cell biology",
+          card_set_kind: "flashcards",
+          card: FLASH_1,
+        },
+        {
+          card_set_id: OTHER,
+          card_set_title: "Optics",
+          card_set_kind: "flashcards",
+          card: OTHER_CARD,
+        },
+      ],
+      total_due: 2,
+    });
+  });
+  return asked;
+}
+
+/** A clock the test moves: the session reads the time it started and the time each card ends. */
+function holdClock() {
+  const clock = { now: Date.UTC(2026, 11, 21, 9, 0, 0) };
+  vi.spyOn(Date, "now").mockImplementation(() => clock.now);
+  return clock;
+}
+
 describe("reviewing what's due across sets", () => {
   it("keeps the backend's interleaved order and saves every set's cards together", async () => {
-    const other = card(5, "flashcard");
-    on("GET", "/v1/card-reviews/due", () =>
-      json(200, {
-        cards: [
-          {
-            card_set_id: SET,
-            card_set_title: "Cell biology",
-            card_set_kind: "flashcards",
-            card: FLASH_1,
-          },
-          {
-            card_set_id: OTHER,
-            card_set_title: "Optics",
-            card_set_kind: "flashcards",
-            card: other,
-          },
-        ],
-        total_due: 2,
-      }),
-    );
+    const other = OTHER_CARD;
+    serveDue();
     serveSave("/v1/card-reviews", [true, false], true);
     const user = userEvent.setup();
-    setup(() => <DueReviewScreen />, "/cards/review");
+    setup(() => <DueReviewScreen course={null} />, "/cards/review");
+    // How much time there is comes first; No limit starts the session with no clock.
+    expect(
+      await screen.findByRole("heading", { name: "How much time do you have today?" }),
+    ).toBeVisible();
+    expect(screen.getByText(/^2 cards are due\./)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "No limit" }));
     expect(await screen.findByText("Prompt 1")).toBeVisible();
+    expect(screen.queryByText(/minutes? left/)).toBeNull();
     await waitFor(() => expect(screen.getByRole("heading", { name: "Question" })).toHaveFocus());
     await user.keyboard(" ");
     await screen.findByText("Answer 1");
@@ -426,5 +464,93 @@ describe("reviewing what's due across sets", () => {
       "href",
       "/cards",
     );
+    expect(screen.getByText("2 cards in under a minute")).toBeVisible();
+  });
+
+  it("shows the time left, offers to finish when it is up, and saves only what was done", async () => {
+    const clock = holdClock();
+    serveDue();
+    serveSave("/v1/card-reviews", [true], true);
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={null} />, "/cards/review");
+    await user.click(await screen.findByRole("button", { name: "5 minutes" }));
+    expect(await screen.findByText("Prompt 1")).toBeVisible();
+    expect(screen.getByText("About 5 minutes left")).toBeVisible();
+
+    clock.now += 5 * 60_000 + 1_000;
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("2");
+    // The next card waits for the student's choice, and says what is done and what is left.
+    expect(await screen.findByRole("heading", { name: "Your time is up" })).toHaveFocus();
+    expect(screen.getByText("You reviewed 1 card. 1 is still due.")).toBeVisible();
+    expect(screen.queryByText("Prompt 5")).toBeNull();
+    // A shortcut does nothing to the card behind the offer.
+    await user.keyboard(" ");
+    expect(screen.queryByText("Answer 5")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Finish here" }));
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(bodyOf(calls("POST", "/v1/card-reviews")[0]?.[1])).toEqual({
+      results: [{ card_id: FLASH_1.id, correct: true }],
+    });
+    expect(screen.getByText("1 card in 5 minutes")).toBeVisible();
+  });
+
+  it("keeps going past the time when asked, with no clock and no second offer", async () => {
+    const clock = holdClock();
+    serveDue();
+    serveSave("/v1/card-reviews", [true, true], true);
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={null} />, "/cards/review");
+    await user.click(await screen.findByRole("button", { name: "10 minutes" }));
+    await screen.findByText("Prompt 1");
+    clock.now += 11 * 60_000;
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("2");
+    await user.click(await screen.findByRole("button", { name: "Keep going" }));
+    expect(await screen.findByText("Prompt 5")).toBeVisible();
+    expect(screen.queryByText(/left|time is up/)).toBeNull();
+    clock.now += 60_000;
+    await user.keyboard(" ");
+    await screen.findByText("Answer 5");
+    await user.keyboard("2");
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(screen.getByText("2 cards in 12 minutes")).toBeVisible();
+  });
+
+  it("reviews one course's cards, and leads back to the course", async () => {
+    const asked = serveDue();
+    serveSave("/v1/card-reviews", [true, true], true);
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={COURSE} />, `/cards/review?course=${COURSE}`);
+    await user.click(await screen.findByRole("button", { name: "No limit" }));
+    await screen.findByText("Prompt 1");
+    expect(new URL(asked[0] ?? "").searchParams.get("course_id")).toBe(COURSE);
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("2");
+    await screen.findByText("Prompt 5");
+    await user.keyboard(" ");
+    await screen.findByText("Answer 5");
+    await user.keyboard("2");
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Back to the course" })).toHaveAttribute(
+      "href",
+      `/courses/${COURSE}`,
+    );
+  });
+
+  it("asks in Arabic, with Arabic plural forms", async () => {
+    setDeviceLocale("ar");
+    onTestFinished(() => setDeviceLocale("en"));
+    serveDue();
+    setup(() => <DueReviewScreen course={null} />, "/cards/review", "ar");
+    expect(await screen.findByRole("heading", { name: "كم لديك من الوقت اليوم؟" })).toBeVisible();
+    expect(screen.getByText(/^حان موعد بطاقتين\./)).toBeVisible();
+    expect(screen.getByRole("button", { name: "٥ دقائق" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "٢٠ دقيقة" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "بلا حدّ" })).toBeVisible();
   });
 });

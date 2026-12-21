@@ -33,6 +33,8 @@ export const cardSetSchema = z.object({
   next_due_at: timestamp.nullable().default(null),
   last_reviewed_at: timestamp.nullable().default(null),
   source: sourceSchema.nullable().default(null),
+  /** The catalogue course the set is filed under (46-courses.md), or null. */
+  course_id: z.uuid().nullable().default(null),
 });
 export type CardSet = z.output<typeof cardSetSchema>;
 
@@ -130,19 +132,23 @@ export const MAX_TITLE = 300;
 
 const opt = (signal: AbortSignal | undefined) => (signal === undefined ? {} : { signal });
 
-/** One page of the student's sets, newest first; or, with `source`, the ones made from it. */
+/** Which sets a list holds: all of them, those made from one source, or those filed under one course. */
+export type SetFilter = { source: { kind: string; id: string } } | { course: string } | null;
+
+/** One page of the student's sets, newest first, narrowed by `filter`. */
 export function listSets(
   client: ApiClient,
   cursor: string | null,
-  source: { kind: string; id: string } | null,
+  filter: SetFilter,
   signal?: AbortSignal,
 ): Promise<Page<CardSet[]>> {
   const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
   if (cursor !== null) params.set("cursor", cursor);
-  if (source !== null) {
-    params.set("source_kind", source.kind);
-    params.set("source_id", source.id);
+  if (filter !== null && "source" in filter) {
+    params.set("source_kind", filter.source.kind);
+    params.set("source_id", filter.source.id);
   }
+  if (filter !== null && "course" in filter) params.set("course_id", filter.course);
   return client.requestPage({
     method: "GET",
     path: `/v1/card-sets?${params.toString()}`,
@@ -202,10 +208,17 @@ export function fetchAttempt(
   });
 }
 
-export function fetchDue(client: ApiClient, signal?: AbortSignal): Promise<DueQueue> {
+/** The due cards across every set, or across the sets filed under one course. */
+export function fetchDue(
+  client: ApiClient,
+  course: string | null,
+  signal?: AbortSignal,
+): Promise<DueQueue> {
+  const params = new URLSearchParams({ limit: String(DUE_LIMIT) });
+  if (course !== null) params.set("course_id", course);
   return client.request({
     method: "GET",
-    path: `/v1/card-reviews/due?limit=${DUE_LIMIT}`,
+    path: `/v1/card-reviews/due?${params.toString()}`,
     schema: dueQueueSchema,
     ...opt(signal),
   });
@@ -269,6 +282,8 @@ export interface GenerateRequest {
   kind: SetKind;
   count: number;
   title?: string;
+  /** The course the new set is filed under. */
+  course_id?: string;
 }
 
 /** Makes a set from the student's material: one model call, made once per `key` however often it is sent. */
@@ -294,6 +309,7 @@ export function createSet(
     title: string;
     kind: "flashcards";
     cards: { kind: "flashcard"; prompt: string; answer: string }[];
+    course_id?: string;
   },
   key: string,
 ): Promise<CardSet> {
@@ -303,6 +319,16 @@ export function createSet(
     body,
     schema: cardSetSchema,
     idempotencyKey: key,
+  });
+}
+
+/** Files a set under a course, or (null) takes it out of the one it is in. */
+export function fileSet(client: ApiClient, id: string, course: string | null): Promise<CardSet> {
+  return client.request({
+    method: "PATCH",
+    path: `/v1/card-sets/${encodeURIComponent(id)}`,
+    body: { course_id: course },
+    schema: cardSetSchema,
   });
 }
 

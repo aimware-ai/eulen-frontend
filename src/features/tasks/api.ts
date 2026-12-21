@@ -52,6 +52,8 @@ export const taskSchema = z.object({
   consecutive_failures: z.number().int().nonnegative(),
   check_credits: decimal.nullable().default(null),
   thread_id: z.uuid().nullable().default(null),
+  /** The catalogue course a preparation task prepares for (46-courses.md), or null. */
+  course_id: z.uuid().nullable().default(null),
   monitoring_target_url: z.string().nullable().default(null),
   created_at: timestamp.nullable().default(null),
   last_run_at: timestamp.nullable().default(null),
@@ -115,10 +117,12 @@ export function listTasks(
   statuses: readonly TaskStatus[],
   cursor: string | null,
   signal?: AbortSignal,
+  course: string | null = null,
 ): Promise<Page<Task[]>> {
   const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
   for (const status of statuses) params.append("status", status);
   if (cursor !== null) params.set("cursor", cursor);
+  if (course !== null) params.set("course_id", course);
   return client.requestPage({
     method: "GET",
     path: `/v1/tasks?${params.toString()}`,
@@ -182,6 +186,8 @@ export interface NewTask extends TaskDefinition {
   thread_id: string | null;
   /** Runs once, now (B5): a one-time research or preparation task. */
   run_now: boolean;
+  /** The course a preparation task prepares for; the backend takes it for no other kind. */
+  course_id: string | null;
 }
 
 /** Sets up a task. The key makes a repeat of this request the same task, so it may be retried. */
@@ -190,11 +196,15 @@ export function createTask(
   task: NewTask,
   idempotencyKey: string,
 ): Promise<Task> {
-  const { thread_id: threadId, ...rest } = task;
+  const { thread_id: threadId, course_id: courseId, ...rest } = task;
   return client.request({
     method: "POST",
     path: "/v1/tasks",
-    body: { ...rest, ...(threadId === null ? {} : { thread_id: threadId }) },
+    body: {
+      ...rest,
+      ...(threadId === null ? {} : { thread_id: threadId }),
+      ...(courseId === null ? {} : { course_id: courseId }),
+    },
     schema: taskSchema,
     idempotencyKey,
   });

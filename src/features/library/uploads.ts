@@ -1,13 +1,14 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import type { IntlShape } from "react-intl";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { ApiError, type ApiClient, isAbortError, useApiClient } from "../../lib/api";
 import { type Auth, useAuth } from "../../lib/auth";
 import { logger } from "../../lib/log/log";
 import type { AcceptedType } from "../attachments/api";
-import type { AttachmentFailure } from "../attachments/failures";
+import { type AttachmentFailure, failureWords } from "../attachments/failures";
 import { failureOf, screenFile, transfer, TransferFailure } from "../attachments/transfer";
-import { type LibraryItem, openUpload } from "./api";
+import { type LibraryItem, openUpload, updateItem } from "./api";
 import { refreshLibrary, writeItem } from "./queries";
 
 /**
@@ -43,6 +44,8 @@ export interface LibraryUpload {
   failure: AttachmentFailure | null;
   /** The item, once the backend named it: the one already there for `existing`. */
   item: LibraryItem | null;
+  /** The course page it was added from (46-courses.md), which it is filed under; null from the Library. */
+  course: string | null;
 }
 
 interface State {
@@ -51,8 +54,11 @@ interface State {
 
 export interface LibraryUploads {
   store: StoreApi<State>;
-  /** Checks and queues files; those refused before sending show why, in place. */
-  add(files: readonly File[], accepted: readonly AcceptedType[]): void;
+  /**
+   * Checks and queues files; those refused before sending show why, in place. With `course`, each is
+   * filed under that course.
+   */
+  add(files: readonly File[], accepted: readonly AcceptedType[], course?: string | null): void;
   /** Whether a failed file can be tried again: its bytes are still in this tab. */
   canRetry(localId: string): boolean;
   retry(localId: string): void;
@@ -131,7 +137,13 @@ export function createLibraryUploads({
         open: async (digest, openSignal) => {
           const answer = await openUpload(
             client,
-            { filename: upload.name, mime: upload.mime, bytes: upload.size, sha256: digest },
+            {
+              filename: upload.name,
+              mime: upload.mime,
+              bytes: upload.size,
+              sha256: digest,
+              ...(upload.course === null ? {} : { course_id: upload.course }),
+            },
             entry.key,
             openSignal,
           );
@@ -163,8 +175,16 @@ export function createLibraryUploads({
         },
         signal,
       });
-      const { item } = opened;
-      if (item === null) return;
+      const found = opened.item;
+      if (found === null) return;
+      // The same file already in the Library is answered as it is: filed here, it moves to this course.
+      const item =
+        found.existing && upload.course !== null && found.course_id !== upload.course
+          ? {
+              ...(await updateItem(client, found.id, { course_id: upload.course })),
+              existing: true,
+            }
+          : found;
       held.delete(localId);
       if (item.existing) {
         write(localId, { stage: "existing", progress: null, item });
@@ -190,7 +210,7 @@ export function createLibraryUploads({
 
   return {
     store,
-    add(files, accepted) {
+    add(files, accepted, course = null) {
       if (disposed || files.length === 0) return;
       const added: LibraryUpload[] = [];
       for (const file of files) {
@@ -205,6 +225,7 @@ export function createLibraryUploads({
           progress: null,
           failure,
           item: null,
+          course,
         });
         // A refused file is never sent, so its bytes are not kept.
         if (failure === null) {
@@ -259,4 +280,26 @@ export function useLibraryUploads(): LibraryUploads {
 
 export function useUploadList(uploads: LibraryUploads): readonly LibraryUpload[] {
   return useStore(uploads.store, (state) => state.uploads);
+}
+
+/** The chip and words for each file on its way, in the Attachment chip's states. */
+export function uploadItem(upload: LibraryUpload, intl: IntlShape, canRetry: boolean) {
+  const status =
+    upload.stage === "uploading"
+      ? ("uploading" as const)
+      : upload.stage === "failed"
+        ? ("failed" as const)
+        : upload.stage === "existing"
+          ? ("ready" as const)
+          : ("pending" as const);
+  return {
+    id: upload.localId,
+    name: upload.name,
+    size: upload.size,
+    mime: upload.mime,
+    status,
+    progress: upload.progress,
+    ...(upload.failure === null ? {} : { error: failureWords(upload.failure, intl) }),
+    retryable: canRetry,
+  };
 }

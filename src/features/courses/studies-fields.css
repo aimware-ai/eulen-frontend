@@ -1,0 +1,23 @@
+/* The university and major pickers (46-courses.md §4.1), stacked, with one why under both. */
+
+.eulen-studies-fields {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.eulen-studies-fields-why {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+}
+
+.eulen-studies-fields-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--type-footnote-size);
+  color: var(--color-status-failure);
+}

@@ -32,6 +32,20 @@ const OTHER = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a02";
 const FRESH = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a03";
 const ITEM = "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e";
 const MESSAGE = "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1f";
+const COURSE = "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f";
+/** A made-up catalogue course: test data, never a real university's. */
+const NORTHFIELD_COURSE = {
+  id: COURSE,
+  code: "BIO 101",
+  name_en: "Cell biology",
+  name_ar: "علم الخلية",
+  university: {
+    id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e60",
+    name_en: "Northfield University",
+    name_ar: "جامعة نورثفيلد",
+  },
+  withdrawn: false,
+};
 
 function cardSet(overrides: Record<string, unknown> = {}) {
   return {
@@ -430,6 +444,70 @@ describe("NewSetScreen", () => {
     );
     const [sent] = calls("POST", "/v1/card-sets/generate");
     expect(bodyOf(sent?.[1])).toMatchObject({ source: "message", source_id: MESSAGE });
+  });
+
+  it("files a set written for a course under it, and leads back to the course", async () => {
+    const user = userEvent.setup();
+    on("GET", "/v1/library/items", () => json(200, []));
+    on("GET", `/v1/courses/${COURSE}`, () => json(200, NORTHFIELD_COURSE));
+    on("POST", "/v1/card-sets", () => json(201, cardSet({ id: FRESH, title: "Cells" })));
+    const { router } = setup(
+      () => <NewSetScreen search={{ course: COURSE }} />,
+      `/cards/new?course=${COURSE}`,
+    );
+    expect(await screen.findByText("For Cell biology · BIO 101")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Back to the course" })).toHaveAttribute(
+      "href",
+      `/courses/${COURSE}`,
+    );
+    await user.click(screen.getByRole("tab", { name: "Write your own" }));
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "Cells");
+    await user.type(screen.getByRole("textbox", { name: "Question" }), "Organelle of respiration");
+    await user.type(screen.getByRole("textbox", { name: "Answer" }), "Mitochondrion");
+    await user.click(screen.getByRole("button", { name: "Save set" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/cards/${FRESH}`));
+    expect(bodyOf(calls("POST", "/v1/card-sets")[0]?.[1])).toEqual({
+      title: "Cells",
+      kind: "flashcards",
+      cards: [{ kind: "flashcard", prompt: "Organelle of respiration", answer: "Mitochondrion" }],
+      course_id: COURSE,
+    });
+  });
+
+  it("files a set made from material for a course under it", async () => {
+    const user = userEvent.setup();
+    on("GET", `/v1/library/items/${ITEM}`, () =>
+      json(200, { id: ITEM, kind: "upload", title: "Lecture 4", ingest_status: "ready" }),
+    );
+    on("GET", `/v1/courses/${COURSE}`, () => json(200, NORTHFIELD_COURSE));
+    on("POST", "/v1/card-sets/generate", () => json(201, cardSet({ id: FRESH })));
+    setup(
+      () => <NewSetScreen search={{ from: "library_item", id: ITEM, course: COURSE }} />,
+      "/cards/new",
+    );
+    expect(await screen.findByText("Lecture 4")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Make set" }));
+    await waitFor(() => expect(calls("POST", "/v1/card-sets/generate")).toHaveLength(1));
+    expect(bodyOf(calls("POST", "/v1/card-sets/generate")[0]?.[1])).toMatchObject({
+      source: "library_item",
+      source_id: ITEM,
+      course_id: COURSE,
+    });
+  });
+
+  it("opens on three rows to write, saying it is free, from the three-things start", async () => {
+    on("GET", "/v1/library/items", () => json(200, []));
+    setup(() => <NewSetScreen search={{ start: "remember" }} />, "/cards/new?start=remember");
+    expect(
+      await screen.findByText(
+        "Write three things you remember from your last lecture, each as a question and its answer. Writing your own cards is free.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Write your own" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getAllByRole("textbox", { name: "Question" })).toHaveLength(3);
   });
 
   it("asks for a source before making, from the Library's items", async () => {

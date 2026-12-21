@@ -61,6 +61,8 @@ export const itemSchema = z.object({
   passage: passageSchema.nullable().default(null),
   reference: referenceSchema.nullable().default(null),
   has_references: z.boolean().default(false),
+  /** The catalogue course the item is filed under (46-courses.md), or null. */
+  course_id: z.uuid().nullable().default(null),
   /** A presigned read address (300 s), on a ready file's own read only. */
   url: z.string().nullable().default(null),
 });
@@ -81,9 +83,10 @@ export function listItems(
   client: ApiClient,
   query: ItemsQuery,
   cursor: string | null,
-  options: { limit?: number; signal?: AbortSignal } = {},
+  options: { limit?: number; signal?: AbortSignal; course?: string } = {},
 ): Promise<Page<LibraryItem[]>> {
   const params = new URLSearchParams({ limit: String(options.limit ?? PAGE_SIZE) });
+  if (options.course !== undefined) params.set("course_id", options.course);
   if (query.q !== "") params.set("query", query.q);
   for (const kind of query.kind === null ? [] : KINDS_OF[query.kind]) params.append("kind", kind);
   if (query.tag !== null) params.set("tag", query.tag);
@@ -112,6 +115,8 @@ export interface ItemChange {
   tags?: string[];
   /** `null` clears the note. */
   note?: string | null;
+  /** Files the item under a course; `null` takes it out of the one it is in. */
+  course_id?: string | null;
 }
 
 export function updateItem(client: ApiClient, id: string, change: ItemChange) {
@@ -142,7 +147,14 @@ const openedUploadSchema = itemSchema.extend({
  */
 export function openUpload(
   client: ApiClient,
-  file: { filename: string; mime: string; bytes: number; sha256: string },
+  file: {
+    filename: string;
+    mime: string;
+    bytes: number;
+    sha256: string;
+    /** The course page the file is uploaded from. */
+    course_id?: string;
+  },
   idempotencyKey: string,
   signal?: AbortSignal,
 ) {

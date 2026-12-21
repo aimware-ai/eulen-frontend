@@ -20,7 +20,6 @@ import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useAttachmentCapabilities } from "../attachments";
-import { failureWords } from "../attachments/failures";
 import { pickerAccept } from "../attachments/transfer";
 import { useRouterAnchor } from "../chat/anchor";
 import { useItemActions } from "./actions";
@@ -34,7 +33,7 @@ import {
   useReadingItems,
 } from "./queries";
 import { itemsQueryOf, type LibrarySearch } from "./search";
-import { type LibraryUpload, useLibraryUploads, useUploadList } from "./uploads";
+import { uploadItem, useLibraryUploads, useUploadList } from "./uploads";
 import { isolate } from "./words";
 import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
@@ -61,28 +60,6 @@ function withSearch(previous: LibrarySearch, change: SearchChange): LibrarySearc
   if (kind !== undefined) next.kind = kind;
   if (tag !== undefined) next.tag = tag;
   return next;
-}
-
-/** The chip and words for each file on its way, in the Attachment chip's states. */
-function uploadItem(upload: LibraryUpload, intl: ReturnType<typeof useIntl>, canRetry: boolean) {
-  const status =
-    upload.stage === "uploading"
-      ? ("uploading" as const)
-      : upload.stage === "failed"
-        ? ("failed" as const)
-        : upload.stage === "existing"
-          ? ("ready" as const)
-          : ("pending" as const);
-  return {
-    id: upload.localId,
-    name: upload.name,
-    size: upload.size,
-    mime: upload.mime,
-    status,
-    progress: upload.progress,
-    ...(upload.failure === null ? {} : { error: failureWords(upload.failure, intl) }),
-    retryable: canRetry,
-  };
 }
 
 function ListPage() {

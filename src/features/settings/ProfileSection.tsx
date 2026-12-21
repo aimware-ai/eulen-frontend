@@ -23,10 +23,13 @@ import {
   type ProfileFields,
   profileChangeOf,
   profileFieldsOf,
+  withUniversity,
   profileRefusal,
   withProfile,
 } from "../preferences/profile";
 import { failureToast } from "../chat/failures";
+import { MY_COURSES_KEY } from "../courses/queries";
+import { StudiesFields } from "../courses/StudiesFields";
 import { SettingsBlock, useT } from "./parts";
 
 interface Said {
@@ -210,6 +213,10 @@ function Details({ me }: { me: Me }) {
     try {
       const answer = await updateProfile(client, change, crypto.randomUUID());
       queryClient.setQueryData<Me>(ME_KEY, (current) => withProfile(current, answer.me));
+      // The student's own courses follow their university and major.
+      if ("university_id" in change || "major_id" in change) {
+        void queryClient.invalidateQueries({ queryKey: MY_COURSES_KEY });
+      }
       const now = profileFieldsOf(answer.me);
       setSaved(now);
       setFields(now);
@@ -265,21 +272,15 @@ function Details({ me }: { me: Me }) {
           autoComplete="country-name"
           dir="auto"
         />
-        <Input
-          label={t("settings.profile.university")}
-          description={t("settings.profile.studies.description")}
-          value={fields.university}
-          onValueChange={set("university")}
-          autoComplete="organization"
-          dir="auto"
-        />
-        <Input
-          label={t("settings.profile.major")}
-          value={fields.major}
-          onValueChange={set("major")}
-          dir="auto"
-        />
       </div>
+      <StudiesFields
+        universityId={fields.university_id}
+        majorId={fields.major_id}
+        onUniversityChange={(id) => setFields((current) => withUniversity(current, id))}
+        onMajorChange={set("major_id")}
+        me={me}
+        description={t("settings.profile.studies.description")}
+      />
       <RadioGroup
         legend={t("settings.profile.role")}
         value={fields.role === "" ? null : fields.role}

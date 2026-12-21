@@ -124,13 +124,14 @@ export type AccountPreference =
 
 /**
  * `PATCH /v1/me/profile`'s fields (`ProfilePatch`): each optional, and `null` clears one. University and
- * major are the words the student typed; the backend resolves them, and the client never sends an id.
+ * major are picked from the catalogue (`GET /v1/catalogue/universities` and a university's majors) and
+ * sent by id; a major must be one the university offers.
  */
 export interface ProfileChange {
   display_name?: string | null;
   role?: "student" | "teacher" | null;
-  university?: string | null;
-  major?: string | null;
+  university_id?: string | null;
+  major_id?: string | null;
   residence?: string | null;
 }
 

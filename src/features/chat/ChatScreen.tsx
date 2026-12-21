@@ -24,6 +24,8 @@ import "./chat.css";
 const Conversation = lazy(async () => ({ default: (await import("./Conversation")).Conversation }));
 /** The studies nudge and the archived thread's banner load only where they are shown (§8.1 D). */
 const StudiesNudge = lazy(async () => ({ default: (await import("./StudiesNudge")).StudiesNudge }));
+/** Ways to start, for a student with no conversation yet (46-courses.md §7). */
+const Starters = lazy(async () => ({ default: (await import("./Starters")).Starters }));
 const ArchivedBanner = lazy(async () => ({
   default: (await import("./ArchivedBanner")).ArchivedBanner,
 }));
@@ -125,6 +127,9 @@ function NewChat() {
           character={writing ? "waiting" : "idle"}
         />
         <NewChatNudge />
+        <Suspense fallback={null}>
+          <Starters />
+        </Suspense>
       </div>
     </div>
   );

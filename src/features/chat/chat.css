@@ -111,6 +111,30 @@
   padding-block: var(--space-6);
 }
 
+/* Ways to start (46-courses.md §7): three cards in a row that wraps, and what a free answer covers. */
+.eulen-starters {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.eulen-starters-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.eulen-starters-note {
+  max-inline-size: 36rem;
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  text-align: center;
+  text-wrap: pretty;
+}
+
 .eulen-chat-state {
   display: grid;
   flex: 1;
@@ -155,4 +179,42 @@
   line-height: var(--type-callout-leading);
   text-align: center;
   border-block-start: 1px solid var(--color-border-hairline);
+}
+
+/* The course a conversation is filed under, in its header (46-courses.md §4.4): a quiet link, cut at one line. */
+.eulen-thread-course {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  min-block-size: var(--target-min);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-link);
+}
+
+.eulen-thread-course svg {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.eulen-thread-course-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (hover: hover) {
+  .eulen-thread-course:hover {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+  }
+}
+
+.eulen-thread-course:focus-visible {
+  outline: 0.1875rem solid var(--color-focus);
+  outline-offset: 2px;
 }

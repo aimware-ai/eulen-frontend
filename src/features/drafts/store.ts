@@ -49,10 +49,12 @@ export interface DraftSource {
 
 /**
  * What the message is narrowed to (`ScopeRequest`): sources of one kind, in the order chosen, at
- * least one; none for the student's course, which takes no ids.
+ * least one; exactly one catalogue course (46-courses.md §4.4); none for what the student studies,
+ * which takes no ids.
  */
 export type DraftScope =
   | { kind: "attachment" | "library_item"; items: readonly DraftSource[] }
+  | { kind: "course"; items: readonly [DraftSource] }
   | { kind: "course_context"; items: readonly [] };
 
 export interface Draft {
@@ -144,6 +146,10 @@ const storedDraftSchema = z.object({
       z.object({
         kind: z.enum(["attachment", "library_item"]),
         items: z.array(z.object({ id: z.string(), label: z.string() })).min(1),
+      }),
+      z.object({
+        kind: z.literal("course"),
+        items: z.tuple([z.object({ id: z.string(), label: z.string() })]),
       }),
       z.object({ kind: z.literal("course_context"), items: z.tuple([]) }),
       // A draft kept before a message could be narrowed to several sources: its one source.

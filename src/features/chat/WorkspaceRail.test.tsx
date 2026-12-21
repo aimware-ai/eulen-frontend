@@ -187,9 +187,11 @@ describe("WorkspaceRail", () => {
     expect(dashboard).toHaveAttribute("href", "/dashboard");
     expect(dashboard).toHaveAttribute("aria-current", "page");
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    // Search under New chat; then Chat with its Dashboard; then the student's material.
+    // Search under New chat; then Chat with its Dashboard; then the student's material, Courses first,
+    // since a course gathers the rest (46-courses.md §3).
     expect(links.indexOf("/search")).toBeLessThan(links.indexOf("/dashboard"));
-    expect(links.indexOf("/dashboard")).toBe(links.indexOf("/library") - 1);
+    expect(links.indexOf("/dashboard")).toBe(links.indexOf("/courses") - 1);
+    expect(links.indexOf("/courses")).toBe(links.indexOf("/library") - 1);
     const chat = screen.getByRole("link", { name: "Chat" });
     expect(chat.compareDocumentPosition(dashboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();

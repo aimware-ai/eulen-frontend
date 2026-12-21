@@ -116,6 +116,15 @@
   overflow-wrap: anywhere;
 }
 
+/* A sentence under a page's title: the course a new set is for, or what the three-row start asks. */
+.eulen-cards-lead {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 /* A set's page and a past session's. */
 .eulen-cards-back {
   justify-self: start;

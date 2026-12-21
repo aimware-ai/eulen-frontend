@@ -34,7 +34,7 @@ const ME: Me = {
   picture_suspended: false,
   residence: null,
   university: null,
-  major: { id: "6f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f", name: "Biology" },
+  major: null,
   preferred_language: "en",
   web_search_enabled: false,
   sounds_enabled: true,
@@ -49,11 +49,37 @@ const ME: Me = {
 
 const emptyFields = {
   display_name: "",
-  university: "",
-  major: "",
+  university_id: "",
+  major_id: "",
   residence: "",
   role: "",
 } as const;
+
+/** A catalogue made up for these tests: two universities, and the majors of the first. */
+const NORTHFIELD = {
+  id: "7f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f",
+  name_en: "Northfield University",
+  name_ar: "جامعة نورثفيلد",
+};
+const SOUTHGATE = {
+  id: "8a0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f",
+  name_en: "Southgate University",
+  name_ar: "جامعة ساوثغيت",
+};
+const BIOLOGY = {
+  id: "6f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f",
+  name_en: "Biology",
+  name_ar: "الأحياء",
+  faculty_en: "Faculty of Science",
+  faculty_ar: "كلية العلوم",
+};
+const CHEMISTRY = {
+  id: "9b0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f",
+  name_en: "Chemistry",
+  name_ar: "الكيمياء",
+  faculty_en: null,
+  faculty_ar: null,
+};
 
 const fetchMock = vi.fn<typeof fetch>();
 const bodies: unknown[] = [];
@@ -65,16 +91,37 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+/** How the profile edit is answered: the account as given, or a failure. */
+let profileAnswer: () => Response = () => json({ me: ME, signals: [] });
+
 /** Answers every profile edit with the account as `me`, recording what was sent. */
 function answerWith(me: Me, signals: { name: string; message: string }[] = []) {
-  fetchMock.mockImplementation(async (_input, init) => {
+  profileAnswer = () => json({ me, signals });
+}
+
+/** The catalogue's lists from the made-up catalogue; every profile edit by `profileAnswer`. */
+function serve() {
+  fetchMock.mockImplementation(async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname === "/v1/catalogue/universities") return json([NORTHFIELD, SOUTHGATE]);
+    if (url.pathname === `/v1/catalogue/universities/${NORTHFIELD.id}/majors`) {
+      return json([BIOLOGY, CHEMISTRY]);
+    }
+    if (url.pathname.endsWith("/majors")) return json([]);
     bodies.push(typeof init?.body === "string" ? JSON.parse(init.body) : null);
-    return json({ me, signals });
+    return profileAnswer();
   });
+}
+
+/** The edits the profile was sent. */
+function profileEdits() {
+  return bodies;
 }
 
 beforeEach(() => {
   bodies.length = 0;
+  profileAnswer = () => json({ me: ME, signals: [] });
+  serve();
   vi.stubGlobal("fetch", fetchMock);
   window.localStorage.clear();
   // Save's content changes without its morph, which reads transforms jsdom does not draw.
@@ -133,28 +180,40 @@ function Row() {
   );
 }
 
-/** Presses Next (or Done on the last step) and waits for the step to change. */
+/** Presses Next (or Done on the last step). */
 async function next(name = "Next") {
   await userEvent.click(screen.getByRole("button", { name }));
 }
 
+/** Types into a catalogue field and picks the option named `option` from what it offers. */
+async function pick(field: string, typed: string, option: string | RegExp) {
+  const input = screen.getByRole("combobox", { name: field });
+  await waitFor(() => expect(input).toBeEnabled());
+  await userEvent.clear(input);
+  await userEvent.type(input, typed);
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+}
+
+const PICKED = { university_id: NORTHFIELD.id };
+const NORTHFIELD_ME = { ...ME, university: { id: NORTHFIELD.id, name: NORTHFIELD.name_en } };
+
 describe("the studies nudge", () => {
   it("never sends back a field changed elsewhere while the steps were open", async () => {
-    answerWith({ ...ME, display_name: "Lina", university: { id: ME.id, name: "JUST" } });
+    answerWith({ ...NORTHFIELD_ME, display_name: "Lina" });
     const { wrap } = providers();
     const { rerender } = render(wrap(<StudiesNudge me={ME} onSkip={() => undefined} />));
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
     // The name is set in Settings, in another tab, and the account is read again here.
     rerender(wrap(<StudiesNudge me={{ ...ME, display_name: "Lina" }} onSkip={() => undefined} />));
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
     await next();
-    await screen.findByText("Step 2 of 4");
+    await pick("University", "north", "Northfield University");
     await next();
+    await screen.findByText("Step 3 of 4");
     await next();
     await next("Done");
     await screen.findByRole("status");
     // Only what the student changed in these steps: the name is not cleared.
-    expect(bodies).toEqual([{ university: "JUST" }]);
+    expect(profileEdits()).toEqual([PICKED]);
   });
 
   it("opens on the profile as it is when Add it is pressed", async () => {
@@ -167,28 +226,28 @@ describe("the studies nudge", () => {
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Lina");
   });
 
-  it("asks one thing at a time, in the blueprint's order, saying which step of four", async () => {
+  it("asks how the student uses Eulen first, then their studies, saying which step of four", async () => {
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
     // Said politely, in place, as each step comes.
     expect(screen.getByRole("status")).toHaveTextContent("Step 1 of 4");
-    // The studies first: the university and the major, with their one why read with each.
-    const university = screen.getByRole("textbox", { name: "University" });
-    expect(university).toHaveFocus();
-    expect(university).toHaveAccessibleDescription(
-      "I use your university and major to find what fits your courses.",
-    );
-    expect(screen.getByRole("textbox", { name: "Major" })).toHaveValue("Biology");
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    const role = screen.getByRole("radiogroup", { name: "You use Eulen" });
+    expect(role).toHaveAccessibleDescription("This only changes how I explain things.");
+    expect(within(role).getByRole("radio", { name: "To study" })).toHaveFocus();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 
     // Nothing changed on a step: Next moves on and sends nothing.
     await next();
     expect(screen.getByText("Step 2 of 4")).toBeVisible();
-    const role = screen.getByRole("radiogroup", { name: "You use Eulen" });
-    expect(role).toHaveAccessibleDescription("This only changes how I explain things.");
-    expect(within(role).getByRole("radio", { name: "To study" })).toHaveFocus();
-    expect(screen.queryByRole("textbox", { name: "University" })).toBeNull();
+    const university = screen.getByRole("combobox", { name: "University" });
+    expect(university).toHaveFocus();
+    // The major waits for the university: each university offers its own.
+    expect(screen.getByRole("combobox", { name: "Major" })).toBeDisabled();
+    expect(screen.getByText("Choose your university first.")).toBeVisible();
+    expect(
+      screen.getByText("I use your university and major to find what fits your courses."),
+    ).toBeVisible();
 
     await next();
     expect(screen.getByText("Step 3 of 4")).toBeVisible();
@@ -206,26 +265,49 @@ describe("the studies nudge", () => {
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByText("Step 3 of 4")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveFocus();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(profileEdits()).toEqual([]);
+  });
+
+  it("finds a university by its name in either language, folded, and offers only its majors", async () => {
+    renderNudge();
+    await userEvent.click(screen.getByRole("button", { name: "Add it" }));
+    await next();
+    const university = screen.getByRole("combobox", { name: "University" });
+    // Arabic typed in the English interface, with the teh marbuta typed as heh: still found.
+    await userEvent.type(university, "جامعه نورث");
+    expect(await screen.findByRole("option", { name: "Northfield University" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "Southgate University" })).toBeNull();
+    await userEvent.clear(university);
+    await userEvent.type(university, "nowhere");
+    expect(await screen.findByText("No university by that name is listed")).toBeVisible();
+
+    await pick("University", "north", "Northfield University");
+    await pick("Major", "bio", /^Biology/);
+    await userEvent.click(screen.getByRole("combobox", { name: "Major" }));
+    expect(await screen.findByRole("option", { name: "Chemistry" })).toBeVisible();
   });
 
   it("saves each step as it goes, sending only that step's changes, then says so", async () => {
-    answerWith({ ...ME, university: { id: "7f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f", name: "JUST" } });
+    answerWith({ ...ME, role: "teacher" });
     const { queryClient } = renderNudge();
     expect(
       screen.getByText("Tell me what you’re studying and I’ll get sharper about it."),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
+    await userEvent.click(screen.getByRole("radio", { name: "To teach" }));
     await next();
     await screen.findByText("Step 2 of 4");
-    expect(bodies).toEqual([{ university: "JUST" }]);
-    expect(queryClient.getQueryData<Me>(ME_KEY)?.university?.name).toBe("JUST");
+    expect(profileEdits()).toEqual([{ role: "teacher" }]);
+    expect(queryClient.getQueryData<Me>(ME_KEY)?.role).toBe("teacher");
     // Answered once a step is saved, even with the rest left: never offered again on this device.
     expect(studiesNudgeState(ME.id)).toBe("answered");
 
-    answerWith({ ...ME, role: "teacher" });
-    await userEvent.click(screen.getByRole("radio", { name: "To teach" }));
+    answerWith({
+      ...NORTHFIELD_ME,
+      major: { id: BIOLOGY.id, name: BIOLOGY.name_en },
+    });
+    await pick("University", "north", "Northfield University");
+    await pick("Major", "bio", /^Biology/);
     await next();
     await screen.findByText("Step 3 of 4");
     answerWith({ ...ME, display_name: "Lina" });
@@ -237,14 +319,38 @@ describe("the studies nudge", () => {
     await next("Done");
 
     expect(await screen.findByText("Saved. You can change it any time in Settings.")).toBeVisible();
-    expect(bodies).toEqual([
-      { university: "JUST" },
+    expect(profileEdits()).toEqual([
       { role: "teacher" },
+      { university_id: NORTHFIELD.id, major_id: BIOLOGY.id },
       { display_name: "Lina" },
       { residence: "Amman" },
     ]);
     // Focus moves from the form that left to what it said.
     expect(screen.getByRole("status")).toHaveFocus();
+  });
+
+  it("takes the major away with the university it belonged to", async () => {
+    const studying = {
+      ...NORTHFIELD_ME,
+      major: { id: BIOLOGY.id, name: BIOLOGY.name_en },
+    };
+    answerWith({
+      ...studying,
+      university: { id: SOUTHGATE.id, name: SOUTHGATE.name_en },
+      major: null,
+    });
+    renderNudge({ me: studying });
+    await userEvent.click(screen.getByRole("button", { name: "Add it" }));
+    await next();
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Major" })).toHaveValue("Biology"),
+    );
+    await pick("University", "south", "Southgate University");
+    expect(screen.getByRole("combobox", { name: "Major" })).toHaveValue("");
+    expect(await screen.findByText("No majors are listed for this university yet.")).toBeVisible();
+    await next();
+    await screen.findByText("Step 3 of 4");
+    expect(profileEdits()).toEqual([{ university_id: SOUTHGATE.id, major_id: null }]);
   });
 
   it("clears a field the student empties, as Settings does", async () => {
@@ -259,7 +365,7 @@ describe("the studies nudge", () => {
     await userEvent.clear(name);
     await next();
     await screen.findByText("Step 4 of 4");
-    expect(bodies).toEqual([{ display_name: null }]);
+    expect(profileEdits()).toEqual([{ display_name: null }]);
   });
 
   it("reads as saved when drawn again after it was saved", () => {
@@ -272,8 +378,8 @@ describe("the studies nudge", () => {
           view={{
             step: "saved",
             at: 3,
-            fields: { ...emptyFields, major: "Biology" },
-            from: { ...emptyFields, major: "Biology" },
+            fields: { ...emptyFields, display_name: "Lina" },
+            from: { ...emptyFields, display_name: "Lina" },
             savedAny: true,
             said: null,
           }}
@@ -300,16 +406,16 @@ describe("the studies nudge", () => {
   });
 
   it("shows Eulen's own words when the backend says the studies moved, at the end", async () => {
-    answerWith(ME, [
+    answerWith(NORTHFIELD_ME, [
       { name: "profile.context_changed", message: "Got it — new course, new focus." },
     ]);
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "MIT");
     await next();
-    await screen.findByText("Step 2 of 4");
-    answerWith(ME);
+    await pick("University", "north", "Northfield University");
     await next();
+    await screen.findByText("Step 3 of 4");
+    answerWith(NORTHFIELD_ME);
     await next();
     await next("Done");
     expect(await screen.findByText("Got it — new course, new focus.")).toBeVisible();
@@ -325,7 +431,7 @@ describe("the studies nudge", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Nothing’s changed yet. Add or change something, or choose Not now.",
     );
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(profileEdits()).toEqual([]);
 
     await userEvent.type(screen.getByRole("textbox", { name: "Where you live" }), "Amman");
     await userEvent.click(screen.getByRole("button", { name: "Not now" }));
@@ -333,59 +439,59 @@ describe("the studies nudge", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
     expect(screen.getByText("Step 1 of 4")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(profileEdits()).toEqual([]);
   });
 
   it("keeps what earlier steps saved when the student leaves part-way", async () => {
-    answerWith({ ...ME, university: { id: ME.id, name: "JUST" } });
+    answerWith({ ...ME, role: "student" });
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
+    await userEvent.click(screen.getByRole("radio", { name: "To study" }));
     await next();
     await screen.findByText("Step 2 of 4");
     await userEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.getByRole("status")).toHaveTextContent(
       "Saved. You can change it any time in Settings.",
     );
-    expect(bodies).toEqual([{ university: "JUST" }]);
+    expect(profileEdits()).toEqual([{ role: "student" }]);
   });
 
-  it("says a field the backend would not take under the step, as Settings does", async () => {
-    fetchMock.mockResolvedValue(json({ detail: [{ type: "string_too_long" }] }, 422));
+  it("says a choice the backend would not take under the step, in its words", async () => {
+    profileAnswer = () =>
+      json(
+        { error: { code: "not_in_catalogue", message: "That major isn’t offered there." } },
+        422,
+      );
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
     await next();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save your changes");
+    await pick("University", "north", "Northfield University");
+    await next();
+    expect(await screen.findByRole("alert")).toHaveTextContent("That major isn’t offered there.");
     expect(toastMock).not.toHaveBeenCalled();
-    expect(screen.getByText("Step 1 of 4")).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "University" })).toHaveValue("JUST");
+    expect(screen.getByText("Step 2 of 4")).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "University" })).toHaveValue(
+      "Northfield University",
+    );
   });
 
-  it("Try again sends the step as it is then, edits made after the failure included", async () => {
+  it("Try again sends the step as it is then, choices made after the failure included", async () => {
     // Unavailable through the client's own retries, so the toast offers Try again.
-    fetchMock.mockImplementation(async () =>
-      json({ error: { code: "service_unavailable", message: null } }, 503),
-    );
+    profileAnswer = () => json({ error: { code: "service_unavailable", message: null } }, 503);
     renderNudge();
     await userEvent.click(screen.getByRole("button", { name: "Add it" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "University" }), "JUST");
+    await next();
+    await pick("University", "north", "Northfield University");
     await next();
     await waitFor(() => expect(toastMock).toHaveBeenCalledOnce(), { timeout: 4_000 });
     await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toBeEnabled());
     expect(toastMock.mock.calls[0]?.[0].action?.label).toBe("Try again");
 
-    answerWith({
-      ...ME,
-      university: { id: ME.id, name: "JUST" },
-      major: { id: ME.id, name: "Chemistry" },
-    });
-    const major = screen.getByRole("textbox", { name: "Major" });
-    await userEvent.clear(major);
-    await userEvent.type(major, "Chemistry");
+    answerWith({ ...NORTHFIELD_ME, major: { id: CHEMISTRY.id, name: CHEMISTRY.name_en } });
+    await pick("Major", "chem", "Chemistry");
     act(() => toastMock.mock.calls[0]?.[0].action?.onAction());
-    await screen.findByText("Step 2 of 4");
-    expect(bodies.at(-1)).toEqual({ university: "JUST", major: "Chemistry" });
+    await screen.findByText("Step 3 of 4");
+    expect(profileEdits().at(-1)).toEqual({ university_id: NORTHFIELD.id, major_id: CHEMISTRY.id });
   });
 
   it("Skip for now hands back to its caller", async () => {
@@ -404,17 +510,22 @@ describe("the studies nudge in Arabic", () => {
     await userEvent.click(screen.getByRole("button", { name: "أضِفه" }));
     // The step in the interface's digits.
     expect(screen.getByText("الخطوة ١ من ٤")).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "الجامعة" })).toHaveAccessibleDescription(
-      "أستخدم جامعتك وتخصصك لأجد ما يناسب مقرراتك.",
-    );
-    expect(screen.getByRole("textbox", { name: "التخصص" })).toHaveValue("Biology");
-
-    await next("التالي");
     expect(screen.getByRole("radiogroup", { name: "تستخدم Eulen" })).toHaveAccessibleDescription(
       "هذا يغيّر طريقة شرحي فقط.",
     );
     expect(screen.getByRole("radio", { name: "للدراسة" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "للتدريس" })).toBeInTheDocument();
+
+    await next("التالي");
+    // The catalogue's names in the interface's language, found by the other language's too.
+    const university = screen.getByRole("combobox", { name: "الجامعة" });
+    await userEvent.type(university, "south");
+    expect(await screen.findByRole("option", { name: "جامعة ساوثغيت" })).toBeVisible();
+    await userEvent.clear(university);
+    // The list closes as a person closes it, and the rest of the step is theirs again.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("أستخدم جامعتك وتخصصك لأجد ما يناسب مقرراتك.")).toBeVisible();
+    expect(screen.getByText("اختر جامعتك أولًا.")).toBeVisible();
     await next("التالي");
     expect(screen.getByRole("textbox", { name: "الاسم" })).toHaveAccessibleDescription(
       "الاسم الذي سأناديك به، ويراه أيضًا من تدرس معهم.",
@@ -429,14 +540,14 @@ describe("the studies nudge in Arabic", () => {
     await userEvent.type(residence, "عمّان");
     await next("تم");
     expect(await screen.findByText("تم الحفظ. يمكنك تغييره في أي وقت من الإعدادات.")).toBeVisible();
-    expect(bodies).toEqual([{ residence: "عمّان" }]);
+    expect(profileEdits()).toEqual([{ residence: "عمّان" }]);
   });
 
   it("says a refusal in Arabic under the step, and Not now returns to the offer", async () => {
-    fetchMock.mockResolvedValue(json({ detail: [] }, 422));
+    profileAnswer = () => json({ detail: [] }, 422);
     renderNudge({ locale: "ar" });
     await userEvent.click(screen.getByRole("button", { name: "أضِفه" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "الجامعة" }), "JUST");
+    await userEvent.click(screen.getByRole("radio", { name: "للتدريس" }));
     await next("التالي");
     expect(await screen.findByRole("alert")).toHaveTextContent("تعذّر حفظ تغييراتك");
     await userEvent.click(screen.getByRole("button", { name: "ليس الآن" }));
@@ -447,7 +558,10 @@ describe("the studies nudge in Arabic", () => {
 describe("the studies nudge's memory on this device", () => {
   it("offers while the university or the major is missing, and keeps the answer per account", () => {
     expect(missingStudies(ME)).toBe(true);
-    expect(missingStudies({ ...ME, university: { id: ME.id, name: "JUST" } })).toBe(false);
+    expect(missingStudies(NORTHFIELD_ME)).toBe(true);
+    expect(
+      missingStudies({ ...NORTHFIELD_ME, major: { id: BIOLOGY.id, name: BIOLOGY.name_en } }),
+    ).toBe(false);
     // An account this file has not answered for (the page keeps answers beside storage).
     const fresh = "8f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f";
     expect(studiesNudgeState(fresh)).toBeNull();

@@ -67,6 +67,7 @@ function detail(running: TurnRequest | null): ThreadDetail {
       title: null,
       creator_user_id: STUDENT,
       study_group_id: null,
+      course_id: null,
       archived_at: null,
       created_at: AT,
       last_activity_at: AT,

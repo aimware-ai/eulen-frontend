@@ -39,6 +39,7 @@ function task(overrides: Partial<Task> = {}): Task {
     consecutive_failures: 0,
     check_credits: null,
     thread_id: null,
+    course_id: null,
     monitoring_target_url: null,
     created_at: null,
     last_run_at: null,

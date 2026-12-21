@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import type { AttachmentItem } from "../../components/attachment";
@@ -70,6 +70,9 @@ import { detailKey as councilKey, startCouncil } from "../council/api";
 import { conveneCouncil, conveneState } from "./convene";
 import { startResearch } from "../research/api";
 import { PICKER_RESULTS, useLibraryScope } from "../library/scope";
+import { courseLabel, languageOf, nameIn } from "../courses/api";
+import { useCourse, useCourseSearch, useMyCourses, useSettledQuery } from "../courses/queries";
+import type { NewChatSearch } from "./routing";
 import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
@@ -147,9 +150,15 @@ function withSource(
   return { kind, items: [...scope.items, source] };
 }
 
+/** A course chosen in the Sources panel or by a course page, as the draft keeps it. */
+function courseScope(option: { id: string; label: string }): DraftScope {
+  return { kind: "course", items: [{ id: option.id, label: option.label }] };
+}
+
 /** Takes one source away; with none left, the message is scoped automatically again. */
 function withoutSource(scope: DraftScope | null, id: string): DraftScope | null {
   if (scope === null || scope.kind === "course_context") return scope;
+  if (scope.kind === "course") return scope.items[0].id === id ? null : scope;
   const items = scope.items.filter((item) => item.id !== id);
   return items.length === 0 ? null : { kind: scope.kind, items };
 }
@@ -664,6 +673,57 @@ export function ChatComposer({
     return major ?? university;
   };
 
+  // The catalogue as the Sources panel offers it, while the panel is open: the student's own plan, or
+  // what matches the search from any university (46-courses.md §4.4).
+  const [courseQuery, setCourseQuery] = useState<string | null>(null);
+  const typedCourse = useSettledQuery(courseQuery ?? "");
+  const mine = useMyCourses(courseQuery !== null);
+  const found = useCourseSearch(courseQuery === null ? "" : typedCourse);
+  const courseList = typedCourse === "" ? mine : found;
+  const catalogueLocale = languageOf(intl);
+  const courseOptions = useMemo(() => {
+    if (courseQuery === null) return [];
+    if (typedCourse === "") {
+      return (mine.data ?? []).map(({ course }) => ({
+        id: course.id,
+        label: courseLabel(catalogueLocale, course),
+      }));
+    }
+    return (found.data ?? []).map((course) => ({
+      id: course.id,
+      label: courseLabel(catalogueLocale, course),
+      description: nameIn(catalogueLocale, course.university),
+    }));
+  }, [courseQuery, typedCourse, mine.data, found.data, catalogueLocale]);
+
+  // A course page's "Ask about this course" opens the new chat with its course chosen: taken into the
+  // draft once the course is read, then dropped from the address, so Back or a reload never chooses it
+  // again over what the student changed.
+  const newChatSearch: NewChatSearch = useSearch({ strict: false });
+  const askedCourseId = threadId === null ? (newChatSearch.course ?? null) : null;
+  const askedCourse = useCourse(askedCourseId);
+  useEffect(() => {
+    if (askedCourseId === null) return;
+    const course = askedCourse.data;
+    if (course === undefined && !askedCourse.isError) return;
+    if (course !== undefined) {
+      actions.update(NEW_DRAFT, (current) => ({
+        ...current,
+        scope: courseScope({ id: course.id, label: courseLabel(catalogueLocale, course) }),
+      }));
+      field.current?.focus();
+    }
+    void navigate({ to: "/", search: {}, replace: true });
+  }, [
+    askedCourseId,
+    askedCourse.data,
+    askedCourse.isError,
+    actions,
+    catalogueLocale,
+    field,
+    navigate,
+  ]);
+
   // What the message can be narrowed to: the student's ready files in this thread and in this draft.
   const files = useMemo(() => {
     const ready = new Map<string, string>();
@@ -1079,10 +1139,14 @@ export function ChatComposer({
                           ? null
                           : scope.kind === "course_context"
                             ? { kind: "course_context", items: [] }
-                            : {
-                                kind: scope.kind,
-                                items: scope.items.map(({ id, label }) => ({ id, label })),
-                              },
+                            : scope.kind === "course" && scope.items[0] !== undefined
+                              ? courseScope(scope.items[0])
+                              : scope.kind === "course"
+                                ? null
+                                : {
+                                    kind: scope.kind,
+                                    items: scope.items.map(({ id, label }) => ({ id, label })),
+                                  },
                     })),
                   files,
                   library: {
@@ -1098,9 +1162,20 @@ export function ChatComposer({
                     failed: pickerMatches.failed,
                     onRetry: pickerMatches.retry,
                   },
+                  courses: {
+                    query: courseQuery ?? "",
+                    onQueryChange: setCourseQuery,
+                    results: courseOptions,
+                    pending: courseList.isFetching,
+                    failed: courseList.isError,
+                    onRetry: () => void courseList.refetch(),
+                  },
                   course: studiesOf(me),
                   max: MAX_SCOPE_IDS,
-                  onOpenChange: (open) => setPickerQuery(open ? "" : null),
+                  onOpenChange: (open) => {
+                    setPickerQuery(open ? "" : null);
+                    setCourseQuery(open ? "" : null);
+                  },
                 }}
               />
             </Suspense>

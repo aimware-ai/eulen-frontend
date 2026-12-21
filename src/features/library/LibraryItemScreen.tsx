@@ -121,7 +121,7 @@ function ReferencesSection({ item }: { item: LibraryItem }) {
  */
 function CardSetsSection({ itemId }: { itemId: string }) {
   const intl = useIntl();
-  const sets = flatten(useSets({ kind: "library_item", id: itemId }).data);
+  const sets = flatten(useSets({ source: { kind: "library_item", id: itemId } }).data);
   if (sets.length === 0) return null;
   return (
     <section className="eulen-library-section" aria-labelledby="eulen-library-cards">
