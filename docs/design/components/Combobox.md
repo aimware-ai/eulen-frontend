@@ -1,6 +1,6 @@
 # Component spec: Combobox
 
-status: built 2026-12-21 under the founders' advance approval of that day (`46-courses.md`), in `src/components/combobox/`; awaiting their review. Used by `src/features/courses/StudiesFields.tsx` for the university and the major, in the studies nudge and Settings' Profile.
+status: built 2026-12-21 under the founders' advance approval of that day (`46-courses.md`), in `src/components/combobox/`; awaiting their review. Used by `src/features/courses/StudiesFields.tsx` for the university and the major, in setup and Settings' Profile.
 inputs: the founders' instruction of 2026-12-20 (searchable bilingual lists); `components/Select.md` (which names "a long list that needs searching" as not its job); `components/Dropdown.md` (the surface, rows, highlight and check); `components/Input.md`; 04-type.md, 06-color.md, 09-motion.md, 15-sound.md; Base UI 1.9 Combobox
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2)
 
@@ -14,7 +14,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.1.2)
 
 | Prop | Type | Default | Job |
 |---|---|---|---|
-| `options` | `ComboboxOption[]` | required | `value`, `label`, optional `description` (a second, quieter line) and `keywords` (other names it is found by, such as the other language's) |
+| `options` | `ComboboxOption[]` | required | `value`, `label`, optional `description` (a second, quieter line), `icon` (decoration before the label, in the row and, once chosen, in the field) and `keywords` (other names it is found by, such as the other language's) |
 | `value` / `onValueChange` | `string \| null` | required | the chosen value; null for none |
 | `label` or `aria-label` | string | — | one is required: a visible label, or `aria-label` where the context names it |
 | `empty` | string | required | said in the list when nothing matches |
@@ -42,4 +42,4 @@ The menu's opening (none under reduced motion); `select` on a choice; names in `
 
 ## Tests
 
-`Combobox.test.tsx`: named open and closed, described; every word in either language; choosing by pointer and by keyboard; clearing; nothing matches; invalid. `StudiesNudge.test.tsx` and the Settings profile tests use it in place.
+`Combobox.test.tsx`: named open and closed, described; every word in either language; choosing by pointer and by keyboard; clearing; nothing matches; invalid. The setup and Settings profile tests use it in place.

@@ -2,7 +2,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { API, apiGet, newStudent, notify, remember, type Session } from "./backend";
+import { API, apiGet, newStudent, notify, remember, type Session, setUp, studied } from "./backend";
 
 /**
  * Settings against a real eulen-backend (23-settings-account.md): what a student changes there, checked
@@ -224,7 +224,6 @@ test("brings a chapter the address names to the same place in every browser, and
 
 const meSchema = z.object({
   display_name: z.string().nullable(),
-  university: z.object({ name: z.string() }).nullable(),
   major: z.object({ name: z.string() }).nullable(),
   role: z.string().nullable(),
   web_search_enabled: z.boolean(),
@@ -243,19 +242,18 @@ test("saves the profile, and says in Eulen's words when the studies change", asy
   const student = await newStudent();
   await openSettings(page, student);
   await page.getByLabel("Name", { exact: true }).fill("Lina");
-  await page.getByLabel("University").fill("Cairo University");
-  await page.getByLabel("Major").fill("Mechanical Engineering");
-  await page.getByRole("radio", { name: "To study" }).check();
+  const { other } = await studied();
+  const major = page.getByRole("combobox", { name: "Major" });
+  await expect(major).toBeEnabled();
+  await major.fill(other.name_en);
+  await page.getByRole("option").filter({ hasText: other.name_en }).first().click();
   await page.getByRole("button", { name: "Save" }).click();
   // The backend's own, fixed message for a change of studies (blueprint §5.10), not a plain "Saved".
-  await expect(page.locator(".eulen-toast")).toContainText(/Mechanical Engineering/i, {
-    timeout: 15_000,
-  });
+  await expect(page.locator(".eulen-toast")).toContainText(other.name_en, { timeout: 15_000 });
   const stored = await me(student);
   expect(stored.display_name).toBe("Lina");
   expect(stored.role).toBe("student");
-  expect(stored.university?.name).toBeTruthy();
-  expect(stored.major?.name).toBeTruthy();
+  expect(stored.major?.name).toBe(other.name_en);
   // Nothing changed now: Save waits for a change.
   await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
   expect(await wcagViolations(page)).toEqual([]);
@@ -462,7 +460,6 @@ test("adds, corrects and forgets what Eulen remembers, as the backend stores it"
 
 test("lists what a move set aside, and brings it back when it is still true", async ({ page }) => {
   const student = await newStudent();
-  await apiSend(student, "PATCH", "/v1/me/profile", { university: "Cairo University" }, 200);
   await apiSend(
     student,
     "POST",
@@ -471,7 +468,11 @@ test("lists what a move set aside, and brings it back when it is still true", as
     201,
   );
   // The student moves: what depended on the university they left is set aside, not deleted.
-  await apiSend(student, "PATCH", "/v1/me/profile", { university: "Alexandria University" }, 200);
+  const { elsewhere } = await studied();
+  await setUp(student, {
+    university_id: elsewhere.university.id,
+    major_id: elsewhere.major.id,
+  });
   expect((await memories(student)).memories[0]?.applies_now).toBe(false);
 
   await openSettings(page, student);

@@ -20,6 +20,8 @@ import { useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { courseLabel, languageOf } from "../courses/api";
 import { useCourse } from "../courses/queries";
+import { usesCourses } from "../preferences/profile";
+import { useMe } from "../preferences/usePreferences";
 import { fetchItem, isReading, type LibraryItem } from "../library/api";
 import { itemKey, useLibraryItems } from "../library/queries";
 import {
@@ -670,7 +672,8 @@ function NewSet({ search }: { search: NewSetSearch }) {
   const renderLink = useRouterAnchor();
   const generation = useCapabilities().data?.capabilities.card_generation;
   const remember = search.start === "remember";
-  const courseId = search.course ?? null;
+  // A set is filed under a course only by someone Courses are for (46-courses.md §3).
+  const courseId = usesCourses(useMe().data) ? (search.course ?? null) : null;
   const course = useCourse(courseId);
   const [chosen, setChosen] = useState<string | null>(null);
   const tab = chosen ?? (generation === false || remember ? "write" : "material");

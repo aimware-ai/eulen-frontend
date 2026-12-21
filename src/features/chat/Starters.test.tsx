@@ -50,6 +50,9 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: null,
   created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
   institution_admin: false,
 };
 
@@ -218,6 +221,48 @@ describe("Starters", () => {
     expect(
       screen.getByText("You’ve used your free answer. Writing your own flashcards is still free."),
     ).toBeVisible();
+  });
+
+  it("gives a lecturer exams to write and lectures to plan, and no flashcards of their own", async () => {
+    serve({ free: { session_used: false } });
+    setup({ ...ME, role: "lecturer" });
+    await userEvent.click(await screen.findByRole("button", { name: "Write an exam" }));
+    expect(written().text).toBe(
+      "Write an exam with a marking guide. The course, the level and how long it should take: ",
+    );
+    expect(
+      screen.getByRole("button", { name: "Turn a lecture into exam questions" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Plan a lecture" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add your last lecture" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Write three things you remember" })).toBeNull();
+    expect(screen.getByText(/^Any of these uses your one free answer/)).toBeVisible();
+  });
+
+  it("gives a researcher papers, evidence and designs, and asks a chosen paper the hard questions", async () => {
+    serve();
+    setup({ ...ME, role: "researcher" });
+    expect(await screen.findByRole("button", { name: "Read a paper critically" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "See what the evidence says" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sharpen a study design" })).toBeVisible();
+    expect(screen.queryByText(/lecture|exam|studying/)).toBeNull();
+    const input = document.querySelector<HTMLInputElement>(".eulen-starters input[type=file]");
+    if (input === null) throw new Error("The paper starter has no file input.");
+    await userEvent.upload(input, new File(["%PDF-1.7"], "Paper.pdf", { type: "application/pdf" }));
+    expect(written().text).toBe(
+      "What does this paper claim, how does it support each claim, and where is it weak?",
+    );
+  });
+
+  it("offers nothing that needs an answer once a lecturer's free one is used", async () => {
+    serve({ free: { session_used: true } });
+    setup({ ...ME, role: "lecturer" });
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([input]) => urlOf(input).pathname === "/v1/usage")).toBe(
+        true,
+      ),
+    );
+    await waitFor(() => expect(document.querySelector(".eulen-starters")).toBeNull());
   });
 
   it("is not offered to a student who already has a conversation", async () => {

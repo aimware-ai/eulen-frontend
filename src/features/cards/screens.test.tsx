@@ -134,6 +134,8 @@ function setup(Screen: () => ReactElement, at = "/cards", locale: "en" | "ar" = 
     language: () => locale,
   });
   const queryClient = createQueryClient();
+  // Whose cards these are: a student, whom Courses are for.
+  queryClient.setQueryData(["me"], { role: "student", timezone: null });
   const router = createRouter({
     routeTree: createRootRoute({ component: Screen }),
     history: createMemoryHistory({ initialEntries: [at] }),

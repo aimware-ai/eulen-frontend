@@ -211,14 +211,13 @@ describe("the conversation's live turns", () => {
     });
     const [stream] = fake.streams;
     if (stream === undefined) throw new Error("No stream was opened.");
-    emit(stream.options, "course_context_missing", {});
     emit(stream.options, "deep_research_suggested", {});
     emit(stream.options, "delta", { text: "Hello" });
     emit(stream.options, "done", { message_id: MESSAGE });
 
     await expect.poll(() => view.result.current.turns).toEqual([]);
     expect(view.result.current.signals).toEqual({
-      [MESSAGE]: { deepResearchSuggested: true, courseContextMissing: true },
+      [MESSAGE]: { deepResearchSuggested: true },
     });
   });
 

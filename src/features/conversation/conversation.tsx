@@ -333,9 +333,8 @@ interface TurnStore {
   turns: Readonly<Record<string, LiveTurn>>;
   /**
    * What finished answers' streams said beside their words, by the answer's message id: whether deep
-   * research was suggested, and whether the question was about a course Eulen does not know the student
-   * takes (`course_context_missing`). Neither is stored by the backend, and a finished turn leaves
-   * `turns` once its thread holds the answer, so they are kept here, for as long as this tab is open.
+   * research was suggested. The backend does not store it, and a finished turn leaves `turns` once its
+   * thread holds the answer, so it is kept here, for as long as this tab is open.
    */
   signals: Readonly<Record<string, AnswerSignals>>;
 }
@@ -343,7 +342,6 @@ interface TurnStore {
 /** What one answer's stream suggested, kept after its turn hands over to the thread. */
 export interface AnswerSignals {
   deepResearchSuggested: boolean;
-  courseContextMissing: boolean;
 }
 
 /** Told once, with the turn as it ended, when a submission of this tab finishes. */
@@ -468,14 +466,11 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
         if (next.requestId !== null) finished.add(next.requestId);
         const answerId = next.messageId;
-        if (answerId !== null && (next.deepResearchSuggested || next.courseContextMissing)) {
+        if (answerId !== null && next.deepResearchSuggested) {
           store.setState(({ signals }) => ({
             signals: {
               ...signals,
-              [answerId]: {
-                deepResearchSuggested: next.deepResearchSuggested,
-                courseContextMissing: next.courseContextMissing,
-              },
+              [answerId]: { deepResearchSuggested: true },
             },
           }));
         }

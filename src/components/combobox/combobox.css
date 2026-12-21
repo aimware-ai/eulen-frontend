@@ -44,6 +44,14 @@
   border-color: var(--color-status-failure);
 }
 
+.eulen-combobox-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-inline-end: 0.25rem;
+  color: var(--color-text-secondary);
+}
+
 .eulen-combobox-input {
   flex: 1;
   min-inline-size: 0;

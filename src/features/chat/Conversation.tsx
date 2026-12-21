@@ -61,8 +61,6 @@ import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
 import { type ChatItem, conversationItems, jobsShown, shownRuns, turnsOfExchange } from "./items";
-import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
-import { StudiesNudge, type StudiesNudgeView } from "./StudiesNudge";
 import { useOpenSource } from "./Workspace";
 
 /**
@@ -244,40 +242,8 @@ export function Conversation({
     setTrailOpen((all) => new Map(all).set(runId, open));
   const followedRuns = useFollowedRuns();
   const followedSessions = useFollowedSessions();
-  /**
-   * The answer the studies nudge's one second chance shows under (20-chat.md §16), chosen once: the
-   * latest answer about a course Eulen does not know the student takes, while the profile still lacks
-   * the university or the major and the second chance has not been used on this device.
-   */
-  const [studiesAnswer, setStudiesAnswer] = useState<string | null>(null);
-  const [studiesClosed, setStudiesClosed] = useState(false);
-  /**
-   * The nudge as the student left it (the form as typed, or what it said once saved), kept here: its
-   * row can be redrawn. Undefined until the student does something with it.
-   */
-  const [studiesView, setStudiesView] = useState<StudiesNudgeView | undefined>(undefined);
 
   const shared = detail.thread.study_group_id !== null;
-
-  if (studiesAnswer === null && me !== undefined && missingStudies(me)) {
-    // Only under an answer to the student's own question: the backend judged it by the asker's
-    // profile, so in a shared thread another member's signal says nothing about this student's.
-    const asked = detail.messages.findLast(
-      (message) =>
-        signals[message.id]?.courseContextMissing === true &&
-        detail.messages.find((each) => each.id === message.parent_message_id)?.author_user_id ===
-          me.id,
-    );
-    const state = studiesNudgeState(me.id);
-    if (asked !== undefined && (state === null || state === "skipped")) {
-      setStudiesAnswer(asked.id);
-    }
-  }
-  // The second chance is used once it is shown: kept on this device, so it is never offered again.
-  const meId = me?.id ?? null;
-  useEffect(() => {
-    if (studiesAnswer !== null && meId !== null) keepStudiesNudgeState(meId, "resurfaced");
-  }, [studiesAnswer, meId]);
 
   const mayManageQueue =
     me !== undefined &&
@@ -516,7 +482,7 @@ export function Conversation({
 
   /**
    * What the answer's stream suggested, under it: deeper research (kept after the turn hands over to
-   * the thread, `useAnswerSignals`), and the studies nudge's second chance.
+   * the thread, `useAnswerSignals`).
    */
   const suggestionsFor = (answerId: string, question: string | undefined, mine: boolean) => {
     // Suggested by the backend on the asker's plan: shown to the asker alone.
@@ -524,39 +490,12 @@ export function Conversation({
       mine &&
       (signals[answerId]?.deepResearchSuggested === true ||
         turns.some((each) => each.messageId === answerId && each.deepResearchSuggested));
-    const research =
-      suggested && !declined.has(answerId) && question !== undefined ? (
-        <ResearchSuggestion
-          onAccept={() => onGoDeeper(question)}
-          onDismiss={() => setDeclined((all) => new Set(all).add(answerId))}
-        />
-      ) : null;
-    const studies =
-      studiesAnswer === answerId &&
-      !studiesClosed &&
-      me !== undefined &&
-      // Opened (its steps under way, or saved), or still missing: a profile completed elsewhere
-      // meanwhile needs no offer, but steps already opened stay until the student leaves them, since
-      // saving the first step is what completes it.
-      ((studiesView !== undefined && studiesView.step !== "offer") || missingStudies(me)) ? (
-        <StudiesNudge
-          me={me}
-          view={studiesView}
-          onViewChange={setStudiesView}
-          onSkip={() => {
-            setStudiesClosed(true);
-            // The button that held focus is gone: the composer is where the student goes on.
-            requestAnimationFrame(() => field.current?.focus());
-          }}
-        />
-      ) : null;
-    if (research === null && studies === null) return null;
-    return (
-      <>
-        {research}
-        {studies}
-      </>
-    );
+    return suggested && !declined.has(answerId) && question !== undefined ? (
+      <ResearchSuggestion
+        onAccept={() => onGoDeeper(question)}
+        onDismiss={() => setDeclined((all) => new Set(all).add(answerId))}
+      />
+    ) : null;
   };
 
   /** The reasons an unhelpful answer can be given, in the backend's identifiers (20-chat.md §18). */

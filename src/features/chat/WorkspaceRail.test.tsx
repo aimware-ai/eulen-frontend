@@ -18,10 +18,11 @@ vi.mock("../capabilities", async () => ({
   surfaceAccess: (await import("../capabilities/surfaces")).surfaceAccess,
 }));
 vi.mock("../notifications", () => ({ useUnreadCount: () => ({ data: 0 }) }));
-/** The account the rail reads: `institution_admin` is all it asks of it. */
+/** The account the rail reads: `institution_admin` and the role are all it asks of it. */
 let admin: boolean | undefined;
+let role: "student" | "lecturer" | "researcher" = "student";
 vi.mock("../preferences/usePreferences", () => ({
-  useMe: () => ({ data: admin === undefined ? undefined : { institution_admin: admin } }),
+  useMe: () => ({ data: admin === undefined ? undefined : { institution_admin: admin, role } }),
 }));
 vi.mock("../study-groups/useStudyGroups", () => ({ useStudyGroups: () => ({ data: [] }) }));
 vi.mock("./focus", () => ({ useComposerField: () => ({ current: null }) }));
@@ -82,9 +83,27 @@ function planOf(overrides: Record<string, unknown>): Capabilities {
 beforeEach(() => {
   plan = undefined;
   admin = undefined;
+  role = "student";
 });
 
 describe("WorkspaceRail", () => {
+  it("lists Courses for those who study or teach them, and never for a researcher", async () => {
+    admin = false;
+    for (const each of ["student", "lecturer"] as const) {
+      role = each;
+      renderRail(null);
+      expect(await screen.findByRole("link", { name: "Courses" })).toHaveAttribute(
+        "href",
+        "/courses",
+      );
+      cleanup();
+    }
+    role = "researcher";
+    renderRail(null);
+    await screen.findByRole("link", { name: "Library" });
+    expect(screen.queryByRole("link", { name: "Courses" })).toBeNull();
+  });
+
   it("sets the name beside the mark in the link home, in Latin letters in Arabic too, read once", async () => {
     renderRail(null, "ar");
     const home = await screen.findByRole("link", { name: "الصفحة الرئيسية في Eulen" });

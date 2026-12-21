@@ -85,6 +85,9 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: null,
   created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
   institution_admin: false,
 };
 
@@ -156,7 +159,7 @@ afterEach(() => {
   setDeviceLocale("en");
 });
 
-function setup(Screen: () => ReactElement, me: Me = ME, locale: "en" | "ar" = "en") {
+function setup(Screen: () => ReactElement, me: Me = ME, locale: "en" | "ar" = "en", path = "/") {
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -169,7 +172,7 @@ function setup(Screen: () => ReactElement, me: Me = ME, locale: "en" | "ar" = "e
   queryClient.setQueryData(ME_KEY, me);
   const router = createRouter({
     routeTree: createRootRoute({ component: Screen }),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+    history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
     <I18nProvider locale={locale}>
@@ -178,6 +181,7 @@ function setup(Screen: () => ReactElement, me: Me = ME, locale: "en" | "ar" = "e
       </ApiProvider>
     </I18nProvider>,
   );
+  return { router };
 }
 
 describe("CoursesScreen", () => {
@@ -192,14 +196,69 @@ describe("CoursesScreen", () => {
     expect(
       await screen.findByText("From the study plan of Biology at Northfield University."),
     ).toBeInTheDocument();
-    const first = screen.getByRole("region", { name: "Year 1, semester 1" });
-    expect(within(first).getByRole("link", { name: /Cell biology/ })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Semester 1" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Cell biology/ })).toHaveAttribute(
       "href",
       `/courses/${CELLS.id}`,
     );
-    expect(within(first).getByText("BIO 101")).toBeInTheDocument();
-    const second = screen.getByRole("region", { name: "Year 2" });
-    expect(within(second).getByRole("link", { name: "Genetics" })).toBeInTheDocument();
+    expect(screen.getByText("BIO 101")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Year 2" }));
+    expect(await screen.findByRole("link", { name: "Genetics" })).toBeInTheDocument();
+  });
+
+  it("opens the plan at the student's own year, and says it is theirs", async () => {
+    on("/v1/courses/mine", () =>
+      json(200, [
+        { course: CELLS, year: 1, semester: 1 },
+        { course: GENETICS, year: 2, semester: 1, elective: true },
+      ]),
+    );
+    setup(CoursesScreen, { ...ME, academic_year: 2 });
+    const theirs = await screen.findByRole("button", { name: "Year 2 · your year" });
+    expect(theirs).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: /Genetics.*Elective/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Year 1" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.queryByRole("link", { name: /Cell biology/ })).toBeNull();
+  });
+
+  it("keeps what a plan places in no year apart: what it asks for, and what it offers", async () => {
+    on("/v1/courses/mine", () =>
+      json(200, [
+        { course: GENETICS, year: null, semester: null, elective: true },
+        { course: CELLS, year: null, semester: null, elective: false },
+      ]),
+    );
+    setup(CoursesScreen, { ...ME, academic_year: 3 });
+    expect(await screen.findByRole("button", { name: "Required courses" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Electives" })).toBeInTheDocument();
+  });
+
+  it("gives a lecturer their university's courses to search, and the others when asked", async () => {
+    on("/v1/courses", () => json(200, [CELLS]));
+    setup(CoursesScreen, { ...ME, role: "lecturer", major: null });
+    expect(await screen.findByRole("heading", { name: "Courses you teach" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your courses" })).toBeNull();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search courses" }), "cell");
+    await screen.findByRole("link", { name: /Cell biology/ });
+    expect(requested("/v1/courses").at(-1)?.searchParams.get("university_id")).toBe(NORTHFIELD.id);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Search other universities too" }));
+    await waitFor(() =>
+      expect(requested("/v1/courses").at(-1)?.searchParams.has("university_id")).toBe(false),
+    );
+  });
+
+  it("takes a researcher home, and reads no course for them", async () => {
+    const { router } = setup(CoursesScreen, { ...ME, role: "researcher" }, "en", "/courses");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(fetchMock.mock.calls.filter(([input]) => urlOf(input).pathname !== "/v1/me")).toEqual(
+      [],
+    );
   });
 
   it("asks for a university and major before a plan, and never reads one without them", async () => {
@@ -271,7 +330,7 @@ describe("CoursesScreen", () => {
 });
 
 /** Serves everything a course page reads for `course`, empty, on `max` or Idle. */
-function serveCourse(course: typeof CELLS | typeof OPTICS, max = false) {
+function serveCourse(course: { id: string } & Record<string, unknown>, max = false) {
   on(`/v1/courses/${course.id}`, () => json(200, course));
   on("/v1/capabilities", () => json(200, plan(max)));
   on("/v1/capabilities/attachments", () =>
@@ -331,6 +390,53 @@ describe("CourseScreen", () => {
     await waitFor(() =>
       expect(requested("/v1/tasks").at(-1)?.searchParams.get("course_id")).toBe(CELLS.id),
     );
+  });
+
+  it("shows what the university publishes of the course, and only that", async () => {
+    serveCourse({
+      ...CELLS,
+      credit_hours: 3,
+      prerequisites: [
+        { id: GENETICS.id, code: null, name_en: "Genetics", name_ar: "علم الوراثة" },
+        { id: null, code: "CHE 101", name_en: null, name_ar: null },
+      ],
+      outline: {
+        description_en: "How cells are built and work.",
+        description_ar: null,
+        topics: ["Membranes", "Mitosis"],
+        outcomes: [],
+        textbooks: [],
+        assessment: [{ name: "Final exam", percent: "50" }],
+        source_url: "https://northfield.test/bio101",
+      },
+    });
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    expect(await screen.findByRole("heading", { name: "About this course" })).toBeVisible();
+    expect(screen.getByText("3 credit hours")).toBeVisible();
+    expect(screen.getByText("How cells are built and work.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Genetics" })).toHaveAttribute(
+      "href",
+      `/courses/${GENETICS.id}`,
+    );
+    expect(screen.getByText("CHE 101")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "How it’s marked" }));
+    expect(await screen.findByText("Final exam: 50%")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Books" })).toBeNull();
+    expect(screen.getByRole("link", { name: /The university’s page/ })).toHaveAttribute(
+      "href",
+      "https://northfield.test/bio101",
+    );
+  });
+
+  it("offers a lecturer to write the course's exam, never to prepare for it", async () => {
+    serveCourse(CELLS, true);
+    setup(() => <CourseScreen courseId={CELLS.id} />, { ...ME, role: "lecturer", major: null });
+    expect(await screen.findByRole("link", { name: "Write an exam" })).toHaveAttribute(
+      "href",
+      `/?course=${CELLS.id}&start=exam`,
+    );
+    expect(screen.queryByRole("heading", { name: "Exam preparation" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "About this course" })).toBeNull();
   });
 
   it("still opens a withdrawn course, and says so", async () => {

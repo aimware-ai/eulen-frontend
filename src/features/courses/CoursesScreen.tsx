@@ -1,14 +1,18 @@
-import { Link } from "@tanstack/react-router";
+import { Link, Navigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Button, ButtonLink } from "../../components/button";
+import { Checkbox } from "../../components/checkbox";
+import { Disclosure } from "../../components/disclosure";
 import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { useRouterAnchor } from "../chat/anchor";
+import type { Me } from "../preferences";
+import { usesCourses } from "../preferences/profile";
 import { useMe } from "../preferences/usePreferences";
 import { type Course, languageOf, nameIn, type PlannedCourse } from "./api";
 import { CoursesI18n } from "./CoursesI18n";
@@ -22,8 +26,19 @@ function useT() {
     intl.formatMessage({ id }, values);
 }
 
-/** One course as a row: its name as the link, then its code, its university where asked, and whether it is still offered. */
-export function CourseRow({ course, showUniversity }: { course: Course; showUniversity: boolean }) {
+/**
+ * One course as a row: its name as the link, then its code, its university where asked, and whether it is
+ * a choice in the plan or no longer offered.
+ */
+function CourseRow({
+  course,
+  showUniversity,
+  elective = false,
+}: {
+  course: Course;
+  showUniversity: boolean;
+  elective?: boolean;
+}) {
   const t = useT();
   const intl = useIntl();
   const locale = languageOf(intl);
@@ -40,9 +55,14 @@ export function CourseRow({ course, showUniversity }: { course: Course; showUniv
         <span className="eulen-courses-row-title" dir="auto">
           {nameIn(locale, course)}
         </span>
-        {details.length > 0 || course.withdrawn ? (
+        {details.length > 0 || course.withdrawn || elective ? (
           <span className="eulen-courses-row-details">
             {details.length > 0 ? <span dir="auto">{details.join(" · ")}</span> : null}
+            {elective ? (
+              <Badge variant="neutral" size="sm">
+                {t("courses.elective")}
+              </Badge>
+            ) : null}
             {course.withdrawn ? (
               <Badge variant="neutral" size="sm">
                 {t("courses.withdrawn")}
@@ -55,18 +75,95 @@ export function CourseRow({ course, showUniversity }: { course: Course; showUniv
   );
 }
 
-/** The plan's courses in the plan's order, grouped by year and semester; unplaced ones last. */
-function terms(planned: readonly PlannedCourse[]) {
-  const groups: { year: number | null; semester: number | null; courses: Course[] }[] = [];
+/** A list of the plan's courses under one label, or none where its heading already says it. */
+interface Term {
+  semester: number | null;
+  entries: PlannedCourse[];
+}
+
+/** One part of the plan that opens and closes: a year of it, or the courses it gives no year. */
+interface Part {
+  id: string;
+  year: number | null;
+  /** For courses without a year: whether the plan asks for them, offers them, or does not say. */
+  kind: "year" | "required" | "electives" | "other";
+  terms: Term[];
+}
+
+/**
+ * The plan in its own order: its years, then the courses it places in none, which many universities
+ * publish only as required or elective.
+ */
+function partsOf(planned: readonly PlannedCourse[]): Part[] {
+  const parts = new Map<string, Part>();
   for (const entry of planned) {
-    const last = groups.at(-1);
-    if (last !== undefined && last.year === entry.year && last.semester === entry.semester) {
-      last.courses.push(entry.course);
-    } else {
-      groups.push({ year: entry.year, semester: entry.semester, courses: [entry.course] });
-    }
+    const kind =
+      entry.year !== null
+        ? "year"
+        : entry.elective === null
+          ? "other"
+          : entry.elective
+            ? "electives"
+            : "required";
+    const id = kind === "year" ? `year-${entry.year ?? ""}` : kind;
+    const part = parts.get(id) ?? { id, year: entry.year, kind, terms: [] };
+    parts.set(id, part);
+    const semester = kind === "year" ? entry.semester : null;
+    const term = part.terms.find((each) => each.semester === semester);
+    if (term === undefined) part.terms.push({ semester, entries: [entry] });
+    else term.entries.push(entry);
   }
-  return groups;
+  const order = ["year", "required", "electives", "other"];
+  return [...parts.values()].toSorted(
+    (one, other) =>
+      order.indexOf(one.kind) - order.indexOf(other.kind) || (one.year ?? 0) - (other.year ?? 0),
+  );
+}
+
+/** The plan, opened at the student's own year; the rest is one press away. */
+function Plan({ planned, year }: { planned: readonly PlannedCourse[]; year: number | null }) {
+  const t = useT();
+  const parts = partsOf(planned);
+  // A plan that places nothing in this year opens at its first part, so the page never opens empty.
+  const opened = parts.find((part) => part.kind === "year" && part.year === year) ?? parts[0];
+  const labelOf = (part: Part) => {
+    if (part.kind === "year") {
+      const at = { year: part.year ?? 0 };
+      return part.year === year ? t("courses.year.yours", at) : t("courses.year", at);
+    }
+    return t(
+      part.kind === "required"
+        ? "courses.term.required"
+        : part.kind === "electives"
+          ? "courses.term.electives"
+          : "courses.term.other",
+    );
+  };
+  return parts.map((part) => (
+    <Disclosure key={part.id} label={labelOf(part)} defaultOpen={part === opened}>
+      <div className="eulen-courses-plan-part">
+        {part.terms.map((term) => (
+          <section key={term.semester ?? "-"} className="eulen-courses-term">
+            {term.semester === null ? null : (
+              <h3 className="eulen-courses-label">
+                {t("courses.semester", { semester: term.semester })}
+              </h3>
+            )}
+            <ul className="eulen-courses-list">
+              {term.entries.map(({ course, elective }) => (
+                <CourseRow
+                  key={course.id}
+                  course={course}
+                  showUniversity={false}
+                  elective={elective === true && part.kind === "year"}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Disclosure>
+  ));
 }
 
 function MyCourses() {
@@ -129,39 +226,24 @@ function MyCourses() {
           headingLevel={3}
         />
       ) : (
-        terms(planned).map((group) => {
-          const heading =
-            group.year === null
-              ? t("courses.term.other")
-              : group.semester === null
-                ? t("courses.year", { year: group.year })
-                : t("courses.term", { year: group.year, semester: group.semester });
-          return (
-            <section
-              key={`${group.year ?? "-"}:${group.semester ?? "-"}:${group.courses[0]?.id ?? ""}`}
-              className="eulen-courses-term"
-              aria-label={heading}
-            >
-              <h3 className="eulen-courses-label">{heading}</h3>
-              <ul className="eulen-courses-list">
-                {group.courses.map((course) => (
-                  <CourseRow key={course.id} course={course} showUniversity={false} />
-                ))}
-              </ul>
-            </section>
-          );
-        })
+        <Plan planned={planned} year={me.academic_year} />
       )}
     </>
   );
 }
 
-function FindCourse() {
+/**
+ * Finding a course by its name or code: any university's for a student, whose own courses are above, and
+ * the lecturer's own university's for one who teaches there, with the others one tick away.
+ */
+function FindCourse({ teaching }: { teaching: NonNullable<Me["university"]> | null }) {
   const t = useT();
   const hintId = useId();
   const [typed, setTyped] = useState("");
+  const [everywhere, setEverywhere] = useState(false);
   const query = useSettledQuery(typed);
-  const found = useCourseSearch(query);
+  const own = teaching !== null && !everywhere;
+  const found = useCourseSearch(query, own ? teaching.id : null);
 
   let body = null;
   if (query !== "") {
@@ -190,7 +272,7 @@ function FindCourse() {
           aria-busy={found.isFetching || undefined}
         >
           {found.data.map((course) => (
-            <CourseRow key={course.id} course={course} showUniversity />
+            <CourseRow key={course.id} course={course} showUniversity={!own} />
           ))}
         </ul>
       );
@@ -200,7 +282,7 @@ function FindCourse() {
   return (
     <section className="eulen-courses-section" aria-labelledby="eulen-courses-find">
       <h2 className="eulen-courses-heading" id="eulen-courses-find">
-        {t("courses.search.title")}
+        {t(teaching === null ? "courses.search.title" : "courses.teach.title")}
       </h2>
       <Input
         type="search"
@@ -214,8 +296,18 @@ function FindCourse() {
         dir="auto"
       />
       <p id={hintId} className="eulen-courses-hint">
-        {t("courses.search.hint")}
+        {teaching === null
+          ? t("courses.search.hint")
+          : t("courses.teach.from", { university: teaching.name })}
       </p>
+      {teaching === null ? null : (
+        <Checkbox
+          size="sm"
+          label={t("courses.teach.everywhere")}
+          checked={everywhere}
+          onCheckedChange={(on) => setEverywhere(on)}
+        />
+      )}
       {/* Always there, so each settled answer is heard. */}
       <output className="eulen-visually-hidden">
         {query !== "" && found.data !== undefined && !found.isFetching
@@ -227,7 +319,10 @@ function FindCourse() {
   );
 }
 
-/** `/courses` (46-courses.md §4.2): the student's own plan by year and semester, and any course by search. */
+/**
+ * `/courses` (46-courses.md §4.2): a student's own plan, opened at their year, and any course by search;
+ * a lecturer's search of the university they teach at. A researcher has none, and is taken home.
+ */
 export function CoursesScreen() {
   return (
     <CoursesI18n>
@@ -238,16 +333,24 @@ export function CoursesScreen() {
 
 function CoursesPage() {
   const t = useT();
+  const me = useMe().data;
+  if (me !== undefined && !usesCourses(me)) return <Navigate to="/" replace />;
   return (
     <div className="eulen-settings-page eulen-courses-page">
       <div className="eulen-courses-column">
-        <section className="eulen-courses-section" aria-labelledby="eulen-courses-mine">
-          <h2 className="eulen-courses-heading" id="eulen-courses-mine">
-            {t("courses.mine.title")}
-          </h2>
-          <MyCourses />
-        </section>
-        <FindCourse />
+        {me?.role === "lecturer" ? (
+          <FindCourse teaching={me.university} />
+        ) : (
+          <>
+            <section className="eulen-courses-section" aria-labelledby="eulen-courses-mine">
+              <h2 className="eulen-courses-heading" id="eulen-courses-mine">
+                {t("courses.mine.title")}
+              </h2>
+              <MyCourses />
+            </section>
+            <FindCourse teaching={null} />
+          </>
+        )}
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { ApiProvider, type ApiClient, createQueryClient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { PresenceProvider } from "../people/presence";
 import { AccountGate } from "./AccountGate";
+import { SetupGate } from "./SetupGate";
 import {
   useAccountLanguage,
   useAccountPreferences,
@@ -30,9 +31,19 @@ function AccountPreferences() {
  * - the presence stream and its store (`PresenceProvider`), closed and dropped when this unmounts;
  * - the account's preferences, applied while it is signed in and handed back to the device after;
  * - the account's own gate (`AccountGate`): a challenge before a new account is made, or an account
- *   restricted or deleted, in the workspace's place.
+ *   restricted or deleted, in the workspace's place;
+ * - setup (`SetupGate`), until the profile holds what the person's role needs. The preferences apply
+ *   there too, so the language and look they choose show as they choose them.
  */
-export function SignedInScope({ client, children }: { client: ApiClient; children: ReactNode }) {
+export function SignedInScope({
+  userId,
+  client,
+  children,
+}: {
+  userId: string;
+  client: ApiClient;
+  children: ReactNode;
+}) {
   const auth = useAuth();
   const [queryClient] = useState(createQueryClient);
 
@@ -51,10 +62,10 @@ export function SignedInScope({ client, children }: { client: ApiClient; childre
   return (
     <ApiProvider client={client} queryClient={queryClient}>
       <AccountGate>
-        <PresenceProvider>
-          <AccountPreferences />
-          {children}
-        </PresenceProvider>
+        <AccountPreferences />
+        <SetupGate userId={userId}>
+          <PresenceProvider>{children}</PresenceProvider>
+        </SetupGate>
       </AccountGate>
     </ApiProvider>
   );

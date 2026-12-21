@@ -22,6 +22,7 @@ import { failureToast } from "../chat/failures";
 import { useThreadDetail } from "../conversation";
 import { courseLabel, languageOf } from "../courses/api";
 import { useCourse } from "../courses/queries";
+import { usesCourses } from "../preferences/profile";
 import { deviceTimeZone, useMe } from "../preferences/usePreferences";
 import { useSkillLibrary } from "../skills";
 import {
@@ -562,7 +563,7 @@ function TaskForm({
         {t(editing ? "tasks.form.editTitle" : "tasks.form.newTitle")}
       </h2>
 
-      {courseId === null ? null : (
+      {courseId === null || !usesCourses(me) ? null : (
         <p className="eulen-tasks-course" dir="auto">
           {course.data === undefined
             ? t("tasks.form.course.loading")

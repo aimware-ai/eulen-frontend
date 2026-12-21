@@ -137,6 +137,9 @@ function me(token: string, preferences: Record<string, unknown>) {
     residence: null,
     university: null,
     major: null,
+    country: "JO",
+    academic_year: null,
+    profile_missing: [],
     preferred_language: "en",
     web_search_enabled: true,
     sounds_enabled: true,
@@ -364,6 +367,15 @@ export async function useApi(
   const double: ApiDouble = { requests: [] };
   if (REAL_API) {
     // The real backend answers; the requests it receives are recorded the same way.
+    // Its accounts are new ones, whose setup is `e2e/backend/onboarding.spec.ts`'s to test: here each is
+    // read as already set up, so these tests start on the workspace.
+    await context.route(`${API}/v1/me`, async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const account = z.record(z.string(), z.unknown()).parse(await response.json());
+      return route.fulfill({ response, json: { ...account, profile_missing: [] } });
+    });
     context.on("request", (request) => {
       const url = new URL(request.url());
       if (url.origin !== API || request.method() === "OPTIONS") return;
@@ -444,6 +456,12 @@ export async function useApi(
     if (url.pathname === "/v1/me/preferences") {
       Object.assign(saved, z.record(z.string(), z.unknown()).parse(request.postDataJSON()));
       return json(me(token, saved));
+    }
+    if (url.pathname === "/v1/me/profile") {
+      Object.assign(saved, z.record(z.string(), z.unknown()).parse(request.postDataJSON()), {
+        profile_missing: [],
+      });
+      return json({ me: me(token, saved), signals: [] });
     }
     if (url.pathname === "/v1/announcements") return json([]);
     if (request.method() === "GET" && url.pathname in WORKSPACE)

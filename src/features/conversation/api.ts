@@ -260,7 +260,6 @@ const turnEventSchema = z.discriminatedUnion("kind", [
   event("queued", z.object({})),
   event("attachments_pending", z.object({ count: z.number().int().nonnegative() })),
   event("skills", z.object({ skills: z.array(z.string()) })),
-  event("course_context_missing", z.object({})),
   event("deep_research_suggested", z.object({})),
   event("grounding", z.object({ passage_count: z.number().int().nonnegative() })),
   event("delta", z.object({ text: z.string() })),

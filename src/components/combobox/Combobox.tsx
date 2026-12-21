@@ -1,6 +1,6 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, X } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { matchesAll } from "../../lib/text/fold";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
@@ -24,6 +24,8 @@ export interface ComboboxOption {
   label: string;
   /** A second, quieter line under the label, in the list only. */
   description?: string | undefined;
+  /** A mark before the label, in the list and in the field once chosen. Decorative. */
+  icon?: ReactNode;
   /** Other names the option is found by, such as its name in the other language. */
   keywords?: readonly string[] | undefined;
 }
@@ -97,6 +99,11 @@ export function Combobox({
           </label>
         ) : null}
         <div className="eulen-combobox-field" data-invalid={invalid ? "" : undefined}>
+          {selected?.icon ? (
+            <span className="eulen-combobox-icon" aria-hidden="true">
+              {selected.icon}
+            </span>
+          ) : null}
           <BaseCombobox.Input
             id={inputId}
             className="eulen-combobox-input"
@@ -143,6 +150,7 @@ export function Combobox({
                     data-described={option.description ? "" : undefined}
                   >
                     <MenuRow
+                      icon={option.icon}
                       description={option.description}
                       end={
                         <BaseCombobox.ItemIndicator className="eulen-menu-check">

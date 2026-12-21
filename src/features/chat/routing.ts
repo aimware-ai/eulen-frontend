@@ -30,14 +30,21 @@ export function validateThreadSearch(search: Record<string, unknown>): ThreadSea
   };
 }
 
-/** The new chat's search: a course page's "Ask about this course" names its course (46-courses.md §4.4). */
+/**
+ * The new chat's search: a course page's "Ask about this course" names its course (46-courses.md §4.4),
+ * and a lecturer's "Write an exam" also asks for the words that start one.
+ */
 export interface NewChatSearch {
   course?: string;
+  start?: "exam";
 }
 
 export function validateNewChatSearch(search: Record<string, unknown>): NewChatSearch {
   const course = id().safeParse(search["course"]);
-  return course.success ? { course: course.data } : {};
+  if (!course.success) return {};
+  return search["start"] === "exam"
+    ? { course: course.data, start: "exam" }
+    : { course: course.data };
 }
 
 /** A page of the workspace that is not Chat, by its address. */

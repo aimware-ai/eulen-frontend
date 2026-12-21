@@ -1,12 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft, MessageSquare } from "lucide-react";
+import { Link, Navigate } from "@tanstack/react-router";
+import { ArrowLeft, ListChecks, MessageSquare } from "lucide-react";
 import { type ReactNode, type RefObject, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList } from "../../components/attachment";
 import { Badge } from "../../components/badge";
 import { Banner } from "../../components/banner";
-import { Button, ButtonLink } from "../../components/button";
+import { Button, ButtonLink, LinkButton } from "../../components/button";
+import { Disclosure } from "../../components/disclosure";
 import { DropZone } from "../../components/drop-zone";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
@@ -24,8 +25,10 @@ import { LibraryI18n } from "../library/LibraryI18n";
 import { LibraryList } from "../library/LibraryList";
 import { useCourseItems, useReadingItems } from "../library/queries";
 import { uploadItem, useLibraryUploads, useUploadList } from "../library/uploads";
+import { usesCourses } from "../preferences/profile";
+import { useMe } from "../preferences/usePreferences";
 import { useCourseTasks } from "../tasks/queries";
-import { languageOf, nameIn, otherName } from "./api";
+import { type CourseDetail, languageOf, nameIn, otherName } from "./api";
 import { CoursesI18n } from "./CoursesI18n";
 import type { MessageId } from "./messages";
 import { useCourse } from "./queries";
@@ -106,12 +109,116 @@ function More({
   );
 }
 
+/** One list of what the university publishes, closed until it is wanted. */
+function FactList({ label, lines }: { label: string; lines: readonly string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <Disclosure label={label}>
+      <ul className="eulen-courses-facts">
+        {lines.map((line) => (
+          <li key={line} dir="auto">
+            {line}
+          </li>
+        ))}
+      </ul>
+    </Disclosure>
+  );
+}
+
+/**
+ * What the university itself publishes about the course (46-courses.md §4.3): what to take first, what it
+ * covers, its books and how it is marked, with the page it came from. Each part only where there is one,
+ * and nothing at all for a course its university says nothing of.
+ */
+function About({ course }: { course: CourseDetail }) {
+  const t = useT();
+  const locale = languageOf(useIntl());
+  const { outline, prerequisites } = course;
+  const source = outline?.source_url ?? "";
+  if (outline === null && prerequisites.length === 0) return null;
+  const description =
+    locale === "ar"
+      ? (outline?.description_ar ?? outline?.description_en)
+      : (outline?.description_en ?? outline?.description_ar);
+  return (
+    <Part id="eulen-course-about" title={t("courses.about.title")}>
+      {description == null ? null : (
+        <p className="eulen-courses-prose" dir="auto">
+          {description}
+        </p>
+      )}
+      {prerequisites.length === 0 ? null : (
+        <div className="eulen-courses-before">
+          <span className="eulen-courses-label">{t("courses.about.prerequisites")}</span>
+          {prerequisites.map((each) => {
+            const { id, name_en, name_ar, code } = each;
+            const name =
+              name_en !== null && name_ar !== null ? nameIn(locale, { name_en, name_ar }) : code;
+            if (name === null) return null;
+            return id === null ? (
+              <bdi key={name}>{name}</bdi>
+            ) : (
+              <Link key={id} to="/courses/$courseId" params={{ courseId: id }} dir="auto">
+                {name}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+      {outline === null ? null : (
+        <div>
+          <FactList label={t("courses.about.topics")} lines={outline.topics} />
+          <FactList label={t("courses.about.outcomes")} lines={outline.outcomes} />
+          <FactList
+            label={t("courses.about.assessment")}
+            lines={outline.assessment.map(({ name, percent }) =>
+              t("courses.about.assessment.part", { name, percent }),
+            )}
+          />
+          <FactList label={t("courses.about.textbooks")} lines={outline.textbooks} />
+        </div>
+      )}
+      {!/^https?:/.test(source) ? null : (
+        <p className="eulen-courses-hint">
+          <LinkButton href={source} target="_blank" rel="noreferrer" size="sm">
+            {t("courses.about.source")}
+          </LinkButton>
+        </p>
+      )}
+    </Part>
+  );
+}
+
+/** Where a lecturer writes the course's exam: a chat that has the course, and the words to start one. */
+function Exams({ courseId }: { courseId: string }) {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  return (
+    <Part id="eulen-course-exams" title={t("courses.exams.title")}>
+      <div className="eulen-courses-due">
+        <span>{t("courses.exams.body")}</span>
+        <ButtonLink
+          href={`/?course=${courseId}&start=exam`}
+          render={renderLink}
+          variant="outline"
+          size="sm"
+          leadingIcon={<ListChecks strokeWidth={2} />}
+        >
+          {t("courses.exams.new")}
+        </ButtonLink>
+      </div>
+    </Part>
+  );
+}
+
 /** The student's files filed under the course: added here (dropped or chosen), read like the Library's. */
 function Materials({
   courseId,
+  teaching,
   scroller,
 }: {
   courseId: string;
+  teaching: boolean;
   scroller: RefObject<HTMLDivElement | null>;
 }) {
   const t = useT();
@@ -154,7 +261,11 @@ function Materials({
       <PartFailure message={t("courses.materials.failed")} onRetry={() => void items.refetch()} />
     );
   } else if (list.length === 0 && onTheirWay.length === 0) {
-    body = <p className="eulen-courses-said">{t("courses.materials.empty")}</p>;
+    body = (
+      <p className="eulen-courses-said">
+        {t(teaching ? "courses.materials.empty.lecturer" : "courses.materials.empty")}
+      </p>
+    );
   } else {
     body = (
       <LibraryList
@@ -474,7 +585,9 @@ function CoursePage({ courseId }: { courseId: string }) {
   const intl = useIntl();
   const renderLink = useRouterAnchor();
   const locale = languageOf(intl);
+  const me = useMe().data;
   const course = useCourse(courseId);
+  const teaching = me?.role === "lecturer";
   const scroller = useRef<HTMLDivElement>(null);
 
   const back = (
@@ -489,6 +602,8 @@ function CoursePage({ courseId }: { courseId: string }) {
       {t("courses.course.back")}
     </ButtonLink>
   );
+
+  if (me !== undefined && !usesCourses(me)) return <Navigate to="/" replace />;
 
   let content: ReactNode;
   if (course.data === undefined && course.isError) {
@@ -516,15 +631,21 @@ function CoursePage({ courseId }: { courseId: string }) {
     content = <Placeholder variant="lines" count={4} />;
   } else {
     const data = course.data;
-    const details = [otherName(locale, data), data.code, nameIn(locale, data.university)].filter(
-      (part): part is string => part !== null && part !== "",
-    );
+    const name = nameIn(locale, data);
+    const other = otherName(locale, data);
+    const details = [
+      // A course published in one language carries the same name in both.
+      other === name ? null : other,
+      data.code,
+      nameIn(locale, data.university),
+      data.credit_hours === null ? null : t("courses.hours", { hours: data.credit_hours }),
+    ].filter((part): part is string => part !== null && part !== "");
     content = (
       <>
         <header className="eulen-courses-header">
           <div className="eulen-courses-heading-group">
             <h2 className="eulen-courses-title" dir="auto">
-              {nameIn(locale, data)}
+              {name}
             </h2>
             <p className="eulen-courses-row-details">
               {details.map((part) => (
@@ -549,10 +670,13 @@ function CoursePage({ courseId }: { courseId: string }) {
           </ButtonLink>
         </header>
         {data.withdrawn ? <Banner tone="info">{t("courses.course.withdrawn")}</Banner> : null}
-        <Materials courseId={courseId} scroller={scroller} />
+        <About course={data} />
+        <Materials courseId={courseId} teaching={teaching} scroller={scroller} />
+        {teaching ? <Exams courseId={courseId} /> : null}
         <Flashcards courseId={courseId} />
         <Conversations courseId={courseId} />
-        <ExamPreparation courseId={courseId} />
+        {/* Preparing for an exam is for the one who sits it. */}
+        {teaching ? null : <ExamPreparation courseId={courseId} />}
       </>
     );
   }
@@ -568,8 +692,9 @@ function CoursePage({ courseId }: { courseId: string }) {
 }
 
 /**
- * `/courses/$courseId` (46-courses.md §4.3): one course, gathering what the student filed under it — their
- * materials, flashcards, conversations and exam preparation — with Ask about this course.
+ * `/courses/$courseId` (46-courses.md §4.3): one course, with what its university publishes of it and
+ * what the person filed under it (materials, flashcards, conversations), and Ask about this course. A
+ * student prepares for its exam here; a lecturer writes one.
  */
 export function CourseScreen({ courseId }: { courseId: string }) {
   return (

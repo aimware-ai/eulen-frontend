@@ -5,6 +5,17 @@ import { ownPictureSchema, PRESENCE_MODE } from "../people/api";
 const referenceEntitySchema = z.object({ id: z.uuid(), name: z.string() });
 
 /**
+ * What a person does (`eulen-backend` §5.4, §32.24): a student studies courses and sits exams, a lecturer
+ * teaches them and writes and marks the exams, a researcher is assumed to do neither.
+ */
+export const ROLES = ["student", "lecturer", "researcher"] as const;
+export type Role = (typeof ROLES)[number];
+
+/** What setup can still have to ask, in the order it asks it (`MeResponse.profile_missing`). */
+const PROFILE_FIELDS = ["country", "role", "university", "major", "academic_year"] as const;
+export type ProfileField = (typeof PROFILE_FIELDS)[number];
+
+/**
  * The signed-in account, as `GET /v1/me` and `PATCH /v1/me/preferences` return it (`eulen-backend`
  * `eulen/accounts/schemas.py`, `MeResponse`).
  */
@@ -12,7 +23,7 @@ export const meSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   email_verified: z.boolean(),
-  role: z.enum(["student", "teacher"]).nullable(),
+  role: z.enum(ROLES).nullable(),
   display_name: z.string().nullable(),
   /** The account's own picture and where it came from (`eulen-backend` §16.6; `features/people`). */
   picture: ownPictureSchema.nullable(),
@@ -21,8 +32,14 @@ export const meSchema = z.object({
   /** How the student's presence is shown to the people they study with (§16.6). */
   presence_mode: PRESENCE_MODE,
   residence: z.string().nullable(),
+  /** Where they study or work, by its ISO code; its universities are the ones offered. */
+  country: z.string().nullable(),
   university: referenceEntitySchema.nullable(),
   major: referenceEntitySchema.nullable(),
+  /** The year of study a student is in, 1 to 6; null for anyone else. */
+  academic_year: z.number().int().nullable(),
+  /** What the role needs and the profile does not hold: setup shows while this lists anything. */
+  profile_missing: z.array(z.enum(PROFILE_FIELDS)),
   preferred_language: z.enum(["en", "ar"]),
   web_search_enabled: z.boolean(),
   sounds_enabled: z.boolean(),
@@ -125,13 +142,16 @@ export type AccountPreference =
 /**
  * `PATCH /v1/me/profile`'s fields (`ProfilePatch`): each optional, and `null` clears one. University and
  * major are picked from the catalogue (`GET /v1/catalogue/universities` and a university's majors) and
- * sent by id; a major must be one the university offers.
+ * sent by id; a major must be one the university offers, and is never taken without one. An edit of the
+ * country, role or studies is refused unless the profile then holds everything its role needs.
  */
 export interface ProfileChange {
   display_name?: string | null;
-  role?: "student" | "teacher" | null;
+  country?: string | null;
+  role?: Role | null;
   university_id?: string | null;
   major_id?: string | null;
+  academic_year?: number | null;
   residence?: string | null;
 }
 

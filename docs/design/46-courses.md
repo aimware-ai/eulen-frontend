@@ -1,13 +1,13 @@
 # Courses: design brief and architecture
 
 - **Status:** built 2026-12-21 under the founders' advance approval of that day ("advance approval": the brief is written here, the area is built, and the founders review it afterwards). Awaiting their review.
-- **Extends:** `03-ia-map.md` (two addresses, one rail entry), `20-chat.md` §16 (the nudge asks role first and picks from the catalogue, N13), `23-settings-account.md` (the profile's university and major), `25-library-architecture.md` (files added inside a course), `28-flashcards-architecture.md` and `29-flashcards.md` (sets filed under a course, a course's review, the time question), `30-council-and-tasks.md` (exam preparation filed under a course).
+- **Extends:** `03-ia-map.md` (two addresses, one rail entry), `47-setup.md` (setup picks from the catalogue), `23-settings-account.md` (the profile's university and major), `25-library-architecture.md` (files added inside a course), `28-flashcards-architecture.md` and `29-flashcards.md` (sets filed under a course, a course's review, the time question), `30-council-and-tasks.md` (exam preparation filed under a course).
 - **Sources, read for this document:** the founders' instruction of 2026-12-20 and their answers of 2026-12-21; `eulen-backend` on `feat/academic-catalogue` (`5d76bf27`): `eulen/accounts/catalogue.py` and `catalogue_router.py`, `eulen/accounts/service.py` (`apply_profile_edit`), `eulen/chat/conductor.py` (a turn scoped to a course, and filing), `eulen/chat/router.py` (`PATCH /v1/threads/{id}`), migration `0089_academic_catalogue`, `EULEN_BACKEND_ARCHITECTURE.md` §5.4, §32.24, §32.127, `OPERATIONS.md` §8a.
 
 ## 1. Why, how, what
 
 - **Why.** A student's work belongs to courses: a lecture, the flashcards made from it, the questions asked about it, the exam at the end. Before this, Eulen knew a university and major as typed text, which matched no course, and the student's material lay in one Library with nothing grouping it by course.
-- **How.** The founders curate the catalogue: universities, the majors each teaches, and each major's courses, with their code and their place in the study plan where the source has them. Eulen shows it and invents none of it. The student picks a university and major from it (or not: every field stays optional), finds their study plan's courses already listed under **Courses**, and does their work inside a course: adds the lecture, makes the cards, asks the question. The student never creates a course.
+- **How.** The founders curate the catalogue: universities, the majors each teaches, and each major's courses, with their code and their place in the study plan where the source has them. Eulen shows it and invents none of it. The student picks a university and major from it, finds their study plan's courses already listed under **Courses**, and does their work inside a course: adds the lecture, makes the cards, asks the question. The student never creates a course.
 - **What.** Addresses and the rail (§3); the surfaces (§4): picking studies, the Courses page, a course's page, a course in Chat; composition (§5); the time question before a review (§6); the first five minutes (§7); words (§8); the backend contract (§9); states (§10); accessibility (§11); decisions (§12); what was not built (§13); verification (§14); for the founders' review (§15).
 
 ## 2. People and moments
@@ -39,24 +39,28 @@
 
 ### 4.1 Picking studies
 
-- **Where:** the studies nudge on the new chat (`20-chat.md` §16) and Settings' Profile. Both draw `StudiesFields`, one component, so the rules are the same wherever the profile is edited.
-- **Order:** the nudge asks role first (To study, To teach), then university and major (N13). Role is not asked again here; Parent, Applicant, browsing-only roles, class size and other fields were not added (founders' instruction).
-- **The lists:** two `Combobox`es (`components/Combobox.md`). University lists the curated universities; Major lists the majors **the chosen university teaches**, each with its faculty, so it waits for a university. Typing matches every word, as a substring, against both languages' names, folded the way the server folds them (`lib/text/fold.ts`). The option shows the name in the interface language.
-- **Independently optional (§32.24):** the backend takes a major on its own (any curated major) and refuses a major the held university does not teach; choosing a university that does not teach the held major clears it. The interface lists majors per university because that is what a student looks for; it is the stricter of the two and needs nothing the backend lacks. An account that holds a major without a university (set before, or elsewhere) is shown as it is.
-- **One line under both:** "I use your university and major to find what fits your courses." Saving is the nudge's and Settings' own (`20-chat.md` §16, N6; `23-settings-account.md`), and a save invalidates the study plan.
+- **Where:** setup (`47-setup.md`) and Settings' Profile. Both draw the same `UniversityField` and `MajorField` (`StudiesFields.tsx`), so the rules are the same wherever the profile is edited.
+- **Order:** country, role, university, then major. Parent, Applicant, browsing-only roles, class size and other fields were not added (founders' instruction).
+- **The lists:** two `Combobox`es (`components/Combobox.md`). University lists the curated universities of the chosen country, each with its logo, and is found by its abbreviation too; Major lists the majors **the chosen university teaches**, each with its faculty and an icon for its field, so it waits for a university. Typing matches every word, as a substring, against both languages' names, folded the way the server folds them (`lib/text/fold.ts`). The option shows the name in the interface language.
+- **University before major (§32.24):** the backend refuses a major without a university and one the university does not teach; choosing another university clears the major. Which of the two is required follows the role (`47-setup.md` §3). A save invalidates the study plan.
 
 ### 4.2 Courses (`/courses`)
 
-- **Your courses.** With both a university and a major held: "From the study plan of {major} at {university}." then the plan's courses, grouped under "Year 1, semester 1", "Year 2" (no semester) and "Other courses" (no place in the plan), in the plan's own order. Each row is a link: the name in the interface language, then the code. Without both, an empty state says so, "Choose your university and major", with **Open your profile** (`/settings#profile`), and the plan is not read. A plan with no courses says that honestly and leaves the search below.
+- **Your courses.** With both a university and a major held: "From the study plan of {major} at {university}." then the plan's courses in the plan's own order, each year a section that opens and closes, its semesters within it. The student's own year is marked ("Year 2 · your year") and open; the rest are closed. A plan that places no course in a year, as most published ones do not, is split into Required courses and Electives, and Other courses where the plan does not say. Each row is a link: the name in the interface language, then the code, with Elective where the plan says so. Without both, an empty state says so, "Choose your university and major", with **Open your profile** (`/settings#profile`), and the plan is not read. A plan with no courses says that honestly and leaves the search below.
 - **Find any course.** A search field: "By name or code, in English or Arabic, from any university." It asks once typing has rested for 300 ms (the Library's delay). The results show each course's code and university, "No longer offered" on a withdrawn one, and a count read politely to assistive technology (`<output>`). It says when nothing matches ("No course matches “{query}”.") and when the search failed, with Try again.
+
+- **A lecturer** has no study plan. The page is Courses you teach: the same search, over their own university's courses, with "Search other universities too".
+- **A researcher** has no Courses: no rail entry, no Courses tab in Sources, and these addresses lead home (`47-setup.md` S4).
 
 ### 4.3 A course (`/courses/$courseId`)
 
 - **Head:** **All courses** (back), the name (`h2`), then its other-language name, code and university; **No longer offered** where withdrawn, with the banner "This course is no longer offered. What you filed here stays." **Ask about this course** is the page's one primary action (`/?course=<id>`).
+- **About this course,** only where the university publishes it: credit hours, the description, prerequisites (each a link where the catalogue holds it), and, closed until opened, topics, what it teaches, how it's marked, and books, with a link to the university's own page. Nothing published, no section.
 - **Your materials:** a drop zone (the Library's accepted files) and the items filed under the course, in the Library's own list and row actions. A file added here is filed under the course; one already in the Library is filed here too and said so: "{name} was already in your Library, and is filed here now.", with **Open**.
 - **Flashcards:** the course's sets with their card counts, what is due across them ("3 cards are due") with **Review due cards** (`/cards/review?course=`), and **New set** (`/cards/new?course=`).
 - **Conversations:** those filed under the course, newest first, with their last activity; paged with **Show more**.
 - **Exam preparation (Max only, founders' decision of 2026-12-21).** On Max: "Set your exam date, and I prepare you for it ahead of time from this course." with **Prepare for an exam** and the preparation already set up, each with its exam date. Paused on Max: "Your plan is paused, so exam preparation is paused too." On any other plan: "Exam preparation is part of Max." with **See plans**. Earlier doctrine left a surface the plan lacks absent; the founders chose to show it here with that one honest line.
+- **Exams, for a lecturer,** in place of exam preparation: "I write one from this course and the materials you add here, with a marking guide." with **Write an exam**, which opens a new chat on the course with the request begun (`/?course=<id>&start=exam`), unsent.
 - **Each part fails on its own,** in place, with Try again; the rest of the page stays usable. A course the catalogue does not hold says so ("This course isn’t in the catalogue"), without Try again.
 
 ### 4.4 A course in Chat
@@ -82,10 +86,12 @@ There is no weekly schedule. A review of due cards (all of them, a course's, or 
 
 ## 7. The first five minutes
 
-On the new chat of a student with no conversation yet, three Action Cards (decided once, when what the student has is known, so they never vanish while being read):
+These are a student's; a lecturer's and a researcher's are their own (`47-setup.md` §7), and say in one line that any of them uses the free answer.
+
+On the new chat of someone with no conversation yet, three Action Cards (decided once, when what the student has is known, so they never vanish while being read):
 
 1. **Add your last lecture:** opens the file picker. The file is attached to the new chat's draft, and the draft says "What are the three main ideas of this lecture?" Nothing is sent: the student presses Send.
-2. **Explain a topic from your major** ("…you're studying" when no major is held): the draft begins "Explain this topic from {major} to me, step by step: ", the student finishing the sentence.
+2. **Explain a topic from your major** ("…you're studying" while no major is known): the draft begins "Explain this topic from {major} to me, step by step: ", the student finishing the sentence.
 3. **Write three things you remember:** `/cards/new?start=remember`, a written set with three rows open. Writing a set involves no model and no allowance, so it is free on every plan.
 
 A starter writes only into an empty draft, so the student's own words are never replaced. **On Idle,** one line under the cards says what the free answer covers: "Asking about a lecture or a topic uses your one free answer, the lecture’s file included. Stopping the answer early uses it too. Writing your own flashcards is free." Once used, the two asking cards leave, and the line says: "You’ve used your free answer. Writing your own flashcards is still free." This follows the backend's decided rule: one chat turn, its files included, used by a finished answer or by Stop.
@@ -100,16 +106,16 @@ All words are in English and Arabic, in each feature's bundle: `features/courses
 
 | Need | Call |
 |---|---|
-| The profile's lists | `GET /v1/catalogue/universities`, `GET /v1/catalogue/universities/{id}/majors` |
+| The profile's lists | `GET /v1/catalogue/countries`, `GET /v1/catalogue/universities?country=`, `GET /v1/catalogue/universities/{id}/majors` |
 | The study plan | `GET /v1/courses/mine` (empty until both are held) |
-| Search | `GET /v1/courses?q=&limit=50` (every word, either name or the code; the exact code first) |
+| Search | `GET /v1/courses?q=&university_id=&limit=50` (every word, either name or the code; the exact code first) |
 | One course | `GET /v1/courses/{id}` (a withdrawn course still answers) |
-| The profile | `PATCH /v1/me/profile` with `university_id`, `major_id` |
+| The profile | `PATCH /v1/me/profile` with `country`, `role`, `university_id`, `major_id`, `academic_year` |
 | Filed work | `course_id` on `POST` and as a filter on `GET` for library items, card sets, threads and tasks; `PATCH /v1/threads/{id}` with `course_id` (or null) |
 | A course's review | `GET /v1/card-reviews/due?course_id=` |
 | A turn about a course | scope `{kind: "course", ids: [id]}` |
 
-The catalogue is written only by its import (`python -m eulen.accounts.catalogue import <file> [--check]`, `OPERATIONS.md` §8a), from data the founders supply.
+The catalogue is written only by its import (`python -m eulen.accounts.catalogue import <path> [--check]`, `OPERATIONS.md` §8a). A release carries Jordan's, from the founders' data, and loads it before it starts.
 
 ## 10. States
 
@@ -136,9 +142,9 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 |---|---|---|
 | CR1 | Courses is its own section, not a Library filter | The founders' instruction; a course gathers files, cards, conversations and preparation, which the Library does not hold. |
 | CR2 | No manual course creation | The founders' instruction: the catalogue is curated; a typed course would be one no one else shares and no plan places. |
-| CR3 | The plan is grouped by year and semester, in the plan's order | That is how a student thinks of "this term's courses"; nothing is sorted away from the source's order. |
+| CR3 | The plan is kept in its own order, by year and semester where it has them | That is how a student thinks of "this term's courses". Only 315 of the 1,302 published plans place their courses in years, so the rest are split by what is required and what is chosen, never by a guessed year. |
 | CR4 | The search spans every university | Electives, transfers and a friend's course are real; restricting to the plan would hide them. |
-| CR5 | Majors are listed per university, while the backend keeps each field optional | The student looks for their major at their university; the backend's looser rule (§32.24) stays true for accounts that hold a major alone. |
+| CR5 | Majors are listed per university, and a major needs one | The student looks for their major at their university, and the backend holds the same rule (§32.24, 2026-12-21). |
 | CR6 | A turn about a course files an unfiled conversation; Remove from course undoes it | Filing follows what the student did, with no extra step; removal is offered where it is seen, with Undo instead of a confirmation. |
 | CR7 | Exam preparation is shown to every plan, offered only on Max | The founders' decision of 2026-12-21, over "absent". |
 | CR8 | Time is asked per review, never stored | No weekly schedule (founders' instruction); today's answer says nothing about tomorrow. |
@@ -148,7 +154,6 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 ## 13. Not built
 
 - **A timetable photo** read into a schedule: there is no weekly schedule by instruction, and nothing downstream would read it.
-- **The catalogue's data:** none is invented. The import waits for the founders' files (universities with both names and abbreviations; each university's majors with faculty and degree; each major's courses with both names, code, year and semester).
 - **A course picker in the header** to file an existing conversation by hand: a course-scoped turn files it, which is the one way in.
 
 ## 14. Verification
@@ -158,17 +163,15 @@ Component and screen tests in vitest (jsdom), each in English and Arabic where w
 - `components/combobox/Combobox.test.tsx`: naming open and closed, matching every word in either language, choosing by pointer and keyboard, clearing, invalid.
 - `components/source-picker/SourcePicker.test.tsx`: the Courses tab, one choice, search, the chosen course kept listed, empty, no match, failure.
 - `components/thread-header/ThreadHeader.test.tsx`: the course beside the title, Remove from course.
-- `features/courses/courses.test.tsx`: the plan by term, unpicked (and not read), empty, search after typing settles, failure and Try again, Arabic; a course's parts read for that course, exam preparation on Idle and Max, withdrawn, not in the catalogue.
+- `features/courses/courses.test.tsx`: the plan by year with the student's own open, required and elective courses, a lecturer's search, a researcher taken home, empty, search after typing settles, failure and Try again, Arabic; a course's parts read for that course, exam preparation on Idle and Max, withdrawn, not in the catalogue.
 - `features/chat/Starters.test.tsx`: the three ways, the lecture attached and the question unsent, the major named, words already written kept, Idle used, not offered with a conversation, Arabic.
-- `features/chat/StudiesNudge.test.tsx`: role first, the catalogue's lists, Arabic.
+- `features/shell/SetupGate.test.tsx`: the pickers in setup (`47-setup.md` §9).
 - `features/cards/StudyScreen.test.tsx` and `screens.test.tsx`: the time question, time up, Finish here, Keep going, a course's review, a set filed under a course, the three-row start.
 
-Not verified in a browser in this pass; `visual-qa` remains for these screens.
+Courses and a course's page were looked at in Chromium on 2026-12-21 (`47-setup.md` §9); the full matrix is the real-backend tests'.
 
 ## 15. For the founders' review
 
 1. CR7: exam preparation shown with "Exam preparation is part of Max." on other plans.
-2. CR5: majors listed per university in the interface while the backend accepts a major alone.
-3. §6: the three time choices (5, 10, 20 minutes) and that a set's Study all and Retake are not asked.
-4. §7: the starters' words, and that they leave once the student has a conversation.
-5. The catalogue's data, still to be supplied.
+2. §6: the three time choices (5, 10, 20 minutes) and that a set's Study all and Retake are not asked.
+3. §7: the starters' words, and that they leave once the student has a conversation.

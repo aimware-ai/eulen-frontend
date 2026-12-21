@@ -52,9 +52,17 @@ export interface Session {
 
 /**
  * A new student with a confirmed email, signed in with a password at the real sign-in server. The
- * captcha uses Cloudflare's always-passing test secret, so any token passes.
+ * captcha uses Cloudflare's always-passing test secret, so any token passes. Setup is done for them, as
+ * a second-year student (`setUp`), so the app opens on the workspace; `newAccount` leaves it to be done.
  */
 export async function newStudent(): Promise<Session> {
+  const session = await newAccount();
+  await setUp(session, { ...(await studies()), role: "student", academic_year: 2 });
+  return session;
+}
+
+/** A new account with a confirmed email that has not been through setup (47-setup.md). */
+export async function newAccount(): Promise<Session> {
   const email = `student-${randomUUID()}@eulen.test`;
   const password = `pw-${randomUUID()}`;
   const created = await fetch(`${AUTH}/admin/users`, {
@@ -72,6 +80,63 @@ export async function newStudent(): Promise<Session> {
   expect(me.status, await me.clone().text()).toBe(200);
   const { id: accountId } = z.object({ id: z.uuid() }).parse(await me.json());
   return { raw, accessToken, accountId, email };
+}
+
+const listed = z.array(z.object({ id: z.uuid(), name_en: z.string(), name_ar: z.string() }));
+
+async function catalogue(path: string, accessToken: string) {
+  const response = await fetch(`${API}/v1/catalogue/${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  expect(response.status, await response.clone().text()).toBe(200);
+  return listed.parse(await response.json());
+}
+
+type Studies = Awaited<ReturnType<typeof readStudies>>;
+let read: Promise<Studies> | undefined;
+
+/**
+ * From the catalogue the stack loads, whichever it lists first: a university and two of its majors, and
+ * another university with a major, for a student who moves.
+ */
+async function readStudies() {
+  const { accessToken } = await newAccount();
+  const [university, moved] = await catalogue("universities?country=JO", accessToken);
+  if (university === undefined || moved === undefined) {
+    throw new Error("The catalogue is not loaded: `backend-migrate` loads it.");
+  }
+  const majorsOf = (id: string) => catalogue(`universities/${id}/majors`, accessToken);
+  const [major, other] = await majorsOf(university.id);
+  const [movedTo] = await majorsOf(moved.id);
+  if (major === undefined || other === undefined || movedTo === undefined) {
+    throw new Error("The catalogue's first two universities list too few majors for these tests.");
+  }
+  return { university, major, other, elsewhere: { university: moved, major: movedTo } };
+}
+
+/** What `newStudent` studies, and what they could change to; read once for each worker. */
+export async function studied(): Promise<Studies> {
+  read ??= readStudies();
+  return read;
+}
+
+async function studies() {
+  const { university, major } = await studied();
+  return { university_id: university.id, major_id: major.id };
+}
+
+/** Saves a whole profile through the API, as setup's last step does. */
+export async function setUp(session: Session, profile: Record<string, unknown>): Promise<void> {
+  const response = await fetch(`${API}/v1/me/profile`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${session.accessToken}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": randomUUID(),
+    },
+    body: JSON.stringify({ country: "JO", ...profile }),
+  });
+  expect(response.status, await response.clone().text()).toBe(200);
 }
 
 /**

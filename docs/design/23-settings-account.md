@@ -12,7 +12,7 @@
 - **Not here:**
   - **Plans and billing.** Their own brief and session own them (eulen-frontend #63), including what "Plan and usage" leads to; Settings holds the way there, in its Account chapter (§3).
   - **The notification centre itself** (the feed and its count): its own work, in the workspace (`src/features/notifications/`). Settings holds only the switches that decide what reaches it (§4.5).
-  - **Onboarding's nudge.** It belongs to the onboarding brief. Settings is where those fields are edited afterwards (blueprint §5.10).
+  - **Setup.** It has its own brief (`47-setup.md`). Settings is where those fields are edited afterwards (blueprint §5.10).
 
 ## 1. Why, how, what
 
@@ -57,7 +57,7 @@ The chapters by number and name, each a link to its place on the page (`/setting
 
 | # | Chapter (its address) | Its parts | Saves |
 |---|---|---|---|
-| 01 | **Profile** (`/settings#profile`, from the chat's context line, `20-chat.md` §16) | The picture beside the name and studies the account holds now, then the details: name, where you live, university, major, role (§4.1). **Study groups:** how others see you (§4.4) | the picture at once; the details with Save; how others see you at once |
+| 01 | **Profile** (`/settings#profile`, from the chat's context line, `20-chat.md` §16) | The picture beside the name and studies the account holds now, then the details: name, where you live, role, country, then the studies the role has (§4.1). **Study groups:** how others see you (§4.4) | the picture at once; the details with Save; how others see you at once |
 | 02 | **Eulen** (`/settings#eulen`) | **Answers:** how much Eulen thinks first, Council's level where the plan has Council, searching the web, continuing when the allowance is back, the time zone (§4.3, §5). **Memory** (`/settings#memory`): what Eulen remembers, in its words (§4.7) | at once; Memory with Add and Save, forgetting after a confirmation |
 | 03 | **Look and sound** (`/settings#look`) | **Language.** **Display** (this browser): appearance and contrast. **Sounds and motion** | at once |
 | 04 | **Notifications** (`/settings#notifications`, from the notification centre) | each kind of notification, in Eulen and by email (§4.5) | at once |
@@ -108,8 +108,8 @@ The page's own code is the only thing that brings a part into view. No element c
   - Remove is immediate. The provider's picture or the initials return, and the toast offers no undo, because nothing is lost: the student can upload again.
   - With `picture_suspended`, Change picture is replaced by a line saying pictures can't be changed on this account for now; Remove stays.
 - **Name, studies, role, residence:**
-  - One form: Name, Where you live, University, Major (two across where there is room, §3.4), then I'm a (Student, Teacher). Every field is optional, and the form says so first.
-  - University and major are free text (`ProfilePatch`: the backend resolves what is typed). An empty field clears it (`null`).
+  - One form: Name and Where you live (two across where there is room, §3.4), Role (Student, Lecturer, Researcher), Country, then what the role has: University, Major and Year of study for a student, University for a lecturer, University and Major for a researcher. What the role requires (`47-setup.md` §3) cannot be saved empty, and says so under its field; a name on its own always can.
+  - University and major are picked from the catalogue, never typed (`46-courses.md` §4.1). Another university clears the major. A role that has no major or year drops them. An empty optional field clears it (`null`).
   - Save is enabled once something changed. Saving shows the button's pending state, then "Saved".
   - When the backend returns `profile.context_changed`, its own message, which is fixed and voice-reviewed (§5.10), is shown in a success toast in place of "Saved". Eulen says it noticed, in character, as the blueprint asks.
   - A refusal (a name too long, `422`) is said under its field.

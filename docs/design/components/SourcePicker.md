@@ -23,7 +23,7 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | `onValueChange` | `(next: SourceSelection \| null) => void` | required | a choice, applied at once |
 | `files` | `readonly SourceOption[]` | required | the student's ready files in this conversation and the draft |
 | `library` | `LibrarySearch` | required | the Library as the screen searches it: `query`, `onQueryChange`, `results`, `waiting` (files that would be listed are still being read), `pending`, `failed`, `onRetry` |
-| `courses` | `CourseSearch` | required | the catalogue as the screen searches it (`46-courses.md` §4.4): `query`, `onQueryChange`, `results` (the student's plan while nothing is typed, any course once something is), `pending`, `failed`, `onRetry` |
+| `courses` | `CourseSearch \| null` | required | the catalogue as the screen searches it (`46-courses.md` §4.4): `query`, `onQueryChange`, `results` (the student's plan while nothing is typed, any course once something is), `pending`, `failed`, `onRetry`; null for someone Courses are not for (a researcher), which leaves the tab out |
 | `course` | `string \| null` | required | what the profile declares the student studies ("Biology · King Saud University"), or `null`, which leaves the choice out |
 | `max` | `number` | required | the most sources one message takes (the backend's `MAX_SCOPE_IDS`, 50) |
 | `onOpenChange` | `(open: boolean) => void` | none | the Library is searched only while the panel is open |

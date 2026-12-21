@@ -24,6 +24,40 @@
   gap: var(--space-3);
 }
 
+.eulen-courses-plan-part {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-2) var(--space-4);
+}
+
+/* What the university publishes of a course: its words, then lists that open one at a time. */
+.eulen-courses-facts {
+  margin: 0;
+  padding-block: var(--space-1) var(--space-3);
+  padding-inline-start: var(--space-6);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  overflow-wrap: anywhere;
+}
+
+.eulen-courses-prose {
+  margin: 0;
+  max-inline-size: 65ch;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.eulen-courses-before {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
 /* A part's heading, with its one action at the inline end. */
 .eulen-courses-part-head {
   display: flex;

@@ -61,6 +61,9 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: null,
   created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: 2,
+  profile_missing: [],
   institution_admin: false,
 };
 
@@ -86,6 +89,9 @@ beforeEach(() => {
   answer = PICKED;
   fetchMock.mockImplementation(async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname === "/v1/catalogue/countries") {
+      return json([{ code: "JO", name_en: "Jordan", name_ar: "الأردن" }]);
+    }
     if (url.pathname === "/v1/catalogue/universities") return json([NORTHFIELD, SOUTHGATE]);
     if (url.pathname === `/v1/catalogue/universities/${NORTHFIELD.id}/majors`) {
       return json([BIOLOGY]);
@@ -156,8 +162,7 @@ describe("ProfileSection's studies", () => {
     );
   });
 
-  it("clears the major when another university is chosen, and saves the cleared major", async () => {
-    answer = { ...ME, university: { id: SOUTHGATE.id, name: SOUTHGATE.name_en } };
+  it("clears the major when another university is chosen, and asks for one of its own before saving", async () => {
     setup(PICKED);
     const major = screen.getByRole("combobox", { name: "Major" });
     await waitFor(() => expect(major).toHaveValue("Biology"));
@@ -165,18 +170,51 @@ describe("ProfileSection's studies", () => {
     expect(major).toHaveValue("");
     expect(await screen.findByText("No majors are listed for this university yet.")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(edits).toEqual([{ university_id: SOUTHGATE.id, major_id: null }]));
+    expect(await screen.findByText("Choose your major.")).toBeVisible();
+    expect(edits).toEqual([]);
   });
 
-  it("clears a choice with its clear button", async () => {
-    answer = ME;
+  it("drops the major and the year when the role is a lecturer's, and saves the rest", async () => {
+    answer = { ...PICKED, role: "lecturer", major: null, academic_year: null };
     setup(PICKED);
+    await userEvent.click(screen.getByRole("radio", { name: "Lecturer" }));
+    expect(screen.queryByRole("combobox", { name: "Major" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Year of study" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(edits).toEqual([{ major_id: null, role: "lecturer", academic_year: null }]),
+    );
+  });
+
+  it("asks someone who becomes a student for what a student's profile needs", async () => {
+    setup({ ...ME, role: "researcher", academic_year: null });
+    await userEvent.click(screen.getByRole("radio", { name: "Student" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Choose your university.")).toBeVisible();
+    expect(screen.getByText("Choose your major.")).toBeVisible();
+    expect(screen.getByText("Choose your year.")).toBeVisible();
+    expect(edits).toEqual([]);
+  });
+
+  it("lets a researcher leave out the major, or the university with it", async () => {
+    answer = { ...PICKED, role: "researcher", major: null, academic_year: null };
+    setup({ ...PICKED, role: "researcher", academic_year: null });
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Major" })).toHaveValue("Biology"),
     );
     await userEvent.click(screen.getByRole("button", { name: "Clear Major" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(edits).toEqual([{ major_id: null }]));
+  });
+
+  it("saves a name on its own, whatever the studies still lack", async () => {
+    answer = { ...ME, display_name: "Noor" };
+    setup();
+    const name = screen.getByRole("textbox", { name: "Name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Noor");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(edits).toEqual([{ display_name: "Noor" }]));
   });
 
   it("finds a university by its Arabic name and shows the catalogue's names in Arabic", async () => {

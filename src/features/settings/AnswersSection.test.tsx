@@ -39,6 +39,9 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: "Africa/Cairo",
   created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
   institution_admin: false,
 };
 

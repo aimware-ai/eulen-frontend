@@ -72,6 +72,7 @@ import { startResearch } from "../research/api";
 import { PICKER_RESULTS, useLibraryScope } from "../library/scope";
 import { courseLabel, languageOf, nameIn } from "../courses/api";
 import { useCourse, useCourseSearch, useMyCourses, useSettledQuery } from "../courses/queries";
+import { usesCourses } from "../preferences/profile";
 import type { NewChatSearch } from "./routing";
 import { useSkillLibrary, useSkillMatch } from "../skills";
 import { failureToast } from "./failures";
@@ -661,12 +662,13 @@ export function ChatComposer({
   const pickerMatches = useLibraryScope(pickerQuery, PICKER_RESULTS);
 
   /**
-   * What the student studies, in their profile's words, for the Sources panel's "My studies"; null when
-   * they have declared neither, and the choice is not offered.
+   * What the student studies, in their profile's words, for the Sources panel's "My studies"; null for
+   * anyone else, who has no studies of their own, and the choice is not offered.
    */
   const studiesOf = (person: typeof me): string | null => {
-    const major = person?.major?.name ?? null;
-    const university = person?.university?.name ?? null;
+    if (person?.role !== "student") return null;
+    const major = person.major?.name ?? null;
+    const university = person.university?.name ?? null;
     if (major !== null && university !== null) {
       return t("sourcePicker.course.both", { major, university });
     }
@@ -701,15 +703,20 @@ export function ChatComposer({
   // again over what the student changed.
   const newChatSearch: NewChatSearch = useSearch({ strict: false });
   const askedCourseId = threadId === null ? (newChatSearch.course ?? null) : null;
+  const examWords = t("chat.starters.exam.course.text");
+  const askedForExam = newChatSearch.start === "exam";
   const askedCourse = useCourse(askedCourseId);
+  // Courses are not for this person (a researcher): nothing will be read, and the address lets go of it.
+  const courseless = me !== undefined && !usesCourses(me);
   useEffect(() => {
     if (askedCourseId === null) return;
     const course = askedCourse.data;
-    if (course === undefined && !askedCourse.isError) return;
+    if (course === undefined && !askedCourse.isError && !courseless) return;
     if (course !== undefined) {
       actions.update(NEW_DRAFT, (current) => ({
         ...current,
         scope: courseScope({ id: course.id, label: courseLabel(catalogueLocale, course) }),
+        ...(askedForExam && current.text.trim() === "" ? { text: examWords } : {}),
       }));
       field.current?.focus();
     }
@@ -718,6 +725,9 @@ export function ChatComposer({
     askedCourseId,
     askedCourse.data,
     askedCourse.isError,
+    askedForExam,
+    courseless,
+    examWords,
     actions,
     catalogueLocale,
     field,
@@ -1162,14 +1172,16 @@ export function ChatComposer({
                     failed: pickerMatches.failed,
                     onRetry: pickerMatches.retry,
                   },
-                  courses: {
-                    query: courseQuery ?? "",
-                    onQueryChange: setCourseQuery,
-                    results: courseOptions,
-                    pending: courseList.isFetching,
-                    failed: courseList.isError,
-                    onRetry: () => void courseList.refetch(),
-                  },
+                  courses: courseless
+                    ? null
+                    : {
+                        query: courseQuery ?? "",
+                        onQueryChange: setCourseQuery,
+                        results: courseOptions,
+                        pending: courseList.isFetching,
+                        failed: courseList.isError,
+                        onRetry: () => void courseList.refetch(),
+                      },
                   course: studiesOf(me),
                   max: MAX_SCOPE_IDS,
                   onOpenChange: (open) => {

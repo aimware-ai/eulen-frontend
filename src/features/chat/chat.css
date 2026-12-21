@@ -103,7 +103,7 @@
   overflow-y: auto;
 }
 
-/* The character, its line and the studies nudge, at their own height, which the conversation keeps. */
+/* The character, its line and the ways to start, at their own height, which the conversation keeps. */
 .eulen-chat-start {
   display: grid;
   flex: none;
@@ -123,6 +123,20 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3);
+  inline-size: 100%;
+}
+
+/* Wide enough, and three lines deep, that every starter is read whole at a phone's width too: a way to
+   start that ends in an ellipsis says nothing. */
+.eulen-starters .eulen-action-card {
+  flex: 1 1 6.5rem;
+  inline-size: auto;
+  max-inline-size: 9.5rem;
+}
+
+.eulen-starters .eulen-action-card-label {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 .eulen-starters-note {
