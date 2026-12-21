@@ -211,8 +211,11 @@ test("a key typed at sign-up waits through the email confirmation and is offered
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("button", { name: "Skip and finish", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Activation key" })).toHaveValue(key);
+  // Offered once: the workspace opens on its own new chat, and the app has settled there before the
+  // next address is opened.
   await page.goto("/");
   await expect(page).toHaveURL(`${WEB}/`);
+  await expect(page.getByRole("heading", { name: "New chat", level: 1 })).toBeVisible();
   await page.goto("/activate");
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(page.getByRole("heading", { name: "You’re on Plus" })).toBeVisible();

@@ -54,6 +54,9 @@
 
 .eulen-combobox-input {
   flex: 1;
+  /* No width of its own: an input's default (about twenty characters) would otherwise set how narrow the
+     field can be, and at large text on a narrow screen push it past the screen's edge. */
+  inline-size: 0;
   min-inline-size: 0;
   block-size: 100%;
   margin: 0;

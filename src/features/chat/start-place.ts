@@ -25,8 +25,11 @@ export function useStartPlace(content: RefObject<HTMLElement | null>): void {
     let height: number | null = null;
     const running = new Map<HTMLElement, Controls>();
 
+    // Completed, not stopped: Motion writes a stopped glide's place back into the style on its next
+    // frame, after it was cleared here, and the dock would stay drawn over the conversation. A completed
+    // one ends at no offset, which is where every glide was going.
     const settle = (element: HTMLElement) => {
-      running.get(element)?.stop();
+      running.get(element)?.complete();
       running.delete(element);
       element.style.removeProperty("transform");
     };

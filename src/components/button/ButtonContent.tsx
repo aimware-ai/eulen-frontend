@@ -1,4 +1,4 @@
-import { animate } from "motion";
+import { animate, frame } from "motion";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { BUTTON_MOTION } from "./motion";
 import { Spinner } from "../spinner/Spinner";
@@ -261,12 +261,25 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
     };
 
     const settle = () => {
+      const stopped = running.length > 0;
       for (const controls of running) controls.stop();
       running = [];
-      for (const element of touched) {
+      const left = touched;
+      for (const element of left) {
         for (const property of STYLED) element.style.removeProperty(property);
       }
       touched = new Set();
+      // Motion writes a stopped animation's values back into the style on its next frame, after they
+      // were cleared here: they are cleared again once it has, before that frame is drawn, on whatever a
+      // newer change has not taken up since.
+      if (stopped) {
+        frame.postRender(() => {
+          for (const element of left) {
+            if (touched.has(element)) continue;
+            for (const property of STYLED) element.style.removeProperty(property);
+          }
+        });
+      }
       layer?.remove();
       layer = undefined;
       resizing = false;
