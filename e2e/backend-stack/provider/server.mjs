@@ -14,7 +14,7 @@
  *   always on — a chunk with no choices and the `usage` block the backend meters from (`usage_from`:
  *   `prompt_tokens`, `completion_tokens`, `prompt_tokens_details.cached_tokens`,
  *   `completion_tokens_details.reasoning_tokens`), then `data: [DONE]`.
- * - `POST /v1/chat/completions` with `stream: false` and a `json_schema` `response_format`
+ * - `POST /v1/chat/completions` with `stream: false` and a `json_object` `response_format`
  *   (`InferenceClient.complete` under `structured.py`): answered by the call's `X-Eulen-Purpose`
  *   header. `router` gets a `RoutingDecision` (`eulen/knowledge/routing.py`) that needs no retrieval;
  *   `agent_task` asked for a structure gets a `GeneratedSet` (`eulen/workspace/card_generation.py`), or,
@@ -36,8 +36,8 @@
  * `POST /_double/release` `{ match }`: so a test can act while an answer is still running, however
  * slow the browser, instead of racing its length. `POST /_double/route` `{ match, decision }` answers
  * every `router` call whose messages contain `match` with `decision` merged over the
- * default routing (only `is_course_specific` and `deep_research_score` may be set), so a test can
- * have a turn judged about a course, or worth deeper research, as a real router would judge one.
+ * default routing (only `deep_research_score` may be set), so a test can have a turn judged worth
+ * deeper research, as a real router would judge one.
  * Nothing here persists.
  *
  * Usage: node server.mjs   (PORT, PROVIDER_API_KEY, PROVIDER_MODEL, TOKEN_DELAY_MS from the environment)
@@ -78,7 +78,6 @@ const ROUTING = {
   needs_retrieval: false,
   sources: [],
   scope_hint: null,
-  is_course_specific: false,
   deep_research_score: 0,
   detected_language: "en",
   retrieval_terms: [],
@@ -121,8 +120,8 @@ const SCRIPTED = {
  * facts the backend measured, in the language its instruction asks for. Only the days studied are
  * echoed, so a test can check the paragraph against the facts the Dashboard shows beside it.
  */
-const RECAP_EN = "summarising this student's week";
-const RECAP_AR = "تلخّص أسبوع هذا الطالب";
+const RECAP_EN = "summarising this person's week";
+const RECAP_AR = "تلخّص أسبوع هذا الشخص";
 
 function isRecap(text) {
   return text.includes(RECAP_EN) || text.includes(RECAP_AR);
@@ -289,9 +288,9 @@ function isDraft(text) {
  *
  * A brief or a plan call that is none of these is refused, as an unscripted purpose is.
  */
-const RESEARCH_PLAN = "The student wants a deep, multi-source research pass";
+const RESEARCH_PLAN = "The person wants a deep, multi-source research pass";
 const RESEARCH_REPLAN = "That is where the research stands.";
-const RESEARCH_WHOLE = "Continue researching the student's question using the search tool.";
+const RESEARCH_WHOLE = "Continue researching the person's question using the search tool.";
 const RESEARCH_PURPOSES = new Set([
   "deep_research_plan",
   "deep_research_round",
@@ -438,7 +437,7 @@ let sequence = 0;
 const routes = new Map();
 
 /** The routing fields a test may set (`RoutingDecision`), with their types. */
-const ROUTABLE = { is_course_specific: "boolean", deep_research_score: "number" };
+const ROUTABLE = { deep_research_score: "number" };
 
 /**
  * The router's answer for a call whose messages hold `text`: the router is sent the student's message
@@ -569,8 +568,10 @@ async function stream(request, response, body, call) {
 }
 
 async function complete(response, body, purpose, call) {
-  // `agent_task` is both a set of cards, asked for with a JSON schema, and a preparation's text.
-  const structured = body.response_format?.type === "json_schema";
+  // `agent_task` is both a structured answer (a set of cards, a Writer suggestion) and a preparation's
+  // text. The backend asks for structure in JSON-object mode, its schema in the prompt
+  // (eulen-backend `inference/structured.py`), since the route refuses `json_schema`.
+  const structured = ["json_object", "json_schema"].includes(body.response_format?.type);
   const script =
     purpose === "router"
       ? routingFor(allText(body.messages ?? []))

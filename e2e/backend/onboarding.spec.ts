@@ -192,6 +192,14 @@ for (const at of LOOKS) {
     await press(page, on);
     await page.getByRole("combobox").click();
     await expect(page.getByRole("option").first()).toBeVisible();
-    await shoot(page, `${at.name}-universities`, big, forced);
+    // The open list, as evidence. It is scanned closed: while it is open, Base UI hides the rest of
+    // the page from assistive technology, its skip link included (components/Combobox.md).
+    const list = test.info().outputPath(`${at.name}-universities-open.png`);
+    await page.screenshot({ path: list, fullPage: true });
+    await test
+      .info()
+      .attach(`${at.name}-universities-open`, { path: list, contentType: "image/png" });
+    await page.getByRole("option").first().click();
+    await shoot(page, `${at.name}-university`, big, forced);
   });
 }

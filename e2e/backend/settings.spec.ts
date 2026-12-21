@@ -56,11 +56,11 @@ test("lists its chapters, and its contents take the student to one and name it i
   await expect(page.getByText("Password", { exact: true })).toBeVisible();
   await expect(heading).toBeInViewport();
   await expect(page.getByRole("group", { name: "Usage window" })).toBeInViewport();
-  await expect.poll(() => restOf(page, "Notifications")).toBeCloseTo(0, 0);
+  await expect.poll(() => restOf(page, "Notifications")).toBeLessThan(1);
   await expect(before).toHaveCSS("padding-bottom", "300px");
   // The travel is over, and the chapter still kept: more arriving brings it back.
   await grow(before, 330);
-  await expect.poll(() => restOf(page, "Notifications")).toBeCloseTo(0, 0);
+  await expect.poll(() => restOf(page, "Notifications")).toBeLessThan(1);
 
   // The page is moved by something other than the student or the page itself, back to its start:
   // the chapter is not held against that, then or when the page next changes size.
@@ -92,7 +92,7 @@ test("lists its chapters, and its contents take the student to one and name it i
 
   // And once more, with nothing in its way.
   await contents.getByRole("link", { name: "Notifications" }).click();
-  await expect.poll(() => restOf(page, "Notifications")).toBeCloseTo(0, 0);
+  await expect.poll(() => restOf(page, "Notifications")).toBeLessThan(1);
 
   // Where the chapters' margins stand above their columns, as on a phone, the page is the chapters
   // alone.
@@ -103,8 +103,9 @@ test("lists its chapters, and its contents take the student to one and name it i
 
 /**
  * How far a chapter's top edge lies from where the page's content begins (the scrolling column's own
- * margin above it), in CSS px. The chapter is looked for on the page itself: the area the app's brief
- * messages appear in is a region named "Notifications" too.
+ * margin above it), in CSS px, either way. A page scrolls by whole pixels and a chapter can begin part of
+ * the way into one, so a chapter brought there rests within one pixel of it. The chapter is looked for on
+ * the page itself: the area the app's brief messages appear in is a region named "Notifications" too.
  */
 function restOf(page: Page, chapter: string): Promise<number> {
   const column = page.locator(".eulen-settings-page");
@@ -112,7 +113,7 @@ function restOf(page: Page, chapter: string): Promise<number> {
     const scroller = part.closest(".eulen-settings-page");
     if (scroller === null) throw new Error("The chapter is not in the page's scrolling column");
     const lead = Number.parseFloat(getComputedStyle(scroller).paddingTop);
-    return part.getBoundingClientRect().top - scroller.getBoundingClientRect().top - lead;
+    return Math.abs(part.getBoundingClientRect().top - scroller.getBoundingClientRect().top - lead);
   });
 }
 
@@ -199,7 +200,7 @@ test("brings a chapter the address names to the same place in every browser, and
   await expect(page.getByRole("group", { name: "Usage window" })).toBeVisible();
   // Its rule rests where the page's content begins: not pushed down by what loaded above it since, and
   // in the same place whichever browser draws it.
-  await expect.poll(() => restOf(page, "Look and sound")).toBeCloseTo(0, 0);
+  await expect.poll(() => restOf(page, "Look and sound")).toBeLessThan(1);
 
   // More arrives above it while one of the page's own scrolls has yet to be reported: the chapter
   // is brought back all the same. On CI (run 49965235408, Firefox) five answers landed within 52 ms
@@ -210,7 +211,7 @@ test("brings a chapter the address names to the same place in every browser, and
   const memory = page.getByRole("region", { name: "Memory" });
   await landAtNextScroll(memory, 400);
   await grow(memory, 200);
-  await expect.poll(() => restOf(page, "Look and sound")).toBeCloseTo(0, 0);
+  await expect.poll(() => restOf(page, "Look and sound")).toBeLessThan(1);
 
   // The student changes something in it: the page is laid out again, and the chapter stays where it
   // is.
@@ -219,7 +220,7 @@ test("brings a chapter the address names to the same place in every browser, and
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "more");
   await contrast.getByRole("radio", { name: "Match this device" }).check();
   await expect(page.locator("html")).not.toHaveAttribute("data-contrast", "more");
-  expect(await restOf(page, "Look and sound")).toBeCloseTo(0, 0);
+  expect(await restOf(page, "Look and sound")).toBeLessThan(1);
 });
 
 const meSchema = z.object({

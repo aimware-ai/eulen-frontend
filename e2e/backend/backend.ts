@@ -412,11 +412,11 @@ export async function holdAnswers(match: string): Promise<() => Promise<void>> {
 
 /**
  * Has the scripted provider's router judge every turn whose message contains `match` as `decision`
- * says (`provider/server.mjs`, `POST /_double/route`): about a course, or worth deeper research.
+ * says (`provider/server.mjs`, `POST /_double/route`): worth deeper research.
  */
 export async function routeTurns(
   match: string,
-  decision: { is_course_specific?: boolean; deep_research_score?: number },
+  decision: { deep_research_score?: number },
 ): Promise<void> {
   const response = await fetch(`${PROVIDER}/_double/route`, {
     method: "POST",

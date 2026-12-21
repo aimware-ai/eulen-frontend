@@ -345,6 +345,11 @@ test("cards due in several sets are reviewed together, interleaved, and saved fo
   await expect(page.getByText("4 cards due")).toBeVisible();
   await page.getByRole("link", { name: "Review due cards" }).click();
   await expect(page.getByRole("dialog", { name: "Due cards" })).toBeVisible();
+  // A review of due cards asks how much time there is today first (46-courses.md §6).
+  await page
+    .getByRole("dialog", { name: "Due cards" })
+    .getByRole("button", { name: "No limit" })
+    .click();
   const sets: string[] = [];
   for (let index = 0; index < 4; index += 1) {
     const prompt = (await layer(page).locator(".eulen-study-prompt").innerText()).trim();

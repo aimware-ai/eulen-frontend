@@ -59,3 +59,23 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+
+/*
+ * Setup's buttons never make it wider than the screen: at large text they grow taller and their words
+ * wrap, as a page's do (04-type.md §6: layouts hold at 200% text and 320 px without scrolling in two
+ * directions).
+ */
+.eulen-setup-actions .eulen-button {
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: var(--button-height);
+  padding-block: var(--space-2);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.eulen-setup-actions .eulen-button .eulen-button-content,
+.eulen-setup-actions .eulen-button .eulen-button-label {
+  flex-shrink: 1;
+  min-inline-size: 0;
+}
