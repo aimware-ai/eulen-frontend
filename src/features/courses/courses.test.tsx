@@ -187,13 +187,6 @@ class StillObserver {
   }
 }
 
-/** jsdom has no `DOMMatrixReadOnly`; a button's label morph reads one: an identity is where it rests. */
-class IdentityMatrix {
-  readonly a = 1;
-  readonly m41 = 0;
-  readonly m42 = 0;
-}
-
 beforeEach(() => {
   // The course's files are a virtual list, which draws rows only where there is height.
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
