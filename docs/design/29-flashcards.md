@@ -54,6 +54,8 @@ Two tabs: **From your material** and **Write your own**.
 
 ### 4.4 Studying (`/cards/$setId/study`, `/cards/review`)
 
+`/cards/review?course=<id>&exam=<id>` goes through the cards to review before an exam (`46-courses.md` §4.5): **Cards for your exam**.
+
 A focused layer over the workspace: the rail and bar step back; a thin top bar holds **Leave** (×, Esc), the set's title (or "Due cards"), and "{position} of {total}". One column, prompts in the reading measure.
 
 - **Flashcard:** the prompt. **Show answer** (Space). Then the answer appears beneath a hairline, the prompt staying in view to compare, and two buttons: **Missed it** (1) and **Got it** (2).
@@ -68,7 +70,7 @@ Saving happens on the last Next. Then the summary, the session's peak-end:
 - **Missed** (when any): each missed card's prompt and the right answer.
 - **Your guesses** (when any were marked): "You marked {guessed} as guesses. {right} of them were right." and, when cards answered without "I'm guessing" were wrong: "{count} you were sure of were wrong. Those are the most worth another look."
 - **Next:** "Next review of this set: {relative}" (from the set as the backend now reports it).
-- Actions: **Retake the {count} missed** (primary when any were missed; not for a review across sets), **Back to the set** / **Back to Flashcards**.
+- Actions: **Retake the {count} missed** (primary when any were missed; not for a review across sets), **Go over them in chat** (when any were missed; also on a past session, 2026-12-22: opens a new chat with up to 10 misses, the student's answers and the right ones in the draft, about the set's course where it has one; nothing is sent), **Back to the set** / **Back to Flashcards**.
 
 ### 4.6 A past session (`/cards/$setId/attempts/$attemptId`)
 

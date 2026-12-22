@@ -12,6 +12,7 @@ import { z } from "../../lib/api/zod";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../lib/i18n/preference";
+import { DraftsProvider, NEW_DRAFT, useDraft } from "../drafts";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -85,6 +86,11 @@ function on(method: string, path: string, answer: (url: string, init?: RequestIn
   );
 }
 
+/** What the new chat's composer would hold. */
+function NewChatDraft() {
+  return <pre data-testid="draft">{useDraft(NEW_DRAFT).text}</pre>;
+}
+
 function setup(Screen: () => ReactElement, at = "/cards", locale: "en" | "ar" = "en") {
   const client = createApiClient({
     baseUrl: "https://api.test",
@@ -96,7 +102,14 @@ function setup(Screen: () => ReactElement, at = "/cards", locale: "en" | "ar" = 
   });
   const queryClient = createQueryClient();
   const router = createRouter({
-    routeTree: createRootRoute({ component: Screen }),
+    routeTree: createRootRoute({
+      component: () => (
+        <DraftsProvider userId="student">
+          <Screen />
+          <NewChatDraft />
+        </DraftsProvider>
+      ),
+    }),
     history: createMemoryHistory({ initialEntries: [at] }),
   });
   render(
@@ -110,6 +123,7 @@ function setup(Screen: () => ReactElement, at = "/cards", locale: "en" | "ar" = 
 }
 
 const { SetStudyScreen, DueReviewScreen } = await import("./StudyScreen");
+const { AttemptScreen } = await import("./AttemptScreen");
 
 const SET = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
 const OTHER = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a02";
@@ -151,6 +165,7 @@ function serveSet(cards: unknown[]) {
       next_due_at: "2026-12-12T09:30:00Z",
       last_reviewed_at: null,
       source: null,
+      course_id: COURSE,
     }),
   );
   on("GET", `/v1/card-sets/${SET}/cards`, () => json(200, cards));
@@ -242,6 +257,36 @@ describe("studying a set", () => {
       "href",
       `/cards/${SET}/study?scope=retake&attempt=${ATTEMPT}`,
     );
+  });
+
+  it("takes a past session's misses to a new chat about the set's course, unsent", async () => {
+    serveSet([CHOICE, SHORT]);
+    const attempt = {
+      id: ATTEMPT,
+      card_set_id: SET,
+      score: 1,
+      total: 2,
+      scope: "set",
+      retake_of: null,
+      created_at: "2026-12-10T09:30:00Z",
+      results: [
+        { card_id: CHOICE.id, answer: "Wrong one", correct: false },
+        { card_id: SHORT.id, answer: "Right one", correct: true },
+      ],
+    };
+    on("GET", `/v1/card-sets/${SET}/attempts/${ATTEMPT}`, () => json(200, attempt));
+    const { router } = setup(() => <AttemptScreen setId={SET} attemptId={ATTEMPT} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Go over them in chat" }));
+    await waitFor(() =>
+      expect(router.state.location).toMatchObject({ pathname: "/", search: { course: COURSE } }),
+    );
+    const draft = screen.getByTestId("draft").textContent;
+    expect(draft).toContain("Go over what I missed in “Cell biology”");
+    expect(draft).toContain(
+      `1. ${CHOICE.prompt}\nMy answer: Wrong one\nRight answer: ${CHOICE.answer}`,
+    );
+    expect(draft).not.toContain(SHORT.prompt);
+    expect(calls("POST", "/v1/threads")).toHaveLength(0);
   });
 
   it("checks a quiz answer with the backend at once, and keeps a guess and an override", async () => {
@@ -427,6 +472,34 @@ function holdClock() {
   vi.spyOn(Date, "now").mockImplementation(() => clock.now);
   return clock;
 }
+
+describe("reviewing before an exam", () => {
+  it("goes through the exam's cards, due yet or not, and never calls them due", async () => {
+    const course = "2b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
+    const exam = "2b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a02";
+    on("GET", `/v1/card-reviews/exam/${exam}`, () =>
+      json(200, {
+        cards: [
+          {
+            card_set_id: SET,
+            card_set_title: "Cell biology",
+            card_set_kind: "flashcards",
+            card: FLASH_1,
+          },
+        ],
+        coming_due: 0,
+        not_started: 1,
+      }),
+    );
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={course} exam={exam} />, "/cards/review");
+    expect(await screen.findByText(/^1 card to go through before it\./)).toBeVisible();
+    expect(screen.queryByText(/due/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "No limit" }));
+    expect(await screen.findByText("Prompt 1")).toBeVisible();
+    expect(calls("GET", "/v1/card-reviews/due")).toHaveLength(0);
+  });
+});
 
 describe("reviewing what's due across sets", () => {
   it("keeps the backend's interleaved order and saves every set's cards together", async () => {

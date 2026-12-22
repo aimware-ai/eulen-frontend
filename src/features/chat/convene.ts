@@ -1,5 +1,6 @@
 import { RequestKey } from "../../lib/api";
 import type { CouncilSession } from "../council/api";
+import { type MadeThread, type OpenThread, type RunThreadSteps, threadForRun } from "./run-thread";
 
 /**
  * Asking Council from the composer (D40, 20-chat.md §21), apart from the composer so its rules are
@@ -10,18 +11,15 @@ import type { CouncilSession } from "../council/api";
  */
 
 /** What one composer keeps across attempts: the request's key, and a thread made for a new chat. */
-export interface ConveneState {
+export interface ConveneState extends MadeThread {
   request: RequestKey;
-  /** A thread made for a session on the new chat that then failed to start: Try again uses it. */
-  thread: string | null;
 }
 
 export function conveneState(): ConveneState {
-  return { request: new RequestKey(), thread: null };
+  return { request: new RequestKey(), made: null };
 }
 
-export interface ConveneSteps {
-  createThread: () => Promise<{ id: string }>;
+export interface ConveneSteps extends RunThreadSteps {
   start: (
     threadId: string,
     input: { question: string; skills: readonly string[] },
@@ -31,24 +29,26 @@ export interface ConveneSteps {
   onStarted: (threadId: string, session: CouncilSession, newChat: boolean) => void;
 }
 
-/** Asks Council in `threadId`, or in a new thread for a new chat (null). Rejects as the backend did. */
+/**
+ * Asks Council in `open`, or in a new thread for a new chat (null), about `course` where one was chosen
+ * for it (`courseOfRun`). Rejects as the backend did.
+ */
 export async function conveneCouncil(
   state: ConveneState,
   steps: ConveneSteps,
-  threadId: string | null,
+  open: OpenThread | null,
   input: { question: string; skills: readonly string[] },
+  course: string | null,
 ): Promise<CouncilSession> {
-  const key = state.request.for(JSON.stringify([threadId, input.question, input.skills]));
+  const key = state.request.for(
+    JSON.stringify([open?.id ?? null, input.question, input.skills, course]),
+  );
   try {
-    let id = threadId ?? state.thread;
-    if (id === null) {
-      id = (await steps.createThread()).id;
-      state.thread = id;
-    }
+    const id = await threadForRun(state, steps, open, course);
     const session = await steps.start(id, input, key);
     state.request.done();
-    state.thread = null;
-    steps.onStarted(id, session, threadId === null);
+    state.made = null;
+    steps.onStarted(id, session, open === null);
     return session;
   } catch (error) {
     state.request.failed(error);

@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
@@ -200,6 +200,7 @@ export function Conversation({
   const intl = useIntl();
   const navigate = useNavigate();
   const client = useApiClient();
+  const queryClient = useQueryClient();
   const conversation = useConversation();
   const turns = useLiveTurns(threadId);
   const signals = useAnswerSignals();
@@ -235,6 +236,7 @@ export function Conversation({
   const [reporting, setReporting] = useState<string | null>(null);
   /** Suggestions of deeper research the student closed, by the answer they came with. */
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
   /** Whether each run's steps are shown, as the student left them: its row can be drawn again. */
   const [trailOpen, setTrailOpen] = useState<ReadonlyMap<string, boolean>>(new Map());
@@ -505,6 +507,47 @@ export function Conversation({
   }));
 
   /** Rates an answer at once; when saving fails, the rating before comes back and the toast says so. */
+  /** Keeps an answer as a Writer document; its toast opens it. One press makes one document. */
+  const saveToWriter = (messageId: string): void => {
+    const toastId = `writer-save-${messageId}`;
+    setSaving((all) => new Set(all).add(messageId));
+    import("../writer/saveAnswer")
+      .then(({ saveAnswer }) => saveAnswer(client, queryClient, messageId))
+      .then(
+        (saved) =>
+          toast({
+            id: toastId,
+            status: "success",
+            title: intl.formatMessage(
+              { id: "message.savedToWriter" },
+              { title: `⁨${saved.title}⁩` },
+            ),
+            action: {
+              label: intl.formatMessage({ id: "message.savedToWriter.open" }),
+              onAction: () =>
+                void navigate({ to: "/writer/$documentId", params: { documentId: saved.id } }),
+            },
+          }),
+        (error: unknown) =>
+          toast(
+            failureToast(
+              error,
+              intl,
+              intl.formatMessage({ id: "message.saveToWriter.failed" }),
+              () => saveToWriter(messageId),
+              toastId,
+            ),
+          ),
+      )
+      .finally(() =>
+        setSaving((all) => {
+          const rest = new Set(all);
+          rest.delete(messageId);
+          return rest;
+        }),
+      );
+  };
+
   const rate = (message: Message, rating: FeedbackRating | null) => {
     const input =
       rating === null ? null : { rating, reasons: [] as string[], note: null as string | null };
@@ -707,6 +750,8 @@ export function Conversation({
                       search: { from: "message", id: message.id },
                     })
             }
+            onSave={message.content.trim() === "" ? undefined : () => saveToWriter(message.id)}
+            saving={saving.has(message.id)}
             {...(message.report === null
               ? {}
               : {

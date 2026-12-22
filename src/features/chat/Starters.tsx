@@ -2,10 +2,12 @@ import {
   BookMarked,
   FileUp,
   FlaskConical,
+  FileCheck,
   GalleryVerticalEnd,
   ListChecks,
   Presentation,
   Search,
+  Speech,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { useIntl } from "react-intl";
@@ -15,7 +17,7 @@ import type { MessageId } from "../../lib/i18n/messages";
 import { pickerAccept, useAttachmentCapabilities } from "../attachments";
 import { useUsage } from "../capabilities";
 import { useThreads } from "../conversation";
-import { NEW_DRAFT, useDraftActions, useUploads } from "../drafts";
+import { NEW_DRAFT, useDraft, useDraftActions, useUploads } from "../drafts";
 import type { Role } from "../preferences";
 import { useMe } from "../preferences/usePreferences";
 import { useRouterAnchor } from "./anchor";
@@ -97,12 +99,70 @@ const STARTERS: Record<Role, readonly Starter[]> = {
 };
 
 /**
+ * What each role comes to do in a course they chose (CR10): a student practises, has their own
+ * work checked or explains a topic back; a lecturer examines and teaches it.
+ * Courses are not for a researcher.
+ */
+const COURSE_STARTERS: Record<Role, readonly Starter[]> = {
+  student: [
+    {
+      id: "quiz",
+      title: "chat.starters.quiz",
+      icon: <ListChecks strokeWidth={2} />,
+      text: "chat.starters.quiz.text",
+      file: false,
+    },
+    {
+      id: "check",
+      title: "chat.starters.check",
+      icon: <FileCheck strokeWidth={2} />,
+      text: "chat.starters.check.text",
+      file: true,
+    },
+    {
+      id: "teach",
+      title: "chat.starters.teach",
+      icon: <Speech strokeWidth={2} />,
+      text: "chat.starters.teach.text",
+      file: false,
+    },
+  ],
+  lecturer: [
+    {
+      id: "exam",
+      title: "chat.starters.exam",
+      icon: <ListChecks strokeWidth={2} />,
+      text: "chat.starters.exam.course.text",
+      file: false,
+    },
+    {
+      id: "questions",
+      title: "chat.starters.questions",
+      icon: <FileUp strokeWidth={2} />,
+      text: "chat.starters.questions.text",
+      file: true,
+    },
+    {
+      id: "plan",
+      title: "chat.starters.plan",
+      icon: <Presentation strokeWidth={2} />,
+      text: "chat.starters.plan.course.text",
+      file: false,
+    },
+  ],
+  researcher: [],
+};
+
+/**
  * Ways to start, on the new chat of someone with no conversation yet (46-courses.md §7), by what they do:
  * a student adds their last lecture for its three main ideas, has a topic from their major explained, or
  * writes three things they remember as flashcards; a lecturer writes an exam or plans a lecture; a
  * researcher reads a paper, sees the evidence or tests a design. A starter writes into the new chat's
  * draft (a file and the words) and leaves the sending to them; nothing is spent until they press Send.
  * What a free answer covers is said plainly where it applies.
+ *
+ * With a course chosen for the message, the ways to start are that course's, for a returning student as
+ * for a new one (CR10): they come with the choice and leave with it.
  */
 export function Starters() {
   const intl = useIntl();
@@ -122,7 +182,8 @@ export function Starters() {
   if (offered === null && threads.data !== undefined && usage !== undefined) {
     setOffered(threads.data.pages[0]?.threads.length === 0);
   }
-  if (offered !== true || me === undefined || usage === undefined) return null;
+  const inCourse = useDraft(NEW_DRAFT).scope?.kind === "course";
+  if ((offered !== true && !inCourse) || me === undefined || usage === undefined) return null;
 
   const free = usage.free_allowance;
   // An Idle account whose one free answer is used can still write flashcards; nothing else answers.
@@ -142,6 +203,10 @@ export function Starters() {
   // else has nothing here to start with.
   const cards = role === "student";
   if (!answers && !cards) return null;
+  const starters = inCourse ? COURSE_STARTERS[role] : STARTERS[role];
+  // Remembering three things is a first way in; a course chosen by a returning student is past it.
+  const remember = cards && offered === true && (!inCourse || !answers);
+  if (!remember && (!answers || starters.length === 0)) return null;
 
   const major = cards ? (me.major?.name ?? null) : null;
   const titleOf = (starter: Starter) =>
@@ -150,12 +215,12 @@ export function Starters() {
     starter.id === "topic" && major !== null
       ? t("chat.starters.topic.textMajor", { major })
       : t(starter.text);
-  const withFile = STARTERS[role].find((starter) => starter.file);
+  const withFile = starters.find((starter) => starter.file);
   const note =
     free === null
       ? null
       : t(
-          !cards
+          !cards || (inCourse && !free.session_used)
             ? "chat.starters.freeUnused.work"
             : free.session_used
               ? "chat.starters.freeUsed"
@@ -169,7 +234,7 @@ export function Starters() {
       </h3>
       <div className="eulen-starters-cards">
         {answers
-          ? STARTERS[role].map((starter) => (
+          ? starters.map((starter) => (
               <ActionCard
                 key={starter.id}
                 size="sm"
@@ -185,7 +250,7 @@ export function Starters() {
               </ActionCard>
             ))
           : null}
-        {cards ? (
+        {remember ? (
           <ActionCard
             size="sm"
             preview={<GalleryVerticalEnd strokeWidth={2} />}

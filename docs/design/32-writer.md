@@ -64,6 +64,11 @@ The panel lists entries, newest first: "Your edits", "Eulen's change" (with "You
 
 The status says "Saving…" then "Saved". When the student is needed, a banner under the header: offline ("Offline. Your changes are kept in this tab and saved when you're back online." with **Try now**); refused (the reason in words, with **Try now**); conflict ("This document was changed somewhere else" / "Choose which version to keep. Nothing is lost: both stay in the document's history." with **Use the other version** and **Keep my version**).
 
+### 4.7 From and to Chat
+
+- **Save to Writer** (2026-12-22), under a finished answer: the backend makes a document of it (`POST /v1/documents/from-message`), with its formulas, diagrams and sources, named by its first heading or the conversation. The button is busy meanwhile, so one press makes one document; the toast's **Open** goes to it.
+- **As a source:** a document can be chosen for a message in the composer's Sources or with `@` (`20-chat.md` §18.1). Eulen reads it as it is when the message is sent.
+
 ## 5. Behavior
 
 - **Nothing is applied without a decision** (A W2). A suggestion left open is still there on return (A §8.4).

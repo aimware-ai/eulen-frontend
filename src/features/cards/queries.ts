@@ -11,6 +11,7 @@ import {
   fetchAttempts,
   fetchCards,
   fetchDue,
+  fetchExamCards,
   fetchSet,
   listSets,
   type SetFilter,
@@ -92,11 +93,23 @@ export function useAttempt(setId: string, attemptId: string) {
 }
 
 /** Due cards across every set, or across one course's sets, interleaved by the backend (F9). */
-export function useDue(course: string | null = null) {
+export function useDue(course: string | null = null, enabled = true) {
   const client = useApiClient();
   return useQuery({
     queryKey: dueKey(course),
     queryFn: ({ signal }) => fetchDue(client, course, signal),
+    enabled,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** The cards of an exam's course to go through before it, on every plan (46-courses.md §4.5). */
+export function useExamCards(exam: string | null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ["cards", "exam", exam],
+    queryFn: ({ signal }) => fetchExamCards(client, exam ?? "", signal),
+    enabled: exam !== null,
     refetchOnWindowFocus: true,
   });
 }

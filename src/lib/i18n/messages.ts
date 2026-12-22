@@ -466,6 +466,17 @@ const en = {
   "chat.starters.design": "Sharpen a study design",
   "chat.starters.design.text":
     "Test this study design for confounds, power and threats to validity: ",
+  "chat.starters.quiz": "Quiz me",
+  "chat.starters.quiz.text":
+    "Quiz me on this course, one question at a time, and wait for my answer before you go on.",
+  "chat.starters.check": "Check my solution",
+  "chat.starters.check.text":
+    "Check my solution: what is right, where it first goes wrong, and why.",
+  "chat.starters.teach": "Explain it to Eulen",
+  "chat.starters.teach.text":
+    "I’ll explain a topic from this course, and you check my explanation. The topic: ",
+  "chat.starters.plan.course.text":
+    "Plan a lecture for this course, with its outcomes and timings, on: ",
   "chat.starters.freeUnused":
     "Asking about a lecture or a topic uses your one free answer, the lecture’s file included. Stopping the answer early uses it too. Writing your own flashcards is free.",
   "chat.starters.freeUnused.work":
@@ -526,10 +537,11 @@ const en = {
   "chat.menu.noSkills": "No skill matches that.",
   "chat.menu.scope": "Narrow to a source",
   "chat.menu.noFiles":
-    "Nothing in this conversation’s files or your Library matches that. A file you attach can be chosen once it’s ready.",
+    "Nothing in this conversation’s files, your Library or Writer matches that. A file you attach can be chosen once it’s ready.",
   "chat.block.failedFile": "To send, remove the file that couldn’t be added, or try it again.",
   "chat.block.uploading": "Your files are still uploading.",
   "chat.limit.until": "You’re out of messages for now. You can go on at {time}.",
+  "chat.limit.waits": "You’re out of messages for now. Send yours, and Eulen answers it at {time}.",
   "chat.limit.searchUntil": "You’re out of web searches for now. You can go on at {time}.",
   "chat.newChat.title": "What are we working on?",
   "chat.newChat.preSunrise.1": "Early start. What’s first?",
@@ -776,6 +788,11 @@ const en = {
   "message.regenerate": "Answer again",
   "message.makeCards": "Make flashcards from this answer",
   "message.delete": "Delete message and its answer",
+  "message.save": "Save to Writer",
+  "message.savingToWriter": "Saving to Writer…",
+  "message.savedToWriter": "Saved “{title}” to Writer",
+  "message.savedToWriter.open": "Open",
+  "message.saveToWriter.failed": "Couldn’t save to Writer",
   "message.export": "Export report",
   "message.exporting": "Exporting report…",
   "message.export.docx": "Word document (.docx)",
@@ -1070,6 +1087,11 @@ const en = {
   "sourcePicker.kinds": "Kind of source",
   "sourcePicker.files": "Chat files",
   "sourcePicker.library": "Library",
+  "sourcePicker.documents": "Writer",
+  "sourcePicker.documents.empty": "Documents you write in Writer show up here.",
+  "sourcePicker.documents.loading": "Loading your documents…",
+  "sourcePicker.documents.failed": "Couldn’t load your documents.",
+  "sourcePicker.documents.more": "Show more",
   "sourcePicker.courses": "Courses",
   "sourcePicker.courses.search": "Search courses",
   "sourcePicker.courses.loading": "Finding courses…",
@@ -1641,6 +1663,14 @@ const ar: Record<MessageId, string> = {
   "chat.starters.design": "حسّن تصميم دراسة",
   "chat.starters.design.text":
     "اختبر تصميم هذه الدراسة من حيث المتغيرات المربكة والقوة الإحصائية ومهددات الصدق: ",
+  "chat.starters.quiz": "اختبرني",
+  "chat.starters.quiz.text":
+    "اختبرني في هذا المقرر، سؤالًا واحدًا كل مرة، وانتظر إجابتي قبل أن تتابع.",
+  "chat.starters.check": "صحّح حلّي",
+  "chat.starters.check.text": "صحّح حلّي: ما الصحيح فيه، وأين يبدأ الخطأ، ولماذا؟",
+  "chat.starters.teach": "اشرح لـEulen",
+  "chat.starters.teach.text": "سأشرح لك موضوعًا من هذا المقرر، ثم راجع شرحي. الموضوع: ",
+  "chat.starters.plan.course.text": "خطّط لمحاضرة في هذا المقرر، بمخرجاتها وتوزيع وقتها، عن: ",
   "chat.starters.freeUnused":
     "السؤال عن محاضرة أو موضوع يستخدم إجابتك المجانية الواحدة، بما فيها ملف المحاضرة. وإيقاف الإجابة قبل اكتمالها يستخدمها أيضًا. كتابة بطاقاتك بنفسك مجانية.",
   "chat.starters.freeUnused.work":
@@ -1701,10 +1731,11 @@ const ar: Record<MessageId, string> = {
   "chat.menu.noSkills": "لا توجد مهارة تطابق ذلك.",
   "chat.menu.scope": "حصر الإجابة في مصدر",
   "chat.menu.noFiles":
-    "لا شيء في ملفات هذه المحادثة أو في مكتبتك يطابق ذلك. يمكن اختيار الملف الذي ترفقه بعد أن يصبح جاهزًا.",
+    "لا شيء في ملفات هذه المحادثة أو مكتبتك أو الكتابة يطابق ذلك. يمكن اختيار الملف الذي ترفقه بعد أن يصبح جاهزًا.",
   "chat.block.failedFile": "لإرسال الرسالة، أزِل الملف الذي تعذّرت إضافته أو حاول إضافته مرة أخرى.",
   "chat.block.uploading": "ما زال رفع ملفاتك جاريًا.",
   "chat.limit.until": "نفدت رسائلك المتاحة حاليًا. يمكنك المتابعة عند {time}.",
+  "chat.limit.waits": "نفدت رسائلك المتاحة حاليًا. أرسل رسالتك وسيجيب عنها Eulen عند {time}.",
   "chat.limit.searchUntil":
     "نفدت عمليات البحث على الويب المتاحة لك حاليًا. يمكنك المتابعة عند {time}.",
   "chat.newChat.title": "على ماذا نعمل؟",
@@ -1945,6 +1976,11 @@ const ar: Record<MessageId, string> = {
   "message.regenerate": "أجب مرة أخرى",
   "message.makeCards": "أنشئ بطاقات من هذه الإجابة",
   "message.delete": "احذف الرسالة وإجابتها",
+  "message.save": "احفظ في الكتابة",
+  "message.savingToWriter": "جارٍ الحفظ في الكتابة…",
+  "message.savedToWriter": "حُفظت «{title}» في الكتابة",
+  "message.savedToWriter.open": "فتح",
+  "message.saveToWriter.failed": "تعذّر الحفظ في الكتابة",
   "message.export": "صدّر التقرير",
   "message.exporting": "جارٍ تصدير التقرير…",
   "message.export.docx": "مستند Word ‏(.docx)",
@@ -2239,6 +2275,11 @@ const ar: Record<MessageId, string> = {
   "sourcePicker.kinds": "نوع المصدر",
   "sourcePicker.files": "ملفات المحادثة",
   "sourcePicker.library": "المكتبة",
+  "sourcePicker.documents": "الكتابة",
+  "sourcePicker.documents.empty": "تظهر هنا المستندات التي تكتبها في الكتابة.",
+  "sourcePicker.documents.loading": "جارٍ تحميل مستنداتك…",
+  "sourcePicker.documents.failed": "تعذّر تحميل مستنداتك.",
+  "sourcePicker.documents.more": "عرض المزيد",
   "sourcePicker.courses": "المقررات",
   "sourcePicker.courses.search": "ابحث في المقررات",
   "sourcePicker.courses.loading": "جارٍ البحث عن المقررات…",

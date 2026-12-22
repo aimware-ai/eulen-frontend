@@ -50,6 +50,13 @@ function Sources({ withFiles, withStudies }: { withFiles: boolean; withStudies: 
       onValueChange={setValue}
       files={files}
       library={library}
+      documents={{
+        results: [{ id: "d1", label: t("demo.sources.document1") }],
+        pending: false,
+        failed: false,
+        onRetry: () => undefined,
+        onMore: null,
+      }}
       courses={courses}
       course={withStudies ? t("demo.sources.studies") : null}
       max={50}
@@ -73,6 +80,13 @@ function LibraryStates() {
         pending: state === "pending",
         failed: state === "failed",
         onRetry: () => setState("pending"),
+      }}
+      documents={{
+        results: [],
+        pending: state === "pending",
+        failed: state === "failed",
+        onRetry: () => setState("pending"),
+        onMore: null,
       }}
       courses={{
         query: "",

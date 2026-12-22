@@ -143,6 +143,9 @@ const en = {
   "cards.write.failed": "We couldn’t save this set.",
 
   "cards.study.dueTitle": "Due cards",
+  "cards.study.examTitle": "Cards for your exam",
+  "cards.study.nothingExam.title": "Nothing left before this exam",
+  "cards.study.nothingExam.body": "You’ve started every card, and none comes due before it.",
   "cards.study.leave": "Leave",
   "cards.key.space": "Space",
   "cards.key.enter": "Enter",
@@ -180,6 +183,8 @@ const en = {
   "cards.time.title": "How much time do you have today?",
   "cards.time.body":
     "{count, plural, one {# card is due.} other {# cards are due.}} I’ll tell you when your time is up, and you can stop there or keep going.",
+  "cards.time.body.exam":
+    "{count, plural, one {# card to go through before it.} other {# cards to go through before it.}} I’ll tell you when your time is up, and you can stop there or keep going.",
   "cards.time.minutes": "{minutes, plural, one {# minute} other {# minutes}}",
   "cards.time.open": "No limit",
   "cards.time.left": "{minutes, plural, one {About # minute left} other {About # minutes left}}",
@@ -187,6 +192,8 @@ const en = {
   "cards.time.up.title": "Your time is up",
   "cards.time.up.body":
     "{done, plural, one {You reviewed # card.} other {You reviewed # cards.}} {left, plural, one {# is still due.} other {# are still due.}}",
+  "cards.time.up.body.exam":
+    "{done, plural, one {You reviewed # card.} other {You reviewed # cards.}} {left, plural, one {# is left.} other {# are left.}}",
   "cards.time.finish": "Finish here",
   "cards.time.keepGoing": "Keep going",
 
@@ -210,6 +217,14 @@ const en = {
   "cards.summary.next": "Next review of this set: {when}",
   "cards.summary.dueNow": "Some of these cards are due again now.",
   "cards.summary.retake": "Retake the {count, number} missed",
+  "cards.goOver.action": "Go over them in chat",
+  "cards.goOver.all":
+    "Go over what I missed in “{title}” with me, one question at a time. Show me where my answer went wrong before you explain.",
+  "cards.goOver.some":
+    "Go over what I missed in “{title}” with me, one question at a time. Show me where my answer went wrong before you explain. These are {count, number} of the {total, number} I missed.",
+  "cards.goOver.question": "{n, number}. {text}",
+  "cards.goOver.mine": "My answer: {text}",
+  "cards.goOver.right": "Right answer: {text}",
   "cards.summary.backSet": "Back to the set",
   "cards.summary.backAll": "Back to Flashcards",
   "cards.summary.backCourse": "Back to the course",
@@ -363,6 +378,9 @@ const ar: Record<CardsMessageId, string> = {
   "cards.write.failed": "تعذّر حفظ هذه المجموعة.",
 
   "cards.study.dueTitle": "البطاقات المستحقة",
+  "cards.study.examTitle": "بطاقات امتحانك",
+  "cards.study.nothingExam.title": "لم يبقَ شيء قبل هذا الامتحان",
+  "cards.study.nothingExam.body": "بدأت كل البطاقات، ولا يحين موعد أي منها قبله.",
   "cards.study.leave": "مغادرة",
   "cards.key.space": "مسافة",
   "cards.key.enter": "إدخال",
@@ -400,6 +418,8 @@ const ar: Record<CardsMessageId, string> = {
   "cards.time.title": "كم لديك من الوقت اليوم؟",
   "cards.time.body":
     "{count, plural, one {حان موعد بطاقة واحدة.} two {حان موعد بطاقتين.} few {حان موعد # بطاقات.} many {حان موعد # بطاقة.} other {حان موعد # بطاقة.}} سأخبرك حين ينتهي وقتك، ولك أن تتوقف عنده أو تتابع.",
+  "cards.time.body.exam":
+    "{count, plural, one {بطاقة واحدة تراجعها قبله.} two {بطاقتان تراجعهما قبله.} few {# بطاقات تراجعها قبله.} many {# بطاقة تراجعها قبله.} other {# بطاقة تراجعها قبله.}} سأخبرك حين ينتهي وقتك، ولك أن تتوقف عنده أو تتابع.",
   "cards.time.minutes":
     "{minutes, plural, one {دقيقة واحدة} two {دقيقتان} few {# دقائق} many {# دقيقة} other {# دقيقة}}",
   "cards.time.open": "بلا حدّ",
@@ -409,6 +429,8 @@ const ar: Record<CardsMessageId, string> = {
   "cards.time.up.title": "انتهى وقتك",
   "cards.time.up.body":
     "{done, plural, one {راجعت بطاقة واحدة.} two {راجعت بطاقتين.} few {راجعت # بطاقات.} many {راجعت # بطاقة.} other {راجعت # بطاقة.}} {left, plural, one {ما زالت بطاقة واحدة مستحقة.} two {ما زالت بطاقتان مستحقتين.} few {ما زالت # بطاقات مستحقة.} many {ما زالت # بطاقة مستحقة.} other {ما زالت # بطاقة مستحقة.}}",
+  "cards.time.up.body.exam":
+    "{done, plural, one {راجعت بطاقة واحدة.} two {راجعت بطاقتين.} few {راجعت # بطاقات.} many {راجعت # بطاقة.} other {راجعت # بطاقة.}} {left, plural, one {بقيت بطاقة واحدة.} two {بقيت بطاقتان.} few {بقيت # بطاقات.} many {بقيت # بطاقة.} other {بقيت # بطاقة.}}",
   "cards.time.finish": "أنهِ هنا",
   "cards.time.keepGoing": "تابع",
 
@@ -433,6 +455,14 @@ const ar: Record<CardsMessageId, string> = {
   "cards.summary.next": "المراجعة التالية لهذه المجموعة: {when}",
   "cards.summary.dueNow": "بعض هذه البطاقات مستحقة للمراجعة من جديد الآن.",
   "cards.summary.retake": "أعد ما أخطأت فيه ({count, number})",
+  "cards.goOver.action": "راجعها في المحادثة",
+  "cards.goOver.all":
+    "راجع معي ما أخطأت فيه في «{title}»، سؤالًا بعد سؤال. أرني أين أخطأت في إجابتي قبل أن تشرح.",
+  "cards.goOver.some":
+    "راجع معي ما أخطأت فيه في «{title}»، سؤالًا بعد سؤال. أرني أين أخطأت في إجابتي قبل أن تشرح. هذه {count, number} من أصل {total, number} أخطأت فيها.",
+  "cards.goOver.question": "{n, number}. {text}",
+  "cards.goOver.mine": "إجابتي: {text}",
+  "cards.goOver.right": "الإجابة الصحيحة: {text}",
   "cards.summary.backSet": "العودة إلى المجموعة",
   "cards.summary.backAll": "العودة إلى البطاقات",
   "cards.summary.backCourse": "العودة إلى المقرر",

@@ -214,9 +214,12 @@ beforeEach(() => {
       const answer = handler(url, init ?? {});
       if (answer !== undefined) return Promise.resolve(answer);
     }
+    // No exam saved, unless a test serves some.
+    if (url.pathname === "/v1/exams") return Promise.resolve(json(200, []));
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("DOMMatrixReadOnly", IdentityMatrix);
 });
 
 afterEach(() => {
@@ -504,6 +507,23 @@ const patched = () => sent("PATCH", `/v1/library/items/${item.id}`);
 
 const usage = (session_used: boolean) =>
   onMethod("GET", "/v1/usage", () => json(200, freeUsage(session_used)));
+const MIDTERM = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e90",
+  title: "Midterm",
+  course: { id: CELLS.id, code: "BIO 101", name_en: "Cell biology", name_ar: "علم الخلية" },
+  on_date: "2027-01-14",
+  at_time: "09:00:00",
+  timezone: "Asia/Amman",
+  days_left: 9,
+};
+const PAST = {
+  ...MIDTERM,
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e91",
+  title: "Quiz one",
+  at_time: null,
+  on_date: "2026-11-02",
+  days_left: -64,
+};
 
 describe("CourseScreen", () => {
   it("gathers the course's work, each part read for this course only", async () => {
@@ -796,5 +816,130 @@ describe("CourseScreen", () => {
       ).toBeVisible();
       expect(screen.getByRole("link", { name: "Ask about this course" })).toBeVisible();
     });
+  });
+});
+
+describe("exam dates", () => {
+  it("lists a course's exams on the free plan, with the cards to go through before each", async () => {
+    on("/v1/exams", () => json(200, [PAST, MIDTERM]));
+    on(`/v1/card-reviews/exam/${MIDTERM.id}`, () =>
+      json(200, { cards: [], coming_due: 18, not_started: 42 }),
+    );
+    serveCourse(CELLS);
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    const part = await screen.findByRole("region", { name: "Exam dates" });
+    const [first, last] = await within(part).findAllByRole("listitem");
+    expect(first).toHaveTextContent(/Midterm.*Jan 14, 2027.*9:00.*in 9 days/);
+    expect(
+      await within(part).findByText("18 cards come due before it, and you haven’t started 42."),
+    ).toBeVisible();
+    expect(
+      within(part).getByRole("link", { name: "Review for this exam: Midterm" }),
+    ).toHaveAttribute("href", `/cards/review?course=${CELLS.id}&exam=${MIDTERM.id}`);
+    // One that is over comes last, says so, and is not something to prepare for.
+    expect(last).toHaveTextContent(/Quiz one.*Nov 2, 2026.*Past/);
+    expect(requested(`/v1/card-reviews/exam/${PAST.id}`)).toHaveLength(0);
+    expect(requested("/v1/exams").at(-1)?.searchParams.get("course_id")).toBe(CELLS.id);
+  });
+
+  it("saves an exam for the course, asking for what is missing first", async () => {
+    serveCourse(CELLS);
+    setup(() => <CourseScreen courseId={CELLS.id} />, { ...ME, timezone: "Asia/Amman" });
+    await userEvent.click(await screen.findByRole("button", { name: "Add an exam" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add an exam" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(within(dialog).getByText("Say which exam it is.")).toBeVisible();
+    expect(within(dialog).getByText("Choose the date.")).toBeVisible();
+    expect(sent("POST", "/v1/exams")).toHaveLength(0);
+  });
+
+  it("changes an exam and removes one", async () => {
+    let held = [MIDTERM];
+    on("/v1/exams", () => json(200, held));
+    on(`/v1/exams/${MIDTERM.id}`, () => json(200, { ...MIDTERM, title: "Final" }));
+    serveCourse(CELLS);
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Midterm" }));
+    let dialog = await screen.findByRole("dialog", { name: "Edit exam" });
+    const name = within(dialog).getByRole("textbox", { name: "Exam" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Final");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove the time" }));
+    held = [{ ...MIDTERM, title: "Final" }];
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("button", { name: "Edit Final" })).toBeVisible();
+    expect(sent("PUT", `/v1/exams/${MIDTERM.id}`)).toEqual([
+      {
+        title: "Final",
+        course_id: CELLS.id,
+        on_date: "2027-01-14",
+        at_time: null,
+        timezone: "Asia/Amman",
+      },
+    ]);
+
+    handlers.unshift((url) =>
+      url.pathname === `/v1/exams/${MIDTERM.id}` ? new Response(null, { status: 204 }) : undefined,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Edit Final" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit exam" });
+    held = [];
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove exam" }));
+    expect(
+      await screen.findByText(/Add this course’s exam, and I’ll keep its date in mind/),
+    ).toBeVisible();
+    expect(sent("DELETE", `/v1/exams/${MIDTERM.id}`)).toHaveLength(1);
+  });
+
+  it("downloads an exam, and every one ahead, for the phone's calendar", async () => {
+    const other = { ...MIDTERM, id: PAST.id, title: "Driving theory", course: null };
+    on("/v1/courses/mine", () => json(200, []));
+    on("/v1/exams", () => json(200, [MIDTERM, other]));
+    on(
+      "/v1/exams/calendar.ics",
+      () => new Response("BEGIN:VCALENDAR", { headers: { "Content-Type": "text/calendar" } }),
+    );
+    const saved: string[] = [];
+    URL.createObjectURL = vi.fn<() => string>(() => "blob:exams");
+    URL.revokeObjectURL = vi.fn<() => void>();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    setup(CoursesScreen);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add to calendar: Driving theory" }),
+    );
+    await waitFor(() => expect(saved).toEqual(["eulen-exams.ics"]));
+    await userEvent.click(screen.getByRole("button", { name: "Add all to calendar" }));
+    await waitFor(() => expect(saved).toHaveLength(2));
+    expect(
+      requested("/v1/exams/calendar.ics").map((url) => url.searchParams.get("exam_id")),
+    ).toEqual([other.id, null]);
+    click.mockRestore();
+  });
+
+  it("starts Max's preparation from the saved date", async () => {
+    on("/v1/exams", () => json(200, [MIDTERM]));
+    serveCourse(CELLS, true);
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Prepare for an exam" })).toHaveAttribute(
+        "href",
+        `/tasks/new?course=${CELLS.id}&date=2027-01-14&time=09:00`,
+      ),
+    );
+  });
+
+  it("says it in Arabic", async () => {
+    setDeviceLocale("ar");
+    on("/v1/courses/mine", () => json(200, []));
+    on("/v1/exams", () => json(200, [{ ...MIDTERM, days_left: 1 }]));
+    setup(CoursesScreen, { ...ME, preferred_language: "ar" }, "ar");
+    const part = await screen.findByRole("region", { name: "مواعيد الامتحانات" });
+    expect(await within(part).findByRole("link", { name: "علم الخلية" })).toBeVisible();
+    expect(within(part).getByText("غدًا")).toBeVisible();
+    expect(within(part).getByRole("button", { name: "أضف إلى التقويم: Midterm" })).toBeVisible();
   });
 });
