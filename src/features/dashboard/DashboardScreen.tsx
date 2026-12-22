@@ -459,7 +459,7 @@ function ComingUp({
               exam.course === null
                 ? exam.title
                 : t("dashboard.exam.of", {
-                    course: nameIn(languageOf(intl), exam.course),
+                    course: name(exam.course),
                     exam: exam.title,
                   })
             }
