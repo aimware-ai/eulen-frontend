@@ -212,7 +212,7 @@ On a new chat the composer rests in the middle of the column together with Eulen
 | Part | Value |
 |---|---|
 | What moves | the column's free height, shared between the space above the conversation and the space below the composer: half each on a new chat, where the conversation keeps the new chat's own height, all to the conversation in a thread. The shares always sum to one and the new chat's height eases out with its share, so the composer's place follows the curve exactly |
-| When the new chat's height changes | (the studies nudge's steps opening or closing) the layout takes the new height at once, and Eulen with its line and the composer glide from where they were drawn, by half the change each, apart or together: the same 320 ms ease-out, interruptible from where they are |
+| When the new chat's height changes | (the ways to start arriving or leaving) the layout takes the new height at once, and Eulen with its line and the composer glide from where they were drawn, by half the change each, apart or together: the same 320 ms ease-out, interruptible from where they are |
 | Time and curve | `motion.dock`, 320 ms on `ease.out`: longer than the rail's 150 ms because its way is longer (about half the column), within the 350 ms a surface may take |
 | Both ways | the same motion settles it and raises it again; a move interrupted by the other turns back from where it is (M7) |
 | Content | the new chat's line leaves with the new chat; the thread's first message and its answer arrive in place above the moving composer, which never covers them |

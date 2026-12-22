@@ -1,12 +1,19 @@
+import { BookMarked } from "lucide-react";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { AvatarGroup } from "../../components/avatar";
 import { ThreadHeader } from "../../components/thread-header";
-import { useThreadDetail } from "../conversation";
+import { toast } from "../../components/toast/toast";
+import { Tooltip } from "../../components/tooltip";
+import { useFileThread, useThreadDetail } from "../conversation";
+import { courseLabel, languageOf } from "../courses/api";
+import { useCourse } from "../courses/queries";
 import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
 import { ShareModal, UnshareModal } from "../study-groups/ShareDialogs";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
+import { RouterAnchor } from "./anchor";
+import { failureToast } from "./failures";
 import type { WorkspacePlace } from "./routing";
 import { useThreadActions, useThreadHandOffs } from "./threadActions";
 
@@ -34,6 +41,27 @@ function Members({ groupId }: { groupId: string }) {
   );
 }
 
+/** The course a conversation is filed under, as a link to its page; nothing until its name is read. */
+function CourseLink({ label, courseId }: { label: string | undefined; courseId: string }) {
+  const intl = useIntl();
+  if (label === undefined) return null;
+  const named = intl.formatMessage({ id: "chat.course.link" }, { course: label });
+  return (
+    <Tooltip label={named} side="bottom">
+      <RouterAnchor
+        href={`/courses/${encodeURIComponent(courseId)}`}
+        className="eulen-thread-course"
+        aria-label={named}
+      >
+        <BookMarked strokeWidth={2} aria-hidden="true" />
+        <span className="eulen-thread-course-name" dir="auto">
+          {label}
+        </span>
+      </RouterAnchor>
+    </Tooltip>
+  );
+}
+
 /** The open thread's header: its title, a shared thread's members, and its menu for its creator. */
 export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: string } }) {
   const intl = useIntl();
@@ -43,7 +71,11 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
   const handOffs = useThreadHandOffs();
   const groups = useStudyGroups().data;
   const [sharing, setSharing] = useState<"share" | "unshare" | null>(null);
+  const filing = useFileThread();
   const thread = detail.data?.thread;
+  const courseId = thread?.course_id ?? null;
+  const course = useCourse(courseId).data;
+  const label = course === undefined ? undefined : courseLabel(languageOf(intl), course);
   if (thread === undefined) {
     // The conversation says why in place; the header names what is happening meanwhile.
     return (
@@ -66,6 +98,35 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
   const mayUnshare =
     group !== undefined && (creator || (me !== undefined && group.owner_user_id === me.id));
 
+  // Filing is the creator's, on a conversation that is not shared (as the backend files one).
+  const fileUnder = (target: string | null, named: string) => {
+    filing.mutateAsync({ threadId: thread.id, course: target }).then(
+      () => {
+        if (target !== null) return;
+        toast({
+          id: `course-${thread.id}`,
+          title: intl.formatMessage({ id: "chat.course.left" }, { course: named }),
+          action: {
+            label: intl.formatMessage({ id: "chat.undo" }),
+            onAction: () => fileUnder(courseId, named),
+          },
+        });
+      },
+      (error: unknown) =>
+        toast(
+          failureToast(
+            error,
+            intl,
+            intl.formatMessage({ id: "chat.course.leaveFailed" }),
+            () => fileUnder(target, named),
+            `course-${thread.id}`,
+          ),
+        ),
+    );
+  };
+  const mayLeaveCourse =
+    creator && thread.study_group_id === null && courseId !== null && label !== undefined;
+
   return (
     <>
       <ThreadHeader
@@ -83,6 +144,10 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
           handOffs.makeTask === undefined || !creator
             ? undefined
             : () => handOffs.makeTask?.(thread.id)
+        }
+        course={courseId === null ? undefined : <CourseLink label={label} courseId={courseId} />}
+        onLeaveCourse={
+          mayLeaveCourse && label !== undefined ? () => fileUnder(null, label) : undefined
         }
       />
       {mayShare && groups !== undefined ? (

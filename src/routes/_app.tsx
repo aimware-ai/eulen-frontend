@@ -51,7 +51,7 @@ function SignedIn() {
   // Between the session ending and the guard moving on, nothing of the account is drawn.
   if (session.status !== "signed_in") return null;
   return (
-    <SignedInScope key={session.userId} client={api}>
+    <SignedInScope key={session.userId} userId={session.userId} client={api}>
       <DraftsProvider userId={session.userId}>
         <ConversationProvider>
           <BillingSlot userId={session.userId} />

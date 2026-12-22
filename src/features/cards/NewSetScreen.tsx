@@ -18,6 +18,10 @@ import { cue } from "../../lib/sound/sound";
 import { StateMessage } from "../../components/state-message";
 import { useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
+import { courseLabel, languageOf } from "../courses/api";
+import { useCourse } from "../courses/queries";
+import { usesCourses } from "../preferences/profile";
+import { useMe } from "../preferences/usePreferences";
 import { fetchItem, isReading, type LibraryItem } from "../library/api";
 import { itemKey, useLibraryItems } from "../library/queries";
 import {
@@ -338,6 +342,7 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
       kind,
       count: count ?? DEFAULT_COUNT,
       ...(title.trim() === "" ? {} : { title: title.trim() }),
+      ...(search.course === undefined ? {} : { course_id: search.course }),
     };
     const label = source.kind === "message" ? t("cards.make.answerSource") : source.title;
     const made = { id: "" };
@@ -463,8 +468,11 @@ interface Problems {
 
 const NO_PROBLEMS: Problems = { title: null, rows: new Map(), none: null };
 
-/** Writing a set by hand (§4.3, F12): a title and rows of question and answer; Save set opens it. */
-function WriteForm() {
+/**
+ * Writing a set by hand (§4.3, F12): a title and rows of question and answer; Save set opens it. Started
+ * from "Write three things you remember" (46-courses.md §7), it opens with three rows and says so.
+ */
+function WriteForm({ course, remember }: { course: string | null; remember: boolean }) {
   const t = useT();
   const intl = useIntl();
   const client = useApiClient();
@@ -472,7 +480,9 @@ function WriteForm() {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [title, setTitle] = useState("");
-  const [rows, setRows] = useState<Row[]>(() => [emptyRow()]);
+  const [rows, setRows] = useState<Row[]>(() =>
+    remember ? [emptyRow(), emptyRow(), emptyRow()] : [emptyRow()],
+  );
   const [problems, setProblems] = useState<Problems>(NO_PROBLEMS);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<Refusal | null>(null);
@@ -524,7 +534,16 @@ function WriteForm() {
     }
     key.current ??= crypto.randomUUID();
     setSaving(true);
-    createSet(client, { title: title.trim(), kind: "flashcards", cards }, key.current)
+    createSet(
+      client,
+      {
+        title: title.trim(),
+        kind: "flashcards",
+        cards,
+        ...(course === null ? {} : { course_id: course }),
+      },
+      key.current,
+    )
       .then((set) => {
         void refreshCards(queryClient);
         cue("success", { emphasis: "subtle" });
@@ -539,6 +558,7 @@ function WriteForm() {
 
   return (
     <form ref={formRef} className="eulen-cards-form" onSubmit={submit} noValidate>
+      {remember ? <p className="eulen-cards-lead">{t("cards.write.remember")}</p> : null}
       <Input
         label={t("cards.write.title")}
         value={title}
@@ -648,24 +668,36 @@ function NotOnPlan() {
 
 function NewSet({ search }: { search: NewSetSearch }) {
   const t = useT();
+  const intl = useIntl();
   const renderLink = useRouterAnchor();
   const generation = useCapabilities().data?.capabilities.card_generation;
+  const remember = search.start === "remember";
+  // A set is filed under a course only by someone Courses are for (46-courses.md §3).
+  const courseId = usesCourses(useMe().data) ? (search.course ?? null) : null;
+  const course = useCourse(courseId);
   const [chosen, setChosen] = useState<string | null>(null);
-  const tab = chosen ?? (generation === false ? "write" : "material");
+  const tab = chosen ?? (generation === false || remember ? "write" : "material");
   return (
     <div className="eulen-settings-page eulen-cards-page">
       <div className="eulen-cards-column">
         <ButtonLink
-          href="/cards"
+          href={courseId === null ? "/cards" : `/courses/${courseId}`}
           render={renderLink}
           variant="ghost"
           size="sm"
           leadingIcon={<ArrowLeft strokeWidth={2} className="eulen-icon-directional" />}
           className="eulen-cards-back"
         >
-          {t("cards.set.back")}
+          {courseId === null ? t("cards.set.back") : t("cards.make.backCourse")}
         </ButtonLink>
         <h2 className="eulen-cards-title">{t("cards.make.title")}</h2>
+        {courseId === null ? null : (
+          <p className="eulen-cards-lead" dir="auto">
+            {course.data === undefined
+              ? t("cards.make.course.loading")
+              : t("cards.make.course", { course: courseLabel(languageOf(intl), course.data) })}
+          </p>
+        )}
         <Tabs value={tab} onValueChange={(value) => setChosen(value)}>
           <TabsList aria-label={t("cards.make.tabs.label")}>
             <TabsTab value="material">{t("cards.make.tab.material")}</TabsTab>
@@ -676,7 +708,7 @@ function NewSet({ search }: { search: NewSetSearch }) {
             {generation === false ? <NotOnPlan /> : <MaterialForm search={search} />}
           </TabsPanel>
           <TabsPanel value="write" keepMounted>
-            <WriteForm />
+            <WriteForm course={courseId} remember={remember} />
           </TabsPanel>
         </Tabs>
       </div>

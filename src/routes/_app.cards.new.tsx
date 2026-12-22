@@ -7,6 +7,11 @@ export const Route = createFileRoute("/_app/cards/new")({
   validateSearch: validateNewSetSearch,
   component: function NewSet() {
     const search = Route.useSearch();
-    return <NewSetScreen key={`${search.from ?? ""}:${search.id ?? ""}`} search={search} />;
+    return (
+      <NewSetScreen
+        key={`${search.from ?? ""}:${search.id ?? ""}:${search.course ?? ""}:${search.start ?? ""}`}
+        search={search}
+      />
+    );
   },
 });

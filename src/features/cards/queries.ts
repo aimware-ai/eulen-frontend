@@ -13,6 +13,7 @@ import {
   fetchDue,
   fetchSet,
   listSets,
+  type SetFilter,
 } from "./api";
 
 /**
@@ -21,26 +22,33 @@ import {
  */
 export const CARDS_KEY = ["cards"] as const;
 
-export const setsKey = (source: { kind: string; id: string } | null) =>
-  source === null
+export const setsKey = (filter: SetFilter) =>
+  filter === null
     ? (["cards", "sets"] as const)
-    : (["cards", "sets", source.kind, source.id] as const);
+    : "source" in filter
+      ? (["cards", "sets", filter.source.kind, filter.source.id] as const)
+      : (["cards", "sets", "course", filter.course] as const);
 export const setKey = (id: string) => ["cards", "set", id] as const;
 export const cardsKey = (id: string, dueOnly: boolean) =>
   ["cards", "cards", id, dueOnly ? "due" : "all"] as const;
 export const attemptsKey = (id: string) => ["cards", "attempts", id] as const;
 export const attemptKey = (setId: string, attemptId: string) =>
   ["cards", "attempt", setId, attemptId] as const;
-export const DUE_KEY = ["cards", "due"] as const;
+const DUE_KEY = ["cards", "due"] as const;
+export const dueKey = (course: string | null) =>
+  course === null ? DUE_KEY : (["cards", "due", course] as const);
 
 export type SetPages = InfiniteData<Page<CardSet[]>>;
 
-/** The student's sets, newest first, a page at a time; with `source`, only those made from it. */
-export function useSets(source: { kind: string; id: string } | null = null) {
+/**
+ * The student's sets, newest first, a page at a time; with a filter, only those made from one source or
+ * filed under one course.
+ */
+export function useSets(filter: SetFilter = null) {
   const client = useApiClient();
   return useInfiniteQuery({
-    queryKey: setsKey(source),
-    queryFn: ({ pageParam, signal }) => listSets(client, pageParam, source, signal),
+    queryKey: setsKey(filter),
+    queryFn: ({ pageParam, signal }) => listSets(client, pageParam, filter, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
     // "Due" moves with the clock: read again when the student comes back to the tab.
@@ -83,12 +91,12 @@ export function useAttempt(setId: string, attemptId: string) {
   });
 }
 
-/** Due cards across every set, interleaved by the backend (F9). */
-export function useDue() {
+/** Due cards across every set, or across one course's sets, interleaved by the backend (F9). */
+export function useDue(course: string | null = null) {
   const client = useApiClient();
   return useQuery({
-    queryKey: DUE_KEY,
-    queryFn: ({ signal }) => fetchDue(client, signal),
+    queryKey: dueKey(course),
+    queryFn: ({ signal }) => fetchDue(client, course, signal),
     refetchOnWindowFocus: true,
   });
 }

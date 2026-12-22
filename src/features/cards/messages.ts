@@ -81,6 +81,9 @@ const en = {
   "cards.delete.failed": "We couldn’t delete this set.",
 
   "cards.make.title": "New set",
+  "cards.make.course": "For {course}",
+  "cards.make.course.loading": "For a course",
+  "cards.make.backCourse": "Back to the course",
   "cards.make.tabs.label": "How to make it",
   "cards.make.tab.material": "From your material",
   "cards.make.tab.write": "Write your own",
@@ -118,6 +121,8 @@ const en = {
   "cards.make.open": "Open",
   "cards.make.answerSource": "this answer",
 
+  "cards.write.remember":
+    "Write three things you remember from your last lecture, each as a question and its answer. Writing your own cards is free.",
   "cards.write.title": "Title",
   "cards.write.question": "Question",
   "cards.write.answer": "Answer",
@@ -167,6 +172,18 @@ const en = {
   "cards.study.noMissed.title": "Nothing to retake",
   "cards.study.noMissed.body": "That session had no missed cards.",
   "cards.study.failed.title": "We couldn’t load these cards",
+  "cards.time.title": "How much time do you have today?",
+  "cards.time.body":
+    "{count, plural, one {# card is due.} other {# cards are due.}} I’ll tell you when your time is up, and you can stop there or keep going.",
+  "cards.time.minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+  "cards.time.open": "No limit",
+  "cards.time.left": "{minutes, plural, one {About # minute left} other {About # minutes left}}",
+  "cards.time.last": "Your time is up after this card",
+  "cards.time.up.title": "Your time is up",
+  "cards.time.up.body":
+    "{done, plural, one {You reviewed # card.} other {You reviewed # cards.}} {left, plural, one {# is still due.} other {# are still due.}}",
+  "cards.time.finish": "Finish here",
+  "cards.time.keepGoing": "Keep going",
 
   "cards.leave.title": "Save the {count, plural, one {# card} other {# cards}} you’ve answered?",
   "cards.leave.body": "They’ll count toward the review schedule.",
@@ -190,6 +207,9 @@ const en = {
   "cards.summary.retake": "Retake the {count, number} missed",
   "cards.summary.backSet": "Back to the set",
   "cards.summary.backAll": "Back to Flashcards",
+  "cards.summary.backCourse": "Back to the course",
+  "cards.summary.spent":
+    "{count, plural, one {# card} other {# cards}} in {minutes, plural, =0 {under a minute} one {# minute} other {# minutes}}",
 
   "cards.attempt.title": "Session of {date}",
   "cards.attempt.failed.title": "We couldn’t load this session",
@@ -278,6 +298,9 @@ const ar: Record<CardsMessageId, string> = {
   "cards.delete.failed": "تعذّر حذف هذه المجموعة.",
 
   "cards.make.title": "مجموعة جديدة",
+  "cards.make.course": "لمقرر {course}",
+  "cards.make.course.loading": "لمقرر",
+  "cards.make.backCourse": "العودة إلى المقرر",
   "cards.make.tabs.label": "طريقة الإنشاء",
   "cards.make.tab.material": "من موادك",
   "cards.make.tab.write": "اكتبها بنفسك",
@@ -314,6 +337,8 @@ const ar: Record<CardsMessageId, string> = {
   "cards.make.open": "فتح",
   "cards.make.answerSource": "هذه الإجابة",
 
+  "cards.write.remember":
+    "اكتب ثلاثة أشياء تتذكرها من محاضرتك الأخيرة، كلٌّ منها سؤالًا وإجابته. كتابة بطاقاتك بنفسك مجانية.",
   "cards.write.title": "العنوان",
   "cards.write.question": "السؤال",
   "cards.write.answer": "الإجابة",
@@ -363,6 +388,20 @@ const ar: Record<CardsMessageId, string> = {
   "cards.study.noMissed.title": "لا شيء لإعادته",
   "cards.study.noMissed.body": "لم تُخطئ في أي بطاقة في تلك الجلسة.",
   "cards.study.failed.title": "تعذّر تحميل هذه البطاقات",
+  "cards.time.title": "كم لديك من الوقت اليوم؟",
+  "cards.time.body":
+    "{count, plural, one {حان موعد بطاقة واحدة.} two {حان موعد بطاقتين.} few {حان موعد # بطاقات.} many {حان موعد # بطاقة.} other {حان موعد # بطاقة.}} سأخبرك حين ينتهي وقتك، ولك أن تتوقف عنده أو تتابع.",
+  "cards.time.minutes":
+    "{minutes, plural, one {دقيقة واحدة} two {دقيقتان} few {# دقائق} many {# دقيقة} other {# دقيقة}}",
+  "cards.time.open": "بلا حدّ",
+  "cards.time.left":
+    "{minutes, plural, one {بقيت دقيقة تقريبًا} two {بقيت دقيقتان تقريبًا} few {بقيت # دقائق تقريبًا} many {بقيت # دقيقة تقريبًا} other {بقيت # دقيقة تقريبًا}}",
+  "cards.time.last": "ينتهي وقتك بعد هذه البطاقة",
+  "cards.time.up.title": "انتهى وقتك",
+  "cards.time.up.body":
+    "{done, plural, one {راجعت بطاقة واحدة.} two {راجعت بطاقتين.} few {راجعت # بطاقات.} many {راجعت # بطاقة.} other {راجعت # بطاقة.}} {left, plural, one {ما زالت بطاقة واحدة مستحقة.} two {ما زالت بطاقتان مستحقتين.} few {ما زالت # بطاقات مستحقة.} many {ما زالت # بطاقة مستحقة.} other {ما زالت # بطاقة مستحقة.}}",
+  "cards.time.finish": "أنهِ هنا",
+  "cards.time.keepGoing": "تابع",
 
   "cards.leave.title":
     "هل تحفظ {count, plural, zero {إجاباتك} one {البطاقة التي أجبت عنها} two {البطاقتين اللتين أجبت عنهما} few {البطاقات الـ# التي أجبت عنها} many {الـ# بطاقة التي أجبت عنها} other {الـ# بطاقة التي أجبت عنها}}؟",
@@ -387,6 +426,9 @@ const ar: Record<CardsMessageId, string> = {
   "cards.summary.retake": "أعد ما أخطأت فيه ({count, number})",
   "cards.summary.backSet": "العودة إلى المجموعة",
   "cards.summary.backAll": "العودة إلى البطاقات",
+  "cards.summary.backCourse": "العودة إلى المقرر",
+  "cards.summary.spent":
+    "{count, plural, one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {minutes, plural, =0 {أقل من دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}",
 
   "cards.attempt.title": "جلسة {date}",
   "cards.attempt.failed.title": "تعذّر تحميل هذه الجلسة",

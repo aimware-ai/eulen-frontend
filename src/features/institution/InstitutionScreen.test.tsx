@@ -49,7 +49,11 @@ const ME: Me = {
   council_reasoning_default: "medium",
   timezone: null,
   created_at: "2026-12-01T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
   institution_admin: true,
+  university_unlisted: false,
 };
 
 const LINA = "a0000000-0000-4000-8000-000000000001";

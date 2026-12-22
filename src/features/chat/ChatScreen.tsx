@@ -10,10 +10,8 @@ import { type ThreadDetail, useThread } from "../conversation";
 import { useMe } from "../preferences/usePreferences";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
-import { useComposerField } from "./focus";
 import { useOpeningLine } from "./opening-line";
 import { useStartPlace } from "./start-place";
-import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 
 import { useWorkspacePlace } from "./routing";
 import { useComposerWriting } from "./writing";
@@ -22,8 +20,9 @@ import "./chat.css";
 
 /** The conversation loads with the first thread opened, not with the new chat (§8.1 D). */
 const Conversation = lazy(async () => ({ default: (await import("./Conversation")).Conversation }));
-/** The studies nudge and the archived thread's banner load only where they are shown (§8.1 D). */
-const StudiesNudge = lazy(async () => ({ default: (await import("./StudiesNudge")).StudiesNudge }));
+/** Ways to start, for someone with no conversation yet (46-courses.md §7). */
+const Starters = lazy(async () => ({ default: (await import("./Starters")).Starters }));
+/** The archived thread's banner loads only where it is shown (§8.1 D). */
 const ArchivedBanner = lazy(async () => ({
   default: (await import("./ArchivedBanner")).ArchivedBanner,
 }));
@@ -33,34 +32,6 @@ function isUnavailable(error: unknown): boolean {
   return (
     error instanceof ApiError &&
     (error.code === "not_found" || error.status === 404 || error.status === 403)
-  );
-}
-
-/**
- * The studies nudge on the new chat (20-chat.md §16): offered while the profile lacks the university or
- * the major and the student has not answered it on this device. Decided once, when the profile is known,
- * so the offer does not leave while it is being answered.
- */
-function NewChatNudge() {
-  const me = useMe().data;
-  const field = useComposerField();
-  const [offered, setOffered] = useState<boolean | null>(null);
-  if (offered === null && me !== undefined) {
-    setOffered(missingStudies(me) && studiesNudgeState(me.id) === null);
-  }
-  if (!offered || me === undefined) return null;
-  return (
-    <Suspense fallback={null}>
-      <StudiesNudge
-        me={me}
-        onSkip={() => {
-          keepStudiesNudgeState(me.id, "skipped");
-          setOffered(false);
-          // The button that held focus is gone: the composer is where the student goes on.
-          field.current?.focus();
-        }}
-      />
-    </Suspense>
   );
 }
 
@@ -83,7 +54,9 @@ function NewChat() {
           title={title}
           character={writing ? "waiting" : "idle"}
         />
-        <NewChatNudge />
+        <Suspense fallback={null}>
+          <Starters />
+        </Suspense>
       </div>
     </div>
   );

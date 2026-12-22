@@ -31,7 +31,11 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: "Asia/Amman",
   created_at: "2026-12-03T09:00:00+00:00",
+  country: null,
+  academic_year: null,
+  profile_missing: [],
   institution_admin: false,
+  university_unlisted: false,
 };
 
 /** 17:00 UTC on 16 December: 20:00, the evening, in Amman (UTC+3). */

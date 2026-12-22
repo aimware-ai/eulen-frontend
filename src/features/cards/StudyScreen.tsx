@@ -96,13 +96,24 @@ interface SessionProps {
   retakeHref?: (attempt: Attempt) => string;
   /** The set's next review, as the backend reports it after the save (a single set's session only). */
   next?: ReactNode;
+  /**
+   * A review's answer to "How much time do you have today?" (46-courses.md §6): minutes, or null for no
+   * limit. Absent where the question is not asked (a whole set, a retake).
+   */
+  budget?: number | null;
 }
+
+/** The answers "How much time do you have today?" offers, in minutes, beside No limit. */
+const TIME_CHOICES = [5, 10, 20] as const;
+/** How often the time left is read again: its words change by the minute. */
+const CLOCK_TICK_MS = 15_000;
 
 // ---------- Shell: the focused layer ----------
 
 function Layer({
   title,
   position,
+  clock = null,
   onLeave,
   initialFocus,
   children,
@@ -110,6 +121,8 @@ function Layer({
 }: {
   title: string;
   position: string | null;
+  /** The time left of what the student said they have, under the position. */
+  clock?: string | null;
   onLeave: () => void;
   /** Where focus starts: the prompt or the score, never Leave, which Space or Enter would press. */
   initialFocus?: RefObject<HTMLElement | null>;
@@ -136,6 +149,7 @@ function Layer({
             <bdi>{title}</bdi>
           </ModalTitle>
           {position === null ? null : <p className="eulen-study-position">{position}</p>}
+          {clock === null ? null : <p className="eulen-study-position">{clock}</p>}
         </ModalHeader>
         <ModalBody className="eulen-study-body">
           <div className="eulen-study-column">{children}</div>
@@ -154,15 +168,22 @@ function Layer({
 function Notice({
   title,
   exit,
+  initialFocus,
   children,
 }: {
   title: string;
   exit: { href: string; label: string };
+  initialFocus?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
   return (
-    <Layer title={title} position={null} onLeave={() => void navigate({ to: exit.href })}>
+    <Layer
+      title={title}
+      position={null}
+      onLeave={() => void navigate({ to: exit.href })}
+      {...(initialFocus === undefined ? {} : { initialFocus })}
+    >
       {children}
     </Layer>
   );
@@ -194,7 +215,7 @@ function digitOf(code: string): number | null {
 
 // ---------- One session ----------
 
-function Session({ title, deck: given, save, exit, retakeHref, next }: SessionProps) {
+function Session({ title, deck: given, save, exit, retakeHref, next, budget }: SessionProps) {
   const t = useT();
   const navigate = useNavigate();
   const client = useApiClient();
@@ -221,8 +242,25 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
   const answerRef = useRef<HTMLDivElement>(null);
   const checkAbort = useRef<AbortController | null>(null);
 
+  // The time the student said they have runs from the first card; when it is up, the next card waits
+  // for their choice: finish here, or keep going (and the clock is put away).
+  const budgetMs = budget === undefined || budget === null ? null : budget * 60_000;
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(startedAt);
+  const [endedAt, setEndedAt] = useState<number | null>(null);
+  const [timeUp, setTimeUp] = useState(false);
+  const [kept, setKept] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const timed = budgetMs !== null && !kept;
+  useEffect(() => {
+    if (!timed) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    return () => clearInterval(timer);
+  }, [timed]);
+  const offerRef = useRef<HTMLHeadingElement>(null);
+
   const entry = current(state);
-  const done = isDone(state);
+  const done = isDone(state) || stopped;
   const unsaved = saved === null && !discarded && answeredCount(state) > 0;
 
   // Leaving with answers not yet saved, by any way out (Esc, Leave, Back, a link, closing the tab),
@@ -268,7 +306,14 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
       dispatch(action);
     }
     if (isDone(after)) {
+      setEndedAt(Date.now());
       void runSave(after, false);
+      return;
+    }
+    if (budgetMs !== null && !kept && Date.now() - startedAt >= budgetMs) {
+      setTimeUp(true);
+      cue("open", { emphasis: "subtle" });
+      requestAnimationFrame(() => offerRef.current?.focus());
       return;
     }
     setSaid(t("cards.study.positionSaid", { position: after.index + 1, total: deck.length }));
@@ -326,8 +371,20 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
 
   const leave = () => void navigate({ to: exit.href });
 
+  const finishHere = () => {
+    setStopped(true);
+    setEndedAt(Date.now());
+    void runSave(state, true);
+  };
+
+  const keepGoing = () => {
+    setKept(true);
+    setTimeUp(false);
+    setSaid(t("cards.study.positionSaid", { position: state.index + 1, total: deck.length }));
+  };
+
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (entry === null || leaving || event.defaultPrevented) return;
+    if (entry === null || leaving || timeUp || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     // A held key must not check an answer and then skip past its feedback.
     if (event.repeat) return;
@@ -392,7 +449,10 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
       <>
         <Layer title={title} position={null} onLeave={leave} initialFocus={scoreRef}>
           {saved === null ? (
-            <Saving failed={saving === "failed"} onRetry={() => void runSave(state, false)} />
+            <Saving
+              failed={saving === "failed"}
+              onRetry={() => void runSave(state, !isDone(state))}
+            />
           ) : (
             <Summary
               headingRef={scoreRef}
@@ -404,6 +464,16 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
                   : null
               }
               next={next}
+              spent={
+                budget === undefined ? null : (
+                  <p className="eulen-study-next">
+                    {t("cards.summary.spent", {
+                      count: answeredCount(state),
+                      minutes: Math.round(((endedAt ?? now) - startedAt) / 60_000),
+                    })}
+                  </p>
+                )
+              }
             />
           )}
         </Layer>
@@ -413,10 +483,53 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
   }
 
   if (entry === null) return null;
+
+  if (timeUp) {
+    return (
+      <>
+        <Layer
+          title={title}
+          position={null}
+          onLeave={leave}
+          initialFocus={offerRef}
+          footer={
+            <div className="eulen-study-grades">
+              <Button variant="outline" size="lg" onClick={keepGoing}>
+                {t("cards.time.keepGoing")}
+              </Button>
+              <Button variant="primary" size="lg" onClick={finishHere}>
+                {t("cards.time.finish")}
+              </Button>
+            </div>
+          }
+        >
+          <section className="eulen-study-summary">
+            <h2 className="eulen-study-score" ref={offerRef} tabIndex={-1}>
+              {t("cards.time.up.title")}
+            </h2>
+            <p>
+              {t("cards.time.up.body", {
+                done: answeredCount(state),
+                left: deck.length - state.index,
+              })}
+            </p>
+          </section>
+        </Layer>
+        {dialog}
+      </>
+    );
+  }
+
   const card = entry.card;
   const verdict = state.verdicts[card.id];
   const position = t("cards.study.position", { position: state.index + 1, total: deck.length });
   const answered = state.phase === "answered";
+  const left = budgetMs === null ? 0 : budgetMs - (now - startedAt);
+  const clock = !timed
+    ? null
+    : left <= 0
+      ? t("cards.time.last")
+      : t("cards.time.left", { minutes: Math.ceil(left / 60_000) });
 
   let controls: ReactNode;
   if (card.kind === "flashcard") {
@@ -480,6 +593,7 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
       <Layer
         title={title}
         position={position}
+        clock={clock}
         onLeave={leave}
         initialFocus={promptRef}
         footer={controls}
@@ -654,12 +768,15 @@ function Summary({
   exit,
   retake,
   next,
+  spent,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   outcome: Outcome;
   exit: { href: string; label: string };
   retake: string | null;
   next: ReactNode;
+  /** A review's cards and the time they took, stated as they were. */
+  spent: ReactNode;
 }) {
   const t = useT();
   const intl = useIntl();
@@ -719,6 +836,7 @@ function Summary({
           ) : null}
         </section>
       ) : null}
+      {spent}
       {next}
       <div className="eulen-study-end">
         {retake !== null && missed > 0 ? (
@@ -916,17 +1034,71 @@ function SetStudy({
         </Notice>
       }
     >
-      {(deck) => (
-        <Session
-          title={setTitle}
-          deck={deck}
-          save={save}
-          exit={exit}
-          retakeHref={(saved) => `${setHref}/study?scope=retake&attempt=${saved.id}`}
-          next={<NextReview setId={setId} />}
-        />
-      )}
+      {(deck) => {
+        const session = (budget?: number | null) => (
+          <Session
+            title={setTitle}
+            deck={deck}
+            save={save}
+            exit={exit}
+            retakeHref={(saved) => `${setHref}/study?scope=retake&attempt=${saved.id}`}
+            next={<NextReview setId={setId} />}
+            {...(budget === undefined ? {} : { budget })}
+          />
+        );
+        // Reviewing what is due asks how much time there is; studying the whole set or a retake does not.
+        return scope === "due" ? (
+          <Timed title={setTitle} exit={exit} due={deck.length}>
+            {(budget) => session(budget)}
+          </Timed>
+        ) : (
+          session()
+        );
+      }}
     </Start>
+  );
+}
+
+/**
+ * "How much time do you have today?" before a review (46-courses.md §6): one tap starts it. The answer
+ * only guides the session (the time left shows, and when it is up Eulen offers to finish there); the
+ * cards stay in the backend's order.
+ */
+function Timed({
+  title,
+  exit,
+  due,
+  children,
+}: {
+  title: string;
+  exit: { href: string; label: string };
+  due: number;
+  children: (budget: number | null) => ReactNode;
+}) {
+  const t = useT();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingId = useId();
+  const [budget, setBudget] = useState<number | null | undefined>(undefined);
+  if (budget !== undefined) return children(budget);
+  return (
+    <Notice title={title} exit={exit} initialFocus={headingRef}>
+      <section className="eulen-study-summary" aria-labelledby={headingId}>
+        <h2 className="eulen-study-score" id={headingId} ref={headingRef} tabIndex={-1}>
+          {t("cards.time.title")}
+        </h2>
+        <p>{t("cards.time.body", { count: due })}</p>
+        <div className="eulen-study-time">
+          {TIME_CHOICES.map((minutes) => (
+            <Button key={minutes} variant="outline" size="lg" onClick={() => setBudget(minutes)}>
+              {t("cards.time.minutes", { minutes })}
+            </Button>
+          ))}
+          <Button variant="outline" size="lg" onClick={() => setBudget(null)}>
+            {t("cards.time.open")}
+          </Button>
+        </div>
+      </section>
+    </Notice>
   );
 }
 
@@ -995,12 +1167,15 @@ export function SetStudyScreen(props: {
 
 // ---------- Across sets ----------
 
-function DueReview() {
+function DueReview({ course }: { course: string | null }) {
   const t = useT();
   const client = useApiClient();
-  const due = useDue();
+  const due = useDue(course);
   const keyFor = useKeys();
-  const exit = { href: "/cards", label: t("cards.summary.backAll") };
+  const exit =
+    course === null
+      ? { href: "/cards", label: t("cards.summary.backAll") }
+      : { href: `/courses/${course}`, label: t("cards.summary.backCourse") };
   const title = t("cards.study.dueTitle");
 
   if (due.data === undefined && due.isError) {
@@ -1044,16 +1219,25 @@ function DueReview() {
         </Notice>
       }
     >
-      {(deck) => <Session title={title} deck={deck} save={save} exit={exit} />}
+      {(deck) => (
+        <Timed title={title} exit={exit} due={deck.length}>
+          {(budget) => (
+            <Session title={title} deck={deck} save={save} exit={exit} budget={budget} />
+          )}
+        </Timed>
+      )}
     </Start>
   );
 }
 
-/** `/cards/review`: every due card across the student's sets, interleaved (F9). */
-export function DueReviewScreen() {
+/**
+ * `/cards/review`: every due card across the student's sets, interleaved (F9); with `?course=`, those of
+ * the sets filed under that course (46-courses.md §4.3).
+ */
+export function DueReviewScreen({ course }: { course: string | null }) {
   return (
     <CardsI18n>
-      <DueReview />
+      <DueReview key={course ?? ""} course={course} />
     </CardsI18n>
   );
 }

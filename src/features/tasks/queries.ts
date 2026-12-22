@@ -39,6 +39,22 @@ function useTaskList(statuses: readonly TaskStatus[], enabled: boolean) {
   });
 }
 
+/**
+ * The preparation set up for one course (46-courses.md §4.3), newest first: a course page's list. Under
+ * the tasks' own keys, so a task saved or ended anywhere refreshes it.
+ */
+export function useCourseTasks(courseId: string, enabled: boolean) {
+  const client = useApiClient();
+  return useInfiniteQuery({
+    queryKey: [...LISTS_KEY, "course", courseId],
+    queryFn: ({ pageParam, signal }) =>
+      listTasks(client, [...STANDING, ...FINISHED], pageParam, signal, courseId),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    enabled,
+  });
+}
+
 /** Active and paused tasks, newest first. */
 export function useStandingTasks(enabled = true) {
   return useTaskList(STANDING, enabled);

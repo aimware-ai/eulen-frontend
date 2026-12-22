@@ -1,0 +1,16 @@
+/* One catalogue picker (46-courses.md §4.1), with its own failure under it. */
+
+.eulen-studies-field {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.eulen-studies-fields-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--type-footnote-size);
+  color: var(--color-status-failure);
+}

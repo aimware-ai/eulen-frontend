@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
-import type { LibrarySearch, SourceOption, SourceSelection } from "./SourcePicker";
+import type { CourseSearch, LibrarySearch, SourceOption, SourceSelection } from "./SourcePicker";
 
 const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({
@@ -50,11 +50,32 @@ function library(overrides: Partial<LibrarySearch> = {}): LibrarySearch {
   };
 }
 
+/** Made-up catalogue courses: test data, never a real university's. */
+const CELLS: SourceOption = { id: "c1", label: "Cell biology · BIO 201" };
+const OPTICS: SourceOption = {
+  id: "c2",
+  label: "Optics · PHY 230",
+  description: "Northfield University",
+};
+
+function courses(overrides: Partial<CourseSearch> = {}): CourseSearch {
+  return {
+    query: "",
+    onQueryChange: vi.fn<(query: string) => void>(),
+    results: [CELLS, OPTICS],
+    pending: false,
+    failed: false,
+    onRetry: vi.fn<() => void>(),
+    ...overrides,
+  };
+}
+
 /** The composer's part: it keeps the choice, as the draft does. */
 function Picker({
   initial = null,
   files = FILES,
   search = library(),
+  catalogue = courses(),
   course = "Biology · King Saud University",
   max = 50,
   onChange = vi.fn<(next: SourceSelection | null) => void>(),
@@ -62,6 +83,7 @@ function Picker({
   initial?: SourceSelection | null;
   files?: SourceOption[];
   search?: LibrarySearch;
+  catalogue?: CourseSearch;
   course?: string | null;
   max?: number;
   onChange?: (next: SourceSelection | null) => void;
@@ -76,6 +98,7 @@ function Picker({
       }}
       files={files}
       library={search}
+      courses={catalogue}
       course={course}
       max={max}
     />
@@ -94,7 +117,7 @@ describe("SourcePicker", () => {
     const tabs = within(panel)
       .getAllByRole("tab")
       .map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Chat files", "Library", "My studies"]);
+    expect(tabs).toEqual(["Chat files", "Library", "Courses", "My studies"]);
     expect(within(panel).getByRole("tab", { name: "Chat files" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -232,6 +255,70 @@ describe("SourcePicker", () => {
     expect(screen.getByRole("button", { name: "Sources 1" })).toHaveAccessibleDescription(
       "1 source chosen",
     );
+  });
+
+  it("chooses one course, and choosing another replaces it", async () => {
+    const onChange = vi.fn<(next: SourceSelection | null) => void>();
+    renderIn(<Picker onChange={onChange} />);
+    const panel = await open();
+    await userEvent.click(within(panel).getByRole("tab", { name: "Courses" }));
+    const group = within(panel).getByRole("radiogroup", { name: "Courses" });
+    await userEvent.click(within(group).getByRole("radio", { name: /Cell biology/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ kind: "course", items: [CELLS] });
+    await userEvent.click(within(group).getByRole("radio", { name: /Optics/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ kind: "course", items: [OPTICS] });
+    expect(within(group).getByRole("radio", { name: /Cell biology/ })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Sources 1" })).toHaveAccessibleDescription(
+      "1 source chosen",
+    );
+  });
+
+  it("searches the catalogue as the student types, and keeps the chosen course listed", async () => {
+    const onQueryChange = vi.fn<(query: string) => void>();
+    renderIn(
+      <Picker
+        initial={{ kind: "course", items: [CELLS] }}
+        catalogue={courses({ query: "optics", results: [OPTICS], onQueryChange })}
+      />,
+    );
+    const panel = await open("Sources 1");
+    expect(within(panel).getByRole("tab", { name: "Courses" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await userEvent.type(within(panel).getByRole("searchbox", { name: "Search courses" }), "s");
+    expect(onQueryChange).toHaveBeenLastCalledWith("opticss");
+    const radios = within(panel)
+      .getAllByRole("radio")
+      .map((radio) => radio.closest("label")?.textContent ?? "");
+    expect(radios[0]).toContain("Cell biology");
+    expect(radios[1]).toContain("Optics");
+    expect(within(panel).getByText("Northfield University")).toBeInTheDocument();
+  });
+
+  it("says what is empty, what matches nothing and what failed in Courses", async () => {
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = renderIn(<Picker catalogue={courses({ results: [] })} />);
+    const panel = await open();
+    await userEvent.click(within(panel).getByRole("tab", { name: "Courses" }));
+    expect(within(panel).getByText("Search for a course by its name or code.")).toBeVisible();
+
+    rerender(
+      <I18nProvider locale="en">
+        <Picker catalogue={courses({ query: "zzz", results: [] })} />
+      </I18nProvider>,
+    );
+    expect(await screen.findByText("No course matches that.")).toBeVisible();
+
+    rerender(
+      <I18nProvider locale="en">
+        <Picker catalogue={courses({ results: [], failed: true, onRetry })} />
+      </I18nProvider>,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn’t find courses.");
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it("does not offer My studies when nothing is declared", async () => {

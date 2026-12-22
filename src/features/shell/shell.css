@@ -22,10 +22,13 @@ body {
 .eulen-frame-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: 0 var(--space-4);
   box-sizing: border-box;
-  block-size: 3.5rem;
+  /* At least one row; where large text leaves no room for the name and the switch side by side, the
+     switch takes a row of its own rather than the page scrolling sideways (WCAG 1.4.10). */
+  min-block-size: 3.5rem;
   /* Insets are physical and the bar's sides are logical: each side takes the larger, in either direction. */
   padding-inline: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
   border-block-end: 1px solid var(--color-border-hairline);

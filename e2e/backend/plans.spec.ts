@@ -459,17 +459,21 @@ test("8c. Stripe failing: the checkout is refused as unavailable, in the backend
 test("8d. no plans for sale: Stripe's prices archived, the plans say they can't be bought", async ({
   page,
 }) => {
+  // Each API process asks Stripe for its plans at most once a minute (eulen-backend
+  // `subscriptions.PLANS_REUSE`), so each change takes up to that long to show, twice.
+  test.setTimeout(240_000);
+  const reused = { timeout: 90_000 };
   const student = await newStudent();
   await standIn.prices("archived");
   try {
-    await expect.poll(async () => (await storedPlan(student)).plans).toEqual([]);
+    await expect.poll(async () => (await storedPlan(student)).plans, reused).toEqual([]);
     await openApp(page, student, "/plans");
     await expect(page.getByText("Plans can’t be bought right now. Try again later.")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Choose / })).toHaveCount(0);
   } finally {
-    // Every price on sale again before the next test, past the backend's one-second price cache.
+    // Every price on sale again before the next test, past the backend's price cache and its minute of reuse.
     await standIn.prices("sold");
-    await expect.poll(async () => (await storedPlan(student)).plans.length).toBe(6);
+    await expect.poll(async () => (await storedPlan(student)).plans.length, reused).toBe(6);
   }
 });
 

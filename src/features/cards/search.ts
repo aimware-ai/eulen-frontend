@@ -13,17 +13,35 @@ export interface NewSetSearch {
   from?: "library_item" | "message";
   id?: string;
   kind?: "flashcards" | "quiz";
+  /** The course the new set is filed under (46-courses.md §4.3). */
+  course?: string;
+  /** Opened from "Write three things you remember" (46-courses.md §7): the Write tab, three rows. */
+  start?: "remember";
 }
 
 export function validateNewSetSearch(search: Record<string, unknown>): NewSetSearch {
   const from = z.enum(["library_item", "message"]).safeParse(search["from"]);
   const source = id().safeParse(search["id"]);
   const kind = z.enum(["flashcards", "quiz"]).safeParse(search["kind"]);
+  const course = id().safeParse(search["course"]);
+  const start = z.literal("remember").safeParse(search["start"]);
   return {
     // A source is its kind and its id together; one without the other names nothing.
     ...(from.success && source.success ? { from: from.data, id: source.data } : {}),
     ...(kind.success ? { kind: kind.data } : {}),
+    ...(course.success ? { course: course.data } : {}),
+    ...(start.success ? { start: start.data } : {}),
   };
+}
+
+/** `/cards/review`: with a course, only the due cards of the sets filed under it (46-courses.md §4.3). */
+export interface ReviewSearch {
+  course?: string;
+}
+
+export function validateReviewSearch(search: Record<string, unknown>): ReviewSearch {
+  const course = id().safeParse(search["course"]);
+  return course.success ? { course: course.data } : {};
 }
 
 /** `/cards/$setId/study`: which cards a session covers; a retake names the session it retakes. */

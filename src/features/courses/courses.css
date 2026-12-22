@@ -1,0 +1,194 @@
+/* Courses (46-courses.md §5): the student's plan and any course by search, and one course's page. The
+   page, column, rows and labels match Flashcards' and the Library's, so the section reads as theirs. */
+
+.eulen-settings-page.eulen-courses-page {
+  padding-block: var(--space-8) var(--space-16);
+}
+
+.eulen-courses-column {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+
+.eulen-courses-back {
+  justify-self: start;
+}
+
+.eulen-courses-section,
+.eulen-courses-term {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.eulen-courses-plan-part {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-2) var(--space-4);
+}
+
+/* What the university publishes of a course: its words, then lists that open one at a time. */
+.eulen-courses-facts {
+  margin: 0;
+  padding-block: var(--space-1) var(--space-3);
+  padding-inline-start: var(--space-6);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  overflow-wrap: anywhere;
+}
+
+.eulen-courses-prose {
+  margin: 0;
+  max-inline-size: 65ch;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.eulen-courses-before {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
+/* A part's heading, with its one action at the inline end. */
+.eulen-courses-part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.eulen-courses-heading {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-courses-label {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-courses-said,
+.eulen-courses-hint {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-courses-hint {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+}
+
+.eulen-courses-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-courses-row {
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-courses-row-link {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-courses-row-link:focus-visible {
+  outline: 0.1875rem solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-courses-row-title {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-courses-row-link:hover .eulen-courses-row-title {
+    text-decoration: underline;
+  }
+}
+
+.eulen-courses-row-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* A line that says something with its action beside it: what is due, exam preparation, a failure. */
+.eulen-courses-due,
+.eulen-courses-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
+.eulen-courses-more {
+  justify-self: start;
+}
+
+.eulen-courses-uploads {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* One course's page: its name and details, with Ask about this course at the inline end. */
+.eulen-courses-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.eulen-courses-heading-group {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-courses-title {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}

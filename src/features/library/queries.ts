@@ -54,6 +54,18 @@ export function useLibraryItems(query: ItemsQuery) {
   });
 }
 
+/** The items filed under one course (46-courses.md §4.3), newest first: a course page's materials. */
+export function useCourseItems(courseId: string) {
+  const client = useApiClient();
+  return useInfiniteQuery({
+    queryKey: [...ITEMS_KEY, "course", courseId],
+    queryFn: ({ pageParam, signal }) =>
+      listItems(client, { q: "", kind: null, tag: null }, pageParam, { signal, course: courseId }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
 /** How often a ready file's page reads it again: before its 300 s link lapses (A §9). */
 export const LINK_REFRESH_MS = 240_000;
 

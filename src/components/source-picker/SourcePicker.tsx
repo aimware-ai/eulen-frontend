@@ -1,4 +1,4 @@
-import { BookOpen, GraduationCap, Library, Paperclip, Search } from "lucide-react";
+import { BookMarked, BookOpen, GraduationCap, Library, Paperclip, Search } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../button";
@@ -6,6 +6,7 @@ import { Checkbox, CheckboxGroup } from "../checkbox";
 import { useComposerCompact } from "../composer/compact";
 import { Input } from "../input";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../popover";
+import { Radio, RadioGroup } from "../radio";
 import { Spinner } from "../spinner/Spinner";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../tabs";
 import { Tooltip } from "../tooltip";
@@ -13,10 +14,11 @@ import "./source-picker.css";
 
 /**
  * What a question can be narrowed to (eulen-backend `ScopeKind`): files the student added to this
- * conversation, items in their Library, or what they study. One kind per question: the backend narrows
- * a turn to a set of one kind (`ScopeRequest { kind, ids }`), and the course takes no ids.
+ * conversation, items in their Library, one course of the catalogue, or what they study. One kind per
+ * question: the backend narrows a turn to a set of one kind (`ScopeRequest { kind, ids }`); a course is
+ * exactly one id, and what they study takes none.
  */
-export type SourceKind = "attachment" | "library_item" | "course_context";
+export type SourceKind = "attachment" | "library_item" | "course" | "course_context";
 
 /** One source the student can choose: its identifier, and the words it is known by. */
 export interface SourceOption {
@@ -29,7 +31,7 @@ export interface SourceOption {
 /** What the next question is narrowed to; null is automatic, the default. */
 export interface SourceSelection {
   kind: SourceKind;
-  /** The sources chosen, in the order they were chosen. Empty for `course_context`. */
+  /** The sources chosen, in the order they were chosen. One for `course`; empty for `course_context`. */
   items: readonly SourceOption[];
 }
 
@@ -47,12 +49,28 @@ export interface LibrarySearch {
   onRetry: () => void;
 }
 
+/**
+ * The catalogue's courses to choose from (46-courses.md §4.4): the student's own study plan while
+ * nothing is searched for, else what matches, from any university.
+ */
+export interface CourseSearch {
+  query: string;
+  onQueryChange: (query: string) => void;
+  results: readonly SourceOption[];
+  /** The plan or a search is being read: the last results stay while it runs. */
+  pending: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}
+
 export interface SourcePickerProps {
   value: SourceSelection | null;
   onValueChange: (next: SourceSelection | null) => void;
   /** The student's own ready files in this conversation and in the draft, newest last. */
   files: readonly SourceOption[];
   library: LibrarySearch;
+  /** The catalogue's courses, or null where Courses are not for this person: the tab is then absent. */
+  courses: CourseSearch | null;
   /**
    * What the student studies, as their profile declares it ("Biology · King Saud University"), or null
    * when they have declared nothing: the choice is then not offered.
@@ -67,12 +85,14 @@ export interface SourcePickerProps {
 const ICONS: Record<SourceKind, ReactNode> = {
   attachment: <Paperclip strokeWidth={2} />,
   library_item: <BookOpen strokeWidth={2} />,
+  course: <BookMarked strokeWidth={2} />,
   course_context: <GraduationCap strokeWidth={2} />,
 };
 
 const KIND_WORDS = {
   attachment: "sourcePicker.files",
   library_item: "sourcePicker.library",
+  course: "sourcePicker.courses",
   course_context: "sourcePicker.course",
 } as const satisfies Record<SourceKind, string>;
 
@@ -103,6 +123,7 @@ export function SourcePicker({
   onValueChange,
   files,
   library,
+  courses,
   course,
   max,
   onOpenChange,
@@ -110,6 +131,7 @@ export function SourcePicker({
   const intl = useIntl();
   const compact = useComposerCompact();
   const kinds: SourceKind[] = ["attachment", "library_item"];
+  if (courses !== null) kinds.push("course");
   if (course !== null) kinds.push("course_context");
   const firstKind: SourceKind = files.length > 0 ? "attachment" : "library_item";
   const [tab, setTab] = useState<SourceKind>(value?.kind ?? firstKind);
@@ -167,6 +189,7 @@ export function SourcePicker({
     value !== null &&
     value.kind === kind &&
     value.kind !== "course_context" &&
+    value.kind !== "course" &&
     value.items.length >= max;
 
   /** The rows of one kind: the chosen ones first, then the others offered, each once. */
@@ -211,6 +234,14 @@ export function SourcePicker({
       </CheckboxGroup>
     );
   };
+
+  // The chosen course first, then the others offered: choosing one replaces it (a turn has one course).
+  const chosenCourse = value?.kind === "course" ? (value.items[0] ?? null) : null;
+  const offered = courses?.results ?? [];
+  const courseRows =
+    chosenCourse === null
+      ? offered
+      : [chosenCourse, ...offered.filter((option) => option.id !== chosenCourse.id)];
 
   const fileRows = rows("attachment", files);
   const libraryRows = rows("library_item", library.results);
@@ -312,6 +343,66 @@ export function SourcePicker({
               ) : null}
             </div>
           </TabsPanel>
+          {courses === null ? null : (
+            <TabsPanel value="course" className="eulen-source-picker-panel">
+              <Input
+                type="search"
+                size="sm"
+                aria-label={intl.formatMessage({ id: "sourcePicker.courses.search" })}
+                placeholder={intl.formatMessage({ id: "sourcePicker.courses.search" })}
+                leadingIcon={<Search strokeWidth={2} />}
+                value={courses.query}
+                onValueChange={(query) => courses.onQueryChange(query)}
+              />
+              <div className="eulen-source-picker-results" aria-busy={courses.pending || undefined}>
+                {courseRows.length > 0 ? (
+                  <RadioGroup
+                    aria-label={intl.formatMessage({ id: "sourcePicker.courses" })}
+                    size="sm"
+                    className="eulen-source-picker-list"
+                    value={chosenCourse?.id ?? null}
+                    onValueChange={(id) => {
+                      const option = courseRows.find((each) => each.id === id);
+                      if (option !== undefined) onValueChange({ kind: "course", items: [option] });
+                    }}
+                  >
+                    {courseRows.map((option) => (
+                      <Radio
+                        key={option.id}
+                        value={option.id}
+                        label={<bdi>{option.label}</bdi>}
+                        description={option.description}
+                      />
+                    ))}
+                  </RadioGroup>
+                ) : null}
+                {courses.failed ? (
+                  <div className="eulen-source-picker-failure" role="alert">
+                    <p>{intl.formatMessage({ id: "sourcePicker.courses.failed" })}</p>
+                    <Button variant="outline" size="sm" onClick={courses.onRetry}>
+                      {intl.formatMessage({ id: "sourcePicker.retry" })}
+                    </Button>
+                  </div>
+                ) : courses.pending && courseRows.length === 0 ? (
+                  <p className="eulen-source-picker-empty">
+                    <span className="eulen-source-picker-spinner">
+                      <Spinner />
+                    </span>
+                    <span>{intl.formatMessage({ id: "sourcePicker.courses.loading" })}</span>
+                  </p>
+                ) : courseRows.length === 0 ? (
+                  <p className="eulen-source-picker-empty">
+                    {intl.formatMessage({
+                      id:
+                        courses.query.trim() !== ""
+                          ? "sourcePicker.courses.none"
+                          : "sourcePicker.courses.empty",
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            </TabsPanel>
+          )}
           {course === null ? null : (
             <TabsPanel value="course_context" className="eulen-source-picker-panel">
               <Checkbox
