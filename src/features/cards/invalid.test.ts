@@ -1,13 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { focusFirstInvalid } from "./invalid";
 
+const field = (selector: string) => {
+  const found = document.querySelector<HTMLElement>(selector);
+  if (found === null) throw new Error(`No ${selector}`);
+  return found;
+};
+
 describe("focusFirstInvalid", () => {
-  let frame: FrameRequestCallback = () => undefined;
+  const frames: FrameRequestCallback[] = [];
+  const draw = () => {
+    for (const frame of frames.splice(0)) frame(0);
+  };
 
   beforeEach(() => {
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-      frame = callback;
-      return 1;
+      return frames.push(callback);
     });
     document.body.innerHTML =
       '<form><input name="title"><input name="answer"><button type="button">Save</button></form>';
@@ -18,18 +26,12 @@ describe("focusFirstInvalid", () => {
     document.body.innerHTML = "";
   });
 
-  const field = (selector: string) => {
-    const found = document.querySelector<HTMLElement>(selector);
-    if (found === null) throw new Error(`No ${selector}`);
-    return found;
-  };
-
   it("goes to the first field whose error was drawn after the save", () => {
     field("button").focus();
     focusFirstInvalid(field("form"));
     field("[name=title]").setAttribute("aria-invalid", "true");
     field("[name=answer]").setAttribute("aria-invalid", "true");
-    frame(0);
+    draw();
     expect(field("[name=title]")).toHaveFocus();
   });
 
@@ -38,7 +40,7 @@ describe("focusFirstInvalid", () => {
     focusFirstInvalid(field("form"));
     field("[name=title]").setAttribute("aria-invalid", "true");
     field("[name=answer]").focus();
-    frame(0);
+    draw();
     expect(field("[name=answer]")).toHaveFocus();
   });
 });
