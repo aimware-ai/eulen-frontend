@@ -62,7 +62,7 @@ test("a free student saves an exam, reviews for it, takes it to a calendar and r
   });
   await openApp(page, student, `/courses/${course.id}`);
   const part = page.getByRole("region", { name: "Exam dates" });
-  await part.getByRole("button", { name: "Add an exam" }).click();
+  await page.getByRole("button", { name: "Add an exam" }).click();
   const form = page.getByRole("dialog", { name: "Add an exam" });
   await form.getByRole("textbox", { name: "Exam" }).fill("Midterm");
   // Tomorrow, by keyboard: the calendar opens on today.
@@ -73,6 +73,10 @@ test("a free student saves an exam, reviews for it, takes it to a calendar and r
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form).toBeHidden();
   await expect(part.getByText("tomorrow")).toBeVisible();
+  // Close enough to prepare for, it is the course's next step.
+  await expect(
+    page.getByRole("region", { name: "Next step" }).getByText("Exam tomorrow"),
+  ).toBeVisible();
   const [saved] = examsSchema.parse(await apiGet(student, "/v1/exams"));
   expect(saved).toMatchObject({ title: "Midterm", at_time: null });
 
