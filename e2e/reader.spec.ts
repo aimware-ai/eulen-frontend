@@ -207,6 +207,56 @@ test("saves a selected passage to the Library, once", async ({ page }) => {
   await expect(saved).toHaveAttribute("aria-disabled", "true");
 });
 
+test("makes a card or asks a ready question from a selection, and keeps copying under More", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  // Only Chromium lets a test read the clipboard back.
+  if (browserName === "chromium") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  }
+  await openReader(page, "cite=sentence");
+  await expect(page.locator(".eulen-reader-passage").first()).toBeVisible({ timeout: 20_000 });
+  const span = page.locator(".textLayer span").filter({ hasText: "Heat engines" }).first();
+  await span.selectText();
+  await page.getByRole("button", { name: "Make a card" }).click({ timeout: 10_000 });
+  await expect(page.getByTestId("reader-asked")).toHaveText(/^card 3: .*Heat engines/);
+
+  await span.selectText();
+  await page.getByRole("button", { name: "More for the selected text" }).click();
+  await expect(page.getByRole("menuitem", { name: "Copy with citation" })).toBeVisible();
+  expect(await wcagViolations(page)).toEqual([]);
+  await page.getByRole("menuitem", { name: "Explain it simply" }).click();
+  await expect(page.getByTestId("reader-asked")).toHaveText(/^3: .*Heat engines/);
+
+  await span.selectText();
+  await page.getByRole("button", { name: "More for the selected text" }).click();
+  await page.getByRole("menuitem", { name: "Copy with citation" }).click();
+  // Allowed or refused by the browser, copying is always answered.
+  await expect(page.getByText(/^(Copied with its citation|Couldn’t copy\.)/).first()).toBeVisible();
+  if (browserName === "chromium") {
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/Heat engines.*3/s);
+  }
+  // Wherever the selection went, focus is on something that is still there.
+  await expect(
+    page.locator(".eulen-reader-pages:focus, .eulen-reader-selection button:focus"),
+  ).toHaveCount(1);
+});
+
+test("offers a quiz on each section of the file's contents, over that section's pages", async ({
+  page,
+}) => {
+  await openReader(page, "");
+  await page.getByRole("button", { name: "Contents" }).click({ timeout: 20_000 });
+  const contents = page.getByRole("dialog", { name: "Contents" });
+  await expect(contents.getByRole("link", { name: /Quiz me on .*Heat engines/ })).toHaveAttribute(
+    "href",
+    /pages=3-\d+$/,
+  );
+  expect(await wcagViolations(page)).toEqual([]);
+});
+
 test("says when a file is damaged or needs a password", async ({ page }) => {
   await openReader(page, "file=damaged");
   await expect(page.getByTestId("reader-failure")).toHaveText("damaged", { timeout: 20_000 });

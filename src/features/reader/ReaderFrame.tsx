@@ -9,6 +9,7 @@ import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { reasonWords } from "../attachments/failures";
+import { readerPages } from "./focus";
 import { type FileKind, PDF, type ReadableFile, useFileBytes, useReadableFile } from "./file";
 import type { PassageTarget, ReaderFailure, ReaderViewProps } from "./ReaderView";
 import { useSavePassage } from "./save";
@@ -258,7 +259,12 @@ export function ReaderFrame({
       />
       {passage === null ? null : (
         <Suspense fallback={null}>
-          <PassageCard file={readable} passage={passage} onClose={() => setPassage(null)} />
+          <PassageCard
+            file={readable}
+            passage={passage}
+            onClose={() => setPassage(null)}
+            returnFocus={readerPages}
+          />
         </Suspense>
       )}
     </Suspense>

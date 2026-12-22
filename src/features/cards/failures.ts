@@ -35,6 +35,9 @@ const CODES: Readonly<Record<string, MessageId>> = {
   passage_not_in_file: "cards.passage.notInFile",
 };
 
+/** What a set refuses a card for, once the form's own checks passed. */
+export const CARD_REFUSED = { invalid_scope: "cards.card.refused" } as const;
+
 /** Codes whose words say when the student can go on, from the refusal's `reset_at`. */
 const WITH_RESET: Readonly<Record<string, MessageId>> = {
   window_exhausted: "conversation.error.allowance.until",
@@ -61,7 +64,15 @@ function resetTime(details: Record<string, unknown> | null, intl: IntlShape): st
   return intl.formatDate(instant, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export function refusalOf(error: unknown, intl: IntlShape): Refusal {
+/**
+ * `words` are the ones a screen has of its own for a code: `invalid_scope` is about a source where a set
+ * is made from one, and about the card where one is saved.
+ */
+export function refusalOf(
+  error: unknown,
+  intl: IntlShape,
+  words: Readonly<Record<string, MessageId>> = {},
+): Refusal {
   const t = (id: MessageId, values?: Record<string, string>) => intl.formatMessage({ id }, values);
   if (!(error instanceof ApiError)) {
     return {
@@ -90,7 +101,7 @@ export function refusalOf(error: unknown, intl: IntlShape): Refusal {
     if (withReset !== undefined && time !== null) {
       return { ...base, message: t(withReset, { time }) };
     }
-    const id = CODES[code];
+    const id = words[code] ?? CODES[code];
     if (id !== undefined) return { ...base, message: t(id) };
   }
   if (error.kind === "network" || error.kind === "timeout") {

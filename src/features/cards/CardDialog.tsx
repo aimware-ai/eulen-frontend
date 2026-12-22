@@ -16,7 +16,7 @@ import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
 import { cue } from "../../lib/sound/sound";
 import { addCard, type Card, editCard, MAX_CARD_TEXT } from "./api";
-import { type Refusal, refusalOf } from "./failures";
+import { CARD_REFUSED, type Refusal, refusalOf } from "./failures";
 import { useKeys } from "./keys";
 import { refreshCards } from "./queries";
 import { RefusalNote } from "./RefusalNote";
@@ -27,6 +27,14 @@ interface Problems {
   prompt?: string;
   answer?: string;
   choices?: ReadonlyMap<number, string>;
+}
+
+/** A choice as an answer is compared: case, spacing and the punctuation around it aside (the backend's rule). */
+function alike(choice: string): string {
+  return choice
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .replace(/^[ .,;:!?،؛؟]+|[ .,;:!?،؛؟]+$/g, "");
 }
 
 /**
@@ -79,7 +87,8 @@ export function CardDialog({
     const wrong = new Map<number, string>();
     options?.forEach((option, index) => {
       if (option === "") wrong.set(index, t("cards.card.needChoice"));
-      else if (options.indexOf(option) !== index) wrong.set(index, t("cards.card.sameChoice"));
+      else if (options.findIndex((each) => alike(each) === alike(option)) !== index)
+        wrong.set(index, t("cards.card.sameChoice"));
     });
     const found: Problems = {
       ...(words.prompt === "" ? { prompt: t("cards.card.needQuestion") } : {}),
@@ -111,7 +120,7 @@ export function CardDialog({
       },
       (error: unknown) => {
         cue("error");
-        setFailure(refusalOf(error, intl));
+        setFailure(refusalOf(error, intl, CARD_REFUSED));
         setSaving(false);
       },
     );

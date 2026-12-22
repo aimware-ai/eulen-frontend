@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { wcagViolations } from "./axe";
+import { guardFirefoxAriaReflection, wcagViolations } from "./axe";
 import { API_ORIGIN, signedIn } from "./session";
 
 /**
@@ -117,6 +117,10 @@ interface Sent {
 }
 
 /** Signs in and answers the API; what each request sent is kept for the test to read. */
+test.beforeEach(async ({ page, browserName }) => {
+  await guardFirefoxAriaReflection(page, browserName);
+});
+
 async function open(page: Page, path: string, locale: "en" | "ar" = "en"): Promise<Sent[]> {
   const sent: Sent[] = [];
   const answers: Record<string, unknown> = {

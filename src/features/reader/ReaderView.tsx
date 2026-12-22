@@ -64,6 +64,7 @@ import { Tooltip } from "../../components/tooltip";
 import { isolate } from "../../lib/i18n/isolate";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
+import { readerPages } from "./focus";
 import { ReaderLinkService } from "./links";
 import { locateQuote } from "./locate";
 import { type OutlineEntry, type Section, withPages } from "./outline";
@@ -1105,15 +1106,25 @@ function SelectionBar({
   // Which selection is being saved, or was saved: another selection starts unsaved.
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  // The words the More menu was opened on: opening it can clear the page's selection, and its rows act
+  // on them all the same.
+  const [held, setHeld] = useState<{ page: number; key: string; text: string } | null>(null);
   const ready =
     selection !== null &&
     selection.status === "ready" &&
     (selection.anchor.pageNumber !== selection.focus.pageNumber ||
       selection.anchor.offset !== selection.focus.offset);
-  if (!ready) return null;
-  const page = Math.min(selection.anchor.pageNumber, selection.focus.pageNumber);
-  const key = `${selection.anchor.pageNumber}:${selection.anchor.offset}-${selection.focus.pageNumber}:${selection.focus.offset}`;
-  const text = () => getText({ lineBreaks: "space", ignoreHyphenation: true })?.trim() ?? "";
+  const live = ready
+    ? {
+        page: Math.min(selection.anchor.pageNumber, selection.focus.pageNumber),
+        key: `${selection.anchor.pageNumber}:${selection.anchor.offset}-${selection.focus.pageNumber}:${selection.focus.offset}`,
+      }
+    : null;
+  const selectedText = () => getText({ lineBreaks: "space", ignoreHyphenation: true })?.trim() ?? "";
+  const shown = held ?? live;
+  if (shown === null) return null;
+  const { page, key } = shown;
+  const text = () => held?.text ?? selectedText();
 
   const copy = () => {
     const words = text();
@@ -1197,7 +1208,7 @@ function SelectionBar({
           })}
         </Button>
       )}
-      <Dropdown>
+      <Dropdown onOpenChange={(open) => setHeld(open ? { page, key, text: text() } : null)}>
         <DropdownTrigger
           variant="ghost"
           size="sm"
@@ -1206,7 +1217,12 @@ function SelectionBar({
         >
           <Ellipsis strokeWidth={2} />
         </DropdownTrigger>
-        <DropdownContent side="top" align="end" width="16rem">
+        <DropdownContent
+          side="top"
+          align="end"
+          width="16rem"
+          finalFocus={() => (live === null ? readerPages() : true)}
+        >
           {onAsk === undefined ? null : (
             <>
               {QUICK_QUESTIONS.map(([label, question]) => (

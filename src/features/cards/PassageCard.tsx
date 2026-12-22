@@ -23,10 +23,11 @@ import {
   createSet,
   MAX_CARD_TEXT,
   MAX_TITLE,
+  MAX_WRITTEN_CARDS,
   type WrittenCard,
 } from "./api";
 import { CardsI18n } from "./CardsI18n";
-import { type Refusal, refusalOf } from "./failures";
+import { CARD_REFUSED, type Refusal, refusalOf } from "./failures";
 import { useKeys } from "./keys";
 import { flatten, refreshCards, useSets } from "./queries";
 import { RefusalNote } from "./RefusalNote";
@@ -37,6 +38,8 @@ interface PassageCardProps {
   file: { kind: "library" | "attachment"; id: string; title: string };
   passage: { text: string; page: number };
   onClose: () => void;
+  /** Where focus goes afterwards: what opened this may be gone with the selection. */
+  returnFocus?: () => HTMLElement | null;
 }
 
 /** The choice that starts a set, beside the sets a card can go into (their ids are UUIDs). */
@@ -48,7 +51,7 @@ const NEW_SET = "new";
  * passage and its page as its source. It goes into a set already made from this file where there is one,
  * else a new set titled after the file.
  */
-function PassageForm({ file, passage, onClose }: PassageCardProps) {
+function PassageForm({ file, passage, onClose, returnFocus }: PassageCardProps) {
   const t = useT();
   const intl = useIntl();
   const client = useApiClient();
@@ -69,7 +72,9 @@ function PassageForm({ file, passage, onClose }: PassageCardProps) {
   const [failure, setFailure] = useState<Refusal | null>(null);
 
   const title = file.title.trim().slice(0, MAX_TITLE) || t("cards.make.source.untitled");
-  const open = flatten(sets.data).filter((set) => set.kind === "flashcards");
+  const open = flatten(sets.data).filter(
+    (set) => set.kind === "flashcards" && set.card_count < MAX_WRITTEN_CARDS,
+  );
   const fromFile =
     open.find((set) => set.source?.id === file.id) ?? open.find((set) => set.title === title);
   const target = chosen ?? fromFile?.id ?? NEW_SET;
@@ -89,6 +94,8 @@ function PassageForm({ file, passage, onClose }: PassageCardProps) {
       );
       return;
     }
+    // Kept from here on: a first save that did go through would otherwise move a retry to its new set.
+    setChosen(target);
     const card: WrittenCard = {
       kind: "flashcard",
       prompt: prompt.trim(),
@@ -119,7 +126,7 @@ function PassageForm({ file, passage, onClose }: PassageCardProps) {
       },
       (error: unknown) => {
         cue("error");
-        setFailure(refusalOf(error, intl));
+        setFailure(refusalOf(error, intl, CARD_REFUSED));
         setSaving(false);
       },
     );
@@ -132,7 +139,10 @@ function PassageForm({ file, passage, onClose }: PassageCardProps) {
         if (!next && !saving) onClose();
       }}
     >
-      <ModalContent initialFocus={question}>
+      <ModalContent
+        initialFocus={question}
+        {...(returnFocus === undefined ? {} : { finalFocus: returnFocus })}
+      >
         <ModalHeader>
           <ModalTitle>{t("cards.passage.title")}</ModalTitle>
         </ModalHeader>
@@ -183,6 +193,8 @@ function PassageForm({ file, passage, onClose }: PassageCardProps) {
             form={formId}
             variant="primary"
             loading={saving}
+            // Until the sets are read, where the card would go is not known.
+            disabled={sets.isPending}
             loadingLabel={t("cards.write.saving")}
           >
             {t("cards.card.save")}

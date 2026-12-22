@@ -33,7 +33,7 @@ Borrowed, where it serves: from **aviation checklists**, one item in view, an ex
 - Bar heading "Flashcards". At the top, **New set** (primary, ink).
 - **What's due**, when anything is: one Card with "{count} cards due" (the backend's `total_due`), a line "From your sets, mixed together so you practice telling them apart.", and **Review due cards**. When nothing is due, this card is absent; no "all caught up" praise.
 - **What was missed**, when anything was: one line, "{count} cards you last got wrong", with **Go over them** (§4.9). Quieter than what is due, and absent when there is nothing.
-- **The sets**, newest first, as rows (not cards: hairlines group them, 02-direction §6.3). Each row: the title (the row's link), then one meta line: kind ("Flashcards", "Quiz" or "Key terms") · "{count} cards" · the schedule ("{n} due", "{n} not studied yet" and, with nothing due, "Next review {relative}": only the parts that are true). "{n} due" is a Badge (words, not color alone). At the row's end, beside the link and never inside it, the set's menu (⋯, named "More for {title}"): the set's course (`46-courses.md` §4.3.1), "Export as CSV" and "Delete set", the same menu, words, confirmation and toasts as on the set's page (§4.2, §5), so neither needs the set opened first.
+- **The sets**, newest first, as rows (not cards: hairlines group them, 02-direction §6.3). Each row: the title (the row's link), then one meta line: kind ("Flashcards", "Quiz" or "Key terms") · "{count} cards" · the schedule ("{n} due", "{n} not studied yet" and, with nothing due, "Next review {relative}": only the parts that are true). "{n} due" is a Badge (words, not color alone). At the row's end, beside the link and never inside it, the set's menu (⋯, named "More for {title}"): the set's course (`46-courses.md` §4.3.1), "Rename", "Export as CSV" and "Delete set", the same menu, words, confirmation and toasts as on the set's page (§4.2, §5), so neither needs the set opened first.
 - More than one page: "Show more" at the end.
 
 ### 4.2 A set (`/cards/$setId`)
@@ -166,7 +166,7 @@ Every count uses ICU plural rules (Arabic's six forms); every date and relative 
 
 ## 10. Words: one term per thing
 
-**Set** (مجموعة) for a set of either kind; **Flashcards** (بطاقات) and **Quiz** (اختبار) for its kind; **card** (بطاقة) for one item of either kind; **due** (مستحقة) for a card the schedule says to review now; **session** (جلسة) for one pass; **review** (مراجعة) for studying due cards. The explanation behind "How reviews are scheduled":
+**Set** (مجموعة) for a set of any kind; **Flashcards** (بطاقات) and **Quiz** (اختبار) for its kind; **card** (بطاقة) for one item of either kind; **due** (مستحقة) for a card the schedule says to review now; **session** (جلسة) for one pass; **review** (مراجعة) for studying due cards. The explanation behind "How reviews are scheduled":
 
 > Each time you answer a card, Eulen estimates when you're likely to start forgetting it and brings it back just before then. A right answer sends a card further out; a miss, or a right answer you marked as a guess, brings it back sooner. Cards you haven't studied yet wait until you study the set.
 
@@ -194,7 +194,6 @@ Each prompt, answer and choice is isolated (`dir="auto"` through the Answer rend
 | B10 | The character | `idle` with no sets, `sleeping` when nothing is due, `completed` beside a session's "Saved" | Each is what the data says: nothing yet, nothing to do now, the work saved (`17-character.md` §4, E3). |
 | B11 | Card content | The Answer renderer | Markdown, math and code render as in answers, isolated by direction. |
 | B12 | Kbd | A new component with a spec and a playground section | Three screens need it; a one-off style would drift. |
-
 | B13 | Edit and remove on the set's page, not during a session | — | A session is for answering; changing a card there would lose the place. |
 | B14 | One Ask about a card | On the set's page; after a session, **Go over them in chat** covers the misses together | Two ways to ask the same thing side by side would only be a choice to make. |
 

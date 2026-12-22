@@ -569,6 +569,74 @@ describe("a set's cards", () => {
     expect(screen.queryByRole("menuitem", { name: "Remove card" })).toBeNull();
   });
 
+  it("takes a card already gone for removed", async () => {
+    const user = userEvent.setup();
+    let cards = [FIRST, SECOND];
+    serveCards({ card_count: 2 }, () => cards);
+    on("DELETE", `/v1/card-sets/${SET}/cards/${FRESH}`, () => {
+      cards = [FIRST];
+      return json(404, { error: { code: "not_found", message: null } });
+    });
+    setup(Due, `/cards/${SET}`);
+    await user.click(await screen.findByRole("button", { name: "More for card 2" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Remove card" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Remove this card?" });
+    await user.click(within(confirm).getByRole("button", { name: "Remove card" }));
+    await waitFor(() => expect(screen.queryByText("Division of the nucleus")).toBeNull());
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Card removed" }));
+  });
+
+  it("gives focus to the search once the only term it matched is removed", async () => {
+    const user = userEvent.setup();
+    let cards = [FIRST, SECOND];
+    serveCards({ kind: "terms", card_count: 2 }, () => cards);
+    on("DELETE", `/v1/card-sets/${SET}/cards/${OTHER}`, () => {
+      cards = [SECOND];
+      return new Response(null, { status: 204 });
+    });
+    setup(Due, `/cards/${SET}`);
+    const find = await screen.findByRole("searchbox", { name: "Find a term" });
+    await user.type(find, "membrane");
+    await waitFor(() => expect(terms()).toEqual(["Osmosis"]));
+    await user.click(screen.getByRole("button", { name: "More for card 1" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Remove card" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Remove this card?" });
+    await user.click(within(confirm).getByRole("button", { name: "Remove card" }));
+    await waitFor(() => expect(terms()).toEqual([]));
+    await waitFor(() => expect(find).toHaveFocus());
+  });
+
+  it("refuses two choices that would be marked as one answer, and says why a set refused", async () => {
+    const user = userEvent.setup();
+    serveCards({ kind: "quiz" }, () => [
+      servedCard(OTHER, "What moves?", "Water", {
+        kind: "multiple_choice",
+        choices: ["Water", "Salt"],
+      }),
+    ]);
+    on("PUT", `/v1/card-sets/${SET}/cards/${OTHER}`, () =>
+      json(422, { error: { code: "invalid_scope", message: null } }),
+    );
+    setup(Due, `/cards/${SET}`);
+    await user.click(await screen.findByRole("button", { name: "More for card 1" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Edit card" }));
+    const dialog = await screen.findByRole("dialog");
+    const second = within(dialog).getByRole("textbox", { name: "Choice 2" });
+    await user.clear(second);
+    await user.type(second, "water.");
+    await user.click(within(dialog).getByRole("button", { name: "Save card" }));
+    expect(
+      await within(dialog).findByText("Two choices say the same thing. Change one."),
+    ).toBeInTheDocument();
+    expect(calls("PUT", `/v1/card-sets/${SET}/cards/${OTHER}`)).toHaveLength(0);
+    await user.clear(second);
+    await user.type(second, "Sugar");
+    await user.click(within(dialog).getByRole("button", { name: "Save card" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "This set can’t take the card as it is.",
+    );
+  });
+
   it("adds a card to a set of flashcards, and offers none for a quiz", async () => {
     const user = userEvent.setup();
     let cards = [FIRST];
@@ -674,6 +742,21 @@ describe("a card from a passage", () => {
     });
   });
 
+  it("offers no set that is full", async () => {
+    on("GET", "/v1/card-sets", () =>
+      json(200, [
+        cardSet({ card_count: 500, source: { kind: "library_item", id: ITEM, thread_id: null } }),
+      ]),
+    );
+    setup(() => <PassageCard file={FILE} passage={PASSAGE} onClose={vi.fn<() => void>()} />);
+    const dialog = await screen.findByRole("dialog", { name: "Make a card" });
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: "Save card" })).toBeEnabled(),
+    );
+    expect(within(dialog).queryByText("Cell biology")).toBeNull();
+    expect(within(dialog).getByText("A new set")).toBeInTheDocument();
+  });
+
   it("starts a set titled after the file with none to add to, and keeps the words when refused", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn<() => void>();
@@ -769,6 +852,22 @@ describe("NewSetScreen", () => {
       title: "Heat engines",
       page_from: 25,
       page_to: 30,
+    });
+  });
+
+  it("keeps the pages a link named for a file whose pages were not counted", async () => {
+    const user = userEvent.setup();
+    serveFile(null);
+    setup(
+      () => <NewSetScreen search={{ from: "library_item", id: ITEM, page_from: 3, page_to: 9 }} />,
+      "/cards/new",
+    );
+    expect(await screen.findByRole("radio", { name: /Only some pages/u })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Make set" }));
+    await waitFor(() => expect(calls("POST", "/v1/card-sets/generate")).toHaveLength(1));
+    expect(bodyOf(calls("POST", "/v1/card-sets/generate")[0]?.[1])).toMatchObject({
+      page_from: 3,
+      page_to: 9,
     });
   });
 

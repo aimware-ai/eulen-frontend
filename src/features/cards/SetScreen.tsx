@@ -151,13 +151,20 @@ function CardMenu({
     // Found now: the card's neighbours cannot be read from it once it has left the list.
     const row = trigger.current?.closest("li");
     const beside = row?.nextElementSibling ?? row?.previousElementSibling;
-    focusAfter.current = beside?.querySelector<HTMLElement>("button") ?? null;
+    // The last term a search matched leaves none beside it: the search takes focus.
+    focusAfter.current =
+      beside?.querySelector<HTMLElement>("button") ??
+      row?.closest(".eulen-cards-section")?.querySelector<HTMLElement>("input") ??
+      null;
     try {
       await removeCard(client, setId, card.id);
     } catch (error) {
-      focusAfter.current = trigger.current;
-      toast(failureToast(error, intl, t("cards.card.removeFailed"), null, "cards-card-removed"));
-      throw error;
+      // Already removed, in another tab perhaps: what was asked for is so.
+      if (!(error instanceof ApiError && error.code === "not_found")) {
+        focusAfter.current = trigger.current;
+        toast(failureToast(error, intl, t("cards.card.removeFailed"), null, "cards-card-removed"));
+        throw error;
+      }
     }
     toast({ id: "cards-card-removed", status: "success", title: t("cards.card.removed") });
     void refreshCards(queryClient);

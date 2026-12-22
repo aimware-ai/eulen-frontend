@@ -191,7 +191,6 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 | CR12 | The courses being worked in are read from activity, never entered | Founder instruction of 2026-12-22: no enrolment, and nothing to keep up to date. |
 | CR13 | A file or a set moves with Undo, and every notice names the course it left | A file has one course, so filing it elsewhere takes it from there; that is never silent. |
 | CR14 | On a course's page a file is taken out of the course, not removed | A page about a course should not delete from the Library; the Library does. |
-
 | CR15 | A topic starts a question; it holds no lesson and no progress | The catalogue publishes a topic's name, not its content. Asking and being quizzed use the course's own material; a page or a percentage per topic would be invented. |
 
 ## 13. Not built

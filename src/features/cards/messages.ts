@@ -94,6 +94,8 @@ const en = {
   "cards.card.removeFailed": "We couldn’t remove this card.",
   "cards.card.saved": "Card saved",
   "cards.card.saveFailed": "We couldn’t save this card.",
+  "cards.card.refused":
+    "This set can’t take the card as it is. The set may be full, or two choices may say the same thing.",
   "cards.card.added": "Card added to “{title}”",
   "cards.card.save": "Save card",
   "cards.card.why": "Why it’s right (optional)",
@@ -399,6 +401,8 @@ const ar: Record<CardsMessageId, string> = {
   "cards.card.removeFailed": "تعذّرت إزالة هذه البطاقة.",
   "cards.card.saved": "حُفظت البطاقة",
   "cards.card.saveFailed": "تعذّر حفظ هذه البطاقة.",
+  "cards.card.refused":
+    "لا تقبل هذه المجموعة البطاقة كما هي. قد تكون المجموعة ممتلئة، أو قد يقول خياران الشيء نفسه.",
   "cards.card.added": "أُضيفت البطاقة إلى «{title}»",
   "cards.card.save": "احفظ البطاقة",
   "cards.card.why": "لماذا هي صحيحة (اختياري)",

@@ -242,7 +242,7 @@ function pagesProblem({ some, from, to }: PageChoice): MessageId | null {
 
 /**
  * The whole file, or only some of its pages (§4.3): offered for a file whose pages Eulen counted, since
- * a file without pages has none to choose.
+ * a file without pages has none to choose; and wherever a link named the pages.
  */
 function PageRange({
   pages,
@@ -250,7 +250,8 @@ function PageRange({
   onChange,
   problem,
 }: {
-  pages: number;
+  /** How many pages the file has; null where they were not counted. */
+  pages: number | null;
   choice: PageChoice;
   onChange: (choice: PageChoice) => void;
   problem: string | null;
@@ -269,7 +270,9 @@ function PageRange({
         <Radio
           value="some"
           label={t("cards.make.pages.some")}
-          description={t("cards.make.pages.count", { count: pages })}
+          {...(pages === null
+            ? {}
+            : { description: t("cards.make.pages.count", { count: pages }) })}
         />
       </RadioGroup>
       {choice.some ? (
@@ -279,7 +282,7 @@ function PageRange({
             value={choice.from}
             onValueChange={(from) => onChange({ ...choice, from })}
             min={1}
-            max={pages}
+            {...(pages === null ? {} : { max: pages })}
             {...(problem !== null && onFirst ? { error: problem } : {})}
           />
           <NumberField
@@ -287,7 +290,7 @@ function PageRange({
             value={choice.to}
             onValueChange={(to) => onChange({ ...choice, to })}
             min={1}
-            max={pages}
+            {...(pages === null ? {} : { max: pages })}
             {...(problem !== null && !onFirst ? { error: problem } : {})}
           />
         </div>
@@ -345,15 +348,17 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
   }, []);
 
   // Only a file whose pages were counted has pages to choose, and never one past its end (an address
-  // can name one).
+  // can name one). Pages a link named stay chosen without a count: the whole file is not what was asked.
   const pages = source?.kind === "library_item" ? source.pages : null;
-  const ranged = pages !== null && pages > 1;
+  const named = linked?.kind === "library_item" && search.page_from !== undefined;
+  const ranged = pages === null ? named : pages > 1;
+  const last = pages ?? Infinity;
   const chosenPages: PageChoice =
     ranged && range.some
       ? {
           some: true,
-          from: range.from === null ? null : Math.min(range.from, pages),
-          to: range.to === null ? null : Math.min(range.to, pages),
+          from: range.from === null ? null : Math.min(range.from, last),
+          to: range.to === null ? null : Math.min(range.to, last),
         }
       : WHOLE_FILE;
   const problem = pagesProblem(chosenPages);
