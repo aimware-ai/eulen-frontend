@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
-import { ArrowLeft, ChevronDown, ListChecks, MessageSquare } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ChevronDown, ListChecks, MessageSquare } from "lucide-react";
 import { type ReactNode, type RefObject, useId, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList } from "../../components/attachment";
@@ -27,7 +27,7 @@ import { useDue, useMissed, useNewCards, useSets } from "../cards/queries";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
 import { useCourseThreads } from "../conversation";
 import { useStartAsking } from "../drafts";
-import { ExamDates } from "../exams/ExamDates";
+import { ExamDates, type ExamDatesHandle } from "../exams/ExamDates";
 import { useExams } from "../exams/queries";
 import type { LibraryItem } from "../library/api";
 import { useItemActions } from "../library/actions";
@@ -48,7 +48,7 @@ import { type CourseDetail, courseLabel, languageOf, nameIn, otherName } from ".
 import { CoursesI18n } from "./CoursesI18n";
 import { useFiling } from "./filing";
 import { NextStep } from "./NextStep";
-import { More, Part, PartFailure, useT } from "./parts";
+import { More, Part, PartFailure, prepareHref, useT } from "./parts";
 import { useActiveCourses, useCourse, useMyCourses } from "./queries";
 import "./courses.css";
 
@@ -604,10 +604,6 @@ function ExamPreparation({ courseId }: { courseId: string }) {
   const all = (tasks.data?.pages ?? []).flatMap((page) => page.body);
   // Prepared for ahead of time, so the next exam that is not today: its date is already known.
   const next = useExams(courseId).data?.find((exam) => exam.days_left > 0);
-  const known =
-    next === undefined
-      ? ""
-      : `&date=${next.on_date}${next.at_time === null ? "" : `&time=${next.at_time.slice(0, 5)}`}`;
 
   if (access === undefined) return null;
 
@@ -673,7 +669,7 @@ function ExamPreparation({ courseId }: { courseId: string }) {
           <div className="eulen-courses-due">
             <span>{t("courses.prep.body")}</span>
             <ButtonLink
-              href={`/tasks/new?course=${courseId}${known}`}
+              href={prepareHref(courseId, next)}
               render={renderLink}
               variant="outline"
               size="sm"
@@ -728,6 +724,7 @@ function CoursePage({ courseId }: { courseId: string }) {
   const course = useCourse(courseId);
   const teaching = me?.role === "lecturer";
   const scroller = useRef<HTMLDivElement>(null);
+  const dates = useRef<ExamDatesHandle>(null);
   const freeNote = useId();
   const free = useFreeAnswer();
   // Where the student's own plan places the course, and only what the plan states.
@@ -805,6 +802,13 @@ function CoursePage({ courseId }: { courseId: string }) {
             </p>
           </div>
           <div className="eulen-course-actions">
+            <Button
+              variant="outline"
+              leadingIcon={<CalendarPlus strokeWidth={2} />}
+              onClick={() => dates.current?.add()}
+            >
+              {t("courses.dates.add")}
+            </Button>
             {free === "used" ? (
               <Button disabled aria-describedby={freeNote}>
                 {t("courses.course.ask")}
@@ -831,9 +835,9 @@ function CoursePage({ courseId }: { courseId: string }) {
           </div>
         )}
         {data.withdrawn ? <Banner tone="info">{t("courses.course.withdrawn")}</Banner> : null}
-        <NextStep courseId={courseId} />
+        <NextStep courseId={courseId} teaching={teaching} />
         <About course={data} asking={free === "used" ? null : teaching ? "teach" : "learn"} />
-        <ExamDates courseId={courseId} />
+        <ExamDates courseId={courseId} ref={dates} />
         <Materials
           course={data}
           teaching={teaching}

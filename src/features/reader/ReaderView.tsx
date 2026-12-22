@@ -1120,7 +1120,8 @@ function SelectionBar({
         key: `${selection.anchor.pageNumber}:${selection.anchor.offset}-${selection.focus.pageNumber}:${selection.focus.offset}`,
       }
     : null;
-  const selectedText = () => getText({ lineBreaks: "space", ignoreHyphenation: true })?.trim() ?? "";
+  const selectedText = () =>
+    getText({ lineBreaks: "space", ignoreHyphenation: true })?.trim() ?? "";
   const shown = held ?? live;
   if (shown === null) return null;
   const { page, key } = shown;

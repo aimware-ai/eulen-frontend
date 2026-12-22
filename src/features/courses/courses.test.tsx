@@ -4,7 +4,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,15 +151,6 @@ function onMethod(method: string, path: string, answer: (init: RequestInit) => R
   );
 }
 
-/** What was sent with `method` to `path`, parsed; undefined for a request with no body. */
-function sent(method: string, path: string): unknown[] {
-  return fetchMock.mock.calls
-    .filter(([input, init]) => urlOf(input).pathname === path && init?.method === method)
-    .map(([, init]) =>
-      typeof init?.body === "string" ? (JSON.parse(init.body) as unknown) : undefined,
-    );
-}
-
 /** `GET /v1/usage` on Idle, before or after its one answer. */
 function freeUsage(session_used: boolean) {
   const pool = {
@@ -196,7 +187,7 @@ class StillObserver {
   }
 }
 
-/** A button's label morph reads its transform: an identity is where it rests. */
+/** jsdom has no `DOMMatrixReadOnly`; a button's label morph reads one: an identity is where it rests. */
 class IdentityMatrix {
   readonly a = 1;
   readonly m41 = 0;
@@ -208,7 +199,6 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(96);
   vi.stubGlobal("ResizeObserver", StillObserver);
-  vi.stubGlobal("DOMMatrixReadOnly", IdentityMatrix);
   handlers = [];
   fetchMock.mockImplementation((input, init) => {
     const url = urlOf(input);
@@ -456,6 +446,31 @@ function serveCourse(course: { id: string } & Record<string, unknown>, max = fal
   on("/v1/tasks", () => json(200, []));
 }
 
+const MIDTERM = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e90",
+  title: "Midterm",
+  course: { id: CELLS.id, code: "BIO 101", name_en: "Cell biology", name_ar: "علم الخلية" },
+  on_date: "2027-01-14",
+  at_time: "09:00:00",
+  timezone: "Asia/Amman",
+  days_left: 9,
+};
+const PAST = {
+  ...MIDTERM,
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e91",
+  title: "Quiz one",
+  at_time: null,
+  on_date: "2026-11-02",
+  days_left: -64,
+};
+
+/** What was sent to `path` by `method`, bodies parsed. */
+function sent(method: string, path: string): unknown[] {
+  return fetchMock.mock.calls
+    .filter(([input, init]) => urlOf(input).pathname === path && init?.method === method)
+    .map(([, init]) => (typeof init?.body === "string" ? JSON.parse(init.body) : null));
+}
+
 const page = `/v1/courses/${CELLS.id}`;
 const show = (me: Me = ME, locale: "en" | "ar" = "en") =>
   setup(() => <CourseScreen courseId={CELLS.id} />, me, locale);
@@ -486,6 +501,17 @@ const reading = (position: unknown) => {
   onMethod("GET", `${page}/reading-position`, () => json(200, { position }));
 };
 
+const examIn = (...days: number[]) => {
+  const listed = days.map((days_left) => ({ ...MIDTERM, days_left }));
+  onMethod("GET", "/v1/exams", () => json(200, listed));
+};
+const examCards = (coming_due: number, not_started: number) => {
+  onMethod("GET", `/v1/card-reviews/exam/${MIDTERM.id}`, () =>
+    json(200, { cards: [], coming_due, not_started }),
+  );
+};
+const stepLink = async (name: string) => within(await step()).getByRole("link", { name });
+
 /** Adds a file the Library already holds, filed under `from`. */
 async function addExisting(from: string | null) {
   serveCourse(CELLS);
@@ -509,23 +535,6 @@ const patched = () => sent("PATCH", `/v1/library/items/${item.id}`);
 
 const usage = (session_used: boolean) =>
   onMethod("GET", "/v1/usage", () => json(200, freeUsage(session_used)));
-const MIDTERM = {
-  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e90",
-  title: "Midterm",
-  course: { id: CELLS.id, code: "BIO 101", name_en: "Cell biology", name_ar: "علم الخلية" },
-  on_date: "2027-01-14",
-  at_time: "09:00:00",
-  timezone: "Asia/Amman",
-  days_left: 9,
-};
-const PAST = {
-  ...MIDTERM,
-  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e91",
-  title: "Quiz one",
-  at_time: null,
-  on_date: "2026-11-02",
-  days_left: -64,
-};
 
 describe("CourseScreen", () => {
   it("gathers the course's work, each part read for this course only", async () => {
@@ -743,6 +752,82 @@ describe("CourseScreen", () => {
 
   describe("next step", () => {
     const left = { item_id: item.id, title: "Lecture 4", page: 12, page_count: 30 };
+
+    it("leads with an exam that is close, over cards and reading, and reviews for it", async () => {
+      serveCourse(CELLS, true);
+      examIn(-3, 4, 9);
+      examCards(3, 7);
+      cards(3, 7);
+      reading(left);
+      show();
+      expect(await step()).toHaveTextContent("Exam in 4 days");
+      expect(await stepLink("Review for this exam")).toHaveAttribute(
+        "href",
+        `/cards/review?course=${CELLS.id}&exam=${MIDTERM.id}`,
+      );
+    });
+
+    it("sets up Max's preparation for its day and time where the exam has no cards", async () => {
+      serveCourse(CELLS, true);
+      examIn(1);
+      examCards(0, 0);
+      show();
+      expect(await step()).toHaveTextContent("Exam tomorrow");
+      expect(await stepLink("Prepare for an exam")).toHaveAttribute(
+        "href",
+        `/tasks/new?course=${CELLS.id}&date=2027-01-14&time=09:00`,
+      );
+    });
+
+    it("asks about the course on another plan, or writes cards once the free answer is used", async () => {
+      serveCourse(CELLS);
+      usage(false);
+      examIn(0);
+      examCards(0, 0);
+      show();
+      expect(await step()).toHaveTextContent("Exam today");
+      expect(await stepLink("Ask about this course")).toHaveAttribute(
+        "href",
+        `/?course=${CELLS.id}`,
+      );
+      cleanup();
+      usage(true);
+      show();
+      expect(await stepLink("New set")).toHaveAttribute("href", `/cards/new?course=${CELLS.id}`);
+    });
+
+    it("has a lecturer write the exam that is close", async () => {
+      serveCourse(CELLS, true);
+      examIn(4);
+      show({ ...ME, role: "lecturer", major: null });
+      expect(await stepLink("Write an exam")).toHaveAttribute(
+        "href",
+        `/?course=${CELLS.id}&start=exam`,
+      );
+    });
+
+    it("lets due cards lead while the exam is over two weeks off, or its date cannot be read", async () => {
+      serveCourse(CELLS);
+      examIn(15);
+      cards(3, 7);
+      show();
+      expect(await step()).toHaveTextContent("3 cards are due");
+      cleanup();
+      onMethod("GET", "/v1/exams", () =>
+        json(400, { error: { code: "invalid_request", message: null } }),
+      );
+      show();
+      expect(await step()).toHaveTextContent("3 cards are due");
+    });
+
+    it("words the days to an exam in Arabic", async () => {
+      serveCourse(CELLS);
+      examIn(2);
+      examCards(0, 0);
+      setDeviceLocale("ar");
+      show({ ...ME, preferred_language: "ar" }, "ar");
+      expect(await screen.findByText("الامتحان بعد يومين")).toBeVisible();
+    });
 
     it("leads with due cards, over new ones and reading", async () => {
       serveCourse(CELLS);
