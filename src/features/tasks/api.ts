@@ -18,7 +18,7 @@ export { isTaskKind, TASK_KINDS, type TaskKind } from "./kinds";
 /** `TaskStatus`. Read as a string: the backend may add one. `cancelled` is a task the student ended. */
 export type TaskStatus = "active" | "paused" | "completed" | "cancelled";
 
-/** `PreparationLead`: how far ahead of a one-time deadline the preparation runs. */
+/** `PreparationLead`: how far ahead of a one-time deadline the preparation starts. */
 export const LEADS = ["at_deadline", "one_hour", "one_day", "three_days", "one_week"] as const;
 export type PreparationLead = (typeof LEADS)[number];
 
@@ -46,6 +46,8 @@ export const taskSchema = z.object({
   timezone: z.string(),
   rrule: z.string().nullable(),
   next_run_at: timestamp,
+  /** Every run still ahead, soonest first: a preparation runs several times before its deadline. */
+  upcoming_runs: z.array(timestamp).default([]),
   deadline_at: timestamp.nullable(),
   prepare_before_minutes: z.number().int().nonnegative(),
   skills: z.array(z.string()).default([]),
