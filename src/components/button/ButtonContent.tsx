@@ -493,11 +493,19 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
     observe();
     const sizes = !observesSize
       ? undefined
-      : new ResizeObserver(() => {
+      : new ResizeObserver((entries) => {
           if (resizing) return;
-          // No width: the button is hidden (`display: none`, here or above). Nothing is drawn to move
-          // from, so a change until it is shown again takes effect at once, rather than easing the
-          // width up from zero when it is revealed and relabelled in the same task.
+          // No width: the button is hidden (`display: none`, here or above), or the page's styles have
+          // not arrived. Nothing is drawn to move from, so a change until it is shown takes effect at
+          // once, rather than easing the width up from zero when it is revealed and relabelled in the
+          // same task. The report's own size says so first: in WebKit, reading the style here applied
+          // styles that had just arrived, which resized the button within its own report and logged a
+          // ResizeObserver loop as an error.
+          if (entries.some((entry) => entry.contentRect.width === 0)) {
+            width = undefined;
+            padding = undefined;
+            return;
+          }
           const measured = widthOf(scope);
           width = measured > 0 ? measured : undefined;
           padding = paddingOf(button);
