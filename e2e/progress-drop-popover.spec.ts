@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { guardFirefoxAriaReflection, wcagViolations } from "./axe";
-import { openPlayground } from "./playground";
+import { openPlayground, switchToArabic } from "./playground";
 import { settle } from "./settle";
 
 /**
@@ -131,8 +131,6 @@ test.describe("progress bar", () => {
   test("in Arabic the share is in the interface's digits and the ink fills from the right", async ({
     page,
   }) => {
-    // Switching to Arabic redraws the whole playground, which costs a second load.
-    test.slow();
     await openPlayground(page, "ar", { section: "progress-bar", timeout: 15_000 });
     const states = specimen(page, "progress-bar", "الحالات");
     await centerInView(states);
@@ -157,9 +155,11 @@ test.describe("progress bar", () => {
     // Switching language changes every word of the pending label while it shimmers. A changed word
     // held by a finished animation sat on a layer the shimmer's text-clipped light could not paint, and
     // stayed invisible (2026-12-13): inside a shimmer, changed words must not animate at all.
-    // Switching to Arabic redraws the whole playground, which costs a second load.
+    // The switch is what is tested, so the playground opens in English and is switched: the redraw costs
+    // a second load.
     test.slow();
-    await openPlayground(page, "ar", { section: "progress-bar", timeout: 15_000 });
+    await openPlayground(page, "en", { section: "progress-bar", timeout: 15_000 });
+    await switchToArabic(page, { timeout: 15_000 });
     const pending = page.locator('#progress-bar .eulen-progress[data-status="pending"]').first();
     await centerInView(pending);
     await expect(pending.locator("[data-shimmer]")).toHaveCount(1);
@@ -394,8 +394,6 @@ test.describe("popover", () => {
   test("in Arabic it keeps the interface's language and direction, and its start side is the right", async ({
     page,
   }) => {
-    // Switching to Arabic redraws the whole playground, which costs a second load.
-    test.slow();
     await openPlayground(page, "ar", { section: "popover", timeout: 15_000 });
     const trigger = page.locator("#popover").getByRole("button", { name: "عند البداية" });
     await centerInView(trigger);
