@@ -59,6 +59,11 @@ const factsSchema = z.object({
   topics: z.array(z.string()).default([]),
   task_results: z.array(z.string()).default([]),
   milestones: z.array(z.number().int().positive()).default([]),
+  /**
+   * The catalogue courses the week's conversations were filed under, by their catalogue names, in
+   * the recap's own language (eulen-backend §17.3, §32.131). Absent from a recap made before courses.
+   */
+  courses: z.array(z.string()).default([]),
 });
 export type RecapFacts = z.output<typeof factsSchema>;
 
@@ -76,12 +81,35 @@ const recapSchema = z.object({
 });
 export type Recap = z.output<typeof recapSchema>;
 
+/**
+ * A catalogue course as a Dashboard row names it (eulen-backend `CourseRefResponse`, §32.131): both
+ * names always set, a course published in one language named in it for both readers. Its page has
+ * the rest (`/courses/$courseId`).
+ */
+const courseSchema = z.object({
+  id: z.uuid(),
+  code: z.string().nullable(),
+  name_en: z.string(),
+  name_ar: z.string(),
+});
+export type CourseRef = z.output<typeof courseSchema>;
+
 /** A deadline-driven task with its deadline still ahead (Max). */
 const deadlineSchema = z.object({
   task_id: z.uuid(),
   instruction: z.string(),
   due_at: timestamp,
+  /** The course the task prepares for, where it is filed under one; else null. */
+  course: courseSchema.nullable().default(null),
 });
+
+/** The cards due now in one course's sets: its own review queue's `total_due` (§32.131). */
+const courseDueSchema = z.object({
+  course: courseSchema,
+  due: z.number().int().positive(),
+});
+export type CourseDue = z.output<typeof courseDueSchema>;
+
 export type Deadline = z.output<typeof deadlineSchema>;
 
 /**
@@ -109,11 +137,41 @@ export const dashboardSchema = z.object({
   activity: activitySchema,
   /** Cards due now across every set (BD2): the number Flashcards' review starts from. */
   cards_due: z.number().int().nonnegative(),
+  /**
+   * The courses whose sets have cards due now, the most due first. They sum to at most `cards_due`: a
+   * set filed under no course is in the total and in no course.
+   */
+  courses_due: z.array(courseDueSchema).default([]),
   latest_recap: recapSchema.nullable(),
   upcoming_deadlines: z.array(deadlineSchema),
   monitoring_results: z.array(findingSchema),
 });
 export type Dashboard = z.output<typeof dashboardSchema>;
+
+/** One course the student has worked on, and when they last did (`GET /v1/course-activity`). */
+const courseActivitySchema = z.object({
+  course: courseSchema,
+  last_activity_at: timestamp,
+});
+export type CourseActivity = z.output<typeof courseActivitySchema>;
+
+/**
+ * `GET /v1/course-activity`: the courses the student has worked on, latest first (eulen-backend
+ * §32.131). A course appears only because the student's own work names it: a conversation filed under
+ * it, a file added to it, a set made in it or one of its sets reviewed. `404` for someone Courses are
+ * not for.
+ */
+export function fetchCourseActivity(
+  client: ApiClient,
+  signal?: AbortSignal,
+): Promise<CourseActivity[]> {
+  return client.request({
+    method: "GET",
+    path: "/v1/course-activity",
+    schema: z.array(courseActivitySchema),
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
 
 export function fetchDashboard(client: ApiClient, signal?: AbortSignal): Promise<Dashboard> {
   return client.request({
