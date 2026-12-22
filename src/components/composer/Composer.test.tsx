@@ -88,7 +88,8 @@ describe("Composer", () => {
     // its change handler, and the next drawing emptied the field. Set through React's own value tracking,
     // an input is one React does not report.
     renderIn(<Draft />);
-    const element = field() as HTMLTextAreaElement;
+    const element = field();
+    if (!(element instanceof HTMLTextAreaElement)) throw new Error("The field is a textarea.");
     element.value = "Early";
     element.dispatchEvent(new Event("input", { bubbles: true }));
     expect(await screen.findByRole("status", { name: "Draft" })).toHaveTextContent("Early");
