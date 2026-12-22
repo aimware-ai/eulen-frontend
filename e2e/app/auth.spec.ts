@@ -390,7 +390,8 @@ test.describe("the session across tabs", () => {
     expect(ended.status).toBe(204);
 
     await expireStoredToken(page);
-    await page.reload();
+    // The app leaves for sign-in while the page still loads, which Firefox reports as the reload aborted.
+    await page.reload({ waitUntil: "commit" });
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/, { timeout: 30_000 });
     expect(await storedSession(page)).toBeNull();
   });
