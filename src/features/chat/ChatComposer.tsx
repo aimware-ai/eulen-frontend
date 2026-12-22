@@ -1006,8 +1006,6 @@ export function ChatComposer({
               }),
       action: limitAction(barrier),
     };
-  } else if (freeUsed) {
-    blocked = { reason: t("conversation.error.freeAllowance"), action: seePlans };
   } else if (convening) {
     blocked = { reason: t("chat.council.sending") };
   } else if (sendWith !== "message") {
@@ -1024,14 +1022,14 @@ export function ChatComposer({
   }
 
   // A follow-up pressed under an answer is sent as this composer sends: refused, the composer says why
-  // and holds the question. While a refusal, a used free answer or an unverified address blocks sending, it is
+  // and holds the question. While a limit or an unverified address blocks sending, the question is
   // put in the empty field beside the reason instead of being sent to be refused again.
   const askRef = useComposerAsk();
   useEffect(() => {
     // Follow-ups exist only under a thread's answers.
     if (threadId === null) return undefined;
     askRef.current = (question) => {
-      if (unverified || limited || freeUsed) {
+      if (unverified || limited) {
         const current = store.getState().drafts[draftKey] ?? EMPTY_DRAFT;
         if (current.text.trim() === "")
           actions.update(draftKey, () => ({ ...current, text: question }));
