@@ -151,7 +151,7 @@ The Composer as built (`components/Composer.md`), with the controls the blueprin
 
 - `window_exhausted`: the Composer's block, "You're out of messages for now. You can go on at 4:20 PM." in the student's time zone and digits, naming the date too when the reset is not today ("…at Dec 10, 2026, 9:05 AM.", `limits.ts` `resetTime`, 22-plans-brief.md §9): the five-day window refills over days, so a time alone would promise this afternoon; its one action is "Add credits" when the backend offers overage, otherwise "See plans". The words stay in the field (`19-workspace-architecture.md` §7).
 - **Said before anything is written** (2026-12-22): `GET /v1/usage` names what would stop a message sent now (`message_block`), and the block shows from the moment the composer opens, in the same words and with the same action as a refusal; the field stays writable. When the student has Eulen go on after a reset (`auto_resume`), sending still works, so it is a note, not a block: "You're out of messages for now. Send yours, and Eulen answers it at 4:20 PM." The allowance is read again when the reset passes and when the thinking level changes.
-- Idle's free turn used (`free_allowance_exhausted`): the block says the free answer is used and offers "See plans", before a question is written, as soon as the account's usage says so.
+- Idle's free turn used (`free_allowance_exhausted`): the block says the free answer is used and offers "See plans", before a question is written, by the same `message_block`.
 - Unconfirmed email: the Banner above the composer, with "Send a new link"; Send refused with that reason.
 - Offline: the Composer's offline state; the Banner only for a lost connection that affects the whole screen.
 

@@ -989,8 +989,6 @@ export function ChatComposer({
 
   const unverified = me !== undefined && !me.email_verified;
   const limited = barrier !== null && barrier.code !== null && LIMITS.has(barrier.code);
-  // The free plan's one answer is known to be used before anything is written, so it is said then.
-  const freeUsed = usage?.free_allowance?.session_used === true;
   let blocked: ComposerBlock | undefined;
   if (unverified) {
     blocked = { reason: t("conversation.error.emailUnverified") };
@@ -1064,7 +1062,7 @@ export function ChatComposer({
         });
 
   const near: UsagePool[] =
-    usage === undefined || limited || freeUsed || answeredAt !== null
+    usage === undefined || limited || answeredAt !== null
       ? []
       : (["general", "web_search"] as const).filter((pool) => usage[pool].near);
 
