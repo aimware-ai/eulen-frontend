@@ -70,12 +70,7 @@ const en = {
   "courses.materials.failed": "Couldn’t load your materials",
   "courses.uploads.title": "On their way",
   "courses.uploads.added": "{name} was already in your Library, and is now in this course.",
-  "courses.uploads.moved":
-    "{name} was already in your Library, in {from}. It has been moved from there to {to}.",
-  "courses.uploads.moved.unnamed":
-    "{name} was already in your Library, in another course. It has been moved from there to {to}.",
   "courses.uploads.here": "{name} is already in this course. Nothing changed.",
-  "courses.uploads.undo": "Undo",
   "courses.uploads.open": "Open",
   "courses.cards.title": "Flashcards",
   "courses.cards.due": "{count, plural, one {# card is due} other {# cards are due}}",
@@ -212,11 +207,7 @@ const ar: Record<CoursesMessageId, string> = {
   "courses.materials.failed": "تعذّر تحميل موادك",
   "courses.uploads.title": "قيد الإضافة",
   "courses.uploads.added": "كان {name} في مكتبتك من قبل، وصار في هذا المقرر الآن.",
-  "courses.uploads.moved": "كان {name} في مكتبتك من قبل، في {from}. نُقل من هناك إلى {to}.",
-  "courses.uploads.moved.unnamed":
-    "كان {name} في مكتبتك من قبل، في مقرر آخر. نُقل من هناك إلى {to}.",
   "courses.uploads.here": "{name} موجود في هذا المقرر من قبل. لم يتغيّر شيء.",
-  "courses.uploads.undo": "تراجع",
   "courses.uploads.open": "افتح",
   "courses.cards.title": "البطاقات التعليمية",
   "courses.cards.due":

@@ -56,6 +56,8 @@ const factsSchema = z.object({
   week_end: day,
   days_studied: z.number().int().nonnegative(),
   turns: z.number().int().nonnegative(),
+  /** Absent from a recap made before card reviews were counted (eulen-backend §32.135). */
+  cards_reviewed: z.number().int().nonnegative().default(0),
   streak_days: z.number().int().nonnegative(),
   topics: z.array(z.string()).default([]),
   task_results: z.array(z.string()).default([]),

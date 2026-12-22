@@ -7,7 +7,14 @@ import { cue } from "../../lib/sound/sound";
 import type { Filed } from "../courses/filing";
 import { failureToast } from "../chat/failures";
 import { NEW_DRAFT, useDraftActions } from "../drafts";
-import { type ItemChange, type LibraryItem, removeItem, restoreItem, updateItem } from "./api";
+import {
+  fileItem,
+  type ItemChange,
+  type LibraryItem,
+  removeItem,
+  restoreItem,
+  updateItem,
+} from "./api";
 import { dropItems, itemKey, refreshLibrary, writeItem } from "./queries";
 import { isolate, titleOf } from "./words";
 
@@ -145,16 +152,20 @@ export function useItemActions() {
     );
 
   /** The item as filing under a course needs it (46-courses.md §4.3.1). */
-  const filed = (item: LibraryItem): Filed => ({
-    id: item.id,
-    title: titleOf(item, intl),
-    course: item.course_id,
-    home: "library",
-    save: async (course) => {
-      writeItem(queryClient, await updateItem(client, item.id, { course_id: course }));
+  const filed = (item: LibraryItem): Filed => {
+    const save = async (course: string, present: boolean) => {
+      writeItem(queryClient, await fileItem(client, item.id, course, present));
       refreshLibrary(queryClient);
-    },
-  });
+    };
+    return {
+      id: item.id,
+      title: titleOf(item, intl),
+      courses: item.course_ids,
+      home: "library",
+      add: (course) => save(course, true),
+      takeOut: (course) => save(course, false),
+    };
+  };
 
   /**
    * Opens a new chat narrowed to the item (A §11): its scope chip replaces any the new chat's draft had,

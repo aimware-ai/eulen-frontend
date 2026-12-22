@@ -39,20 +39,23 @@ interface Group {
 
 /**
  * The one way to choose a course for something (46-courses.md §4.3.1): the courses the person is working
- * in, then their study plan, and any course by search. Whatever is filed is in one course at most, so a
- * course it is in now is named, and never offered again.
+ * in, then their study plan, and any course by search. A course it is in already is shown as that, and
+ * cannot be chosen again.
  */
 export function CoursePicker({
   title,
-  current,
+  courses,
+  moving,
   onChoose,
   onClose,
   finalFocus,
 }: {
   /** What is being filed, as shown. */
   title: string;
-  /** The course it is in, or null. */
-  current: string | null;
+  /** The courses it is in. */
+  courses: readonly string[];
+  /** The one it leaves for the course chosen, where it can only be in one; null where it is added. */
+  moving: string | null;
   onChoose: (courseId: string) => void;
   onClose: () => void;
   /** Where focus goes as it closes: the menu that opened it, whose item is gone by then. */
@@ -70,7 +73,7 @@ export function CoursePicker({
   const active = useActiveCourses();
   const plan = useMyCourses();
   const found = useCourseSearch(query);
-  const now = useCourse(current).data;
+  const now = useCourse(moving).data;
 
   const searching = query !== "";
   const offered: Group[] = [];
@@ -87,15 +90,17 @@ export function CoursePicker({
       },
     );
   }
-  const groups = offered
-    .map((group) => ({ ...group, courses: group.courses.filter(({ id }) => id !== current) }))
-    .filter((group) => group.courses.length > 0);
+  const groups = offered.filter((group) => group.courses.length > 0);
   const sources = searching ? [found] : [active, plan];
   const loading = sources.some((source) => source.isLoading);
   const failed = sources.filter((source) => source.isError && source.data === undefined);
 
   const line = (course: Offered) =>
-    [course.code, course.university === undefined ? null : nameIn(locale, course.university)]
+    [
+      courses.includes(course.id) ? t("filing.dialog.here") : null,
+      course.code,
+      course.university === undefined ? null : nameIn(locale, course.university),
+    ]
       .filter((part) => part !== null)
       .join(" · ");
 
@@ -150,6 +155,7 @@ export function CoursePicker({
                       <Radio
                         key={course.id}
                         value={course.id}
+                        disabled={courses.includes(course.id)}
                         label={<bdi>{nameIn(locale, course)}</bdi>}
                         description={line(course) === "" ? undefined : <bdi>{line(course)}</bdi>}
                       />
@@ -194,7 +200,7 @@ export function CoursePicker({
               onClose();
             }}
           >
-            {t(current === null ? "filing.dialog.confirm.add" : "filing.dialog.confirm.move")}
+            {t(moving === null ? "filing.dialog.confirm.add" : "filing.dialog.confirm.move")}
           </Button>
         </ModalFooter>
       </ModalContent>

@@ -118,7 +118,7 @@ Absent, not empty (D3): before the student has worked in a course, for someone C
 - A run that includes today: "4 days in a row", "Including today."
 - A run through yesterday: "4 days in a row", "Through yesterday." Not "keep it going": today is the student's to spend (D6).
 - No run, but a past: "You last studied on 20 November." No "0 days".
-- Always, under it: "A day counts when you send a message and get an answer." (§17.2's definition, so the number can be checked).
+- Always, under it: "A day counts when you get an answer to a message or review flashcards." (§17.2's definition, so the number can be checked).
 
 ### 6.4 Your study days: the weeks
 
@@ -179,9 +179,9 @@ Every string is in `src/features/dashboard/messages.ts` (the allowance's in `src
 | Findings | Found by your tasks / Found {when} | ما وجدته مهامك / وُجد {when} |
 | No task (Max) | Hand off work that keeps going / A task watches a page, prepares you for a deadline or researches a question, and puts what it finds in a conversation. What's coming up and what it finds show here. / Set up a task | سلّم عملًا يستمر من تلقاء نفسه / … / أنشئ مهمة |
 | Conversations | Pick up where you left off / Last active {when} / Untitled | تابِع من حيث توقفت / آخر نشاط {when} / بلا عنوان |
-| Streak | Your study days / {days} days in a row / Including today. / Through yesterday. / You last studied on {date}. / A day counts when you send a message and get an answer. | أيام دراستك / {days} يوم على التوالي (six forms, as the streak notification) / بما في ذلك اليوم. / حتى يوم أمس. / آخر يوم درست فيه: {date}. / يُحتسب اليوم عندما ترسل رسالة وتحصل على إجابة. |
+| Streak | Your study days / {days} days in a row / Including today. / Through yesterday. / You last studied on {date}. / A day counts when you get an answer to a message or review flashcards. | أيام دراستك / {days} يوم على التوالي (six forms, as the streak notification) / بما في ذلك اليوم. / حتى يوم أمس. / آخر يوم درست فيه: {date}. / يُحتسب اليوم عندما تحصل على إجابة عن رسالة أو تراجع بطاقات تعليمية. |
 | Weeks | Days you studied, by week / Days in these 8 weeks / Week of {date} / This week, so far | الأيام التي درست فيها، أسبوعًا بأسبوع / الأيام خلال هذه الأسابيع الثمانية / أسبوع {date} / هذا الأسبوع حتى الآن |
-| Recap | Your week / What this recap is drawn from / Days studied, {days} of {total} / Messages answered / In a row at the week's end / Topics / Found by your tasks / Milestones | أسبوعك / ما بُني عليه هذا الملخّص / أيام الدراسة، {days} من {total} / الرسائل التي أُجيب عنها / على التوالي في نهاية الأسبوع / الموضوعات / ما وجدته مهامك / الإنجازات |
+| Recap | Your week / What this recap is drawn from / Days studied, {days} of {total} / Messages answered / Flashcards reviewed / In a row at the week's end / Topics / Found by your tasks / Milestones | أسبوعك / ما بُني عليه هذا الملخّص / أيام الدراسة، {days} من {total} / الرسائل التي أُجيب عنها / البطاقات التي راجعتها / على التوالي في نهاية الأسبوع / الموضوعات / ما وجدته مهامك / الإنجازات |
 | No recap yet | At the start of each week, a recap of the week before appears here, for any week you studied in. | في بداية كل أسبوع يظهر هنا ملخّص للأسبوع الذي قبله، لكل أسبوع درست فيه. |
 | Allowance | Allowance / Messages / Web searches / Last 5 hours / Last 5 days / Plan and usage / Your allowance couldn't load. | الرصيد / الرسائل / عمليات البحث على الويب / آخر ٥ ساعات / آخر ٥ أيام / الخطة والاستخدام / تعذّر تحميل رصيدك. |
 | Plans rows | Dashboard: Not included / Included / Included, with your tasks' deadlines and findings; Weekly recap: Included / Not included | لوحة المتابعة: غير مشمول / مشمول / مشمول، مع مواعيد مهامك وما تجده؛ الملخّص الأسبوعي |

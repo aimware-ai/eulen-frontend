@@ -61,7 +61,7 @@ const ITEM: LibraryItem = {
   passage: null,
   reference: null,
   has_references: false,
-  course_id: null,
+  course_ids: [],
   url: null,
 };
 

@@ -262,7 +262,7 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("4 days in a row")).toBeInTheDocument();
     expect(screen.getByText("Including today.")).toBeInTheDocument();
     expect(
-      screen.getByText("A day counts when you send a message and get an answer."),
+      screen.getByText("A day counts when you get an answer to a message or review flashcards."),
     ).toBeVisible();
     expect(screen.getByText("Days you studied, by week")).toBeInTheDocument();
 
@@ -296,6 +296,24 @@ describe("DashboardScreen", () => {
     expect(screen.queryByText("Courses")).toBeNull();
     // A streak that had ended by the week's close is left unsaid, not shown as zero.
     expect(screen.queryByText("In a row at the week’s end")).toBeNull();
+  });
+
+  it("says a week studied on flashcards alone as that, with no count of messages", async () => {
+    const recap = basic().latest_recap;
+    setup();
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          latest_recap: { ...recap, facts: { ...recap.facts, turns: 0, cards_reviewed: 48 } },
+        }),
+      );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "What this recap is drawn from" }),
+    );
+    expect(screen.getByText("Flashcards reviewed")).toBeInTheDocument();
+    expect(screen.getByText("48")).toBeInTheDocument();
+    expect(screen.queryByText("Messages answered")).toBeNull();
   });
 
   it("lists the exams the student saved on any plan here, each leading to its course", async () => {

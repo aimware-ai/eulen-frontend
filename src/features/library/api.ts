@@ -61,8 +61,8 @@ export const itemSchema = z.object({
   passage: passageSchema.nullable().default(null),
   reference: referenceSchema.nullable().default(null),
   has_references: z.boolean().default(false),
-  /** The catalogue course the item is filed under (46-courses.md), or null. */
-  course_id: z.uuid().nullable().default(null),
+  /** The catalogue courses the item is in (46-courses.md), however many. */
+  course_ids: z.array(z.uuid()).default([]),
   /** A presigned read address (300 s), on a ready file's own read only. */
   url: z.string().nullable().default(null),
 });
@@ -115,8 +115,6 @@ export interface ItemChange {
   tags?: string[];
   /** `null` clears the note. */
   note?: string | null;
-  /** Files the item under a course; `null` takes it out of the one it is in. */
-  course_id?: string | null;
 }
 
 export function updateItem(client: ApiClient, id: string, change: ItemChange) {
@@ -124,6 +122,15 @@ export function updateItem(client: ApiClient, id: string, change: ItemChange) {
 }
 
 /** Removes an item softly: `restoreItem` brings it back (the Undo). */
+/** Puts the item in one more course, or takes it out of one; its other courses stay as they are. */
+export function fileItem(client: ApiClient, id: string, course: string, present: boolean) {
+  return client.request({
+    method: present ? "PUT" : "DELETE",
+    path: `${path(id)}/courses/${encodeURIComponent(course)}`,
+    schema: itemSchema,
+  });
+}
+
 export function removeItem(client: ApiClient, id: string) {
   return client.request({ method: "DELETE", path: path(id), schema: z.undefined() });
 }

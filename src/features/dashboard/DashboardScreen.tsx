@@ -717,7 +717,16 @@ function RecapSection({ recap }: { recap: Recap }) {
                   total: 7,
                 }),
               },
-              { id: "turns", label: t("dashboard.recap.turns"), value: facts.turns },
+              facts.turns > 0 && {
+                id: "turns",
+                label: t("dashboard.recap.turns"),
+                value: facts.turns,
+              },
+              facts.cards_reviewed > 0 && {
+                id: "cards",
+                label: t("dashboard.recap.cards"),
+                value: facts.cards_reviewed,
+              },
               facts.streak_days > 0 && {
                 id: "streak",
                 label: t("dashboard.recap.streak"),
