@@ -103,7 +103,7 @@ test.describe("sources", () => {
     const panel = page.getByRole("dialog", { name: "الإجابة فقط من" });
     await expect(panel).toHaveAttribute("dir", "rtl");
     const tabs = panel.getByRole("tab");
-    await expect(tabs).toHaveText(["ملفات المحادثة", "المكتبة", "دراستي"]);
+    await expect(tabs).toHaveText(["ملفات المحادثة", "المكتبة", "المقررات", "دراستي"]);
     // The first tab starts the row at the right.
     const first = await tabs.nth(0).boundingBox();
     const second = await tabs.nth(1).boundingBox();

@@ -15,7 +15,10 @@ const SetupScreen = lazy(() =>
  * whose own screens say so.
  *
  * An account seen set up on this device opens the workspace at once on every later visit, as it did before
- * setup existed; only the first visit waits for the account to be read.
+ * setup existed; only the first visit waits for the account to be read, and only until the first answer.
+ * A read that failed opens the workspace, and reading it again there keeps the workspace: the query goes
+ * back to pending on every new read of an account it holds no data for, which would otherwise put the
+ * wait back and take away the workspace that asked.
  */
 export function SetupGate({ userId, children }: { userId: string; children: ReactNode }) {
   const me = useMe();
@@ -24,6 +27,8 @@ export function SetupGate({ userId, children }: { userId: string; children: Reac
   // Once finished here, setup never returns in this visit: a slower answer to an earlier write (the
   // language chosen on the way) may still describe the account as it was before.
   const [finished, setFinished] = useState(false);
+  const [answered, setAnswered] = useState(false);
+  if (!answered && (me.data !== undefined || me.isError)) setAnswered(true);
   const complete = me.data !== undefined && me.data.profile_missing.length === 0;
 
   const role = complete ? me.data.role : null;
@@ -40,6 +45,6 @@ export function SetupGate({ userId, children }: { userId: string; children: Reac
       </Suspense>
     );
   }
-  if (me.data === undefined && !me.isError && last === null) return <BootSkeleton />;
+  if (me.data === undefined && !me.isError && !answered && last === null) return <BootSkeleton />;
   return <LastRoleProvider value={last}>{children}</LastRoleProvider>;
 }
