@@ -18,7 +18,7 @@ import { useMe } from "../preferences/usePreferences";
 import { type Course, languageOf, nameIn, type PlannedCourse } from "./api";
 import { CoursesI18n } from "./CoursesI18n";
 import type { MessageId } from "./messages";
-import { useCourseSearch, useMyCourses, useSettledQuery } from "./queries";
+import { useActiveCourses, useCourseSearch, useMyCourses, useSettledQuery } from "./queries";
 import "./courses.css";
 
 function useT() {
@@ -236,6 +236,48 @@ function MyCourses() {
 }
 
 /**
+ * The courses the person has worked on lately, before the whole plan: read from what they did, so there
+ * is nothing to set up. Nothing at all until there is one.
+ */
+function ActiveCourses() {
+  const t = useT();
+  const intl = useIntl();
+  const locale = languageOf(intl);
+  const active = useActiveCourses().data ?? [];
+  if (active.length === 0) return null;
+  return (
+    <section className="eulen-courses-section" aria-labelledby="eulen-courses-active">
+      <h2 className="eulen-courses-heading" id="eulen-courses-active">
+        {t("courses.active.title")}
+      </h2>
+      <ul className="eulen-courses-list">
+        {active.map(({ course, last_activity_at: at }) => (
+          <li key={course.id} className="eulen-courses-row">
+            <Link
+              to="/courses/$courseId"
+              params={{ courseId: course.id }}
+              className="eulen-courses-row-link"
+            >
+              <span className="eulen-courses-row-title" dir="auto">
+                {nameIn(locale, course)}
+              </span>
+              <span className="eulen-courses-row-details">
+                {course.code === null ? null : <span dir="auto">{course.code}</span>}
+                <span>
+                  {t("courses.active.last", {
+                    when: intl.formatDate(at, { dateStyle: "medium" }),
+                  })}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
  * Finding a course by its name or code: any university's for a student, whose own courses are above, and
  * the lecturer's own university's for one who teaches there, with the others one tick away.
  */
@@ -323,7 +365,7 @@ function FindCourse({ teaching }: { teaching: NonNullable<Me["university"]> | nu
 }
 
 /**
- * `/courses` (46-courses.md §4.2): a student's own plan, opened at their year, and any course by search;
+ * `/courses` (46-courses.md §4.2): the courses being worked in, then a student's own plan, opened at their year, and any course by search;
  * a lecturer's search of the university they teach at. A researcher has none, and is taken home.
  */
 export function CoursesScreen() {
@@ -341,6 +383,7 @@ function CoursesPage() {
   return (
     <div className="eulen-settings-page eulen-courses-page">
       <div className="eulen-courses-column">
+        <ActiveCourses />
         {me?.role === "lecturer" ? (
           <>
             <FindCourse teaching={me.university} />

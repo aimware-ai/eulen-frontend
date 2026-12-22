@@ -181,22 +181,29 @@ describe("CardsScreen", () => {
     on("GET", "/v1/card-sets", (url) =>
       new URL(url).searchParams.get("cursor") === "c2"
         ? json(200, [
-            cardSet({ id: FRESH, title: "Organic chemistry", kind: "quiz", card_count: 1 }),
+            cardSet({
+              id: FRESH,
+              title: "Organic chemistry",
+              kind: "quiz",
+              card_count: 1,
+              new_count: 1,
+            }),
           ])
         : json(
             200,
             [
-              cardSet({ due_count: 2, next_due_at: "2026-12-01T09:30:00Z" }),
+              cardSet({ due_count: 2, new_count: 4, next_due_at: "2026-12-01T09:30:00Z" }),
               cardSet({ id: OTHER, title: "Statistics", next_due_at: "2099-01-01T09:30:00Z" }),
             ],
             { "X-Next-Cursor": "c2" },
           ),
     );
-    on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 3 }));
+    on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 3, total_new: 5 }));
     setup(CardsScreen);
 
     const due = await screen.findByRole("heading", { name: "3 cards due" });
     expect(due).toBeInTheDocument();
+    expect(screen.getByText("5 cards not studied yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Review due cards" })).toHaveAttribute(
       "href",
       "/cards/review",
@@ -210,6 +217,7 @@ describe("CardsScreen", () => {
     expect(first).toHaveTextContent("Cell biology");
     expect(first).toHaveTextContent("Flashcards");
     expect(first).toHaveTextContent("12 cards");
+    expect(first).toHaveTextContent("4 not studied yet");
     expect(within(rows[0]!).getByText("2 due")).toBeInTheDocument();
     expect(within(rows[1]!).getByRole("link")).toHaveTextContent(/Next review/u);
 
@@ -218,8 +226,77 @@ describe("CardsScreen", () => {
     const last = within(list).getAllByRole("listitem")[2]!;
     expect(last).toHaveTextContent("Quiz");
     expect(last).toHaveTextContent("1 card");
-    expect(last).toHaveTextContent("Not studied yet");
+    expect(last).toHaveTextContent("1 not studied yet");
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("offers a way to start new cards when none is due, in the set that holds them", async () => {
+    on("GET", "/v1/card-sets", () =>
+      json(200, [cardSet({ id: OTHER, title: "Statistics" }), cardSet({ new_count: 8 })]),
+    );
+    on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 0, total_new: 8 }));
+    setup(CardsScreen);
+    expect(
+      await screen.findByRole("heading", { name: "8 cards not studied yet" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Start with ⁨Cell biology⁩.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Start studying" })).toHaveAttribute(
+      "href",
+      `/cards/${SET}/study?scope=all`,
+    );
+    expect(screen.queryByRole("link", { name: "Review due cards" })).toBeNull();
+  });
+
+  it("moves a set to another course from its menu, naming both, and puts it back on Undo", async () => {
+    const user = userEvent.setup();
+    const optics = { ...NORTHFIELD_COURSE, id: OTHER, code: "PHY 230", name_en: "Optics" };
+    let course = COURSE;
+    on("GET", "/v1/card-sets", () => json(200, [cardSet({ course_id: course })]));
+    on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 0 }));
+    on("GET", `/v1/courses/${COURSE}`, () => json(200, NORTHFIELD_COURSE));
+    on("GET", `/v1/courses/${OTHER}`, () => json(200, optics));
+    on("GET", "/v1/course-activity", () =>
+      json(200, [
+        { course: NORTHFIELD_COURSE, last_activity_at: "2026-12-20T09:00:00Z" },
+        { course: optics, last_activity_at: "2026-12-19T09:00:00Z" },
+      ]),
+    );
+    const filedUnder: unknown[] = [];
+    on("PATCH", `/v1/card-sets/${SET}`, (_, init) => {
+      const body = bodyOf(init);
+      filedUnder.push(body);
+      course = JSON.stringify(body).includes(OTHER) ? OTHER : COURSE;
+      return json(200, cardSet({ course_id: course }));
+    });
+    setup(CardsScreen);
+    const menu = await screen.findByRole("button", { name: "More for ⁨Cell biology⁩" });
+    await user.click(menu);
+    await user.click(await screen.findByRole("menuitem", { name: "Move to another course" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Choose a course for ⁨Cell biology⁩",
+    });
+    // The course it is in is named, and is not one of the choices.
+    expect(
+      await within(dialog).findByText(
+        "It’s in ⁨Cell biology⁩ now. Moving it takes it out of there.",
+      ),
+    ).toBeInTheDocument();
+    const group = await within(dialog).findByRole("group", { name: "Courses you’re working in" });
+    expect(within(group).getAllByRole("radio")).toHaveLength(1);
+    await user.click(within(group).getByRole("radio", { name: /Optics/u }));
+    await user.click(within(dialog).getByRole("button", { name: "Move" }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Moved ⁨Cell biology⁩ from ⁨Cell biology⁩ to ⁨Optics⁩" }),
+      ),
+    );
+    await waitFor(() => expect(menu).toHaveFocus());
+    const undo = toast.mock.calls.at(-1)?.[0]["action"];
+    if (typeof undo !== "object" || undo === null || !("onAction" in undo)) {
+      throw new Error("The move was said without Undo.");
+    }
+    if (typeof undo.onAction === "function") undo.onAction();
+    await waitFor(() => expect(filedUnder).toEqual([{ course_id: OTHER }, { course_id: COURSE }]));
   });
 
   it("gives each set its menu beside its link: exports it, and deletes it once confirmed", async () => {

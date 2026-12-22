@@ -4,10 +4,12 @@ import { useApiClient } from "../../lib/api";
 import { useMe } from "../preferences/usePreferences";
 import { usesCourses } from "../preferences/profile";
 import {
+  fetchActiveCourses,
   fetchCountries,
   fetchCourse,
   fetchMajors,
   fetchMyCourses,
+  fetchReadingPosition,
   fetchUniversities,
   searchCourses,
 } from "./api";
@@ -18,6 +20,17 @@ import {
  * is read again when their university or major moves (`MY_COURSES_KEY`, invalidated by a profile save).
  */
 export const MY_COURSES_KEY = ["catalogue", "mine"] as const;
+
+/**
+ * What the person has done in their courses, apart from the catalogue: the courses they are working in
+ * and where they stopped reading. Both move with their work, so they are read again
+ * whenever a page shows them.
+ */
+export const COURSE_WORK_KEY = ["courses"] as const;
+
+/** One course's key, and how long its facts hold: shared with what reads it outside a component. */
+export const courseKey = (id: string | null) => ["catalogue", "course", id] as const;
+export const COURSE_STALE_MS = 5 * 60_000;
 
 const FOR_THE_SESSION = { staleTime: Infinity, gcTime: Infinity } as const;
 
@@ -102,9 +115,29 @@ export function useCourse(id: string | null) {
   const client = useApiClient();
   const allowed = usesCourses(useMe().data);
   return useQuery({
-    queryKey: ["catalogue", "course", id],
+    queryKey: courseKey(id),
     queryFn: ({ signal }) => fetchCourse(client, id ?? "", signal),
     enabled: id !== null && allowed,
-    staleTime: 5 * 60_000,
+    staleTime: COURSE_STALE_MS,
+  });
+}
+
+/** The courses the person has worked on, the latest first; read for no one Courses are not for. */
+export function useActiveCourses() {
+  const client = useApiClient();
+  const allowed = usesCourses(useMe().data);
+  return useQuery({
+    queryKey: ["courses", "active"],
+    queryFn: ({ signal }) => fetchActiveCourses(client, signal),
+    enabled: allowed,
+  });
+}
+
+/** Where the person last stopped reading among the course's files, or null. */
+export function useReadingPosition(courseId: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ["courses", "reading", courseId],
+    queryFn: ({ signal }) => fetchReadingPosition(client, courseId, signal),
   });
 }

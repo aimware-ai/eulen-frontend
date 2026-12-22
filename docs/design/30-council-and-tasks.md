@@ -125,7 +125,7 @@ In reading order:
 | Kind | Name | What it does | Schedules it takes |
 |---|---|---|---|
 | `recurring_monitoring` | Watch a page | Checks one public page and writes to you only when it changes | every day or chosen weekdays, at a time |
-| `deadline_prep` | Prepare for a deadline | Builds study material toward a date: practice questions, a plan, what to cover next | once, ahead of the deadline (a lead: at the deadline, 1 hour, 1 day, 3 days, 1 week before); or every day or chosen weekdays until the deadline |
+| `deadline_prep` | Prepare for a deadline | Builds study material toward a date: practice questions, a plan, what to cover next | several times ahead of the deadline, from the lead on: 1 week (the default) runs 7, 3 and 1 days before, 3 days runs 3 and 1 days before, and 1 day, 1 hour or at the deadline runs once; a start already passed runs once right away (unless the next run is within half a day), then what is still ahead, and a run that has begun is not repeated; or every day or chosen weekdays until the deadline |
 | `parallel_research` | Research a question | Runs deep research and puts the report in a conversation | now (K10); once, at a time; or every day or chosen weekdays |
 
 ### 6.2 `/tasks`
@@ -144,7 +144,7 @@ One form for both (K12), in this order:
 3. **The page** (Watch only). A URL, with the cost under it: "Each check of a page costs at most {credits}, and a PDF that much for each of its pages read." (the backend charges a PDF per page read, `TaskResponse.check_credits`), or "Checks cost nothing." where the ceiling is 0. Both come from `monitoring_check_credits` (B7).
 4. **When.** The kind's choices (§6.1):
    - a recurrence: Every day / On these days (seven checkboxes in the locale's week order) and a time (the Time Picker, `components/TimePicker.md`);
-   - a deadline: a date (the Date Picker), a time (the Time Picker) and the lead (a Select);
+   - a deadline: a date (the Date Picker), a time (the Time Picker) and when to start preparing (a Select), with how many times it will run, on which days, and that each run uses the allowance, said under it before saving;
    - Now or At a time for research.
 
    The time zone is the account's (`me.timezone`, set by Settings S11), shown as a fact: "Times are in Asia/Amman." The device's zone is used only when the account has none.
@@ -163,7 +163,7 @@ The recurrence is built as an RFC 5545 rule the backend proves (`FREQ=DAILY` or 
 
 - **Header:** Eulen at the start, small, in the task's state from the task and its newest run (`17-character.md` §9: a run under way `working`, could not run lately or paused by failures `failed`, paused by the student or the plan `sleeping`, finished `completed`, otherwise `idle`), still on arrival and moving only when that state changes while the page is open; then the instruction as the `h1`, the kind, the state badge.
 - **Controls:** Pause or Resume (one at a time), Change, Open conversation, and End task. Ending is for good (the backend has no way back), so it asks first in a destructive confirmation (K13) that says the task is removed from the student's tasks and that what it found stays in its conversation; then the student is back at the list, which no longer has it (K17). Everything else acts at once with a toast.
-- **Facts** (`components/Facts.md`): the schedule in words (with the deadline and its lead), the next run (date and time in the account's zone), the page watched (a link, LTR), the citation style, the time zone (LTR), and when it was set up. Each label sits beside its value, and above it where the page has less than 24 rem (the task page stacked them under 30 rem before Facts; the shared width keeps every screen alike).
+- **Facts** (`components/Facts.md`): the schedule in words (with the deadline and its lead), the next run, or every upcoming run of a preparation that has several (date and time in the account's zone), the page watched (a link, LTR), the citation style, the time zone (LTR), and when it was set up. Each label sits beside its value, and above it where the page has less than 24 rem (the task page stacked them under 30 rem before Facts; the shared width keeps every screen alike).
 - **History**, newest first, paged. One row per run, with when it was due and what happened, in words (§9). Each result links to its place: "Read the result" (`/chat/{thread}?at={message}`), "Follow the research" (the conversation) while a launched run works, or the excerpt itself when there is no message. A row shows what the run cost ("Cost 0.4 credits", "No charge") wherever the backend recorded a figure.
 - **Empty history:** "Nothing has run yet. The first run is {when}."
 - **Paused by failures:** the backend pauses a task after repeated failures and notifies. The page shows a Banner ("I paused this task after it couldn't run three times in a row. Resume it when the page is back.", with the count from `consecutive_failures`) and Resume.

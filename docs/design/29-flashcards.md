@@ -32,13 +32,13 @@ Borrowed, where it serves: from **aviation checklists**, one item in view, an ex
 
 - Bar heading "Flashcards". At the top, **New set** (primary, ink).
 - **What's due**, when anything is: one Card with "{count} cards due" (the backend's `total_due`), a line "From your sets, mixed together so you practice telling them apart.", and **Review due cards**. When nothing is due, this card is absent; no "all caught up" praise.
-- **The sets**, newest first, as rows (not cards: hairlines group them, 02-direction §6.3). Each row: the title (the row's link), then one meta line: kind ("Flashcards" or "Quiz") · "{count} cards" · the schedule ("{n} due", or "Next review {relative}", or "Not studied yet"). "{n} due" is a Badge (words, not color alone). At the row's end, beside the link and never inside it, the set's menu (⋯, named "More for {title}"): "Export as CSV" and "Delete set", the same menu, words, confirmation and toasts as on the set's page (§4.2, §5), so neither needs the set opened first.
+- **The sets**, newest first, as rows (not cards: hairlines group them, 02-direction §6.3). Each row: the title (the row's link), then one meta line: kind ("Flashcards" or "Quiz") · "{count} cards" · the schedule ("{n} due", "{n} not studied yet" and, with nothing due, "Next review {relative}": only the parts that are true). "{n} due" is a Badge (words, not color alone). At the row's end, beside the link and never inside it, the set's menu (⋯, named "More for {title}"): the set's course (`46-courses.md` §4.3.1), "Export as CSV" and "Delete set", the same menu, words, confirmation and toasts as on the set's page (§4.2, §5), so neither needs the set opened first.
 - More than one page: "Show more" at the end.
 
 ### 4.2 A set (`/cards/$setId`)
 
 - The bar's heading stays "Flashcards" (the workspace names the section, as the Library's items do); the set's title is the page's own heading. Under it the meta line (kind · count · created date) and, when the set was made from something, "Made from {Library item title}" or "Made from an answer", linking there.
-- **The primary action**: "Review {n} due" when some are due, with "Study all" beside it (secondary); otherwise "Study" (all). The set's menu (⋯): "Export as CSV", "Delete set".
+- **The primary action**: "Review {n} due" when some are due, with "Study all" beside it (secondary); otherwise "Study" (all). The set's menu (⋯): its course (`46-courses.md` §4.3.1), "Export as CSV", "Delete set".
 - **The schedule**, one line: "{due} due · {new} not studied yet · Next review {relative}" (only the parts that are true), and a Disclosure "How reviews are scheduled" holding the explanation (§10).
 - **Tabs:** "Cards" and "History" (Tabs with the sliding highlight, D31).
   - Cards: each card in order: the prompt, then (for a quiz) its kind and its choices, the answer, and its status ("Due now", "Next review {relative}", "Not studied yet").
@@ -125,7 +125,7 @@ By job (15-sound §4): Show answer `open` subtle; a choice `select`; Check `tap`
 | | offline | You're offline. This list may not be up to date. | أنت غير متصل. قد لا تكون هذه القائمة محدَّثة. |
 | | more failed | We couldn't load more / Try again | تعذّر تحميل المزيد / حاول مرة أخرى |
 | | due | {count} cards due / From your sets, mixed together so you practice telling them apart. / Review due cards | {count} بطاقة مستحقة للمراجعة (plural forms) / من مجموعاتك، ممزوجة معًا لتتدرّب على التمييز بينها. / راجِع البطاقات المستحقة |
-| A row | schedule | {count} due · Next review {when} · Not studied yet | {count} مستحقة · المراجعة التالية {when} · لم تُدرَس بعد |
+| A row | schedule | {count} due · {count} not studied yet · Next review {when} | {count} مستحقة · {count} لم تُدرس بعد · المراجعة التالية {when} |
 | A set | missing | This set isn't here / It may have been deleted. / Back to Flashcards | هذه المجموعة غير موجودة / ربما حُذفت. / العودة إلى البطاقات |
 | | failed | We couldn't load this set / Try again | تعذّر تحميل هذه المجموعة / حاول مرة أخرى |
 | | actions | Review {count} due / Study all / Study | راجِع {count} مستحقة / ادرس الكل / ادرس |

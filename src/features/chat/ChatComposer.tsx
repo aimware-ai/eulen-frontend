@@ -1020,7 +1020,7 @@ export function ChatComposer({
   }
 
   // A follow-up pressed under an answer is sent as this composer sends: refused, the composer says why
-  // and holds the question. While a refusal or an unverified address blocks sending, the question is
+  // and holds the question. While a limit or an unverified address blocks sending, the question is
   // put in the empty field beside the reason instead of being sent to be refused again.
   const askRef = useComposerAsk();
   useEffect(() => {

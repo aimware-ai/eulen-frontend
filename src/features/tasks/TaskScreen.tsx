@@ -262,11 +262,21 @@ function TaskBody({ task, scroller }: { task: Task; scroller: RefObject<HTMLDivE
       <Facts
         facts={[
           { id: "schedule", label: t("tasks.fact.schedule"), value: scheduleWords(intl, t, task) },
-          task.status === "active" && {
-            id: "next",
-            label: t("tasks.fact.next"),
-            value: instantWords(intl, task.next_run_at, task.timezone),
-          },
+          task.status === "active" &&
+            (task.upcoming_runs.length > 1
+              ? {
+                  id: "runs",
+                  label: t("tasks.fact.runs"),
+                  value: intl.formatList(
+                    task.upcoming_runs.map((run) => instantWords(intl, run, task.timezone)),
+                    { type: "conjunction" },
+                  ),
+                }
+              : {
+                  id: "next",
+                  label: t("tasks.fact.next"),
+                  value: instantWords(intl, task.next_run_at, task.timezone),
+                }),
           task.monitoring_target_url !== null && {
             id: "page",
             label: t("tasks.fact.page"),
