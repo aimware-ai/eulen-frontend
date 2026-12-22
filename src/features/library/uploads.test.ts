@@ -25,7 +25,10 @@ let next = 0;
 const uuid = () => `0b8f7d1e-4b1a-4c39-9a51-${String(++next).padStart(12, "0")}`;
 
 /** The backend's answer to opening a file: a new item, an existing one, or one to upload. */
-function opened(body: { filename: string }, options: { existing?: boolean; upload?: boolean }) {
+function opened(
+  body: { filename: string },
+  options: { existing?: boolean; upload?: boolean; course?: string },
+) {
   return {
     id: uuid(),
     kind: "upload",
@@ -35,6 +38,7 @@ function opened(body: { filename: string }, options: { existing?: boolean; uploa
     ingest_status: "pending",
     error_reason: null,
     bookmarked_document_id: null,
+    course_id: options.course ?? null,
     existing: options.existing ?? false,
     upload:
       options.upload === false
@@ -133,6 +137,59 @@ describe("the Library's uploads", () => {
     expect(list()).toHaveLength(1);
     expect(list()[0]?.stage).toBe("existing");
     expect(list()[0]?.item?.title).toBe("a.pdf");
+  });
+
+  describe("a file in the Library already, added on a course's page", () => {
+    const HERE = "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e70";
+    const THERE = "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e71";
+
+    /** Opens a file found in `from`; a change of its course is answered as made. */
+    async function add(from: string | undefined, refusals = 0) {
+      let left = refusals;
+      const made = setup((body) => {
+        if ("filename" in body) {
+          return opened(body, {
+            existing: true,
+            upload: false,
+            ...(from === undefined ? {} : { course: from }),
+          });
+        }
+        if (left > 0) {
+          left -= 1;
+          throw new ApiError("lost", { kind: "network", retryable: true });
+        }
+        return opened({ filename: "a.pdf" }, { course: HERE });
+      });
+      made.uploads.add([file()], ACCEPTED, HERE);
+      await settle();
+      return made;
+    }
+
+    it("moves it from its course, and keeps which one that was", async () => {
+      const { list, bodies } = await add(THERE);
+      expect(bodies.slice(1)).toEqual([{ course_id: HERE }]);
+      expect(list()[0]).toMatchObject({ stage: "existing", previousCourse: THERE });
+    });
+
+    it("files it here when it was in no course", async () => {
+      const { list, bodies } = await add(undefined);
+      expect(bodies.slice(1)).toEqual([{ course_id: HERE }]);
+      expect(list()[0]).toMatchObject({ stage: "existing", previousCourse: null });
+    });
+
+    it("writes nothing when it is in this course already", async () => {
+      const { list, bodies } = await add(HERE);
+      expect(bodies).toHaveLength(1);
+      expect(list()[0]).toMatchObject({ stage: "existing", previousCourse: HERE });
+    });
+
+    it("still knows the course it left when the move is tried again", async () => {
+      const { uploads, list } = await add(THERE, 1);
+      expect(list()[0]?.stage).toBe("failed");
+      uploads.retry(list()[0]?.localId ?? "");
+      await settle();
+      expect(list()[0]).toMatchObject({ stage: "existing", previousCourse: THERE });
+    });
   });
 
   it(`takes ${CONCURRENT_UPLOADS} files at a time, the rest waiting their turn`, async () => {

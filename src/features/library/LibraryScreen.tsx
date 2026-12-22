@@ -21,6 +21,8 @@ import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useAttachmentCapabilities } from "../attachments";
 import { pickerAccept } from "../attachments/transfer";
+import { FreeAnswerUsed } from "../billing/FreeAnswer";
+import { useFreeAnswer } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { useItemActions } from "./actions";
 import { useCitationExport } from "./exports";
@@ -77,6 +79,8 @@ function ListPage() {
   const capabilities = useLibraryCapabilities();
   const registryQuery = useAttachmentCapabilities();
   const registry = registryQuery.data;
+  // With the free answer used, a file would be refused, and so would a question about one.
+  const refused = useFreeAnswer() === "used";
   const uploads = useLibraryUploads();
   const onTheirWay = useUploadList(uploads);
   const actions = useItemActions();
@@ -144,13 +148,14 @@ function ListPage() {
     });
 
   const addFiles = (files: readonly File[]) => {
-    if (registry === undefined || files.length === 0) return;
+    if (registry === undefined || refused || files.length === 0) return;
     uploads.add(files, registry.accepted);
   };
 
   const onDrag = (event: DragEvent<HTMLDivElement>, kind: "enter" | "leave" | "over" | "drop") => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
+    if (refused) return;
     if (kind === "enter") dragDepth.current += 1;
     if (kind === "leave") dragDepth.current -= 1;
     if (kind === "drop") {
@@ -265,8 +270,9 @@ function ListPage() {
             return next;
           })
         }
-        onAsk={actions.askAbout}
+        onAsk={refused ? undefined : actions.askAbout}
         onExport={(item, format) => exportCitations({ kind: "item", id: item.id }, format)}
+        filing={actions.filed}
         onRemove={(item) => void actions.remove([item])}
       />
     );
@@ -304,7 +310,7 @@ function ListPage() {
           />
           <Button
             leadingIcon={<Plus strokeWidth={2} />}
-            disabled={registry === undefined}
+            disabled={registry === undefined || refused}
             onClick={() => picker.current?.click()}
           >
             {intl.formatMessage({ id: "library.add" })}
@@ -368,6 +374,7 @@ function ListPage() {
           ) : null}
         </div>
 
+        {refused ? <FreeAnswerUsed /> : null}
         {online ? null : (
           <Banner tone="warning">{intl.formatMessage({ id: "library.offline" })}</Banner>
         )}
