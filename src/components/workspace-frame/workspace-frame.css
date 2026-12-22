@@ -27,6 +27,22 @@
   background: var(--color-background);
 }
 
+/*
+ * The page itself never scrolls behind a workspace that fills the window. Lists and menus are laid out in
+ * the page, over the workspace: one past the window's edge would give the page a scroll of its own, taken
+ * back as the list closes, and what was about to be pressed would move from under the pointer. The root's
+ * own overflow keeps the body's from passing to the window, where `clip` would still scroll.
+ */
+:root[data-workspace] {
+  overflow: hidden;
+}
+
+:root[data-workspace] body {
+  position: relative;
+  block-size: 100dvh;
+  overflow: clip;
+}
+
 /* ---------- The rail, beside the content ---------- */
 
 .eulen-workspace-rail {
