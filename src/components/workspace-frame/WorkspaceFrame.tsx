@@ -225,7 +225,7 @@ export function WorkspaceFrame({
   // Said on the root, once, rather than found from there by `:has()`, which the browser would check again
   // as the page changes.
   useLayoutEffect(() => {
-    if (!fillsWindow) return;
+    if (!fillsWindow) return undefined;
     const root = document.documentElement;
     root.setAttribute("data-workspace", "");
     return () => root.removeAttribute("data-workspace");
