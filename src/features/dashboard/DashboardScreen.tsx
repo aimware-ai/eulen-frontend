@@ -10,17 +10,28 @@ import { ItemHighlight } from "../../components/highlight/ItemHighlight";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { useOnline } from "../../lib/network/online";
 import { AllowanceMeters } from "../billing/AllowanceMeters";
 import { useCapabilities, useUsage } from "../capabilities";
 import { when } from "../cards/format";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
-import { languageOf, nameIn } from "../courses/api";
+import { type ActiveCourse, languageOf, nameIn } from "../courses/api";
+import { useActiveCourses } from "../courses/queries";
 import type { Exam } from "../exams/api";
 import { daysAway, examDay } from "../exams/format";
 import { useMe } from "../preferences/usePreferences";
 import { useTaskCapabilities } from "../tasks/queries";
-import type { Dashboard, Deadline, Finding, Recap, RecentThread, Streak } from "./api";
+import type {
+  CourseDue,
+  CourseRef,
+  Dashboard,
+  Deadline,
+  Finding,
+  Recap,
+  RecentThread,
+  Streak,
+} from "./api";
 import { DashboardI18n } from "./DashboardI18n";
 import type { MessageId } from "./messages";
 import { useDashboard } from "./queries";
@@ -158,6 +169,7 @@ function DashboardPage() {
         {fresh ? <Welcome /> : null}
         <UpNext data={data} />
         {data.recent_threads.length > 0 ? <Continue threads={data.recent_threads} /> : null}
+        <WorkingIn />
         {fresh ? null : <StudyDays streak={data.streak} data={data} />}
         {/* The last band: the week's recap beside the allowance where there is room (§7). */}
         <div className="eulen-dashboard-pair">
@@ -278,7 +290,17 @@ function Welcome() {
   );
 }
 
-/** What needs the student now: cards due, deadlines ahead, what their tasks found (§6.1). */
+/** A course's name in the interface's language (the catalogue's own, never translated). */
+function useCourseName(): (course: CourseRef) => string {
+  const intl = useIntl();
+  const locale = languageOf(intl);
+  return (course) => nameIn(locale, course);
+}
+
+/**
+ * What needs the student now: cards due, and which course each is in; deadlines; what their tasks
+ * found (§6.1, §6.1.1).
+ */
 function UpNext({ data }: { data: Dashboard }) {
   const t = useTranslate();
   const full = data.access === "full";
@@ -291,6 +313,7 @@ function UpNext({ data }: { data: Dashboard }) {
     tasks.data !== undefined &&
     tasks.data.standing === 0;
   const due = data.cards_due > 0;
+  const byCourse = data.courses_due.length > 0;
   const deadlines = data.upcoming_exams.length + data.upcoming_deadlines.length > 0;
   const findings = data.monitoring_results.length > 0;
   if (!due && !deadlines && !findings && !invite) return null;
@@ -298,8 +321,9 @@ function UpNext({ data }: { data: Dashboard }) {
     <Section id="eulen-dashboard-next" title={t("dashboard.next")}>
       <div className="eulen-dashboard-next">
         {due ? <CardsDue count={data.cards_due} /> : null}
-        {deadlines || findings || invite ? (
+        {byCourse || deadlines || findings || invite ? (
           <div className="eulen-dashboard-groups">
+            {byCourse ? <DueByCourse courses={data.courses_due} /> : null}
             {deadlines ? (
               <ComingUp exams={data.upcoming_exams} deadlines={data.upcoming_deadlines} />
             ) : null}
@@ -382,6 +406,33 @@ function useClock() {
   return { now, timeZone };
 }
 
+/**
+ * Which course each due review belongs to (§6.1.1): every course with cards due, the most due first,
+ * each leading to a review of that course's cards alone. A set filed under no course is in the lead's
+ * total and in no row here, so the rows never add up to more than the lead says.
+ */
+function DueByCourse({ courses }: { courses: readonly CourseDue[] }) {
+  const t = useTranslate();
+  const name = useCourseName();
+  return (
+    <div className="eulen-dashboard-group">
+      <h3 className="eulen-dashboard-subheading" id="eulen-dashboard-due-courses">
+        {t("dashboard.cards.courses")}
+      </h3>
+      <Entries className="eulen-dashboard-list" aria-labelledby="eulen-dashboard-due-courses">
+        {courses.map((entry) => (
+          <Entry
+            key={entry.course.id}
+            href={`/cards/review?course=${encodeURIComponent(entry.course.id)}`}
+            title={name(entry.course)}
+            detail={t("dashboard.cards.courseDue", { count: entry.due })}
+          />
+        ))}
+      </Entries>
+    </div>
+  );
+}
+
 /** The exams the student saved, then what their tasks prepare for by a deadline (Max). */
 function ComingUp({
   exams,
@@ -393,6 +444,7 @@ function ComingUp({
   const t = useTranslate();
   const intl = useIntl();
   const clock = useClock();
+  const name = useCourseName();
   return (
     <div className="eulen-dashboard-group">
       <h3 className="eulen-dashboard-subheading" id="eulen-dashboard-deadlines">
@@ -422,9 +474,16 @@ function ComingUp({
             key={deadline.task_id}
             href={`/tasks/${encodeURIComponent(deadline.task_id)}`}
             title={deadline.instruction}
-            detail={t("dashboard.deadline.due", {
-              when: when(intl, deadline.due_at, clock.now, clock.timeZone),
-            })}
+            detail={
+              deadline.course === null
+                ? t("dashboard.deadline.due", {
+                    when: when(intl, deadline.due_at, clock.now, clock.timeZone),
+                  })
+                : t("dashboard.deadline.course", {
+                    course: isolate(name(deadline.course)),
+                    when: when(intl, deadline.due_at, clock.now, clock.timeZone),
+                  })
+            }
           />
         ))}
       </Entries>
@@ -512,6 +571,44 @@ function dayWords(intl: ReturnType<typeof useIntl>, iso: string, withYear = fals
     ...(withYear ? { year: "numeric" } : {}),
     timeZone: "UTC",
   });
+}
+
+/** How many courses "Courses you're working in" shows: a band of the page, not the Courses list. */
+const WORKING_IN = 6;
+
+/**
+ * "Courses you're working in" (§6.2.1): the courses the student's own work names, the most recently
+ * worked on first — a conversation filed under one, a file added to it, a set made or reviewed in it.
+ * Worked out from that activity alone, with nothing to enrol in; each leads to the course's page.
+ *
+ * Quiet when there is nothing (D3): absent until the student has worked in a course, for someone
+ * Courses are not for (never asked), while it loads and if it cannot be read — the rest of the
+ * page stands without it, and the Courses page has the whole list.
+ */
+function WorkingIn() {
+  const t = useTranslate();
+  const intl = useIntl();
+  const clock = useClock();
+  const name = useCourseName();
+  const courses = useActiveCourses().data;
+  if (courses === undefined || courses.length === 0) return null;
+  const shown: readonly ActiveCourse[] = courses.slice(0, WORKING_IN);
+  return (
+    <Section id="eulen-dashboard-courses" title={t("dashboard.courses")}>
+      <Entries className="eulen-dashboard-strip" aria-labelledby="eulen-dashboard-courses">
+        {shown.map((entry) => (
+          <Entry
+            key={entry.course.id}
+            href={`/courses/${encodeURIComponent(entry.course.id)}`}
+            title={name(entry.course)}
+            detail={t("dashboard.courses.when", {
+              when: when(intl, entry.last_activity_at, clock.now, clock.timeZone),
+            })}
+          />
+        ))}
+      </Entries>
+    </Section>
+  );
 }
 
 /**
@@ -625,6 +722,11 @@ function RecapSection({ recap }: { recap: Recap }) {
                 id: "streak",
                 label: t("dashboard.recap.streak"),
                 value: t("dashboard.streak.days", { days: facts.streak_days }),
+              },
+              facts.courses.length > 0 && {
+                id: "courses",
+                label: t("dashboard.recap.courses"),
+                value: <Items items={facts.courses} />,
               },
               facts.topics.length > 0 && {
                 id: "topics",
