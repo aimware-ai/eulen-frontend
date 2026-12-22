@@ -211,7 +211,6 @@ beforeEach(() => {
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubGlobal("DOMMatrixReadOnly", IdentityMatrix);
 });
 
 afterEach(() => {
