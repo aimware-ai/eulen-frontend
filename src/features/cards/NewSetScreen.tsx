@@ -526,8 +526,11 @@ function WriteForm({ course, remember }: { course: string | null; remember: bool
     };
     setProblems(checked);
     if (checked.title !== null || checked.rows.size > 0 || checked.none !== null) {
-      // Focus goes to the first field that needs the student, after the errors are drawn.
+      // Focus goes to the first field that needs the student, after the errors are drawn, unless they
+      // have moved on by then: a frame can come late, and their next field is theirs.
+      const from = document.activeElement;
       requestAnimationFrame(() => {
+        if (document.activeElement !== from) return;
         formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
       });
       return;
