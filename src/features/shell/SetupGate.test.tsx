@@ -140,15 +140,6 @@ afterEach(() => {
   setDeviceLocale("en");
 });
 
-/**
- * The workspace as the app's screens are: each reads the account itself (`useMe`), so mounting one asks
- * for it again where it could not be read.
- */
-function Workspace() {
-  const me = useMe();
-  return <p>{me.isError ? "The workspace, saying the account didn’t load" : "The workspace"}</p>;
-}
-
 /** The gate as the app holds it: under the language the account chose, over the workspace. */
 function Gated() {
   const locale = useLocale();
@@ -158,6 +149,21 @@ function Gated() {
         <Workspace />
       </SetupGate>
     </I18nProvider>
+  );
+}
+
+/** Stands in for the workspace, which reads the account itself and offers to read it again. */
+function Workspace() {
+  const me = useMe();
+  return (
+    <>
+      <p>The workspace</p>
+      {me.isError ? (
+        <button type="button" onClick={() => void me.refetch()}>
+          Read it again
+        </button>
+      ) : null}
+    </>
   );
 }
 
@@ -181,6 +187,11 @@ function setup() {
   );
 }
 
+/** How many times the account has been read. */
+const reads = () =>
+  fetchMock.mock.calls.filter(([input]) =>
+    String(input instanceof Request ? input.url : input).endsWith("/v1/me"),
+  ).length;
 const title = (name: string) => screen.findByRole("heading", { level: 1, name });
 const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
@@ -409,21 +420,22 @@ describe("SetupGate", () => {
     account = "failed";
     setup();
     expect(await screen.findByText("Opening Eulen")).toBeInTheDocument();
-    expect(await screen.findByText(/^The workspace/, {}, { timeout: 5_000 })).toBeVisible();
+    expect(await screen.findByText("The workspace", {}, { timeout: 5_000 })).toBeVisible();
   });
 
-  it("keeps the workspace open while a screen in it asks again for an account that failed", async () => {
-    // The workspace's screens read the account as they mount, which asks for a failed one again and
-    // puts it back to pending (TanStack Query v5). The gate must not take the workspace away for that:
-    // it would unmount the screen that says the read failed, and the two would take turns for good.
+  it("keeps the workspace open while an account it could not read is read again", async () => {
     account = "failed";
     setup();
-    const workspace = await screen.findByText(/^The workspace/, {}, { timeout: 5_000 });
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
-    expect(workspace).toBeInTheDocument();
-    expect(screen.queryByText("Opening Eulen")).toBeNull();
-    expect(screen.getByText("The workspace, saying the account didn’t load")).toBeVisible();
-  }, 15_000);
+    await userEvent.click(await screen.findByRole("button", { name: "Read it again" }));
+    expect(screen.getByText("The workspace")).toBeVisible();
+    expect(screen.queryByText("Opening Eulen")).not.toBeInTheDocument();
+    await screen.findByRole("button", { name: "Read it again" });
+    // The gate's read, the workspace's own as it opens, and the one asked for: never a loop.
+    expect(reads()).toBe(3);
+    account = NEW;
+    await press("Read it again");
+    expect(await title("Where do you study or work?")).toBeVisible();
+  });
 
   it("never asks someone whose profile is whole, and remembers them on this device", async () => {
     account = STUDENT;
