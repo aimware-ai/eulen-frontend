@@ -2,14 +2,11 @@ import { useDirection } from "@base-ui/react/direction-provider";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { useState } from "react";
 import { useIntl } from "react-intl";
+import { isolate } from "../../lib/i18n/isolate";
 import { cue } from "../../lib/sound/sound";
 import { SourcePassage } from "../../components/source";
 import type { ResolvedMarker } from "./citations";
 import { remToPx } from "../../lib/layout/scale";
-
-/** First Strong Isolate and Pop Directional Isolate: a value in its own direction inside a sentence. */
-const FSI = String.fromCodePoint(0x2068);
-const PDI = String.fromCodePoint(0x2069);
 
 /**
  * A citation marker in an answer, as the control that shows what it cites: the passage's document, its
@@ -30,12 +27,12 @@ export function CitationMarker({
   const [first] = marker.citations;
   // The name starts with the words the marker shows, so it can be spoken to as it reads (WCAG 2.5.3).
   // Each value is isolated (FSI … PDI), so one in the other direction cannot reorder the words around it.
-  const label = `${FSI}${marker.label}${PDI}`;
+  const label = isolate(marker.label);
   const name =
     marker.citations.length === 1 && first !== undefined
       ? intl.formatMessage(
           { id: "answer.citation.one" },
-          { label, title: `${FSI}${first.document_title}${PDI}` },
+          { label, title: isolate(first.document_title) },
         )
       : intl.formatMessage(
           { id: "answer.citation.many" },

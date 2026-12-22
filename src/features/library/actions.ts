@@ -9,7 +9,8 @@ import { failureToast } from "../chat/failures";
 import { NEW_DRAFT, useDraftActions } from "../drafts";
 import { type ItemChange, type LibraryItem, removeItem, restoreItem, updateItem } from "./api";
 import { dropItems, itemKey, refreshLibrary, writeItem } from "./queries";
-import { isolate, titleOf } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { titleOf } from "./words";
 
 /**
  * What a student does to Library items, spoken through promises (as Chat's thread actions are): their

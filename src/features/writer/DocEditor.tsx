@@ -34,7 +34,8 @@ import { Outline } from "./studio/Outline";
 import { StudioToolbar } from "./studio/StudioToolbar";
 import { outlineOf, sectionOf, wordsIn } from "./studio/text";
 import { handleShortcut, LinkDialog } from "./Toolbar";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 import {
   type AreaProps,
   type KindEditor,

@@ -62,7 +62,8 @@ import {
 import { alignmentFor, ERROR_WORDS, FormulaCell, showsFormula } from "./FormulaCell";
 import { useFormulaResults } from "./sheetResults";
 import { SHEET_VIEWS } from "./SheetView";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 import { type AreaProps, type KindEditor, useEditingWork, Workspace } from "./Workspace";
 import "./sheet.css";
 

@@ -36,7 +36,7 @@ import {
 } from "./api";
 import type { MessageId } from "./messages";
 import { MANAGERS_KEY, refreshLibrary, useLibraryCapabilities, useManagers } from "./queries";
-import { isolate } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
 import type { ImportSearch } from "./search";
 import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";

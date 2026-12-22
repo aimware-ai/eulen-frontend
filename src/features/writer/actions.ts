@@ -7,7 +7,8 @@ import { failureToast, inToast } from "../chat/failures";
 import { useFollowedExport } from "../exports/follow";
 import { deleteDocument, restoreDocument } from "./api";
 import { documentKey, refreshLists } from "./queries";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 
 /**
  * Deleting a document, undone from its toast (31-writer-architecture.md W6): the backend keeps a deleted
