@@ -14,8 +14,13 @@
   margin-inline: auto;
 }
 
-.eulen-courses-back {
-  justify-self: start;
+/* Above a course's name: the way back to all of them, and across to another being worked in. */
+.eulen-course-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .eulen-courses-section,
@@ -190,5 +195,53 @@
   line-height: var(--type-title-2-leading);
   font-weight: var(--weight-semibold);
   text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.eulen-course-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The next step: one line and one action between hairlines. Its room is kept while it is worked out. */
+.eulen-course-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  box-sizing: border-box;
+  min-block-size: 4.5rem;
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--color-border-hairline);
+}
+
+.eulen-course-next-words {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+/* Choosing a course: the search stays above the courses, each group under its own label. */
+.eulen-course-picker,
+.eulen-course-picker-results {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.eulen-course-picker-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.eulen-course-picker-group + .eulen-course-picker-group {
+  margin-block-start: var(--space-4);
+}
+
+.eulen-course-picker-group bdi {
   overflow-wrap: anywhere;
 }

@@ -1,5 +1,6 @@
 import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
+import { FILING_MESSAGES, type FilingMessageId } from "../courses/filing-messages";
 
 /**
  * Flashcards and quizzes' own words (29-flashcards.md §9, §10), in English and Arabic. Kept apart from
@@ -22,6 +23,10 @@ const en = {
   "cards.due.title": "{count, plural, one {# card due} other {# cards due}}",
   "cards.due.body": "From your sets, mixed together so you practice telling them apart.",
   "cards.due.review": "Review due cards",
+  "cards.new.title":
+    "{count, plural, one {# card not studied yet} other {# cards not studied yet}}",
+  "cards.new.body": "Start with {title}.",
+  "cards.new.start": "Start studying",
 
   "cards.kind.flashcards": "Flashcards",
   "cards.kind.quiz": "Quiz",
@@ -238,6 +243,10 @@ const ar: Record<CardsMessageId, string> = {
     "{count, plural, zero {لا بطاقات مستحقة} one {بطاقة واحدة مستحقة للمراجعة} two {بطاقتان مستحقتان للمراجعة} few {# بطاقات مستحقة للمراجعة} many {# بطاقة مستحقة للمراجعة} other {# بطاقة مستحقة للمراجعة}}",
   "cards.due.body": "من مجموعاتك، ممزوجة معًا لتتدرّب على التمييز بينها.",
   "cards.due.review": "راجِع البطاقات المستحقة",
+  "cards.new.title":
+    "{count, plural, zero {لا بطاقات جديدة} one {بطاقة واحدة لم تدرسها بعد} two {بطاقتان لم تدرسهما بعد} few {# بطاقات لم تدرسها بعد} many {# بطاقة لم تدرسها بعد} other {# بطاقة لم تدرسها بعد}}",
+  "cards.new.body": "ابدأ بـ {title}.",
+  "cards.new.start": "ابدأ الدراسة",
 
   "cards.kind.flashcards": "بطاقات",
   "cards.kind.quiz": "اختبار",
@@ -441,6 +450,9 @@ const ar: Record<CardsMessageId, string> = {
 };
 
 /** Every message id the cards' code can show: the app's and their own. */
-export type MessageId = AppMessageId | CardsMessageId;
+export type MessageId = AppMessageId | FilingMessageId | CardsMessageId;
 
-export const CARDS_MESSAGES: Record<Locale, Record<CardsMessageId, string>> = { en, ar };
+export const CARDS_MESSAGES: Record<Locale, Record<CardsMessageId | FilingMessageId, string>> = {
+  en: { ...FILING_MESSAGES.en, ...en },
+  ar: { ...FILING_MESSAGES.ar, ...ar },
+};

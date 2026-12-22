@@ -1,5 +1,6 @@
 import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
+import { FILING_MESSAGES, type FilingMessageId } from "../courses/filing-messages";
 
 /**
  * The Library's own words (26-library.md §9), in English and Arabic. Kept apart from the app's catalog
@@ -346,6 +347,13 @@ const ar: Record<LibraryMessageId, string> = {
 };
 
 /** Every message id the Library's pages can show: the app's and their own. */
-export type MessageId = AppMessageId | LibraryMessageId;
+export type MessageId = AppMessageId | FilingMessageId | LibraryMessageId;
 
-export const LIBRARY_MESSAGES: Record<Locale, Record<LibraryMessageId, string>> = { en, ar };
+/** The Library's own words with those of filing under a course, merged over the app's by `LibraryI18n`. */
+export const LIBRARY_MESSAGES: Record<
+  Locale,
+  Record<LibraryMessageId | FilingMessageId, string>
+> = {
+  en: { ...FILING_MESSAGES.en, ...en },
+  ar: { ...FILING_MESSAGES.ar, ...ar },
+};

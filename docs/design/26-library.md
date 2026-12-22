@@ -100,6 +100,8 @@ The `@` list shows this thread's ready files first, then Library items matching 
 - **Kind and tag:** the kind chips are one choice (the pressed chip is the current one, `aria-pressed`); the tag Select lists the student's tags with their counts, "All tags" first.
 - **Add files:** the button opens the picker (multiple); a drag of files over the page shows the drop hint over the list ("Drop to add to your Library"); dropping adds them. Files are refused before sending when too large, not readable by Eulen, or empty.
 - **Remove:** immediate; the row leaves; a toast "Removed {title}" (or "Removed {count} items") with Undo. From an item's page, removing goes back to the list with the same toast.
+- **Course:** an item's menu adds it to a course, moves it to another or takes it out of the one it is in, with Undo (`46-courses.md` §4.3.1).
+- **On the free plan, once its one answer is used,** the page says so at the top with See plans, and adding files and asking are unavailable (`46-courses.md` §4.3.2).
 - **Tags:** typing in "Add a tag" and Enter adds it (stripped; a tag already on the item is not added twice; at the backend's limit the field says so and stops); a chip's ✕ removes it. Each change saves at once; a failure restores and says why.
 - **Note:** a Textarea with a count near the limit; Save appears when it differs from what is saved; Save is an async button (Saving…, Saved). Leaving with unsaved words keeps them in the field for the page's life only.
 - **Rename:** the title becomes a field in place (Enter saves, Escape restores, empty refused).
