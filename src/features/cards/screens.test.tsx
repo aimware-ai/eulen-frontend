@@ -909,6 +909,39 @@ describe("NewSetScreen", () => {
     expect(new Headers(sent?.[1]?.headers).get("Idempotency-Key")).not.toBeNull();
   });
 
+  it("takes focus to the first field that needs the student, unless they have moved on by then", async () => {
+    const user = userEvent.setup();
+    on("GET", "/v1/library/items", () => json(200, []));
+    setup(() => <NewSetScreen search={{}} />, "/cards/new");
+    await user.click(await screen.findByRole("tab", { name: "Write your own" }));
+    // The hand-over waits a frame, for the errors to be drawn: held here to place the student's move.
+    const frames: FrameRequestCallback[] = [];
+    const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    try {
+      const save = screen.getByRole("button", { name: "Save set" });
+      const title = screen.getByRole("textbox", { name: "Title" });
+      await user.click(save);
+      await screen.findByText("Give the set a title.");
+      // Pressed again, the frame comes with focus still on Save: it goes to the title.
+      for (const callback of frames.splice(0)) callback(0);
+      expect(title).toHaveFocus();
+
+      save.focus();
+      await user.click(save);
+      // The student is already in the next field when the frame comes (WebKit in CI, 2026-12-22: the
+      // card's answer was typed into the title): focus stays where they are.
+      const question = screen.getByRole("textbox", { name: "Question" });
+      question.focus();
+      for (const callback of frames.splice(0)) callback(0);
+      expect(question).toHaveFocus();
+    } finally {
+      frame.mockRestore();
+    }
+  });
+
   it("names a Library item the link chose, and makes a set from it", async () => {
     const user = userEvent.setup();
     on("GET", `/v1/library/items/${ITEM}`, () =>

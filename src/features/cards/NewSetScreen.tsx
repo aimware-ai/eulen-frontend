@@ -36,6 +36,7 @@ import {
 } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { type Refusal, refusalOf } from "./failures";
+import { focusFirstInvalid } from "./invalid";
 import type { MessageId } from "./messages";
 import { type Making, type Settled, useMakingList, useMakings } from "./making";
 import { refreshCards } from "./queries";
@@ -417,9 +418,7 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
     }
     setPagesWrong(problem !== null);
     if (problem !== null) {
-      requestAnimationFrame(() =>
-        formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
-      );
+      focusFirstInvalid(formRef.current);
       return;
     }
     if (localId !== null) makings.dismiss(localId);
@@ -635,10 +634,7 @@ function WriteForm({ course, remember }: { course: string | null; remember: bool
     };
     setProblems(checked);
     if (checked.title !== null || checked.rows.size > 0 || checked.none !== null) {
-      // Focus goes to the first field that needs the student, after the errors are drawn.
-      requestAnimationFrame(() => {
-        formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
-      });
+      focusFirstInvalid(formRef.current);
       return;
     }
     key.current ??= crypto.randomUUID();

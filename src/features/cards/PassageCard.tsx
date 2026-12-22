@@ -28,6 +28,7 @@ import {
 } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { CARD_REFUSED, type Refusal, refusalOf } from "./failures";
+import { focusFirstInvalid } from "./invalid";
 import { useKeys } from "./keys";
 import { flatten, refreshCards, useSets } from "./queries";
 import { RefusalNote } from "./RefusalNote";
@@ -89,9 +90,7 @@ function PassageForm({ file, passage, onClose, returnFocus }: PassageCardProps) 
     };
     setProblems(found);
     if (Object.keys(found).length > 0) {
-      requestAnimationFrame(() =>
-        question.current?.form?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
-      );
+      focusFirstInvalid(question.current?.form);
       return;
     }
     // Kept from here on: a first save that did go through would otherwise move a retry to its new set.

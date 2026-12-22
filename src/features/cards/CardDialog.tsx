@@ -17,6 +17,7 @@ import { useApiClient } from "../../lib/api";
 import { cue } from "../../lib/sound/sound";
 import { addCard, type Card, editCard, MAX_CARD_TEXT } from "./api";
 import { CARD_REFUSED, type Refusal, refusalOf } from "./failures";
+import { focusFirstInvalid } from "./invalid";
 import { useKeys } from "./keys";
 import { refreshCards } from "./queries";
 import { RefusalNote } from "./RefusalNote";
@@ -97,10 +98,7 @@ export function CardDialog({
     };
     setProblems(found);
     if (Object.keys(found).length > 0) {
-      // Focus goes to the first field that needs the student, after the errors are drawn.
-      requestAnimationFrame(() =>
-        form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
-      );
+      focusFirstInvalid(form.current);
       return;
     }
     setSaving(true);
