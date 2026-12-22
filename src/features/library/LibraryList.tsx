@@ -9,9 +9,11 @@ import { Button } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { Spinner } from "../../components/spinner/Spinner";
 import { isPlainClick } from "../../lib/layout/click";
+import type { Filed } from "../courses/filing";
 import { isReading, type LibraryItem, type ReferenceFormat } from "./api";
 import { ItemMenu } from "./ItemMenu";
 import { detailLine, titleOf } from "./words";
+import "./library.css";
 
 /** Rows drawn beyond the visible ones, so Tab and the arrow keys reach the next ones in place. */
 const OVERSCAN = 8;
@@ -34,9 +36,13 @@ export interface LibraryListProps {
   selecting: boolean;
   selected: ReadonlySet<string>;
   onSelectedChange: (id: string, selected: boolean) => void;
-  onAsk: (item: LibraryItem) => void;
+  /** Absent while nothing can be asked (the free answer is used). */
+  onAsk?: ((item: LibraryItem) => void) | undefined;
   onExport?: ((item: LibraryItem, format: ReferenceFormat) => void) | undefined;
-  onRemove: (item: LibraryItem) => void;
+  /** Each item as filing under a course needs it. */
+  filing: (item: LibraryItem) => Filed;
+  /** Absent on a course's page: there an item is taken out of the course, never removed. */
+  onRemove?: ((item: LibraryItem) => void) | undefined;
 }
 
 /** The icon for an item's kind: the file's type, a quote for a passage, a book for a reference. */
@@ -66,6 +72,7 @@ export function LibraryList({
   onSelectedChange,
   onAsk,
   onExport,
+  filing,
   onRemove,
 }: LibraryListProps) {
   const intl = useIntl();
@@ -204,9 +211,10 @@ export function LibraryList({
                   onOpen={() =>
                     void navigate({ to: "/library/$itemId", params: { itemId: item.id } })
                   }
-                  onAsk={reading || failed ? undefined : () => onAsk(item)}
+                  onAsk={reading || failed || onAsk === undefined ? undefined : () => onAsk(item)}
                   onExport={onExport === undefined ? undefined : (format) => onExport(item, format)}
-                  onRemove={() => onRemove(item)}
+                  filing={filing(item)}
+                  onRemove={onRemove === undefined ? undefined : () => onRemove(item)}
                 />
               )}
             </li>

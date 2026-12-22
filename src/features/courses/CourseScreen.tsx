@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
 import { ArrowLeft, ListChecks, MessageSquare } from "lucide-react";
-import { type ReactNode, type RefObject, useMemo, useRef } from "react";
+import { type ReactNode, type RefObject, useId, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList } from "../../components/attachment";
 import { Badge } from "../../components/badge";
@@ -9,14 +9,21 @@ import { Banner } from "../../components/banner";
 import { Button, ButtonLink, LinkButton } from "../../components/button";
 import { Disclosure } from "../../components/disclosure";
 import { DropZone } from "../../components/drop-zone";
+import {
+  Dropdown,
+  DropdownContent,
+  DropdownLinkItem,
+  DropdownTrigger,
+} from "../../components/dropdown";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
-import { surfaceAccess, useCapabilities } from "../capabilities";
+import { FreeAnswerUsed } from "../billing/FreeAnswer";
+import { surfaceAccess, useCapabilities, useFreeAnswer } from "../capabilities";
 import { pickerAccept, useAttachmentCapabilities } from "../attachments";
 import { CardsI18n } from "../cards/CardsI18n";
-import { useDue, useSets } from "../cards/queries";
-import { useRouterAnchor } from "../chat/anchor";
+import { useDue, useNewCards, useSets } from "../cards/queries";
+import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
 import { useCourseThreads } from "../conversation";
 import type { LibraryItem } from "../library/api";
 import { useItemActions } from "../library/actions";
@@ -24,90 +31,25 @@ import { useCitationExport } from "../library/exports";
 import { LibraryI18n } from "../library/LibraryI18n";
 import { LibraryList } from "../library/LibraryList";
 import { useCourseItems, useReadingItems } from "../library/queries";
-import { uploadItem, useLibraryUploads, useUploadList } from "../library/uploads";
+import {
+  type LibraryUpload,
+  uploadItem,
+  useLibraryUploads,
+  useUploadList,
+} from "../library/uploads";
 import { usesCourses } from "../preferences/profile";
 import { useMe } from "../preferences/usePreferences";
 import { useCourseTasks } from "../tasks/queries";
-import { type CourseDetail, languageOf, nameIn, otherName } from "./api";
+import { type CourseDetail, courseLabel, languageOf, nameIn, otherName } from "./api";
 import { CoursesI18n } from "./CoursesI18n";
-import type { MessageId } from "./messages";
-import { useCourse } from "./queries";
+import { useFiling } from "./filing";
+import { NextStep } from "./NextStep";
+import { More, Part, PartFailure, useT } from "./parts";
+import { useActiveCourses, useCourse, useMyCourses } from "./queries";
 import "./courses.css";
 
 /** A course page never selects Library items: selection is the Library's own. */
 const NONE_SELECTED: ReadonlySet<string> = new Set();
-
-function useT() {
-  const intl = useIntl();
-  return (id: MessageId, values?: Record<string, string | number>) =>
-    intl.formatMessage({ id }, values);
-}
-
-/** A part of the course page: a heading, an optional action beside it, then its content. */
-function Part({
-  id,
-  title,
-  action,
-  children,
-}: {
-  id: string;
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="eulen-courses-section" aria-labelledby={id}>
-      <div className="eulen-courses-part-head">
-        <h3 className="eulen-courses-heading" id={id}>
-          {title}
-        </h3>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/** A part's own failure, in place, with Try again: the rest of the page stays usable. */
-function PartFailure({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const t = useT();
-  return (
-    <div className="eulen-courses-failure" role="alert">
-      <span>{message}</span>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        {t("courses.tryAgain")}
-      </Button>
-    </div>
-  );
-}
-
-/** Loading the next page of a list: Show more, or its failure with Try again. */
-function More({
-  hasMore,
-  loading,
-  failed,
-  onMore,
-}: {
-  hasMore: boolean;
-  loading: boolean;
-  failed: boolean;
-  onMore: () => void;
-}) {
-  const t = useT();
-  if (failed) return <PartFailure message={t("courses.moreFailed")} onRetry={onMore} />;
-  if (!hasMore) return null;
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="eulen-courses-more"
-      loading={loading}
-      onClick={onMore}
-    >
-      {t("courses.more")}
-    </Button>
-  );
-}
 
 /** One list of what the university publishes, closed until it is wanted. */
 function FactList({ label, lines }: { label: string; lines: readonly string[] }) {
@@ -211,19 +153,88 @@ function Exams({ courseId }: { courseId: string }) {
   );
 }
 
+/**
+ * A file added here that the Library already had (46-courses.md §4.3): taken from the course it was in,
+ * said with both courses and Undo; added, where it was in none; or here already, and left as it was.
+ */
+function ExistingUpload({
+  upload,
+  course,
+  onSettled,
+}: {
+  upload: LibraryUpload;
+  course: CourseDetail;
+  /** The notice has been answered: it can go. */
+  onSettled: () => void;
+}) {
+  const t = useT();
+  const intl = useIntl();
+  const locale = languageOf(intl);
+  const renderLink = useRouterAnchor();
+  const file = useFiling();
+  const actions = useItemActions();
+  const { item, previousCourse } = upload;
+  const moved = previousCourse !== null && previousCourse !== course.id;
+  const from = useCourse(moved ? previousCourse : null);
+  // Its first words name both courses, so they wait for the other's name, or for it not to come.
+  if (item === null || from.isLoading) return null;
+  const names = {
+    name: <bdi key="name">{upload.name}</bdi>,
+    from: from.data === undefined ? "" : <bdi key="from">{nameIn(locale, from.data)}</bdi>,
+    to: <bdi key="to">{nameIn(locale, course)}</bdi>,
+  };
+  const words = moved
+    ? from.data === undefined
+      ? "courses.uploads.moved.unnamed"
+      : "courses.uploads.moved"
+    : previousCourse === course.id
+      ? "courses.uploads.here"
+      : "courses.uploads.added";
+  return (
+    <output className="eulen-courses-due">
+      <span>{intl.formatMessage({ id: words }, names)}</span>
+      {moved ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            onSettled();
+            void file(actions.filed(item), previousCourse);
+          }}
+        >
+          {t("courses.uploads.undo")}
+        </Button>
+      ) : (
+        <ButtonLink
+          href={`/library/${encodeURIComponent(item.id)}`}
+          render={renderLink}
+          variant="outline"
+          size="sm"
+          onClick={onSettled}
+        >
+          {t("courses.uploads.open")}
+        </ButtonLink>
+      )}
+    </output>
+  );
+}
+
 /** The student's files filed under the course: added here (dropped or chosen), read like the Library's. */
 function Materials({
-  courseId,
+  course,
   teaching,
+  refused,
   scroller,
 }: {
-  courseId: string;
+  course: CourseDetail;
   teaching: boolean;
+  /** The free answer is used: a file would be refused, and so would a question about one. */
+  refused: boolean;
   scroller: RefObject<HTMLDivElement | null>;
 }) {
   const t = useT();
   const intl = useIntl();
-  const renderLink = useRouterAnchor();
+  const courseId = course.id;
   const queryClient = useQueryClient();
   const items = useCourseItems(courseId);
   const registryQuery = useAttachmentCapabilities();
@@ -278,9 +289,9 @@ function Materials({
         selecting={false}
         selected={NONE_SELECTED}
         onSelectedChange={() => undefined}
-        onAsk={actions.askAbout}
+        onAsk={refused ? undefined : actions.askAbout}
         onExport={(item, format) => exportCitations({ kind: "item", id: item.id }, format)}
-        onRemove={(item) => void actions.remove([item])}
+        filing={actions.filed}
       />
     );
   }
@@ -301,13 +312,13 @@ function Materials({
       ) : (
         <DropZone
           onFiles={(files) => {
-            if (registry !== undefined && files.length > 0) {
+            if (registry !== undefined && !refused && files.length > 0) {
               uploads.add(files, registry.accepted, courseId);
             }
           }}
           accept={registry === undefined ? undefined : pickerAccept(registry.accepted)}
-          disabled={registry === undefined}
-          hint={t("courses.materials.hint")}
+          disabled={registry === undefined || refused}
+          hint={t(refused ? "courses.materials.refused" : "courses.materials.hint")}
         />
       )}
       {onTheirWay.length > 0 ? (
@@ -321,25 +332,14 @@ function Materials({
             onRetry={(id) => uploads.retry(id)}
           />
           {onTheirWay
-            .filter((upload) => upload.stage === "existing" && upload.item !== null)
+            .filter((upload) => upload.stage === "existing")
             .map((upload) => (
-              <div key={upload.localId} className="eulen-courses-due">
-                <span>
-                  {intl.formatMessage(
-                    { id: "courses.uploads.existing" },
-                    { name: <bdi key="name">{upload.name}</bdi> },
-                  )}
-                </span>
-                <ButtonLink
-                  href={`/library/${encodeURIComponent(upload.item?.id ?? "")}`}
-                  render={renderLink}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => uploads.remove(upload.localId)}
-                >
-                  {t("courses.uploads.open")}
-                </ButtonLink>
-              </div>
+              <ExistingUpload
+                key={upload.localId}
+                upload={upload}
+                course={course}
+                onSettled={() => uploads.remove(upload.localId)}
+              />
             ))}
         </div>
       ) : null}
@@ -348,12 +348,13 @@ function Materials({
   );
 }
 
-/** The course's sets, with what is due across them and a review of only those. */
+/** The course's sets, with what is due across them and a review of only those, then what is new. */
 function Flashcards({ courseId }: { courseId: string }) {
   const t = useT();
   const renderLink = useRouterAnchor();
   const sets = useSets({ course: courseId });
   const due = useDue(courseId);
+  const fresh = useNewCards(courseId);
   const all = (sets.data?.pages ?? []).flatMap((page) => page.body);
   const dueCount = due.data?.total_due ?? 0;
 
@@ -381,6 +382,9 @@ function Flashcards({ courseId }: { courseId: string }) {
                   <span>{t("courses.cards.count", { count: set.card_count })}</span>
                   {set.due_count > 0 ? (
                     <span>{t("courses.cards.due", { count: set.due_count })}</span>
+                  ) : null}
+                  {set.new_count > 0 ? (
+                    <span>{t("courses.cards.fresh", { count: set.new_count })}</span>
                   ) : null}
                 </span>
               </Link>
@@ -418,13 +422,26 @@ function Flashcards({ courseId }: { courseId: string }) {
           <ButtonLink
             href={`/cards/review?course=${courseId}`}
             render={renderLink}
-            variant="primary"
+            variant="outline"
             size="sm"
           >
             {t("courses.cards.review")}
           </ButtonLink>
         </div>
       ) : null}
+      {fresh === null ? null : (
+        <div className="eulen-courses-due">
+          <span>{t("courses.cards.fresh", { count: fresh.count })}</span>
+          <ButtonLink
+            href={`/cards/${fresh.set.id}/study?scope=all`}
+            render={renderLink}
+            variant="outline"
+            size="sm"
+          >
+            {t("courses.cards.start")}
+          </ButtonLink>
+        </div>
+      )}
       {body}
     </Part>
   );
@@ -580,6 +597,32 @@ function ExamPreparation({ courseId }: { courseId: string }) {
   );
 }
 
+/** From one course the person is working in to another, without going back to the list. */
+function CourseSwitcher({ courseId }: { courseId: string }) {
+  const t = useT();
+  const locale = languageOf(useIntl());
+  const others = (useActiveCourses().data ?? []).filter(({ course }) => course.id !== courseId);
+  if (others.length === 0) return null;
+  return (
+    <Dropdown>
+      <DropdownTrigger variant="ghost" size="sm">
+        {t("courses.switch")}
+      </DropdownTrigger>
+      <DropdownContent align="end">
+        {others.map(({ course }) => (
+          <DropdownLinkItem
+            key={course.id}
+            href={`/courses/${course.id}`}
+            render={<RouterAnchor />}
+          >
+            <span dir="auto">{courseLabel(locale, course)}</span>
+          </DropdownLinkItem>
+        ))}
+      </DropdownContent>
+    </Dropdown>
+  );
+}
+
 function CoursePage({ courseId }: { courseId: string }) {
   const t = useT();
   const intl = useIntl();
@@ -589,6 +632,10 @@ function CoursePage({ courseId }: { courseId: string }) {
   const course = useCourse(courseId);
   const teaching = me?.role === "lecturer";
   const scroller = useRef<HTMLDivElement>(null);
+  const freeNote = useId();
+  const free = useFreeAnswer();
+  // Where the student's own plan places the course, and only what the plan states.
+  const planned = useMyCourses(!teaching).data?.find((entry) => entry.course.id === courseId);
 
   const back = (
     <ButtonLink
@@ -597,7 +644,6 @@ function CoursePage({ courseId }: { courseId: string }) {
       variant="ghost"
       size="sm"
       leadingIcon={<ArrowLeft strokeWidth={2} className="eulen-icon-directional" />}
-      className="eulen-courses-back"
     >
       {t("courses.course.back")}
     </ButtonLink>
@@ -638,6 +684,8 @@ function CoursePage({ courseId }: { courseId: string }) {
       other === name ? null : other,
       data.code,
       nameIn(locale, data.university),
+      planned?.year == null ? null : t("courses.year", { year: planned.year }),
+      planned?.semester == null ? null : t("courses.semester", { semester: planned.semester }),
       data.credit_hours === null ? null : t("courses.hours", { hours: data.credit_hours }),
     ].filter((part): part is string => part !== null && part !== "");
     content = (
@@ -660,18 +708,41 @@ function CoursePage({ courseId }: { courseId: string }) {
               ) : null}
             </p>
           </div>
-          <ButtonLink
-            href={`/?course=${courseId}`}
-            render={renderLink}
-            variant="primary"
-            leadingIcon={<MessageSquare strokeWidth={2} />}
-          >
-            {t("courses.course.ask")}
-          </ButtonLink>
+          <div className="eulen-course-actions">
+            {free === "used" ? (
+              <Button disabled aria-describedby={freeNote}>
+                {t("courses.course.ask")}
+              </Button>
+            ) : (
+              <ButtonLink
+                href={`/?course=${courseId}`}
+                render={renderLink}
+                variant="primary"
+                leadingIcon={<MessageSquare strokeWidth={2} />}
+              >
+                {t("courses.course.ask")}
+              </ButtonLink>
+            )}
+          </div>
         </header>
+        {free === null ? null : (
+          <div id={freeNote}>
+            {free === "used" ? (
+              <FreeAnswerUsed />
+            ) : (
+              <p className="eulen-courses-hint">{t("freeAnswer.unused")}</p>
+            )}
+          </div>
+        )}
         {data.withdrawn ? <Banner tone="info">{t("courses.course.withdrawn")}</Banner> : null}
+        <NextStep courseId={courseId} />
         <About course={data} />
-        <Materials courseId={courseId} teaching={teaching} scroller={scroller} />
+        <Materials
+          course={data}
+          teaching={teaching}
+          refused={free === "used"}
+          scroller={scroller}
+        />
         {teaching ? <Exams courseId={courseId} /> : null}
         <Flashcards courseId={courseId} />
         <Conversations courseId={courseId} />
@@ -684,7 +755,10 @@ function CoursePage({ courseId }: { courseId: string }) {
   return (
     <div ref={scroller} className="eulen-settings-page eulen-courses-page">
       <div className="eulen-courses-column">
-        {back}
+        <div className="eulen-course-nav">
+          {back}
+          <CourseSwitcher courseId={courseId} />
+        </div>
         {content}
       </div>
     </div>

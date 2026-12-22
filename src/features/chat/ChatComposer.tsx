@@ -906,6 +906,8 @@ export function ChatComposer({
   const unverified = me !== undefined && !me.email_verified;
   const limited =
     shownRefusal !== null && shownRefusal.code !== null && LIMITS.has(shownRefusal.code);
+  // The free plan's one answer is known to be used before anything is written, so it is said then.
+  const freeUsed = usage?.free_allowance?.session_used === true;
   let blocked: ComposerBlock | undefined;
   if (unverified) {
     blocked = { reason: t("conversation.error.emailUnverified") };
@@ -924,6 +926,8 @@ export function ChatComposer({
               ),
       action: limitAction(shownRefusal),
     };
+  } else if (freeUsed) {
+    blocked = { reason: t("conversation.error.freeAllowance"), action: seePlans };
   } else if (convening) {
     blocked = { reason: t("chat.council.sending") };
   } else if (sendWith !== "message") {
@@ -940,14 +944,14 @@ export function ChatComposer({
   }
 
   // A follow-up pressed under an answer is sent as this composer sends: refused, the composer says why
-  // and holds the question. While a refusal or an unverified address blocks sending, the question is
+  // and holds the question. While a refusal, a used free answer or an unverified address blocks sending, it is
   // put in the empty field beside the reason instead of being sent to be refused again.
   const askRef = useComposerAsk();
   useEffect(() => {
     // Follow-ups exist only under a thread's answers.
     if (threadId === null) return undefined;
     askRef.current = (question) => {
-      if (unverified || limited) {
+      if (unverified || limited || freeUsed) {
         const current = store.getState().drafts[draftKey] ?? EMPTY_DRAFT;
         if (current.text.trim() === "")
           actions.update(draftKey, () => ({ ...current, text: question }));
@@ -973,7 +977,7 @@ export function ChatComposer({
       : t(sendWith === "research" ? "chat.research.leavesFiles" : "chat.council.leavesFiles");
 
   const near: UsagePool[] =
-    usage === undefined || limited
+    usage === undefined || limited || freeUsed
       ? []
       : (["general", "web_search"] as const).filter((pool) => usage[pool].near);
 

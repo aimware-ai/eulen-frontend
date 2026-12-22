@@ -46,6 +46,11 @@ export interface LibraryUpload {
   item: LibraryItem | null;
   /** The course page it was added from (46-courses.md), which it is filed under; null from the Library. */
   course: string | null;
+  /**
+   * For `existing` on a course's page: the course the file was in before, which it has now left unless
+   * it is this one; null where it was in none.
+   */
+  previousCourse: string | null;
 }
 
 interface State {
@@ -74,6 +79,11 @@ interface Held {
   /** One key for every attempt to open this file, so a repeat is the same request. */
   key: string;
   controller: AbortController | null;
+  /**
+   * The course an existing file was in when it was first found, kept across attempts: a move whose
+   * answer was lost is still told as a move when tried again.
+   */
+  found?: string | null;
 }
 
 export function createLibraryUploads({
@@ -177,6 +187,7 @@ export function createLibraryUploads({
       });
       const found = opened.item;
       if (found === null) return;
+      if (entry.found === undefined) entry.found = found.course_id;
       // The same file already in the Library is answered as it is: filed here, it moves to this course.
       const item =
         found.existing && upload.course !== null && found.course_id !== upload.course
@@ -187,7 +198,12 @@ export function createLibraryUploads({
           : found;
       held.delete(localId);
       if (item.existing) {
-        write(localId, { stage: "existing", progress: null, item });
+        write(localId, {
+          stage: "existing",
+          progress: null,
+          item,
+          previousCourse: entry.found ?? null,
+        });
       } else {
         // The list shows it from here, reading, then ready (`useReadingItems`).
         drop(localId);
@@ -226,6 +242,7 @@ export function createLibraryUploads({
           failure,
           item: null,
           course,
+          previousCourse: null,
         });
         // A refused file is never sent, so its bytes are not kept.
         if (failure === null) {

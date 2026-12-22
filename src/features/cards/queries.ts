@@ -101,6 +101,17 @@ export function useDue(course: string | null = null) {
   });
 }
 
+/**
+ * The cards never studied, across every set or one course's, and a set to start them in: the newest that
+ * holds any. Null when there are none, or none in the sets read so far.
+ */
+export function useNewCards(course: string | null = null): { count: number; set: CardSet } | null {
+  const count = useDue(course).data?.total_new ?? 0;
+  const sets = useSets(course === null ? null : { course });
+  const set = flatten(sets.data).find((each) => each.new_count > 0);
+  return count === 0 || set === undefined ? null : { count, set };
+}
+
 /** Reads everything again: a session was saved, a set made or deleted. */
 export function refreshCards(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: CARDS_KEY });

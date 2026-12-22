@@ -1,6 +1,13 @@
 import type { IntlShape } from "react-intl";
 import type { IsoDate, Weekday } from "../../components/date-picker";
-import { type PreparationLead, leadOf, type Task, type TaskDefinition, type TaskKind } from "./api";
+import {
+  LEAD_MINUTES,
+  leadOf,
+  type PreparationLead,
+  type Task,
+  type TaskDefinition,
+  type TaskKind,
+} from "./api";
 import type { MessageId } from "./messages";
 
 /**
@@ -120,6 +127,11 @@ export function wallClock(instant: string, timeZone: string): { date: IsoDate; t
   };
 }
 
+/** The day and time now on the clock of `timeZone`. */
+export function nowIn(timeZone: string): { date: IsoDate; time: TimeOfDay } {
+  return wallClock(new Date().toISOString(), timeZone);
+}
+
 /** A day and a time on the task's own clock, as the backend reads one without an offset (§14.2). */
 function localInstant(date: IsoDate, time: TimeOfDay): string {
   return `${date}T${time}:00`;
@@ -201,6 +213,39 @@ export function whenOf(task: Task): When | null {
   return task.prepare_before_minutes === 0 ? { mode: "at", ...deadline } : null;
 }
 
+/** The leads in days: preparation runs at its own and at each shorter one (`deadline_prep`, §6.1). */
+const LEAD_DAYS = [7, 3, 1] as const;
+
+const DAY_MINUTES = 24 * 60;
+
+/**
+ * When a preparation will run (§6.1): 7, 3 and 1 days before for a week's lead, 3 and 1 for three days',
+ * once for a shorter one. Where the start has passed, once right away (null) unless the next is within
+ * half a day, then what is still ahead. A task that has already run (`begun`) goes on with what is ahead,
+ * and starts again only for a deadline that `moved` with nothing left before it. Said before saving; the
+ * saved task's own runs (`upcoming_runs`) are the backend's. `now` is the task's clock.
+ */
+export function preparationRuns(
+  when: Extract<When, { mode: "deadline" }>,
+  now: { date: IsoDate; time: TimeOfDay },
+  { begun, moved }: { begun: boolean; moved: boolean } = { begun: false, moved: false },
+): (IsoDate | null)[] {
+  const minutesAt = (date: IsoDate, time: TimeOfDay) => Date.parse(`${date}T${time}Z`) / 60_000;
+  const deadline = minutesAt(when.date, when.time);
+  const current = minutesAt(now.date, now.time);
+  if (Number.isNaN(deadline) || deadline <= current) return [];
+  const lead = LEAD_MINUTES[when.lead];
+  const later = LEAD_DAYS.map((days) => days * DAY_MINUTES).filter((minutes) => minutes < lead);
+  const starts = [lead, ...later].map((minutes) => deadline - minutes);
+  const ahead = starts.filter((start) => start > current);
+  const days = ahead.map((start) => new Date(start * 60_000).toISOString().slice(0, 10));
+  const [next] = ahead;
+  const startsNow =
+    ahead.length < starts.length &&
+    (next === undefined ? !begun || moved : !begun && next - current > DAY_MINUTES / 2);
+  return startsNow ? [null, ...days] : days;
+}
+
 // ---------- In words ----------
 
 type Format = (id: MessageId, values?: Record<string, string | number>) => string;
@@ -267,8 +312,10 @@ export function scheduleWords(intl: IntlShape, format: Format, task: Task): stri
           deadline,
         });
       }
-      return when.lead === "at_deadline"
-        ? format("tasks.when.atDeadline", { deadline })
-        : format("tasks.when.before", { lead: leadWords(format, when.lead), deadline });
+      if (when.lead === "at_deadline") return format("tasks.when.atDeadline", { deadline });
+      return format(
+        LEAD_MINUTES[when.lead] > DAY_MINUTES ? "tasks.when.from" : "tasks.when.before",
+        { lead: leadWords(format, when.lead), deadline },
+      );
   }
 }
