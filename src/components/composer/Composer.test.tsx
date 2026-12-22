@@ -122,10 +122,9 @@ describe("Composer", () => {
   });
 
   it("keeps an unreported input that comes the moment the field is on the page", async () => {
-    // Chromium in CI, 2026-12-22 (groups.spec.ts:224 on PR #125): with the field's own listener added
-    // after the browser painted, words typed as the app opened came before it and were lost all the
-    // same. A screen's layout effect runs once the field is on the page and before any painting: an
-    // input from there must be reported.
+    // With the field's own listener added after the browser painted, an input between the field reaching
+    // the page and that painting went unreported. A screen's layout effect runs in that gap: an input
+    // from there must be reported.
     renderIn(<TypedAtOnce />);
     // The field's listener reports once React has had its turn: a microtask later.
     await waitFor(() =>
