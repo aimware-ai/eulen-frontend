@@ -101,7 +101,8 @@ test("a file is uploaded to storage, read, and sent with the message; a disguise
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     Buffer.alloc(32),
   ]);
-  await page.locator('input[type="file"]').setInputFiles([
+  // The composer's own: the new chat's ways to start carry another file input.
+  await page.locator("input.eulen-attachment-input").setInputFiles([
     { name: "notes.txt", mimeType: "text/plain", buffer: notes },
     { name: "picture.txt", mimeType: "text/plain", buffer: disguised },
   ]);
