@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, type Ref, useId, useImperativeHandle, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
@@ -274,8 +274,22 @@ function ExamForm({
   );
 }
 
-/** One course's exam dates (`courseId`), past ones included; or, with null, every one still ahead. */
-export function ExamDates({ courseId }: { courseId: string | null }) {
+/** Opens the form for a new exam, from the page's own button. */
+export interface ExamDatesHandle {
+  add: () => void;
+}
+
+/**
+ * One course's exam dates (`courseId`), past ones included; or, with null, every one still ahead. Given a
+ * `ref`, the page has its own button to add one, so this shows none.
+ */
+export function ExamDates({
+  courseId,
+  ref,
+}: {
+  courseId: string | null;
+  ref?: Ref<ExamDatesHandle>;
+}) {
   const t = useT();
   const headingId = useId();
   const exams = useExams(courseId);
@@ -290,6 +304,7 @@ export function ExamDates({ courseId }: { courseId: string | null }) {
     setLast(exam);
     setForm({ exam });
   };
+  useImperativeHandle(ref, () => ({ add: () => open(null) }));
   const Heading = courseId === null ? "h2" : "h3";
 
   return (
@@ -298,9 +313,11 @@ export function ExamDates({ courseId }: { courseId: string | null }) {
         <Heading className="eulen-courses-heading" id={headingId}>
           {t("courses.dates.title")}
         </Heading>
-        <Button variant="ghost" size="sm" onClick={() => open(null)}>
-          {t("courses.dates.add")}
-        </Button>
+        {ref === undefined ? (
+          <Button variant="ghost" size="sm" onClick={() => open(null)}>
+            {t("courses.dates.add")}
+          </Button>
+        ) : null}
       </div>
       {exams.isPending ? (
         <Placeholder variant="rows" count={1} />
