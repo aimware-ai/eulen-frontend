@@ -48,6 +48,7 @@ unknowns: none
 - **The space decides, not the device:** the frame measures its own width (in `rem`, so text size moves the thresholds with it); in the app that is the viewport's, in the playground the window it is shown in. Until measured, or where nothing can measure it, the viewport's width stands in.
 - The rail's sheet closes when the space grows past 64 rem; a choice in the rail closes it (the screen passes `onNavigate`).
 - An opened source takes focus at its heading; closing it returns focus to what opened it. A new source (a different `key`) takes focus again.
+- The page behind the workspace never scrolls, even while a list or menu is laid out past the window's edge: a scroll of the page's own, taken back as the list closes, moves what is about to be pressed.
 - The dock is in flow below the conversation, so the conversation scrolls in the space above it and nothing is ever hidden behind the composer, which floats on the elevation (`Composer floating`).
 
 ## Motion
@@ -76,4 +77,4 @@ The whole composition mirrors: the rail at the right, a source at the left. The 
 
 ## Tests
 
-`WorkspaceFrame.test.tsx` (wide: navigation beside with the corner button, the source beside with focus moved and returned; collapsed: gone and brought back, shown at the edge and taken away, kept while a menu is open, no edge without hover, pinned by the button; narrow: the sheet from the corner button, closing on a choice; the source as a sheet). `e2e/workspace.spec.ts` (over the whole window, collapsing and the edge; the narrow sheet with Escape and focus return; the sheet from the right in Arabic; axe). `e2e/backend/workspace-frame.spec.ts` (against a real backend: kept across visits, the Writer's rule, the edge in both directions).
+`WorkspaceFrame.test.tsx` (wide: navigation beside with the corner button, the source beside with focus moved and returned; collapsed: gone and brought back, shown at the edge and taken away, kept while a menu is open, no edge without hover, pinned by the button; narrow: the sheet from the corner button, closing on a choice; the source as a sheet). `e2e/anchored-lists.spec.ts` (the page keeps still under an open list; Save right after a choice). `e2e/workspace.spec.ts` (over the whole window, collapsing and the edge; the narrow sheet with Escape and focus return; the sheet from the right in Arabic; axe). `e2e/backend/workspace-frame.spec.ts` (against a real backend: kept across visits, the Writer's rule, the edge in both directions).

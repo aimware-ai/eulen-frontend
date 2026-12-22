@@ -1,6 +1,6 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, X } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { matchesAll } from "../../lib/text/fold";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
@@ -74,12 +74,16 @@ export function Combobox({
   const errorId = useId();
   const invalid = error !== undefined && error !== "";
   const selected = options.find((option) => option.value === value) ?? null;
+  // The choice as Base UI is given it: the same object until the choice or its name changes. A new object
+  // for the same choice, as when the options arrive, would write its name over what is being typed.
+  const [held, setHeld] = useState(selected);
+  if (held?.value !== selected?.value || held?.label !== selected?.label) setHeld(selected);
 
   return (
     <div className={["eulen-combobox", className].filter(Boolean).join(" ")}>
       <BaseCombobox.Root<ComboboxOption>
         items={options}
-        value={selected}
+        value={held}
         onValueChange={(next) => {
           onValueChange(next?.value ?? null);
           if (next !== null) cue("select");
