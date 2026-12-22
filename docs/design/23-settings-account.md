@@ -217,7 +217,7 @@ What Eulen remembers about the student (blueprint §6.6): every fact it holds, i
 
 | Area | States |
 |---|---|
-| The page | loading (the contents and the chapters keep their places, with a placeholder where each part will be, and the page is marked busy for assistive technology); the account failed to load (said once, in place, with Try again and the reference; the display's own part stays, since it is this browser's and may be what makes the page readable, and so does the way to Plan and usage, which needs nothing of the account); offline (each control says it can't connect, keeps what was typed) |
+| The page | loading (the contents and the chapters keep their places, with a placeholder where each part will be, and the page is marked busy for assistive technology; opened with the account already known, only the chapters after the first are held, for the page’s first frame, so the press that opens it is answered within its budget); the account failed to load (said once, in place, with Try again and the reference; the display's own part stays, since it is this browser's and may be what makes the page readable, and so does the way to Plan and usage, which needs nothing of the account); offline (each control says it can't connect, keeps what was typed) |
 | Picture | none (initials); uploading (progress); refused before upload (the limit); refused by the server (its words); suspended; removing |
 | Profile form | unchanged; changed; saving; saved; saved with a context message; refused (under the field); failed (toast, Try again) |
 | Email | current; form open; sending; waiting for both confirmations (pending address shown); one confirmed; changed; refused |

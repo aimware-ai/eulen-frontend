@@ -36,6 +36,11 @@ const en = {
   "dashboard.cards.reviewLabel": "Review due cards",
   "dashboard.deadlines": "Coming up",
   "dashboard.deadline.due": "Due {when}",
+  "dashboard.exam.of": "{course}: {exam}",
+  "dashboard.exam.when": "{day} · {away}",
+  "dashboard.deadline.course": "{course}, due {when}",
+  "dashboard.cards.courses": "Due in each course",
+  "dashboard.cards.courseDue": "{count, plural, one {# card due} other {# cards due}}",
   "dashboard.findings": "Found by your tasks",
   "dashboard.finding.found": "Found {when}",
   "dashboard.tasks.title": "Hand off work that keeps going",
@@ -46,6 +51,9 @@ const en = {
   "dashboard.continue": "Pick up where you left off",
   "dashboard.continue.label": "Your recent conversations",
   "dashboard.continue.when": "Last active {when}",
+
+  "dashboard.courses": "Courses you’re working in",
+  "dashboard.courses.when": "Last worked on {when}",
 
   "dashboard.study": "Your study days",
   "dashboard.streak.days": "{days, plural, one {# day in a row} other {# days in a row}}",
@@ -65,6 +73,7 @@ const en = {
   "dashboard.recap.daysStudied.value": "{days, number} of {total, number}",
   "dashboard.recap.turns": "Messages answered",
   "dashboard.recap.streak": "In a row at the week’s end",
+  "dashboard.recap.courses": "Courses",
   "dashboard.recap.topics": "Topics",
   "dashboard.recap.findings": "Found by your tasks",
   "dashboard.recap.milestones": "Milestones",
@@ -101,6 +110,12 @@ const ar: Record<DashboardMessageId, string> = {
   "dashboard.cards.reviewLabel": "راجِع البطاقات المستحقة",
   "dashboard.deadlines": "قريبًا",
   "dashboard.deadline.due": "الموعد {when}",
+  "dashboard.exam.of": "{course}: {exam}",
+  "dashboard.exam.when": "{day} · {away}",
+  "dashboard.deadline.course": "{course}، الموعد {when}",
+  "dashboard.cards.courses": "المستحق في كل مقرر",
+  "dashboard.cards.courseDue":
+    "{count, plural, zero {لا بطاقات مستحقة} one {بطاقة واحدة مستحقة} two {بطاقتان مستحقتان} few {# بطاقات مستحقة} many {# بطاقة مستحقة} other {# بطاقة مستحقة}}",
   "dashboard.findings": "ما وجدته مهامك",
   "dashboard.finding.found": "وُجد {when}",
   "dashboard.tasks.title": "سلّم عملًا يستمر من تلقاء نفسه",
@@ -111,6 +126,9 @@ const ar: Record<DashboardMessageId, string> = {
   "dashboard.continue": "تابِع من حيث توقفت",
   "dashboard.continue.label": "محادثاتك الأخيرة",
   "dashboard.continue.when": "آخر نشاط {when}",
+
+  "dashboard.courses": "مقرراتك الحالية",
+  "dashboard.courses.when": "آخر عمل {when}",
 
   "dashboard.study": "أيام دراستك",
   "dashboard.streak.days":
@@ -131,6 +149,7 @@ const ar: Record<DashboardMessageId, string> = {
   "dashboard.recap.daysStudied.value": "{days, number} من {total, number}",
   "dashboard.recap.turns": "الرسائل التي أُجيب عنها",
   "dashboard.recap.streak": "على التوالي في نهاية الأسبوع",
+  "dashboard.recap.courses": "المقررات",
   "dashboard.recap.topics": "الموضوعات",
   "dashboard.recap.findings": "ما وجدته مهامك",
   "dashboard.recap.milestones": "الإنجازات",

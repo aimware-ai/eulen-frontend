@@ -278,6 +278,7 @@ function Frame({ children }: { children: ReactNode }) {
   const railCollapsed = (inWriter ? writerRail : kept) === "collapsed";
   return (
     <WorkspaceFrame
+      fillsWindow
       railNotice={
         unread > 0
           ? intl.formatMessage({ id: "notifications.newCount" }, { count: unread })

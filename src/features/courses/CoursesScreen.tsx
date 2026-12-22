@@ -11,6 +11,7 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { useRouterAnchor } from "../chat/anchor";
+import { ExamDates } from "../exams/ExamDates";
 import type { Me } from "../preferences";
 import { usesCourses } from "../preferences/profile";
 import { useMe } from "../preferences/usePreferences";
@@ -384,7 +385,10 @@ function CoursesPage() {
       <div className="eulen-courses-column">
         <ActiveCourses />
         {me?.role === "lecturer" ? (
-          <FindCourse teaching={me.university} />
+          <>
+            <FindCourse teaching={me.university} />
+            <ExamDates courseId={null} />
+          </>
         ) : (
           <>
             <section className="eulen-courses-section" aria-labelledby="eulen-courses-mine">
@@ -393,6 +397,7 @@ function CoursesPage() {
               </h2>
               <MyCourses />
             </section>
+            <ExamDates courseId={null} />
             <FindCourse teaching={null} />
           </>
         )}

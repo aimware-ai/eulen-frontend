@@ -49,7 +49,7 @@ import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
 import { when } from "./format";
 import type { MessageId } from "./messages";
-import { attemptKey, refreshCards, useCards, useDue, useSet } from "./queries";
+import { attemptKey, refreshCards, useCards, useDue, useExamCards, useSet } from "./queries";
 import {
   answeredCount,
   current,
@@ -101,6 +101,8 @@ interface SessionProps {
    * limit. Absent where the question is not asked (a whole set, a retake).
    */
   budget?: number | null;
+  /** The cards are for an exam: not all are due yet, so none is called due. */
+  forExam?: boolean;
 }
 
 /** The answers "How much time do you have today?" offers, in minutes, beside No limit. */
@@ -215,7 +217,16 @@ function digitOf(code: string): number | null {
 
 // ---------- One session ----------
 
-function Session({ title, deck: given, save, exit, retakeHref, next, budget }: SessionProps) {
+function Session({
+  title,
+  deck: given,
+  save,
+  exit,
+  retakeHref,
+  next,
+  budget,
+  forExam = false,
+}: SessionProps) {
   const t = useT();
   const navigate = useNavigate();
   const client = useApiClient();
@@ -508,7 +519,7 @@ function Session({ title, deck: given, save, exit, retakeHref, next, budget }: S
               {t("cards.time.up.title")}
             </h2>
             <p>
-              {t("cards.time.up.body", {
+              {t(forExam ? "cards.time.up.body.exam" : "cards.time.up.body", {
                 done: answeredCount(state),
                 left: deck.length - state.index,
               })}
@@ -1068,11 +1079,13 @@ function Timed({
   title,
   exit,
   due,
+  forExam = false,
   children,
 }: {
   title: string;
   exit: { href: string; label: string };
   due: number;
+  forExam?: boolean;
   children: (budget: number | null) => ReactNode;
 }) {
   const t = useT();
@@ -1086,7 +1099,7 @@ function Timed({
         <h2 className="eulen-study-score" id={headingId} ref={headingRef} tabIndex={-1}>
           {t("cards.time.title")}
         </h2>
-        <p>{t("cards.time.body", { count: due })}</p>
+        <p>{t(forExam ? "cards.time.body.exam" : "cards.time.body", { count: due })}</p>
         <div className="eulen-study-time">
           {TIME_CHOICES.map((minutes) => (
             <Button key={minutes} variant="outline" size="lg" onClick={() => setBudget(minutes)}>
@@ -1167,16 +1180,18 @@ export function SetStudyScreen(props: {
 
 // ---------- Across sets ----------
 
-function DueReview({ course }: { course: string | null }) {
+function DueReview({ course, exam }: { course: string | null; exam: string | null }) {
   const t = useT();
   const client = useApiClient();
-  const due = useDue(course);
+  const dueNow = useDue(course, exam === null);
+  const beforeExam = useExamCards(exam);
+  const due = exam === null ? dueNow : beforeExam;
   const keyFor = useKeys();
   const exit =
     course === null
       ? { href: "/cards", label: t("cards.summary.backAll") }
       : { href: `/courses/${course}`, label: t("cards.summary.backCourse") };
-  const title = t("cards.study.dueTitle");
+  const title = t(exam === null ? "cards.study.dueTitle" : "cards.study.examTitle");
 
   if (due.data === undefined && due.isError) {
     return (
@@ -1212,17 +1227,28 @@ function DueReview({ course }: { course: string | null }) {
           <StateMessage
             tone="empty"
             character="sleeping"
-            title={t("cards.study.nothingDueAll.title")}
-            description={t("cards.study.nothingDueAll.body")}
+            title={t(
+              exam === null ? "cards.study.nothingDueAll.title" : "cards.study.nothingExam.title",
+            )}
+            description={t(
+              exam === null ? "cards.study.nothingDueAll.body" : "cards.study.nothingExam.body",
+            )}
             headingLevel={2}
           />
         </Notice>
       }
     >
       {(deck) => (
-        <Timed title={title} exit={exit} due={deck.length}>
+        <Timed title={title} exit={exit} due={deck.length} forExam={exam !== null}>
           {(budget) => (
-            <Session title={title} deck={deck} save={save} exit={exit} budget={budget} />
+            <Session
+              title={title}
+              deck={deck}
+              save={save}
+              exit={exit}
+              budget={budget}
+              forExam={exam !== null}
+            />
           )}
         </Timed>
       )}
@@ -1232,12 +1258,19 @@ function DueReview({ course }: { course: string | null }) {
 
 /**
  * `/cards/review`: every due card across the student's sets, interleaved (F9); with `?course=`, those of
- * the sets filed under that course (46-courses.md §4.3).
+ * the sets filed under that course (46-courses.md §4.3), and with `&exam=` the ones to go through before
+ * that exam (§4.5).
  */
-export function DueReviewScreen({ course }: { course: string | null }) {
+export function DueReviewScreen({
+  course,
+  exam = null,
+}: {
+  course: string | null;
+  exam?: string | null;
+}) {
   return (
     <CardsI18n>
-      <DueReview key={course ?? ""} course={course} />
+      <DueReview key={exam ?? course ?? ""} course={course} exam={exam} />
     </CardsI18n>
   );
 }

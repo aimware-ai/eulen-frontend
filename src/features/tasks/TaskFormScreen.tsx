@@ -65,6 +65,9 @@ export interface NewTaskSearch {
   thread?: string;
   /** The course to prepare for (46-courses.md): the kind is then preparation, and fixed. */
   course?: string;
+  /** The course's saved exam, which the preparation starts from: its day, and its time if known. */
+  date?: string;
+  time?: string;
 }
 
 const DEFAULT_TIME = "09:00";
@@ -76,13 +79,21 @@ function defaultRepeat(): Repeat {
   return { frequency: "daily", days: [], time: DEFAULT_TIME };
 }
 
+type Exam = Pick<NewTaskSearch, "date" | "time">;
+
 /** Where each kind starts (§6.1): watching every day, preparing ahead of a date, researching now. */
-function defaultWhen(kind: TaskKind, editing: boolean): When {
+function defaultWhen(kind: TaskKind, editing: boolean, exam: Exam = {}): When {
   switch (kind) {
     case "recurring_monitoring":
       return { mode: "repeat", repeat: defaultRepeat() };
     case "deadline_prep":
-      return { mode: "deadline", date: "", time: DEFAULT_TIME, lead: "one_week", repeat: null };
+      return {
+        mode: "deadline",
+        date: exam.date ?? "",
+        time: exam.time ?? DEFAULT_TIME,
+        lead: "one_week",
+        repeat: null,
+      };
     default:
       return editing ? { mode: "at", date: "", time: DEFAULT_TIME } : { mode: "now" };
   }
@@ -172,6 +183,7 @@ function NewTask({ search }: { search: NewTaskSearch }) {
         initialKind={search.type ?? null}
         threadId={search.thread ?? null}
         courseId={search.course ?? null}
+        exam={search}
       />
     </Frame>
   );
@@ -247,12 +259,14 @@ function TaskForm({
   initialKind,
   threadId,
   courseId,
+  exam,
 }: {
   task: Task | null;
   initialKind: TaskKind | null;
   threadId: string | null;
   /** The course a preparation prepares for: fixes the kind, and is named above the instruction. */
   courseId: string | null;
+  exam?: Exam;
 }) {
   const intl = useIntl();
   const t = (id: MessageId, values?: Record<string, string | number>) =>
@@ -275,7 +289,7 @@ function TaskForm({
   const [instruction, setInstruction] = useState(task?.instruction ?? "");
   const [url, setUrl] = useState(task?.monitoring_target_url ?? "");
   const [when, setWhen] = useState<When>(
-    existing ?? defaultWhen(initialKind ?? "recurring_monitoring", editing),
+    existing ?? defaultWhen(initialKind ?? "recurring_monitoring", editing, exam),
   );
   /** A task whose schedule the form cannot show keeps it until the student chooses another. */
   const [keepCustom, setKeepCustom] = useState(task !== null && existing === null);
