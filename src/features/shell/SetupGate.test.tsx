@@ -11,7 +11,8 @@ import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { appearanceSetting, setAppearance } from "../../lib/appearance/appearance";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setAccountLocale, setDeviceLocale, useLocale } from "../../lib/i18n/preference";
-import { type Me, useMe } from "../preferences";
+import type { Me } from "../preferences";
+import { useMe } from "../preferences/usePreferences";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -139,9 +140,13 @@ afterEach(() => {
   setDeviceLocale("en");
 });
 
-/** A part of the workspace that reads the account, as the rail and the composer do. */
-function Account() {
-  return <p>{useMe().isError ? "The account didn’t load" : "Reading the account"}</p>;
+/**
+ * The workspace as the app's screens are: each reads the account itself (`useMe`), so mounting one asks
+ * for it again where it could not be read.
+ */
+function Workspace() {
+  const me = useMe();
+  return <p>{me.isError ? "The workspace, saying the account didn’t load" : "The workspace"}</p>;
 }
 
 /** The gate as the app holds it: under the language the account chose, over the workspace. */
@@ -150,8 +155,7 @@ function Gated() {
   return (
     <I18nProvider locale={locale}>
       <SetupGate userId={USER}>
-        <p>The workspace</p>
-        <Account />
+        <Workspace />
       </SetupGate>
     </I18nProvider>
   );
@@ -405,15 +409,21 @@ describe("SetupGate", () => {
     account = "failed";
     setup();
     expect(await screen.findByText("Opening Eulen")).toBeInTheDocument();
-    expect(await screen.findByText("The workspace", {}, { timeout: 5_000 })).toBeVisible();
-    // The workspace reads the account again as it opens; that must not close it, or the two would
-    // take turns and the way to try again would never stay on screen.
-    expect(await screen.findByText("The account didn’t load")).toBeVisible();
-    const asked = fetchMock.mock.calls.length;
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(screen.getByText("The account didn’t load")).toBeVisible();
-    expect(fetchMock.mock.calls.length).toBe(asked);
+    expect(await screen.findByText(/^The workspace/, {}, { timeout: 5_000 })).toBeVisible();
   });
+
+  it("keeps the workspace open while a screen in it asks again for an account that failed", async () => {
+    // The workspace's screens read the account as they mount, which asks for a failed one again and
+    // puts it back to pending (TanStack Query v5). The gate must not take the workspace away for that:
+    // it would unmount the screen that says the read failed, and the two would take turns for good.
+    account = "failed";
+    setup();
+    const workspace = await screen.findByText(/^The workspace/, {}, { timeout: 5_000 });
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect(workspace).toBeInTheDocument();
+    expect(screen.queryByText("Opening Eulen")).toBeNull();
+    expect(screen.getByText("The workspace, saying the account didn’t load")).toBeVisible();
+  }, 15_000);
 
   it("never asks someone whose profile is whole, and remembers them on this device", async () => {
     account = STUDENT;
