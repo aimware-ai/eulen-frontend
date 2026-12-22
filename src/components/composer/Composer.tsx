@@ -296,6 +296,29 @@ export function Composer({
   const [dragDepth, setDragDepth] = useState(0);
   const { shell } = useGrowingTextarea({ enabled: true, rows: 1, maxRows });
 
+  // What the draft is known to hold: the value given, or what the change handler last reported. An
+  // input React does not report as a change (WebKit, as the app opens: the words reached the field, and
+  // the next drawing emptied it) is reported from the field's own listener, once React has had its
+  // turn, so nothing typed is lost.
+  const known = useRef(value);
+  const report = useRef(onValueChange);
+  useLayoutEffect(() => {
+    known.current = value;
+    report.current = onValueChange;
+  });
+  useEffect(() => {
+    const element = field.current;
+    if (element === null) return undefined;
+    const check = () =>
+      queueMicrotask(() => {
+        if (!element.isConnected || element.value === known.current) return;
+        known.current = element.value;
+        report.current(element.value);
+      });
+    element.addEventListener("input", check);
+    return () => element.removeEventListener("input", check);
+  }, []);
+
   // The bar's controls show their labels while the bar holds them on one row, and their icons only
   // where the labels would wrap it, and always under 30 rem (20-chat.md §5.5).
   const bar = useRef<HTMLDivElement>(null);
@@ -637,6 +660,7 @@ export function Composer({
               value={value}
               onChange={(event) => {
                 const { value: next, selectionStart, selectionEnd } = event.currentTarget;
+                known.current = next;
                 onValueChange(next);
                 readCaret(event);
                 setActiveRow(0);
