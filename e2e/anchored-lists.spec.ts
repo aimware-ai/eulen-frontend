@@ -103,6 +103,7 @@ test("Save pressed right after a major is chosen saves it", async ({ page }) => 
   const field = page.getByRole("combobox", { name: "Major" });
   await expect(field).toBeEnabled({ timeout: 15_000 });
   const chosen = major(15);
+  await field.click();
   await field.fill(chosen.name_en);
   await page.getByRole("option", { name: chosen.name_en }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
