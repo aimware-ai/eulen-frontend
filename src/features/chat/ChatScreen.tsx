@@ -11,7 +11,7 @@ import { useMe } from "../preferences/usePreferences";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
 import { useComposerField } from "./focus";
-import { dayPartOf, greetingFor, untilNextPart } from "./greeting";
+import { useOpeningLine } from "./opening-line";
 import { useStartPlace } from "./start-place";
 import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 
@@ -65,54 +65,13 @@ function NewChatNudge() {
 }
 
 /**
- * The new chat's opening line (20-chat.md §4.4): one of the lines for the time of day on the student's
- * clock, chosen as the new chat opens and kept while it stays, so it never changes under them; if the
- * page is still open when the next part of the day begins, a line for that part takes its place.
- */
-function useGreeting() {
-  const [greeting, setGreeting] = useState(() => {
-    const now = new Date();
-    return { part: dayPartOf(now), line: greetingFor(now) };
-  });
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // Only a new part of the day changes the line: a clock set back, or a timer that fires early or
-    // late, leaves the student's line as it is.
-    const check = () => {
-      clearTimeout(timer);
-      const now = new Date();
-      const part = dayPartOf(now);
-      setGreeting((current) =>
-        part === current.part ? current : { part, line: greetingFor(now) },
-      );
-      const wait = untilNextPart(now);
-      if (wait === null) return;
-      // A second past the edge, so the clock is surely in the next part when it is read.
-      timer = setTimeout(check, wait + 1000);
-    };
-    // A device that slept holds its timers; coming back to the page reads the clock again at once.
-    const onVisible = () => {
-      if (document.visibilityState === "visible") check();
-    };
-    check();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
-  return greeting.line;
-}
-
-/**
  * The new chat (`/`): Eulen's character and its opening line above the composer, until the first
  * message. The character is ready, and waits on the student while they write (17-character.md §9). It
  * rests with the composer in the column's middle, and what opens in it makes room above and below (§4.2).
  */
 function NewChat() {
-  const intl = useIntl();
   const writing = useComposerWriting();
-  const greeting = useGreeting();
+  const title = useOpeningLine();
   const content = useRef<HTMLDivElement>(null);
   useStartPlace(content);
   return (
@@ -121,7 +80,7 @@ function NewChat() {
         <StateMessage
           tone="empty"
           headingLevel={2}
-          title={intl.formatMessage({ id: greeting })}
+          title={title}
           character={writing ? "waiting" : "idle"}
         />
         <NewChatNudge />
