@@ -25,6 +25,8 @@ import { CardsI18n } from "../cards/CardsI18n";
 import { useDue, useNewCards, useSets } from "../cards/queries";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
 import { useCourseThreads } from "../conversation";
+import { ExamDates } from "../exams/ExamDates";
+import { useExams } from "../exams/queries";
 import type { LibraryItem } from "../library/api";
 import { useItemActions } from "../library/actions";
 import { useCitationExport } from "../library/exports";
@@ -512,6 +514,12 @@ function ExamPreparation({ courseId }: { courseId: string }) {
   const access = surfaceAccess(useCapabilities().data, "agent_tasks");
   const tasks = useCourseTasks(courseId, access === "entitled" || access === "dormant");
   const all = (tasks.data?.pages ?? []).flatMap((page) => page.body);
+  // Prepared for ahead of time, so the next exam that is not today: its date is already known.
+  const next = useExams(courseId).data?.find((exam) => exam.days_left > 0);
+  const known =
+    next === undefined
+      ? ""
+      : `&date=${next.on_date}${next.at_time === null ? "" : `&time=${next.at_time.slice(0, 5)}`}`;
 
   if (access === undefined) return null;
 
@@ -577,7 +585,7 @@ function ExamPreparation({ courseId }: { courseId: string }) {
           <div className="eulen-courses-due">
             <span>{t("courses.prep.body")}</span>
             <ButtonLink
-              href={`/tasks/new?course=${courseId}`}
+              href={`/tasks/new?course=${courseId}${known}`}
               render={renderLink}
               variant="outline"
               size="sm"
@@ -737,6 +745,7 @@ function CoursePage({ courseId }: { courseId: string }) {
         {data.withdrawn ? <Banner tone="info">{t("courses.course.withdrawn")}</Banner> : null}
         <NextStep courseId={courseId} />
         <About course={data} />
+        <ExamDates courseId={courseId} />
         <Materials
           course={data}
           teaching={teaching}

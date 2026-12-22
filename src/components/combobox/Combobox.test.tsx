@@ -52,6 +52,19 @@ function Picker({
   );
 }
 
+/** The field with Northfield chosen, over whatever options it has so far. */
+const chosenAmong = (options: ComboboxOption[]) => (
+  <I18nProvider locale="en">
+    <Combobox
+      label="University"
+      options={options}
+      value="n"
+      onValueChange={vi.fn<(value: string | null) => void>()}
+      empty="No university matches."
+    />
+  </I18nProvider>
+);
+
 beforeEach(() => cue.mockClear());
 
 describe("Combobox", () => {
@@ -92,6 +105,17 @@ describe("Combobox", () => {
     expect(onChange).toHaveBeenLastCalledWith("n");
     await userEvent.click(screen.getByRole("button", { name: "Clear university" }));
     expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("keeps what is being typed when the options arrive after it", async () => {
+    // Until the list is read, the field holds only the saved choice, under its name.
+    const { rerender } = render(chosenAmong([{ value: "n", label: "Northfield University" }]));
+    const input = screen.getByRole("combobox", { name: "University" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "south");
+    rerender(chosenAmong(OPTIONS));
+    expect(input).toHaveValue("south");
+    expect(await screen.findByRole("option", { name: /Southvale College/ })).toBeVisible();
   });
 
   it("marks the field invalid and reads what is wrong", () => {

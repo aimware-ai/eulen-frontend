@@ -59,10 +59,11 @@
 - **Head:** **All courses** (back) and, when the person is working in another course too, **Switch course**, a menu of those courses. Then the name (`h2`), its other-language name, code and university, the year and semester the student's own plan gives it (only where the plan gives one), and its credit hours; **No longer offered** where withdrawn, with the banner "This course is no longer offered. What you filed here stays." **Ask about this course** is the page's one primary action (`/?course=<id>`).
 - **Next step:** one line and one action, the first that applies: cards due (**Review due cards**); cards not studied yet (**Start studying**, in the newest set that has any); the page a file was left at ("Continue Lecture 4 from page 12", **Continue reading**). Nothing applies, no line. Its room is kept while it is worked out and it waits for every source, so a lower step is never shown and then replaced; a source that failed leaves only its own step out.
 - **About this course,** only where the university publishes it: the description, prerequisites (each a link where the catalogue holds it), and, closed until opened, topics, what it teaches, how it's marked, and books, with a link to the university's own page. Nothing published, no section.
+- **Exam dates** (§4.5), on every plan.
 - **Your materials:** a drop zone (the Library's accepted files) and the items filed under the course, in the Library's own list and row actions, except that a file is taken out of the course here, never removed from the Library (§4.3.1). A file added here is filed under the course. One already in the Library says what happened to it: moved ("… in {from}. It has been moved from there to {to}.", with **Undo**), added where it was in no course, or here already, with nothing changed (both with **Open**).
 - **Flashcards:** the course's sets with their card counts, what is due across them ("3 cards are due") with **Review due cards** (`/cards/review?course=`), what has not been studied yet ("6 cards not studied yet") with **Start studying**, and **New set** (`/cards/new?course=`).
 - **Conversations:** those filed under the course, newest first, with their last activity; paged with **Show more**.
-- **Exam preparation (Max only, founders' decision of 2026-12-21).** On Max: "Set your exam date, and I prepare you for it ahead of time from this course." with **Prepare for an exam** and the preparation already set up, each with its exam date. Paused on Max: "Your plan is paused, so exam preparation is paused too." On any other plan: "Exam preparation is part of Max." with **See plans**. Earlier doctrine left a surface the plan lacks absent; the founders chose to show it here with that one honest line.
+- **Exam preparation (Max only, founders' decision of 2026-12-21).** On Max: "Set your exam date, and I prepare you for it ahead of time from this course." with **Prepare for an exam** (starting from the next exam saved for the course, its day and time filled in) and the preparation already set up, each with its exam date. Paused on Max: "Your plan is paused, so exam preparation is paused too." On any other plan: "Exam preparation is part of Max." with **See plans**. Earlier doctrine left a surface the plan lacks absent; the founders chose to show it here with that one honest line.
 - **Exams, for a lecturer,** in place of exam preparation: "I write one from this course and the materials you add here, with a marking guide." with **Write an exam**, which opens a new chat on the course with the request begun (`/?course=<id>&start=exam`), unsent.
 - **Each part fails on its own,** in place, with Try again; the rest of the page stays usable. A course the catalogue does not hold says so ("This course isn’t in the catalogue"), without Try again.
 
@@ -85,6 +86,17 @@
 - **Filing:** the backend files a conversation under the course its first course-scoped turn names, when the conversation is the student's own, unfiled and not shared; later turns there default to that course.
 - **The header** names the course beside the title, as a quiet link to its page ("Course: {course}"). Its creator's menu offers **Remove from course**; the toast that follows offers Undo.
 - **From a course page,** Ask about this course opens the new chat with the course already chosen, focus in the field.
+
+### 4.5 Exam dates
+
+On every plan, for students and lecturers: on a course's page, that course's; on Courses, every one still ahead, including one for a course the catalogue does not hold (**Add an exam** there saves a name and a date, with no course).
+
+- **A row** says the exam's name, its day (and time, where given) and how far off it is, with **Add to calendar** and **Edit**. One that is over says **Past**, comes last, and stays on the course's page until removed.
+- **Adding and editing** is one small form: Exam, Date, Time (optional). It says where the date comes from: "Check the date with your university. I only know what you enter." **Remove exam** is inside Edit.
+- **Add to calendar** downloads an `.ics` file that a phone's or computer's calendar opens; **Add all to calendar**, on Courses, holds every exam ahead. It is a copy: after a change, it is downloaded again.
+- **Flashcards before it:** "18 cards come due before it, and you haven't started 42." with **Review for this exam** (`/cards/review?course=<id>&exam=<id>`), which goes through those due before it, then those not started. Nothing left, no line. Those cards are never called due, since not all are.
+- **In Chat,** I know the dates when a message plans study or asks about an exam, or is about that course; never in a shared conversation.
+- **On the Dashboard** (Plus and up), under Coming up (`33-dashboard.md`).
 
 ## 5. Composition and look
 
@@ -115,7 +127,7 @@ A starter writes only into an empty draft, so the student's own words are never 
 
 ## 8. Words
 
-All words are in English and Arabic, in each feature's bundle: `features/courses/messages.ts` (`courses.*`), `features/cards/messages.ts` (`cards.time.*`, `cards.write.remember`, `cards.make.course*`, `cards.summary.backCourse`, `cards.summary.spent`), and the app's `lib/i18n/messages.ts` (`courses.title`, `sourcePicker.courses*`, `chat.starters.*`, `chat.course.*`, `threadMenu.leaveCourse`). Parity is checked by the message tests. Course, university and major names are the catalogue's, in the interface language, with the other language's name shown where it helps the student recognise the course.
+All words are in English and Arabic, in each feature's bundle: `features/courses/messages.ts` (`courses.*`), `features/cards/messages.ts` (`cards.time.*`, `cards.study.examTitle`, `cards.study.nothingExam.*`, `cards.write.remember`, `cards.make.course*`, `cards.summary.backCourse`, `cards.summary.spent`), and the app's `lib/i18n/messages.ts` (`courses.title`, `sourcePicker.courses*`, `chat.starters.*`, `chat.course.*`, `threadMenu.leaveCourse`). Parity is checked by the message tests. Course, university and major names are the catalogue's, in the interface language, with the other language's name shown where it helps the student recognise the course.
 
 ## 9. Backend contract
 
@@ -128,6 +140,7 @@ All words are in English and Arabic, in each feature's bundle: `features/courses
 | The profile | `PATCH /v1/me/profile` with `country`, `role`, `university_id`, `major_id`, `academic_year` |
 | Filed work | `course_id` on `POST` and as a filter on `GET` for library items, card sets, threads and tasks; `PATCH /v1/threads/{id}` with `course_id` (or null) |
 | A course's review | `GET /v1/card-reviews/due?course_id=` |
+| Exam dates | `GET/POST /v1/exams`, `PUT/DELETE /v1/exams/{id}`, `GET /v1/exams/calendar.ics`, `GET /v1/card-reviews/exam/{id}` |
 | Courses being worked in | `GET /v1/course-activity`, latest first |
 | Where reading stopped | `GET /v1/courses/{id}/reading-position` |
 | Moving a file or a set | `PATCH /v1/library/items/{id}`, `PATCH /v1/card-sets/{id}` with `course_id` (or null) |
@@ -145,6 +158,7 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 | Choosing a course | rows placeholder | no match | alert, Try again | the chosen course dropped when the search changes |
 | Find any course | rows placeholder | no match | alert, Try again | results held while the next search loads (`aria-busy`) |
 | A course | lines placeholder | each part says what will show there | per part, in place | not in the catalogue; withdrawn |
+| Exam dates | rows placeholder | what adding one does | in place, Try again | past |
 | Sources → Courses | busy list | "Search for a course by its name or code."; no match | alert, Try again | the chosen course stays listed first |
 | Starters | nothing drawn | — | nothing drawn (the new chat stands alone) | free answer used: flashcards only |
 | Time question | — | — | — | time up: Finish here or Keep going |
@@ -171,6 +185,7 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 | CR8 | Time is asked per review, never stored | No weekly schedule (founders' instruction); today's answer says nothing about tomorrow. |
 | CR9 | Starters fill the draft and never send | A press that spends the free answer without the student seeing the question would be a surprise wall; the student sees exactly what will be asked. |
 | CR10 | The starters show only before the first conversation | They are a way in, not a fixture; a returning student has their own. |
+| CR11 | Exam dates are free on every plan; preparing for one ahead of time stays Max's | The founders' request of 2026-12-22. A date is the student's own record; the preparation is work I do unasked. It is still no weekly schedule (CR8). |
 | CR12 | The courses being worked in are read from activity, never entered | Founder instruction of 2026-12-22: no enrolment, and nothing to keep up to date. |
 | CR13 | A file or a set moves with Undo, and every notice names the course it left | A file has one course, so filing it elsewhere takes it from there; that is never silent. |
 | CR14 | On a course's page a file is taken out of the course, not removed | A page about a course should not delete from the Library; the Library does. |
@@ -188,6 +203,7 @@ Component and screen tests in vitest (jsdom), each in English and Arabic where w
 - `components/source-picker/SourcePicker.test.tsx`: the Courses tab, one choice, search, the chosen course kept listed, empty, no match, failure.
 - `components/thread-header/ThreadHeader.test.tsx`: the course beside the title, Remove from course.
 - `features/courses/courses.test.tsx`: the plan by year with the student's own open, required and elective courses, a lecturer's search, a researcher taken home, empty, search after typing settles, failure and Try again, Arabic; the courses being worked in, listed first or absent; a course's parts read for that course, the plan's year, the switcher, the next step in its order and with a source failed, a file moved, added or here already, Undo, taken out and not removed, the free answer used and not, exam preparation on Idle and Max, withdrawn, not in the catalogue.
+- `features/courses/courses.test.tsx` and `features/exams/search.test.ts`: exam dates listed, saved, changed, removed and downloaded, the cards before one, the preparation begun from one, Arabic.
 - `features/chat/Starters.test.tsx`: the three ways, the lecture attached and the question unsent, the major named, words already written kept, Idle used, not offered with a conversation, Arabic.
 - `features/shell/SetupGate.test.tsx`: the pickers in setup (`47-setup.md` §9).
 - `features/cards/StudyScreen.test.tsx` and `screens.test.tsx`: the time question, time up, Finish here, Keep going, a course's review, a set filed under a course, the three-row start.

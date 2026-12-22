@@ -298,6 +298,26 @@ describe("DashboardScreen", () => {
     expect(screen.queryByText("In a row at the week’s end")).toBeNull();
   });
 
+  it("lists the exams the student saved on any plan here, each leading to its course", async () => {
+    const exam = {
+      id: TASK,
+      title: "Midterm",
+      course: { id: WATCH, code: null, name_en: "Optics", name_ar: "البصريات" },
+      on_date: "2027-01-14",
+      at_time: null,
+      timezone: "Asia/Amman",
+      days_left: 1,
+    };
+    dashboard = () =>
+      json(200, basic({ upcoming_exams: [exam, { ...exam, id: RECAP, course: null }] }));
+    setup();
+    expect(await screen.findByRole("heading", { name: "Coming up" })).toBeVisible();
+    const link = screen.getByRole("link", { name: /Optics: Midterm/ });
+    expect(link).toHaveAttribute("href", `/courses/${WATCH}`);
+    expect(link).toHaveTextContent("Jan 14, 2027 · tomorrow");
+    expect(screen.getByRole("link", { name: /^Midterm/ })).toHaveAttribute("href", "/courses");
+  });
+
   it("puts what is due and what Max's tasks hold first, each leading to its place", async () => {
     dashboard = () =>
       json(

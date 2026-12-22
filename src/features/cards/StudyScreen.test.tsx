@@ -428,6 +428,34 @@ function holdClock() {
   return clock;
 }
 
+describe("reviewing before an exam", () => {
+  it("goes through the exam's cards, due yet or not, and never calls them due", async () => {
+    const course = "2b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
+    const exam = "2b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a02";
+    on("GET", `/v1/card-reviews/exam/${exam}`, () =>
+      json(200, {
+        cards: [
+          {
+            card_set_id: SET,
+            card_set_title: "Cell biology",
+            card_set_kind: "flashcards",
+            card: FLASH_1,
+          },
+        ],
+        coming_due: 0,
+        not_started: 1,
+      }),
+    );
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={course} exam={exam} />, "/cards/review");
+    expect(await screen.findByText(/^1 card to go through before it\./)).toBeVisible();
+    expect(screen.queryByText(/due/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "No limit" }));
+    expect(await screen.findByText("Prompt 1")).toBeVisible();
+    expect(calls("GET", "/v1/card-reviews/due")).toHaveLength(0);
+  });
+});
+
 describe("reviewing what's due across sets", () => {
   it("keeps the backend's interleaved order and saves every set's cards together", async () => {
     const other = OTHER_CARD;

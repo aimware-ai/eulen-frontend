@@ -7,6 +7,7 @@ import {
   claims,
   confirmedAccount,
   expireStoredToken,
+  expireStoredTokenOnLoad,
   mailCount,
   mailedLink,
   newAddress,
@@ -379,8 +380,14 @@ test.describe("the session across tabs", () => {
     await useApi(context);
     const account = await confirmedAccount();
     await signIn(page, account);
+    // Settings asks the sign-in server how the person signs in, after its first chapter is drawn. Asked
+    // once the session has ended, that alone would sign them out, before the reload this test is about.
+    const asked = page.waitForResponse(
+      (response) => response.url() === `${AUTH}/user` && response.request().method() === "GET",
+    );
     await page.goto("/settings");
     await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    expect((await asked).status()).toBe(200);
     const session = await storedSession(page);
     // The session ends everywhere, as signing out of every device does.
     const ended = await fetch(`${AUTH}/logout?scope=global`, {
@@ -389,8 +396,9 @@ test.describe("the session across tabs", () => {
     });
     expect(ended.status).toBe(204);
 
-    await expireStoredToken(page);
-    await page.reload();
+    await expireStoredTokenOnLoad(page);
+    // The app leaves for sign-in as soon as it learns, which may be before the page has fully loaded.
+    await page.reload({ waitUntil: "commit" });
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/, { timeout: 30_000 });
     expect(await storedSession(page)).toBeNull();
   });
