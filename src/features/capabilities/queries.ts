@@ -21,6 +21,16 @@ export function useCapabilities() {
   });
 }
 
+/**
+ * The free plan's one answer, as the backend counts it: `used` once a question has been answered, after
+ * which neither asking nor adding a file is accepted; `null` on a paid plan, and until it is known.
+ */
+export function useFreeAnswer(): "unused" | "used" | null {
+  const free = useUsage().data?.free_allowance ?? null;
+  if (free === null) return null;
+  return free.session_used ? "used" : "unused";
+}
+
 /** What is left in each pool. */
 export function useUsage() {
   const client = useApiClient();
