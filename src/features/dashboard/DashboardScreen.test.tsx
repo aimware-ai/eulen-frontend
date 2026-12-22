@@ -9,6 +9,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../lib/i18n/preference";
 import type { Me } from "../preferences/api";
@@ -330,7 +331,9 @@ describe("DashboardScreen", () => {
       json(200, basic({ upcoming_exams: [exam, { ...exam, id: RECAP, course: null }] }));
     setup();
     expect(await screen.findByRole("heading", { name: "Coming up" })).toBeVisible();
-    const link = screen.getByRole("link", { name: /Optics: Midterm/ });
+    const link = screen.getByRole("link", {
+      name: new RegExp(`${isolate("Optics")}: ${isolate("Midterm")}`),
+    });
     expect(link).toHaveAttribute("href", `/courses/${WATCH}`);
     expect(link).toHaveTextContent("Jan 14, 2027 · tomorrow");
     expect(screen.getByRole("link", { name: /^Midterm/ })).toHaveAttribute("href", "/courses");

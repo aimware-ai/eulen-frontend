@@ -12,6 +12,7 @@ import { z } from "../../lib/api/zod";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../lib/i18n/preference";
+import { DraftsProvider, NEW_DRAFT, useDraft } from "../drafts";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -74,6 +75,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
   toast.mockClear();
+  localStorage.clear();
+  sessionStorage.clear();
 });
 
 /** Answers `method path` (the path without its query) with `answer`. */
@@ -83,6 +86,11 @@ function on(method: string, path: string, answer: (url: string, init?: RequestIn
       ? answer(url, init)
       : undefined,
   );
+}
+
+/** What the new chat's composer would hold. */
+function NewChatDraft() {
+  return <pre data-testid="draft">{useDraft(NEW_DRAFT).text}</pre>;
 }
 
 function setup(Screen: () => ReactElement, at = "/cards", locale: "en" | "ar" = "en") {
@@ -96,7 +104,14 @@ function setup(Screen: () => ReactElement, at = "/cards", locale: "en" | "ar" = 
   });
   const queryClient = createQueryClient();
   const router = createRouter({
-    routeTree: createRootRoute({ component: Screen }),
+    routeTree: createRootRoute({
+      component: () => (
+        <DraftsProvider userId="student">
+          <Screen />
+          <NewChatDraft />
+        </DraftsProvider>
+      ),
+    }),
     history: createMemoryHistory({ initialEntries: [at] }),
   });
   render(
@@ -109,7 +124,10 @@ function setup(Screen: () => ReactElement, at = "/cards", locale: "en" | "ar" = 
   return { router };
 }
 
+const { CARDS_MESSAGES } = await import("./messages");
+const EN = CARDS_MESSAGES.en;
 const { SetStudyScreen, DueReviewScreen } = await import("./StudyScreen");
+const { AttemptScreen } = await import("./AttemptScreen");
 
 const SET = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
 const OTHER = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a02";
@@ -151,6 +169,7 @@ function serveSet(cards: unknown[]) {
       next_due_at: "2026-12-12T09:30:00Z",
       last_reviewed_at: null,
       source: null,
+      course_id: COURSE,
     }),
   );
   on("GET", `/v1/card-sets/${SET}/cards`, () => json(200, cards));
@@ -242,6 +261,36 @@ describe("studying a set", () => {
       "href",
       `/cards/${SET}/study?scope=retake&attempt=${ATTEMPT}`,
     );
+  });
+
+  it("takes a past session's misses to a new chat about the set's course, unsent", async () => {
+    serveSet([CHOICE, SHORT]);
+    const attempt = {
+      id: ATTEMPT,
+      card_set_id: SET,
+      score: 1,
+      total: 2,
+      scope: "set",
+      retake_of: null,
+      created_at: "2026-12-10T09:30:00Z",
+      results: [
+        { card_id: CHOICE.id, answer: "Wrong one", correct: false },
+        { card_id: SHORT.id, answer: "Right one", correct: true },
+      ],
+    };
+    on("GET", `/v1/card-sets/${SET}/attempts/${ATTEMPT}`, () => json(200, attempt));
+    const { router } = setup(() => <AttemptScreen setId={SET} attemptId={ATTEMPT} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Go over them in chat" }));
+    await waitFor(() =>
+      expect(router.state.location).toMatchObject({ pathname: "/", search: { course: COURSE } }),
+    );
+    const draft = screen.getByTestId("draft").textContent;
+    expect(draft).toContain("Go over what I missed in “Cell biology”");
+    expect(draft).toContain(
+      `1. ${CHOICE.prompt}\nMy answer: Wrong one\nRight answer: ${CHOICE.answer}`,
+    );
+    expect(draft).not.toContain(SHORT.prompt);
+    expect(calls("POST", "/v1/threads")).toHaveLength(0);
   });
 
   it("checks a quiz answer with the backend at once, and keeps a guess and an override", async () => {
@@ -582,5 +631,108 @@ describe("reviewing what's due across sets", () => {
     expect(screen.getByRole("button", { name: "٥ دقائق" })).toBeVisible();
     expect(screen.getByRole("button", { name: "٢٠ دقيقة" })).toBeVisible();
     expect(screen.getByRole("button", { name: "بلا حدّ" })).toBeVisible();
+  });
+});
+
+function serveMissed() {
+  on("GET", "/v1/card-reviews/missed", () =>
+    json(200, {
+      cards: [
+        {
+          card_set_id: SET,
+          card_set_title: "Cell biology",
+          card_set_kind: "flashcards",
+          card: FLASH_1,
+        },
+      ],
+      total: 1,
+    }),
+  );
+}
+
+describe("going over what was missed", () => {
+  it("starts at once, without asking for time, and saves as a review does", async () => {
+    serveMissed();
+    serveSave("/v1/card-reviews", [true], true);
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={null} missed />, "/cards/review");
+    expect(await screen.findByText("Prompt 1")).toBeVisible();
+    expect(screen.queryByText("How much time do you have today?")).toBeNull();
+    expect(calls("GET", "/v1/card-reviews/due")).toHaveLength(0);
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("2");
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(bodyOf(calls("POST", "/v1/card-reviews")[0]?.[1])).toEqual({
+      results: [{ card_id: FLASH_1.id, correct: true }],
+    });
+  });
+
+  it("says when nothing is left to go over", async () => {
+    on("GET", "/v1/card-reviews/missed", () => json(200, { cards: [], total: 0 }));
+    setup(() => <DueReviewScreen course={null} missed />, "/cards/review");
+    expect(await screen.findByText(EN["cards.study.nothingMissed.title"])).toBeVisible();
+  });
+});
+
+describe("why an answer is right", () => {
+  const SOURCED = card(1, "flashcard", {
+    explanation: "Because spindles pull them apart.",
+    evidence: {
+      quote: "The spindle separates the chromatids.",
+      page: 42,
+      title: "Lecture 4",
+      file: { kind: "library_item", id: "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e" },
+    },
+  });
+
+  it("comes with the answer, never before it, and opens the page in a new tab", async () => {
+    keepOrder();
+    serveSet([SOURCED, FLASH_2]);
+    const user = userEvent.setup();
+    setup(() => <SetStudyScreen setId={SET} scope="all" attempt={null} />, `/cards/${SET}/study`);
+    await screen.findByText("Prompt 1");
+    expect(screen.queryByText("Because spindles pull them apart.")).toBeNull();
+    expect(screen.queryByText("The spindle separates the chromatids.")).toBeNull();
+    await user.keyboard(" ");
+    expect(await screen.findByText("Because spindles pull them apart.")).toBeVisible();
+    expect(screen.getByText("The spindle separates the chromatids.")).toBeVisible();
+    const link = screen.getByRole("link", { name: /page 42/ });
+    expect(link.getAttribute("href")).toMatch(
+      /^\/read\/library\/5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e\?.*page=42/,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("looks back at the last card without changing its answer, and returns to this one", async () => {
+    keepOrder();
+    serveSet([SOURCED, FLASH_2]);
+    serveSave(`/v1/card-sets/${SET}/attempts`, [false, true]);
+    const user = userEvent.setup();
+    setup(() => <SetStudyScreen setId={SET} scope="all" attempt={null} />, `/cards/${SET}/study`);
+    await screen.findByText("Prompt 1");
+    expect(screen.queryByRole("button", { name: EN["cards.study.previous"] })).toBeNull();
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("1");
+    await screen.findByText("Prompt 2");
+    await user.click(screen.getByRole("button", { name: EN["cards.study.previous"] }));
+    expect(await screen.findByText("Answer 1")).toBeVisible();
+    expect(screen.getByText("Because spindles pull them apart.")).toBeVisible();
+    // A grade pressed here would be the next card's: nothing is taken.
+    await user.keyboard("2");
+    expect(screen.getByText("Prompt 1")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: EN["cards.study.resume"] }));
+    expect(await screen.findByText("Prompt 2")).toBeVisible();
+    await user.keyboard(" ");
+    await screen.findByText("Answer 2");
+    await user.keyboard("2");
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(bodyOf(calls("POST", `/v1/card-sets/${SET}/attempts`)[0]?.[1])).toEqual({
+      results: [
+        { card_id: SOURCED.id, correct: false },
+        { card_id: FLASH_2.id, correct: true },
+      ],
+    });
   });
 });

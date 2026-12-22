@@ -31,6 +31,12 @@ const en = {
   "courses.teach.everywhere": "Search other universities too",
   "courses.about.title": "About this course",
   "courses.about.prerequisites": "Take first",
+  "courses.topics.ask": "Ask about this",
+  "courses.topics.ask.text": "Explain “{topic}” as this course covers it.",
+  "courses.topics.quiz": "Quiz me",
+  "courses.topics.quiz.text": "Quiz me on “{topic}”, one question at a time.",
+  "courses.topics.questions": "Write exam questions",
+  "courses.topics.questions.text": "Write exam questions on “{topic}”, with model answers.",
   "courses.about.topics": "Topics",
   "courses.about.outcomes": "What it teaches",
   "courses.about.textbooks": "Books",
@@ -78,6 +84,9 @@ const en = {
   "courses.cards.fresh":
     "{count, plural, one {# card not studied yet} other {# cards not studied yet}}",
   "courses.cards.start": "Start studying",
+  "courses.cards.missed":
+    "{count, plural, one {# card you last got wrong} other {# cards you last got wrong}}",
+  "courses.cards.goOver": "Go over them",
   "courses.cards.new": "New set",
   "courses.cards.empty": "Sets you make for this course show here.",
   "courses.cards.count": "{count, plural, one {# card} other {# cards}}",
@@ -170,6 +179,12 @@ const ar: Record<CoursesMessageId, string> = {
   "courses.teach.everywhere": "ابحث في الجامعات الأخرى أيضًا",
   "courses.about.title": "عن هذا المقرر",
   "courses.about.prerequisites": "يسبقه",
+  "courses.topics.ask": "اسأل عن هذا",
+  "courses.topics.ask.text": "اشرح لي «{topic}» كما يتناوله هذا المقرر.",
+  "courses.topics.quiz": "اختبرني",
+  "courses.topics.quiz.text": "اختبرني في «{topic}»، سؤالًا بعد سؤال.",
+  "courses.topics.questions": "اكتب أسئلة امتحان",
+  "courses.topics.questions.text": "اكتب أسئلة امتحان عن «{topic}»، مع إجابات نموذجية.",
   "courses.about.topics": "الموضوعات",
   "courses.about.outcomes": "ما يعلّمه",
   "courses.about.textbooks": "الكتب",
@@ -216,6 +231,9 @@ const ar: Record<CoursesMessageId, string> = {
   "courses.cards.fresh":
     "{count, plural, zero {لا بطاقات جديدة} one {بطاقة واحدة لم تدرسها بعد} two {بطاقتان لم تدرسهما بعد} few {# بطاقات لم تدرسها بعد} many {# بطاقة لم تدرسها بعد} other {# بطاقة لم تدرسها بعد}}",
   "courses.cards.start": "ابدأ الدراسة",
+  "courses.cards.missed":
+    "{count, plural, zero {لا بطاقات أخطأت فيها آخر مرة} one {بطاقة واحدة أخطأت فيها آخر مرة} two {بطاقتان أخطأت فيهما آخر مرة} few {# بطاقات أخطأت فيها آخر مرة} many {# بطاقة أخطأت فيها آخر مرة} other {# بطاقة أخطأت فيها آخر مرة}}",
+  "courses.cards.goOver": "راجِعها",
   "courses.cards.new": "مجموعة جديدة",
   "courses.cards.empty": "تظهر هنا المجموعات التي تصنعها لهذا المقرر.",
   "courses.cards.count":

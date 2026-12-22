@@ -5,6 +5,7 @@ import {
   GraduationCap,
   Info,
   Paperclip,
+  PenLine,
   Shapes,
   Square,
   WifiOff,
@@ -52,7 +53,7 @@ export interface ComposerScope {
    * Decides the chip's icon: a file, a Library item, a catalogue course or what the student studies
    * narrows the answer to it.
    */
-  kind: "library_item" | "attachment" | "course" | "course_context";
+  kind: "library_item" | "attachment" | "document" | "course" | "course_context";
   /** Takes this source away; with the last one gone, the answer is scoped automatically again. */
   onRemove: () => void;
 }
@@ -61,6 +62,7 @@ export interface ComposerScope {
 const SCOPE_ICONS: Record<ComposerScope["kind"], ReactNode> = {
   attachment: <Paperclip strokeWidth={2} />,
   library_item: <BookOpen strokeWidth={2} />,
+  document: <PenLine strokeWidth={2} />,
   course: <BookMarked strokeWidth={2} />,
   course_context: <GraduationCap strokeWidth={2} />,
 };

@@ -37,10 +37,11 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | Control | a ghost, sm `Button` with the Library icon, "Sources" and, once any are chosen, the count | the composer controls' size; the icon alone, with a tooltip, where the bar's words would wrap it and under 30 rem |
 | Count | a pill after the words | caption, SemiBold, tabular digits, the inverse colors (the text color as fill), 1.25 rem tall |
 | Panel | `PopoverContent`, titled "Answer only from", described | above the composer, 24 rem wide, on the menu surface |
-| Kinds | segmented `Tabs`, sm: Chat files, Library, Courses, My studies | My studies only with a `course` |
+| Kinds | segmented `Tabs`, sm: Chat files, Library, Writer, Courses, My studies | My studies only with a `course` |
 | A replacing note | `output` | footnote, secondary: "Choosing here replaces what you chose in {kind}." |
 | Files, Library items | a `CheckboxGroup`, sm, named by its kind | scrolls within `min(16rem, 40vh)`; chosen ones first |
 | Library search | `Input` type search, sm, labeled | above its rows |
+| Writer | a `CheckboxGroup`, sm, named Writer: the student's documents, most recently edited first, with "Show more" for the next page | no search: the `@` list finds one by name (added 2026-12-22, `32-writer.md` §4.7) |
 | Courses | `Input` type search, sm, labeled "Search courses", above a `RadioGroup` named Courses: one course, each with its university where searched | the chosen course first, kept while the search no longer finds it (added 2026-12-21, `46-courses.md` §4.4) |
 | My studies | one `Checkbox`: "Answer from what I study", described by the course | |
 | Limit note | `output` | "You can choose up to {max} sources." |

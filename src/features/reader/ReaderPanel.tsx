@@ -38,10 +38,10 @@ export function ReaderPanel({ citationId, source, threadId, onClose }: ReaderPan
         mode="panel"
         initialPage={page}
         target={source.page === null ? null : { page, quote: source.quote, bbox: source.bbox }}
-        onAsk={(file, passage) => {
+        onAsk={(file, passage, question) => {
           // In a sheet the composer is behind it and cannot take focus: the sheet closes first.
           if (!window.matchMedia(BESIDE).matches) onClose();
-          askAbout(file, passage, threadId);
+          askAbout(file, passage, threadId, question);
         }}
         fullHref={(at) =>
           readerHref(kind, source.id, at === page ? { citation: citationId } : { page: at })

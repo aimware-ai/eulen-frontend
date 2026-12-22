@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Ellipsis, FileDown, Trash2 } from "lucide-react";
+import { Ellipsis, FileDown, Pencil, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
@@ -19,6 +19,7 @@ import { useFilingMenu } from "../courses/FilingMenu";
 import { useFollowedExport } from "../exports/follow";
 import { type CardSet, deleteSet, fileSet } from "./api";
 import { attemptsKey, cardsKey, refreshCards, setKey } from "./queries";
+import { RenameDialog } from "./RenameDialog";
 import { useT } from "./words";
 
 export interface SetMenuProps {
@@ -31,8 +32,8 @@ export interface SetMenuProps {
 }
 
 /**
- * A set's menu (29-flashcards.md §4.1, §4.2), the same in the list's row and on the set's page: Export as
- * CSV, its course, and Delete set behind a confirmation (F11).
+ * A set's menu (29-flashcards.md §4.1, §4.2), the same in the list's row and on the set's page: Rename,
+ * Export as CSV, its course, and Delete set behind a confirmation (F11).
  */
 export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
   const t = useT();
@@ -42,6 +43,7 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
   const navigate = useNavigate();
   const follow = useFollowedExport(intl);
   const [confirming, setConfirming] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const focusAfter = useRef<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const save = async (course: string | null) => {
@@ -113,6 +115,9 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
           </DropdownTrigger>
         </Tooltip>
         <DropdownContent align="end" width="14rem">
+          <DropdownItem icon={<Pencil strokeWidth={2} />} onClick={() => setRenaming(true)}>
+            {t("cards.rename")}
+          </DropdownItem>
           <DropdownItem icon={<FileDown strokeWidth={2} />} onClick={exportCsv}>
             {t("cards.export")}
           </DropdownItem>
@@ -128,6 +133,9 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
         </DropdownContent>
       </Dropdown>
       {filing.picker}
+      {renaming ? (
+        <RenameDialog set={set} onClose={() => setRenaming(false)} finalFocus={trigger} />
+      ) : null}
       <ConfirmModal
         open={confirming}
         onOpenChange={setConfirming}

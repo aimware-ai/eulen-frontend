@@ -278,6 +278,8 @@ function TaskForm({
   const me = useMe().data;
   const limits = useTaskCapabilities();
   const library = useSkillLibrary().data;
+  /** A task has no one to work through a conversation with, so the skills for that are not offered. */
+  const categories = (library?.categories ?? []).filter((category) => !category.chat_only);
   const thread = useThreadDetail(threadId);
   const course = useCourse(courseId);
   const locale = languageOf(intl);
@@ -374,7 +376,7 @@ function TaskForm({
   };
 
   const definition = (): TaskDefinition & { run_now: boolean } => {
-    const chosen = (library?.categories ?? []).flatMap((category) => {
+    const chosen = categories.flatMap((category) => {
       const skill = chosenIn(category);
       return skill === null ? [] : [skill];
     });
@@ -704,7 +706,7 @@ function TaskForm({
         </p>
       </fieldset>
 
-      {(library?.categories ?? []).map((category) => (
+      {categories.map((category) => (
         <Select
           key={category.id}
           label={category.name}

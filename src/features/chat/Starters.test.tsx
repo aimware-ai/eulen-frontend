@@ -18,12 +18,14 @@ import { ComposerFieldProvider } from "./focus";
 const drafts = vi.hoisted(() => ({
   updates: [] as { key: string; change: (draft: Draft) => Draft }[],
   attach: vi.fn<(key: string, files: readonly File[]) => number | null>(),
+  scope: null as Draft["scope"],
 }));
 vi.mock("../drafts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../drafts")>()),
   useDraftActions: () => ({
     update: (key: string, change: (draft: Draft) => Draft) => drafts.updates.push({ key, change }),
   }),
+  useDraft: () => ({ ...EMPTY_DRAFT, scope: drafts.scope }),
   useUploads: () => ({ attach: drafts.attach }),
 }));
 
@@ -84,6 +86,12 @@ const THREAD = {
   created_at: "2026-12-20T09:00:00Z",
   last_activity_at: "2026-12-20T09:00:00Z",
   course_id: null,
+};
+
+/** A made-up course, chosen for the message. */
+const COURSE: Draft["scope"] = {
+  kind: "course",
+  items: [{ id: "8c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e61", label: "Cell biology · BIO 201" }],
 };
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -158,6 +166,7 @@ function written(): Draft {
 
 beforeEach(() => {
   drafts.updates.length = 0;
+  drafts.scope = null;
   drafts.attach.mockReset();
   drafts.attach.mockReturnValue(null);
   vi.stubGlobal("fetch", fetchMock);
@@ -276,6 +285,57 @@ describe("Starters", () => {
     );
     await waitFor(() => expect(document.querySelector(".eulen-starters")).toBeNull());
     expect(screen.queryByRole("link", { name: "Write three things you remember" })).toBeNull();
+  });
+
+  it("offers a returning student a chosen course's own ways to start, and puts one in the draft", async () => {
+    drafts.scope = COURSE;
+    serve({ threads: [THREAD] });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Quiz me" }));
+    expect(written().text).toBe(
+      "Quiz me on this course, one question at a time, and wait for my answer before you go on.",
+    );
+    expect(screen.getByRole("button", { name: "Explain it to Eulen" })).toBeVisible();
+    // The first conversation's own ways in are past.
+    expect(screen.queryByRole("button", { name: "Add your last lecture" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Write three things you remember" })).toBeNull();
+  });
+
+  it("asks for the solution's file before asking what is right in it", async () => {
+    drafts.scope = COURSE;
+    serve({ threads: [THREAD] });
+    setup();
+    const check = await screen.findByRole("button", { name: "Check my solution" });
+    await waitFor(() => expect(check).toBeEnabled());
+    const input = document.querySelector<HTMLInputElement>(".eulen-starters input[type=file]");
+    if (input === null) throw new Error("The solution starter has no file input.");
+    const file = new File(["%PDF-1.7"], "Solution.pdf", { type: "application/pdf" });
+    await userEvent.upload(input, file);
+    expect(drafts.attach).toHaveBeenCalledWith("new", [file]);
+    expect(written().text).toBe(
+      "Check my solution: what is right, where it first goes wrong, and why.",
+    );
+  });
+
+  it("gives a returning lecturer the course's exam and lecture to write", async () => {
+    drafts.scope = COURSE;
+    serve({ threads: [THREAD] });
+    setup({ ...ME, role: "lecturer" });
+    await userEvent.click(await screen.findByRole("button", { name: "Plan a lecture" }));
+    expect(written().text).toBe(
+      "Plan a lecture for this course, with its outcomes and timings, on: ",
+    );
+    expect(screen.queryByRole("button", { name: "Quiz me" })).toBeNull();
+  });
+
+  it("offers a course's starters to nobody whose free answer is used", async () => {
+    drafts.scope = COURSE;
+    serve({ free: { session_used: true }, threads: [] });
+    setup();
+    expect(
+      await screen.findByRole("link", { name: "Write three things you remember" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Quiz me" })).toBeNull();
   });
 
   it("speaks Arabic", async () => {

@@ -163,7 +163,14 @@ const QUIZ_SET = {
       answer: "Chloroplast",
       choices: ["Mitochondrion", "Chloroplast", "Ribosome"],
     },
-    { kind: "short_answer", prompt: "What gas does photosynthesis release?", answer: "Oxygen" },
+    {
+      kind: "short_answer",
+      prompt: "What gas does photosynthesis release?",
+      answer: "Oxygen",
+      // The words of the notes `cards.spec.ts` uploads: the backend keeps them only if they are there.
+      explanation: "Splitting water leaves oxygen over.",
+      quote: "releases oxygen",
+    },
   ],
 };
 

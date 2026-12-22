@@ -9,6 +9,7 @@ import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { reasonWords } from "../attachments/failures";
+import { readerPages } from "./focus";
 import { type FileKind, PDF, type ReadableFile, useFileBytes, useReadableFile } from "./file";
 import type { PassageTarget, ReaderFailure, ReaderViewProps } from "./ReaderView";
 import { useSavePassage } from "./save";
@@ -16,6 +17,8 @@ import "./reader-frame.css";
 
 /** The viewer, Lector and PDF.js, loaded the first time a file is shown (§8.1 D: 200 KB on demand). */
 const ReaderView = lazy(() => import("./ReaderView"));
+/** Writing a card from a passage, loaded when a student first makes one. */
+const PassageCard = lazy(() => import("../cards/PassageCard"));
 
 export interface ReaderFrameProps {
   kind: FileKind;
@@ -24,7 +27,9 @@ export interface ReaderFrameProps {
   initialPage: number;
   target?: PassageTarget | null | undefined;
   onPageChange?: ReaderViewProps["onPageChange"];
-  onAsk?: ((file: ReadableFile, passage: { text: string; page: number }) => void) | undefined;
+  onAsk?:
+    | ((file: ReadableFile, passage: { text: string; page: number }, question?: string) => void)
+    | undefined;
   fullHref?: ReaderViewProps["fullHref"];
   renderLink?: ReaderViewProps["renderLink"];
   /** The heading level of a state's title: 2 on the reader's page, 3 in a panel. */
@@ -50,6 +55,19 @@ function NewTab({ href }: { href: string | null }) {
       {intl.formatMessage({ id: "reader.newTab" })}
     </ButtonLink>
   );
+}
+
+/** Where a quiz on one section of a Library file is made: its pages, and its title for the set's. */
+function sectionQuizHref(id: string, section: { title: string; from: number; to: number }): string {
+  const search = new URLSearchParams({
+    from: "library_item",
+    id,
+    kind: "quiz",
+    page_from: String(section.from),
+    page_to: String(section.to),
+  });
+  if (section.title !== "") search.set("title", section.title);
+  return `/cards/new?${search.toString()}`;
 }
 
 /** Getting the file: its share once the storage has said how big it is. */
@@ -95,6 +113,8 @@ export function ReaderFrame({
   const savePassage = useSavePassage();
   // A new attempt opens the file afresh: the viewer reads its bytes again from the start.
   const [attempt, setAttempt] = useState(0);
+  // The passage a card is being made from.
+  const [passage, setPassage] = useState<{ text: string; page: number } | null>(null);
 
   const message = (props: Omit<Parameters<typeof StateMessage>[0], "headingLevel">) => (
     <div className="eulen-reader-state">
@@ -222,14 +242,31 @@ export function ReaderFrame({
         initialPage={initialPage}
         target={target}
         onPageChange={onPageChange}
-        onAsk={onAsk === undefined ? undefined : (passage) => onAsk(readable, passage)}
-        onSave={(passage) => savePassage(readable, passage)}
+        onAsk={
+          onAsk === undefined
+            ? undefined
+            : (selected, question) => onAsk(readable, selected, question)
+        }
+        onMakeCard={setPassage}
+        onSave={(selected) => savePassage(readable, selected)}
+        // Only a Library file can have a set made from some of its pages.
+        quizHref={kind === "library" ? (section) => sectionQuizHref(id, section) : undefined}
         fullHref={fullHref}
         newTabHref={readable.url}
         renderLink={renderLink}
         leading={leading}
         onFailed={setFailure}
       />
+      {passage === null ? null : (
+        <Suspense fallback={null}>
+          <PassageCard
+            file={readable}
+            passage={passage}
+            onClose={() => setPassage(null)}
+            returnFocus={readerPages}
+          />
+        </Suspense>
+      )}
     </Suspense>
   );
 }

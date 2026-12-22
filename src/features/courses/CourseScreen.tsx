@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
-import { ArrowLeft, CalendarPlus, ListChecks, MessageSquare } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ChevronDown, ListChecks, MessageSquare } from "lucide-react";
 import { type ReactNode, type RefObject, useId, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList } from "../../components/attachment";
@@ -12,6 +12,7 @@ import { DropZone } from "../../components/drop-zone";
 import {
   Dropdown,
   DropdownContent,
+  DropdownItem,
   DropdownLinkItem,
   DropdownTrigger,
 } from "../../components/dropdown";
@@ -22,9 +23,10 @@ import { FreeAnswerUsed } from "../billing/FreeAnswer";
 import { surfaceAccess, useCapabilities, useFreeAnswer } from "../capabilities";
 import { pickerAccept, useAttachmentCapabilities } from "../attachments";
 import { CardsI18n } from "../cards/CardsI18n";
-import { useDue, useNewCards, useSets } from "../cards/queries";
+import { useDue, useMissed, useNewCards, useSets } from "../cards/queries";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
 import { useCourseThreads } from "../conversation";
+import { useStartAsking } from "../drafts";
 import { ExamDates, type ExamDatesHandle } from "../exams/ExamDates";
 import { useExams } from "../exams/queries";
 import type { LibraryItem } from "../library/api";
@@ -69,11 +71,83 @@ function FactList({ label, lines }: { label: string; lines: readonly string[] })
 }
 
 /**
+ * What asking about a topic is for: a student's learning, or a lecturer's exam; null where a question
+ * would be refused, and the topics are only read.
+ */
+type TopicAsking = "learn" | "teach" | null;
+
+/**
+ * The course's topics (46-courses.md §4.3), each a way to start: asking about it, or being quizzed on
+ * it; for a lecturer, writing exam questions on it. The words go into a new chat narrowed to the course,
+ * for the person to read and send.
+ */
+function Topics({
+  course,
+  topics,
+  asking,
+}: {
+  course: CourseDetail;
+  topics: readonly string[];
+  asking: TopicAsking;
+}) {
+  const t = useT();
+  const locale = languageOf(useIntl());
+  const ask = useStartAsking();
+  if (topics.length === 0) return null;
+  if (asking === null) return <FactList label={t("courses.about.topics")} lines={topics} />;
+  const start = (words: string) =>
+    ask(words, { kind: "course", items: [{ id: course.id, label: courseLabel(locale, course) }] });
+  return (
+    <Disclosure label={t("courses.about.topics")}>
+      <ul className="eulen-courses-topics">
+        {topics.map((topic) => (
+          <li key={topic}>
+            <Dropdown>
+              <DropdownTrigger
+                // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- DropdownTrigger fills the button with the topic.
+                render={<button type="button" />}
+                className="eulen-courses-topic"
+              >
+                <span dir="auto">{topic}</span>
+                <ChevronDown strokeWidth={2} aria-hidden="true" />
+              </DropdownTrigger>
+              <DropdownContent align="start" width="14rem">
+                <DropdownItem
+                  icon={<MessageSquare strokeWidth={2} />}
+                  onClick={() => start(t("courses.topics.ask.text", { topic }))}
+                >
+                  {t("courses.topics.ask")}
+                </DropdownItem>
+                {asking === "learn" ? (
+                  <DropdownItem
+                    icon={<ListChecks strokeWidth={2} />}
+                    onClick={() => start(t("courses.topics.quiz.text", { topic }))}
+                  >
+                    {t("courses.topics.quiz")}
+                  </DropdownItem>
+                ) : (
+                  <DropdownItem
+                    icon={<ListChecks strokeWidth={2} />}
+                    onClick={() => start(t("courses.topics.questions.text", { topic }))}
+                  >
+                    {t("courses.topics.questions")}
+                  </DropdownItem>
+                )}
+              </DropdownContent>
+            </Dropdown>
+          </li>
+        ))}
+      </ul>
+    </Disclosure>
+  );
+}
+
+/**
  * What the university itself publishes about the course (46-courses.md §4.3): what to take first, what it
  * covers, its books and how it is marked, with the page it came from. Each part only where there is one,
  * and nothing at all for a course its university says nothing of.
  */
-function About({ course }: { course: CourseDetail }) {
+function About({ course, asking }: { course: CourseDetail; asking: TopicAsking }) {
   const t = useT();
   const locale = languageOf(useIntl());
   const { outline, prerequisites } = course;
@@ -110,7 +184,7 @@ function About({ course }: { course: CourseDetail }) {
       )}
       {outline === null ? null : (
         <div>
-          <FactList label={t("courses.about.topics")} lines={outline.topics} />
+          <Topics course={course} topics={outline.topics} asking={asking} />
           <FactList label={t("courses.about.outcomes")} lines={outline.outcomes} />
           <FactList
             label={t("courses.about.assessment")}
@@ -327,6 +401,7 @@ function Flashcards({ courseId }: { courseId: string }) {
   const sets = useSets({ course: courseId });
   const due = useDue(courseId);
   const fresh = useNewCards(courseId);
+  const missed = useMissed(courseId).data?.total ?? 0;
   const all = (sets.data?.pages ?? []).flatMap((page) => page.body);
   const dueCount = due.data?.total_due ?? 0;
 
@@ -414,6 +489,19 @@ function Flashcards({ courseId }: { courseId: string }) {
           </ButtonLink>
         </div>
       )}
+      {missed > 0 ? (
+        <div className="eulen-courses-due">
+          <span>{t("courses.cards.missed", { count: missed })}</span>
+          <ButtonLink
+            href={`/cards/review?course=${courseId}&missed=true`}
+            render={renderLink}
+            variant="outline"
+            size="sm"
+          >
+            {t("courses.cards.goOver")}
+          </ButtonLink>
+        </div>
+      ) : null}
       {body}
     </Part>
   );
@@ -718,7 +806,7 @@ function CoursePage({ courseId }: { courseId: string }) {
         )}
         {data.withdrawn ? <Banner tone="info">{t("courses.course.withdrawn")}</Banner> : null}
         <NextStep courseId={courseId} teaching={teaching} />
-        <About course={data} />
+        <About course={data} asking={free === "used" ? null : teaching ? "teach" : "learn"} />
         <ExamDates courseId={courseId} ref={dates} />
         <Materials
           course={data}

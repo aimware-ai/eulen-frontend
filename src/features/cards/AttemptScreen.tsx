@@ -8,8 +8,10 @@ import { useRouterAnchor } from "../chat/anchor";
 import type { Card, CardResult } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
+import { CardWhy } from "./CardWhy";
 import { moment } from "./format";
-import { useAttempt, useCards } from "./queries";
+import { useGoOver } from "./goOver";
+import { useAttempt, useCards, useSet } from "./queries";
 import { scopeWords, useClock, useT } from "./words";
 import "./cards.css";
 
@@ -40,15 +42,12 @@ function ResultItem({ result, card }: { result: CardResult; card: Card }) {
             <dd dir="auto">{result.answer}</dd>
           </>
         )}
-        {card === undefined ? null : (
-          <>
-            <dt className="eulen-cards-label">{t("cards.study.rightAnswer")}</dt>
-            <dd>
-              <CardText text={card.answer} />
-            </dd>
-          </>
-        )}
+        <dt className="eulen-cards-label">{t("cards.study.rightAnswer")}</dt>
+        <dd>
+          <CardText text={card.answer} />
+        </dd>
       </dl>
+      <CardWhy card={card} />
     </li>
   );
 }
@@ -60,6 +59,8 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
   const { timeZone } = useClock();
   const attempt = useAttempt(setId, attemptId);
   const cards = useCards(setId);
+  const set = useSet(setId).data;
+  const goOver = useGoOver();
 
   const back = (
     <ButtonLink
@@ -113,7 +114,11 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
   } else {
     const session = attempt.data;
     const byId = new Map(cards.data.map((card) => [card.id, card]));
-    const missed = session.results.filter((result) => !result.correct).length;
+    const misses = session.results.flatMap((result) => {
+      const card = byId.get(result.card_id);
+      return result.correct || card === undefined ? [] : [{ card, answer: result.answer }];
+    });
+    const missed = misses.length;
     body = (
       <article className="eulen-cards-set" aria-labelledby="eulen-cards-attempt-title">
         <header className="eulen-cards-heading">
@@ -138,10 +143,17 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
             >
               {t("cards.summary.retake", { count: missed })}
             </ButtonLink>
+            {/* It names the set and carries its course, so it waits for the set. */}
+            {set === undefined ? null : (
+              <Button variant="outline" onClick={() => goOver(set.title, misses, set.course_id)}>
+                {t("cards.goOver.action")}
+              </Button>
+            )}
           </div>
         )}
         <ol className="eulen-cards-list">
-          {/* A set's cards are deleted only with its attempts, so every result has its card. */}
+          {/* A card taken out of its set takes its results with it, so only a list read before that
+              can still name one. */}
           {session.results.flatMap((result) => {
             const card = byId.get(result.card_id);
             return card === undefined
