@@ -555,7 +555,9 @@ describe("reviewing what's due across sets", () => {
     await screen.findByText("Answer 1");
     await user.keyboard("2");
     // The next card waits for the student's choice, and says what is done and what is left.
-    expect(await screen.findByRole("heading", { name: "Your time is up" })).toHaveFocus();
+    const up = await screen.findByRole("heading", { name: "Your time is up" });
+    // Focus moves on the next frame.
+    await waitFor(() => expect(up).toHaveFocus());
     expect(screen.getByText("You reviewed 1 card. 1 is still due.")).toBeVisible();
     expect(screen.queryByText("Prompt 5")).toBeNull();
     // A shortcut does nothing to the card behind the offer.
