@@ -167,6 +167,22 @@ describe("a preparation's runs", () => {
     ]);
   });
 
+  it("waits for a run less than half a day away instead of running right away too", () => {
+    const now = { date: "2027-01-10", time: "23:30" };
+    expect(preparationRuns({ ...exam, lead: "one_week" }, now)).toEqual(["2027-01-11"]);
+  });
+
+  it("goes on with what is ahead once it has run, and starts again only for a moved deadline", () => {
+    const now = { date: "2027-01-10", time: "12:00" };
+    const last = { date: "2027-01-11", time: "20:00" };
+    const begun = { begun: true, moved: false };
+    expect(preparationRuns({ ...exam, lead: "one_week" }, now, begun)).toEqual(["2027-01-11"]);
+    expect(preparationRuns({ ...exam, lead: "one_week" }, last, begun)).toEqual([]);
+    expect(
+      preparationRuns({ ...exam, lead: "one_week" }, last, { begun: true, moved: true }),
+    ).toEqual([null]);
+  });
+
   it("says no run for a deadline that has passed, or none chosen", () => {
     expect(
       preparationRuns({ ...exam, lead: "one_week" }, { date: "2027-01-12", time: "10:00" }),

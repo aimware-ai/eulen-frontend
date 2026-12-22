@@ -220,12 +220,15 @@ const DAY_MINUTES = 24 * 60;
 
 /**
  * When a preparation will run (§6.1): 7, 3 and 1 days before for a week's lead, 3 and 1 for three days',
- * once for a shorter one. Where the start has passed, once right away (null), then what is still ahead. Said
- * before saving; the saved task's own runs (`upcoming_runs`) are the backend's. `now` is the task's clock.
+ * once for a shorter one. Where the start has passed, once right away (null) unless the next is within
+ * half a day, then what is still ahead. A task that has already run (`begun`) goes on with what is ahead,
+ * and starts again only for a deadline that `moved` with nothing left before it. Said before saving; the
+ * saved task's own runs (`upcoming_runs`) are the backend's. `now` is the task's clock.
  */
 export function preparationRuns(
   when: Extract<When, { mode: "deadline" }>,
   now: { date: IsoDate; time: TimeOfDay },
+  { begun, moved }: { begun: boolean; moved: boolean } = { begun: false, moved: false },
 ): (IsoDate | null)[] {
   const minutesAt = (date: IsoDate, time: TimeOfDay) => Date.parse(`${date}T${time}Z`) / 60_000;
   const deadline = minutesAt(when.date, when.time);
@@ -234,10 +237,13 @@ export function preparationRuns(
   const lead = LEAD_MINUTES[when.lead];
   const later = LEAD_DAYS.map((days) => days * DAY_MINUTES).filter((minutes) => minutes < lead);
   const starts = [lead, ...later].map((minutes) => deadline - minutes);
-  const ahead = starts
-    .filter((start) => start > current)
-    .map((start) => new Date(start * 60_000).toISOString().slice(0, 10));
-  return ahead.length === starts.length ? ahead : [null, ...ahead];
+  const ahead = starts.filter((start) => start > current);
+  const days = ahead.map((start) => new Date(start * 60_000).toISOString().slice(0, 10));
+  const [next] = ahead;
+  const startsNow =
+    ahead.length < starts.length &&
+    (next === undefined ? !begun || moved : !begun && next - current > DAY_MINUTES / 2);
+  return startsNow ? [null, ...days] : days;
 }
 
 // ---------- In words ----------

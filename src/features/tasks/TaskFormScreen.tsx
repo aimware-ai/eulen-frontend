@@ -475,7 +475,12 @@ function TaskForm({
 
   /** How many times a preparation will run and on which days, before it is saved: each one is charged. */
   const runsHint = (deadline: Extract<When, { mode: "deadline" }>) => {
-    const runs = preparationRuns(deadline, nowIn(timeZone));
+    const runs = preparationRuns(deadline, nowIn(timeZone), {
+      begun: task !== null && task.last_run_at !== null,
+      moved:
+        existing?.mode === "deadline" &&
+        (existing.date !== deadline.date || existing.time !== deadline.time),
+    });
     if (runs.length === 0) return {};
     const days = runs.map((run) =>
       run === null

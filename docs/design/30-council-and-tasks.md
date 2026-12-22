@@ -125,7 +125,7 @@ In reading order:
 | Kind | Name | What it does | Schedules it takes |
 |---|---|---|---|
 | `recurring_monitoring` | Watch a page | Checks one public page and writes to you only when it changes | every day or chosen weekdays, at a time |
-| `deadline_prep` | Prepare for a deadline | Builds study material toward a date: practice questions, a plan, what to cover next | several times ahead of the deadline, from the lead on: 1 week (the default) runs 7, 3 and 1 days before, 3 days runs 3 and 1 days before, and 1 day, 1 hour or at the deadline runs once; a start already passed runs once right away, then what is still ahead; or every day or chosen weekdays until the deadline |
+| `deadline_prep` | Prepare for a deadline | Builds study material toward a date: practice questions, a plan, what to cover next | several times ahead of the deadline, from the lead on: 1 week (the default) runs 7, 3 and 1 days before, 3 days runs 3 and 1 days before, and 1 day, 1 hour or at the deadline runs once; a start already passed runs once right away (unless the next run is within half a day), then what is still ahead, and a run that has begun is not repeated; or every day or chosen weekdays until the deadline |
 | `parallel_research` | Research a question | Runs deep research and puts the report in a conversation | now (K10); once, at a time; or every day or chosen weekdays |
 
 ### 6.2 `/tasks`
