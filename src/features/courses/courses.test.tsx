@@ -89,6 +89,7 @@ const ME: Me = {
   academic_year: null,
   profile_missing: [],
   institution_admin: false,
+  university_unlisted: false,
 };
 
 /** `GET /v1/capabilities` in the backend's shape: Idle, or Max with tasks. */
@@ -270,6 +271,16 @@ describe("CoursesScreen", () => {
       "href",
       "/settings#profile",
     );
+    expect(requested("/v1/courses/mine")).toHaveLength(0);
+  });
+
+  it("tells a student whose university is not listed that search is what there is", async () => {
+    setup(CoursesScreen, { ...ME, university: null, major: null, university_unlisted: true });
+    expect(
+      await screen.findByRole("heading", { name: "Your university’s plan isn’t here" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Search below for any course you take/)).toBeVisible();
+    expect(screen.getByRole("searchbox")).toBeVisible();
     expect(requested("/v1/courses/mine")).toHaveLength(0);
   });
 

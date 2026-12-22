@@ -68,6 +68,7 @@ const NEW: Me = {
   timezone: null,
   created_at: "2026-12-21T09:00:00+00:00",
   institution_admin: false,
+  university_unlisted: false,
 };
 const STUDENT: Me = {
   ...NEW,
@@ -243,6 +244,66 @@ describe("SetupGate", () => {
     expect(await screen.findByText("The workspace")).toBeVisible();
     expect(edits).toEqual([
       { display_name: "Lina", country: "JO", university_id: NORTHFIELD.id, role: "lecturer" },
+    ]);
+  });
+
+  it("lets a student whose university is not listed go on to the year, with no major", async () => {
+    saved = () =>
+      json({ me: { ...STUDENT, university: null, major: null, university_unlisted: true } });
+    setup();
+    await upToRole("Student");
+    await press("Continue");
+    await title("Where do you study?");
+    expect(screen.getByText("Step 6 of 8")).toBeVisible();
+    await pick("University", "nfu", /Northfield University/);
+    const unlisted = screen.getByRole("checkbox", { name: /My university isn’t listed/ });
+    await userEvent.click(unlisted);
+    // Said, there is nothing in the list to pick, and no major to ask for.
+    expect(screen.getByRole("combobox", { name: "University" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "University" })).toHaveValue("");
+    expect(screen.getByText("Step 6 of 7")).toBeVisible();
+    await press("Continue");
+    await title("Which year are you in?");
+    await userEvent.click(screen.getByRole("radio", { name: "First year" }));
+    await press("Finish");
+    expect(await screen.findByText("The workspace")).toBeVisible();
+    expect(edits).toEqual([
+      {
+        display_name: "Lina",
+        country: "JO",
+        role: "student",
+        academic_year: 1,
+        university_unlisted: true,
+      },
+    ]);
+  });
+
+  it("lets a lecturer whose university is not listed finish, and offers a researcher no such choice", async () => {
+    saved = () =>
+      json({
+        me: {
+          ...STUDENT,
+          role: "lecturer",
+          university: null,
+          major: null,
+          academic_year: null,
+          university_unlisted: true,
+        },
+      });
+    setup();
+    await upToRole("Researcher");
+    await press("Continue");
+    await title("Are you at a university?");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await press("Back");
+    await userEvent.click(screen.getByRole("radio", { name: "Lecturer" }));
+    await press("Continue");
+    await title("Where do you teach?");
+    await userEvent.click(screen.getByRole("checkbox", { name: /My university isn’t listed/ }));
+    await press("Finish");
+    expect(await screen.findByText("The workspace")).toBeVisible();
+    expect(edits).toEqual([
+      { display_name: "Lina", country: "JO", role: "lecturer", university_unlisted: true },
     ]);
   });
 

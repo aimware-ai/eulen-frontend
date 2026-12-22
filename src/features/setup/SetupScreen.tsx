@@ -23,6 +23,7 @@ import { CatalogueFailed, MajorField, UniversityField } from "../courses/Studies
 import { type Me, ROLES, type Role, updateProfile } from "../preferences/api";
 import {
   ACADEMIC_YEARS,
+  canBeUnlisted,
   profileChangeOf,
   type ProfileFields,
   profileFieldsOf,
@@ -31,6 +32,7 @@ import {
   withProfile,
   withRole,
   withUniversity,
+  withUnlisted,
 } from "../preferences/profile";
 import { ME_KEY, useSetLanguage } from "../preferences/usePreferences";
 import { type MessageId, SETUP_MESSAGES } from "./messages";
@@ -53,7 +55,7 @@ const APPEARANCES: readonly { value: Appearance; label: MessageId; icon: ReactNo
 ];
 
 /** Which field each question answers; the language and the look are kept as they are chosen. */
-const ANSWERED_IN: Partial<Record<Step, keyof ProfileFields>> = {
+const ANSWERED_IN: Partial<Record<Step, Exclude<keyof ProfileFields, "university_unlisted">>> = {
   country: "country",
   name: "display_name",
   role: "role",
@@ -206,7 +208,11 @@ function Setup({ me, onFinished }: { me: Me; onFinished: () => void }) {
   }
 
   const answeredIn = ANSWERED_IN[step];
-  const empty = answeredIn !== undefined && fields[answeredIn].trim() === "";
+  // A university said to be unlisted answers its question: there is none in the list to pick.
+  const empty =
+    answeredIn !== undefined &&
+    fields[answeredIn].trim() === "" &&
+    !(step === "university" && fields.university_unlisted);
   const skippable = optional(step, fields);
 
   const proceed = (event: FormEvent) => {
@@ -317,6 +323,14 @@ function Setup({ me, onFinished }: { me: Me; onFinished: () => void }) {
           onValueChange={(id) => answer((current) => withUniversity(current, id))}
           saved={me.university}
           error={error}
+          unlisted={
+            canBeUnlisted(fields.role)
+              ? {
+                  checked: fields.university_unlisted,
+                  onCheckedChange: (checked) => answer((current) => withUnlisted(current, checked)),
+                }
+              : undefined
+          }
         />
       );
       break;

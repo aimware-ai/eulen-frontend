@@ -12,6 +12,9 @@ const en = {
   "courses.mine.unpicked.title": "Choose your university and major",
   "courses.mine.unpicked.body": "Your study plan’s courses show here once your profile names both.",
   "courses.mine.unpicked.action": "Open your profile",
+  "courses.mine.unlisted.title": "Your university’s plan isn’t here",
+  "courses.mine.unlisted.body":
+    "Your university isn’t in the list, so there’s no study plan to show. Search below for any course you take.",
   "courses.mine.empty.title": "No courses are listed for your major yet",
   "courses.mine.empty.body": "You can still find any course below.",
   "courses.mine.failed": "Couldn’t load your courses",
@@ -97,6 +100,9 @@ const ar: Record<CoursesMessageId, string> = {
   "courses.mine.unpicked.title": "اختر جامعتك وتخصصك",
   "courses.mine.unpicked.body": "تظهر مقررات خطتك الدراسية هنا حين يذكر ملفك الشخصي كليهما.",
   "courses.mine.unpicked.action": "افتح ملفك الشخصي",
+  "courses.mine.unlisted.title": "خطة جامعتك غير متوفرة هنا",
+  "courses.mine.unlisted.body":
+    "جامعتك غير موجودة في القائمة، لذا لا توجد خطة دراسية لعرضها. ابحث أدناه عن أي مقرر تدرسه.",
   "courses.mine.empty.title": "لا توجد مقررات لتخصصك في القائمة بعد",
   "courses.mine.empty.body": "ما زال بإمكانك البحث عن أي مقرر في الأسفل.",
   "courses.mine.failed": "تعذّر تحميل مقرراتك",

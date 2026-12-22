@@ -18,6 +18,7 @@ const meSchema = z.object({
   university: z.object({ id: z.uuid() }).nullable(),
   major: z.object({ id: z.uuid() }).nullable(),
   academic_year: z.number().nullable(),
+  university_unlisted: z.boolean(),
   profile_missing: z.array(z.string()),
 });
 
@@ -89,6 +90,7 @@ test("a student is asked for their studies, and the workspace opens on them", as
     university: { id: university.id },
     major: { id: major.id },
     academic_year: 2,
+    university_unlisted: false,
     profile_missing: [],
   });
   // The line names what the backend now holds, with the way to change it.
@@ -107,6 +109,42 @@ test("a student is asked for their studies, and the workspace opens on them", as
   // Asked once: another visit opens on the workspace.
   await page.reload();
   await expect(title(page)).toHaveText("New chat");
+});
+
+test("a student whose university is not listed says so, and Courses offers search", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newAccount();
+  await openApp(page, student);
+  await upToRole(page, "Student");
+  await expect(title(page)).toHaveText("Where do you study?");
+  await page.getByRole("checkbox", { name: /My university isn’t listed/ }).check();
+  await expect(page.getByRole("combobox", { name: "University" })).toBeDisabled();
+  expect(await wcagViolations(page)).toEqual([]);
+  await press(page, "Continue");
+  // No major: a university that is not listed has none to pick from.
+  await expect(title(page)).toHaveText("Which year are you in?");
+  await page.getByRole("radio", { name: "Third year" }).check();
+  await press(page, "Finish");
+
+  await expect(title(page)).toHaveText("New chat");
+  expect(await me(student)).toEqual({
+    display_name: "Lina",
+    role: "student",
+    country: "JO",
+    university: null,
+    major: null,
+    academic_year: 3,
+    university_unlisted: true,
+    profile_missing: [],
+  });
+  await page.getByRole("navigation").getByRole("link", { name: "Courses" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your university’s plan isn’t here" }),
+  ).toBeVisible();
+  await expect(page.getByRole("searchbox")).toBeVisible();
 });
 
 test("a researcher may skip the university, and Courses is not theirs", async ({

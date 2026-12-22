@@ -38,6 +38,11 @@ export const meSchema = z.object({
   major: referenceEntitySchema.nullable(),
   /** The year of study a student is in, 1 to 6; null for anyone else. */
   academic_year: z.number().int().nullable(),
+  /**
+   * Whether this student or lecturer said their university is not in the catalogue (§32.24): then they
+   * hold no university or major and owe neither. Absent from a backend that has not published it: not said.
+   */
+  university_unlisted: z.boolean().default(false),
   /** What the role needs and the profile does not hold: setup shows while this lists anything. */
   profile_missing: z.array(z.enum(PROFILE_FIELDS)),
   preferred_language: z.enum(["en", "ar"]),
@@ -153,6 +158,8 @@ export interface ProfileChange {
   major_id?: string | null;
   academic_year?: number | null;
   residence?: string | null;
+  /** A student's or lecturer's university is not in the catalogue: the university and major are cleared. */
+  university_unlisted?: boolean;
 }
 
 /** Something the backend has to say about an edit, in its own fixed words (`SignalResponse`). */

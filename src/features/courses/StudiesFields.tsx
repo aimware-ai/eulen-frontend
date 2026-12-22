@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
+import { Checkbox } from "../../components/checkbox";
 import { Combobox, type ComboboxOption } from "../../components/combobox";
 import type { MessageId } from "../../lib/i18n/messages";
 import { languageOf, nameIn, otherName } from "./api";
@@ -58,7 +59,10 @@ export function CatalogueFailed({ onRetry }: { onRetry: () => void }): ReactNode
 const hint = (text: string | undefined) => (text === undefined ? {} : { description: text });
 const problem = (text: string | undefined) => (text === undefined ? {} : { error: text });
 
-/** One country's universities, each with its logo; none are offered before a country is chosen. */
+/**
+ * One country's universities, each with its logo; none are offered before a country is chosen. Where the
+ * role owes a university, `unlisted` offers to say it is not in the list (§32.24): said, none is picked.
+ */
 export function UniversityField({
   country,
   value,
@@ -66,7 +70,11 @@ export function UniversityField({
   saved,
   description,
   error,
-}: FieldProps & { country: string }) {
+  unlisted,
+}: FieldProps & {
+  country: string;
+  unlisted?: { checked: boolean; onCheckedChange: (checked: boolean) => void } | undefined;
+}) {
   const t = useT();
   const locale = languageOf(useIntl());
   const universities = useUniversities(country === "" ? null : country);
@@ -81,6 +89,7 @@ export function UniversityField({
     value,
     saved,
   );
+  const notListed = unlisted?.checked === true;
   const state =
     country === ""
       ? t("settings.profile.university.first")
@@ -99,10 +108,18 @@ export function UniversityField({
         placeholder={t("settings.profile.university.search")}
         empty={t("settings.profile.university.none")}
         clearLabel={t("settings.profile.clear", { field: label })}
-        disabled={country === ""}
+        disabled={country === "" || notListed}
         {...hint(state)}
-        {...problem(error)}
+        {...problem(notListed ? undefined : error)}
       />
+      {unlisted === undefined || country === "" ? null : (
+        <Checkbox
+          label={t("settings.profile.university.notListed")}
+          description={t("settings.profile.university.notListed.description")}
+          checked={notListed}
+          onCheckedChange={(checked) => unlisted.onCheckedChange(checked)}
+        />
+      )}
       {universities.isError && universities.data === undefined ? (
         <CatalogueFailed onRetry={() => void universities.refetch()} />
       ) : null}

@@ -162,6 +162,9 @@ const en = {
   "settings.profile.university.none": "No university by that name is listed",
   "settings.profile.major.none": "Your university lists no major by that name",
   "settings.profile.university.unlisted": "No universities are listed yet.",
+  "settings.profile.university.notListed": "My university isn’t listed",
+  "settings.profile.university.notListed.description":
+    "You can pick it from the list later, if it’s added.",
   "settings.profile.major.unlisted": "No majors are listed for this university yet.",
   "settings.profile.university.first": "Choose a country first.",
   "settings.profile.major.first": "Choose your university first.",
@@ -1332,6 +1335,8 @@ const ar: Record<MessageId, string> = {
   "settings.profile.university.none": "لا توجد جامعة بهذا الاسم في القائمة",
   "settings.profile.major.none": "لا يوجد تخصص بهذا الاسم في جامعتك",
   "settings.profile.university.unlisted": "لا توجد جامعات في القائمة بعد.",
+  "settings.profile.university.notListed": "جامعتي غير موجودة في القائمة",
+  "settings.profile.university.notListed.description": "يمكنك اختيارها من القائمة لاحقًا إن أُضيفت.",
   "settings.profile.major.unlisted": "لا توجد تخصصات لهذه الجامعة في القائمة بعد.",
   "settings.profile.university.first": "اختر دولة أولًا.",
   "settings.profile.major.first": "اختر جامعتك أولًا.",

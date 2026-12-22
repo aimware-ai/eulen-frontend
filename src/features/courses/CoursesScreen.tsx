@@ -177,11 +177,13 @@ function MyCourses() {
   if (me === undefined) return <Placeholder variant="rows" count={5} />;
   // Before the loading check: without both, the plan is never read, so it never stops pending.
   if (me.university === null || me.major === null) {
+    // A university the catalogue does not hold has no plan to pick: search is what there is (§32.24).
+    const words = me.university_unlisted ? "unlisted" : "unpicked";
     return (
       <StateMessage
         tone="empty"
-        title={t("courses.mine.unpicked.title")}
-        description={t("courses.mine.unpicked.body")}
+        title={t(`courses.mine.${words}.title`)}
+        description={t(`courses.mine.${words}.body`)}
         headingLevel={3}
         action={
           <ButtonLink href="/settings#profile" render={renderLink} variant="outline">

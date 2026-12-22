@@ -22,6 +22,7 @@ import { ME_KEY, type Me } from "../preferences";
 import { type ProfileField, ROLES, updateProfile } from "../preferences/api";
 import {
   ACADEMIC_YEARS,
+  canBeUnlisted,
   changesStudies,
   hasMajor,
   missingFrom,
@@ -33,6 +34,7 @@ import {
   withProfile,
   withRole,
   withUniversity,
+  withUnlisted,
 } from "../preferences/profile";
 import { failureToast } from "../chat/failures";
 import { languageOf, nameIn } from "../courses/api";
@@ -361,8 +363,17 @@ function Details({ me }: { me: Me }) {
         onValueChange={(id) => setFields((current) => withUniversity(current, id))}
         saved={me.university}
         error={problem("university")}
+        unlisted={
+          canBeUnlisted(fields.role)
+            ? {
+                checked: fields.university_unlisted,
+                onCheckedChange: (checked) =>
+                  setFields((current) => withUnlisted(current, checked)),
+              }
+            : undefined
+        }
       />
-      {hasMajor(fields.role) ? (
+      {hasMajor(fields.role) && !fields.university_unlisted ? (
         <MajorField
           universityId={fields.university_id}
           value={fields.major_id}

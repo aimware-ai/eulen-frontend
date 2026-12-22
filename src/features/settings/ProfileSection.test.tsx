@@ -65,6 +65,7 @@ const ME: Me = {
   academic_year: 2,
   profile_missing: [],
   institution_admin: false,
+  university_unlisted: false,
 };
 
 const PICKED: Me = {
@@ -184,6 +185,41 @@ describe("ProfileSection's studies", () => {
     await waitFor(() =>
       expect(edits).toEqual([{ major_id: null, role: "lecturer", academic_year: null }]),
     );
+  });
+
+  it("says a student's university is not listed, clearing it and the major, and saves that", async () => {
+    answer = { ...PICKED, university: null, major: null, university_unlisted: true };
+    setup(PICKED);
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "University" })).toHaveValue(
+        "Northfield University",
+      ),
+    );
+    await userEvent.click(screen.getByRole("checkbox", { name: /My university isn’t listed/ }));
+    expect(screen.getByRole("combobox", { name: "University" })).toBeDisabled();
+    expect(screen.queryByRole("combobox", { name: "Major" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(edits).toEqual([{ university_id: null, major_id: null, university_unlisted: true }]),
+    );
+  });
+
+  it("takes an unlisted university back when one is picked, and offers a researcher no such choice", async () => {
+    answer = { ...PICKED, university_unlisted: false };
+    setup({ ...ME, university: null, major: null, university_unlisted: true });
+    const unlisted = screen.getByRole("checkbox", { name: /My university isn’t listed/ });
+    expect(unlisted).toBeChecked();
+    await userEvent.click(unlisted);
+    await pick("University", "north", /Northfield University/);
+    await pick("Major", "bio", /Biology/);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(edits).toEqual([
+        { university_id: NORTHFIELD.id, major_id: BIOLOGY.id, university_unlisted: false },
+      ]),
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Researcher" }));
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it("asks someone who becomes a student for what a student's profile needs", async () => {

@@ -53,6 +53,7 @@ const ME: Me = {
   academic_year: null,
   profile_missing: [],
   institution_admin: true,
+  university_unlisted: false,
 };
 
 const LINA = "a0000000-0000-4000-8000-000000000001";

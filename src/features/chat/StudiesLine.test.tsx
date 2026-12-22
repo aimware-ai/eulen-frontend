@@ -41,6 +41,7 @@ const ME: Me = {
   academic_year: null,
   profile_missing: [],
   institution_admin: false,
+  university_unlisted: false,
 };
 
 const UNIVERSITY = {

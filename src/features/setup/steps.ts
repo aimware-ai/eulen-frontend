@@ -14,10 +14,17 @@ export const STEPS = [
 ] as const;
 export type Step = (typeof STEPS)[number];
 
-/** What each role is asked of its studies: a researcher may answer or leave them out. */
+/**
+ * What each role is asked of its studies: a researcher may answer or leave them out. A university that is
+ * not listed has no majors to pick from, so a student who says so goes on to the year.
+ */
 function studiesAsked(fields: ProfileFields): readonly Step[] {
   if (fields.role === "") return [];
-  if (fields.role === "student") return ["university", "major", "academic_year"];
+  if (fields.role === "student") {
+    return fields.university_unlisted
+      ? ["university", "academic_year"]
+      : ["university", "major", "academic_year"];
+  }
   if (fields.role === "lecturer") return ["university"];
   // A major is one of a university's, so without the university there is none to ask a researcher for.
   return fields.university_id === "" ? ["university"] : ["university", "major"];
@@ -34,7 +41,9 @@ export function stepsFor(fields: ProfileFields, missing: readonly ProfileField[]
       ? ["country", "language", "theme", "name", "role", ...studiesAsked(fields)]
       : [...missing, ...missingFrom(fields)],
   );
-  return STEPS.filter((step) => asked.has(step));
+  return STEPS.filter(
+    (step) => asked.has(step) && !(step === "major" && fields.university_unlisted),
+  );
 }
 
 /** Whether a question can be left unanswered: the name always, and a researcher's studies. */

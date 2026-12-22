@@ -44,6 +44,7 @@ const ME: Me = {
   academic_year: null,
   profile_missing: [],
   institution_admin: false,
+  university_unlisted: false,
 };
 
 function fact(id: string, content: string, extra: Record<string, unknown> = {}) {
