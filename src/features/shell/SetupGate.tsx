@@ -12,7 +12,8 @@ const SetupScreen = lazy(() =>
  * Setup in the workspace's place (47-setup.md) while the profile lacks something the person's role needs
  * (`Me.profile_missing`, which the backend works out from the profile itself). The address is left as it
  * is, so finishing opens the page they came for. An account that cannot be read opens the workspace,
- * whose own screens say so.
+ * whose own screens say so; it stays open while they ask again (`isFetched`, which a new try does not undo,
+ * as it does `isError`).
  *
  * An account seen set up on this device opens the workspace at once on every later visit, as it did before
  * setup existed; only the first visit waits for the account to be read.
@@ -40,6 +41,6 @@ export function SetupGate({ userId, children }: { userId: string; children: Reac
       </Suspense>
     );
   }
-  if (me.data === undefined && !me.isError && last === null) return <BootSkeleton />;
+  if (!me.isFetched && last === null) return <BootSkeleton />;
   return <LastRoleProvider value={last}>{children}</LastRoleProvider>;
 }

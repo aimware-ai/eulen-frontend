@@ -11,7 +11,7 @@ import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { appearanceSetting, setAppearance } from "../../lib/appearance/appearance";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setAccountLocale, setDeviceLocale, useLocale } from "../../lib/i18n/preference";
-import type { Me } from "../preferences";
+import { type Me, useMe } from "../preferences";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -139,6 +139,11 @@ afterEach(() => {
   setDeviceLocale("en");
 });
 
+/** A part of the workspace that reads the account, as the rail and the composer do. */
+function Account() {
+  return <p>{useMe().isError ? "The account didn’t load" : "Reading the account"}</p>;
+}
+
 /** The gate as the app holds it: under the language the account chose, over the workspace. */
 function Gated() {
   const locale = useLocale();
@@ -146,6 +151,7 @@ function Gated() {
     <I18nProvider locale={locale}>
       <SetupGate userId={USER}>
         <p>The workspace</p>
+        <Account />
       </SetupGate>
     </I18nProvider>
   );
@@ -400,6 +406,13 @@ describe("SetupGate", () => {
     setup();
     expect(await screen.findByText("Opening Eulen")).toBeInTheDocument();
     expect(await screen.findByText("The workspace", {}, { timeout: 5_000 })).toBeVisible();
+    // The workspace reads the account again as it opens; that must not close it, or the two would
+    // take turns and the way to try again would never stay on screen.
+    expect(await screen.findByText("The account didn’t load")).toBeVisible();
+    const asked = fetchMock.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.getByText("The account didn’t load")).toBeVisible();
+    expect(fetchMock.mock.calls.length).toBe(asked);
   });
 
   it("never asks someone whose profile is whole, and remembers them on this device", async () => {
