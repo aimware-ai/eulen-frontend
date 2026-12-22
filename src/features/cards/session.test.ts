@@ -22,6 +22,8 @@ function card(id: string, kind: string, extra: Partial<Card> = {}): Card {
     prompt: `prompt ${id}`,
     answer: `answer ${id}`,
     choices: null,
+    explanation: null,
+    evidence: null,
     due: false,
     schedule,
     ...extra,

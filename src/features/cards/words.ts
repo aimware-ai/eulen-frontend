@@ -29,10 +29,11 @@ export function useClock(): Clock {
   return { now, timeZone };
 }
 
-/** "Flashcards" or "Quiz"; null for a kind this app has no words for, which is then left unsaid. */
+/** "Flashcards", "Quiz" or "Key terms"; null for a kind this app has no words for, which is then left unsaid. */
 export function kindWords(t: T, kind: string): string | null {
   if (kind === "flashcards") return t("cards.kind.flashcards");
   if (kind === "quiz") return t("cards.kind.quiz");
+  if (kind === "terms") return t("cards.kind.terms");
   return null;
 }
 

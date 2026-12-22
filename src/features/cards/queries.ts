@@ -12,6 +12,7 @@ import {
   fetchCards,
   fetchDue,
   fetchExamCards,
+  fetchMissed,
   fetchSet,
   listSets,
   type SetFilter,
@@ -111,6 +112,16 @@ export function useExamCards(exam: string | null) {
     queryFn: ({ signal }) => fetchExamCards(client, exam ?? "", signal),
     enabled: exam !== null,
     refetchOnWindowFocus: true,
+  });
+}
+
+/** The cards the student last got wrong, across every set or one course's sets. */
+export function useMissed(course: string | null = null, enabled = true) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ["cards", "missed", course],
+    queryFn: ({ signal }) => fetchMissed(client, course, signal),
+    enabled,
   });
 }
 

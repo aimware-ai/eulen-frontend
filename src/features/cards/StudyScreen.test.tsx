@@ -75,6 +75,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
   toast.mockClear();
+  localStorage.clear();
+  sessionStorage.clear();
 });
 
 /** Answers `method path` (the path without its query) with `answer`. */
@@ -122,6 +124,8 @@ function setup(Screen: () => ReactElement, at = "/cards", locale: "en" | "ar" = 
   return { router };
 }
 
+const { CARDS_MESSAGES } = await import("./messages");
+const EN = CARDS_MESSAGES.en;
 const { SetStudyScreen, DueReviewScreen } = await import("./StudyScreen");
 const { AttemptScreen } = await import("./AttemptScreen");
 
@@ -625,5 +629,108 @@ describe("reviewing what's due across sets", () => {
     expect(screen.getByRole("button", { name: "٥ دقائق" })).toBeVisible();
     expect(screen.getByRole("button", { name: "٢٠ دقيقة" })).toBeVisible();
     expect(screen.getByRole("button", { name: "بلا حدّ" })).toBeVisible();
+  });
+});
+
+function serveMissed() {
+  on("GET", "/v1/card-reviews/missed", () =>
+    json(200, {
+      cards: [
+        {
+          card_set_id: SET,
+          card_set_title: "Cell biology",
+          card_set_kind: "flashcards",
+          card: FLASH_1,
+        },
+      ],
+      total: 1,
+    }),
+  );
+}
+
+describe("going over what was missed", () => {
+  it("starts at once, without asking for time, and saves as a review does", async () => {
+    serveMissed();
+    serveSave("/v1/card-reviews", [true], true);
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={null} missed />, "/cards/review");
+    expect(await screen.findByText("Prompt 1")).toBeVisible();
+    expect(screen.queryByText("How much time do you have today?")).toBeNull();
+    expect(calls("GET", "/v1/card-reviews/due")).toHaveLength(0);
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("2");
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(bodyOf(calls("POST", "/v1/card-reviews")[0]?.[1])).toEqual({
+      results: [{ card_id: FLASH_1.id, correct: true }],
+    });
+  });
+
+  it("says when nothing is left to go over", async () => {
+    on("GET", "/v1/card-reviews/missed", () => json(200, { cards: [], total: 0 }));
+    setup(() => <DueReviewScreen course={null} missed />, "/cards/review");
+    expect(await screen.findByText(EN["cards.study.nothingMissed.title"])).toBeVisible();
+  });
+});
+
+describe("why an answer is right", () => {
+  const SOURCED = card(1, "flashcard", {
+    explanation: "Because spindles pull them apart.",
+    evidence: {
+      quote: "The spindle separates the chromatids.",
+      page: 42,
+      title: "Lecture 4",
+      file: { kind: "library_item", id: "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e" },
+    },
+  });
+
+  it("comes with the answer, never before it, and opens the page in a new tab", async () => {
+    keepOrder();
+    serveSet([SOURCED, FLASH_2]);
+    const user = userEvent.setup();
+    setup(() => <SetStudyScreen setId={SET} scope="all" attempt={null} />, `/cards/${SET}/study`);
+    await screen.findByText("Prompt 1");
+    expect(screen.queryByText("Because spindles pull them apart.")).toBeNull();
+    expect(screen.queryByText("The spindle separates the chromatids.")).toBeNull();
+    await user.keyboard(" ");
+    expect(await screen.findByText("Because spindles pull them apart.")).toBeVisible();
+    expect(screen.getByText("The spindle separates the chromatids.")).toBeVisible();
+    const link = screen.getByRole("link", { name: /page 42/ });
+    expect(link.getAttribute("href")).toMatch(
+      /^\/read\/library\/5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e\?.*page=42/,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("looks back at the last card without changing its answer, and returns to this one", async () => {
+    keepOrder();
+    serveSet([SOURCED, FLASH_2]);
+    serveSave(`/v1/card-sets/${SET}/attempts`, [false, true]);
+    const user = userEvent.setup();
+    setup(() => <SetStudyScreen setId={SET} scope="all" attempt={null} />, `/cards/${SET}/study`);
+    await screen.findByText("Prompt 1");
+    expect(screen.queryByRole("button", { name: EN["cards.study.previous"] })).toBeNull();
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("1");
+    await screen.findByText("Prompt 2");
+    await user.click(screen.getByRole("button", { name: EN["cards.study.previous"] }));
+    expect(await screen.findByText("Answer 1")).toBeVisible();
+    expect(screen.getByText("Because spindles pull them apart.")).toBeVisible();
+    // A grade pressed here would be the next card's: nothing is taken.
+    await user.keyboard("2");
+    expect(screen.getByText("Prompt 1")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: EN["cards.study.resume"] }));
+    expect(await screen.findByText("Prompt 2")).toBeVisible();
+    await user.keyboard(" ");
+    await screen.findByText("Answer 2");
+    await user.keyboard("2");
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(bodyOf(calls("POST", `/v1/card-sets/${SET}/attempts`)[0]?.[1])).toEqual({
+      results: [
+        { card_id: SOURCED.id, correct: false },
+        { card_id: FLASH_2.id, correct: true },
+      ],
+    });
   });
 });

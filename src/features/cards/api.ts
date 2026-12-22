@@ -10,7 +10,7 @@ import type { ApiClient, Page } from "../../lib/api";
 const timestamp = z.iso.datetime({ offset: true });
 
 /** A set's kind. Kept as a string: a kind this app has no words for is drawn as neither, not refused. */
-export type SetKind = "flashcards" | "quiz";
+export type SetKind = "flashcards" | "quiz" | "terms";
 /** A card's kind (`CardKind`). */
 export type CardKind = "flashcard" | "multiple_choice" | "short_answer";
 
@@ -18,6 +18,9 @@ const sourceSchema = z.object({
   kind: z.string(),
   id: z.uuid(),
   thread_id: z.uuid().nullable().default(null),
+  /** The pages the set was made from, both ends included; null for the whole of the source. */
+  first_page: z.number().int().positive().nullable().default(null),
+  last_page: z.number().int().positive().nullable().default(null),
 });
 export type SetSource = z.output<typeof sourceSchema>;
 
@@ -47,12 +50,25 @@ const scheduleSchema = z.object({
 });
 export type CardSchedule = z.output<typeof scheduleSchema>;
 
+/** Where a card's answer is written: the source's own words, found in it by the backend. */
+const evidenceSchema = z.object({
+  quote: z.string(),
+  page: z.number().int().positive().nullable().default(null),
+  title: z.string().nullable().default(null),
+  /** The student's own file the words are in, only while they can open it. */
+  file: z.object({ kind: z.string(), id: z.uuid() }).nullable().default(null),
+});
+export type CardEvidence = z.output<typeof evidenceSchema>;
+
 export const cardSchema = z.object({
   id: z.uuid(),
   kind: z.string(),
   prompt: z.string(),
   answer: z.string(),
   choices: z.array(z.string()).nullable().default(null),
+  /** Why the answer is right, or null. */
+  explanation: z.string().nullable().default(null),
+  evidence: evidenceSchema.nullable().default(null),
   due: z.boolean(),
   schedule: scheduleSchema,
 });
@@ -115,6 +131,13 @@ const examCardsSchema = z.object({
   not_started: z.number().int().nonnegative(),
 });
 export type ExamCards = z.output<typeof examCardsSchema>;
+
+/** The cards whose latest answer was wrong, across every set or one course's, most recent first. */
+const missedSchema = z.object({
+  cards: z.array(dueEntrySchema),
+  total: z.number().int().nonnegative(),
+});
+export type MissedCards = z.output<typeof missedSchema>;
 
 const checkSchema = z.object({ correct: z.boolean(), expected: z.string() });
 export type CheckResult = z.output<typeof checkSchema>;
@@ -248,6 +271,22 @@ export function fetchExamCards(
   });
 }
 
+/** The cards the student last got wrong, whenever each is next due. */
+export function fetchMissed(
+  client: ApiClient,
+  course: string | null,
+  signal?: AbortSignal,
+): Promise<MissedCards> {
+  const params = new URLSearchParams({ limit: String(DUE_LIMIT) });
+  if (course !== null) params.set("course_id", course);
+  return client.request({
+    method: "GET",
+    path: `/v1/card-reviews/missed?${params.toString()}`,
+    schema: missedSchema,
+    ...opt(signal),
+  });
+}
+
 /** Grades one quiz answer by the backend's rule, recording nothing (F3). Safe to repeat. */
 export function checkAnswer(
   client: ApiClient,
@@ -308,6 +347,9 @@ export interface GenerateRequest {
   title?: string;
   /** The course the new set is filed under. */
   course_id?: string;
+  /** Only these pages of a Library file, both ends included: together or not at all. */
+  page_from?: number;
+  page_to?: number;
 }
 
 /** Makes a set from the student's material: one model call, made once per `key` however often it is sent. */
@@ -327,12 +369,29 @@ export function generateSet(
   });
 }
 
+/** Words selected in one of the student's own files, which the backend looks for on that page. */
+export interface Passage {
+  kind: "library_item" | "attachment";
+  id: string;
+  page: number;
+  text: string;
+}
+
+/** A flashcard as the student writes it, with the passage it was made from where there is one. */
+export interface WrittenCard {
+  kind: "flashcard";
+  prompt: string;
+  answer: string;
+  explanation?: string;
+  passage?: Passage;
+}
+
 export function createSet(
   client: ApiClient,
   body: {
     title: string;
     kind: "flashcards";
-    cards: { kind: "flashcard"; prompt: string; answer: string }[];
+    cards: WrittenCard[];
     course_id?: string;
   },
   key: string,
@@ -343,6 +402,62 @@ export function createSet(
     body,
     schema: cardSetSchema,
     idempotencyKey: key,
+  });
+}
+
+/** Adds one card at the end of a set. `key` stays the same across the retries of one card. */
+export function addCard(
+  client: ApiClient,
+  setId: string,
+  card: WrittenCard,
+  key: string,
+): Promise<Card> {
+  return client.request({
+    method: "POST",
+    path: `/v1/card-sets/${encodeURIComponent(setId)}/cards`,
+    body: card,
+    schema: cardSchema,
+    idempotencyKey: key,
+  });
+}
+
+/** What a card says, whole: its schedule and its past answers stay as they are. */
+export interface CardWords {
+  prompt: string;
+  answer: string;
+  choices?: string[];
+  explanation?: string;
+}
+
+export function editCard(
+  client: ApiClient,
+  setId: string,
+  cardId: string,
+  words: CardWords,
+): Promise<Card> {
+  return client.request({
+    method: "PUT",
+    path: `/v1/card-sets/${encodeURIComponent(setId)}/cards/${encodeURIComponent(cardId)}`,
+    body: words,
+    schema: cardSchema,
+  });
+}
+
+/** Takes one card out of a set, with its schedule. The last card goes only with the set. */
+export function removeCard(client: ApiClient, setId: string, cardId: string): Promise<void> {
+  return client.request({
+    method: "DELETE",
+    path: `/v1/card-sets/${encodeURIComponent(setId)}/cards/${encodeURIComponent(cardId)}`,
+    schema: z.undefined(),
+  });
+}
+
+export function renameSet(client: ApiClient, id: string, title: string): Promise<CardSet> {
+  return client.request({
+    method: "PATCH",
+    path: `/v1/card-sets/${encodeURIComponent(id)}`,
+    body: { title },
+    schema: cardSetSchema,
   });
 }
 

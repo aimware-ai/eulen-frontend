@@ -8,7 +8,6 @@ import { Input } from "../../components/input";
 import { NumberField } from "../../components/number-field";
 import { Placeholder } from "../../components/placeholder";
 import { Radio, RadioGroup } from "../../components/radio";
-import { ReferenceId } from "../../components/reference-id";
 import { Spinner } from "../../components/spinner/Spinner";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
 import { Textarea } from "../../components/textarea";
@@ -33,11 +32,14 @@ import {
   MAX_TITLE,
   MAX_WRITTEN_CARDS,
   type SetKind,
+  type WrittenCard,
 } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { type Refusal, refusalOf } from "./failures";
+import type { MessageId } from "./messages";
 import { type Making, type Settled, useMakingList, useMakings } from "./making";
 import { refreshCards } from "./queries";
+import { RefusalNote } from "./RefusalNote";
 import type { NewSetSearch } from "./search";
 import { useT } from "./words";
 import "./cards.css";
@@ -48,42 +50,9 @@ const DEFAULT_COUNT = 10;
 const SEARCH_PAUSE_MS = 250;
 
 /** Where a set is made from, as the student knows it. */
-type Source = { kind: "library_item"; id: string; title: string } | { kind: "message"; id: string };
-
-/** Why a set was not made or saved, said under the button that tried (§9 "refused", "failed"). */
-function RefusalNote({
-  title,
-  refusal,
-  onRetry,
-}: {
-  title: string;
-  refusal: Refusal;
-  onRetry?: (() => void) | undefined;
-}) {
-  const t = useT();
-  const renderLink = useRouterAnchor();
-  return (
-    <div className="eulen-cards-error" role="alert">
-      <p>{title}</p>
-      <p {...(refusal.language === null ? {} : { lang: refusal.language })}>{refusal.message}</p>
-      {refusal.plan || (refusal.retryable && onRetry !== undefined) ? (
-        <div className="eulen-cards-actions">
-          {refusal.retryable && onRetry !== undefined ? (
-            <Button variant="outline" size="sm" onClick={onRetry}>
-              {t("cards.tryAgain")}
-            </Button>
-          ) : null}
-          {refusal.plan ? (
-            <ButtonLink href="/plan" render={renderLink} variant="outline" size="sm">
-              {t("cards.make.plan")}
-            </ButtonLink>
-          ) : null}
-        </div>
-      ) : null}
-      {refusal.reference === null ? null : <ReferenceId id={refusal.reference} />}
-    </div>
-  );
-}
+type Source =
+  | { kind: "library_item"; id: string; title: string; pages: number | null }
+  | { kind: "message"; id: string };
 
 /** The title an item is shown by. */
 function itemTitle(item: Pick<LibraryItem, "title">, untitled: string): string {
@@ -144,7 +113,12 @@ function LibraryPicker({
         onValueChange={(id) => {
           const item = usable.find((each) => each.id === id);
           if (item !== undefined) {
-            onChoose({ kind: "library_item", id: item.id, title: itemTitle(item, untitled) });
+            onChoose({
+              kind: "library_item",
+              id: item.id,
+              title: itemTitle(item, untitled),
+              pages: item.page_count,
+            });
           }
         }}
         className="eulen-cards-picker-results"
@@ -211,7 +185,12 @@ function LinkedItem({
   const data = item.data;
   useEffect(() => {
     if (data !== undefined)
-      onRead({ kind: "library_item", id: data.id, title: itemTitle(data, untitled) });
+      onRead({
+        kind: "library_item",
+        id: data.id,
+        title: itemTitle(data, untitled),
+        pages: data.page_count,
+      });
   }, [data, untitled, onRead]);
   // Gone, or never this student's: choose from the Library instead.
   const gone = item.error instanceof ApiError && item.error.code === "not_found";
@@ -245,7 +224,82 @@ function LinkedItem({
   return null;
 }
 
-/** From the student's material (§4.3): a source, a kind, how many, an optional title; Make set. */
+/** Which pages to make a set from: the whole file, or a first and a last page, as typed so far. */
+interface PageChoice {
+  some: boolean;
+  from: number | null;
+  to: number | null;
+}
+
+const WHOLE_FILE: PageChoice = { some: false, from: null, to: null };
+
+/** What is wrong with the pages chosen, or null: both ends, in order. */
+function pagesProblem({ some, from, to }: PageChoice): MessageId | null {
+  if (!some) return null;
+  if (from === null || to === null) return "cards.make.pages.need";
+  return from > to ? "cards.make.pages.order" : null;
+}
+
+/**
+ * The whole file, or only some of its pages (§4.3): offered for a file whose pages Eulen counted, since
+ * a file without pages has none to choose.
+ */
+function PageRange({
+  pages,
+  choice,
+  onChange,
+  problem,
+}: {
+  pages: number;
+  choice: PageChoice;
+  onChange: (choice: PageChoice) => void;
+  problem: string | null;
+}) {
+  const t = useT();
+  // The error belongs to the end that needs the student: the first page while it is missing.
+  const onFirst = choice.from === null;
+  return (
+    <div className="eulen-cards-section">
+      <RadioGroup
+        legend={t("cards.make.pages")}
+        value={choice.some ? "some" : "all"}
+        onValueChange={(value) => onChange({ ...choice, some: value === "some" })}
+      >
+        <Radio value="all" label={t("cards.make.pages.all")} />
+        <Radio
+          value="some"
+          label={t("cards.make.pages.some")}
+          description={t("cards.make.pages.count", { count: pages })}
+        />
+      </RadioGroup>
+      {choice.some ? (
+        <div className="eulen-cards-pages">
+          <NumberField
+            label={t("cards.make.pages.from")}
+            value={choice.from}
+            onValueChange={(from) => onChange({ ...choice, from })}
+            min={1}
+            max={pages}
+            {...(problem !== null && onFirst ? { error: problem } : {})}
+          />
+          <NumberField
+            label={t("cards.make.pages.to")}
+            value={choice.to}
+            onValueChange={(to) => onChange({ ...choice, to })}
+            min={1}
+            max={pages}
+            {...(problem !== null && !onFirst ? { error: problem } : {})}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * From the student's material (§4.3): a source and which of its pages, a kind, how many, an optional
+ * title; Make set.
+ */
 function MaterialForm({ search }: { search: NewSetSearch }) {
   const t = useT();
   const intl = useIntl();
@@ -269,7 +323,14 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
   );
   const [kind, setKind] = useState<SetKind>(search.kind ?? "flashcards");
   const [count, setCount] = useState<number | null>(DEFAULT_COUNT);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(search.title?.slice(0, MAX_TITLE) ?? "");
+  const [range, setRange] = useState<PageChoice>(
+    search.page_from === undefined || search.page_to === undefined
+      ? WHOLE_FILE
+      : { some: true, from: search.page_from, to: search.page_to },
+  );
+  const [pagesWrong, setPagesWrong] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [noSource, setNoSource] = useState(false);
   const [localId, setLocalId] = useState<string | null>(null);
 
@@ -282,6 +343,20 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
       here.current = false;
     };
   }, []);
+
+  // Only a file whose pages were counted has pages to choose, and never one past its end (an address
+  // can name one).
+  const pages = source?.kind === "library_item" ? source.pages : null;
+  const ranged = pages !== null && pages > 1;
+  const chosenPages: PageChoice =
+    ranged && range.some
+      ? {
+          some: true,
+          from: range.from === null ? null : Math.min(range.from, pages),
+          to: range.to === null ? null : Math.min(range.to, pages),
+        }
+      : WHOLE_FILE;
+  const problem = pagesProblem(chosenPages);
 
   const making: Making | undefined = list.find((each) => each.localId === localId);
   const busy = making?.status === "making";
@@ -335,12 +410,22 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
       setNoSource(true);
       return;
     }
+    setPagesWrong(problem !== null);
+    if (problem !== null) {
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
+      );
+      return;
+    }
     if (localId !== null) makings.dismiss(localId);
     const request: GenerateRequest = {
       source: source.kind,
       source_id: source.id,
       kind,
       count: count ?? DEFAULT_COUNT,
+      ...(chosenPages.from === null || chosenPages.to === null
+        ? {}
+        : { page_from: chosenPages.from, page_to: chosenPages.to }),
       ...(title.trim() === "" ? {} : { title: title.trim() }),
       ...(search.course === undefined ? {} : { course_id: search.course }),
     };
@@ -364,6 +449,7 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
         onChange={() => {
           setLinked(null);
           setLinkedItem(null);
+          setRange(WHOLE_FILE);
         }}
       />
     );
@@ -377,6 +463,8 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
         chosen={picked}
         onChoose={(chosen) => {
           setPicked(chosen);
+          // Pages are the file's: another file starts whole.
+          setRange(WHOLE_FILE);
           setNoSource(false);
         }}
         error={noSource ? t("cards.make.noSource") : null}
@@ -385,18 +473,29 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
   }
 
   return (
-    <form className="eulen-cards-form" onSubmit={submit} noValidate>
+    <form ref={formRef} className="eulen-cards-form" onSubmit={submit} noValidate>
       <section className="eulen-cards-section" aria-labelledby={sourceId}>
         <h3 className="eulen-cards-label" id={sourceId}>
           {t("cards.make.source")}
         </h3>
         {sourcePart}
       </section>
+      {ranged ? (
+        <PageRange
+          pages={pages}
+          choice={{ ...chosenPages, some: range.some }}
+          onChange={(choice) => {
+            setPagesWrong(false);
+            setRange(choice);
+          }}
+          problem={pagesWrong && problem !== null ? t(problem) : null}
+        />
+      ) : null}
       <RadioGroup
         legend={t("cards.make.kind")}
         value={kind}
         onValueChange={(value) => {
-          if (value === "flashcards" || value === "quiz") setKind(value);
+          if (value === "flashcards" || value === "quiz" || value === "terms") setKind(value);
         }}
       >
         <Radio
@@ -408,6 +507,11 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
           value="quiz"
           label={t("cards.kind.quiz")}
           description={t("cards.make.kind.quiz.help")}
+        />
+        <Radio
+          value="terms"
+          label={t("cards.kind.terms")}
+          description={t("cards.make.kind.terms.help")}
         />
       </RadioGroup>
       <NumberField
@@ -503,7 +607,7 @@ function WriteForm({ course, remember }: { course: string | null; remember: bool
     if (saving) return;
     setFailure(null);
     const rowProblems = new Map<string, { prompt: boolean; answer: boolean; message: string }>();
-    const cards: { kind: "flashcard"; prompt: string; answer: string }[] = [];
+    const cards: WrittenCard[] = [];
     rows.forEach((row, index) => {
       const prompt = row.prompt.trim();
       const answer = row.answer.trim();

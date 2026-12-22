@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
-import { Check, X } from "lucide-react";
+import { Check, Undo2, X } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -47,10 +47,20 @@ import {
 } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
+import { CardWhy } from "./CardWhy";
 import { when } from "./format";
 import { useGoOver } from "./goOver";
+import { useKeys } from "./keys";
 import type { MessageId } from "./messages";
-import { attemptKey, refreshCards, useCards, useDue, useExamCards, useSet } from "./queries";
+import {
+  attemptKey,
+  refreshCards,
+  useCards,
+  useDue,
+  useExamCards,
+  useMissed,
+  useSet,
+} from "./queries";
 import {
   answeredCount,
   current,
@@ -274,6 +284,9 @@ function Session({
     return () => clearInterval(timer);
   }, [timed]);
   const offerRef = useRef<HTMLHeadingElement>(null);
+  // Looking back at the card before this one: only to read, since its answer is already given.
+  const [looking, setLooking] = useState(false);
+  const lookRef = useRef<HTMLHeadingElement>(null);
 
   const entry = current(state);
   const done = isDone(state) || stopped;
@@ -400,7 +413,7 @@ function Session({
   };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (entry === null || leaving || timeUp || event.defaultPrevented) return;
+    if (entry === null || leaving || timeUp || looking || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     // A held key must not check an answer and then skip past its feedback.
     if (event.repeat) return;
@@ -537,6 +550,37 @@ function Session({
     );
   }
 
+  const before = state.cards[state.index - 1]?.card;
+  if (looking && before !== undefined) {
+    return (
+      <>
+        <Layer
+          title={title}
+          position={t("cards.study.previousTitle")}
+          onLeave={leave}
+          initialFocus={lookRef}
+          footer={
+            <Button variant="primary" size="lg" onClick={() => setLooking(false)}>
+              {t("cards.study.resume")}
+            </Button>
+          }
+        >
+          <article className="eulen-study-card" key="previous">
+            <h3 className="eulen-visually-hidden" ref={lookRef} tabIndex={-1}>
+              {t("cards.study.previousTitle")}
+            </h3>
+            <CardText text={before.prompt} className="eulen-study-prompt" />
+            <div className="eulen-study-answer">
+              <CardText text={before.answer} />
+              <CardWhy card={before} newTab />
+            </div>
+          </article>
+        </Layer>
+        {dialog}
+      </>
+    );
+  }
+
   const card = entry.card;
   const verdict = state.verdicts[card.id];
   const position = t("cards.study.position", { position: state.index + 1, total: deck.length });
@@ -624,6 +668,7 @@ function Session({
             state.revealed ? (
               <div className="eulen-study-answer" ref={answerRef} tabIndex={-1}>
                 <CardText text={card.answer} />
+                <CardWhy card={card} newTab />
               </div>
             ) : null
           ) : card.kind === "multiple_choice" ? (
@@ -640,9 +685,25 @@ function Session({
           {verdict !== undefined && card.kind !== "flashcard" ? (
             <div className="eulen-study-feedback" ref={feedbackRef} tabIndex={-1}>
               <Verdict correct={verdict.correct} overridden={verdict.overridden} t={t} />
+              <CardWhy card={card} newTab />
             </div>
           ) : null}
         </article>
+        {before === undefined ? null : (
+          <Button
+            variant="ghost"
+            size="sm"
+            leadingIcon={<Undo2 strokeWidth={2} className="eulen-icon-directional" />}
+            // A check under way answers this card, and takes focus when it does.
+            disabled={state.phase === "checking"}
+            onClick={() => {
+              setLooking(true);
+              requestAnimationFrame(() => lookRef.current?.focus());
+            }}
+          >
+            {t("cards.study.previous")}
+          </Button>
+        )}
         <output className="eulen-visually-hidden" aria-live="polite">
           {said}
         </output>
@@ -835,6 +896,7 @@ function Summary({
                   <span className="eulen-study-label">{t("cards.set.answer")}</span>
                   <CardText text={card.answer} />
                 </div>
+                <CardWhy card={card} />
               </li>
             ))}
           </ul>
@@ -938,23 +1000,6 @@ function LeaveDialog({
       </ModalContent>
     </Modal>
   );
-}
-
-/**
- * One `Idempotency-Key` per distinct save (A §8.5): the same answers sent again reuse their key, so a
- * retry after a lost response is the same save; different answers (a part saved, then the whole) get
- * their own, so the backend never hands back the earlier save in place of the later one.
- */
-function useKeys(): (payload: unknown) => string {
-  const [keys] = useState(() => new Map<string, string>());
-  return (payload) => {
-    const identity = JSON.stringify(payload);
-    const known = keys.get(identity);
-    if (known !== undefined) return known;
-    const key = crypto.randomUUID();
-    keys.set(identity, key);
-    return key;
-  };
 }
 
 // ---------- One set ----------
@@ -1195,18 +1240,51 @@ export function SetStudyScreen(props: {
 
 // ---------- Across sets ----------
 
-function DueReview({ course, exam }: { course: string | null; exam: string | null }) {
+/** The cards a review across sets goes through, and what it says of itself. */
+type ReviewKind = "due" | "exam" | "missed";
+
+const REVIEW_WORDS: Record<ReviewKind, { title: MessageId; none: MessageId; noneBody: MessageId }> =
+  {
+    due: {
+      title: "cards.study.dueTitle",
+      none: "cards.study.nothingDueAll.title",
+      noneBody: "cards.study.nothingDueAll.body",
+    },
+    exam: {
+      title: "cards.study.examTitle",
+      none: "cards.study.nothingExam.title",
+      noneBody: "cards.study.nothingExam.body",
+    },
+    missed: {
+      title: "cards.study.missedTitle",
+      none: "cards.study.nothingMissed.title",
+      noneBody: "cards.study.nothingMissed.body",
+    },
+  };
+
+function DueReview({
+  course,
+  exam,
+  missed,
+}: {
+  course: string | null;
+  exam: string | null;
+  missed: boolean;
+}) {
   const t = useT();
   const client = useApiClient();
-  const dueNow = useDue(course, exam === null);
-  const beforeExam = useExamCards(exam);
-  const due = exam === null ? dueNow : beforeExam;
+  const kind: ReviewKind = missed ? "missed" : exam === null ? "due" : "exam";
+  const words = REVIEW_WORDS[kind];
+  const dueNow = useDue(course, kind === "due");
+  const beforeExam = useExamCards(kind === "exam" ? exam : null);
+  const lastMissed = useMissed(course, kind === "missed");
+  const due = { due: dueNow, exam: beforeExam, missed: lastMissed }[kind];
   const keyFor = useKeys();
   const exit =
     course === null
       ? { href: "/cards", label: t("cards.summary.backAll") }
       : { href: `/courses/${course}`, label: t("cards.summary.backCourse") };
-  const title = t(exam === null ? "cards.study.dueTitle" : "cards.study.examTitle");
+  const title = t(words.title);
 
   if (due.data === undefined && due.isError) {
     return (
@@ -1242,32 +1320,34 @@ function DueReview({ course, exam }: { course: string | null; exam: string | nul
           <StateMessage
             tone="empty"
             character="sleeping"
-            title={t(
-              exam === null ? "cards.study.nothingDueAll.title" : "cards.study.nothingExam.title",
-            )}
-            description={t(
-              exam === null ? "cards.study.nothingDueAll.body" : "cards.study.nothingExam.body",
-            )}
+            title={t(words.none)}
+            description={t(words.noneBody)}
             headingLevel={2}
           />
         </Notice>
       }
     >
-      {(deck) => (
-        <Timed title={title} exit={exit} due={deck.length} forExam={exam !== null}>
-          {(budget) => (
-            <Session
-              title={title}
-              deck={deck}
-              save={save}
-              exit={exit}
-              budget={budget}
-              course={course}
-              forExam={exam !== null}
-            />
-          )}
-        </Timed>
-      )}
+      {(deck) =>
+        // Going over what was missed is a short, chosen thing: the time question is for a queue that
+        // builds up on its own.
+        kind === "missed" ? (
+          <Session title={title} deck={deck} save={save} exit={exit} course={course} />
+        ) : (
+          <Timed title={title} exit={exit} due={deck.length} forExam={kind === "exam"}>
+            {(budget) => (
+              <Session
+                title={title}
+                deck={deck}
+                save={save}
+                exit={exit}
+                budget={budget}
+                course={course}
+                forExam={kind === "exam"}
+              />
+            )}
+          </Timed>
+        )
+      }
     </Start>
   );
 }
@@ -1275,18 +1355,26 @@ function DueReview({ course, exam }: { course: string | null; exam: string | nul
 /**
  * `/cards/review`: every due card across the student's sets, interleaved (F9); with `?course=`, those of
  * the sets filed under that course (46-courses.md §4.3), and with `&exam=` the ones to go through before
- * that exam (§4.5).
+ * that exam (§4.5). `?missed=true` is over the cards last answered wrong, across every set or the
+ * course's (29-flashcards.md §4.9).
  */
 export function DueReviewScreen({
   course,
   exam = null,
+  missed = false,
 }: {
   course: string | null;
   exam?: string | null;
+  missed?: boolean;
 }) {
   return (
     <CardsI18n>
-      <DueReview key={exam ?? course ?? ""} course={course} exam={exam} />
+      <DueReview
+        key={`${exam ?? course ?? ""}:${missed}`}
+        course={course}
+        exam={exam}
+        missed={missed}
+      />
     </CardsI18n>
   );
 }

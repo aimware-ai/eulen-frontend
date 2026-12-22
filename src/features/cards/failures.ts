@@ -31,6 +31,8 @@ const CODES: Readonly<Record<string, MessageId>> = {
   // The source has nothing cards can be made from (no readable text, a kind with no prose), or what
   // came back could not be used: the backend states the reason for developers only (`details`).
   invalid_scope: "cards.make.unusable",
+  // Words selected in a file that its own text does not hold (35-reader.md §5.4).
+  passage_not_in_file: "cards.passage.notInFile",
 };
 
 /** Codes whose words say when the student can go on, from the refusal's `reset_at`. */

@@ -45,6 +45,51 @@
   overflow-wrap: anywhere;
 }
 
+/* The topics: each its own row, opening what can be done with it. */
+.eulen-courses-topics {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-courses-topic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.eulen-courses-topic svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.eulen-courses-topic:hover,
+.eulen-courses-topic[data-popup-open] {
+  background: var(--color-fill);
+}
+
+.eulen-courses-topic:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
 .eulen-courses-prose {
   margin: 0;
   max-inline-size: 65ch;

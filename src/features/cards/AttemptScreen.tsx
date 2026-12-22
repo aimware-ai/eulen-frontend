@@ -8,6 +8,7 @@ import { useRouterAnchor } from "../chat/anchor";
 import type { Card, CardResult } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
+import { CardWhy } from "./CardWhy";
 import { moment } from "./format";
 import { useGoOver } from "./goOver";
 import { useAttempt, useCards, useSet } from "./queries";
@@ -41,15 +42,12 @@ function ResultItem({ result, card }: { result: CardResult; card: Card }) {
             <dd dir="auto">{result.answer}</dd>
           </>
         )}
-        {card === undefined ? null : (
-          <>
-            <dt className="eulen-cards-label">{t("cards.study.rightAnswer")}</dt>
-            <dd>
-              <CardText text={card.answer} />
-            </dd>
-          </>
-        )}
+        <dt className="eulen-cards-label">{t("cards.study.rightAnswer")}</dt>
+        <dd>
+          <CardText text={card.answer} />
+        </dd>
       </dl>
+      <CardWhy card={card} />
     </li>
   );
 }
@@ -154,7 +152,8 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
           </div>
         )}
         <ol className="eulen-cards-list">
-          {/* A set's cards are deleted only with its attempts, so every result has its card. */}
+          {/* A card taken out of its set takes its results with it, so only a list read before that
+              can still name one. */}
           {session.results.flatMap((result) => {
             const card = byId.get(result.card_id);
             return card === undefined

@@ -193,7 +193,8 @@ function ReaderPage({ kind }: { kind: FileKind }) {
           initialPage={initialPage}
           target={target}
           onPageChange={onPageChange}
-          onAsk={(file, passage) => askAbout(file, passage, null)}
+          onAsk={(file, passage, question) => askAbout(file, passage, null, question)}
+          renderLink={renderLink}
           headingLevel={2}
           leading={back}
           backAction={
