@@ -246,6 +246,8 @@ test("saves the profile, and says in Eulen's words when the studies change", asy
   const { other } = await studied();
   const major = page.getByRole("combobox", { name: "Major" });
   await expect(major).toBeEnabled();
+  // Pressed first, as a person does: that brings the field, and the list under it, into view.
+  await major.click();
   await major.fill(other.name_en);
   await page.getByRole("option").filter({ hasText: other.name_en }).first().click();
   await page.getByRole("button", { name: "Save" }).click();
