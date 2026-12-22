@@ -556,6 +556,9 @@ const en = {
   "chat.newChat.lateNight.1": "Still up? I’m here.",
   "chat.newChat.lateNight.2": "Late one tonight. What’s up?",
   "chat.newChat.lateNight.3": "The quiet hours. Where do we start?",
+  "chat.newChat.named.morning": "Good morning, {name}",
+  "chat.newChat.named.afternoon": "Good afternoon, {name}",
+  "chat.newChat.named.evening": "Good evening, {name}",
   "chat.snapshot":
     "You no longer have access to the shared conversation. This is your copy, as it was on {date}.",
   "chat.thread.opening": "Opening conversation",
@@ -1726,6 +1729,9 @@ const ar: Record<MessageId, string> = {
   "chat.newChat.lateNight.1": "سهرة الليلة؟ أنا هنا.",
   "chat.newChat.lateNight.2": "ليلة طويلة؟ ما الأمر؟",
   "chat.newChat.lateNight.3": "ساعات الليل الهادئة. من أين نبدأ؟",
+  "chat.newChat.named.morning": "صباح الخير يا {name}",
+  "chat.newChat.named.afternoon": "نهارك سعيد يا {name}",
+  "chat.newChat.named.evening": "مساء الخير يا {name}",
   "chat.snapshot":
     "لم يعد بإمكانك الوصول إلى المحادثة المشتركة. هذه نسختك منها كما كانت في {date}.",
   "chat.thread.opening": "جارٍ فتح المحادثة",
