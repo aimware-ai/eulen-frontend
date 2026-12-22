@@ -59,9 +59,14 @@
 | `recent_threads` | up to 5, most recently **active** first: `{id, title, last_activity_at}` (BD1) |
 | `activity` | `{today, since, days}`: the student's own date, the window's first day (62 days earlier: room for the week in progress and the eight before it, whichever day a week starts on), and every local day in it with an answered message (BD3) |
 | `cards_due` | cards due now across every set, the number Flashcards' review starts from (BD2) |
+| `courses_due` | every course whose filed sets have cards due now, the most due first, `{course, due}`; each `due` is that course's own `GET /v1/card-reviews/due?course_id=` total, and a set filed under no course is in `cards_due` and in no course (BD6) |
 | `latest_recap` | `{id, week_start, summary, facts, language}` or null (BD5 adds `language`) |
-| `upcoming_deadlines` | Max: active deadline tasks still ahead, soonest first, `{task_id, instruction, due_at}` |
+| `upcoming_deadlines` | Max: active deadline tasks still ahead, soonest first, `{task_id, instruction, due_at, course}`; `course` is the catalogue course the task is filed under, or null (BD6) |
 | `monitoring_results` | Max: watched pages' runs that found something in the last 30 days, `{task_id, instruction, finished_at, result_ref, thread_id, message_id}` (BD4 adds the last two) |
+
+A course on the Dashboard is `{id, code, name_en, name_ar}`, both names always set; the page shows the one in the interface's language (`courses/api.ts` `nameIn`). The recap's `facts` may carry `courses`, the catalogue names of the courses the week's conversations were filed under, in the recap's language.
+
+`GET /v1/course-activity` (read with the page, BD6): the courses the student has worked on, latest first, `{course, last_activity_at}`; `404` for someone Courses are not for (a researcher). Read through the Courses feature's own query (`useActiveCourses`), shared with the Courses page and the course picker, and not asked at all for someone Courses are not for.
 
 The payload's own `usage` and `staleness_bound_seconds` are not read (D5; every widget reads live rows today, `dashboard.py` `STALENESS_BOUND`).
 
@@ -76,6 +81,7 @@ Made by a subagent under `CLAUDE.md` §1.3, reviewed by the lead, on `eulen-back
 | BD3 | `activity` | The streak alone can only say "0" after one missed day. Days per week needs the days themselves, computed in the student's own time zone, which only the backend knows reliably |
 | BD4 | `thread_id`, `message_id` on each finding | A finding could only lead to its task, one step from what it found. Resolved exactly as notifications resolve a task's result (`openable_threads`): null when the message was deleted or the thread can no longer be read |
 | BD5 | `recaps.language`, and `language` on the recap | The summary is written in the language the student had when it was made, which can differ from the interface's now. Marking it is WCAG 2.2 SC 3.1.2 (Language of Parts) |
+| BD6 | `courses_due`, `upcoming_deadlines[].course`, the recap's `courses`, and `GET /v1/course-activity` (eulen-backend #204, §32.131; founder instruction, 2026-12-22) | Up next says which course each due review is in and which course a deadline prepares for; the page lists the courses the student is working in; the recap names courses as the catalogue names them, not only conversation titles |
 
 ## 5. Entry points and neighbours
 
@@ -91,13 +97,22 @@ Made by a subagent under `CLAUDE.md` §1.3, reviewed by the lead, on `eulen-back
 Shown only when something in it is real (D3).
 
 - **Cards due** (any plan with a dashboard), when `cards_due > 0`: the page's lead and its one emphasized element, by size and place rather than a box (D19): "12 cards are due for review" at `title-1`, "From your sets, mixed together so you practice telling them apart." (Flashcards' own words) under it, and **Review** (primary, large; named "Review due cards" for assistive technology) to `/cards/review`. Why first: practice testing and distributed practice are the two techniques Dunlosky et al. 2013 (*Psychological Science in the Public Interest* 14(1)) rate of high utility, and "due" here is the student's own forgetting predicted by FSRS (doc 29), not a quota.
-- **Coming up** (Max): each deadline as a row, the task's instruction and "Due in 3 days", leading to the task.
+- **Due in each course** (beside the lead, where cards are due in a course; BD6): each course with cards due, the most due first, as a row with the course's name and "3 cards due", leading to that course's own review (`/cards/review?course=`). The lead keeps the total: a set filed under no course is in it and in no row, so the rows never add up to more than the lead says.
+- **Coming up** (Max): each deadline as a row, the task's instruction and "Due in 3 days", or "Data Structures, due in 3 days" where the task is filed under a course (BD6), leading to the task.
 - **Found by your tasks** (Max): each run of a task that delivered something in the last 30 days (the backend's `monitoring_results`, which despite the name holds any task whose run surfaced a result: a changed page, preparation material, a research report; D18), as a row with the instruction and "Found yesterday", leading to the message it was written as, or to the task when that cannot be opened (D12). A task's state does not matter: a finding of a task the student ended is listed like any other (D20).
 - **A Max student with no standing task** (blueprint §9.8): "Hand off work that keeps going", one sentence on what a task does and where its results go, and **Set up a task**. A Max student whose tasks stand but have nothing coming up gets nothing here: their tasks are quiet, which is normal.
 
 ### 6.2 Pick up where you left off
 
 Up to five conversations, most recently active first (BD1): the title (or "Untitled", cut at three lines), and "Last active 2 hours ago". Each is one link under a hairline; where the page has room they stand side by side, one column each, in the order of reading. The rail lists the same conversations; on a phone the rail is a sheet away, and here they sit under what is due.
+
+### 6.2.1 Courses you're working in
+
+The courses the student's own work names, the most recently worked on first (BD6): a conversation filed under one, a file added to it, a set made in it or one of its sets reviewed. Worked out from that activity alone; there is nothing to enrol in. At most six, each a link under a hairline, side by side where there is room as the conversations are, with the course's name and "Last worked on 2 hours ago", leading to the course's page (`/courses/$courseId`, `46-courses.md`). The Courses page holds the whole list and the study plan.
+
+Absent, not empty (D3): before the student has worked in a course, for someone Courses are not for (never asked), while it loads and if it cannot be read. The rest of the page stands without it.
+
+Exam dates are not on this page from this change: their Dashboard rows come with the exam-date work (`46-courses.md` §4.5; eulen-backend #205), whose plan gating the founders settle (D21).
 
 ### 6.3 Your study days: the streak
 
@@ -158,7 +173,9 @@ Every string is in `src/features/dashboard/messages.ts` (the allowance's in `src
 | New student | Your studying, in one place / Ask your first question and this fills in: the conversations to pick up, the days you've studied and, at the start of each week, a recap of the one before. / Start a conversation | دراستك في مكان واحد / اطرح سؤالك الأول وستمتلئ هذه الصفحة: … / ابدأ محادثة |
 | Up next | Up next | التالي |
 | Cards due | {count} cards are due for review / From your sets, mixed together so you practice telling them apart. / Review | {count} بطاقة مستحقة للمراجعة (six plural forms) / من مجموعاتك، ممزوجة معًا لتتدرّب على التمييز بينها. / راجِع |
-| Deadlines | Coming up / Due {when} | قريبًا / الموعد {when} |
+| Deadlines | Coming up / Due {when} / {course}, due {when} | قريبًا / الموعد {when} / {course}، الموعد {when} |
+| Due in each course | Due in each course / {count} cards due (plural) | المستحق في كل مقرر / {count} بطاقة مستحقة (six forms) |
+| Courses | Courses you’re working in / Last worked on {when} | مقرراتك الحالية / آخر عمل {when} |
 | Findings | Found by your tasks / Found {when} | ما وجدته مهامك / وُجد {when} |
 | No task (Max) | Hand off work that keeps going / A task watches a page, prepares you for a deadline or researches a question, and puts what it finds in a conversation. What's coming up and what it finds show here. / Set up a task | سلّم عملًا يستمر من تلقاء نفسه / … / أنشئ مهمة |
 | Conversations | Pick up where you left off / Last active {when} / Untitled | تابِع من حيث توقفت / آخر نشاط {when} / بلا عنوان |
@@ -222,6 +239,7 @@ Copy constraints (`CLAUDE.md` §6): nothing names a model, a provider or how a r
 | D18 | `monitoring_results` holds every task's surfaced result, not only watched pages (found by the backend subagent: `agent.queries.monitored_results` and the recap's task findings filter on `surfaced`, not on kind) | the Dashboard says "Found by your tasks", true for every kind (its rows' neutral icon went with every row icon in D19); the backend is unchanged. **Founder decision, 2026-12-10:** the recap and the Dashboard keep including every task's surfaced result (preparation material and research reports too); the documents that name recurring monitoring only are corrected to match | the words must match what the list holds; narrowing the backend changes what the weekly recap reports, a product decision |
 | D19 | How the page is composed (founder instruction, 2026-12-17: art direction at an award-winning standard, with Eulen's identity and every function kept) | a front page (§7): the student's day at its head; bands opened by a hairline whose start is in ink and a small name; cards due as the lead by size and place instead of a box; the conversations side by side; the weeks given two thirds of their band; the recap in the reading role beside the allowance; no icon on the rows; the sliding highlight over each set of entries | hierarchy from scale, space and rules, in the language Settings' chapters set, so the workspace reads as one book; what a band holds leads and its name recedes; giving the weeks the room keeps how often ahead of how long a run (D7); the highlight is the standard for a set of options (D31), and the rail already applies it to the same conversations; the row icons repeated what each group's name says. Nothing new in colour, motion, sound or character (`02-direction.md` §6, `17-character.md` §9) |
 | D20 | What an ended task found (founder instruction, 2026-12-18) | the Dashboard's "Found by your tasks" and the week's recap keep an ended task's findings: nothing filters them by the task's state, not the page and not `eulen-backend`'s `monitored_results` and `surfaced_instructions`, which have no status predicate. An ended task is gone from the Tasks list, its own address and the Dashboard's "Coming up" (`30-council-and-tasks.md` K17), not from what it found. A finding whose message cannot be opened still leads to the task (D12), which for an ended task says it isn't there | the founders' instruction, once the options were put to them (hide the findings from both surfaces, from the Dashboard's list only, or leave them): keep them visible in both, and do not filter or hide them based on task state. K17 removes the task, not what it found. Pinned against the real backend in `dashboard.spec.ts` |
+| D21 | Courses on the Dashboard (founder instruction, 2026-12-22) | Up next names the course of each due review (a group beside the lead) and of each deadline; "Courses you're working in" follows the conversations; the recap's facts gain Courses. The course page and the Courses list are `46-courses.md`'s, linked to and not copied (K2). Exam dates are left to their own change (eulen-backend #205, frontend #125), so the page carries one countdown, not two | the instruction's items 7, 11 and 13 and the Dashboard half of 5; the course is what a student studies in, so naming it turns "6 cards due" into where to start; worked-in courses from activity alone keep the page honest (nothing listed that the student did not do). Two exam-date implementations were opened at once with different plan gating (every plan but Idle, by this instruction; every plan, in #205); one can land, and which gating is the founders' |
 
 ## 12. Verification
 
