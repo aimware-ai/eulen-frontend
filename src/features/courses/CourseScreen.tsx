@@ -46,7 +46,6 @@ import { useMe } from "../preferences/usePreferences";
 import { useCourseTasks } from "../tasks/queries";
 import { type CourseDetail, courseLabel, languageOf, nameIn, otherName } from "./api";
 import { CoursesI18n } from "./CoursesI18n";
-import { useFiling } from "./filing";
 import { NextStep } from "./NextStep";
 import { More, Part, PartFailure, prepareHref, useT } from "./parts";
 import { useActiveCourses, useCourse, useMyCourses } from "./queries";
@@ -230,67 +229,39 @@ function Exams({ courseId }: { courseId: string }) {
 }
 
 /**
- * A file added here that the Library already had (46-courses.md §4.3): taken from the course it was in,
- * said with both courses and Undo; added, where it was in none; or here already, and left as it was.
+ * A file added here that the Library already had (46-courses.md §4.3): added to this course beside any
+ * other it is in, or here already and left as it was.
  */
 function ExistingUpload({
   upload,
-  course,
   onSettled,
 }: {
   upload: LibraryUpload;
-  course: CourseDetail;
   /** The notice has been answered: it can go. */
   onSettled: () => void;
 }) {
   const t = useT();
   const intl = useIntl();
-  const locale = languageOf(intl);
   const renderLink = useRouterAnchor();
-  const file = useFiling();
-  const actions = useItemActions();
-  const { item, previousCourse } = upload;
-  const moved = previousCourse !== null && previousCourse !== course.id;
-  const from = useCourse(moved ? previousCourse : null);
-  // Its first words name both courses, so they wait for the other's name, or for it not to come.
-  if (item === null || from.isLoading) return null;
-  const names = {
-    name: <bdi key="name">{upload.name}</bdi>,
-    from: from.data === undefined ? "" : <bdi key="from">{nameIn(locale, from.data)}</bdi>,
-    to: <bdi key="to">{nameIn(locale, course)}</bdi>,
-  };
-  const words = moved
-    ? from.data === undefined
-      ? "courses.uploads.moved.unnamed"
-      : "courses.uploads.moved"
-    : previousCourse === course.id
-      ? "courses.uploads.here"
-      : "courses.uploads.added";
+  const { item, wasHere } = upload;
+  if (item === null) return null;
   return (
     <output className="eulen-courses-due">
-      <span>{intl.formatMessage({ id: words }, names)}</span>
-      {moved ? (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            onSettled();
-            void file(actions.filed(item), previousCourse);
-          }}
-        >
-          {t("courses.uploads.undo")}
-        </Button>
-      ) : (
-        <ButtonLink
-          href={`/library/${encodeURIComponent(item.id)}`}
-          render={renderLink}
-          variant="outline"
-          size="sm"
-          onClick={onSettled}
-        >
-          {t("courses.uploads.open")}
-        </ButtonLink>
-      )}
+      <span>
+        {intl.formatMessage(
+          { id: wasHere ? "courses.uploads.here" : "courses.uploads.added" },
+          { name: <bdi key="name">{upload.name}</bdi> },
+        )}
+      </span>
+      <ButtonLink
+        href={`/library/${encodeURIComponent(item.id)}`}
+        render={renderLink}
+        variant="outline"
+        size="sm"
+        onClick={onSettled}
+      >
+        {t("courses.uploads.open")}
+      </ButtonLink>
     </output>
   );
 }
@@ -367,7 +338,7 @@ function Materials({
         onSelectedChange={() => undefined}
         onAsk={refused ? undefined : actions.askAbout}
         onExport={(item, format) => exportCitations({ kind: "item", id: item.id }, format)}
-        filing={actions.filed}
+        filing={(item) => ({ ...actions.filed(item), here: courseId })}
       />
     );
   }
@@ -413,7 +384,6 @@ function Materials({
               <ExistingUpload
                 key={upload.localId}
                 upload={upload}
-                course={course}
                 onSettled={() => uploads.remove(upload.localId)}
               />
             ))}

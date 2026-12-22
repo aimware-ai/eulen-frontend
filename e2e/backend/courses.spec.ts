@@ -8,7 +8,7 @@ import { API, apiGet, newStudent, onPlan, readablePdf, type Session } from "./ba
 
 /**
  * A course's page (46-courses.md §4.3) against a real eulen-backend: its next step from new cards to the
- * page last read, a file and a card set moved between courses and put back, the courses being worked in,
+ * page last read, a file put in a second course and a card set moved to another, the courses being worked in,
  * the free answer said to be used before anything is tried, and an exam's several preparation runs.
  */
 
@@ -19,6 +19,7 @@ const QUOTE =
 
 const courseSchema = z.object({ id: z.uuid(), name_en: z.string() });
 const filedSchema = z.object({ id: z.uuid(), course_id: z.uuid().nullable() });
+const fileSchema = z.object({ course_ids: z.array(z.uuid()) });
 
 async function openApp(page: Page, session: Session, path: string): Promise<void> {
   await page.addInitScript((raw) => {
@@ -68,19 +69,26 @@ const aSet = async (session: Session, title: string, course: string) =>
 const courseOf = async (session: Session, path: string) =>
   filedSchema.parse(await apiGet(session, path)).course_id;
 
+const coursesOf = async (session: Session, path: string) =>
+  fileSchema.parse(await apiGet(session, path)).course_ids;
+
 /** From the open menu to `course`, which is among those being worked in. */
-async function moveTo(page: Page, course: string): Promise<void> {
-  await page.getByRole("menuitem", { name: "Move to another course" }).click();
+async function choose(
+  page: Page,
+  course: string,
+  { item, confirm }: { item: string; confirm: string },
+): Promise<void> {
+  await page.getByRole("menuitem", { name: item }).click();
   const picker = page.getByRole("dialog", { name: /^Choose a course for/ });
   await picker
     .getByRole("group", { name: "Courses you’re working in" })
     .getByRole("radio", { name: course })
     .click();
-  await picker.getByRole("button", { name: "Move" }).click();
+  await picker.getByRole("button", { name: confirm }).click();
   await expect(picker).toBeHidden();
 }
 
-test("a course says what is next, and its files move to another course and back", async ({
+test("a course says what is next, and its files can be in another one too", async ({
   page,
   browserName,
 }) => {
@@ -90,7 +98,7 @@ test("a course says what is next, and its files move to another course and back"
   const [course, other] = await twoCourses(student);
   const { item_id: file } = await readablePdf(student, LECTURE, TITLE, QUOTE);
   const item = `/v1/library/items/${file}`;
-  await send(student, "PATCH", item, { course_id: course.id });
+  await send(student, "PUT", `${item}/courses/${course.id}`, undefined);
   await send(student, "PUT", `${item}/position`, {
     page: 3,
     read_at: new Date().toISOString(),
@@ -124,19 +132,18 @@ test("a course says what is next, and its files move to another course and back"
   );
 
   await page.getByRole("button", { name: /^More for .*Lecture 4\.pdf/ }).click();
-  await moveTo(page, other.name_en);
-  await expect.poll(() => courseOf(student, item)).toBe(other.id);
-  // The notice names both courses, and Undo puts the file back.
-  const moved = page.getByRole("dialog", { name: /^Moved / });
-  await expect(moved).toContainText(course.name_en);
-  await expect(moved).toContainText(other.name_en);
-  await moved.getByRole("button", { name: "Undo" }).click();
-  await expect.poll(() => courseOf(student, item)).toBe(course.id);
+  await choose(page, other.name_en, { item: "Add to a course", confirm: "Add" });
+  await expect.poll(() => coursesOf(student, item)).toEqual([course.id, other.id]);
+  // The notice names the course it was added to, and Undo takes it out of that one only.
+  const added = page.getByRole("dialog", { name: /^Added / });
+  await expect(added).toContainText(other.name_en);
+  await added.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => coursesOf(student, item)).toEqual([course.id]);
 
   // Taken out of the course, the file is still in the Library.
   await page.getByRole("button", { name: /^More for .*Lecture 4\.pdf/ }).click();
   await page.getByRole("menuitem", { name: "Take out of the course" }).click();
-  await expect.poll(() => courseOf(student, item)).toBeNull();
+  await expect.poll(() => coursesOf(student, item)).toEqual([]);
   await page.goto("/library");
   await expect(page.getByText(TITLE).first()).toBeVisible();
 });
@@ -149,7 +156,7 @@ test("a card set moves to another course from its own page", async ({ page }) =>
   await aSet(student, "Optics", other.id);
   await openApp(page, student, `/cards/${set.id}`);
   await page.getByRole("button", { name: /^More for .*Cells/ }).click();
-  await moveTo(page, other.name_en);
+  await choose(page, other.name_en, { item: "Move to another course", confirm: "Move" });
   await expect.poll(() => courseOf(student, `/v1/card-sets/${set.id}`)).toBe(other.id);
 });
 

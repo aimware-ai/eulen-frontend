@@ -8,6 +8,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Toaster } from "../../components/toast/Toaster";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../lib/i18n/preference";
@@ -35,6 +36,8 @@ vi.mock("../attachments/hash", () => ({
 
 const { CoursesScreen } = await import("./CoursesScreen");
 const { CourseScreen } = await import("./CourseScreen");
+const { LibraryI18n } = await import("../library/LibraryI18n");
+const { ItemMenu } = await import("../library/ItemMenu");
 
 /** Made-up catalogue entries: test data, never a real university's. */
 const NORTHFIELD = {
@@ -485,10 +488,11 @@ const item = {
   id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4ea0",
   kind: "upload",
   title: "Lecture 4.pdf",
-  course_id: CELLS.id,
+  course_ids: [CELLS.id],
   created_at: "2026-12-01T09:00:00Z",
   updated_at: "2026-12-01T09:00:00Z",
 };
+const inCourse = (course: string) => `/v1/library/items/${item.id}/courses/${course}`;
 const reading = (position: unknown) => {
   onMethod("GET", `${page}/reading-position`, () => json(200, { position }));
 };
@@ -504,17 +508,15 @@ const examCards = (coming_due: number, not_started: number) => {
 };
 const stepLink = async (name: string) => within(await step()).getByRole("link", { name });
 
-/** Adds a file the Library already holds, filed under `from`. */
-async function addExisting(from: string | null) {
+/** Adds a file the Library already holds, in the courses `held`. */
+async function addExisting(held: string[]) {
   serveCourse(CELLS);
-  on(`/v1/courses/${OPTICS.id}`, () => json(200, OPTICS));
   onMethod("POST", "/v1/library/items/upload", () =>
-    json(200, { ...item, course_id: from, existing: true, upload: null }),
+    json(200, { ...item, course_ids: held, existing: true, upload: null }),
   );
-  onMethod("PATCH", `/v1/library/items/${item.id}`, (init) => {
-    const change: unknown = typeof init.body === "string" ? JSON.parse(init.body) : {};
-    return json(200, Object.assign({ ...item }, change));
-  });
+  onMethod("PUT", inCourse(CELLS.id), () =>
+    json(200, { ...item, course_ids: [...held, CELLS.id] }),
+  );
   show();
   await screen.findByRole("heading", { level: 3, name: "Your materials" });
   const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -523,7 +525,6 @@ async function addExisting(from: string | null) {
   const words = await screen.findByText(/already in/);
   return words.closest("output")!;
 }
-const patched = () => sent("PATCH", `/v1/library/items/${item.id}`);
 
 const usage = (session_used: boolean) =>
   onMethod("GET", "/v1/usage", () => json(200, freeUsage(session_used)));
@@ -883,50 +884,94 @@ describe("CourseScreen", () => {
   });
 
   describe("files", () => {
-    it("says a file was moved from its other course, and moves it back on Undo", async () => {
-      const notice = await addExisting(OPTICS.id);
-      expect(notice).toHaveTextContent(
-        "Notes.pdf was already in your Library, in Optics. It has been moved from there to Cell biology.",
-      );
-      expect(patched()).toEqual([{ course_id: CELLS.id }]);
-      await userEvent.click(within(notice).getByRole("button", { name: "Undo" }));
-      await waitFor(() =>
-        expect(patched()).toEqual([{ course_id: CELLS.id }, { course_id: OPTICS.id }]),
-      );
-      expect(notice).not.toBeInTheDocument();
-    });
-
-    it("says a file that was in no course was added", async () => {
-      const notice = await addExisting(null);
+    it.each([
+      ["another course", [OPTICS.id]],
+      ["no course", []],
+    ])("adds a file the Library already holds, in %s, and says so", async (_, held) => {
+      const notice = await addExisting(held);
       expect(notice).toHaveTextContent(
         "Notes.pdf was already in your Library, and is now in this course.",
       );
-      expect(within(notice).queryByRole("button", { name: "Undo" })).toBeNull();
+      expect(sent("PUT", inCourse(CELLS.id))).toHaveLength(1);
+      expect(within(notice).getByRole("link", { name: "Open" })).toBeVisible();
     });
 
     it("says a file already in this course is here, and writes nothing", async () => {
-      const notice = await addExisting(CELLS.id);
+      const notice = await addExisting([OPTICS.id, CELLS.id]);
       expect(notice).toHaveTextContent("Notes.pdf is already in this course. Nothing changed.");
-      expect(patched()).toEqual([]);
+      expect(sent("PUT", inCourse(CELLS.id))).toEqual([]);
     });
 
-    it("takes a file out of the course from its menu, and never deletes it", async () => {
+    it("takes a file out of this course only, and never deletes it", async () => {
       serveCourse(CELLS);
+      const both = { ...item, course_ids: [OPTICS.id, CELLS.id] };
       let filed = true;
-      onMethod("GET", "/v1/library/items", () => json(200, filed ? [item] : []));
-      onMethod("PATCH", `/v1/library/items/${item.id}`, () => {
+      onMethod("GET", "/v1/library/items", () => json(200, filed ? [both] : []));
+      onMethod("DELETE", inCourse(CELLS.id), () => {
         filed = false;
-        return json(200, { ...item, course_id: null });
+        return json(200, { ...item, course_ids: [OPTICS.id] });
       });
       show();
       await userEvent.click(await screen.findByRole("button", { name: /^More for/ }));
-      expect(await screen.findByRole("menuitem", { name: "Move to another course" })).toBeVisible();
-      expect(screen.queryByRole("menuitem", { name: /Delete|Remove/ })).toBeNull();
+      expect(await screen.findByRole("menuitem", { name: "Add to a course" })).toBeVisible();
+      expect(screen.queryByRole("menuitem", { name: /Delete|Remove|Move/ })).toBeNull();
       await userEvent.click(screen.getByRole("menuitem", { name: "Take out of the course" }));
-      await waitFor(() =>
-        expect(sent("PATCH", `/v1/library/items/${item.id}`)).toEqual([{ course_id: null }]),
-      );
+      await waitFor(() => expect(sent("DELETE", inCourse(CELLS.id))).toHaveLength(1));
       expect(sent("DELETE", `/v1/library/items/${item.id}`)).toEqual([]);
+    });
+
+    it("adds a file to one more course, showing the one it is in, and undoes just that", async () => {
+      serveCourse(CELLS);
+      on(`/v1/courses/${OPTICS.id}`, () => json(200, OPTICS));
+      onMethod("GET", "/v1/library/items", () => json(200, [item]));
+      onMethod("GET", "/v1/courses", () => json(200, [CELLS, OPTICS]));
+      onMethod("PUT", inCourse(OPTICS.id), () =>
+        json(200, { ...item, course_ids: [CELLS.id, OPTICS.id] }),
+      );
+      onMethod("DELETE", inCourse(OPTICS.id), () => json(200, item));
+      setup(() => (
+        <>
+          <CourseScreen courseId={CELLS.id} />
+          <Toaster />
+        </>
+      ));
+      await userEvent.click(await screen.findByRole("button", { name: /^More for/ }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Add to a course" }));
+      const picker = await screen.findByRole("dialog", { name: /^Choose a course for/ });
+      await userEvent.type(within(picker).getByRole("searchbox"), "o");
+      const here = await within(picker).findByRole("radio", { name: "Cell biology" });
+      expect(here).toHaveAttribute("aria-disabled", "true");
+      expect(within(picker).getByText(/^Already in this course/)).toBeVisible();
+      await userEvent.click(within(picker).getByRole("radio", { name: "Optics" }));
+      await userEvent.click(within(picker).getByRole("button", { name: "Add" }));
+      await waitFor(() => expect(sent("PUT", inCourse(OPTICS.id))).toHaveLength(1));
+      await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(sent("DELETE", inCourse(OPTICS.id))).toHaveLength(1));
+    });
+
+    it("lists a file's courses by name where it is in several, and takes it out of the one chosen", async () => {
+      for (const course of [CELLS, OPTICS]) on(`/v1/courses/${course.id}`, () => json(200, course));
+      const takeOut = vi.fn<(course: string) => Promise<void>>(() => Promise.resolve());
+      setup(() => (
+        <LibraryI18n>
+          <ItemMenu
+            title={item.title}
+            filing={{
+              id: item.id,
+              title: item.title,
+              courses: [CELLS.id, OPTICS.id],
+              home: "library",
+              add: () => Promise.resolve(),
+              takeOut,
+            }}
+          />
+        </LibraryI18n>
+      ));
+      await userEvent.click(await screen.findByRole("button", { name: /^More for/ }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Take out of a course" }));
+      expect(await screen.findByRole("menuitem", { name: "Cell biology" })).toBeVisible();
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Optics" }));
+      await waitFor(() => expect(takeOut.mock.calls).toEqual([[OPTICS.id]]));
     });
   });
 

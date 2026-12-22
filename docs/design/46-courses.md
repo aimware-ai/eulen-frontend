@@ -60,18 +60,20 @@
 - **Next step:** one line and one action, the first that applies: an exam within 14 days ("Exam in 4 days"; today and tomorrow in words), with **Review for this exam** where it has cards to go through, otherwise **Prepare for an exam** on Max, otherwise asking about the course (or writing cards once the free answer is used), and **Write an exam** for a lecturer; cards due (**Review due cards**); cards not studied yet (**Start studying**, in the newest set that has any); the page a file was left at ("Continue Lecture 4 from page 12", **Continue reading**). Nothing applies, no line. Its room is kept while it is worked out and it waits for every source, so a lower step is never shown and then replaced; a source that failed leaves only its own step out.
 - **About this course,** only where the university publishes it: the description, prerequisites (each a link where the catalogue holds it), and, closed until opened, topics, what it teaches, how it's marked, and books, with a link to the university's own page. Nothing published, no section. Each topic is a menu: **Ask about this**, then **Quiz me** for a student or **Write exam questions** for a lecturer. Each opens a new chat on the course with the request written, unsent.
 - **Exam dates** (§4.5), on every plan. **Add an exam** is in the page's head and opens this part's own form, so the part has no second button here; on `/courses` it keeps its own.
-- **Your materials:** a drop zone (the Library's accepted files) and the items filed under the course, in the Library's own list and row actions, except that a file is taken out of the course here, never removed from the Library (§4.3.1). A file added here is filed under the course. One already in the Library says what happened to it: moved ("… in {from}. It has been moved from there to {to}.", with **Undo**), added where it was in no course, or here already, with nothing changed (both with **Open**).
+- **Your materials:** a drop zone (the Library's accepted files) and the items filed under the course, in the Library's own list and row actions, except that a file is taken out of the course here, never removed from the Library (§4.3.1). A file added here is filed under the course. One already in the Library is added to this course too, keeping its others, and says so; or it is here already, with nothing changed (both with **Open**).
 - **Flashcards:** the course's sets with their card counts, what is due across them ("3 cards are due") with **Review due cards** (`/cards/review?course=`), what has not been studied yet ("6 cards not studied yet") with **Start studying**, what was last answered wrong ("2 cards you last got wrong") with **Go over them** (`/cards/review?course=&missed=true`), and **New set** (`/cards/new?course=`).
 - **Conversations:** those filed under the course, newest first, with their last activity; paged with **Show more**.
 - **Exam preparation (Max only, founders' decision of 2026-12-21).** On Max: "Set your exam date, and I prepare you for it ahead of time from this course." with **Prepare for an exam** (starting from the next exam saved for the course, its day and time filled in) and the preparation already set up, each with its exam date. Paused on Max: "Your plan is paused, so exam preparation is paused too." On any other plan: "Exam preparation is part of Max." with **See plans**. Earlier doctrine left a surface the plan lacks absent; the founders chose to show it here with that one honest line.
 - **Exams, for a lecturer,** in place of exam preparation: "I write one from this course and the materials you add here, with a marking guide." with **Write an exam**, which opens a new chat on the course with the request begun (`/?course=<id>&start=exam`), unsent.
 - **Each part fails on its own,** in place, with Try again; the rest of the page stays usable. A course the catalogue does not hold says so ("This course isn’t in the catalogue"), without Try again.
 
-#### 4.3.1 Filing: moving a file or a card set between courses
+#### 4.3.1 Filing: the courses a file or a card set is in
 
-- **Where:** the menu of a Library item and of a card set, wherever that menu is: **Add to a course** or **Move to another course**, and **Take out of the course** when it is in one. Not for a researcher.
-- **Choosing a course** is one dialog for both: a search field over every course, with focus, and under it the courses being worked in, then the student's plan, as radios under their own labels. It says which course the thing is in now, leaves that one out, and its one button says **Move** or **Add**.
-- **What follows** is a toast that names the thing and both courses, with **Undo**. Taking something out says it is still in the Library, or in Flashcards. Nothing is ever deleted by it: deleting stays in the Library and in Flashcards.
+A file can be in several courses at once (founder, 2026-12-22; eulen-backend §32.135). A card set is in one at most.
+
+- **Where:** the menu of a Library item and of a card set, wherever that menu is: a file always has **Add to a course**; a card set has it too, or **Move to another course** when it is in one. Both have **Take out of the course**. A file in several courses has **Take out of a course** instead, listing them by name, except on a course's page, where it is that course. Not for a researcher.
+- **Choosing a course** is one dialog for both: a search field over every course, with focus, and under it the courses being worked in, then the student's plan, as radios under their own labels. A course it is in already is marked "Already in this course" and cannot be chosen. For a card set that would move, it names the course it leaves. Its one button says **Move** or **Add**.
+- **What follows** is a toast that names the thing and the course (both courses, for a move), with **Undo**, which undoes that change only. Taking something out says it is still in the Library, or in Flashcards. Nothing is ever deleted by it: deleting stays in the Library and in Flashcards.
 
 #### 4.3.2 The free plan's one answer
 
@@ -144,7 +146,8 @@ All words are in English and Arabic, in each feature's bundle: `features/courses
 | A course's review | `GET /v1/card-reviews/due?course_id=` |
 | Courses being worked in | `GET /v1/course-activity`, latest first |
 | Where reading stopped | `GET /v1/courses/{id}/reading-position` |
-| Moving a file or a set | `PATCH /v1/library/items/{id}`, `PATCH /v1/card-sets/{id}` with `course_id` (or null) |
+| A file's courses | `PUT` and `DELETE /v1/library/items/{id}/courses/{course_id}`, one course at a time |
+| Moving a set | `PATCH /v1/card-sets/{id}` with `course_id` (or null) |
 | Exam dates | `GET/POST /v1/exams`, `PUT/DELETE /v1/exams/{id}`, `GET /v1/exams/calendar.ics`, `GET /v1/card-reviews/exam/{id}` |
 | A turn about a course | scope `{kind: "course", ids: [id]}` |
 
@@ -189,7 +192,7 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 | CR10 | The general starters show only before the first conversation; a chosen course brings its own, for a returning student too (revised 2026-12-22, founder instruction) | The general ones are a way in, not a fixture. A course's are about the course just chosen: they come with that choice and leave with it, so they never sit on an ordinary new chat. |
 | CR11 | Exam dates are free on every plan; preparing for one ahead of time stays Max's | The founders' request of 2026-12-22. A date is the student's own record; the preparation is work I do unasked. It is still no weekly schedule (CR8). |
 | CR12 | The courses being worked in are read from activity, never entered | Founder instruction of 2026-12-22: no enrolment, and nothing to keep up to date. |
-| CR13 | A file or a set moves with Undo, and every notice names the course it left | A file has one course, so filing it elsewhere takes it from there; that is never silent. |
+| CR13 | A file can be in several courses; a set moves between them. Both with Undo | Founder decision of 2026-12-22: one reading often serves two courses. Adding never takes a file out of anything, and a set's move names the course it left. |
 | CR14 | On a course's page a file is taken out of the course, not removed | A page about a course should not delete from the Library; the Library does. |
 | CR15 | A topic starts a question; it holds no lesson and no progress | The catalogue publishes a topic's name, not its content. Asking and being quizzed use the course's own material; a page or a percentage per topic would be invented. |
 

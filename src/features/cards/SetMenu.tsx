@@ -46,16 +46,18 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
   const [renaming, setRenaming] = useState(false);
   const focusAfter = useRef<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const save = async (course: string | null) => {
+    queryClient.setQueryData(setKey(set.id), await fileSet(client, set.id, course));
+    void refreshCards(queryClient);
+  };
   const filing = useFilingMenu(
     {
       id: set.id,
       title: set.title,
-      course: set.course_id,
+      courses: set.course_id === null ? [] : [set.course_id],
       home: "cards",
-      save: async (course) => {
-        queryClient.setQueryData(setKey(set.id), await fileSet(client, set.id, course));
-        void refreshCards(queryClient);
-      },
+      add: save,
+      takeOut: () => save(null),
     },
     trigger,
   );

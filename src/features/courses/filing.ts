@@ -14,18 +14,28 @@ export interface Filed {
   id: string;
   /** Its name as shown. */
   title: string;
-  /** The course it is in, or null. */
-  course: string | null;
+  /** The courses it is in: any number for a Library item, one at most for a card set. */
+  courses: readonly string[];
   /** Where it stays when it is in no course, for the words that say so. */
   home: "library" | "cards";
-  /** Files it under a course, or under none, and reads again whatever lists it. */
-  save: (course: string | null) => Promise<unknown>;
+  /** Puts it in a course, and reads again whatever lists it. A card set leaves the one it was in. */
+  add: (course: string) => Promise<unknown>;
+  /** Takes it out of a course it is in, and reads again whatever lists it. */
+  takeOut: (course: string) => Promise<unknown>;
+  /** The course whose page it is shown on, which is then the one its menu takes it out of. */
+  here?: string;
+}
+
+/** One change of what it is in: into a course (`to`), out of one (`from`), or from one to another. */
+interface Change {
+  from: string | null;
+  to: string | null;
 }
 
 /**
- * Filing something under a course, or taking it out of the one it is in (46-courses.md §4.3.1). A thing is
- * in one course at most, so filing it under another takes it from the first: the notice always names
- * both, and Undo puts it back.
+ * Filing something under a course, or taking it out of one (46-courses.md §4.3.1). A Library item keeps the
+ * other courses it is in. A card set is in one at most, so filing it under another takes it from the
+ * first: the notice then names both. Undo puts either back.
  */
 export function useFiling() {
   const intl = useIntl();
@@ -48,22 +58,29 @@ export function useFiling() {
     }
   };
 
-  const save = async (thing: Filed, course: string | null) => {
-    await thing.save(course);
+  /** Makes a change; the same with its courses the other way round undoes it. */
+  const save = async (thing: Filed, { from, to }: Change) => {
+    if (to !== null) await thing.add(to);
+    else if (from !== null) await thing.takeOut(from);
     // What the person is working in, and where they are in it, follows what is filed where.
     void queryClient.invalidateQueries({ queryKey: COURSE_WORK_KEY });
   };
 
-  async function file(thing: Filed, to: string | null): Promise<void> {
-    const from = thing.course;
-    if (from === to) return;
+  async function file(thing: Filed, change: Change): Promise<void> {
+    const { from, to } = change;
     const id = `filing-${thing.id}`;
     const title = isolate(thing.title);
     try {
-      await save(thing, to);
+      await save(thing, change);
     } catch (error) {
       toast(
-        failureToast(error, intl, t("filing.failed", { title }), () => void file(thing, to), id),
+        failureToast(
+          error,
+          intl,
+          t("filing.failed", { title }),
+          () => void file(thing, change),
+          id,
+        ),
       );
       return;
     }
@@ -72,7 +89,7 @@ export function useFiling() {
       to === null ? null : nameOf(to),
     ]);
     const undo = () =>
-      inToast(id, save(thing, from), {
+      inToast(id, save(thing, { from: to, to: from }), {
         pending: t("filing.undoing"),
         success: t("filing.undone", { title }),
         failure: (error) => failureToast(error, intl, t("filing.undo.failed"), undo, id),

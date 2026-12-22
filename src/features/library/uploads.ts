@@ -8,7 +8,7 @@ import { logger } from "../../lib/log/log";
 import type { AcceptedType } from "../attachments/api";
 import { type AttachmentFailure, failureWords } from "../attachments/failures";
 import { failureOf, screenFile, transfer, TransferFailure } from "../attachments/transfer";
-import { type LibraryItem, openUpload, updateItem } from "./api";
+import { type LibraryItem, openUpload, fileItem } from "./api";
 import { refreshLibrary, writeItem } from "./queries";
 
 /**
@@ -46,11 +46,8 @@ export interface LibraryUpload {
   item: LibraryItem | null;
   /** The course page it was added from (46-courses.md), which it is filed under; null from the Library. */
   course: string | null;
-  /**
-   * For `existing` on a course's page: the course the file was in before, which it has now left unless
-   * it is this one; null where it was in none.
-   */
-  previousCourse: string | null;
+  /** For `existing` on a course's page: whether the file was in that course before it was added here. */
+  wasHere: boolean;
 }
 
 interface State {
@@ -80,10 +77,10 @@ interface Held {
   key: string;
   controller: AbortController | null;
   /**
-   * The course an existing file was in when it was first found, kept across attempts: a move whose
-   * answer was lost is still told as a move when tried again.
+   * Whether an existing file was in this course when it was first found, kept across attempts: one
+   * added by an attempt whose answer was lost is still told as added when tried again.
    */
-  found?: string | null;
+  wasHere?: boolean;
 }
 
 export function createLibraryUploads({
@@ -187,14 +184,12 @@ export function createLibraryUploads({
       });
       const found = opened.item;
       if (found === null) return;
-      if (entry.found === undefined) entry.found = found.course_id;
-      // The same file already in the Library is answered as it is: filed here, it moves to this course.
+      const here = upload.course !== null && found.course_ids.includes(upload.course);
+      entry.wasHere ??= here;
+      // The same file already in the Library is answered as it is: this course is added to its others.
       const item =
-        found.existing && upload.course !== null && found.course_id !== upload.course
-          ? {
-              ...(await updateItem(client, found.id, { course_id: upload.course })),
-              existing: true,
-            }
+        found.existing && upload.course !== null && !here
+          ? { ...(await fileItem(client, found.id, upload.course, true)), existing: true }
           : found;
       held.delete(localId);
       if (item.existing) {
@@ -202,7 +197,7 @@ export function createLibraryUploads({
           stage: "existing",
           progress: null,
           item,
-          previousCourse: entry.found ?? null,
+          wasHere: entry.wasHere,
         });
       } else {
         // The list shows it from here, reading, then ready (`useReadingItems`).
@@ -242,7 +237,7 @@ export function createLibraryUploads({
           failure,
           item: null,
           course,
-          previousCourse: null,
+          wasHere: false,
         });
         // A refused file is never sent, so its bytes are not kept.
         if (failure === null) {

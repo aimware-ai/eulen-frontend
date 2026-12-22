@@ -292,14 +292,17 @@ describe("CardsScreen", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Choose a course for ⁨Cell biology⁩",
     });
-    // The course it is in is named, and is not one of the choices.
+    // The course it is in is named, and cannot be chosen.
     expect(
       await within(dialog).findByText(
         "It’s in ⁨Cell biology⁩ now. Moving it takes it out of there.",
       ),
     ).toBeInTheDocument();
     const group = await within(dialog).findByRole("group", { name: "Courses you’re working in" });
-    expect(within(group).getAllByRole("radio")).toHaveLength(1);
+    expect(within(group).getByRole("radio", { name: /Cell biology/u })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await user.click(within(group).getByRole("radio", { name: /Optics/u }));
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
     await waitFor(() =>
