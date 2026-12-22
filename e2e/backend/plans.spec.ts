@@ -302,8 +302,11 @@ test("6. a paying student out of messages adds credits from the thread, and the 
     body: { auto_resume: false },
   });
   expect(resumeOff.status, await resumeOff.clone().text()).toBe(200);
-  spendWindow(student);
   await openApp(page, student);
+  await send(page, `A question within the window (${randomUUID()})`);
+  const answers = page.getByText(lastWord, { exact: false });
+  await expect(answers).toHaveCount(1, { timeout: 30_000 });
+  spendWindow(student);
   const words = `A question past the window (${randomUUID()})`;
   await send(page, words);
   const addCredits = page.getByRole("button", { name: "Add credits" });
@@ -335,7 +338,29 @@ test("6. a paying student out of messages adds credits from the thread, and the 
 
   // The words send, paid from the extra credits.
   await composer(page).press("Enter");
-  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(answers).toHaveCount(2, { timeout: 30_000 });
+});
+
+test("6a. a student out of messages is told before writing, and keeps the words that can't be sent", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  onPlan(student, "plus");
+  const resumeOff = await apiCall(student, "PATCH", "/v1/me/preferences", {
+    body: { auto_resume: false },
+  });
+  expect(resumeOff.status, await resumeOff.clone().text()).toBe(200);
+  spendWindow(student);
+  await openApp(page, student);
+  await expect(page.locator(".eulen-composer-reason-text")).toHaveText(
+    /^You’re out of messages for now\. You can go on at .+/,
+  );
+  await expect(page.getByRole("button", { name: "Add credits" })).toBeVisible();
+
+  const words = `A question past the window (${randomUUID()})`;
+  await send(page, words);
+  await expect(composer(page)).toHaveValue(words);
+  await expect(page).toHaveURL(`${WEB}/`);
 });
 
 test("6b. with auto-resume on, the backend's default, a message past the window waits and says when it sends", async ({
