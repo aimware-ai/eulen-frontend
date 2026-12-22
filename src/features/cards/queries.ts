@@ -12,6 +12,7 @@ import {
   fetchCards,
   fetchDue,
   fetchExamCards,
+  fetchMissed,
   fetchSet,
   listSets,
   type SetFilter,
@@ -87,7 +88,7 @@ export function useAttempt(setId: string, attemptId: string) {
   return useQuery({
     queryKey: attemptKey(setId, attemptId),
     queryFn: ({ signal }) => fetchAttempt(client, setId, attemptId, signal),
-    // A past attempt never changes (`CardAttempt`: the verdict is stored once).
+    // Its verdicts are stored once; only removing a card changes it, and that reads everything again.
     staleTime: Infinity,
   });
 }
@@ -114,6 +115,16 @@ export function useExamCards(exam: string | null) {
   });
 }
 
+/** The cards the student last got wrong, across every set or one course's sets. */
+export function useMissed(course: string | null = null, enabled = true) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ["cards", "missed", course],
+    queryFn: ({ signal }) => fetchMissed(client, course, signal),
+    enabled,
+  });
+}
+
 /**
  * The cards never studied, across every set or one course's, and a set to start them in: the newest that
  * holds any. Null when there are none, or none in the sets read so far.
@@ -125,8 +136,13 @@ export function useNewCards(course: string | null = null): { count: number; set:
   return count === 0 || set === undefined ? null : { count, set };
 }
 
-/** Reads everything again: a session was saved, a set made or deleted. */
+/**
+ * Reads everything again: a session was saved, a set or a card made, changed or deleted. What no screen
+ * shows is dropped rather than marked old: a session keeps the deck it starts with, so one started from
+ * an old copy would hold a card that is gone, and could never be saved.
+ */
 export function refreshCards(queryClient: QueryClient): Promise<void> {
+  queryClient.removeQueries({ queryKey: CARDS_KEY, type: "inactive" });
   return queryClient.invalidateQueries({ queryKey: CARDS_KEY });
 }
 

@@ -83,6 +83,8 @@ function Page({ options }: { options: Options }) {
             setAsked(`saved ${passage.page}: ${passage.text}`);
             return Promise.resolve(true);
           }}
+          onMakeCard={(passage) => setAsked(`card ${passage.page}: ${passage.text}`)}
+          quizHref={(section) => `/cards/new?pages=${section.from}-${section.to}`}
           fullHref={(at) => `/preview/reader?file=${options.file}&page=${at}`}
           newTabHref={FILES[options.file]}
           onFailed={setFailure}

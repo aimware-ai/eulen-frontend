@@ -10,7 +10,8 @@ import type { FileKind } from "./file";
  * the composer's draft as a quotation headed by where it came from, and the turn is narrowed to the file
  * (`ScopeRequest`, `library_item` or `attachment`), replacing any narrowing the draft had. From the
  * reader's own address it goes to a new chat; beside a conversation, to that conversation's composer, so
- * the student keeps their place. Nothing is sent: the student writes the question.
+ * the student keeps their place. Nothing is sent: the student writes the question,
+ * or changes the one they started from.
  */
 
 /** The draft's words with a quotation added after them, a blank line apart. */
@@ -34,6 +35,7 @@ export function useAskAboutPassage() {
       file: { kind: FileKind; id: string; title: string },
       passage: { text: string; page: number },
       threadId: string | null,
+      question = "",
     ) => {
       const heading = intl.formatMessage(
         { id: "reader.selection.quote" },
@@ -42,7 +44,7 @@ export function useAskAboutPassage() {
       );
       drafts.update(threadId ?? NEW_DRAFT, (draft) => ({
         ...draft,
-        text: withQuotation(draft.text, heading, passage.text),
+        text: withQuotation(draft.text, heading, passage.text) + question,
         scope: {
           kind: file.kind === "library" ? "library_item" : "attachment",
           items: [{ id: file.id, label: file.title }],

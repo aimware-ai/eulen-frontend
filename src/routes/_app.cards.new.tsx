@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_app/cards/new")({
     const search = Route.useSearch();
     return (
       <NewSetScreen
-        key={`${search.from ?? ""}:${search.id ?? ""}:${search.course ?? ""}:${search.start ?? ""}`}
+        key={`${search.from ?? ""}:${search.id ?? ""}:${search.course ?? ""}:${search.start ?? ""}:${search.page_from ?? ""}-${search.page_to ?? ""}`}
         search={search}
       />
     );

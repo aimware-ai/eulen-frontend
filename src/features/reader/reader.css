@@ -416,6 +416,17 @@
   list-style: none;
 }
 
+/* An entry, then the way to be quizzed on its section; the sections under it take the next row. */
+.eulen-reader-outline-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.eulen-reader-outline-list > li > .eulen-reader-outline-list {
+  grid-column: 1 / -1;
+}
+
 .eulen-reader-outline-list .eulen-reader-outline-list {
   padding-inline-start: var(--space-4);
 }

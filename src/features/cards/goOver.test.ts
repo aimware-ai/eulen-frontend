@@ -22,6 +22,8 @@ function miss(prompt: string, right: string, answer: string | null): Miss {
     prompt,
     answer: right,
     choices: null,
+    explanation: null,
+    evidence: null,
     due: false,
     schedule: { state: "new", due_at: null, last_reviewed_at: null, reps: 0, lapses: 0 },
   };

@@ -315,6 +315,11 @@ test("a quiz made from a Library item is checked by the backend, with a guess an
   });
   expect(byKind("short_answer")).toMatchObject({ correct: true, self_graded: true });
 
+  // The words an answer rests on, found by the backend in the file, with why it is right.
+  await page.goto(`/cards/${setId}`);
+  await expect(page.getByText("Splitting water leaves oxygen over.")).toBeVisible();
+  await expect(page.getByText("releases oxygen", { exact: true })).toBeVisible();
+
   // The item's page lists the set made from it.
   await page.goto(`/library/${itemId}`);
   await expect(page.getByRole("link", { name: "Photosynthesis quiz" })).toBeVisible();
@@ -364,6 +369,55 @@ test("cards due in several sets are reviewed together, interleaved, and saved fo
     expect(attempts[0]).toMatchObject({ scope: "cards", score: 2, total: 2 });
     expect((await storedSet(student, set.id)).due_count).toBe(0);
   }
+});
+
+test("a missed card is gone over until it is known, and a set's cards are edited one at a time", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  const set = await writeSet(student, "Optics", [
+    ["What bends light?", "A lens"],
+    ["What splits white light?", "A prism"],
+  ]);
+  const [bends, splits] = await storedCards(student, set.id);
+  const response = await fetch(`${API}/v1/card-sets/${set.id}/attempts`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${student.accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      results: [
+        { card_id: bends?.id, correct: false },
+        { card_id: splits?.id, correct: true },
+      ],
+    }),
+  });
+  expect(response.status, await response.clone().text()).toBe(201);
+
+  await openApp(page, student, "/cards");
+  await expect(page.getByText("1 card you last got wrong")).toBeVisible();
+  await page.getByRole("link", { name: "Go over them" }).click();
+  await expect(layer(page).getByText("What bends light?")).toBeVisible();
+  await gradeFlashcard(page, true);
+  await expect(layer(page).getByRole("heading", { name: "1 of 1" })).toBeVisible();
+  const missed = z
+    .object({ total: z.number() })
+    .parse(await apiGet(student, "/v1/card-reviews/missed"));
+  expect(missed.total).toBe(0);
+
+  await page.goto(`/cards/${set.id}`);
+  await page.getByRole("button", { name: "More for card 1" }).click();
+  await page.getByRole("menuitem", { name: "Edit card" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit card" });
+  await edit.getByRole("textbox", { name: "Answer" }).fill("A lens or a prism");
+  await edit.getByRole("button", { name: "Save card" }).click();
+  await expect(page.getByText("A lens or a prism")).toBeVisible();
+  await page.getByRole("button", { name: "More for card 2" }).click();
+  await page.getByRole("menuitem", { name: "Remove card" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove card" }).click();
+  await expect(page.getByText("What splits white light?")).toHaveCount(0);
+  const kept = await storedCards(student, set.id);
+  expect(kept.map((card) => card.prompt)).toEqual(["What bends light?"]);
+  // Editing a card's words keeps its schedule.
+  expect(kept[0]?.schedule.state).not.toBe("new");
 });
 
 test("a set exports as CSV and, once confirmed, is deleted with its history", async ({ page }) => {

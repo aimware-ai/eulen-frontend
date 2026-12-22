@@ -14,7 +14,7 @@ import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
 import type { CardSet } from "./api";
 import { CardsI18n } from "./CardsI18n";
-import { flatten, useDue, useNewCards, useSets } from "./queries";
+import { flatten, useDue, useMissed, useNewCards, useSets } from "./queries";
 import { SetMenu } from "./SetMenu";
 import { type Clock, kindWords, setScheduleWords, useClock, useT } from "./words";
 import "./cards.css";
@@ -120,6 +120,25 @@ function DueCard() {
   );
 }
 
+/**
+ * The cards last answered wrong, whenever each is next due (29-flashcards.md §4.9): how many, and going
+ * over them. A card leaves as soon as it is answered right; with none, nothing is said.
+ */
+function MissedLine() {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  const count = useMissed().data?.total ?? 0;
+  if (count === 0) return null;
+  return (
+    <div className="eulen-cards-missed">
+      <span>{t("cards.missed.title", { count })}</span>
+      <ButtonLink href="/cards/review?missed=true" render={renderLink} variant="outline" size="sm">
+        {t("cards.missed.review")}
+      </ButtonLink>
+    </div>
+  );
+}
+
 function Sets() {
   const t = useT();
   const renderLink = useRouterAnchor();
@@ -199,6 +218,7 @@ function Sets() {
         </div>
         {online ? null : <output className="eulen-cards-offline">{t("cards.offline")}</output>}
         <DueCard />
+        <MissedLine />
         {body}
       </div>
     </div>

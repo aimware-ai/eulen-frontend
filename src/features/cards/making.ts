@@ -21,7 +21,7 @@ import { refreshCards } from "./queries";
 const log = logger("cards");
 
 /** How long the app keeps asking about one making: the backend's own claim on it (`CLAIM_LEASE`). */
-export const MAKING_PATIENCE_MS = 25 * 60_000;
+export const MAKING_PATIENCE_MS = 65 * 60_000;
 /** The pause before asking again, growing to `MAX_PAUSE_MS`. */
 const FIRST_PAUSE_MS = 2_000;
 const MAX_PAUSE_MS = 10_000;

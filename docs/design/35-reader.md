@@ -93,7 +93,7 @@ A book's page, or a page of another member's file in a shared conversation, show
 
 - Scrolling is the primary way; the pages scroller takes focus (a visible ring) and answers to the keyboard's arrows, Page Up and Down, Space, Home and End.
 - Previous and next page move one page; the page field takes a number in either digit system and moves on Enter or on leaving the field; Escape restores it.
-- Contents opens a sheet from the inline start with the file's outline (up to four levels); choosing an entry closes the sheet and moves to its page. Entries without a page are text.
+- Contents opens a sheet from the inline start with the file's outline (up to four levels); choosing an entry closes the sheet and moves to its page. Entries without a page are text. In a Library file, each entry with a page also has **Quiz me on this section**, which opens New set with the section's pages and title filled in; a page two sections share belongs to the later one.
 - Links in the file: to another place in it, the reader moves there; to the web, a new tab.
 
 ### 5.3 Find
@@ -107,6 +107,8 @@ A book's page, or a page of another member's file in a shared conversation, show
 - Selecting text (pointer, touch or the keyboard where the browser allows it) shows the actions at the reader's foot, entering from the foot (`motion.enter`), leaving at once.
 - **Ask about this:** the passage goes to the composer as a quotation under "From {title}, p. {page}:", and the turn is narrowed to the file. From the reader's page, the new chat opens with it; beside a conversation, that conversation's composer takes focus (in narrow space the source's sheet closes first, so the composer can). Nothing is sent.
 - **Save to Library** (F2): the passage is saved as a passage of the Library, with the file's title and the page. While it saves the button says "Saving"; then "Saved" (with a check), and a toast "Saved to Library" with Open, or "Already in your Library" with Open. Words the file's own text does not hold are not saved: "Couldn't save this passage. Try selecting fewer words." Another selection starts unsaved.
+- **Make a card:** the question is asked for, the passage is the answer to shorten, and a set is chosen. "Card added to “{title}”", with Open.
+- **More:** "Explain it simply" and "Pick out the key ideas" (Ask, with the question written), and Copy with citation. The foot keeps the three actions used most; four long labels would wrap on a phone.
 - **Copy with citation:** the clipboard gets `“passage” (Title, p. 3)`; a toast says "Copied with its citation". If the browser refuses the clipboard, a toast says to copy it by hand.
 - ✕ clears the selection.
 

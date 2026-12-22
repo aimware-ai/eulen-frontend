@@ -19,10 +19,12 @@ vi.mock("../../lib/sound/sound", () => ({
   TYPING_FIELD_PROPS: {},
 }));
 vi.mock("../../lib/auth", () => ({ useAuth: () => ({ onSignOut: () => () => undefined }) }));
+const startAsking = vi.fn<(words: string, scope: unknown) => void>();
 // The Library's row actions can start a chat from an item, through the drafts the app provides.
 vi.mock("../drafts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../drafts")>()),
   useDraftActions: () => ({ update: vi.fn<() => void>() }),
+  useStartAsking: () => startAsking,
 }));
 
 // Hashing runs in a worker, which jsdom has none of.
@@ -605,6 +607,63 @@ describe("CourseScreen", () => {
     expect(screen.getByRole("link", { name: /The university’s page/ })).toHaveAttribute(
       "href",
       "https://northfield.test/bio101",
+    );
+  });
+
+  const WITH_TOPICS = {
+    ...CELLS,
+    outline: {
+      description_en: null,
+      description_ar: null,
+      topics: ["Membranes", "Mitosis"],
+      outcomes: [],
+      textbooks: [],
+      assessment: [],
+      source_url: null,
+    },
+  };
+
+  it("starts a question from a topic, narrowed to the course and unsent", async () => {
+    startAsking.mockClear();
+    serveCourse(WITH_TOPICS);
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Topics" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Mitosis" }));
+    expect(screen.queryByRole("menuitem", { name: "Write exam questions" })).toBeNull();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Quiz me" }));
+    expect(startAsking).toHaveBeenCalledWith(
+      "Quiz me on “Mitosis”, one question at a time.",
+      expect.objectContaining({
+        kind: "course",
+        items: [expect.objectContaining({ id: CELLS.id })],
+      }),
+    );
+  });
+
+  it("offers a lecturer exam questions on a topic, never a quiz of their own", async () => {
+    startAsking.mockClear();
+    serveCourse(WITH_TOPICS, true);
+    setup(() => <CourseScreen courseId={CELLS.id} />, { ...ME, role: "lecturer", major: null });
+    await userEvent.click(await screen.findByRole("button", { name: "Topics" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Membranes" }));
+    expect(screen.queryByRole("menuitem", { name: "Quiz me" })).toBeNull();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Write exam questions" }));
+    expect(startAsking).toHaveBeenCalledWith(
+      "Write exam questions on “Membranes”, with model answers.",
+      expect.anything(),
+    );
+  });
+
+  it("goes over the course's missed cards, and says nothing with none", async () => {
+    serveCourse(CELLS);
+    on("/v1/card-reviews/missed", () => json(200, { cards: [], total: 3 }));
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    expect(await screen.findByRole("link", { name: "Go over them" })).toHaveAttribute(
+      "href",
+      `/cards/review?course=${CELLS.id}&missed=true`,
+    );
+    expect(requested("/v1/card-reviews/missed").at(-1)?.searchParams.get("course_id")).toBe(
+      CELLS.id,
     );
   });
 
