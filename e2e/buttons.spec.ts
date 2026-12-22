@@ -158,7 +158,11 @@ test.describe("buttons", () => {
 
   test("the split button's menu opens on hover and by keyboard, and its choice shows a toast", async ({
     page,
+    browserName,
   }) => {
+    // In WebKit on CI the playground takes about 7 s to open and the accessibility check about 10 s, so
+    // the steps reached the last one at 29 s of the 30 s budget (see tabs-bar-chart.spec.ts).
+    if (browserName === "webkit") test.setTimeout(test.info().timeout * 3);
     await openPlayground(page);
     const split = specimen(page, "Default action and menu");
     const arrow = split.getByRole("button", { name: "More export options" });
