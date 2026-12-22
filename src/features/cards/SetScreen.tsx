@@ -14,7 +14,7 @@ import { itemKey } from "../library/queries";
 import type { CardSet, SetSource } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
-import { day, moment, when } from "./format";
+import { day, moment } from "./format";
 import { useAttempts, useCards, useSet } from "./queries";
 import { SetMenu } from "./SetMenu";
 import {
@@ -22,6 +22,7 @@ import {
   type Clock,
   kindWords,
   scopeWords,
+  setScheduleWords,
   type T,
   useClock,
   useT,
@@ -89,20 +90,12 @@ function ItemSource({ id }: { id: string }) {
   );
 }
 
-/**
- * The schedule in one line, only the parts that are true (§4.2): what is due, what has not been studied,
- * and, when nothing is due, when the soonest card comes back.
- */
+/** The schedule in one line (§4.2): what is due, then the rest of what is true of it. */
 function scheduleLine(t: T, intl: IntlShape, set: CardSet, clock: Clock): string {
-  const parts: string[] = [];
-  if (set.due_count > 0) parts.push(t("cards.schedule.due", { count: set.due_count }));
-  if (set.new_count > 0) parts.push(t("cards.schedule.new", { count: set.new_count }));
-  if (set.due_count === 0 && set.next_due_at !== null) {
-    parts.push(
-      t("cards.schedule.next", { when: when(intl, set.next_due_at, clock.now, clock.timeZone) }),
-    );
-  }
-  return parts.join(" · ");
+  return [
+    ...(set.due_count > 0 ? [t("cards.schedule.due", { count: set.due_count })] : []),
+    ...setScheduleWords(t, intl, set, clock),
+  ].join(" · ");
 }
 
 function CardsTab({ setId, clock }: { setId: string; clock: Clock }) {

@@ -1,6 +1,7 @@
 # Courses: design brief and architecture
 
 - **Status:** built 2026-12-21 under the founders' advance approval of that day ("advance approval": the brief is written here, the area is built, and the founders review it afterwards). Awaiting their review.
+- **Amended 2026-12-22 (founder instruction):** courses being worked in, the switcher, the next step, new cards, moving files and sets between courses, and the free answer said before it is tried (§4.2, §4.3, CR12–CR14).
 - **Extends:** `03-ia-map.md` (two addresses, one rail entry), `47-setup.md` (setup picks from the catalogue), `23-settings-account.md` (the profile's university and major), `25-library-architecture.md` (files added inside a course), `28-flashcards-architecture.md` and `29-flashcards.md` (sets filed under a course, a course's review, the time question), `30-council-and-tasks.md` (exam preparation filed under a course).
 - **Sources, read for this document:** the founders' instruction of 2026-12-20 and their answers of 2026-12-21; `eulen-backend` on `feat/academic-catalogue` (`5d76bf27`): `eulen/accounts/catalogue.py` and `catalogue_router.py`, `eulen/accounts/service.py` (`apply_profile_edit`), `eulen/chat/conductor.py` (a turn scoped to a course, and filing), `eulen/chat/router.py` (`PATCH /v1/threads/{id}`), migration `0089_academic_catalogue`, `EULEN_BACKEND_ARCHITECTURE.md` §5.4, §32.24, §32.127, `OPERATIONS.md` §8a.
 
@@ -46,6 +47,7 @@
 
 ### 4.2 Courses (`/courses`)
 
+- **Courses you're working in,** first, above the plan: the courses the person has asked in, filed work under or studied lately, latest first, each with its code and the day it was last worked in. Read only from what they did (`GET /v1/course-activity`): there is nothing to enter or enrol in. With none, or where they cannot be read, the part is absent.
 - **Your courses.** With both a university and a major held: "From the study plan of {major} at {university}." then the plan's courses in the plan's own order, each year a section that opens and closes, its semesters within it. The student's own year is marked ("Year 2 · your year") and open; the rest are closed. A plan that places no course in a year, as most published ones do not, is split into Required courses and Electives, and Other courses where the plan does not say. Each row is a link: the name in the interface language, then the code, with Elective where the plan says so. Without both, an empty state says so, "Choose your university and major", with **Open your profile** (`/settings#profile`), and the plan is not read. A student who said their university is not listed (`47-setup.md` S3) is told instead that there is no study plan to show, and to search below for any course they take. A plan with no courses says that honestly and leaves the search below.
 - **Find any course.** A search field: "By name or code, in English or Arabic, from any university." It asks once typing has rested for 300 ms (the Library's delay). The results show each course's code and university, "No longer offered" on a withdrawn one, and a count read politely to assistive technology (`<output>`). It says when nothing matches ("No course matches “{query}”.") and when the search failed, with Try again.
 
@@ -54,15 +56,28 @@
 
 ### 4.3 A course (`/courses/$courseId`)
 
-- **Head:** **All courses** (back), the name (`h2`), then its other-language name, code and university; **No longer offered** where withdrawn, with the banner "This course is no longer offered. What you filed here stays." **Ask about this course** is the page's one primary action (`/?course=<id>`).
-- **About this course,** only where the university publishes it: credit hours, the description, prerequisites (each a link where the catalogue holds it), and, closed until opened, topics, what it teaches, how it's marked, and books, with a link to the university's own page. Nothing published, no section.
+- **Head:** **All courses** (back) and, when the person is working in another course too, **Switch course**, a menu of those courses. Then the name (`h2`), its other-language name, code and university, the year and semester the student's own plan gives it (only where the plan gives one), and its credit hours; **No longer offered** where withdrawn, with the banner "This course is no longer offered. What you filed here stays." **Ask about this course** is the page's one primary action (`/?course=<id>`).
+- **Next step:** one line and one action, the first that applies: cards due (**Review due cards**); cards not studied yet (**Start studying**, in the newest set that has any); the page a file was left at ("Continue Lecture 4 from page 12", **Continue reading**). Nothing applies, no line. Its room is kept while it is worked out and it waits for every source, so a lower step is never shown and then replaced; a source that failed leaves only its own step out.
+- **About this course,** only where the university publishes it: the description, prerequisites (each a link where the catalogue holds it), and, closed until opened, topics, what it teaches, how it's marked, and books, with a link to the university's own page. Nothing published, no section.
 - **Exam dates** (§4.5), on every plan.
-- **Your materials:** a drop zone (the Library's accepted files) and the items filed under the course, in the Library's own list and row actions. A file added here is filed under the course; one already in the Library is filed here too and said so: "{name} was already in your Library, and is filed here now.", with **Open**.
-- **Flashcards:** the course's sets with their card counts, what is due across them ("3 cards are due") with **Review due cards** (`/cards/review?course=`), and **New set** (`/cards/new?course=`).
+- **Your materials:** a drop zone (the Library's accepted files) and the items filed under the course, in the Library's own list and row actions, except that a file is taken out of the course here, never removed from the Library (§4.3.1). A file added here is filed under the course. One already in the Library says what happened to it: moved ("… in {from}. It has been moved from there to {to}.", with **Undo**), added where it was in no course, or here already, with nothing changed (both with **Open**).
+- **Flashcards:** the course's sets with their card counts, what is due across them ("3 cards are due") with **Review due cards** (`/cards/review?course=`), what has not been studied yet ("6 cards not studied yet") with **Start studying**, and **New set** (`/cards/new?course=`).
 - **Conversations:** those filed under the course, newest first, with their last activity; paged with **Show more**.
 - **Exam preparation (Max only, founders' decision of 2026-12-21).** On Max: "Set your exam date, and I prepare you for it ahead of time from this course." with **Prepare for an exam** (starting from the next exam saved for the course, its day and time filled in) and the preparation already set up, each with its exam date. Paused on Max: "Your plan is paused, so exam preparation is paused too." On any other plan: "Exam preparation is part of Max." with **See plans**. Earlier doctrine left a surface the plan lacks absent; the founders chose to show it here with that one honest line.
 - **Exams, for a lecturer,** in place of exam preparation: "I write one from this course and the materials you add here, with a marking guide." with **Write an exam**, which opens a new chat on the course with the request begun (`/?course=<id>&start=exam`), unsent.
 - **Each part fails on its own,** in place, with Try again; the rest of the page stays usable. A course the catalogue does not hold says so ("This course isn’t in the catalogue"), without Try again.
+
+#### 4.3.1 Filing: moving a file or a card set between courses
+
+- **Where:** the menu of a Library item and of a card set, wherever that menu is: **Add to a course** or **Move to another course**, and **Take out of the course** when it is in one. Not for a researcher.
+- **Choosing a course** is one dialog for both: a search field over every course, with focus, and under it the courses being worked in, then the student's plan, as radios under their own labels. It says which course the thing is in now, leaves that one out, and its one button says **Move** or **Add**.
+- **What follows** is a toast that names the thing and both courses, with **Undo**. Taking something out says it is still in the Library, or in Flashcards. Nothing is ever deleted by it: deleting stays in the Library and in Flashcards.
+
+#### 4.3.2 The free plan's one answer
+
+- **Used:** said at the top of a course's page and of the Library before anything is tried: "You’ve used your free answer. To ask more or add more files, choose a plan. What you have here stays.", with **See plans**. Asking and adding files are shown as unavailable there, and Chat's composer says it before a question is written (`20-chat.md` §5.6).
+- **Not used:** one quiet line on a course's page, "Your free plan includes one answer, with the files it reads." Nowhere else, and no countdown.
+- Both come from `GET /v1/usage` (`free_allowance`); a paid plan sees neither.
 
 ### 4.4 A course in Chat
 
@@ -126,6 +141,9 @@ All words are in English and Arabic, in each feature's bundle: `features/courses
 | Filed work | `course_id` on `POST` and as a filter on `GET` for library items, card sets, threads and tasks; `PATCH /v1/threads/{id}` with `course_id` (or null) |
 | A course's review | `GET /v1/card-reviews/due?course_id=` |
 | Exam dates | `GET/POST /v1/exams`, `PUT/DELETE /v1/exams/{id}`, `GET /v1/exams/calendar.ics`, `GET /v1/card-reviews/exam/{id}` |
+| Courses being worked in | `GET /v1/course-activity`, latest first |
+| Where reading stopped | `GET /v1/courses/{id}/reading-position` |
+| Moving a file or a set | `PATCH /v1/library/items/{id}`, `PATCH /v1/card-sets/{id}` with `course_id` (or null) |
 | A turn about a course | scope `{kind: "course", ids: [id]}` |
 
 The catalogue is written only by its import (`python -m eulen.accounts.catalogue import <path> [--check]`, `OPERATIONS.md` §8a). A release carries Jordan's, from the founders' data, and loads it before it starts.
@@ -135,6 +153,9 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 | Surface | Loading | Empty | Failed | Other |
 |---|---|---|---|---|
 | Your courses | rows placeholder | no university or major; a plan with no courses | in place, Try again, reference | — |
+| Courses you're working in | nothing drawn | nothing drawn | nothing drawn | — |
+| Next step | its room kept | nothing drawn | that step left out | — |
+| Choosing a course | rows placeholder | no match | alert, Try again | the chosen course dropped when the search changes |
 | Find any course | rows placeholder | no match | alert, Try again | results held while the next search loads (`aria-busy`) |
 | A course | lines placeholder | each part says what will show there | per part, in place | not in the catalogue; withdrawn |
 | Exam dates | rows placeholder | what adding one does | in place, Try again | past |
@@ -165,6 +186,9 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 | CR9 | Starters fill the draft and never send | A press that spends the free answer without the student seeing the question would be a surprise wall; the student sees exactly what will be asked. |
 | CR10 | The starters show only before the first conversation | They are a way in, not a fixture; a returning student has their own. |
 | CR11 | Exam dates are free on every plan; preparing for one ahead of time stays Max's | The founders' request of 2026-12-22. A date is the student's own record; the preparation is work I do unasked. It is still no weekly schedule (CR8). |
+| CR12 | The courses being worked in are read from activity, never entered | Founder instruction of 2026-12-22: no enrolment, and nothing to keep up to date. |
+| CR13 | A file or a set moves with Undo, and every notice names the course it left | A file has one course, so filing it elsewhere takes it from there; that is never silent. |
+| CR14 | On a course's page a file is taken out of the course, not removed | A page about a course should not delete from the Library; the Library does. |
 
 ## 13. Not built
 
@@ -178,7 +202,7 @@ Component and screen tests in vitest (jsdom), each in English and Arabic where w
 - `components/combobox/Combobox.test.tsx`: naming open and closed, matching every word in either language, choosing by pointer and keyboard, clearing, invalid.
 - `components/source-picker/SourcePicker.test.tsx`: the Courses tab, one choice, search, the chosen course kept listed, empty, no match, failure.
 - `components/thread-header/ThreadHeader.test.tsx`: the course beside the title, Remove from course.
-- `features/courses/courses.test.tsx`: the plan by year with the student's own open, required and elective courses, a lecturer's search, a researcher taken home, empty, search after typing settles, failure and Try again, Arabic; a course's parts read for that course, exam preparation on Idle and Max, withdrawn, not in the catalogue.
+- `features/courses/courses.test.tsx`: the plan by year with the student's own open, required and elective courses, a lecturer's search, a researcher taken home, empty, search after typing settles, failure and Try again, Arabic; the courses being worked in, listed first or absent; a course's parts read for that course, the plan's year, the switcher, the next step in its order and with a source failed, a file moved, added or here already, Undo, taken out and not removed, the free answer used and not, exam preparation on Idle and Max, withdrawn, not in the catalogue.
 - `features/courses/courses.test.tsx` and `features/exams/search.test.ts`: exam dates listed, saved, changed, removed and downloaded, the cards before one, the preparation begun from one, Arabic.
 - `features/chat/Starters.test.tsx`: the three ways, the lecture attached and the question unsent, the major named, words already written kept, Idle used, not offered with a conversation, Arabic.
 - `features/shell/SetupGate.test.tsx`: the pickers in setup (`47-setup.md` §9).

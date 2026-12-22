@@ -5,7 +5,7 @@ import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Checkbox, CheckboxGroup } from "../../components/checkbox";
-import { DatePicker, type IsoDate, type Weekday } from "../../components/date-picker";
+import { DatePicker, type Weekday } from "../../components/date-picker";
 import { firstDayOfWeek } from "../../components/date-picker/calendar-date";
 import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
@@ -45,9 +45,10 @@ import {
   dayName,
   definitionOf,
   MODES,
+  nowIn,
+  preparationRuns,
   type Repeat,
   type When,
-  wallClock,
   WEEKDAYS,
   weekdayOf,
   whenOf,
@@ -90,7 +91,7 @@ function defaultWhen(kind: TaskKind, editing: boolean, exam: Exam = {}): When {
         mode: "deadline",
         date: exam.date ?? "",
         time: exam.time ?? DEFAULT_TIME,
-        lead: "one_day",
+        lead: "one_week",
         repeat: null,
       };
     default:
@@ -250,11 +251,6 @@ function EditTask({ taskId }: { taskId: string }) {
   );
 }
 
-/** Today on the clock of `timeZone`, the earliest day a schedule can name. */
-function todayIn(timeZone: string): IsoDate {
-  return wallClock(new Date().toISOString(), timeZone).date;
-}
-
 type Errors = Partial<Record<RefusalField | "days" | "date", string>>;
 
 /** The form for both (K12): the kind and the conversation are fixed once a task exists. */
@@ -316,7 +312,8 @@ function TaskForm({
     () => [...WEEKDAYS.slice(firstDay), ...WEEKDAYS.slice(0, firstDay)],
     [firstDay],
   );
-  const today = todayIn(timeZone);
+  // The earliest day a schedule can name.
+  const today = nowIn(timeZone).date;
 
   const chooseKind = (next: TaskKind) => {
     setKind(next);
@@ -490,6 +487,28 @@ function TaskForm({
     </>
   );
 
+  /** How many times a preparation will run and on which days, before it is saved: each one is charged. */
+  const runsHint = (deadline: Extract<When, { mode: "deadline" }>) => {
+    const runs = preparationRuns(deadline, nowIn(timeZone), {
+      begun: task !== null && task.last_run_at !== null,
+      moved:
+        existing?.mode === "deadline" &&
+        (existing.date !== deadline.date || existing.time !== deadline.time),
+    });
+    if (runs.length === 0) return {};
+    const days = runs.map((run) =>
+      run === null
+        ? t("tasks.form.runs.now")
+        : intl.formatDate(run, { dateStyle: "medium", timeZone: "UTC" }),
+    );
+    return {
+      description: t("tasks.form.runs", {
+        count: runs.length,
+        days: intl.formatList(days, { type: "conjunction" }),
+      }),
+    };
+  };
+
   let whenFields = null;
   if (keepCustom) {
     whenFields = (
@@ -558,6 +577,7 @@ function TaskForm({
               const lead = LEADS.find((each) => each === value);
               if (lead !== undefined) setWhen({ ...when, lead: lead satisfies PreparationLead });
             }}
+            {...runsHint(when)}
           />
         ) : (
           repeatFields(when.repeat, "eulen-task-prep")

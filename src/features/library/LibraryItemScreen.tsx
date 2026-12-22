@@ -19,6 +19,8 @@ import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
 import { saveBlob } from "../../lib/save-blob";
 import { reasonWords } from "../attachments/failures";
+import { FreeAnswerUsed } from "../billing/FreeAnswer";
+import { useFreeAnswer } from "../capabilities";
 import { flatten, useSets } from "../cards/queries";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
@@ -272,6 +274,8 @@ function ItemPage() {
   const actions = useItemActions();
   const exportCitation = useCitationExport();
   const [renaming, setRenaming] = useState(false);
+  // With the free answer used, a question about it would be refused.
+  const refused = useFreeAnswer() === "used";
 
   const back = (
     <ButtonLink
@@ -346,6 +350,7 @@ function ItemPage() {
             size="sm"
             onRename={() => setRenaming(true)}
             onExport={(format) => exportCitation({ kind: "item", id: item.id }, format)}
+            filing={actions.filed(item)}
             onRemove={() => {
               void actions.remove([item]);
               void navigate({ to: "/library" });
@@ -355,9 +360,11 @@ function ItemPage() {
         <p className="eulen-library-muted" dir="auto">
           {detailLine(item, intl, { long: true })}
         </p>
+        {usable && refused ? <FreeAnswerUsed /> : null}
         <div className="eulen-library-actions">
           {usable ? (
             <Button
+              disabled={refused}
               leadingIcon={<MessageSquareText strokeWidth={2} />}
               onClick={() => actions.askAbout(item)}
             >

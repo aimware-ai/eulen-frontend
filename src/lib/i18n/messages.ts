@@ -1029,6 +1029,9 @@ const en = {
   "composer.menu.count": "{count, plural, =0 {No matches} one {# match} other {# matches}}",
   "composerControls.locked": "Not in your plan",
   "composerControls.seePlans": "See plans",
+  "freeAnswer.used":
+    "You’ve used your free answer. To ask more or add more files, choose a plan. What you have here stays.",
+  "freeAnswer.unused": "Your free plan includes one answer, with the files it reads.",
   "composerControls.thinking.trigger": "Thinking: {level}",
   "composerControls.thinking.title": "How much should Eulen think first?",
   "composerControls.thinking.level.none": "Quick",
@@ -2197,6 +2200,9 @@ const ar: Record<MessageId, string> = {
     "{count, plural, zero {لا نتائج} one {نتيجة واحدة} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}",
   "composerControls.locked": "ليس ضمن خطتك",
   "composerControls.seePlans": "عرض الخطط",
+  "freeAnswer.used":
+    "استخدمت إجابتك المجانية. لتسأل أكثر أو تضيف ملفات أخرى، اختر خطة. يبقى ما لديك هنا.",
+  "freeAnswer.unused": "تشمل خطتك المجانية إجابة واحدة، مع الملفات التي تقرؤها.",
   "composerControls.thinking.trigger": "التفكير: {level}",
   "composerControls.thinking.title": "كم يفكّر Eulen قبل أن يجيب؟",
   "composerControls.thinking.level.none": "سريع",

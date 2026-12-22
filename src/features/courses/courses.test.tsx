@@ -25,6 +25,12 @@ vi.mock("../drafts", async (importOriginal) => ({
   useDraftActions: () => ({ update: vi.fn<() => void>() }),
 }));
 
+// Hashing runs in a worker, which jsdom has none of.
+vi.mock("../attachments/hash", () => ({
+  UnreadableFileError: class UnreadableFileError extends Error {},
+  hashFile: () => Promise.resolve("a".repeat(64)),
+}));
+
 const { CoursesScreen } = await import("./CoursesScreen");
 const { CourseScreen } = await import("./CourseScreen");
 
@@ -116,15 +122,8 @@ function plan(max: boolean) {
   };
 }
 
-/** jsdom has no `DOMMatrixReadOnly`; a button's label morph reads one: an identity is where it rests. */
-class IdentityMatrix {
-  a = 1;
-  m41 = 0;
-  m42 = 0;
-}
-
 const fetchMock = vi.fn<typeof fetch>();
-type Handler = (url: URL) => Response | undefined;
+type Handler = (url: URL, init: RequestInit) => Response | undefined;
 let handlers: Handler[] = [];
 
 function json(status: number, body: unknown): Response {
@@ -143,17 +142,76 @@ function on(path: string, answer: (url: URL) => Response) {
   handlers.push((url) => (url.pathname === path ? answer(url) : undefined));
 }
 
+/** Answers `method` on `path` with `answer`, before any answer given to that path alone. */
+function onMethod(method: string, path: string, answer: (init: RequestInit) => Response) {
+  handlers.unshift((url, init) =>
+    url.pathname === path && (init.method ?? "GET") === method ? answer(init) : undefined,
+  );
+}
+
+/** What was sent with `method` to `path`, parsed; undefined for a request with no body. */
+function sent(method: string, path: string): unknown[] {
+  return fetchMock.mock.calls
+    .filter(([input, init]) => urlOf(input).pathname === path && init?.method === method)
+    .map(([, init]) =>
+      typeof init?.body === "string" ? (JSON.parse(init.body) as unknown) : undefined,
+    );
+}
+
+/** `GET /v1/usage` on Idle, before or after its one answer. */
+function freeUsage(session_used: boolean) {
+  const pool = {
+    remaining_5h: "0",
+    remaining_5d: "0",
+    capacity_5h: "0",
+    capacity_5d: "0",
+    fraction_remaining: "0",
+    near: false,
+  };
+  return {
+    general: { pool: "general", ...pool },
+    web_search: { pool: "web_search", ...pool },
+    overage_credits: "0",
+    free_allowance: { session_used },
+  };
+}
+
 /** Requests made to `path`, with their queries. */
 function requested(path: string): URL[] {
   return fetchMock.mock.calls.map(([input]) => urlOf(input)).filter((url) => url.pathname === path);
 }
 
+/** jsdom has no ResizeObserver: nothing is laid out, so nothing ever resizes. */
+class StillObserver {
+  observe(): void {
+    // Nothing resizes in jsdom.
+  }
+  unobserve(): void {
+    // Nothing was observed.
+  }
+  disconnect(): void {
+    // Nothing was observed.
+  }
+}
+
+/** A button's label morph reads its transform: an identity is where it rests. */
+class IdentityMatrix {
+  readonly a = 1;
+  readonly m41 = 0;
+  readonly m42 = 0;
+}
+
 beforeEach(() => {
+  // The course's files are a virtual list, which draws rows only where there is height.
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(96);
+  vi.stubGlobal("ResizeObserver", StillObserver);
+  vi.stubGlobal("DOMMatrixReadOnly", IdentityMatrix);
   handlers = [];
-  fetchMock.mockImplementation((input) => {
+  fetchMock.mockImplementation((input, init) => {
     const url = urlOf(input);
     for (const handler of handlers) {
-      const answer = handler(url);
+      const answer = handler(url, init ?? {});
       if (answer !== undefined) return Promise.resolve(answer);
     }
     // No exam saved, unless a test serves some.
@@ -161,10 +219,10 @@ beforeEach(() => {
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubGlobal("DOMMatrixReadOnly", IdentityMatrix);
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
   setDeviceLocale("en");
@@ -264,6 +322,31 @@ describe("CoursesScreen", () => {
     );
   });
 
+  it("puts the courses being worked in above the plan, latest first", async () => {
+    on("/v1/courses/mine", () => json(200, [{ course: GENETICS, year: 1, semester: 1 }]));
+    on("/v1/course-activity", () =>
+      json(200, [
+        { course: OPTICS, last_activity_at: "2026-12-20T09:00:00Z" },
+        { course: CELLS, last_activity_at: "2026-12-19T09:00:00Z" },
+      ]),
+    );
+    setup(CoursesScreen);
+    const active = await screen.findByRole("region", { name: "Courses you’re working in" });
+    expect(within(active).getAllByRole("link")[0]).toHaveAttribute("href", `/courses/${OPTICS.id}`);
+    expect(within(active).getAllByRole("link")).toHaveLength(2);
+    const planned = screen.getByRole("heading", { name: "Your courses" });
+    expect(active.compareDocumentPosition(planned)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("leaves the courses being worked in out entirely when there are none", async () => {
+    on("/v1/courses/mine", () => json(200, [{ course: CELLS, year: 1, semester: 1 }]));
+    on("/v1/course-activity", () => json(200, []));
+    setup(CoursesScreen);
+    await screen.findByRole("link", { name: /Cell biology/ });
+    await waitFor(() => expect(requested("/v1/course-activity")).toHaveLength(1));
+    expect(screen.queryByText("Courses you’re working in")).toBeNull();
+  });
+
   it("takes a researcher home, and reads no course for them", async () => {
     const { router } = setup(CoursesScreen, { ...ME, role: "researcher" }, "en", "/courses");
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
@@ -354,6 +437,9 @@ describe("CoursesScreen", () => {
 function serveCourse(course: { id: string } & Record<string, unknown>, max = false) {
   on(`/v1/courses/${course.id}`, () => json(200, course));
   on("/v1/capabilities", () => json(200, plan(max)));
+  on(`/v1/courses/${course.id}/reading-position`, () => json(200, { position: null }));
+  on("/v1/course-activity", () => json(200, []));
+  on("/v1/courses/mine", () => json(200, []));
   on("/v1/capabilities/attachments", () =>
     json(200, {
       accepted: [{ mime: "application/pdf", extensions: [".pdf"], max_bytes: 50_000_000 }],
@@ -385,12 +471,59 @@ const PAST = {
   days_left: -64,
 };
 
-/** What was sent to `path` by `method`, bodies parsed. */
-function sent(method: string, path: string): unknown[] {
-  return fetchMock.mock.calls
-    .filter(([input, init]) => urlOf(input).pathname === path && init?.method === method)
-    .map(([, init]) => (typeof init?.body === "string" ? JSON.parse(init.body) : null));
+const page = `/v1/courses/${CELLS.id}`;
+const show = (me: Me = ME, locale: "en" | "ar" = "en") =>
+  setup(() => <CourseScreen courseId={CELLS.id} />, me, locale);
+const step = () => screen.findByRole("region", { name: "Next step" });
+const cards = (total_due: number, total_new: number) => {
+  onMethod("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due, total_new }));
+};
+const cardSet = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e90",
+  title: "Organelles",
+  kind: "flashcards",
+  created_by: "student",
+  course_id: CELLS.id,
+  card_count: 9,
+  due_count: 0,
+  new_count: 7,
+  created_at: "2026-12-01T09:00:00Z",
+};
+const item = {
+  id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4ea0",
+  kind: "upload",
+  title: "Lecture 4.pdf",
+  course_id: CELLS.id,
+  created_at: "2026-12-01T09:00:00Z",
+  updated_at: "2026-12-01T09:00:00Z",
+};
+const reading = (position: unknown) => {
+  onMethod("GET", `${page}/reading-position`, () => json(200, { position }));
+};
+
+/** Adds a file the Library already holds, filed under `from`. */
+async function addExisting(from: string | null) {
+  serveCourse(CELLS);
+  on(`/v1/courses/${OPTICS.id}`, () => json(200, OPTICS));
+  onMethod("POST", "/v1/library/items/upload", () =>
+    json(200, { ...item, course_id: from, existing: true, upload: null }),
+  );
+  onMethod("PATCH", `/v1/library/items/${item.id}`, (init) => {
+    const change: unknown = typeof init.body === "string" ? JSON.parse(init.body) : {};
+    return json(200, Object.assign({ ...item }, change));
+  });
+  show();
+  await screen.findByRole("heading", { level: 3, name: "Your materials" });
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await waitFor(() => expect(input).toBeEnabled());
+  await userEvent.upload(input, new File(["x"], "Notes.pdf", { type: "application/pdf" }));
+  const words = await screen.findByText(/already in/);
+  return words.closest("output")!;
 }
+const patched = () => sent("PATCH", `/v1/library/items/${item.id}`);
+
+const usage = (session_used: boolean) =>
+  onMethod("GET", "/v1/usage", () => json(200, freeUsage(session_used)));
 
 describe("CourseScreen", () => {
   it("gathers the course's work, each part read for this course only", async () => {
@@ -418,7 +551,7 @@ describe("CourseScreen", () => {
     });
   });
 
-  it("says exam preparation is part of Max on another plan, and offers it on Max", async () => {
+  it("says exam preparation is part of Max on another plan", async () => {
     serveCourse(CELLS);
     setup(() => <CourseScreen courseId={CELLS.id} />);
     expect(await screen.findByText("Exam preparation is part of Max.")).toBeVisible();
@@ -500,6 +633,189 @@ describe("CourseScreen", () => {
       await screen.findByRole("heading", { name: "This course isn’t in the catalogue" }),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("puts the plan's year and semester in the header only when the plan states them", async () => {
+    serveCourse({ ...CELLS, credit_hours: 3 });
+    onMethod("GET", "/v1/courses/mine", () =>
+      json(200, [{ course: CELLS, year: 2, semester: null }]),
+    );
+    show();
+    expect(await screen.findByText("Year 2")).toBeVisible();
+    expect(screen.queryByText(/Semester/)).toBeNull();
+  });
+
+  it("says no year for a course outside the plan", async () => {
+    serveCourse({ ...CELLS, credit_hours: 3 });
+    onMethod("GET", "/v1/courses/mine", () =>
+      json(200, [{ course: GENETICS, year: 2, semester: 1 }]),
+    );
+    show();
+    expect(await screen.findByText("3 credit hours")).toBeVisible();
+    await waitFor(() => expect(requested("/v1/courses/mine")).toHaveLength(1));
+    expect(screen.queryByText("Year 2")).toBeNull();
+  });
+
+  it("switches between the courses being worked in, and hides the switcher with no other", async () => {
+    serveCourse(CELLS);
+    onMethod("GET", "/v1/course-activity", () =>
+      json(200, [
+        { course: CELLS, last_activity_at: "2026-12-20T09:00:00Z" },
+        { course: OPTICS, last_activity_at: "2026-12-19T09:00:00Z" },
+      ]),
+    );
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Switch course" }));
+    const choices = await screen.findAllByRole("menuitem");
+    expect(choices).toHaveLength(1);
+    expect(choices[0]).toHaveAttribute("href", `/courses/${OPTICS.id}`);
+  });
+
+  it("has no switcher when this is the only course worked in", async () => {
+    serveCourse(CELLS);
+    onMethod("GET", "/v1/course-activity", () =>
+      json(200, [{ course: CELLS, last_activity_at: "2026-12-20T09:00:00Z" }]),
+    );
+    show();
+    await screen.findByRole("heading", { level: 2, name: "Cell biology" });
+    await waitFor(() => expect(requested("/v1/course-activity")).toHaveLength(1));
+    expect(screen.queryByRole("button", { name: "Switch course" })).toBeNull();
+  });
+
+  describe("next step", () => {
+    const left = { item_id: item.id, title: "Lecture 4", page: 12, page_count: 30 };
+
+    it("leads with due cards, over new ones and reading", async () => {
+      serveCourse(CELLS);
+      cards(3, 7);
+      reading(left);
+      show();
+      const line = await step();
+      expect(line).toHaveTextContent("3 cards are due");
+      expect(within(line).getByRole("link", { name: "Review due cards" })).toHaveAttribute(
+        "href",
+        `/cards/review?course=${CELLS.id}`,
+      );
+    });
+
+    it("then offers new cards, in the set that holds them", async () => {
+      serveCourse(CELLS);
+      cards(0, 7);
+      onMethod("GET", "/v1/card-sets", () => json(200, [cardSet]));
+      reading(left);
+      show();
+      const line = await step();
+      expect(line).toHaveTextContent("7 cards not studied yet");
+      expect(within(line).getByRole("link", { name: "Start studying" })).toHaveAttribute(
+        "href",
+        `/cards/${cardSet.id}/study?scope=all`,
+      );
+      // The set's own row and the part's line say it too.
+      const list = screen.getByRole("region", { name: "Flashcards" });
+      expect(within(list).getAllByText("7 cards not studied yet")).toHaveLength(2);
+    });
+
+    it("then the page a file was left at", async () => {
+      serveCourse(CELLS);
+      reading(left);
+      show();
+      const line = await step();
+      expect(line).toHaveTextContent("Continue ⁨Lecture 4⁩ from page 12");
+      expect(within(line).getByRole("link", { name: "Continue reading" })).toHaveAttribute(
+        "href",
+        `/read/library/${item.id}?page=12`,
+      );
+    });
+
+    it("skips a source that failed and shows the next that applies", async () => {
+      serveCourse(CELLS);
+      onMethod("GET", "/v1/card-reviews/due", () =>
+        json(400, { error: { code: "invalid_request", message: null } }),
+      );
+      reading(left);
+      show();
+      expect(await step()).toHaveTextContent("Continue ⁨Lecture 4⁩ from page 12");
+    });
+
+    it("is absent when nothing applies", async () => {
+      serveCourse(CELLS);
+      show();
+      await screen.findByRole("heading", { level: 2, name: "Cell biology" });
+      await waitFor(() => expect(document.querySelector(".eulen-course-next")).toBeNull());
+      expect(screen.queryByText("Next step")).toBeNull();
+    });
+  });
+
+  describe("files", () => {
+    it("says a file was moved from its other course, and moves it back on Undo", async () => {
+      const notice = await addExisting(OPTICS.id);
+      expect(notice).toHaveTextContent(
+        "Notes.pdf was already in your Library, in Optics. It has been moved from there to Cell biology.",
+      );
+      expect(patched()).toEqual([{ course_id: CELLS.id }]);
+      await userEvent.click(within(notice).getByRole("button", { name: "Undo" }));
+      await waitFor(() =>
+        expect(patched()).toEqual([{ course_id: CELLS.id }, { course_id: OPTICS.id }]),
+      );
+      expect(notice).not.toBeInTheDocument();
+    });
+
+    it("says a file that was in no course was added", async () => {
+      const notice = await addExisting(null);
+      expect(notice).toHaveTextContent(
+        "Notes.pdf was already in your Library, and is now in this course.",
+      );
+      expect(within(notice).queryByRole("button", { name: "Undo" })).toBeNull();
+    });
+
+    it("says a file already in this course is here, and writes nothing", async () => {
+      const notice = await addExisting(CELLS.id);
+      expect(notice).toHaveTextContent("Notes.pdf is already in this course. Nothing changed.");
+      expect(patched()).toEqual([]);
+    });
+
+    it("takes a file out of the course from its menu, and never deletes it", async () => {
+      serveCourse(CELLS);
+      let filed = true;
+      onMethod("GET", "/v1/library/items", () => json(200, filed ? [item] : []));
+      onMethod("PATCH", `/v1/library/items/${item.id}`, () => {
+        filed = false;
+        return json(200, { ...item, course_id: null });
+      });
+      show();
+      await userEvent.click(await screen.findByRole("button", { name: /^More for/ }));
+      expect(await screen.findByRole("menuitem", { name: "Move to another course" })).toBeVisible();
+      expect(screen.queryByRole("menuitem", { name: /Delete|Remove/ })).toBeNull();
+      await userEvent.click(screen.getByRole("menuitem", { name: "Take out of the course" }));
+      await waitFor(() =>
+        expect(sent("PATCH", `/v1/library/items/${item.id}`)).toEqual([{ course_id: null }]),
+      );
+      expect(sent("DELETE", `/v1/library/items/${item.id}`)).toEqual([]);
+    });
+  });
+
+  describe("the free plan's one answer", () => {
+    it("says it is used before anything is tried, and offers neither asking nor adding", async () => {
+      serveCourse(CELLS);
+      usage(true);
+      show();
+      expect(await screen.findByText(/You’ve used your free answer/)).toBeVisible();
+      expect(screen.getByRole("button", { name: "Ask about this course" })).toBeDisabled();
+      expect(screen.queryByRole("link", { name: "Ask about this course" })).toBeNull();
+      expect(
+        screen.getByText("Adding files needs a plan now that your free answer is used."),
+      ).toBeVisible();
+    });
+
+    it("says plainly what the free plan includes while it is unused", async () => {
+      serveCourse(CELLS);
+      usage(false);
+      show();
+      expect(
+        await screen.findByText("Your free plan includes one answer, with the files it reads."),
+      ).toBeVisible();
+      expect(screen.getByRole("link", { name: "Ask about this course" })).toBeVisible();
+    });
   });
 });
 

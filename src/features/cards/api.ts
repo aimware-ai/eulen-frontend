@@ -103,6 +103,8 @@ export type DueEntry = z.output<typeof dueEntrySchema>;
 const dueQueueSchema = z.object({
   cards: z.array(dueEntrySchema),
   total_due: z.number().int().nonnegative(),
+  /** Cards never studied, which nothing schedules yet: counted apart from what is due. */
+  total_new: z.number().int().nonnegative().default(0),
 });
 export type DueQueue = z.output<typeof dueQueueSchema>;
 

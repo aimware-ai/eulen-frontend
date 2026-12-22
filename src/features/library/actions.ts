@@ -4,6 +4,7 @@ import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
 import { cue } from "../../lib/sound/sound";
+import type { Filed } from "../courses/filing";
 import { failureToast } from "../chat/failures";
 import { NEW_DRAFT, useDraftActions } from "../drafts";
 import { type ItemChange, type LibraryItem, removeItem, restoreItem, updateItem } from "./api";
@@ -143,6 +144,18 @@ export function useItemActions() {
       intl.formatMessage({ id: "library.note.failed" }),
     );
 
+  /** The item as filing under a course needs it (46-courses.md §4.3.1). */
+  const filed = (item: LibraryItem): Filed => ({
+    id: item.id,
+    title: titleOf(item, intl),
+    course: item.course_id,
+    home: "library",
+    save: async (course) => {
+      writeItem(queryClient, await updateItem(client, item.id, { course_id: course }));
+      refreshLibrary(queryClient);
+    },
+  });
+
   /**
    * Opens a new chat narrowed to the item (A §11): its scope chip replaces any the new chat's draft had,
    * and the words already typed there stay.
@@ -155,5 +168,5 @@ export function useItemActions() {
     void navigate({ to: "/" });
   }
 
-  return { remove, restore, rename, setTags, saveNote, askAbout };
+  return { remove, restore, rename, setTags, saveNote, filed, askAbout };
 }
