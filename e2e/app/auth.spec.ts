@@ -7,6 +7,7 @@ import {
   claims,
   confirmedAccount,
   expireStoredToken,
+  expireStoredTokenOnLoad,
   mailCount,
   mailedLink,
   newAddress,
@@ -395,8 +396,9 @@ test.describe("the session across tabs", () => {
     });
     expect(ended.status).toBe(204);
 
-    await expireStoredToken(page);
-    await page.reload();
+    await expireStoredTokenOnLoad(page);
+    // The app leaves for sign-in as soon as it learns, which may be before the page has fully loaded.
+    await page.reload({ waitUntil: "commit" });
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/, { timeout: 30_000 });
     expect(await storedSession(page)).toBeNull();
   });

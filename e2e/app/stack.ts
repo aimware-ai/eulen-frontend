@@ -541,3 +541,20 @@ export async function expireStoredToken(page: Page): Promise<void> {
     window.localStorage.setItem("eulen.auth", JSON.stringify(session));
   });
 }
+
+/**
+ * Expires the stored access token as the next page load begins, before the app reads it. The page open
+ * now never holds the expired one, so a request of its own can't act on it before that load.
+ */
+export async function expireStoredTokenOnLoad(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const raw = window.localStorage.getItem("eulen.auth");
+    // Signed out, or a frame that isn't the app's.
+    if (raw === null) return;
+    const session: unknown = JSON.parse(raw);
+    if (typeof session !== "object" || session === null)
+      throw new Error("The stored session is not an object");
+    Reflect.set(session, "expires_at", Math.floor(Date.now() / 1000) - 10);
+    window.localStorage.setItem("eulen.auth", JSON.stringify(session));
+  });
+}
