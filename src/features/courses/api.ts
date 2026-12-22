@@ -95,8 +95,11 @@ export function otherName(locale: Locale, entry: { name_en: string; name_ar: str
   return locale === "ar" ? entry.name_en : entry.name_ar;
 }
 
+/** What names a course and tells it from another: all a list, a switcher or a picker needs of it. */
+export type CourseRef = Pick<Course, "id" | "code" | "name_en" | "name_ar">;
+
 /** A course as one line: its name, then its code where it has one. */
-export function courseLabel(locale: Locale, course: Course): string {
+export function courseLabel(locale: Locale, course: CourseRef): string {
   const name = nameIn(locale, course);
   return course.code === null ? name : `${name} · ${course.code}`;
 }
@@ -171,4 +174,40 @@ export function fetchCourse(client: ApiClient, id: string, signal?: AbortSignal)
     schema: courseDetailSchema,
     ...opt(signal),
   });
+}
+
+/** A course the person has worked on, and when they last did (`eulen/retention/router.py`). */
+const activeCourseSchema = z.object({
+  course: courseSchema.pick({ id: true, code: true, name_en: true, name_ar: true }),
+  last_activity_at: z.iso.datetime({ offset: true }),
+});
+export type ActiveCourse = z.output<typeof activeCourseSchema>;
+
+/** The courses the person has worked on lately, the latest first: read from what they did, never set up. */
+export function fetchActiveCourses(client: ApiClient, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: "/v1/course-activity",
+    schema: z.array(activeCourseSchema),
+    ...opt(signal),
+  });
+}
+
+/** Where the person last stopped reading, among the course's files. */
+const readingPositionSchema = z.object({
+  item_id: z.uuid(),
+  title: z.string(),
+  page: z.number().int().positive(),
+});
+export type ReadingPosition = z.output<typeof readingPositionSchema>;
+
+export function fetchReadingPosition(client: ApiClient, courseId: string, signal?: AbortSignal) {
+  return client
+    .request({
+      method: "GET",
+      path: `/v1/courses/${encodeURIComponent(courseId)}/reading-position`,
+      schema: z.object({ position: readingPositionSchema.nullable() }),
+      ...opt(signal),
+    })
+    .then(({ position }) => position);
 }
