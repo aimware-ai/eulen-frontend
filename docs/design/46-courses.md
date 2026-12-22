@@ -68,6 +68,8 @@
 - **The composer's Sources** gain a **Courses** tab: the student's plan while nothing is typed, any course once something is (the same search), one choice (radios). Choosing a course replaces another kind's choice, as the other tabs do. The chosen course shows as the composer's chip.
 - **The turn** is sent with `{kind: "course", ids: [id]}`. The backend reads the Library items the student filed under that course (`knowledge/library.py`), names the course in the answer's context, and ranks the books of the course's university, whichever university the student is at, through its existing retrieval: the catalogue is never loaded whole, and retrieval is never narrowed to the student's study plan.
 - **Filing:** the backend files a conversation under the course its first course-scoped turn names, when the conversation is the student's own, unfiled and not shared; later turns there default to that course.
+- **Deep research and Council** (2026-12-22): neither takes sources, but both answer for the course their conversation is filed under. A course chosen in the composer therefore files the conversation before the run starts (`run-thread.ts`): a new chat's is made under it, and the student's own unfiled one is filed. A shared conversation, or one about another course, stays as it is, and the composer then says the choice stays for the next message.
+- **Ways to start in a course** (CR10): with a course chosen on the new chat, a student is offered **Quiz me**, **Check my solution** (opens the file picker) and **Explain it to Eulen**, which leads to Teach-back; a lecturer **Write an exam**, **Turn a lecture into exam questions** and **Plan a lecture**. Each writes into an empty draft and sends nothing.
 - **The header** names the course beside the title, as a quiet link to its page ("Course: {course}"). Its creator's menu offers **Remove from course**; the toast that follows offers Undo.
 - **From a course page,** Ask about this course opens the new chat with the course already chosen, focus in the field.
 
@@ -149,7 +151,7 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 | CR7 | Exam preparation is shown to every plan, offered only on Max | The founders' decision of 2026-12-21, over "absent". |
 | CR8 | Time is asked per review, never stored | No weekly schedule (founders' instruction); today's answer says nothing about tomorrow. |
 | CR9 | Starters fill the draft and never send | A press that spends the free answer without the student seeing the question would be a surprise wall; the student sees exactly what will be asked. |
-| CR10 | The starters show only before the first conversation | They are a way in, not a fixture; a returning student has their own. |
+| CR10 | The general starters show only before the first conversation; a chosen course brings its own, for a returning student too (revised 2026-12-22, founder instruction) | The general ones are a way in, not a fixture. A course's are about the course just chosen: they come with that choice and leave with it, so they never sit on an ordinary new chat. |
 
 ## 13. Not built
 

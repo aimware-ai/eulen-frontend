@@ -9,7 +9,8 @@ import type { Card, CardResult } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
 import { moment } from "./format";
-import { useAttempt, useCards } from "./queries";
+import { useGoOver } from "./goOver";
+import { useAttempt, useCards, useSet } from "./queries";
 import { scopeWords, useClock, useT } from "./words";
 import "./cards.css";
 
@@ -60,6 +61,8 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
   const { timeZone } = useClock();
   const attempt = useAttempt(setId, attemptId);
   const cards = useCards(setId);
+  const set = useSet(setId).data;
+  const goOver = useGoOver();
 
   const back = (
     <ButtonLink
@@ -113,7 +116,11 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
   } else {
     const session = attempt.data;
     const byId = new Map(cards.data.map((card) => [card.id, card]));
-    const missed = session.results.filter((result) => !result.correct).length;
+    const misses = session.results.flatMap((result) => {
+      const card = byId.get(result.card_id);
+      return result.correct || card === undefined ? [] : [{ card, answer: result.answer }];
+    });
+    const missed = misses.length;
     body = (
       <article className="eulen-cards-set" aria-labelledby="eulen-cards-attempt-title">
         <header className="eulen-cards-heading">
@@ -138,6 +145,12 @@ function AttemptPage({ setId, attemptId }: { setId: string; attemptId: string })
             >
               {t("cards.summary.retake", { count: missed })}
             </ButtonLink>
+            {/* It names the set and carries its course, so it waits for the set. */}
+            {set === undefined ? null : (
+              <Button variant="outline" onClick={() => goOver(set.title, misses, set.course_id)}>
+                {t("cards.goOver.action")}
+              </Button>
+            )}
           </div>
         )}
         <ol className="eulen-cards-list">

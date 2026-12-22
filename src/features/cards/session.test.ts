@@ -190,6 +190,6 @@ describe("a study session", () => {
       guessedRight: 1,
       sureWrong: 1,
     });
-    expect(outcome.missed.map((c) => c.id)).toEqual([FLASH.id, CHOICE.id]);
+    expect(outcome.missed.map((miss) => miss.card.id)).toEqual([FLASH.id, CHOICE.id]);
   });
 });

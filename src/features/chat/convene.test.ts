@@ -6,6 +6,7 @@ import { MESSAGES } from "../../lib/i18n/messages";
 import type { CouncilSession } from "../council/api";
 import { conveneCouncil, conveneState, type ConveneSteps } from "./convene";
 import { failureToast } from "./failures";
+import type { OpenThread } from "./run-thread";
 
 const THREAD = "6d1f0000-0000-4000-8000-000000000002";
 const SESSION: CouncilSession = {
@@ -18,6 +19,7 @@ const SESSION: CouncilSession = {
   cancel_requested: false,
 };
 const INPUT = { question: "Q", skills: [] };
+const OPEN: OpenThread = { id: THREAD, course: null, own: true };
 
 /** A toast's Try again, as the composer gives it. */
 function retry() {
@@ -30,6 +32,7 @@ const unavailable = () =>
 function steps(start: ConveneSteps["start"]) {
   return {
     createThread: vi.fn<ConveneSteps["createThread"]>(() => Promise.resolve({ id: THREAD })),
+    fileThread: vi.fn<ConveneSteps["fileThread"]>(() => Promise.resolve()),
     start: vi.fn<ConveneSteps["start"]>(start),
     onStarted: vi.fn<ConveneSteps["onStarted"]>(),
   };
@@ -41,14 +44,16 @@ describe("asking Council from the composer (D40)", () => {
     // No answer came back: the session may exist, so Try again must be the same request.
     const lost = new ApiError("lost", { kind: "network", retryable: true });
     const failing = steps(() => Promise.reject(lost));
-    await expect(conveneCouncil(state, failing, null, INPUT)).rejects.toBeInstanceOf(ApiError);
+    await expect(conveneCouncil(state, failing, null, INPUT, null)).rejects.toBeInstanceOf(
+      ApiError,
+    );
     expect(failing.createThread).toHaveBeenCalledOnce();
     // Refused: nothing that follows a start happened (the draft stays in the new chat).
     expect(failing.onStarted).not.toHaveBeenCalled();
     const firstKey = failing.start.mock.calls[0]?.[2];
 
     const taken = steps(() => Promise.resolve(SESSION));
-    await expect(conveneCouncil(state, taken, null, INPUT)).resolves.toBe(SESSION);
+    await expect(conveneCouncil(state, taken, null, INPUT, null)).resolves.toBe(SESSION);
     expect(taken.createThread).not.toHaveBeenCalled();
     expect(taken.start).toHaveBeenCalledWith(THREAD, INPUT, firstKey);
     expect(taken.onStarted).toHaveBeenCalledWith(THREAD, SESSION, true);
@@ -57,9 +62,11 @@ describe("asking Council from the composer (D40)", () => {
   it("asks anew after the backend refused for now (503 releases what it held), in the same thread", async () => {
     const state = conveneState();
     const refused = steps(() => Promise.reject(unavailable()));
-    await expect(conveneCouncil(state, refused, null, INPUT)).rejects.toBeInstanceOf(ApiError);
+    await expect(conveneCouncil(state, refused, null, INPUT, null)).rejects.toBeInstanceOf(
+      ApiError,
+    );
     const taken = steps(() => Promise.resolve(SESSION));
-    await conveneCouncil(state, taken, null, INPUT);
+    await conveneCouncil(state, taken, null, INPUT, null);
     expect(taken.createThread).not.toHaveBeenCalled();
     expect(taken.start.mock.calls[0]?.[0]).toBe(THREAD);
     expect(taken.start.mock.calls[0]?.[2]).not.toBe(refused.start.mock.calls[0]?.[2]);
@@ -68,8 +75,8 @@ describe("asking Council from the composer (D40)", () => {
   it("asks in the thread shown, making none, and a new question gets a new key", async () => {
     const state = conveneState();
     const taken = steps(() => Promise.resolve(SESSION));
-    await conveneCouncil(state, taken, THREAD, INPUT);
-    await conveneCouncil(state, taken, THREAD, { question: "Another", skills: [] });
+    await conveneCouncil(state, taken, OPEN, INPUT, null);
+    await conveneCouncil(state, taken, OPEN, { question: "Another", skills: [] }, null);
     expect(taken.createThread).not.toHaveBeenCalled();
     expect(taken.onStarted).toHaveBeenCalledWith(THREAD, SESSION, false);
     const [first, second] = taken.start.mock.calls.map((call) => call[2]);

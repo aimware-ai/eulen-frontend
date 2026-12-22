@@ -205,6 +205,14 @@ const en = {
   "cards.summary.next": "Next review of this set: {when}",
   "cards.summary.dueNow": "Some of these cards are due again now.",
   "cards.summary.retake": "Retake the {count, number} missed",
+  "cards.goOver.action": "Go over them in chat",
+  "cards.goOver.all":
+    "Go over what I missed in “{title}” with me, one question at a time. Show me where my answer went wrong before you explain.",
+  "cards.goOver.some":
+    "Go over what I missed in “{title}” with me, one question at a time. Show me where my answer went wrong before you explain. These are {count, number} of the {total, number} I missed.",
+  "cards.goOver.question": "{n, number}. {text}",
+  "cards.goOver.mine": "My answer: {text}",
+  "cards.goOver.right": "Right answer: {text}",
   "cards.summary.backSet": "Back to the set",
   "cards.summary.backAll": "Back to Flashcards",
   "cards.summary.backCourse": "Back to the course",
@@ -424,6 +432,14 @@ const ar: Record<CardsMessageId, string> = {
   "cards.summary.next": "المراجعة التالية لهذه المجموعة: {when}",
   "cards.summary.dueNow": "بعض هذه البطاقات مستحقة للمراجعة من جديد الآن.",
   "cards.summary.retake": "أعد ما أخطأت فيه ({count, number})",
+  "cards.goOver.action": "راجعها في المحادثة",
+  "cards.goOver.all":
+    "راجع معي ما أخطأت فيه في «{title}»، سؤالًا بعد سؤال. أرني أين أخطأت في إجابتي قبل أن تشرح.",
+  "cards.goOver.some":
+    "راجع معي ما أخطأت فيه في «{title}»، سؤالًا بعد سؤال. أرني أين أخطأت في إجابتي قبل أن تشرح. هذه {count, number} من أصل {total, number} أخطأت فيها.",
+  "cards.goOver.question": "{n, number}. {text}",
+  "cards.goOver.mine": "إجابتي: {text}",
+  "cards.goOver.right": "الإجابة الصحيحة: {text}",
   "cards.summary.backSet": "العودة إلى المجموعة",
   "cards.summary.backAll": "العودة إلى البطاقات",
   "cards.summary.backCourse": "العودة إلى المقرر",

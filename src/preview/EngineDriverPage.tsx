@@ -94,7 +94,7 @@ function Driver() {
   useEffect(() => {
     window.eulenEngine = {
       async createThread() {
-        const thread = await create();
+        const thread = await create(null);
         followed.current = thread.id;
         setThreadId(thread.id);
         return thread.id;

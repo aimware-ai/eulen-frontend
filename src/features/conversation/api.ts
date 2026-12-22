@@ -320,7 +320,7 @@ export interface TurnInput {
 
 /** `ScopeRequest`: what a turn is narrowed to (§10.6); a `course` names exactly one course. */
 export interface TurnScope {
-  kind: "library_item" | "attachment" | "course_context" | "course";
+  kind: "library_item" | "attachment" | "document" | "course_context" | "course";
   ids: string[];
 }
 
@@ -367,9 +367,17 @@ export function fetchThread(
   });
 }
 
-/** Opens an empty thread. Not retried: a repeated `POST` would open a second one. */
-export function createThread(client: ApiClient): Promise<Thread> {
-  return client.request({ method: "POST", path: "/v1/threads", schema: threadSchema });
+/**
+ * Opens an empty thread, filed under a course where one is given. Not retried: a repeated `POST` would
+ * open a second one.
+ */
+export function createThread(client: ApiClient, course: string | null = null): Promise<Thread> {
+  return client.request({
+    method: "POST",
+    path: "/v1/threads",
+    ...(course === null ? {} : { body: { course_id: course } }),
+    schema: threadSchema,
+  });
 }
 
 export function renameThread(client: ApiClient, threadId: string, title: string): Promise<Thread> {
