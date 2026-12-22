@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
+import type { Exam } from "../exams/api";
 import type { MessageId } from "./messages";
 
 /** What the parts of a course's page are made of (46-courses.md §4.3). */
@@ -75,4 +76,12 @@ export function More({
       {t("courses.more")}
     </Button>
   );
+}
+
+/** Setting up preparation for the course, starting from a saved exam's day and time where there is one. */
+export function prepareHref(courseId: string, exam: Exam | undefined): string {
+  const address = `/tasks/new?course=${courseId}`;
+  if (exam === undefined) return address;
+  const time = exam.at_time === null ? "" : `&time=${exam.at_time.slice(0, 5)}`;
+  return `${address}&date=${exam.on_date}${time}`;
 }

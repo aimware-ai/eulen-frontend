@@ -48,6 +48,7 @@ import {
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
 import { when } from "./format";
+import { useGoOver } from "./goOver";
 import type { MessageId } from "./messages";
 import { attemptKey, refreshCards, useCards, useDue, useExamCards, useSet } from "./queries";
 import {
@@ -101,6 +102,8 @@ interface SessionProps {
    * limit. Absent where the question is not asked (a whole set, a retake).
    */
   budget?: number | null;
+  /** The course the session was about, or null: a chat about its misses is about that course. */
+  course: string | null;
   /** The cards are for an exam: not all are due yet, so none is called due. */
   forExam?: boolean;
 }
@@ -225,8 +228,10 @@ function Session({
   retakeHref,
   next,
   budget,
+  course,
   forExam = false,
 }: SessionProps) {
+  const goOver = useGoOver();
   const t = useT();
   const navigate = useNavigate();
   const client = useApiClient();
@@ -475,6 +480,7 @@ function Session({
                   : null
               }
               next={next}
+              onGoOver={() => goOver(title, outcomeOf(saved, deck).missed, course)}
               spent={
                 budget === undefined ? null : (
                   <p className="eulen-study-next">
@@ -780,6 +786,7 @@ function Summary({
   retake,
   next,
   spent,
+  onGoOver,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   outcome: Outcome;
@@ -788,6 +795,8 @@ function Summary({
   next: ReactNode;
   /** A review's cards and the time they took, stated as they were. */
   spent: ReactNode;
+  /** Takes the misses to a new chat. */
+  onGoOver: () => void;
 }) {
   const t = useT();
   const intl = useIntl();
@@ -819,7 +828,7 @@ function Summary({
         <section className="eulen-study-section">
           <h3 className="eulen-study-label">{t("cards.summary.missed")}</h3>
           <ul className="eulen-study-missed">
-            {outcome.missed.map((card) => (
+            {outcome.missed.map(({ card }) => (
               <li key={card.id}>
                 <CardText text={card.prompt} />
                 <div className="eulen-study-missed-answer">
@@ -854,6 +863,11 @@ function Summary({
           <ButtonLink href={retake} render={renderLink} variant="primary">
             {t("cards.summary.retake", { count: missed })}
           </ButtonLink>
+        ) : null}
+        {missed > 0 ? (
+          <Button variant="outline" onClick={onGoOver}>
+            {t("cards.goOver.action")}
+          </Button>
         ) : null}
         <ButtonLink
           href={exit.href}
@@ -1054,6 +1068,7 @@ function SetStudy({
             exit={exit}
             retakeHref={(saved) => `${setHref}/study?scope=retake&attempt=${saved.id}`}
             next={<NextReview setId={setId} />}
+            course={set.data.course_id}
             {...(budget === undefined ? {} : { budget })}
           />
         );
@@ -1247,6 +1262,7 @@ function DueReview({ course, exam }: { course: string | null; exam: string | nul
               save={save}
               exit={exit}
               budget={budget}
+              course={course}
               forExam={exam !== null}
             />
           )}

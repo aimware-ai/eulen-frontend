@@ -53,7 +53,7 @@ export interface DraftSource {
  * which takes no ids.
  */
 export type DraftScope =
-  | { kind: "attachment" | "library_item"; items: readonly DraftSource[] }
+  | { kind: "attachment" | "library_item" | "document"; items: readonly DraftSource[] }
   | { kind: "course"; items: readonly [DraftSource] }
   | { kind: "course_context"; items: readonly [] };
 
@@ -144,7 +144,7 @@ const storedDraftSchema = z.object({
   scope: z
     .union([
       z.object({
-        kind: z.enum(["attachment", "library_item"]),
+        kind: z.enum(["attachment", "library_item", "document"]),
         items: z.array(z.object({ id: z.string(), label: z.string() })).min(1),
       }),
       z.object({

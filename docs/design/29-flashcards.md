@@ -70,7 +70,7 @@ Saving happens on the last Next. Then the summary, the session's peak-end:
 - **Missed** (when any): each missed card's prompt and the right answer.
 - **Your guesses** (when any were marked): "You marked {guessed} as guesses. {right} of them were right." and, when cards answered without "I'm guessing" were wrong: "{count} you were sure of were wrong. Those are the most worth another look."
 - **Next:** "Next review of this set: {relative}" (from the set as the backend now reports it).
-- Actions: **Retake the {count} missed** (primary when any were missed; not for a review across sets), **Back to the set** / **Back to Flashcards**.
+- Actions: **Retake the {count} missed** (primary when any were missed; not for a review across sets), **Go over them in chat** (when any were missed; also on a past session, 2026-12-22: opens a new chat with up to 10 misses, the student's answers and the right ones in the draft, about the set's course where it has one; nothing is sent), **Back to the set** / **Back to Flashcards**.
 
 ### 4.6 A past session (`/cards/$setId/attempts/$attemptId`)
 

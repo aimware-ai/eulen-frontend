@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
-import type { CourseSearch, LibrarySearch, SourceOption, SourceSelection } from "./SourcePicker";
+import type {
+  CourseSearch,
+  DocumentList,
+  LibrarySearch,
+  SourceOption,
+  SourceSelection,
+} from "./SourcePicker";
 
 const cue = vi.fn<(name: string, options?: Record<string, unknown>) => void>();
 vi.mock("../../lib/sound/sound", () => ({
@@ -70,11 +76,25 @@ function courses(overrides: Partial<CourseSearch> = {}): CourseSearch {
   };
 }
 
+const ESSAY: SourceOption = { id: "d1", label: "Essay on osmosis" };
+
+function documents(overrides: Partial<DocumentList> = {}): DocumentList {
+  return {
+    results: [ESSAY],
+    pending: false,
+    failed: false,
+    onRetry: vi.fn<() => void>(),
+    onMore: null,
+    ...overrides,
+  };
+}
+
 /** The composer's part: it keeps the choice, as the draft does. */
 function Picker({
   initial = null,
   files = FILES,
   search = library(),
+  written = documents(),
   catalogue = courses(),
   course = "Biology · King Saud University",
   max = 50,
@@ -83,6 +103,7 @@ function Picker({
   initial?: SourceSelection | null;
   files?: SourceOption[];
   search?: LibrarySearch;
+  written?: DocumentList;
   catalogue?: CourseSearch;
   course?: string | null;
   max?: number;
@@ -98,6 +119,7 @@ function Picker({
       }}
       files={files}
       library={search}
+      documents={written}
       courses={catalogue}
       course={course}
       max={max}
@@ -117,7 +139,7 @@ describe("SourcePicker", () => {
     const tabs = within(panel)
       .getAllByRole("tab")
       .map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Chat files", "Library", "Courses", "My studies"]);
+    expect(tabs).toEqual(["Chat files", "Library", "Writer", "Courses", "My studies"]);
     expect(within(panel).getByRole("tab", { name: "Chat files" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -379,5 +401,34 @@ describe("SourcePicker", () => {
     const panel = await screen.findByRole("dialog", { name: "الإجابة فقط من" });
     expect(within(panel).getByRole("tab", { name: "ملفات المحادثة" })).toBeInTheDocument();
     expect(within(panel).getByText("يمكنك اختيار مصدرين على الأكثر.")).toBeInTheDocument();
+  });
+});
+
+describe("Sources: Writer documents", () => {
+  it("narrows to the documents chosen, and reads more of them on request", async () => {
+    const onChange = vi.fn<(next: SourceSelection | null) => void>();
+    const onMore = vi.fn<() => void>();
+    renderIn(<Picker written={documents({ onMore })} onChange={onChange} />);
+    await open();
+    await userEvent.click(screen.getByRole("tab", { name: "Writer" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Essay on osmosis" }));
+    expect(onChange).toHaveBeenLastCalledWith({ kind: "document", items: [ESSAY] });
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(onMore).toHaveBeenCalledOnce();
+  });
+
+  it("says when there are none, and offers another try when they could not be read", async () => {
+    const onRetry = vi.fn<() => void>();
+    const { unmount } = renderIn(<Picker written={documents({ results: [] })} />);
+    await open();
+    await userEvent.click(screen.getByRole("tab", { name: "Writer" }));
+    expect(screen.getByText("Documents you write in Writer show up here.")).toBeVisible();
+    unmount();
+    renderIn(<Picker written={documents({ results: [], failed: true, onRetry })} />);
+    await open();
+    await userEvent.click(screen.getByRole("tab", { name: "Writer" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t load your documents.");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

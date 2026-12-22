@@ -57,9 +57,9 @@
 ### 4.3 A course (`/courses/$courseId`)
 
 - **Head:** **All courses** (back) and, when the person is working in another course too, **Switch course**, a menu of those courses. Then the name (`h2`), its other-language name, code and university, the year and semester the student's own plan gives it (only where the plan gives one), and its credit hours; **No longer offered** where withdrawn, with the banner "This course is no longer offered. What you filed here stays." **Ask about this course** is the page's one primary action (`/?course=<id>`).
-- **Next step:** one line and one action, the first that applies: cards due (**Review due cards**); cards not studied yet (**Start studying**, in the newest set that has any); the page a file was left at ("Continue Lecture 4 from page 12", **Continue reading**). Nothing applies, no line. Its room is kept while it is worked out and it waits for every source, so a lower step is never shown and then replaced; a source that failed leaves only its own step out.
+- **Next step:** one line and one action, the first that applies: an exam within 14 days ("Exam in 4 days"; today and tomorrow in words), with **Review for this exam** where it has cards to go through, otherwise **Prepare for an exam** on Max, otherwise asking about the course (or writing cards once the free answer is used), and **Write an exam** for a lecturer; cards due (**Review due cards**); cards not studied yet (**Start studying**, in the newest set that has any); the page a file was left at ("Continue Lecture 4 from page 12", **Continue reading**). Nothing applies, no line. Its room is kept while it is worked out and it waits for every source, so a lower step is never shown and then replaced; a source that failed leaves only its own step out.
 - **About this course,** only where the university publishes it: the description, prerequisites (each a link where the catalogue holds it), and, closed until opened, topics, what it teaches, how it's marked, and books, with a link to the university's own page. Nothing published, no section.
-- **Exam dates** (§4.5), on every plan.
+- **Exam dates** (§4.5), on every plan. **Add an exam** is in the page's head and opens this part's own form, so the part has no second button here; on `/courses` it keeps its own.
 - **Your materials:** a drop zone (the Library's accepted files) and the items filed under the course, in the Library's own list and row actions, except that a file is taken out of the course here, never removed from the Library (§4.3.1). A file added here is filed under the course. One already in the Library says what happened to it: moved ("… in {from}. It has been moved from there to {to}.", with **Undo**), added where it was in no course, or here already, with nothing changed (both with **Open**).
 - **Flashcards:** the course's sets with their card counts, what is due across them ("3 cards are due") with **Review due cards** (`/cards/review?course=`), what has not been studied yet ("6 cards not studied yet") with **Start studying**, and **New set** (`/cards/new?course=`).
 - **Conversations:** those filed under the course, newest first, with their last activity; paged with **Show more**.
@@ -84,6 +84,8 @@
 - **The composer's Sources** gain a **Courses** tab: the student's plan while nothing is typed, any course once something is (the same search), one choice (radios). Choosing a course replaces another kind's choice, as the other tabs do. The chosen course shows as the composer's chip.
 - **The turn** is sent with `{kind: "course", ids: [id]}`. The backend reads the Library items the student filed under that course (`knowledge/library.py`), names the course in the answer's context, and ranks the books of the course's university, whichever university the student is at, through its existing retrieval: the catalogue is never loaded whole, and retrieval is never narrowed to the student's study plan.
 - **Filing:** the backend files a conversation under the course its first course-scoped turn names, when the conversation is the student's own, unfiled and not shared; later turns there default to that course.
+- **Deep research and Council** (2026-12-22): neither takes sources, but both answer for the course their conversation is filed under. A course chosen in the composer therefore files the conversation before the run starts (`run-thread.ts`): a new chat's is made under it, and the student's own unfiled one is filed. A shared conversation, or one about another course, stays as it is, and the composer then says the choice stays for the next message.
+- **Ways to start in a course** (CR10): with a course chosen on the new chat, a student is offered **Quiz me**, **Check my solution** (opens the file picker) and **Explain it to Eulen**, which leads to Teach-back; a lecturer **Write an exam**, **Turn a lecture into exam questions** and **Plan a lecture**. Each writes into an empty draft and sends nothing.
 - **The header** names the course beside the title, as a quiet link to its page ("Course: {course}"). Its creator's menu offers **Remove from course**; the toast that follows offers Undo.
 - **From a course page,** Ask about this course opens the new chat with the course already chosen, focus in the field.
 
@@ -140,10 +142,10 @@ All words are in English and Arabic, in each feature's bundle: `features/courses
 | The profile | `PATCH /v1/me/profile` with `country`, `role`, `university_id`, `major_id`, `academic_year` |
 | Filed work | `course_id` on `POST` and as a filter on `GET` for library items, card sets, threads and tasks; `PATCH /v1/threads/{id}` with `course_id` (or null) |
 | A course's review | `GET /v1/card-reviews/due?course_id=` |
-| Exam dates | `GET/POST /v1/exams`, `PUT/DELETE /v1/exams/{id}`, `GET /v1/exams/calendar.ics`, `GET /v1/card-reviews/exam/{id}` |
 | Courses being worked in | `GET /v1/course-activity`, latest first |
 | Where reading stopped | `GET /v1/courses/{id}/reading-position` |
 | Moving a file or a set | `PATCH /v1/library/items/{id}`, `PATCH /v1/card-sets/{id}` with `course_id` (or null) |
+| Exam dates | `GET/POST /v1/exams`, `PUT/DELETE /v1/exams/{id}`, `GET /v1/exams/calendar.ics`, `GET /v1/card-reviews/exam/{id}` |
 | A turn about a course | scope `{kind: "course", ids: [id]}` |
 
 The catalogue is written only by its import (`python -m eulen.accounts.catalogue import <path> [--check]`, `OPERATIONS.md` §8a). A release carries Jordan's, from the founders' data, and loads it before it starts.
@@ -184,7 +186,7 @@ The catalogue is written only by its import (`python -m eulen.accounts.catalogue
 | CR7 | Exam preparation is shown to every plan, offered only on Max | The founders' decision of 2026-12-21, over "absent". |
 | CR8 | Time is asked per review, never stored | No weekly schedule (founders' instruction); today's answer says nothing about tomorrow. |
 | CR9 | Starters fill the draft and never send | A press that spends the free answer without the student seeing the question would be a surprise wall; the student sees exactly what will be asked. |
-| CR10 | The starters show only before the first conversation | They are a way in, not a fixture; a returning student has their own. |
+| CR10 | The general starters show only before the first conversation; a chosen course brings its own, for a returning student too (revised 2026-12-22, founder instruction) | The general ones are a way in, not a fixture. A course's are about the course just chosen: they come with that choice and leave with it, so they never sit on an ordinary new chat. |
 | CR11 | Exam dates are free on every plan; preparing for one ahead of time stays Max's | The founders' request of 2026-12-22. A date is the student's own record; the preparation is work I do unasked. It is still no weekly schedule (CR8). |
 | CR12 | The courses being worked in are read from activity, never entered | Founder instruction of 2026-12-22: no enrolment, and nothing to keep up to date. |
 | CR13 | A file or a set moves with Undo, and every notice names the course it left | A file has one course, so filing it elsewhere takes it from there; that is never silent. |

@@ -133,6 +133,7 @@ const en = {
   "courses.active.last": "Last active {when}",
   "courses.switch": "Switch course",
   "courses.next.title": "Next step",
+  "courses.next.exam": "{days, plural, =0 {Exam today} =1 {Exam tomorrow} other {Exam in # days}}",
   "courses.next.reading": "Continue {title} from page {page, number}",
   "courses.next.read": "Continue reading",
   "courses.prep.title": "Exam preparation",
@@ -274,6 +275,8 @@ const ar: Record<CoursesMessageId, string> = {
   "courses.active.last": "آخر نشاط {when}",
   "courses.switch": "انتقل إلى مقرر آخر",
   "courses.next.title": "الخطوة التالية",
+  "courses.next.exam":
+    "{days, plural, =0 {الامتحان اليوم} =1 {الامتحان غدًا} two {الامتحان بعد يومين} few {الامتحان بعد # أيام} many {الامتحان بعد # يومًا} other {الامتحان بعد # يوم}}",
   "courses.next.reading": "تابِع {title} من الصفحة {page, number}",
   "courses.next.read": "تابِع القراءة",
   "courses.prep.title": "الاستعداد للامتحان",

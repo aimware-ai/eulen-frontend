@@ -1,4 +1,12 @@
-import { BookMarked, BookOpen, GraduationCap, Library, Paperclip, Search } from "lucide-react";
+import {
+  BookMarked,
+  BookOpen,
+  GraduationCap,
+  Library,
+  Paperclip,
+  PenLine,
+  Search,
+} from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../button";
@@ -14,11 +22,14 @@ import "./source-picker.css";
 
 /**
  * What a question can be narrowed to (eulen-backend `ScopeKind`): files the student added to this
- * conversation, items in their Library, one course of the catalogue, or what they study. One kind per
+ * conversation, items in their Library, their Writer documents, one course of the catalogue, or what they study. One kind per
  * question: the backend narrows a turn to a set of one kind (`ScopeRequest { kind, ids }`); a course is
  * exactly one id, and what they study takes none.
  */
-export type SourceKind = "attachment" | "library_item" | "course" | "course_context";
+export type SourceKind = "attachment" | "library_item" | "document" | "course" | "course_context";
+
+/** The kinds any number of whose sources can be chosen, as rows with checkboxes. */
+type ListedKind = "attachment" | "library_item" | "document";
 
 /** One source the student can choose: its identifier, and the words it is known by. */
 export interface SourceOption {
@@ -63,12 +74,23 @@ export interface CourseSearch {
   onRetry: () => void;
 }
 
+/** The student's Writer documents, most recently edited first, a page at a time. */
+export interface DocumentList {
+  results: readonly SourceOption[];
+  pending: boolean;
+  failed: boolean;
+  onRetry: () => void;
+  /** Reads the next page; null when every document is listed. */
+  onMore: (() => void) | null;
+}
+
 export interface SourcePickerProps {
   value: SourceSelection | null;
   onValueChange: (next: SourceSelection | null) => void;
   /** The student's own ready files in this conversation and in the draft, newest last. */
   files: readonly SourceOption[];
   library: LibrarySearch;
+  documents: DocumentList;
   /** The catalogue's courses, or null where Courses are not for this person: the tab is then absent. */
   courses: CourseSearch | null;
   /**
@@ -85,6 +107,7 @@ export interface SourcePickerProps {
 const ICONS: Record<SourceKind, ReactNode> = {
   attachment: <Paperclip strokeWidth={2} />,
   library_item: <BookOpen strokeWidth={2} />,
+  document: <PenLine strokeWidth={2} />,
   course: <BookMarked strokeWidth={2} />,
   course_context: <GraduationCap strokeWidth={2} />,
 };
@@ -92,6 +115,7 @@ const ICONS: Record<SourceKind, ReactNode> = {
 const KIND_WORDS = {
   attachment: "sourcePicker.files",
   library_item: "sourcePicker.library",
+  document: "sourcePicker.documents",
   course: "sourcePicker.courses",
   course_context: "sourcePicker.course",
 } as const satisfies Record<SourceKind, string>;
@@ -123,6 +147,7 @@ export function SourcePicker({
   onValueChange,
   files,
   library,
+  documents,
   courses,
   course,
   max,
@@ -130,7 +155,7 @@ export function SourcePicker({
 }: SourcePickerProps) {
   const intl = useIntl();
   const compact = useComposerCompact();
-  const kinds: SourceKind[] = ["attachment", "library_item"];
+  const kinds: SourceKind[] = ["attachment", "library_item", "document"];
   if (courses !== null) kinds.push("course");
   if (course !== null) kinds.push("course_context");
   const firstKind: SourceKind = files.length > 0 ? "attachment" : "library_item";
@@ -193,17 +218,13 @@ export function SourcePicker({
     value.items.length >= max;
 
   /** The rows of one kind: the chosen ones first, then the others offered, each once. */
-  const rows = (kind: "attachment" | "library_item", offered: readonly SourceOption[]) => {
+  const rows = (kind: ListedKind, offered: readonly SourceOption[]) => {
     const picked = value?.kind === kind ? value.items : [];
     const ids = new Set(picked.map((item) => item.id));
     return [...picked, ...offered.filter((option) => !ids.has(option.id))];
   };
 
-  const list = (
-    kind: "attachment" | "library_item",
-    options: readonly SourceOption[],
-    label: string,
-  ) => {
+  const list = (kind: ListedKind, options: readonly SourceOption[], label: string) => {
     const chosenIds = value?.kind === kind ? value.items.map((item) => item.id) : [];
     return (
       <CheckboxGroup
@@ -245,6 +266,7 @@ export function SourcePicker({
 
   const fileRows = rows("attachment", files);
   const libraryRows = rows("library_item", library.results);
+  const documentRows = rows("document", documents.results);
   const searching = library.query.trim() !== "";
 
   return (
@@ -341,6 +363,40 @@ export function SourcePicker({
                   })}
                 </p>
               ) : null}
+            </div>
+          </TabsPanel>
+          <TabsPanel value="document" className="eulen-source-picker-panel">
+            <div className="eulen-source-picker-results" aria-busy={documents.pending || undefined}>
+              {documentRows.length > 0
+                ? list(
+                    "document",
+                    documentRows,
+                    intl.formatMessage({ id: "sourcePicker.documents" }),
+                  )
+                : null}
+              {documents.failed ? (
+                <div className="eulen-source-picker-failure" role="alert">
+                  <p>{intl.formatMessage({ id: "sourcePicker.documents.failed" })}</p>
+                  <Button variant="outline" size="sm" onClick={documents.onRetry}>
+                    {intl.formatMessage({ id: "sourcePicker.retry" })}
+                  </Button>
+                </div>
+              ) : documents.pending ? (
+                <p className="eulen-source-picker-empty">
+                  <span className="eulen-source-picker-spinner">
+                    <Spinner />
+                  </span>
+                  <span>{intl.formatMessage({ id: "sourcePicker.documents.loading" })}</span>
+                </p>
+              ) : documentRows.length === 0 ? (
+                <p className="eulen-source-picker-empty">
+                  {intl.formatMessage({ id: "sourcePicker.documents.empty" })}
+                </p>
+              ) : documents.onMore === null ? null : (
+                <Button variant="ghost" size="sm" onClick={documents.onMore}>
+                  {intl.formatMessage({ id: "sourcePicker.documents.more" })}
+                </Button>
+              )}
             </div>
           </TabsPanel>
           {courses === null ? null : (
