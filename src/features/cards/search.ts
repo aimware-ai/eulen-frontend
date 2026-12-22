@@ -37,11 +37,15 @@ export function validateNewSetSearch(search: Record<string, unknown>): NewSetSea
 /** `/cards/review`: with a course, only the due cards of the sets filed under it (46-courses.md §4.3). */
 export interface ReviewSearch {
   course?: string;
+  /** An exam of that course: the cards to go through before it, due yet or not (46-courses.md §4.5). */
+  exam?: string;
 }
 
 export function validateReviewSearch(search: Record<string, unknown>): ReviewSearch {
   const course = id().safeParse(search["course"]);
-  return course.success ? { course: course.data } : {};
+  const exam = id().safeParse(search["exam"]);
+  if (!course.success) return {};
+  return { course: course.data, ...(exam.success ? { exam: exam.data } : {}) };
 }
 
 /** `/cards/$setId/study`: which cards a session covers; a retake names the session it retakes. */
