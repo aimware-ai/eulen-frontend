@@ -59,7 +59,9 @@ export async function switchToArabic(
 
 /**
  * Opens the design playground (src/preview) in a language, ready to measure: started, in that
- * language, with its fonts loaded.
+ * language, with its fonts loaded. Arabic is opened in (`?lang=ar`), not switched to: a switch redraws
+ * every component after the load, and on CI's WebKit the two together outgrew the load's 20 s (PR #137,
+ * 2026-12-22). `switchToArabic` stays for a test of the switch itself.
  *
  * It goes straight to the playground and installs nothing before it: a test's own setup (an init
  * script, a route, a fixed clock) is made before calling it, and applies from the first load.
@@ -69,8 +71,11 @@ export async function openPlayground(
   language: "en" | "ar" = "en",
   { section, timeout }: PlaygroundOptions = {},
 ): Promise<void> {
-  await page.goto(section === undefined ? "/preview" : `/preview#${section}`);
+  const query = language === "ar" ? "?lang=ar" : "";
+  await page.goto(section === undefined ? `/preview${query}` : `/preview${query}#${section}`);
   await playgroundShown(page, timeout);
-  if (language === "ar") await switchToArabic(page, waitFor(timeout));
-  else await fontsLoaded(page);
+  if (language === "ar") {
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl", waitFor(timeout));
+  }
+  await fontsLoaded(page);
 }

@@ -4,7 +4,8 @@ import type { Result } from "./formulas";
 import type { MessageId } from "./messages";
 import type { SheetCell } from "./sheet";
 import { CellText, useCellNumber } from "./SheetView";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 
 /**
  * What a formula cell shows in the grid (31-writer-architecture.md §17.11, W33): its result, the formula

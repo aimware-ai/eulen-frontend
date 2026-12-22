@@ -1,5 +1,6 @@
 import type { IntlShape } from "react-intl";
 import { z } from "../../lib/api/zod";
+import { isolate } from "../../lib/i18n/isolate";
 import { formatMoney } from "../../lib/i18n/money";
 import type { AppNotification } from "./api";
 import type { MessageId } from "./messages";
@@ -23,14 +24,6 @@ export interface NotificationContent {
   /** The line under the title: one sentence, or two when a task also paused. */
   body: string;
   destination: Destination | null;
-}
-
-const FSI = String.fromCodePoint(0x2068);
-const PDI = String.fromCodePoint(0x2069);
-
-/** Text a person typed (a task's name, an institution's), isolated in its own direction (CLAUDE.md §5). */
-function isolate(text: string): string {
-  return `${FSI}${text}${PDI}`;
 }
 
 const isoDate = z.iso.date();

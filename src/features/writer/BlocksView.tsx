@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { type Block, isDiagram, isHeading, isList, isParagraph, type Run } from "./content";
 import { type WordPiece, wordChanges } from "./diff";
 import type { KindViews } from "./views";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 
 /**
  * A document's blocks drawn to read, not to edit (32-writer.md §5.6): what a suggestion and a past
