@@ -36,7 +36,7 @@ import {
 } from "./queries";
 import { itemsQueryOf, type LibrarySearch } from "./search";
 import { uploadItem, useLibraryUploads, useUploadList } from "./uploads";
-import { isolate } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
 import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
 

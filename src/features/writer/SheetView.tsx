@@ -4,7 +4,8 @@ import { Added, Removed } from "./BlocksView";
 import { readingOrder, type SheetCell, type SheetUnit, shownText } from "./sheet";
 import { stableJson, unset } from "./kinds";
 import type { KindViews } from "./views";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 
 /**
  * A spreadsheet's cells drawn to read, not to edit (31-writer-architecture.md §17.5, W24): what a

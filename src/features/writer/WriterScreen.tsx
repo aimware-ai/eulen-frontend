@@ -32,7 +32,8 @@ import { emptySlides } from "./slides";
 import { EXPORT_FORMATS, useDeleteDocument, useDocumentExport } from "./actions";
 import { documentKey, flatten, refreshLists, useDocuments } from "./queries";
 import { WriterI18n } from "./WriterI18n";
-import { isolate, kindWords, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { kindWords, useT } from "./words";
 import "./writer.css";
 
 /**

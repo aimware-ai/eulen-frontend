@@ -5,7 +5,8 @@ import { Banner } from "../../components/banner";
 import type { Proposal } from "./api";
 import { compose, hunks, type Stretch } from "./diff";
 import type { KindViews } from "./views";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 
 /**
  * Reviewing Eulen's suggestion (32-writer.md §4.4), as tracked changes are reviewed in legal drafting:
