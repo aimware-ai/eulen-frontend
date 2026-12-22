@@ -1,6 +1,6 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
@@ -158,9 +158,11 @@ function Held({ lines }: { lines: number }) {
  * A chapter or part the address names (`/settings#memory`, `/settings#notifications`) is brought into
  * view once it has loaded.
  *
- * The chapters keep their places while the account loads. Where it did not load, that is said once, in
- * place, with Try again and the reference (§8); the display, which is this browser's own, and the way
- * to Plan and usage stay.
+ * The chapters keep their places while the account loads. Opened with the account already known, the
+ * first chapter is drawn at once and the ones below it right after: all five in one frame kept the page
+ * from answering the press within its budget (FRONTEND_TECH_STACK.md §8.1 C). Where it did not load,
+ * that is said once, in place, with Try again and the reference (§8); the display, which is this
+ * browser's own, and the way to Plan and usage stay.
  */
 export function SettingsScreen() {
   const t = useT();
@@ -170,6 +172,8 @@ export function SettingsScreen() {
   const place = useSettingsPlace(hash, jumps);
   const me = useMe();
   const account = me.data;
+  // The account for the chapters after the first: not yet in the page's first frame.
+  const below = useDeferredValue(account !== undefined, false) ? account : undefined;
 
   const jump = (chapter: ChapterId) => {
     setJumps((count) => count + 1);
@@ -205,7 +209,7 @@ export function SettingsScreen() {
   return (
     <SettingsAddress value={place}>
       <div className="eulen-settings-page eulen-settings-view">
-        <div className="eulen-page eulen-settings" aria-busy={account === undefined || undefined}>
+        <div className="eulen-page eulen-settings" aria-busy={below === undefined || undefined}>
           <SettingsContents onJump={jump} />
           <SettingsChapter id="profile" ready={account !== undefined}>
             {account === undefined ? (
@@ -217,21 +221,21 @@ export function SettingsScreen() {
               </>
             )}
           </SettingsChapter>
-          <SettingsChapter id="eulen" ready={account !== undefined}>
-            {account === undefined ? (
+          <SettingsChapter id="eulen" ready={below !== undefined}>
+            {below === undefined ? (
               <Held lines={6} />
             ) : (
               <>
-                <AnswersSection me={account} />
-                <MemorySection me={account} />
+                <AnswersSection me={below} />
+                <MemorySection me={below} />
               </>
             )}
           </SettingsChapter>
-          <SettingsChapter id="look" ready={account !== undefined}>
+          <SettingsChapter id="look" ready={below !== undefined}>
             <SettingsBlock title={t("settings.language.legend")}>
               {/* Shown once the account is known: before, the device's language would look chosen,
                 and choosing it would change nothing while the account's took over. */}
-              {account === undefined ? (
+              {below === undefined ? (
                 <Placeholder variant="lines" count={2} />
               ) : (
                 <LanguageSetting />
@@ -242,7 +246,7 @@ export function SettingsScreen() {
               <PreferenceSwitches />
             </SettingsBlock>
           </SettingsChapter>
-          {account === undefined ? (
+          {below === undefined ? (
             // Its own chapter once the account is known; until then its place is held, and an address
             // naming it waits for the chapter itself.
             <SettingsChapter id="notifications" ready={false}>
@@ -251,10 +255,10 @@ export function SettingsScreen() {
           ) : (
             <NotificationsSection />
           )}
-          <SettingsChapter id="account" ready={account !== undefined}>
-            {account === undefined ? <Held lines={3} /> : <AccountSection me={account} />}
+          <SettingsChapter id="account" ready={below !== undefined}>
+            {below === undefined ? <Held lines={3} /> : <AccountSection me={below} />}
             <PlanLink />
-            {account === undefined ? null : <DeleteAccountSection me={account} />}
+            {below === undefined ? null : <DeleteAccountSection me={below} />}
           </SettingsChapter>
         </div>
       </div>
