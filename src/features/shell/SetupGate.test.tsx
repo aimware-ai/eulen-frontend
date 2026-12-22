@@ -12,6 +12,7 @@ import { appearanceSetting, setAppearance } from "../../lib/appearance/appearanc
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setAccountLocale, setDeviceLocale, useLocale } from "../../lib/i18n/preference";
 import type { Me } from "../preferences";
+import { useMe } from "../preferences/usePreferences";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -145,9 +146,24 @@ function Gated() {
   return (
     <I18nProvider locale={locale}>
       <SetupGate userId={USER}>
-        <p>The workspace</p>
+        <Workspace />
       </SetupGate>
     </I18nProvider>
+  );
+}
+
+/** Stands in for the workspace, which reads the account itself and offers to read it again. */
+function Workspace() {
+  const me = useMe();
+  return (
+    <>
+      <p>The workspace</p>
+      {me.isError ? (
+        <button type="button" onClick={() => void me.refetch()}>
+          Read it again
+        </button>
+      ) : null}
+    </>
   );
 }
 
@@ -171,6 +187,11 @@ function setup() {
   );
 }
 
+/** How many times the account has been read. */
+const reads = () =>
+  fetchMock.mock.calls.filter(([input]) =>
+    String(input instanceof Request ? input.url : input).endsWith("/v1/me"),
+  ).length;
 const title = (name: string) => screen.findByRole("heading", { level: 1, name });
 const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
@@ -400,6 +421,20 @@ describe("SetupGate", () => {
     setup();
     expect(await screen.findByText("Opening Eulen")).toBeInTheDocument();
     expect(await screen.findByText("The workspace", {}, { timeout: 5_000 })).toBeVisible();
+  });
+
+  it("keeps the workspace open while an account it could not read is read again", async () => {
+    account = "failed";
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Read it again" }));
+    expect(screen.getByText("The workspace")).toBeVisible();
+    expect(screen.queryByText("Opening Eulen")).not.toBeInTheDocument();
+    await screen.findByRole("button", { name: "Read it again" });
+    // The gate's read, the workspace's own as it opens, and the one asked for: never a loop.
+    expect(reads()).toBe(3);
+    account = NEW;
+    await press("Read it again");
+    expect(await title("Where do you study or work?")).toBeVisible();
   });
 
   it("never asks someone whose profile is whole, and remembers them on this device", async () => {

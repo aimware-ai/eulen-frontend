@@ -43,7 +43,7 @@
 
 - When `GET /v1/me` lists anything in `profile_missing`: a new account is asked everything; an account from before, or one whose role now needs more, is asked for what is missing and nothing else.
 - In place of the workspace, at whatever address was opened. Finishing continues to that address.
-- **It never holds back someone already set up.** The role is kept on the device per account, so a later visit opens the workspace at once and already laid out for that role; the account decides once it is read. Only a first visit on a device waits for that read. If the account cannot be read, the workspace opens and says so where it matters.
+- **It never holds back someone already set up.** The role is kept on the device per account, so a later visit opens the workspace at once and already laid out for that role; the account decides once it is read. Only a first visit on a device waits for that read. If the account cannot be read, the workspace opens and says so where it matters, and stays open while it is read again: the wait comes once, before the first answer.
 - **Sign out** takes Back's place on the first question, so no one is held in it.
 
 ## 5. Look
@@ -84,7 +84,7 @@ What the models are told of each role is the backend's (`EULEN_BACKEND_ARCHITECT
 
 ## 9. Verification
 
-- `features/shell/SetupGate.test.tsx`: each role's questions in order and the one request that saves them, required and skipped answers, a university that is not listed, going back, language and look as they change, an account asked only for what it lacks, a failed save tried again, a known account opening at once, an account that cannot be read.
+- `features/shell/SetupGate.test.tsx`: each role's questions in order and the one request that saves them, required and skipped answers, a university that is not listed, going back, language and look as they change, an account asked only for what it lacks, a failed save tried again, a known account opening at once, an account that cannot be read, and the workspace kept open while it is read again.
 - `features/courses/major-icons.test.ts`, `features/settings/ProfileSection.test.tsx`, `features/chat/Starters.test.tsx`, `features/courses/courses.test.tsx`: what each role sees elsewhere.
 - `e2e/app/setup.spec.ts` (the production image) and `e2e/backend/onboarding.spec.ts` (a real eulen-backend with the catalogue it carries, and the visual matrix).
 - Looked at in Chromium on 2026-12-21 with the shipped catalogue behind a stand-in API: a student in English at 1280 px, light; a lecturer in Arabic at 390 px, dark; a researcher at 1280 px, dark. axe found nothing on those pages except, while a list is open, the skip link inside the part of the page Base UI hides (`components/Combobox.md`).
