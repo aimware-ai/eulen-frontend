@@ -1,5 +1,6 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient } from "../../lib/api";
+import { examSchema } from "../exams/api";
 
 /**
  * The Dashboard, as `eulen-backend` serves it (`GET /v1/dashboard`: `eulen/retention/router.py`
@@ -143,6 +144,8 @@ export const dashboardSchema = z.object({
    */
   courses_due: z.array(courseDueSchema).default([]),
   latest_recap: recapSchema.nullable(),
+  /** The exam dates the student saved that are still ahead, soonest first (every plan here). */
+  upcoming_exams: z.array(examSchema).default([]),
   upcoming_deadlines: z.array(deadlineSchema),
   monitoring_results: z.array(findingSchema),
 });

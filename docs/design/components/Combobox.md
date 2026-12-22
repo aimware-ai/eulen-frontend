@@ -31,6 +31,7 @@ The label above (`eulen-field-label`), then the field: the input, a clear button
 
 ## Behavior and accessibility
 
+- What is being typed stays when the options arrive or are read again: the input takes the choice's name only when the choice or its name changes.
 - Typing opens and filters; Arrow keys move the highlight; Enter or a click chooses, sounding `select`; Escape closes.
 - **The input is named by reference** (`aria-labelledby` to the label). While the list is open, Base UI hides everything outside it from assistive technology (`aria-hidden`; its focus manager marks the rest of the page whenever the input is outside the popup, whatever `modal` says). The input itself is exempt, but a `<label for>` would be hidden with the page and the input would lose its name; a referenced label still names it. Tests that read the page while a list is open close it first (Escape).
 - The description and error are the input's description; an error sets `aria-invalid`.
@@ -42,4 +43,4 @@ The menu's opening (none under reduced motion); `select` on a choice; names in `
 
 ## Tests
 
-`Combobox.test.tsx`: named open and closed, described; every word in either language; choosing by pointer and by keyboard; clearing; nothing matches; invalid. The setup and Settings profile tests use it in place.
+`Combobox.test.tsx`: named open and closed, described; every word in either language; choosing by pointer and by keyboard; clearing; nothing matches; typing kept when the options arrive; invalid. The setup and Settings profile tests use it in place.

@@ -18,6 +18,8 @@ import { when } from "../cards/format";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
 import { type ActiveCourse, languageOf, nameIn } from "../courses/api";
 import { useActiveCourses } from "../courses/queries";
+import type { Exam } from "../exams/api";
+import { daysAway, examDay } from "../exams/format";
 import { useMe } from "../preferences/usePreferences";
 import { useTaskCapabilities } from "../tasks/queries";
 import type {
@@ -197,6 +199,7 @@ export function isNew(data: Dashboard): boolean {
     data.recent_threads.length === 0 &&
     data.cards_due === 0 &&
     data.latest_recap === null &&
+    data.upcoming_exams.length === 0 &&
     data.upcoming_deadlines.length === 0 &&
     data.monitoring_results.length === 0
   );
@@ -311,7 +314,7 @@ function UpNext({ data }: { data: Dashboard }) {
     tasks.data.standing === 0;
   const due = data.cards_due > 0;
   const byCourse = data.courses_due.length > 0;
-  const deadlines = data.upcoming_deadlines.length > 0;
+  const deadlines = data.upcoming_exams.length + data.upcoming_deadlines.length > 0;
   const findings = data.monitoring_results.length > 0;
   if (!due && !deadlines && !findings && !invite) return null;
   return (
@@ -321,7 +324,9 @@ function UpNext({ data }: { data: Dashboard }) {
         {byCourse || deadlines || findings || invite ? (
           <div className="eulen-dashboard-groups">
             {byCourse ? <DueByCourse courses={data.courses_due} /> : null}
-            {deadlines ? <Deadlines deadlines={data.upcoming_deadlines} /> : null}
+            {deadlines ? (
+              <ComingUp exams={data.upcoming_exams} deadlines={data.upcoming_deadlines} />
+            ) : null}
             {findings ? <Findings findings={data.monitoring_results} /> : null}
             {invite ? <TasksInvite /> : null}
           </div>
@@ -428,7 +433,14 @@ function DueByCourse({ courses }: { courses: readonly CourseDue[] }) {
   );
 }
 
-function Deadlines({ deadlines }: { deadlines: readonly Deadline[] }) {
+/** The exams the student saved, then what their tasks prepare for by a deadline (Max). */
+function ComingUp({
+  exams,
+  deadlines,
+}: {
+  exams: readonly Exam[];
+  deadlines: readonly Deadline[];
+}) {
   const t = useTranslate();
   const intl = useIntl();
   const clock = useClock();
@@ -439,6 +451,24 @@ function Deadlines({ deadlines }: { deadlines: readonly Deadline[] }) {
         {t("dashboard.deadlines")}
       </h3>
       <Entries className="eulen-dashboard-list" aria-labelledby="eulen-dashboard-deadlines">
+        {exams.map((exam) => (
+          <Entry
+            key={exam.id}
+            href={exam.course === null ? "/courses" : `/courses/${exam.course.id}`}
+            title={
+              exam.course === null
+                ? exam.title
+                : t("dashboard.exam.of", {
+                    course: name(exam.course),
+                    exam: exam.title,
+                  })
+            }
+            detail={t("dashboard.exam.when", {
+              day: examDay(intl, exam),
+              away: daysAway(intl, exam),
+            })}
+          />
+        ))}
         {deadlines.map((deadline) => (
           <Entry
             key={deadline.task_id}

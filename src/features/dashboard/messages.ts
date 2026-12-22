@@ -36,6 +36,8 @@ const en = {
   "dashboard.cards.reviewLabel": "Review due cards",
   "dashboard.deadlines": "Coming up",
   "dashboard.deadline.due": "Due {when}",
+  "dashboard.exam.of": "{course}: {exam}",
+  "dashboard.exam.when": "{day} · {away}",
   "dashboard.deadline.course": "{course}, due {when}",
   "dashboard.cards.courses": "Due in each course",
   "dashboard.cards.courseDue": "{count, plural, one {# card due} other {# cards due}}",
@@ -108,6 +110,8 @@ const ar: Record<DashboardMessageId, string> = {
   "dashboard.cards.reviewLabel": "راجِع البطاقات المستحقة",
   "dashboard.deadlines": "قريبًا",
   "dashboard.deadline.due": "الموعد {when}",
+  "dashboard.exam.of": "{course}: {exam}",
+  "dashboard.exam.when": "{day} · {away}",
   "dashboard.deadline.course": "{course}، الموعد {when}",
   "dashboard.cards.courses": "المستحق في كل مقرر",
   "dashboard.cards.courseDue":
