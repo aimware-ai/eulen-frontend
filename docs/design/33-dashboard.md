@@ -60,7 +60,8 @@
 | `activity` | `{today, since, days}`: the student's own date, the window's first day (62 days earlier: room for the week in progress and the eight before it, whichever day a week starts on), and every local day in it with an answered message (BD3) |
 | `cards_due` | cards due now across every set, the number Flashcards' review starts from (BD2) |
 | `latest_recap` | `{id, week_start, summary, facts, language}` or null (BD5 adds `language`) |
-| `upcoming_deadlines` | Max: active deadline tasks still ahead, soonest first, `{task_id, instruction, due_at}` |
+| `upcoming_exams` | the exam dates the student saved that are still ahead, soonest first, at most five (`46-courses.md` §4.5) |
+| `upcoming_deadlines` | Max: deadline tasks whose day is still ahead, soonest first, kept after the preparation has run, and without one for an exam already listed, `{task_id, instruction, due_at}` |
 | `monitoring_results` | Max: watched pages' runs that found something in the last 30 days, `{task_id, instruction, finished_at, result_ref, thread_id, message_id}` (BD4 adds the last two) |
 
 The payload's own `usage` and `staleness_bound_seconds` are not read (D5; every widget reads live rows today, `dashboard.py` `STALENESS_BOUND`).
@@ -91,7 +92,7 @@ Made by a subagent under `CLAUDE.md` §1.3, reviewed by the lead, on `eulen-back
 Shown only when something in it is real (D3).
 
 - **Cards due** (any plan with a dashboard), when `cards_due > 0`: the page's lead and its one emphasized element, by size and place rather than a box (D19): "12 cards are due for review" at `title-1`, "From your sets, mixed together so you practice telling them apart." (Flashcards' own words) under it, and **Review** (primary, large; named "Review due cards" for assistive technology) to `/cards/review`. Why first: practice testing and distributed practice are the two techniques Dunlosky et al. 2013 (*Psychological Science in the Public Interest* 14(1)) rate of high utility, and "due" here is the student's own forgetting predicted by FSRS (doc 29), not a quota.
-- **Coming up** (Max): each deadline as a row, the task's instruction and "Due in 3 days", leading to the task.
+- **Coming up:** each exam the student saved, its course and name with "Jan 14, 2027 · in 9 days", leading to its course (or Courses); then, on Max, each deadline as a row, the task's instruction and "Due in 3 days", leading to the task.
 - **Found by your tasks** (Max): each run of a task that delivered something in the last 30 days (the backend's `monitoring_results`, which despite the name holds any task whose run surfaced a result: a changed page, preparation material, a research report; D18), as a row with the instruction and "Found yesterday", leading to the message it was written as, or to the task when that cannot be opened (D12). A task's state does not matter: a finding of a task the student ended is listed like any other (D20).
 - **A Max student with no standing task** (blueprint §9.8): "Hand off work that keeps going", one sentence on what a task does and where its results go, and **Set up a task**. A Max student whose tasks stand but have nothing coming up gets nothing here: their tasks are quiet, which is normal.
 
@@ -158,6 +159,7 @@ Every string is in `src/features/dashboard/messages.ts` (the allowance's in `src
 | New student | Your studying, in one place / Ask your first question and this fills in: the conversations to pick up, the days you've studied and, at the start of each week, a recap of the one before. / Start a conversation | دراستك في مكان واحد / اطرح سؤالك الأول وستمتلئ هذه الصفحة: … / ابدأ محادثة |
 | Up next | Up next | التالي |
 | Cards due | {count} cards are due for review / From your sets, mixed together so you practice telling them apart. / Review | {count} بطاقة مستحقة للمراجعة (six plural forms) / من مجموعاتك، ممزوجة معًا لتتدرّب على التمييز بينها. / راجِع |
+| Exams | {course}: {exam} / {day} · {away} | {course}: {exam} / {day} · {away} |
 | Deadlines | Coming up / Due {when} | قريبًا / الموعد {when} |
 | Findings | Found by your tasks / Found {when} | ما وجدته مهامك / وُجد {when} |
 | No task (Max) | Hand off work that keeps going / A task watches a page, prepares you for a deadline or researches a question, and puts what it finds in a conversation. What's coming up and what it finds show here. / Set up a task | سلّم عملًا يستمر من تلقاء نفسه / … / أنشئ مهمة |

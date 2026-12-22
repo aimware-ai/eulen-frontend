@@ -106,6 +106,14 @@ const dueQueueSchema = z.object({
 });
 export type DueQueue = z.output<typeof dueQueueSchema>;
 
+/** The cards to go through before an exam: coming due before it, then never started. */
+const examCardsSchema = z.object({
+  cards: z.array(dueEntrySchema),
+  coming_due: z.number().int().nonnegative(),
+  not_started: z.number().int().nonnegative(),
+});
+export type ExamCards = z.output<typeof examCardsSchema>;
+
 const checkSchema = z.object({ correct: z.boolean(), expected: z.string() });
 export type CheckResult = z.output<typeof checkSchema>;
 
@@ -220,6 +228,20 @@ export function fetchDue(
     method: "GET",
     path: `/v1/card-reviews/due?${params.toString()}`,
     schema: dueQueueSchema,
+    ...opt(signal),
+  });
+}
+
+/** The cards of an exam's course to review before it (46-courses.md §4.5). */
+export function fetchExamCards(
+  client: ApiClient,
+  exam: string,
+  signal?: AbortSignal,
+): Promise<ExamCards> {
+  return client.request({
+    method: "GET",
+    path: `/v1/card-reviews/exam/${encodeURIComponent(exam)}?limit=${String(DUE_LIMIT)}`,
+    schema: examCardsSchema,
     ...opt(signal),
   });
 }
