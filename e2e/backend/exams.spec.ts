@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
+import { isolate } from "../../src/lib/i18n/isolate";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
 import { API, apiGet, newStudent, onPlan, type Session } from "./backend";
 
@@ -118,7 +119,7 @@ test("a saved exam is coming up on a Plus student's Dashboard, and leads to its 
     timezone: "UTC",
   });
   await openApp(page, student, "/dashboard");
-  const link = page.getByRole("link", { name: /: Final/ });
+  const link = page.getByRole("link", { name: `: ${isolate("Final")}` });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", `/courses/${course.id}`);
 });
