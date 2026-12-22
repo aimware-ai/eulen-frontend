@@ -11,7 +11,8 @@ import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { appearanceSetting, setAppearance } from "../../lib/appearance/appearance";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setAccountLocale, setDeviceLocale, useLocale } from "../../lib/i18n/preference";
-import { type Me, useMe } from "../preferences";
+import type { Me } from "../preferences";
+import { useMe } from "../preferences/usePreferences";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -139,21 +140,30 @@ afterEach(() => {
   setDeviceLocale("en");
 });
 
-/** A part of the workspace that reads the account, as the rail and the composer do. */
-function Account() {
-  return <p>{useMe().isError ? "The account didn’t load" : "Reading the account"}</p>;
-}
-
 /** The gate as the app holds it: under the language the account chose, over the workspace. */
 function Gated() {
   const locale = useLocale();
   return (
     <I18nProvider locale={locale}>
       <SetupGate userId={USER}>
-        <p>The workspace</p>
-        <Account />
+        <Workspace />
       </SetupGate>
     </I18nProvider>
+  );
+}
+
+/** Stands in for the workspace, which reads the account itself and offers to read it again. */
+function Workspace() {
+  const me = useMe();
+  return (
+    <>
+      <p>The workspace</p>
+      {me.isError ? (
+        <button type="button" onClick={() => void me.refetch()}>
+          Read it again
+        </button>
+      ) : null}
+    </>
   );
 }
 
@@ -177,6 +187,11 @@ function setup() {
   );
 }
 
+/** How many times the account has been read. */
+const reads = () =>
+  fetchMock.mock.calls.filter(([input]) =>
+    String(input instanceof Request ? input.url : input).endsWith("/v1/me"),
+  ).length;
 const title = (name: string) => screen.findByRole("heading", { level: 1, name });
 const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
@@ -406,13 +421,20 @@ describe("SetupGate", () => {
     setup();
     expect(await screen.findByText("Opening Eulen")).toBeInTheDocument();
     expect(await screen.findByText("The workspace", {}, { timeout: 5_000 })).toBeVisible();
-    // The workspace reads the account again as it opens; that must not close it, or the two would
-    // take turns and the way to try again would never stay on screen.
-    expect(await screen.findByText("The account didn’t load")).toBeVisible();
-    const asked = fetchMock.mock.calls.length;
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(screen.getByText("The account didn’t load")).toBeVisible();
-    expect(fetchMock.mock.calls.length).toBe(asked);
+  });
+
+  it("keeps the workspace open while an account it could not read is read again", async () => {
+    account = "failed";
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Read it again" }));
+    expect(screen.getByText("The workspace")).toBeVisible();
+    expect(screen.queryByText("Opening Eulen")).not.toBeInTheDocument();
+    await screen.findByRole("button", { name: "Read it again" });
+    // The gate's read, the workspace's own as it opens, and the one asked for: never a loop.
+    expect(reads()).toBe(3);
+    account = NEW;
+    await press("Read it again");
+    expect(await title("Where do you study or work?")).toBeVisible();
   });
 
   it("never asks someone whose profile is whole, and remembers them on this device", async () => {
