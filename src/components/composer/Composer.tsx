@@ -301,14 +301,15 @@ export function Composer({
   // What the draft is known to hold: the value given, or what the change handler last reported. An
   // input React does not report as a change (WebKit, as the app opens: the words reached the field, and
   // the next drawing emptied it) is reported from the field's own listener, once React has had its
-  // turn, so nothing typed is lost.
+  // turn, so nothing typed is lost. It listens from the commit that puts the field on the page: added
+  // after painting, it would miss an input that came in between.
   const known = useRef(value);
   const report = useRef(onValueChange);
   useLayoutEffect(() => {
     known.current = value;
     report.current = onValueChange;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = field.current;
     if (element === null) return undefined;
     const check = () =>
