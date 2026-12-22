@@ -122,13 +122,6 @@ function plan(max: boolean) {
   };
 }
 
-/** jsdom has no `DOMMatrixReadOnly`; a button's label morph reads one: an identity is where it rests. */
-class IdentityMatrix {
-  a = 1;
-  m41 = 0;
-  m42 = 0;
-}
-
 const fetchMock = vi.fn<typeof fetch>();
 type Handler = (url: URL, init: RequestInit) => Response | undefined;
 let handlers: Handler[] = [];
@@ -209,7 +202,6 @@ beforeEach(() => {
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubGlobal("DOMMatrixReadOnly", IdentityMatrix);
 });
 
 afterEach(() => {
