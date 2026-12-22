@@ -50,6 +50,7 @@ import {
   turnNotice,
   useConversation,
   useCreateThread,
+  useFileThread,
   useLiveTurns,
 } from "../conversation";
 import {
@@ -68,8 +69,10 @@ import { ME_KEY, useMe } from "../preferences/usePreferences";
 import { useSetAccountPreference, useSetReasoningDefault } from "../preferences";
 import { detailKey as councilKey, startCouncil } from "../council/api";
 import { conveneCouncil, conveneState } from "./convene";
+import { courseOfRun, type MadeThread, type OpenThread, threadForRun } from "./run-thread";
 import { startResearch } from "../research/api";
-import { PICKER_RESULTS, useLibraryScope } from "../library/scope";
+import { PICKER_RESULTS, SCOPE_RESULTS, useLibraryScope } from "../library/scope";
+import { useDocumentScope } from "../writer/scope";
 import { courseLabel, languageOf, nameIn } from "../courses/api";
 import { useCourse, useCourseSearch, useMyCourses, useSettledQuery } from "../courses/queries";
 import { usesCourses } from "../preferences/profile";
@@ -130,6 +133,9 @@ const CREDIT_WORDS: Readonly<Record<string, MessageId>> = {
   failed: "billing.failed",
 };
 
+/** How a Writer document's row is told apart from a file's in the `@` list. */
+const DOCUMENT_ROW = "document:";
+
 /** How a Library item's row is told apart from a file's in the `@` list. */
 const LIBRARY_ROW = "library:";
 
@@ -142,7 +148,7 @@ const MAX_SCOPE_IDS = 50;
  */
 function withSource(
   scope: DraftScope | null,
-  kind: "attachment" | "library_item",
+  kind: "attachment" | "library_item" | "document",
   source: DraftSource,
 ): DraftScope {
   if (scope === null || scope.kind !== kind) return { kind, items: [source] };
@@ -266,6 +272,7 @@ export function ChatComposer({
   const online = useOnline();
   const conversation = useConversation();
   const createThread = useCreateThread();
+  const fileThread = useFileThread();
   const store = useDraftsStore();
   const actions = useDraftActions();
   const uploads = useUploads();
@@ -358,6 +365,42 @@ export function ChatComposer({
       ? null
       : refusal;
 
+  // What stops a message sent now is said before it is written, from the allowance as last read; its
+  // reset passing reads the allowance again rather than leaving a limit on screen that has lifted.
+  const [passed, setPassed] = useState<string | null>(null);
+  const block = usage?.message_block ?? null;
+  const blockEnds = block?.reset_at ?? null;
+  const refetchUsage = usageQuery.refetch;
+  useEffect(() => {
+    if (blockEnds === null) return undefined;
+    const timer = setTimeout(
+      () => {
+        setPassed(blockEnds);
+        void refetchUsage();
+      },
+      Math.max(0, new Date(blockEnds).getTime() - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [blockEnds, refetchUsage]);
+  const standing = block === null || (blockEnds !== null && blockEnds === passed) ? null : block;
+  /** When a message sent now is answered, where it is accepted and waits for its limit to reset. */
+  const answeredAt =
+    standing?.waits === true && standing.reset_at !== null ? new Date(standing.reset_at) : null;
+  const barrier: Refusal | null =
+    shownRefusal ??
+    (standing === null || standing.waits
+      ? null
+      : {
+          code: standing.code,
+          message: standing.message ?? t("conversation.error.generic"),
+          resetAt: standing.reset_at === null ? null : new Date(standing.reset_at),
+          pool: null,
+          at: usageQuery.dataUpdatedAt,
+          draftKey,
+          overage: standing.overage_available,
+          overageBaseline: null,
+        });
+
   // ---------- Running turns ----------
 
   const running =
@@ -402,7 +445,7 @@ export function ChatComposer({
     let id = threadId;
     if (id === null) {
       try {
-        id = (await createThread.mutateAsync()).id;
+        id = (await createThread.mutateAsync(null)).id;
       } catch (error) {
         toast(failureToast(error, intl, t("chat.send.failed"), () => void send(), "send-new"));
         return;
@@ -447,8 +490,35 @@ export function ChatComposer({
 
   // ---------- Deep research ----------
 
+  /** The conversation on screen, as a run started in it sees it; null on the new chat. */
+  const openThread: OpenThread | null =
+    threadId === null
+      ? null
+      : {
+          id: threadId,
+          course: detail?.thread.course_id ?? null,
+          own:
+            detail !== undefined &&
+            detail.thread.study_group_id === null &&
+            me !== undefined &&
+            detail.thread.creator_user_id === me.id,
+        };
+  const runSteps = {
+    createThread: (course: string | null) => createThread.mutateAsync(course),
+    fileThread: (id: string, course: string | null) =>
+      fileThread.mutateAsync({ threadId: id, course }),
+  };
+  /** The skills a run can follow: those for working through a conversation are for messages alone. */
+  const runSkills = (skills: Draft["skills"]): string[] =>
+    Object.entries(skills).flatMap(([category, skill]) =>
+      typeof skill === "string" &&
+      library?.categories.find((each) => each.id === category)?.chat_only !== true
+        ? [skill]
+        : [],
+    );
+
   /** A thread made for a run on the new chat that then failed to start: Try again uses it. */
-  const researchThread = useRef<string | null>(null);
+  const researchThread = useRef<MadeThread>({ made: null });
   const researchKey = useRef(new RequestKey());
 
   const startRun = async () => {
@@ -460,19 +530,14 @@ export function ChatComposer({
       requestAnimationFrame(() => field.current?.focus());
       return;
     }
-    const chosen = Object.values(draft.skills).filter(
-      (skill): skill is string => typeof skill === "string",
-    );
-    let id = threadId ?? researchThread.current;
-    const key = researchKey.current.for(JSON.stringify([threadId, question, chosen]));
+    const chosen = runSkills(draft.skills);
+    const course = courseOfRun(draft.scope, openThread);
+    const key = researchKey.current.for(JSON.stringify([threadId, question, chosen, course]));
     try {
-      if (id === null) {
-        id = (await createThread.mutateAsync()).id;
-        researchThread.current = id;
-      }
+      const id = await threadForRun(researchThread.current, runSteps, openThread, course);
       const run = await startResearch(client, id, { query: question, skills: chosen }, key);
       researchKey.current.done();
-      researchThread.current = null;
+      researchThread.current = { made: null };
       // The new chat's draft moves to its thread only once the run has started: refused, the words
       // stay on screen in the new chat, where Start again finds them.
       if (threadId === null) actions.move(NEW_DRAFT, id);
@@ -524,18 +589,17 @@ export function ChatComposer({
   /**
    * Convenes Council on the draft, in this conversation (D40, 20-chat.md §21): the session belongs to
    * the thread, which shows its deliberation and then its answer; the student stays here. A new chat
-   * gets its thread first. Files and sources stay for the next message: Council reads neither.
+   * gets its thread first, filed under the course chosen for it. Files and other sources stay for the
+   * next message: Council reads neither.
    */
   const convene = async (question: string, taken: Draft) => {
-    const skills = Object.values(taken.skills).filter(
-      (skill): skill is string => typeof skill === "string",
-    );
+    const skills = runSkills(taken.skills);
     setConvening(true);
     try {
       await conveneCouncil(
         councilAsk,
         {
-          createThread: () => createThread.mutateAsync(),
+          ...runSteps,
           start: (id, input, key) => startCouncil(client, id, input, key),
           onStarted: (id, convened, newChat) => {
             // The new chat's draft moves to its thread only once the session has started: refused,
@@ -558,8 +622,9 @@ export function ChatComposer({
             }
           },
         },
-        threadId,
+        openThread,
         { question, skills },
+        courseOfRun(taken.scope, openThread),
       );
     } catch (error) {
       // Try again asks for exactly what failed, whatever the composer holds by then.
@@ -594,19 +659,18 @@ export function ChatComposer({
     });
   }, [capabilities, intl]);
 
-  const categories = useMemo<SkillCategory[]>(
-    () =>
-      (library?.categories ?? []).map((category) => ({
-        id: category.id,
-        name: category.name,
-        skills: category.skills.map((skill) => ({
-          id: skill.id,
-          name: skill.name,
-          description: skill.description,
-        })),
+  const categories: SkillCategory[] = (library?.categories ?? [])
+    // Deep research and Council write one answer: a way to work through a conversation is not theirs.
+    .filter((category) => sendWith === "message" || !category.chat_only)
+    .map((category) => ({
+      id: category.id,
+      name: category.name,
+      skills: category.skills.map((skill) => ({
+        id: skill.id,
+        name: skill.name,
+        description: skill.description,
       })),
-    [library],
-  );
+    }));
   const categoryOf = (skillId: string) =>
     categories.find((category) => category.skills.some((skill) => skill.id === skillId));
   const chooseSkill = (skillId: string) => {
@@ -660,6 +724,9 @@ export function ChatComposer({
   // The Library as the Sources panel searches it, while the panel is open.
   const [pickerQuery, setPickerQuery] = useState<string | null>(null);
   const pickerMatches = useLibraryScope(pickerQuery, PICKER_RESULTS);
+
+  // Their Writer documents, read while either list is open.
+  const documentMatches = useDocumentScope(libraryQuery !== null || pickerQuery !== null);
 
   /**
    * What the student studies, in their profile's words, for the Sources panel's "My studies"; null for
@@ -770,7 +837,8 @@ export function ChatComposer({
       trigger: "@",
       label: t("chat.menu.scope"),
       empty: t("chat.menu.noFiles"),
-      // This thread's ready files first, then the Library's items matching what is typed (A §11).
+      // This thread's ready files first, then the Library's items and Writer documents matching what is
+      // typed (A §11).
       items: (query) => [
         ...files.filter((file) =>
           file.label.toLocaleLowerCase(intl.locale).includes(query.toLocaleLowerCase(intl.locale)),
@@ -780,17 +848,33 @@ export function ChatComposer({
           label: item.title,
           description: t("library.scope.row", { kind: t(scopeKindWords(item.kind)) }),
         })),
+        ...documentMatches.items
+          .filter((item) =>
+            item.title
+              .toLocaleLowerCase(intl.locale)
+              .includes(query.toLocaleLowerCase(intl.locale)),
+          )
+          .slice(0, SCOPE_RESULTS)
+          .map((item) => ({
+            id: `${DOCUMENT_ROW}${item.id}`,
+            label: item.title,
+            description: t("writer.title"),
+          })),
       ],
       onQuery: setLibraryQuery,
       pending: libraryMatches.pending ? t("library.scope.searching") : undefined,
       // Adds to what is chosen, as the Sources panel does; another kind starts a new choice.
       onChoose: (item) =>
         update((current) => {
-          const fromLibrary = item.id.startsWith(LIBRARY_ROW);
+          const [kind, prefix] = item.id.startsWith(LIBRARY_ROW)
+            ? (["library_item", LIBRARY_ROW] as const)
+            : item.id.startsWith(DOCUMENT_ROW)
+              ? (["document", DOCUMENT_ROW] as const)
+              : (["attachment", ""] as const);
           return {
             ...current,
-            scope: withSource(current.scope, fromLibrary ? "library_item" : "attachment", {
-              id: fromLibrary ? item.id.slice(LIBRARY_ROW.length) : item.id,
+            scope: withSource(current.scope, kind, {
+              id: item.id.slice(prefix.length),
               label: item.label,
             }),
           };
@@ -828,7 +912,7 @@ export function ChatComposer({
 
   /** Extra credits bought from this composer, while the follower confirms them (doc 21 §9.3). */
   const creditState =
-    pending?.kind === "overage" && confirmation !== null && shownRefusal !== null
+    pending?.kind === "overage" && confirmation !== null && barrier !== null
       ? confirmation.state
       : null;
 
@@ -904,10 +988,7 @@ export function ChatComposer({
   };
 
   const unverified = me !== undefined && !me.email_verified;
-  const limited =
-    shownRefusal !== null && shownRefusal.code !== null && LIMITS.has(shownRefusal.code);
-  // The free plan's one answer is known to be used before anything is written, so it is said then.
-  const freeUsed = usage?.free_allowance?.session_used === true;
+  const limited = barrier !== null && barrier.code !== null && LIMITS.has(barrier.code);
   let blocked: ComposerBlock | undefined;
   if (unverified) {
     blocked = { reason: t("conversation.error.emailUnverified") };
@@ -916,18 +997,13 @@ export function ChatComposer({
       reason:
         creditState !== null
           ? t(CREDIT_WORDS[creditState] ?? "billing.confirming.credits")
-          : shownRefusal.resetAt === null
-            ? shownRefusal.message
-            : t(
-                shownRefusal.pool === "web_search" ? "chat.limit.searchUntil" : "chat.limit.until",
-                {
-                  time: resetTime(intl, shownRefusal.resetAt),
-                },
-              ),
-      action: limitAction(shownRefusal),
+          : barrier.resetAt === null
+            ? barrier.message
+            : t(barrier.pool === "web_search" ? "chat.limit.searchUntil" : "chat.limit.until", {
+                time: resetTime(intl, barrier.resetAt),
+              }),
+      action: limitAction(barrier),
     };
-  } else if (freeUsed) {
-    blocked = { reason: t("conversation.error.freeAllowance"), action: seePlans };
   } else if (convening) {
     blocked = { reason: t("chat.council.sending") };
   } else if (sendWith !== "message") {
@@ -944,14 +1020,14 @@ export function ChatComposer({
   }
 
   // A follow-up pressed under an answer is sent as this composer sends: refused, the composer says why
-  // and holds the question. While a refusal, a used free answer or an unverified address blocks sending, it is
+  // and holds the question. While a limit or an unverified address blocks sending, the question is
   // put in the empty field beside the reason instead of being sent to be refused again.
   const askRef = useComposerAsk();
   useEffect(() => {
     // Follow-ups exist only under a thread's answers.
     if (threadId === null) return undefined;
     askRef.current = (question) => {
-      if (unverified || limited || freeUsed) {
+      if (unverified || limited) {
         const current = store.getState().drafts[draftKey] ?? EMPTY_DRAFT;
         if (current.text.trim() === "")
           actions.update(draftKey, () => ({ ...current, text: question }));
@@ -970,14 +1046,23 @@ export function ChatComposer({
     };
   });
 
-  const leavesFiles = draft.attachments.length > 0 || draft.scope !== null;
-  const note =
+  // A chosen course goes with the run, which is about it: only what is left behind is said to stay.
+  const leavesFiles =
+    draft.attachments.length > 0 ||
+    (draft.scope !== null && courseOfRun(draft.scope, openThread) === null);
+  const leftNote =
     sendWith === "message" || !leavesFiles
       ? undefined
       : t(sendWith === "research" ? "chat.research.leavesFiles" : "chat.council.leavesFiles");
+  const note =
+    answeredAt === null
+      ? leftNote
+      : t(sendWith === "message" ? "chat.limit.waits" : "chat.limit.until", {
+          time: resetTime(intl, answeredAt),
+        });
 
   const near: UsagePool[] =
-    usage === undefined || limited || freeUsed
+    usage === undefined || limited || answeredAt !== null
       ? []
       : (["general", "web_search"] as const).filter((pool) => usage[pool].near);
 
@@ -998,16 +1083,16 @@ export function ChatComposer({
     </Banner>
   ) : unverified && me !== undefined ? (
     <UnverifiedBanner email={me.email} />
-  ) : shownRefusal !== null && !limited ? (
+  ) : barrier !== null && !limited ? (
     <Banner
       tone="failure"
-      action={shownRefusal.code === "exceeds_window" ? limitAction(shownRefusal) : undefined}
+      action={barrier.code === "exceeds_window" ? limitAction(barrier) : undefined}
     >
       {creditState !== null
         ? t(CREDIT_WORDS[creditState] ?? "billing.confirming.credits")
-        : shownRefusal.code === "exceeds_window" && shownRefusal.overage
+        : barrier.code === "exceeds_window" && barrier.overage
           ? t("chat.limit.exceeds")
-          : shownRefusal.message}
+          : barrier.message}
     </Banner>
   ) : (
     <Banner tone={returnNotice === "cancelled" ? "info" : null}>
@@ -1175,6 +1260,13 @@ export function ChatComposer({
                     pending: pickerMatches.pending,
                     failed: pickerMatches.failed,
                     onRetry: pickerMatches.retry,
+                  },
+                  documents: {
+                    results: documentMatches.items.map(({ id, title }) => ({ id, label: title })),
+                    pending: documentMatches.pending,
+                    failed: documentMatches.failed,
+                    onRetry: documentMatches.retry,
+                    onMore: documentMatches.more,
                   },
                   courses: courseless
                     ? null

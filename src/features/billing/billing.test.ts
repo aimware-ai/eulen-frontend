@@ -135,6 +135,7 @@ function usage(overageCredits = "0"): Usage {
     web_search: pool({ pool: "web_search" }),
     overage_credits: overageCredits,
     free_allowance: null,
+    message_block: null,
   };
 }
 

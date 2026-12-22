@@ -668,7 +668,7 @@ export function useCreateThread() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => createThread(client),
+    mutationFn: (course: string | null) => createThread(client, course),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
   });
 }
