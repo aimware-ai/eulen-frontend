@@ -56,6 +56,21 @@ function Harness({ initial = "", onSend = () => undefined, ...props }: Props) {
 
 const field = () => screen.getByRole("textbox", { name: "Message" });
 
+/** A Composer whose draft is shown beside it, and a way to draw it again. */
+function Draft() {
+  const [value, setValue] = useState("");
+  const [, setDrawn] = useState(0);
+  return (
+    <>
+      <Composer value={value} onValueChange={setValue} onSend={() => undefined} />
+      <output aria-label="Draft">{value}</output>
+      <button type="button" onClick={() => setDrawn((drawn) => drawn + 1)}>
+        Draw again
+      </button>
+    </>
+  );
+}
+
 describe("Composer", () => {
   it("sends with Enter, keeps Shift+Enter for a new line, and plays its press", async () => {
     const onSend = vi.fn<() => void>();
@@ -66,6 +81,23 @@ describe("Composer", () => {
     await userEvent.keyboard("{Enter}");
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(cue).toHaveBeenCalledWith("tap", { input: "keyboard" });
+  });
+
+  it("keeps what was typed when React does not report it as a change", async () => {
+    // WebKit in CI, 2026-12-22: a message typed as the app opened reached the field, React never called
+    // its change handler, and the next drawing emptied the field. Set through React's own value tracking,
+    // an input is one React does not report.
+    renderIn(<Draft />);
+    const element = field();
+    if (!(element instanceof HTMLTextAreaElement)) throw new Error("The field is a textarea.");
+    element.value = "Early";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(await screen.findByRole("status", { name: "Draft" })).toHaveTextContent("Early");
+    await userEvent.click(screen.getByRole("button", { name: "Draw again" }));
+    expect(element).toHaveValue("Early");
+    // What React does report is reported once, as before.
+    await userEvent.type(element, "!");
+    expect(screen.getByRole("status", { name: "Draft" })).toHaveTextContent("Early!");
   });
 
   it("never sends with the Enter an input method is still composing with", () => {
