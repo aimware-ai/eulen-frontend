@@ -80,7 +80,7 @@ async function moveTo(page: Page, course: string): Promise<void> {
   await expect(picker).toBeHidden();
 }
 
-test("a course says what is next, and its files and card sets move to another course and back", async ({
+test("a course says what is next, and its files move to another course and back", async ({
   page,
   browserName,
 }) => {
@@ -139,8 +139,15 @@ test("a course says what is next, and its files and card sets move to another co
   await expect.poll(() => courseOf(student, item)).toBeNull();
   await page.goto("/library");
   await expect(page.getByText(TITLE).first()).toBeVisible();
+});
 
-  await page.goto(`/cards/${set.id}`);
+// Its own student: one account's page loads here and above would pass the backend's requests a minute.
+test("a card set moves to another course from its own page", async ({ page }) => {
+  const student = await newStudent();
+  const [course, other] = await twoCourses(student);
+  const set = await aSet(student, "Cells", course.id);
+  await aSet(student, "Optics", other.id);
+  await openApp(page, student, `/cards/${set.id}`);
   await page.getByRole("button", { name: /^More for .*Cells/ }).click();
   await moveTo(page, other.name_en);
   await expect.poll(() => courseOf(student, `/v1/card-sets/${set.id}`)).toBe(other.id);
