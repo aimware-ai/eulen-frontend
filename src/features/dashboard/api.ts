@@ -148,31 +148,6 @@ export const dashboardSchema = z.object({
 });
 export type Dashboard = z.output<typeof dashboardSchema>;
 
-/** One course the student has worked on, and when they last did (`GET /v1/course-activity`). */
-const courseActivitySchema = z.object({
-  course: courseSchema,
-  last_activity_at: timestamp,
-});
-export type CourseActivity = z.output<typeof courseActivitySchema>;
-
-/**
- * `GET /v1/course-activity`: the courses the student has worked on, latest first (eulen-backend
- * §32.131). A course appears only because the student's own work names it: a conversation filed under
- * it, a file added to it, a set made in it or one of its sets reviewed. `404` for someone Courses are
- * not for.
- */
-export function fetchCourseActivity(
-  client: ApiClient,
-  signal?: AbortSignal,
-): Promise<CourseActivity[]> {
-  return client.request({
-    method: "GET",
-    path: "/v1/course-activity",
-    schema: z.array(courseActivitySchema),
-    ...(signal === undefined ? {} : { signal }),
-  });
-}
-
 export function fetchDashboard(client: ApiClient, signal?: AbortSignal): Promise<Dashboard> {
   return client.request({
     method: "GET",

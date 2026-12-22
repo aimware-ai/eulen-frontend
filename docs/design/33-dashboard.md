@@ -66,7 +66,7 @@
 
 A course on the Dashboard is `{id, code, name_en, name_ar}`, both names always set; the page shows the one in the interface's language (`courses/api.ts` `nameIn`). The recap's `facts` may carry `courses`, the catalogue names of the courses the week's conversations were filed under, in the recap's language.
 
-`GET /v1/course-activity` (read with the page, BD6): the courses the student has worked on, latest first, `{course, last_activity_at}`; `404` for someone Courses are not for (a researcher).
+`GET /v1/course-activity` (read with the page, BD6): the courses the student has worked on, latest first, `{course, last_activity_at}`; `404` for someone Courses are not for (a researcher). Read through the Courses feature's own query (`useActiveCourses`), shared with the Courses page and the course picker, and not asked at all for someone Courses are not for.
 
 The payload's own `usage` and `staleness_bound_seconds` are not read (D5; every widget reads live rows today, `dashboard.py` `STALENESS_BOUND`).
 
@@ -110,7 +110,7 @@ Up to five conversations, most recently active first (BD1): the title (or "Untit
 
 The courses the student's own work names, the most recently worked on first (BD6): a conversation filed under one, a file added to it, a set made in it or one of its sets reviewed. Worked out from that activity alone; there is nothing to enrol in. At most six, each a link under a hairline, side by side where there is room as the conversations are, with the course's name and "Last worked on 2 hours ago", leading to the course's page (`/courses/$courseId`, `46-courses.md`). The Courses page holds the whole list and the study plan.
 
-Absent, not empty (D3): before the student has worked in a course, for someone Courses are not for (the backend's `404`, read once and not retried), while it loads and if it cannot be read. The rest of the page stands without it.
+Absent, not empty (D3): before the student has worked in a course, for someone Courses are not for (never asked), while it loads and if it cannot be read. The rest of the page stands without it.
 
 Exam dates are not on this page from this change: their Dashboard rows come with the exam-date work (`46-courses.md` §4.5; eulen-backend #205), whose plan gating the founders settle (D21).
 

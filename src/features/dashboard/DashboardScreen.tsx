@@ -16,11 +16,11 @@ import { AllowanceMeters } from "../billing/AllowanceMeters";
 import { useCapabilities, useUsage } from "../capabilities";
 import { when } from "../cards/format";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
-import { languageOf, nameIn } from "../courses/api";
+import { type ActiveCourse, languageOf, nameIn } from "../courses/api";
+import { useActiveCourses } from "../courses/queries";
 import { useMe } from "../preferences/usePreferences";
 import { useTaskCapabilities } from "../tasks/queries";
 import type {
-  CourseActivity,
   CourseDue,
   CourseRef,
   Dashboard,
@@ -32,7 +32,7 @@ import type {
 } from "./api";
 import { DashboardI18n } from "./DashboardI18n";
 import type { MessageId } from "./messages";
-import { useCourseActivity, useDashboard } from "./queries";
+import { useDashboard } from "./queries";
 import { studyWeeks } from "./weeks";
 import "./dashboard.css";
 
@@ -552,7 +552,7 @@ const WORKING_IN = 6;
  * Worked out from that activity alone, with nothing to enrol in; each leads to the course's page.
  *
  * Quiet when there is nothing (D3): absent until the student has worked in a course, for someone
- * Courses are not for (the backend's `404`), while it loads and if it cannot be read — the rest of the
+ * Courses are not for (never asked), while it loads and if it cannot be read — the rest of the
  * page stands without it, and the Courses page has the whole list.
  */
 function WorkingIn() {
@@ -560,9 +560,9 @@ function WorkingIn() {
   const intl = useIntl();
   const clock = useClock();
   const name = useCourseName();
-  const courses = useCourseActivity().data;
+  const courses = useActiveCourses().data;
   if (courses === undefined || courses.length === 0) return null;
-  const shown: readonly CourseActivity[] = courses.slice(0, WORKING_IN);
+  const shown: readonly ActiveCourse[] = courses.slice(0, WORKING_IN);
   return (
     <Section id="eulen-dashboard-courses" title={t("dashboard.courses")}>
       <Entries className="eulen-dashboard-strip" aria-labelledby="eulen-dashboard-courses">

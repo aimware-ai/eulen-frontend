@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../lib/i18n/preference";
+import type { Me } from "../preferences/api";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
 
@@ -142,6 +143,36 @@ let dashboard: () => Response;
 let capabilities: () => Response;
 let taskCapabilities: () => Response;
 let courseActivity: () => Response;
+let me: Me;
+
+/** A student set up: Courses are for them, so the Dashboard asks which they are working in. */
+const STUDENT: Me = {
+  id: "5f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f",
+  email: "student@example.com",
+  email_verified: true,
+  role: "student",
+  display_name: null,
+  picture: null,
+  presence_mode: "automatic",
+  picture_suspended: false,
+  residence: null,
+  university: { id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e70", name: "Northfield University" },
+  major: { id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e80", name: "Biology" },
+  preferred_language: "en",
+  web_search_enabled: false,
+  sounds_enabled: true,
+  reduce_motion: false,
+  auto_resume: true,
+  reasoning_default: "low",
+  council_reasoning_default: "low",
+  timezone: null,
+  created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
+  institution_admin: false,
+  university_unlisted: false,
+};
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -160,6 +191,7 @@ beforeEach(() => {
   taskCapabilities = () =>
     json(200, { max_standing: 50, standing: 0, monitoring_check_credits: "0" });
   courseActivity = () => json(200, []);
+  me = STUDENT;
   fetchMock.mockImplementation((input) => {
     const url = urlOf(input);
     if (url.endsWith("/v1/dashboard")) return Promise.resolve(dashboard());
@@ -167,9 +199,7 @@ beforeEach(() => {
     if (url.endsWith("/v1/usage")) return Promise.resolve(json(200, USAGE));
     if (url.endsWith("/v1/capabilities")) return Promise.resolve(capabilities());
     if (url.endsWith("/v1/capabilities/tasks")) return Promise.resolve(taskCapabilities());
-    if (url.endsWith("/v1/me")) {
-      return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
-    }
+    if (url.endsWith("/v1/me")) return Promise.resolve(json(200, me));
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -386,7 +416,7 @@ describe("DashboardScreen", () => {
     expect(courses[0]).toHaveTextContent("Last worked on");
   });
 
-  it("leaves the courses out when none has been worked in, and for someone Courses are not for", async () => {
+  it("leaves the courses out when none has been worked in", async () => {
     setup();
     await screen.findByRole("heading", { name: "Pick up where you left off" });
     await waitFor(() =>
@@ -397,15 +427,16 @@ describe("DashboardScreen", () => {
     expect(screen.queryByRole("heading", { name: "Courses you’re working in" })).toBeNull();
   });
 
-  it("asks once and stays quiet when the backend says Courses are not for this person", async () => {
-    courseActivity = () => json(404, { error: { code: "not_found", message: null } });
+  it("never asks for the courses of someone Courses are not for", async () => {
+    me = { ...STUDENT, role: "researcher", university: null, major: null };
     setup();
     await screen.findByRole("heading", { name: "Pick up where you left off" });
     await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.filter(([input]) => urlOf(input).endsWith("/v1/course-activity")),
-      ).toHaveLength(1),
+      expect(fetchMock.mock.calls.some(([input]) => urlOf(input).endsWith("/v1/me"))).toBe(true),
     );
+    expect(
+      fetchMock.mock.calls.some(([input]) => urlOf(input).endsWith("/v1/course-activity")),
+    ).toBe(false);
     expect(screen.queryByRole("heading", { name: "Courses you’re working in" })).toBeNull();
     // The rest of the page is untouched by it.
     expect(screen.getByText("4 days in a row")).toBeInTheDocument();
