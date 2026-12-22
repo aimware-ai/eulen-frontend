@@ -54,6 +54,8 @@ Two tabs: **From your material** and **Write your own**.
 
 ### 4.4 Studying (`/cards/$setId/study`, `/cards/review`)
 
+`/cards/review?course=<id>&exam=<id>` goes through the cards to review before an exam (`46-courses.md` §4.5): **Cards for your exam**.
+
 A focused layer over the workspace: the rail and bar step back; a thin top bar holds **Leave** (×, Esc), the set's title (or "Due cards"), and "{position} of {total}". One column, prompts in the reading measure.
 
 - **Flashcard:** the prompt. **Show answer** (Space). Then the answer appears beneath a hairline, the prompt staying in view to compare, and two buttons: **Missed it** (1) and **Got it** (2).
