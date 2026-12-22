@@ -71,9 +71,32 @@ export function conversationItems({
   // publishes the snapshot inside the submission): an unnamed send whose words a waiting entry holds is
   // that entry, which shows it.
   const waitingWords = new Set(queue.map((request) => request.content));
+  /**
+   * A turn followed from the thread (keyed by its request) that the thread, read again, neither runs nor
+   * holds waiting has ended there, and its stream has not said so yet. Where the thread already holds
+   * its exchange, the question with its answer written, that exchange is shown once, as stored; the
+   * turn's end then hands it over as any finished turn's does. A send of this tab has its own key, so a
+   * new question in the words of the last one is never taken for it.
+   */
+  const lastQuestion = messages.findLast((message) => message.role === "user");
+  const answered =
+    lastQuestion !== undefined &&
+    messages.some(
+      (message) =>
+        message.role === "assistant" &&
+        message.parent_message_id === lastQuestion.id &&
+        message.content !== "",
+    );
+  const endedHere = (turn: LiveTurn) =>
+    turn.requestId !== null &&
+    turn.key === turn.requestId &&
+    running?.id !== turn.requestId &&
+    answered &&
+    lastQuestion.content === turn.content;
   const unfinished = turns.filter(
     (turn) =>
       !isFinished(turn.phase) &&
+      !endedHere(turn) &&
       (turn.requestId === null
         ? !(turn.kind === "send" && waitingWords.has(turn.content))
         : !queued.has(turn.requestId)),
