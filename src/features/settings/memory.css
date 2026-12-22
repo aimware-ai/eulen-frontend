@@ -5,8 +5,10 @@
  * (settings.css).
  */
 
+/* Stacks are flex columns, as the page's parts are (settings.css, on WebKit's layout of nested grids). */
 .eulen-memory-list {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -37,7 +39,8 @@
 }
 
 .eulen-memory-group {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
