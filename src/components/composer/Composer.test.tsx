@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import type { ComposerProps } from "./Composer";
@@ -71,6 +71,27 @@ function Draft() {
   );
 }
 
+/**
+ * A screen whose layout effect types into the field, unreported, once it is on the page and before any
+ * painting.
+ */
+function TypedAtOnce() {
+  const [value, setValue] = useState("");
+  const holder = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = holder.current?.querySelector("textarea");
+    if (!element) throw new Error("The field is on the page.");
+    element.value = "Early";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  }, []);
+  return (
+    <div ref={holder}>
+      <Composer value={value} onValueChange={setValue} onSend={() => undefined} />
+      <output aria-label="Draft">{value}</output>
+    </div>
+  );
+}
+
 describe("Composer", () => {
   it("sends with Enter, keeps Shift+Enter for a new line, and plays its press", async () => {
     const onSend = vi.fn<() => void>();
@@ -98,6 +119,19 @@ describe("Composer", () => {
     // What React does report is reported once, as before.
     await userEvent.type(element, "!");
     expect(screen.getByRole("status", { name: "Draft" })).toHaveTextContent("Early!");
+  });
+
+  it("keeps an unreported input that comes the moment the field is on the page", async () => {
+    // Chromium in CI, 2026-12-22 (groups.spec.ts:224 on PR #125): with the field's own listener added
+    // after the browser painted, words typed as the app opened came before it and were lost all the
+    // same. A screen's layout effect runs once the field is on the page and before any painting: an
+    // input from there must be reported.
+    renderIn(<TypedAtOnce />);
+    // The field's listener reports once React has had its turn: a microtask later.
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "Draft" })).toHaveTextContent("Early"),
+    );
+    expect(field()).toHaveValue("Early");
   });
 
   it("never sends with the Enter an input method is still composing with", () => {
