@@ -144,6 +144,7 @@ let dashboard: () => Response;
 let capabilities: () => Response;
 let taskCapabilities: () => Response;
 let courseActivity: () => Response;
+let recaps: (cursor: string | null) => Response;
 let me: Me;
 
 /** A student set up: Courses are for them, so the Dashboard asks which they are working in. */
@@ -192,10 +193,14 @@ beforeEach(() => {
   taskCapabilities = () =>
     json(200, { max_standing: 50, standing: 0, monitoring_check_credits: "0" });
   courseActivity = () => json(200, []);
+  recaps = () => json(200, [basic().latest_recap]);
   me = STUDENT;
   fetchMock.mockImplementation((input) => {
     const url = urlOf(input);
     if (url.endsWith("/v1/dashboard")) return Promise.resolve(dashboard());
+    if (url.includes("/v1/recaps?")) {
+      return Promise.resolve(recaps(new URL(url).searchParams.get("cursor")));
+    }
     if (url.endsWith("/v1/course-activity")) return Promise.resolve(courseActivity());
     if (url.endsWith("/v1/usage")) return Promise.resolve(json(200, USAGE));
     if (url.endsWith("/v1/capabilities")) return Promise.resolve(capabilities());
@@ -263,7 +268,9 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("4 days in a row")).toBeInTheDocument();
     expect(screen.getByText("Including today.")).toBeInTheDocument();
     expect(
-      screen.getByText("A day counts when you get an answer to a message or review flashcards."),
+      screen.getByText(
+        "A day counts when you get an answer to a message, review flashcards or read three pages of your files.",
+      ),
     ).toBeVisible();
     expect(screen.getByText("Days you studied, by week")).toBeInTheDocument();
 
@@ -315,6 +322,80 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("Flashcards reviewed")).toBeInTheDocument();
     expect(screen.getByText("48")).toBeInTheDocument();
     expect(screen.queryByText("Messages answered")).toBeNull();
+  });
+
+  it("says a week studied by reading alone as that", async () => {
+    const recap = basic().latest_recap;
+    dashboard = () =>
+      json(
+        200,
+        basic({ latest_recap: { ...recap, facts: { ...recap.facts, turns: 0, pages_read: 31 } } }),
+      );
+    setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "What this recap is drawn from" }),
+    );
+    expect(screen.getByText("Pages read")).toBeInTheDocument();
+    expect(screen.getByText("31")).toBeInTheDocument();
+  });
+
+  it("says what the days add up to, and when each milestone was reached", async () => {
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          study_record: {
+            longest_streak: 9,
+            study_days: 41,
+            milestones: [{ days: 7, reached_on: "2026-10-04" }],
+          },
+        }),
+      );
+    setup();
+    expect(await screen.findByText("Longest run")).toBeVisible();
+    expect(screen.getByText("9 days in a row")).toBeVisible();
+    expect(screen.getByText("41")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Milestones you’ve reached" }));
+    expect(screen.getByText("7 days in a row")).toBeInTheDocument();
+    expect(screen.getByText("October 4, 2026")).toBeInTheDocument();
+  });
+
+  it("opens the earlier weeks a page at a time, without the one already shown", async () => {
+    const latest = basic().latest_recap;
+    const week = (id: string, start: string, summary: string) => ({
+      ...latest,
+      id,
+      week_start: start,
+      summary,
+      facts: null,
+    });
+    recaps = (cursor) =>
+      cursor === null
+        ? json(200, [latest, week(TASK, "2026-11-23", "Second week.")], {
+            Link: '<https://api.test/v1/recaps?cursor=next>; rel="next"',
+            "X-Next-Cursor": "next",
+          })
+        : json(200, [week(WATCH, "2026-11-16", "First week.")]);
+    setup();
+    const open = await screen.findByRole("button", { name: "Earlier weeks" });
+    expect(fetchMock.mock.calls.some(([input]) => urlOf(input).includes("/v1/recaps"))).toBe(false);
+    await userEvent.click(open);
+    expect(await screen.findByText("Second week.")).toBeInTheDocument();
+    expect(screen.getAllByText(latest.summary)).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("First week.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    expect(screen.getByRole("article", { name: "November 16" })).toBeInTheDocument();
+  });
+
+  it("says when there is no earlier week, and when they could not be read", async () => {
+    recaps = () => json(400, { error: { code: "invalid_request", message: null } });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Earlier weeks" }));
+    expect(await screen.findByText("Earlier weeks couldn’t load.")).toBeInTheDocument();
+    recaps = () => json(200, [basic().latest_recap]);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No earlier recaps yet.")).toBeInTheDocument();
   });
 
   it("lists the exams the student saved on any plan here, each leading to its course", async () => {

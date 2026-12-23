@@ -57,7 +57,8 @@ The words mirror the backend's emails (`eulen/services/copy.py`), so a student r
 | `agent_task_result`, paused | a task paused | "Your task is paused" / "Your task “{task}” is paused, so it won't run again until you resume it." | the task's page (N4 amended) |
 | `council_ready` | a Council session finished | "Your Council session is ready" / "Your Council session has finished, and its answer is ready for you to read." | the session's thread (`thread_id`; D40, N4 amended). An older notification without a thread leads to `/council/$sessionId`, which redirects to the session's thread, or to a new chat when it has none |
 | `weekly_recap` | a week with something to report | "Your week, summed up" / "Your recap for the week of {date} is ready." | `/dashboard` (N4, amended 2026-12-10) |
-| `streak_milestone` | a streak reached a milestone | "{days} days in a row" / "You've studied with me every day for the last {days} days." | `/dashboard` (N4, amended 2026-12-10) |
+| `streak_milestone` | a streak reached a milestone | "{days} days in a row" / "You've studied with me every day for the last {days} days." | `/dashboard` (N4, amended 2026-12-10). The backend neither raises nor lists it on a plan with no Dashboard (founder, 2026-12-23) |
+| `study_reminder` | the time the student chose, on a day not studied yet (`23-settings-account.md` S17) | "Time to study" / "This is the study time you asked me to remind you of." and, where any are, "You have {count} cards due for review." | `/cards/review` with cards due; nowhere without |
 | `usage_window`, approaching | a pool nearly spent | "You're close to the end of your messages" (or web searches) / the email's line | `/plan` |
 | `usage_window`, refilled | a pool full again | "Your messages have refilled" (or web searches) / the email's line | `/plan` |
 | `billing` | a seat ends in seven days | "Your seat ends on {date}" / the charge or pause line, with the institution and the price | `/plan` |

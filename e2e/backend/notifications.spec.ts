@@ -2,7 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { z } from "../../src/lib/api/zod";
 import { guardFirefoxAriaReflection, wcagViolations } from "../axe";
-import { API, apiGet, newStudent, notify, type Session, storedThread } from "./backend";
+import { API, apiGet, newStudent, notify, onPlan, type Session, storedThread } from "./backend";
 
 /**
  * Notifications against a real eulen-backend (27-notifications.md §12): a notification the backend
@@ -83,7 +83,9 @@ test("a notification arrives live, is counted, listed, and read by being seen", 
   await expect(row.getByText("New")).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);
 
-  // On the page, an arrival is announced and drawn at the top, not toasted.
+  // On the page, an arrival is announced and drawn at the top, not toasted. A streak is told only on a
+  // plan with a Dashboard.
+  onPlan(student, "plus");
   await notify(student, "streak_milestone", { days: 7 });
   await expect(list.getByRole("listitem").first()).toContainText("7 days in a row");
   await expect(page.locator(".eulen-toast", { hasText: "7 days in a row" })).toHaveCount(0);
@@ -160,6 +162,7 @@ test("the page and the rail in Arabic", async ({ page, browserName }) => {
     body: JSON.stringify({ preferred_language: "ar" }),
   });
   expect(saved.status, await saved.clone().text()).toBe(200);
+  onPlan(student, "plus");
   await notify(student, "streak_milestone", { days: 30 });
   await openApp(page, student, "/notifications", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");

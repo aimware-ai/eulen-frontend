@@ -327,6 +327,7 @@ const WORKSPACE: Record<string, unknown> = {
   // Settings (23-settings-account.md): every category with its defaults, and what a picture may be.
   "/v1/notifications/preferences": [
     "streak_milestone",
+    "study_reminder",
     "agent_task_result",
     "council_ready",
     "weekly_recap",

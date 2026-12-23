@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { BarChart } from "../../components/bar-chart";
 import { Button, ButtonLink, LinkButton } from "../../components/button";
-import { firstDayOfWeek, instantOf } from "../../components/date-picker/calendar-date";
+import { instantOf } from "../../components/date-picker/calendar-date";
 import { Disclosure } from "../../components/disclosure";
 import { Facts } from "../../components/facts";
 import { ItemHighlight } from "../../components/highlight/ItemHighlight";
@@ -28,22 +28,16 @@ import type {
   Dashboard,
   Deadline,
   Finding,
-  Recap,
   RecentThread,
   Streak,
+  StudyRecord,
 } from "./api";
 import { DashboardI18n } from "./DashboardI18n";
-import type { MessageId } from "./messages";
 import { useDashboard } from "./queries";
+import { RecapSection } from "./RecapSection";
+import { useTranslate } from "./translate";
 import { studyWeeks } from "./weeks";
 import "./dashboard.css";
-
-type Translate = (id: MessageId, values?: Record<string, string | number>) => string;
-
-function useTranslate(): Translate {
-  const intl = useIntl();
-  return (id, values) => intl.formatMessage({ id }, values);
-}
 
 /**
  * The Dashboard (33-dashboard.md): the student's own day at its head, then what needs them now, what
@@ -180,7 +174,9 @@ function DashboardPage() {
               </Section>
             )
           ) : (
-            <RecapSection recap={data.latest_recap} />
+            <Section id="eulen-dashboard-recap" title={t("dashboard.recap")}>
+              <RecapSection latest={data.latest_recap} />
+            </Section>
           )}
           <Allowance />
         </div>
@@ -618,7 +614,7 @@ function WorkingIn() {
 function StudyDays({ streak, data }: { streak: Streak; data: Dashboard }) {
   const t = useTranslate();
   const intl = useIntl();
-  const weeks = studyWeeks(data.activity, firstDayOfWeek(intl.locale));
+  const weeks = studyWeeks(data.activity);
   const total = weeks?.reduce((sum, week) => sum + week.days, 0) ?? 0;
   let line: ReactNode = null;
   if (streak.days > 0) {
@@ -647,6 +643,7 @@ function StudyDays({ streak, data }: { streak: Streak; data: Dashboard }) {
         <div className="eulen-dashboard-streak">
           {line}
           <p className="eulen-dashboard-muted eulen-dashboard-rule">{t("dashboard.streak.rule")}</p>
+          {data.study_record === null ? null : <Record record={data.study_record} />}
         </div>
         {weeks === null || total === 0 ? null : (
           <BarChart
@@ -685,97 +682,35 @@ function StudyDays({ streak, data }: { streak: Streak; data: Dashboard }) {
   );
 }
 
-/** The week's recap: the paragraph first, and what it was written from one step away (§6.5; D8). */
-function RecapSection({ recap }: { recap: Recap }) {
+/** What the student's days add up to: their longest run, their days in all, and each milestone's day (D24). */
+function Record({ record }: { record: StudyRecord }) {
   const t = useTranslate();
   const intl = useIntl();
-  const facts = recap.facts;
-  const start = Date.parse(`${recap.week_start}T12:00:00Z`);
-  const end = facts === null ? null : Date.parse(`${facts.week_end}T12:00:00Z`);
-  const range =
-    end === null || Number.isNaN(end)
-      ? intl.formatDate(start, { day: "numeric", month: "long", timeZone: "UTC" })
-      : intl.formatDateTimeRange(start, end, { day: "numeric", month: "long", timeZone: "UTC" });
   return (
-    <Section id="eulen-dashboard-recap" title={t("dashboard.recap")}>
-      <div className="eulen-dashboard-recap">
-        <p className="eulen-dashboard-muted">{range}</p>
-        <p className="eulen-dashboard-recap-text" dir="auto" lang={recap.language ?? undefined}>
-          {recap.summary}
-        </p>
-      </div>
-      {facts === null ? null : (
-        <Disclosure label={t("dashboard.recap.facts")}>
+    <div className="eulen-dashboard-record">
+      <Facts
+        facts={[
+          {
+            id: "longest",
+            label: t("dashboard.record.longest"),
+            value: t("dashboard.streak.days", { days: record.longest_streak }),
+          },
+          { id: "total", label: t("dashboard.record.total"), value: record.study_days },
+        ]}
+      />
+      {record.milestones.length === 0 ? null : (
+        <Disclosure label={t("dashboard.record.milestones")}>
           <Facts
             className="eulen-dashboard-facts"
-            facts={[
-              {
-                id: "days",
-                label: t("dashboard.recap.daysStudied"),
-                value: t("dashboard.recap.daysStudied.value", {
-                  days: facts.days_studied,
-                  total: 7,
-                }),
-              },
-              facts.turns > 0 && {
-                id: "turns",
-                label: t("dashboard.recap.turns"),
-                value: facts.turns,
-              },
-              facts.cards_reviewed > 0 && {
-                id: "cards",
-                label: t("dashboard.recap.cards"),
-                value: facts.cards_reviewed,
-              },
-              facts.streak_days > 0 && {
-                id: "streak",
-                label: t("dashboard.recap.streak"),
-                value: t("dashboard.streak.days", { days: facts.streak_days }),
-              },
-              facts.courses.length > 0 && {
-                id: "courses",
-                label: t("dashboard.recap.courses"),
-                value: <Items items={facts.courses} />,
-              },
-              facts.topics.length > 0 && {
-                id: "topics",
-                label: t("dashboard.recap.topics"),
-                value: <Items items={facts.topics} />,
-              },
-              facts.task_results.length > 0 && {
-                id: "findings",
-                label: t("dashboard.recap.findings"),
-                value: <Items items={facts.task_results} />,
-              },
-              facts.milestones.length > 0 && {
-                id: "milestones",
-                label: t("dashboard.recap.milestones"),
-                value: (
-                  <Items
-                    items={facts.milestones.map((days) => t("dashboard.streak.days", { days }))}
-                  />
-                ),
-              },
-            ]}
+            facts={record.milestones.map((milestone) => ({
+              id: String(milestone.days),
+              label: t("dashboard.streak.days", { days: milestone.days }),
+              value: dayWords(intl, milestone.reached_on, true),
+            }))}
           />
         </Disclosure>
       )}
-    </Section>
-  );
-}
-
-/** Names a person or Eulen wrote (a thread's title, a task's words), each in its own direction. */
-function Items({ items }: { items: readonly string[] }) {
-  return (
-    <ul className="eulen-dashboard-items">
-      {items.map((item, index) => (
-        // The same title can appear twice in a week; its place keeps the two apart.
-        // oxlint-disable-next-line react/no-array-index-key
-        <li key={`${index}-${item}`} dir="auto">
-          {item}
-        </li>
-      ))}
-    </ul>
+    </div>
   );
 }
 

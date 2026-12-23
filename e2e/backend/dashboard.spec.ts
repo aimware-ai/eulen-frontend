@@ -243,7 +243,8 @@ test.describe("The Dashboard", () => {
     await expect(links.nth(0)).toHaveAttribute("href", `/chat/${older}`);
     await expect(links.nth(1)).toHaveAttribute("href", `/chat/${newer}`);
 
-    await expect(page.getByText("2 days in a row")).toBeVisible();
+    // The run as the page's figure; the longest run beside it can say the same words.
+    await expect(page.locator(".eulen-dashboard-figure")).toHaveText("2 days in a row");
     await expect(page.getByText("Including today.")).toBeVisible();
     await expect(page.getByText("Days you studied, by week")).toBeVisible();
     // Nothing due and no tasks on Plus: no "Up next" at all.
