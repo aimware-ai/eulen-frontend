@@ -222,6 +222,13 @@ function keepOrder() {
   vi.spyOn(Math, "random").mockReturnValue(0.999);
 }
 
+/** The field to type an answer in, once the frame that moves focus to the card's question has passed. */
+async function answerField(): Promise<HTMLElement> {
+  const field = await screen.findByRole("textbox", { name: "Your answer" });
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Question" })).toHaveFocus());
+  return field;
+}
+
 describe("studying a set", () => {
   it("reveals and grades flashcards by key, saves the whole set once, and shows what was saved", async () => {
     keepOrder();
@@ -318,7 +325,7 @@ describe("studying a set", () => {
     });
     await user.click(screen.getByRole("button", { name: /Next/ }));
 
-    await user.type(await screen.findByRole("textbox", { name: "Your answer" }), "O2");
+    await user.type(await answerField(), "O2");
     await user.keyboard("{Enter}");
     expect(await screen.findByText("Not quite")).toBeVisible();
     expect(screen.getByText("Expected")).toBeVisible();
@@ -349,7 +356,7 @@ describe("studying a set", () => {
     );
     const user = userEvent.setup();
     setup(() => <SetStudyScreen setId={SET} scope="all" attempt={null} />, `/cards/${SET}/study`);
-    await user.type(await screen.findByRole("textbox", { name: "Your answer" }), "Oxygen");
+    await user.type(await answerField(), "Oxygen");
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn’t check your answer.");
     expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveValue("Oxygen");
