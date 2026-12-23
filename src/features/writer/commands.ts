@@ -1,6 +1,6 @@
 import type { Path, TElement, TNode } from "platejs";
 import type { PlateEditor } from "platejs/react";
-import { LIMITS } from "./content";
+import { type EditorValue, hasSpare, LIMITS } from "./content";
 
 /**
  * The document's editing commands (32-writer.md §5.2), on Plate's editor: the text style of the blocks
@@ -177,6 +177,10 @@ export function caretBlock(editor: PlateEditor): { index: number; start: string 
   const path = editor.selection?.anchor.path;
   const top = path?.[0];
   if (path === undefined || top === undefined || editor.children[top] === undefined) return null;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the editor's tree, kept to its shape by the normalizer.
+  const value = editor.children as EditorValue;
+  // The paragraph after a table or the like is not saved while it is empty, so it cannot be named.
+  if (top === value.length - 1 && hasSpare(value)) return null;
   const storedAs = (node: TNode) =>
     isList(node) ? Math.max(1, Math.ceil(node.children.length / LIMITS.listItems)) : 1;
   let index = 0;

@@ -262,7 +262,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
           client,
           document.id,
           proposal,
-          result.kind === "all" ? null : kind.fromUnits(result.units),
+          result.kind === "all" ? null : kind.fromUnits(result.units, proposed ?? undefined),
         );
         onProposal({ kind: "done", proposal });
         restart(applied);

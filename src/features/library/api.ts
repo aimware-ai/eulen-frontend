@@ -296,10 +296,42 @@ const spansSchema = z.array(z.object({ text: z.string(), italic: z.boolean() }))
 export type CitationSpans = z.output<typeof spansSchema>;
 
 const citationsSchema = z.object({
-  citations: z.array(z.object({ item_id: z.uuid(), entry: spansSchema, in_text: spansSchema })),
+  citations: z.array(
+    z.object({
+      item_id: z.uuid(),
+      entry: spansSchema,
+      in_text: spansSchema,
+      /** Its number, in a style that numbers its list. */
+      number: z.number().int().nullable().default(null),
+    }),
+  ),
 });
+export type WrittenCitation = z.output<typeof citationsSchema>["citations"][number];
 
-/** One reference written in a style: its entry in a list of references, and as cited in the text. */
+/**
+ * References written in a style, in the order the style lists them: each one's entry, and as cited in
+ * the text. `ids` in the order they are first cited; one no longer in the Library is left out.
+ */
+export async function citeReferences(
+  client: ApiClient,
+  ids: readonly string[],
+  style: CitationStyle,
+  language: string,
+  signal?: AbortSignal,
+): Promise<WrittenCitation[]> {
+  const { citations } = await client.request({
+    method: "POST",
+    path: "/v1/references/citations",
+    body: { item_ids: ids, style, language },
+    schema: citationsSchema,
+    // Written by rule and stored nowhere: asking again is harmless, so it may be retried.
+    idempotencyKey: crypto.randomUUID(),
+    ...(signal === undefined ? {} : { signal }),
+  });
+  return citations;
+}
+
+/** One reference written in a style. */
 export async function citeReference(
   client: ApiClient,
   id: string,
@@ -307,15 +339,7 @@ export async function citeReference(
   language: string,
   signal?: AbortSignal,
 ) {
-  const { citations } = await client.request({
-    method: "POST",
-    path: "/v1/references/citations",
-    body: { item_ids: [id], style, language },
-    schema: citationsSchema,
-    // Written by rule and stored nowhere: asking again is harmless, so it may be retried.
-    idempotencyKey: crypto.randomUUID(),
-    ...(signal === undefined ? {} : { signal }),
-  });
+  const citations = await citeReferences(client, [id], style, language, signal);
   return citations.find((citation) => citation.item_id === id) ?? null;
 }
 

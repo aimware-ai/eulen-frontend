@@ -182,6 +182,7 @@ describe("a document in the workspace", () => {
       "Link",
       "Bulleted list",
       "Numbered list",
+      "Insert",
     ]);
     expect(within(toolbar).getByRole("combobox", { name: "Text style" })).toBeInTheDocument();
     // One tab stop for the whole row (the ARIA toolbar pattern).

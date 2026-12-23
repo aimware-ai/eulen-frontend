@@ -288,6 +288,164 @@
   justify-self: start;
 }
 
+/* A table scrolls inside its own box, so a wide one never widens the page. */
+.eulen-writer-table {
+  margin-block: 0 var(--space-4);
+  overflow-x: auto;
+}
+
+.eulen-writer-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.eulen-writer-table :is(th, td) {
+  min-inline-size: 5rem;
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--type-reading-body-size);
+  font-weight: var(--weight-regular);
+  line-height: var(--type-reading-body-leading);
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--color-border-control);
+}
+
+.eulen-writer-table th {
+  font-weight: var(--weight-semibold);
+  background-color: var(--color-fill);
+}
+
+.eulen-writer-code {
+  margin-block: 0 var(--space-4);
+  margin-inline: 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  font-family: var(--font-code);
+  font-size: var(--type-code-size);
+  color: var(--color-code-text);
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background-color: var(--color-code-surface);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+}
+
+.eulen-writer-math {
+  margin-block: 0 var(--space-4);
+}
+
+.eulen-writer-formula {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.eulen-writer-math .eulen-writer-formula {
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+}
+
+/* Where the caret stands on a formula, a citation or the bibliography, the whole of it is marked. */
+.eulen-writer-surface [data-selected],
+.eulen-writer-formula:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-writer-formula:hover {
+    background-color: var(--color-fill);
+  }
+}
+
+.eulen-writer-reference {
+  background-color: var(--color-fill);
+  border-radius: var(--radius-control);
+}
+
+.eulen-writer-bibliography {
+  margin-block: 0 var(--space-4);
+}
+
+.eulen-writer-bibliography-entries {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each entry's lines after its first are set in, as every style asks. */
+.eulen-writer-bibliography-entries li {
+  padding-inline-start: 2em;
+  font-family: var(--font-ui);
+  font-size: var(--type-reading-body-size);
+  line-height: var(--type-reading-body-leading);
+  text-indent: -2em;
+}
+
+.eulen-writer-dialog-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-writer-formula-preview {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.eulen-writer-formula-preview figcaption {
+  font-size: var(--type-footnote-size);
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------- Choosing from the Library - */
+
+.eulen-writer-pick {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-writer-pick-scroll {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  max-block-size: 18rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.eulen-writer-pick-list {
+  display: grid;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-writer-pick-state {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.eulen-writer-pick-state p {
+  margin: 0;
+}
+
 .eulen-writer-other {
   padding: var(--space-2) var(--space-3);
   border: 1px dashed var(--color-border-control);
@@ -409,7 +567,7 @@
   color: var(--color-text-secondary);
 }
 
-:is(.eulen-writer-ins, .eulen-writer-del) > :is(p, ul, ol, h1, h2, h3, figure) {
+:is(.eulen-writer-ins, .eulen-writer-del) > :is(p, ul, ol, h1, h2, h3, figure, div, pre) {
   text-decoration: inherit;
 }
 

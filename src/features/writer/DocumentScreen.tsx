@@ -84,6 +84,13 @@ function refusalWords(t: T, state: Extract<SaveState, { kind: "refused" }>, kind
         return t("writer.refused.paragraphTooComplex");
       case "tooManyBlocks":
         return t("writer.refused.tooManyBlocks", { max: LIMITS.blocks });
+      case "tableTooLarge":
+        return t("writer.refused.tableTooLarge", {
+          rows: LIMITS.tableRows,
+          columns: LIMITS.tableColumns,
+        });
+      case "codeTooLong":
+        return t("writer.refused.codeTooLong", { max: LIMITS.codeText });
       case "tooManySlides":
         return t("writer.refused.tooManySlides", { max: SLIDES_LIMITS.slides });
       case "slideTitleTooLong":
