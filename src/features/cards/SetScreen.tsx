@@ -12,9 +12,9 @@ import {
   DropdownSeparator,
   DropdownTrigger,
 } from "../../components/dropdown";
-import { Input } from "../../components/input";
 import { ConfirmModal } from "../../components/modal";
 import { Placeholder } from "../../components/placeholder";
+import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
 import { toast } from "../../components/toast/toast";
@@ -279,8 +279,7 @@ function CardsTab({ set, clock }: { set: CardSet; clock: Clock }) {
   return (
     <div className="eulen-cards-section">
       {terms ? (
-        <Input
-          type="search"
+        <SearchField
           label={t("cards.terms.find")}
           value={query}
           onValueChange={setQuery}

@@ -1,11 +1,22 @@
 import { useLayoutEffect, useRef } from "react";
 
+export interface SegmentIndicatorProps {
+  /** The class of the segments it travels between; the chosen one carries `data-checked`. */
+  segment?: string;
+  /** The indicator's own class, which draws it. */
+  className?: string;
+}
+
 /**
- * The surface under a segmented row's chosen segment (docs/design/components/Dropdown.md §Segmented
- * row). It travels to the new choice on `motion.toggle`; the first placement, and any change of the
- * row's size, is instant. Render it as the first child of `.eulen-menu-segments`.
+ * The surface under a segmented choice's chosen segment: the Dropdown's segmented row
+ * (docs/design/components/Dropdown.md §Segmented row) and the Segmented Control
+ * (SegmentedControl.md). It travels to the new choice on `motion.toggle`; the first placement, and
+ * any change of the row's size, is instant. Render it as the first child of the row of segments.
  */
-export function SegmentIndicator() {
+export function SegmentIndicator({
+  segment = "eulen-menu-segment",
+  className = "eulen-menu-segment-indicator",
+}: SegmentIndicatorProps) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
@@ -17,7 +28,7 @@ export function SegmentIndicator() {
     let placedAt = "";
 
     const place = (instant: boolean) => {
-      const chosen = track.querySelector<HTMLElement>(".eulen-menu-segment[data-checked]");
+      const chosen = track.querySelector<HTMLElement>(`.${segment}[data-checked]`);
       if (!chosen) {
         indicator.removeAttribute("data-visible");
         placedAt = "";
@@ -45,7 +56,7 @@ export function SegmentIndicator() {
       observer.disconnect();
       resize?.disconnect();
     };
-  }, []);
+  }, [segment]);
 
-  return <span ref={ref} className="eulen-menu-segment-indicator" aria-hidden="true" />;
+  return <span ref={ref} className={className} aria-hidden="true" />;
 }

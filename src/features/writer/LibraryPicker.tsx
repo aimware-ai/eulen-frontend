@@ -1,10 +1,9 @@
-import { Search } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
-import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
 import { Radio, RadioGroup } from "../../components/radio";
+import { SearchField } from "../../components/search-field";
 import { useRouterAnchor } from "../chat/anchor";
 import { useSettledQuery } from "../courses/queries";
 import { type LibraryItem } from "../library/api";
@@ -149,15 +148,12 @@ export function LibraryPicker({
 
   return (
     <div className="eulen-writer-pick">
-      <Input
-        type="search"
+      <SearchField
         aria-label={searchLabel}
         placeholder={searchLabel}
-        leadingIcon={<Search strokeWidth={2} />}
         value={typed}
         onValueChange={setTyped}
         disabled={disabled}
-        dir="auto"
         {...(error === undefined ? {} : { error })}
       />
       <div className="eulen-writer-pick-scroll">

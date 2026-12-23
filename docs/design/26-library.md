@@ -100,7 +100,7 @@ The `@` list shows this thread's ready files first, then Library items matching 
 
 ## 5. Behavior, by area
 
-- **Search:** typed into the field, sent 300 ms after the last key, kept in `?q=`; Escape in the field clears it. A search shows its results in place, with "No items match" and "Clear search and filters" when none do.
+- **Search:** typed into the field, sent 300 ms after the last key, kept in `?q=`; Escape in the field, or its Clear button, clears it. A search shows its results in place, with "No items match" and "Clear search and filters" when none do.
 - **Kind, tag and course:** the kind chips are one choice (the pressed chip is the current one, `aria-pressed`); the tag Select lists the student's tags with their counts, "All tags" first.
 - **Add files:** the button opens the picker (multiple); a drag of files over the page shows the drop hint over the list ("Drop to add to your Library"); dropping adds them. Files are refused before sending when too large, not readable by Eulen, or empty.
 - **Remove:** immediate; the row leaves; a toast "Removed {title}" (or "Removed {count} items") with Undo. From an item's page, removing goes back to the list with the same toast.
@@ -118,7 +118,7 @@ The `@` list shows this thread's ready files first, then Library items matching 
 | Component | Used for | New or extended |
 |---|---|---|
 | Rail | the Library surface | used as built |
-| Input (search), Chip (kind, tags), Select (tag), Button family, Dropdown (row and page menus), Checkbox (Select mode), Toast (Undo), Banner, StateMessage, Placeholder, Tooltip, InlineRename, Textarea, Card (import), EulenCharacter (`17-character.md`), SourcePassage, FileTypeIcon, ReferenceId | as named in §4 | used as built |
+| Search field, Chip (kind, tags), Select (tag), Button family, Dropdown (row and page menus), Checkbox (Select mode), Toast (Undo), Banner, StateMessage, Placeholder, Tooltip, InlineRename, Textarea, Card (import), EulenCharacter (`17-character.md`), SourcePassage, FileTypeIcon, ReferenceId | as named in §4 | used as built |
 | Composer | the `@` list fed by a search: `onQuery(query)` and `pending` on a list | extended (`components/Composer.md`) |
 | Source panel | an action under the quote: `action` | extended (`components/SourcePanel.md`) |
 
