@@ -40,9 +40,9 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | Kinds | segmented `Tabs`, sm: Chat files, Library, Writer, Courses, My studies | My studies only with a `course` |
 | A replacing note | `output` | footnote, secondary: "Choosing here replaces what you chose in {kind}." |
 | Files, Library items | a `CheckboxGroup`, sm, named by its kind | scrolls within `min(16rem, 40vh)`; chosen ones first |
-| Library search | `Input` type search, sm, labeled | above its rows |
+| Library search | `SearchField`, sm, labeled | above its rows |
 | Writer | a `CheckboxGroup`, sm, named Writer: the student's documents, most recently edited first, with "Show more" for the next page | no search: the `@` list finds one by name (added 2026-12-22, `32-writer.md` §4.7) |
-| Courses | `Input` type search, sm, labeled "Search courses", above a `RadioGroup` named Courses: one course, each with its university where searched | the chosen course first, kept while the search no longer finds it (added 2026-12-21, `46-courses.md` §4.4) |
+| Courses | `SearchField`, sm, labeled "Search courses", above a `RadioGroup` named Courses: one course, each with its university where searched | the chosen course first, kept while the search no longer finds it (added 2026-12-21, `46-courses.md` §4.4) |
 | My studies | one `Checkbox`: "Answer from what I study", described by the course | |
 | Limit note | `output` | "You can choose up to {max} sources." |
 | Actions | Clear (ghost, sm, only with a choice), Done (`PopoverClose`) | at the end |

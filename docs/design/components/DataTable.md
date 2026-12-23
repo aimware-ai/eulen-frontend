@@ -82,7 +82,7 @@ The glide is driven by Motion's `animate` on a number, and each row is drawn fro
 | A sort header pressed | `tap`, subtle |
 | A row's or the page's checkbox | the Checkbox's `toggle`, back when it clears |
 | Previous, next, first, last page | `navigate`, subtle, back or forward (15-sound.md §4: pagination), in place of the button's tap |
-| Typing in the search | `type`, from the Input |
+| Typing in the search, and clearing it | `type` and `close`, subtle, from the Search field |
 | Filters, columns menu, rows per page | the Dropdown's and the Select's own cues |
 | Try again, clear search, selection actions | their buttons' cues |
 

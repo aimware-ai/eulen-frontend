@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { BookUp, History, Plus, Search } from "lucide-react";
+import { BookUp, History, Plus } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList, formatFileSize } from "../../components/attachment";
@@ -13,8 +13,8 @@ import {
   DropdownItem,
   DropdownTrigger,
 } from "../../components/dropdown";
-import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
+import { SearchField } from "../../components/search-field";
 import { Select } from "../../components/select";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
@@ -306,21 +306,13 @@ function ListPage() {
     >
       <div className="eulen-library-column">
         <div className="eulen-library-toolbar">
-          <Input
-            type="search"
+          <SearchField
             className="eulen-library-search"
             aria-label={intl.formatMessage({ id: "library.search.label" })}
             placeholder={intl.formatMessage({ id: "library.search.label" })}
-            leadingIcon={<Search strokeWidth={2} />}
             value={typed}
             maxLength={capabilities.data?.max_query_length ?? 200}
             onValueChange={setTyped}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && typed !== "") {
-                event.preventDefault();
-                setTyped("");
-              }
-            }}
           />
           <Button
             leadingIcon={<Plus strokeWidth={2} />}

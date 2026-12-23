@@ -8,6 +8,7 @@ import { Input } from "../../components/input";
 import { NumberField } from "../../components/number-field";
 import { Placeholder } from "../../components/placeholder";
 import { Radio, RadioGroup } from "../../components/radio";
+import { SearchField } from "../../components/search-field";
 import { Spinner } from "../../components/spinner/Spinner";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
 import { Textarea } from "../../components/textarea";
@@ -136,8 +137,7 @@ function LibraryPicker({
 
   return (
     <div className="eulen-cards-picker">
-      <Input
-        type="search"
+      <SearchField
         label={t("cards.make.source.search")}
         value={text}
         onValueChange={setText}

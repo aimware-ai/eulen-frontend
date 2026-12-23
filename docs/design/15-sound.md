@@ -67,6 +67,7 @@ Pick the cue by the job, then the emphasis by the consequence.
 | Card that is a link / a button | `navigate`, subtle / `tap`, subtle |
 | Action card: filter on / off; action; link | `toggle`, subtle / `toggle`, subtle, back; `tap`, subtle; `navigate`, subtle |
 | Announcement closed | `close`, subtle |
+| A search field cleared, by its button or Escape (`components/SearchField.md`) | `close`, subtle |
 | Tab, segmented control, radio | `select`, with the direction of the move |
 | Tabs scrolled by a scroll button at an edge | `navigate`, subtle, with direction |
 | A chart's summary rolls to a new value (`components/BarChart.md`) | `count`, subtle, back when it falls; silent when it changes again within a second |
@@ -165,6 +166,8 @@ Pick the cue by the job, then the emphasis by the consequence.
 - **Toast:** work started and settled, dismissal, and copying a reference (`components/Toast.md` §Sound).
 - **Dropdown and Select:** opening and closing, choices, checked rows and segments with their direction, submenus (`components/Dropdown.md` §Sound, `components/Select.md` §Sound).
 - **Tabs and Bar Chart:** a tab chosen, with its direction; a scroll button; a chart's summary rolling (`components/Tabs.md` §Sound, `components/BarChart.md` §Sound).
+- **Segmented control:** `select` with its direction, for the student's choice only (`components/SegmentedControl.md` §Sound).
+- **Search field:** `close`, subtle, when it is cleared; its typing is the Input's (`components/SearchField.md` §Sound).
 - **Usage Meter:** its figure rolling, and a status that grows more urgent (`components/UsageMeter.md` §Sound).
 - **Split Bar:** a legend press, "Show all", the long legend opening and closing, and the total rolling (`components/SplitBar.md` §Sound).
 - **Progress Bar:** `success`, subtle, or `error` when the work ends, and `loading`, subtle, when it starts again, for changes only, with `silent` to defer to the control that began it (`components/ProgressBar.md` §Sound).

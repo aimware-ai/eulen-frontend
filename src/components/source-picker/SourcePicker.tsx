@@ -1,20 +1,12 @@
-import {
-  BookMarked,
-  BookOpen,
-  GraduationCap,
-  Library,
-  Paperclip,
-  PenLine,
-  Search,
-} from "lucide-react";
+import { BookMarked, BookOpen, GraduationCap, Library, Paperclip, PenLine } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../button";
 import { Checkbox, CheckboxGroup } from "../checkbox";
 import { useComposerCompact } from "../composer/compact";
-import { Input } from "../input";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../popover";
 import { Radio, RadioGroup } from "../radio";
+import { SearchField } from "../search-field";
 import { Spinner } from "../spinner/Spinner";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../tabs";
 import { Tooltip } from "../tooltip";
@@ -321,12 +313,10 @@ export function SourcePicker({
             )}
           </TabsPanel>
           <TabsPanel value="library_item" className="eulen-source-picker-panel">
-            <Input
-              type="search"
+            <SearchField
               size="sm"
               aria-label={intl.formatMessage({ id: "sourcePicker.search" })}
               placeholder={intl.formatMessage({ id: "sourcePicker.search" })}
-              leadingIcon={<Search strokeWidth={2} />}
               value={library.query}
               onValueChange={(query) => library.onQueryChange(query)}
             />
@@ -401,12 +391,10 @@ export function SourcePicker({
           </TabsPanel>
           {courses === null ? null : (
             <TabsPanel value="course" className="eulen-source-picker-panel">
-              <Input
-                type="search"
+              <SearchField
                 size="sm"
                 aria-label={intl.formatMessage({ id: "sourcePicker.courses.search" })}
                 placeholder={intl.formatMessage({ id: "sourcePicker.courses.search" })}
-                leadingIcon={<Search strokeWidth={2} />}
                 value={courses.query}
                 onValueChange={(query) => courses.onQueryChange(query)}
               />

@@ -107,7 +107,7 @@ test("1. an Idle student's second message is refused; they pay for Plus yearly, 
   await send(page, words);
   await page.getByRole("button", { name: "See plans" }).click();
   await expect(heading(page)).toHaveText("Plans");
-  await expect(page.getByRole("tab", { name: "Yearly" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("radio", { name: "Yearly" })).toBeChecked();
   await choose(page, "Plus");
   await page.getByRole("button", { name: "Pay" }).click();
 

@@ -110,7 +110,7 @@ The behavior on a notched iPhone is confirmed on the device in the pre-release p
 ## 9. Direction
 
 - Logical properties everywhere (`margin-inline`, `inset-inline-start`, `border-start-end-radius`, `text-align: start`). Directional icons mirror; non-directional ones do not (`CLAUDE.md` §5).
-- **The physical exceptions,** each disabled for its one line in the stylesheet with its reason: the sliding highlight, the Dropdown's segmented indicator and the Tabs' indicator are placed from the physical left, because they move to positions measured with `offsetLeft`, which is physical in both directions; the vertical Tabs' line indicator undoes that left before taking its logical start.
+- **The physical exceptions,** each disabled for its one line in the stylesheet with its reason: the sliding highlight, the segmented indicator (the Dropdown's and the Segmented control's) and the Tabs' indicator are placed from the physical left, because they move to positions measured with `offsetLeft`, which is physical in both directions; the vertical Tabs' line indicator undoes that left before taking its logical start.
 - Block sides (`top`, `bottom`) are not direction-dependent: Eulen writes horizontally in both languages.
 
 ## 10. The frames
