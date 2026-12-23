@@ -349,7 +349,7 @@ test.describe("the session across tabs", () => {
       await signIn(here, account);
       await here.goto("/settings#account");
       await here.getByRole("button", { name: "Sign out other devices" }).click();
-      await expect(here.getByText("Signed out your other devices")).toBeVisible();
+      await expect(here.getByText("Signed out your other devices").first()).toBeVisible();
       await here.reload();
       await expect(here.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 
