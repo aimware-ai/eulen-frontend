@@ -410,3 +410,33 @@
   display: grid;
   gap: var(--space-4);
 }
+
+.eulen-library-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-library-cited {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.eulen-library-cited > h3,
+.eulen-library-cited > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-library-cited > h3 {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* A title in a citation is italic by the style's own rule. */
+.eulen-library-cited i {
+  font-style: italic;
+  font-synthesis-style: auto;
+}

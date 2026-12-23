@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { GalleryVerticalEnd } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
@@ -8,6 +9,7 @@ import {
   type FeedbackReason,
 } from "../../components/answer-feedback";
 import { AttachmentList, type AttachmentItem } from "../../components/attachment";
+import { Button } from "../../components/button";
 import { FollowUps } from "../../components/follow-ups";
 import {
   AssistantMessage,
@@ -61,6 +63,7 @@ import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
 import { type ChatItem, conversationItems, jobsShown, shownRuns, turnsOfExchange } from "./items";
+import { useMissedOffer } from "./missed";
 import { useOpenSource } from "./Workspace";
 
 /**
@@ -123,6 +126,7 @@ function sentAttachment(attachment: SentAttachment, pending: boolean): Attachmen
 const ResearchRunItem = lazy(async () => ({
   default: (await import("../research/ResearchRun")).ResearchRunItem,
 }));
+const MissedReview = lazy(() => import("../cards/MissedReview"));
 const ResearchFollower = lazy(async () => ({
   default: (await import("../research/ResearchRun")).ResearchFollower,
 }));
@@ -242,6 +246,8 @@ export function Conversation({
   const [trailOpen, setTrailOpen] = useState<ReadonlyMap<string, boolean>>(new Map());
   const keepTrailOpen = (runId: string) => (open: boolean) =>
     setTrailOpen((all) => new Map(all).set(runId, open));
+  const missed = useMissedOffer(detail);
+  const [reviewing, setReviewing] = useState(false);
   const followedRuns = useFollowedRuns();
   const followedSessions = useFollowedSessions();
 
@@ -579,6 +585,20 @@ export function Conversation({
         throw error;
       });
 
+  /** Going over what they missed, offered under the newest answer of a conversation they study in. */
+  const missedFor = (index: number) =>
+    index !== items.length - 1 || running || !missed.suggested ? null : (
+      <Button
+        variant="ghost"
+        size="sm"
+        leadingIcon={<GalleryVerticalEnd strokeWidth={2} />}
+        disabled={!online}
+        onClick={() => setReviewing(true)}
+      >
+        {intl.formatMessage({ id: "threadMenu.reviewMissed" })}
+      </Button>
+    );
+
   /** Follow-up questions go under the newest answer only, once nothing is running. */
   const followUpsFor = (message: Message, index: number) =>
     index !== items.length - 1 || running || readOnly || message.follow_ups.length === 0 ? null : (
@@ -738,6 +758,7 @@ export function Conversation({
               <>
                 {suggestionsFor(message.id, parent?.content, mayRegenerate)}
                 {followUpsFor(message, index)}
+                {missedFor(index)}
               </>
             }
             // A finished answer with words to make cards from (28-flashcards-architecture.md §11).
@@ -993,6 +1014,15 @@ export function Conversation({
 
   return (
     <>
+      {reviewing && missed.newest !== null ? (
+        <Suspense fallback={null}>
+          <MissedReview
+            threadId={threadId}
+            newest={missed.newest}
+            onClose={() => setReviewing(false)}
+          />
+        </Suspense>
+      ) : null}
       {ownRuns.length === 0 ? null : (
         <Suspense fallback={null}>
           <ResearchFollower runs={ownRuns} />

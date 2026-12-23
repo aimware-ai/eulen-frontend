@@ -98,7 +98,7 @@ test("an empty Library invites the first file or import, with no violation", asy
   await expect(page.getByRole("heading", { name: "Your Library is empty." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add files" })).toBeVisible();
   await expect(
-    page.getByRole("main").getByRole("link", { name: "Import references" }).first(),
+    page.getByRole("main").getByRole("link", { name: "Add references" }).first(),
   ).toBeVisible();
   await expect(page.getByText("1.2 GB of 5 GB used")).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);

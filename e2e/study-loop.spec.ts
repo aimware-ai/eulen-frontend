@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { wcagViolations } from "./axe";
+import { guardFirefoxAriaReflection, wcagViolations } from "./axe";
 import { API_ORIGIN, signedIn } from "./session";
 
 /**
  * Chat as a place to study a course, through the real app and router with stand-ins for eulen-backend:
  * a limit said before anything is written (20-chat.md §5.6), a chosen course carried into every way of
  * sending (46-courses.md §4.4) with its own ways to start (CR10), Writer documents as sources (§18.1)
- * and an answer kept in Writer (32-writer.md §4.7).
+ * an answer kept in Writer (32-writer.md §4.7), what a conversation missed kept as flashcards
+ * (29-flashcards.md §4.10), and a reference looked up, corrected and cited (26-library.md §4.3, §4.4).
  */
 
 const ME = "00000000-0000-4000-8000-000000000001";
@@ -106,13 +107,15 @@ interface Setup {
   block?: Record<string, unknown> | null;
   threads?: unknown[];
   locale?: "en" | "ar";
+  /** Answers of the test's own, over the ones every test has. */
+  more?: Record<string, unknown>;
 }
 
 /** Signs in and answers the API; what each request sent is kept for the test to read. */
 async function open(
   page: Page,
   path: string,
-  { block = null, threads = [thread()], locale = "en" }: Setup = {},
+  { block = null, threads = [thread()], locale = "en", more = {} }: Setup = {},
 ) {
   const sent: Sent[] = [];
   const answers: Record<string, unknown> = {
@@ -220,6 +223,7 @@ async function open(
       message_id: null,
       cancel_requested: false,
     },
+    ...more,
   };
   await signedIn(page);
   await page.route(`${API_ORIGIN}/v1/**`, async (route) => {
@@ -333,3 +337,159 @@ test("keeps an answer in Writer and opens it from the toast", async ({ page }) =
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/writer/${DOCUMENT}`));
 });
+
+/** A part of a written citation. */
+const spans = (text: string, italic = false) => ({ text, italic });
+
+const REVIEW = `/v1/threads/${THREAD}/missed/review`;
+const studied = {
+  [`GET /v1/threads/${THREAD}`]: {
+    ...detail,
+    thread: thread({ course_id: COURSE }),
+    messages: [
+      ...detail.messages,
+      message({
+        id: "6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c60",
+        parent_message_id: ANSWER,
+        role: "user",
+        content: "So water moves toward less salt.",
+      }),
+      message({
+        id: "6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c61",
+        parent_message_id: "6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c60",
+        role: "assistant",
+        content: "Not quite: it moves toward more salt.",
+      }),
+    ],
+  },
+  [`POST ${REVIEW}`]: {
+    missed: [
+      {
+        kind: "question",
+        prompt: "Which way does water move in osmosis?",
+        answer: "Toward the side with more salt.",
+        said: "So water moves toward less salt.",
+        card_id: null,
+        times_missed: 0,
+      },
+      {
+        kind: "concept",
+        prompt: "What is a semipermeable membrane?",
+        answer: "One that lets water through and holds back salt.",
+        said: "A wall with holes",
+        card_id: DOCUMENT,
+        times_missed: 2,
+      },
+    ],
+    reviewed_through: "6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c61",
+    complete: true,
+  },
+  [`POST /v1/threads/${THREAD}/missed`]: { card_set: null },
+};
+
+for (const locale of ["en", "ar"] as const) {
+  test(`keeps what a conversation missed as flashcards (${locale})`, async ({
+    page,
+    browserName,
+  }) => {
+    // Firefox crashes the page when axe reads an element-reflection property (`axe.ts`).
+    await guardFirefoxAriaReflection(page, browserName);
+    const words =
+      locale === "en"
+        ? { open: "Save what I missed", find: "Find them", save: "Save 1" }
+        : { open: "احفظ ما أخطأت فيه", find: "ابحث عنها", save: "حفظ ١" };
+    const sent = await open(page, `/chat/${THREAD}`, { locale, more: studied });
+    await page.getByRole("button", { name: words.open }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: words.find })).toBeVisible();
+    expect(bodyOf(sent, "POST", REVIEW)).toBeUndefined();
+    await dialog.getByRole("button", { name: words.find }).click();
+    await dialog.getByRole("checkbox", { name: /semipermeable/ }).click();
+    expect(await wcagViolations(page)).toEqual([]);
+    await dialog.getByRole("button", { name: words.save }).click();
+    // The toast that follows is a dialog too: what goes is the one with the list.
+    await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+    expect(bodyOf(sent, "POST", `/v1/threads/${THREAD}/missed`)).toMatchObject({
+      missed: [{ prompt: "Which way does water move in osmosis?" }],
+    });
+  });
+
+  test(`looks a reference up, adds it corrected, and cites it (${locale})`, async ({
+    page,
+    browserName,
+  }) => {
+    // Firefox crashes the page when axe reads an element-reflection property (`axe.ts`).
+    await guardFirefoxAriaReflection(page, browserName);
+    const words =
+      locale === "en"
+        ? {
+            field: "DOI or web address",
+            find: "Find it",
+            volume: "Volume",
+            add: "Add to Library",
+            cite: "Copy citation",
+          }
+        : {
+            field: "معرّف DOI أو عنوان الصفحة",
+            find: "ابحث عنه",
+            volume: "المجلد",
+            add: "إضافة إلى المكتبة",
+            cite: "نسخ الاستشهاد",
+          };
+    const fields = {
+      title: "How leaves drink",
+      kind: "article",
+      authors: [{ given: "Lina", family: "Haddad", literal: "" }],
+      editors: [],
+      published_on: "2024-03",
+      venue: "Leaves",
+      volume: "4",
+      doi: "10.1000/leaves",
+    };
+    const item = {
+      id: DOCUMENT,
+      kind: "reference_import",
+      title: fields.title,
+      reference: {
+        authors: ["Haddad, Lina"],
+        year: 2024,
+        venue: "Leaves",
+        doi: fields.doi,
+        url: null,
+        fields,
+      },
+    };
+    const sent = await open(page, "/library/import", {
+      locale,
+      more: {
+        "GET /v1/reference-managers": [],
+        "POST /v1/references/lookup": { reference: fields, failure: null },
+        "POST /v1/library/items/reference": item,
+        [`GET /v1/library/items/${DOCUMENT}`]: item,
+        "POST /v1/references/citations": {
+          citations: [
+            {
+              item_id: DOCUMENT,
+              entry: [spans("Haddad, L. (2024). How leaves drink. "), spans("Leaves, 4", true)],
+              in_text: [spans("(Haddad, 2024)")],
+              number: null,
+              language: "en",
+            },
+          ],
+        },
+      },
+    });
+    await page.getByRole("textbox", { name: words.field }).fill("10.1000/leaves");
+    await page.getByRole("button", { name: words.find }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: words.volume }).fill("5");
+    expect(await wcagViolations(page)).toEqual([]);
+    await dialog.getByRole("button", { name: words.add }).click();
+    await expect(page).toHaveURL(new RegExp(`/library/${DOCUMENT}`));
+    expect(bodyOf(sent, "POST", "/v1/library/items/reference")).toMatchObject({ volume: "5" });
+
+    await page.getByRole("button", { name: words.cite }).click();
+    await expect(page.getByRole("dialog").getByText("(Haddad, 2024)")).toBeVisible();
+    expect(await wcagViolations(page)).toEqual([]);
+  });
+}

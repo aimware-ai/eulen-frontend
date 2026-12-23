@@ -89,6 +89,9 @@ Server data is never copied into Zustand. The uploads store holds only what the 
 | `POST /v1/reference-managers/{zotero\|mendeley}/connect` → navigate to `authorize_url` | the provider returns to `/library/import` |
 | `POST /v1/reference-managers/{vendor}/sync`, `DELETE /v1/reference-managers/{vendor}` | |
 | `POST /v1/reference-managers/endnote/import` then `PUT` | `.ris`, `.bib` or `.xml`, up to the published cap |
+| `POST /v1/references/lookup` `{identifier}` | what a DOI or address is, or why nothing was found; saves nothing |
+| `POST /v1/library/items/reference`, `PUT /v1/library/items/{id}/reference` | a reference's details (`reference.fields`), added or replaced whole |
+| `POST /v1/references/citations` `{item_ids, style, language}` | references written in a style, by rule; stored nowhere and free |
 | `POST /v1/exports` `library_item` or `library_items` | one citation, or a bibliography of the selection |
 
 ### 7.3 OAuth round trip

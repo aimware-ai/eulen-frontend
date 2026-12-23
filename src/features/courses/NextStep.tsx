@@ -1,7 +1,7 @@
 import { ButtonLink } from "../../components/button";
 import { isolate } from "../../lib/i18n/isolate";
 import { surfaceAccess, useCapabilities, useFreeAnswer } from "../capabilities";
-import { useDue, useExamCards, useNewCards, useSets } from "../cards/queries";
+import { useDue, useExamCards, useMissed, useNewCards, useSets } from "../cards/queries";
 import { useRouterAnchor } from "../chat/anchor";
 import type { Exam } from "../exams/api";
 import { useExams } from "../exams/queries";
@@ -34,9 +34,12 @@ export function NextStep({ courseId, teaching }: { courseId: string; teaching: b
   const due = useDue(courseId);
   const sets = useSets({ course: courseId });
   const fresh = useNewCards(courseId);
+  const missed = useMissed(courseId);
   const reading = useReadingPosition(courseId);
 
-  if ([exams, examCards, capabilities, due, sets, reading].some((source) => source.isLoading)) {
+  if (
+    [exams, examCards, capabilities, due, sets, missed, reading].some((source) => source.isLoading)
+  ) {
     return <div className="eulen-course-next" aria-hidden="true" />;
   }
 
@@ -62,6 +65,7 @@ export function NextStep({ courseId, teaching }: { courseId: string; teaching: b
       : { words, href: `/?course=${courseId}`, action: t("courses.course.ask") };
   };
   const dueCount = due.data?.total_due ?? 0;
+  const missedCount = missed.data?.total ?? 0;
   const left = reading.data ?? null;
   /** In order of what matters first; each is null where it does not apply. */
   const steps: (Step | null)[] = [
@@ -72,6 +76,14 @@ export function NextStep({ courseId, teaching }: { courseId: string; teaching: b
           words: t("courses.cards.due", { count: dueCount }),
           href: `/cards/review?course=${courseId}`,
           action: t("courses.cards.review"),
+        },
+    // After what is due, which already brings back a card missed today; before anything new.
+    missedCount === 0
+      ? null
+      : {
+          words: t("courses.cards.missed", { count: missedCount }),
+          href: `/cards/review?course=${courseId}&missed=true`,
+          action: t("courses.cards.goOver"),
         },
     fresh === null
       ? null

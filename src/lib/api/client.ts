@@ -64,6 +64,11 @@ export interface RequestOptions<Schema extends z.ZodType> {
    * `writer_router.py`, a Writer document's `version`). Kept the same on every retry.
    */
   ifMatch?: string;
+  /**
+   * How long one attempt may take, where `ATTEMPT_TIMEOUT_MS` is too short: an answer that is written
+   * while the student waits and kept nowhere, so a request given up on is an answer lost.
+   */
+  timeoutMs?: number;
   /** Cancels the request and any wait before a retry. The returned promise rejects with its reason. */
   signal?: AbortSignal;
 }
@@ -307,13 +312,14 @@ async function fetchOnce(
   url: string,
   init: RequestInit,
   signal: AbortSignal | undefined,
+  timeoutMs: number = ATTEMPT_TIMEOUT_MS,
 ): Promise<Answer> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, ATTEMPT_TIMEOUT_MS);
+  }, timeoutMs);
   const forward = () => controller.abort(signal?.reason);
   signal?.addEventListener("abort", forward, { once: true });
   try {
@@ -663,6 +669,7 @@ export function createApiClient({ baseUrl, tokens, language }: ApiClientOptions)
           ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
         },
         options.signal,
+        options.timeoutMs,
       );
     };
   }

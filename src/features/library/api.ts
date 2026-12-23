@@ -28,6 +28,38 @@ const passageSchema = z.object({
     .default(null),
 });
 
+const personSchema = z.object({
+  given: z.string().default(""),
+  family: z.string().default(""),
+  /** An organisation, or a name that is not split; the two parts are then empty. */
+  literal: z.string().default(""),
+});
+export type PersonName = z.output<typeof personSchema>;
+
+const line = z.string().nullable().default(null);
+
+/** A reference's details, one shape for what is looked up, added and corrected (`ReferenceFields`). */
+const referenceFieldsSchema = z.object({
+  title: z.string(),
+  kind: z.string().default("misc"),
+  authors: z.array(personSchema).default([]),
+  editors: z.array(personSchema).default([]),
+  /** `2024`, `2024-05` or `2024-05-17`: as far as the date is known. */
+  published_on: line,
+  venue: line,
+  volume: line,
+  issue: line,
+  pages: line,
+  publisher: line,
+  place: line,
+  edition: line,
+  doi: line,
+  url: line,
+  accessed_on: line,
+  abstract: line,
+});
+export type ReferenceFields = z.output<typeof referenceFieldsSchema>;
+
 const referenceSchema = z.object({
   authors: z.array(z.string()).default([]),
   /** A whole year (`ReferenceImportRecord.year`), shown as written. */
@@ -41,6 +73,8 @@ const referenceSchema = z.object({
   doi: z.string().nullable().default(null),
   url: z.string().nullable().default(null),
   item_type: z.string().nullable().default(null),
+  /** The details to correct; null for a bookmark, and from an older backend. */
+  fields: referenceFieldsSchema.nullable().default(null),
 });
 
 /** `LibraryItemResponse`. Unknown kinds and states are kept as strings and shown generically. */
@@ -209,6 +243,80 @@ export function savePassage(
     body: { file, page: passage.page, text: passage.text },
     schema: savedSchema,
   });
+}
+
+const lookupSchema = z.object({
+  reference: referenceFieldsSchema.nullable(),
+  /** `not_recognised`, `not_found` or `unavailable`, where nothing was found. */
+  failure: z.string().nullable(),
+});
+
+/** What a DOI or a web address is, to check. Saves nothing. */
+export function lookUpReference(client: ApiClient, identifier: string) {
+  return client.request({
+    method: "POST",
+    path: "/v1/references/lookup",
+    body: { identifier },
+    schema: lookupSchema,
+  });
+}
+
+/** Adds a reference. One already in the Library is answered with that item (`existing`). */
+export function addReference(client: ApiClient, fields: ReferenceFields) {
+  return client.request({
+    method: "POST",
+    path: "/v1/library/items/reference",
+    body: fields,
+    schema: savedSchema,
+  });
+}
+
+/** Replaces a reference's details; one left empty is cleared. */
+export function editReference(client: ApiClient, id: string, fields: ReferenceFields) {
+  return client.request({
+    method: "PUT",
+    path: `${path(id)}/reference`,
+    body: fields,
+    schema: itemSchema,
+  });
+}
+
+/** The styles a reference can be cited in, by the names a style has everywhere (never translated). */
+export const CITATION_STYLES = [
+  { id: "apa", name: "APA" },
+  { id: "mla", name: "MLA" },
+  { id: "chicago", name: "Chicago" },
+  { id: "turabian", name: "Turabian" },
+  { id: "ieee", name: "IEEE" },
+  { id: "harvard", name: "Harvard" },
+] as const;
+export type CitationStyle = (typeof CITATION_STYLES)[number]["id"];
+
+const spansSchema = z.array(z.object({ text: z.string(), italic: z.boolean() }));
+export type CitationSpans = z.output<typeof spansSchema>;
+
+const citationsSchema = z.object({
+  citations: z.array(z.object({ item_id: z.uuid(), entry: spansSchema, in_text: spansSchema })),
+});
+
+/** One reference written in a style: its entry in a list of references, and as cited in the text. */
+export async function citeReference(
+  client: ApiClient,
+  id: string,
+  style: CitationStyle,
+  language: string,
+  signal?: AbortSignal,
+) {
+  const { citations } = await client.request({
+    method: "POST",
+    path: "/v1/references/citations",
+    body: { item_ids: [id], style, language },
+    schema: citationsSchema,
+    // Written by rule and stored nowhere: asking again is harmless, so it may be retried.
+    idempotencyKey: crypto.randomUUID(),
+    ...(signal === undefined ? {} : { signal }),
+  });
+  return citations.find((citation) => citation.item_id === id) ?? null;
 }
 
 const tagsSchema = z.object({

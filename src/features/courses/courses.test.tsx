@@ -638,6 +638,28 @@ describe("CourseScreen", () => {
         kind: "course",
         items: [expect.objectContaining({ id: CELLS.id })],
       }),
+      undefined,
+    );
+  });
+
+  it("has a student explain a topic or an outcome, with Teach-back chosen", async () => {
+    startAsking.mockClear();
+    serveCourse({
+      ...WITH_TOPICS,
+      outline: { ...WITH_TOPICS.outline, outcomes: ["Draw a cell and name its parts"] },
+    });
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    await userEvent.click(await screen.findByRole("button", { name: "What it teaches" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Draw a cell and name its parts" }),
+    );
+    // An outcome is a thing to do, not one to have explained.
+    expect(screen.queryByRole("menuitem", { name: "Ask about this" })).toBeNull();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Explain it to Eulen" }));
+    expect(startAsking).toHaveBeenCalledWith(
+      expect.stringContaining("I’ll explain “Draw a cell and name its parts”"),
+      expect.objectContaining({ kind: "course" }),
+      { study_method: "teach-back" },
     );
   });
 
@@ -652,6 +674,7 @@ describe("CourseScreen", () => {
     expect(startAsking).toHaveBeenCalledWith(
       "Write exam questions on “Membranes”, with model answers.",
       expect.anything(),
+      undefined,
     );
   });
 
@@ -797,6 +820,21 @@ describe("CourseScreen", () => {
         "href",
         `/?course=${CELLS.id}&start=exam`,
       );
+    });
+
+    it("goes over missed cards after what is due, before anything new", async () => {
+      serveCourse(CELLS);
+      cards(0, 7);
+      on("/v1/card-reviews/missed", () => json(200, { cards: [], total: 2 }));
+      show();
+      expect(await stepLink("Go over them")).toHaveAttribute(
+        "href",
+        `/cards/review?course=${CELLS.id}&missed=true`,
+      );
+      cleanup();
+      cards(3, 7);
+      show();
+      expect(await step()).toHaveTextContent("3 cards are due");
     });
 
     it("lets due cards lead while the exam is over two weeks off, or its date cannot be read", async () => {
@@ -1046,6 +1084,10 @@ describe("exam dates", () => {
     await userEvent.clear(name);
     await userEvent.type(name, "Final");
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove the time" }));
+    await userEvent.type(
+      within(dialog).getByRole("textbox", { name: "What it covers (optional)" }),
+      " Chapters 1 to 4 ",
+    );
     held = [{ ...MIDTERM, title: "Final" }];
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("button", { name: "Edit Final" })).toBeVisible();
@@ -1056,6 +1098,7 @@ describe("exam dates", () => {
         on_date: "2027-01-14",
         at_time: null,
         timezone: "Asia/Amman",
+        covers: "Chapters 1 to 4",
       },
     ]);
 
@@ -1070,6 +1113,42 @@ describe("exam dates", () => {
       await screen.findByText(/Add this course’s exam, and I’ll keep its date in mind/),
     ).toBeVisible();
     expect(sent("DELETE", `/v1/exams/${MIDTERM.id}`)).toHaveLength(1);
+  });
+
+  it("files an exam under another course, or under none", async () => {
+    on("/v1/exams", () => json(200, [MIDTERM]));
+    on(`/v1/exams/${MIDTERM.id}`, () => json(200, MIDTERM));
+    serveCourse(CELLS);
+    onMethod("GET", "/v1/course-activity", () =>
+      json(200, [{ course: OPTICS, last_activity_at: "2026-12-19T09:00:00Z" }]),
+    );
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Midterm" }));
+    let dialog = await screen.findByRole("dialog", { name: "Edit exam" });
+    expect(within(dialog).getByRole("group", { name: "Course (optional)" })).toHaveTextContent(
+      "Cell biology",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Change course" }));
+    const picker = await screen.findByRole("dialog", { name: /^Choose a course for/ });
+    await userEvent.click(await within(picker).findByRole("radio", { name: /Optics/ }));
+    await userEvent.click(within(picker).getByRole("button", { name: "Move" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit exam" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(sent("PUT", `/v1/exams/${MIDTERM.id}`)).toEqual([
+        expect.objectContaining({ course_id: OPTICS.id }),
+      ]),
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Midterm" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit exam" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove the course" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(sent("PUT", `/v1/exams/${MIDTERM.id}`).at(-1)).toEqual(
+        expect.objectContaining({ course_id: null }),
+      ),
+    );
   });
 
   it("downloads an exam, and every one ahead, for the phone's calendar", async () => {

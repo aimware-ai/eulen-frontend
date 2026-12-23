@@ -76,6 +76,9 @@ const en = {
   "reader.selection.explain.text": "Explain this simply, with an example.",
   "reader.selection.ideas": "Pick out the key ideas",
   "reader.selection.ideas.text": "What are the key ideas here?",
+  "reader.selection.teach": "Explain it to Eulen",
+  "reader.selection.teach.text":
+    "I’ll explain this in my own words, and you check my explanation. ",
   "reader.selection.save": "Save to Library",
   "reader.save.saving": "Saving",
   "reader.save.done": "Saved",
@@ -165,6 +168,8 @@ const ar: Record<ReaderMessageId, string> = {
   "reader.selection.explain.text": "اشرح هذا ببساطة، مع مثال.",
   "reader.selection.ideas": "استخراج الأفكار الأساسية",
   "reader.selection.ideas.text": "ما الأفكار الأساسية هنا؟",
+  "reader.selection.teach": "اشرحه لـEulen",
+  "reader.selection.teach.text": "سأشرح هذا بكلماتي، ثم راجع شرحي. ",
   "reader.selection.save": "حفظ في المكتبة",
   "reader.save.saving": "جارٍ الحفظ",
   "reader.save.done": "محفوظ",

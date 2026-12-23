@@ -69,6 +69,15 @@ function SourceLine({ source }: { source: SetSource }) {
       </p>
     );
   }
+  if (source.kind === "thread") {
+    return (
+      <p className="eulen-cards-muted">
+        <Link to="/chat/$threadId" params={{ threadId: source.thread_id ?? source.id }}>
+          {t("cards.set.source.thread")}
+        </Link>
+      </p>
+    );
+  }
   if (source.kind === "document") {
     return <p className="eulen-cards-muted">{t("cards.set.source.document")}</p>;
   }

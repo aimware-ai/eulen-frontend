@@ -133,8 +133,15 @@ const examCardsSchema = z.object({
 export type ExamCards = z.output<typeof examCardsSchema>;
 
 /** The cards whose latest answer was wrong, across every set or one course's, most recent first. */
+const missedEntrySchema = dueEntrySchema.extend({
+  /** What was answered then; null for a flashcard, which the student marks themselves. */
+  last_answer: z.string().nullable().default(null),
+  /** How many times the card has been answered wrong in all. */
+  times_missed: z.number().int().positive().default(1),
+});
+
 const missedSchema = z.object({
-  cards: z.array(dueEntrySchema),
+  cards: z.array(missedEntrySchema),
   total: z.number().int().nonnegative(),
 });
 export type MissedCards = z.output<typeof missedSchema>;
@@ -476,5 +483,68 @@ export function deleteSet(client: ApiClient, id: string): Promise<void> {
     method: "DELETE",
     path: `/v1/card-sets/${encodeURIComponent(id)}`,
     schema: z.undefined(),
+  });
+}
+
+const reviewSchema = z.object({
+  missed: z.array(
+    z.object({
+      /** `question` for one they missed, `concept` for one they could not explain. */
+      kind: z.string(),
+      prompt: z.string(),
+      answer: z.string(),
+      /** What the student wrote, in their own words. */
+      said: z.string(),
+      /** The card they already have for it, or null. */
+      card_id: z.uuid().nullable().default(null),
+      times_missed: z.number().int().nonnegative().default(0),
+    }),
+  ),
+  /** The last message read, sent back with what is kept; null where there was nothing new. */
+  reviewed_through: z.uuid().nullable().default(null),
+  /** False where only the newest part of a very long conversation was read. */
+  complete: z.boolean().default(true),
+});
+export type ConversationReview = z.output<typeof reviewSchema>;
+
+/** How long finding what was missed may take: one reading of a whole conversation. */
+const REVIEW_TIMEOUT_MS = 180_000;
+
+/**
+ * Finds what a private conversation shows the student does not know yet. Charged, and saves nothing, so
+ * it is never sent again by itself.
+ */
+export function reviewConversation(
+  client: ApiClient,
+  threadId: string,
+): Promise<ConversationReview> {
+  return client.request({
+    method: "POST",
+    path: `/v1/threads/${encodeURIComponent(threadId)}/missed/review`,
+    schema: reviewSchema,
+    timeoutMs: REVIEW_TIMEOUT_MS,
+  });
+}
+
+export interface KeptMisses {
+  reviewed_through: string;
+  missed: readonly (
+    { said: string; card_id: string } | { said: string; prompt: string; answer: string }
+  )[];
+}
+
+/** Keeps the mistakes the student agreed with, as cards answered wrong once. Free, and safe to repeat. */
+export function saveConversationMissed(
+  client: ApiClient,
+  threadId: string,
+  kept: KeptMisses,
+  key: string,
+) {
+  return client.request({
+    method: "POST",
+    path: `/v1/threads/${encodeURIComponent(threadId)}/missed`,
+    body: kept,
+    schema: z.object({ card_set: cardSetSchema.nullable() }),
+    idempotencyKey: key,
   });
 }

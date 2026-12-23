@@ -116,7 +116,7 @@ The line under Eulen on a new chat follows the time of day on the student's own 
 ### 5.3 The thread header
 
 - The thread's title as the page's one `h1`, at `headline`, cut at one line; "New chat" on `/`. For a shared thread, the group's members as an overlapping avatar group with the group's name in its accessible name.
-- A More button with Rename and Archive for the thread's creator (Rename edits the title in place in the header). No other actions: sharing, export and moving belong to the study groups and Writer briefs.
+- A More button with Rename and Archive for the thread's creator (Rename edits the title in place in the header), and **Save what I missed** in a student's own private conversation (`29-flashcards.md` §4.10). No other actions: sharing, export and moving belong to the study groups and Writer briefs.
 - Under 64 rem, the header is the bar (§4.1), with the title between the corner's button and New chat.
 
 ### 5.4 The conversation

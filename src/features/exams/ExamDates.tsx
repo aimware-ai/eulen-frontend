@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus } from "lucide-react";
-import { type FormEvent, type Ref, useId, useImperativeHandle, useState } from "react";
+import { type FormEvent, type Ref, useId, useImperativeHandle, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { DatePicker } from "../../components/date-picker";
@@ -20,18 +20,23 @@ import { Placeholder } from "../../components/placeholder";
 import { TimePicker } from "../../components/time-picker";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { saveBlob } from "../../lib/save-blob";
 import { useExamCards } from "../cards/queries";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
 import { languageOf, nameIn } from "../courses/api";
+import { CoursePicker } from "../courses/CoursePicker";
 import type { MessageId } from "../courses/messages";
+import { useCourse } from "../courses/queries";
+import { usesCourses } from "../preferences/profile";
 import { deviceTimeZone, useMe } from "../preferences/usePreferences";
 import {
   deleteExam,
   type Exam,
   fetchCalendar,
   MAX_DAYS_AHEAD,
+  MAX_EXAM_COVERS,
   MAX_EXAM_TITLE,
   saveExam,
 } from "./api";
@@ -140,6 +145,11 @@ function ExamRow({
           <time dateTime={exam.on_date}>{examDay(intl, exam)}</time>
           <span>{past ? t("courses.dates.past") : daysAway(intl, exam)}</span>
         </span>
+        {exam.covers === null ? null : (
+          <span className="eulen-courses-row-details">
+            {t("courses.dates.covers.said", { covers: isolate(exam.covers) })}
+          </span>
+        )}
       </div>
       <div className="eulen-courses-exam-actions">
         {past ? null : <CalendarButton exam={exam} />}
@@ -154,6 +164,81 @@ function ExamRow({
       </div>
       {past || courseId === null ? null : <CardsBefore exam={exam} courseId={courseId} />}
     </li>
+  );
+}
+
+/**
+ * The course an exam is of: what its cards, the course's next step and Eulen's preparation go by. Chosen
+ * as a course is chosen everywhere else, and left out for an exam of something the catalogue lacks.
+ */
+function CourseField({
+  examTitle,
+  value,
+  saved,
+  onValueChange,
+}: {
+  examTitle: string;
+  value: string | null;
+  /** The course the exam is held under, by name, until the catalogue has answered. */
+  saved: Exam["course"];
+  onValueChange: (courseId: string | null) => void;
+}) {
+  const t = useT();
+  const locale = languageOf(useIntl());
+  const labelId = useId();
+  const valueId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [choosing, setChoosing] = useState(false);
+  const read = useCourse(value);
+  const course = read.data ?? (saved?.id === value ? saved : undefined);
+  return (
+    <fieldset className="eulen-courses-exam-course" aria-labelledby={labelId}>
+      <span className="eulen-field-label" id={labelId}>
+        {t("courses.dates.course")}
+      </span>
+      {value === null ? null : (
+        <span id={valueId}>
+          {course === undefined ? (
+            t(read.isError ? "courses.dates.course.unread" : "courses.dates.course.loading")
+          ) : (
+            <bdi>{nameIn(locale, course)}</bdi>
+          )}
+        </span>
+      )}
+      <div className="eulen-courses-exam-actions">
+        <Button
+          ref={trigger}
+          variant="outline"
+          size="sm"
+          onClick={() => setChoosing(true)}
+          {...(value === null ? {} : { "aria-describedby": valueId })}
+        >
+          {t(value === null ? "courses.dates.course.choose" : "courses.dates.course.change")}
+        </Button>
+        {value === null ? null : (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              onValueChange(null);
+              trigger.current?.focus();
+            }}
+          >
+            {t("courses.dates.course.clear")}
+          </Button>
+        )}
+      </div>
+      {choosing ? (
+        <CoursePicker
+          title={examTitle.trim() === "" ? t("courses.dates.course.thisExam") : examTitle.trim()}
+          courses={value === null ? [] : [value]}
+          moving={value}
+          onChoose={onValueChange}
+          onClose={() => setChoosing(false)}
+          finalFocus={trigger}
+        />
+      ) : null}
+    </fieldset>
   );
 }
 
@@ -175,6 +260,8 @@ function ExamForm({
   const [title, setTitle] = useState(exam?.title ?? "");
   const [date, setDate] = useState<string | null>(exam?.on_date ?? null);
   const [time, setTime] = useState<string | null>(exam?.at_time?.slice(0, 5) ?? null);
+  const [course, setCourse] = useState(exam === null ? courseId : (exam.course?.id ?? null));
+  const [covers, setCovers] = useState(exam?.covers ?? "");
   const [checked, setChecked] = useState(false);
   const [pending, setPending] = useState<"save" | "remove" | null>(null);
   const first = deviceToday();
@@ -206,10 +293,11 @@ function ExamForm({
     void run("save", () =>
       saveExam(client, exam?.id ?? null, {
         title: title.trim(),
-        course_id: exam === null ? courseId : (exam.course?.id ?? null),
+        course_id: course,
         on_date: date,
         at_time: time,
         timezone: exam?.timezone ?? me?.timezone ?? deviceTimeZone() ?? "UTC",
+        covers: covers.trim() === "" ? null : covers.trim(),
       }),
     );
   };
@@ -227,6 +315,14 @@ function ExamForm({
           autoComplete="off"
           {...(checked && title.trim() === "" ? { error: t("courses.dates.name.missing") } : {})}
         />
+        {usesCourses(me) ? (
+          <CourseField
+            examTitle={title}
+            value={course}
+            saved={exam?.course ?? null}
+            onValueChange={setCourse}
+          />
+        ) : null}
         <DatePicker
           label={t("courses.dates.date")}
           value={date}
@@ -247,6 +343,15 @@ function ExamForm({
             {t("courses.dates.time.clear")}
           </Button>
         )}
+        <Input
+          label={t("courses.dates.covers")}
+          placeholder={t("courses.dates.covers.example")}
+          value={covers}
+          onValueChange={setCovers}
+          maxLength={MAX_EXAM_COVERS}
+          dir="auto"
+          autoComplete="off"
+        />
       </ModalBody>
       <ModalFooter>
         {exam === null ? null : (

@@ -668,6 +668,38 @@ describe("going over what was missed", () => {
     });
   });
 
+  it("shows the last wrong answer and how often it was missed only once answered again", async () => {
+    const quiz = card(2, "short_answer");
+    on("GET", "/v1/card-reviews/missed", () =>
+      json(200, {
+        cards: [
+          {
+            card_set_id: SET,
+            card_set_title: "Cell biology",
+            card_set_kind: "quiz",
+            card: quiz,
+            last_answer: "The nucleus",
+            answered_at: "2026-12-20T09:00:00Z",
+            times_missed: 3,
+          },
+        ],
+        total: 1,
+      }),
+    );
+    on("POST", `/v1/card-sets/${SET}/cards/${quiz.id}/check`, () =>
+      json(200, { correct: true, expected: "Answer 2" }),
+    );
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={null} missed />, "/cards/review");
+    await screen.findByText("Prompt 2");
+    expect(screen.queryByText(/The nucleus/)).toBeNull();
+    await user.type(screen.getByRole("textbox"), "Answer 2");
+    await user.click(screen.getByRole("button", { name: /^Check/ }));
+    expect(await screen.findByText(/Last time you answered/)).toHaveTextContent(
+      /The nucleus.*Missed 3 times so far\./,
+    );
+  });
+
   it("says when nothing is left to go over", async () => {
     on("GET", "/v1/card-reviews/missed", () => json(200, { cards: [], total: 0 }));
     setup(() => <DueReviewScreen course={null} missed />, "/cards/review");

@@ -11,6 +11,8 @@ import type { Attempt, Card, CheckResult, Submitted } from "./api";
 export interface SessionCard {
   card: Card;
   setId: string;
+  /** Where the card is reviewed because it was missed: what was answered then, and how often. */
+  before?: { answer: string | null; timesMissed: number };
 }
 
 /** What one answered card came to. */
