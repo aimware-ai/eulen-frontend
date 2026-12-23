@@ -17,6 +17,7 @@ import { setAccountSoundsEnabled } from "../../lib/sound/preference";
 import { setAccountLocale } from "../../lib/i18n/preference";
 import {
   type AccountPreference,
+  type AccountPreferenceValue,
   fetchMe,
   type Me,
   type PreferenceName,
@@ -459,6 +460,10 @@ const ACCOUNT_COPY: Record<AccountPreference, { saved: MessageId; failed: Messag
     saved: "preferences.saved.autoResume",
     failed: "preferences.failed.autoResume",
   },
+  study_reminder_time: {
+    saved: "preferences.saved.studyReminder",
+    failed: "preferences.failed.studyReminder",
+  },
 };
 
 /**
@@ -472,13 +477,13 @@ const ACCOUNT_COPY: Record<AccountPreference, { saved: MessageId; failed: Messag
  */
 export function useSetAccountPreference<Name extends AccountPreference>(
   name: Name,
-): (value: NonNullable<Me[Name]>) => void {
+): (value: AccountPreferenceValue<Name>) => void {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const intl = useIntl();
   const t = (id: MessageId) => intl.formatMessage({ id });
   const toastKey = `preferences-${name}`;
-  type Value = NonNullable<Me[Name]>;
+  type Value = AccountPreferenceValue<Name>;
 
   const { mutate } = useMutation({
     mutationKey: ["preferences", name],
@@ -547,7 +552,7 @@ export function useSetAccountPreference<Name extends AccountPreference>(
       ledger.writes += 1;
       const id = ledger.writes;
       ledger.latest[name] = id;
-      ledger.chosen[name] = value;
+      ledger.chosen = { ...ledger.chosen, [name]: value };
       queryClient.setQueryData<Me>(ME_KEY, { ...current, [name]: value });
       mutate({ value, id, idempotencyKey: crypto.randomUUID() });
     },

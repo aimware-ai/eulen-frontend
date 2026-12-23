@@ -62,6 +62,25 @@ suite("what a notification says", () => {
     expect(content?.destination).toBeNull();
   });
 
+  it("says a study reminder as the email does, and leads to what is due", () => {
+    expect(describe(row("study_reminder", { cards_due: 12 }), en)).toEqual({
+      title: "Time to study",
+      body: "This is the study time you asked me to remind you of. You have 12 cards due for review.",
+      destination: { kind: "review" },
+    });
+    expect(describe(row("study_reminder", { cards_due: 2 }), ar)?.body).toBe(
+      "هذا وقت الدراسة الذي طلبت مني تذكيرك به. لديك بطاقتان حان وقت مراجعتهما.",
+    );
+    // Nothing waiting: the line alone, and nowhere to lead.
+    expect(describe(row("study_reminder", { cards_due: 0 }), en)).toMatchObject({
+      body: "This is the study time you asked me to remind you of.",
+      destination: null,
+    });
+    expect(describe(row("study_reminder", {}), en)).toBeNull();
+    expect(hrefOf({ kind: "review" })).toBe("/cards/review");
+    expect(linkTo({ kind: "review" })).toEqual({ to: "/cards/review" });
+  });
+
   it("says a pause alone once", () => {
     const content = describe(
       row("agent_task_result", { task: "Prep", result_ref: null, degraded: false, paused: true }),

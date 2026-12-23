@@ -3,11 +3,13 @@ import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
 import { Switch } from "../../components/switch";
+import { TimePicker } from "../../components/time-picker";
 import { toast } from "../../components/toast/toast";
 import { ApiError } from "../../lib/api";
 import type { MessageId } from "../../lib/i18n/messages";
 import { useCapabilities } from "../capabilities";
 import { failureToast } from "../chat/failures";
+import { useMe, useSetAccountPreference } from "../preferences";
 import {
   type NotificationChannel,
   type PreferenceChange,
@@ -24,6 +26,7 @@ const CATEGORIES: readonly { id: string; name: MessageId }[] = [
   { id: "usage_window", name: "settings.notifications.category.usage_window" },
   { id: "billing", name: "settings.notifications.category.billing" },
   { id: "streak_milestone", name: "settings.notifications.category.streak_milestone" },
+  { id: "study_reminder", name: "settings.notifications.category.study_reminder" },
   { id: "weekly_recap", name: "settings.notifications.category.weekly_recap" },
   { id: "agent_task_result", name: "settings.notifications.category.agent_task_result" },
   { id: "council_ready", name: "settings.notifications.category.council_ready" },
@@ -73,8 +76,39 @@ function Kind({
 }
 
 /**
+ * When to be reminded to study (S17): a time on the student's own clock, saved at once, with a way to
+ * turn it off once one is chosen. On every plan.
+ */
+function Reminder({ time, hasTimeZone }: { time: string | null; hasTimeZone: boolean }) {
+  const t = useT();
+  const setTime = useSetAccountPreference("study_reminder_time");
+  return (
+    <>
+      <TimePicker
+        label={t("settings.notifications.category.study_reminder")}
+        description={t(
+          hasTimeZone
+            ? "settings.notifications.reminder.description"
+            : "settings.notifications.reminder.noTimezone",
+        )}
+        disabled={!hasTimeZone}
+        value={time}
+        onValueChange={setTime}
+      />
+      {time === null ? null : (
+        <div className="eulen-settings-actions">
+          <Button variant="outline" size="sm" onClick={() => setTime(null)}>
+            {t("settings.notifications.reminder.off")}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
  * What Eulen notifies the student about, and where (23-settings-account.md §4.5): for each kind the plan
- * can produce (S9), a switch for Eulen's own notifications and one for email (S10), each saved at once.
+ * can produce (S9) and they have asked for, a switch for Eulen's own notifications and one for email (S10), each saved at once.
  * Its own chapter, linked to as `/settings#notifications` (the notification centre's way here).
  */
 export function NotificationsSection() {
@@ -84,8 +118,10 @@ export function NotificationsSection() {
   const setPreference = useSetNotificationPreference();
   const capabilities = useCapabilities();
   const plan = capabilities.data?.capabilities;
+  const me = useMe().data;
+  const reminder = me?.study_reminder_time;
 
-  /** Whether the plan can produce this kind of notification at all: absent otherwise, never greyed. */
+  /** Whether this kind of notification can be sent to them at all: absent otherwise, never greyed. */
   const produced = (id: string) => {
     if (plan === undefined) return false;
     switch (id) {
@@ -97,6 +133,8 @@ export function NotificationsSection() {
         return plan.weekly_recap;
       case "streak_milestone":
         return plan.dashboard !== "none";
+      case "study_reminder":
+        return reminder !== null && reminder !== undefined;
       default:
         return true;
     }
@@ -171,6 +209,9 @@ export function NotificationsSection() {
       ready={(preferences.data !== undefined && plan !== undefined) || failed}
     >
       <SettingsBlock>
+        {me === undefined || reminder === undefined ? null : (
+          <Reminder time={reminder} hasTimeZone={me.timezone !== null} />
+        )}
         {body}
         <p className="eulen-settings-said">{t("settings.notifications.always")}</p>
       </SettingsBlock>

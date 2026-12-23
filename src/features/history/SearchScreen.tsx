@@ -1,11 +1,11 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Archive, Search } from "lucide-react";
+import { Archive } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, LinkButton } from "../../components/button";
-import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
+import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { ThreadMenu } from "../../components/thread-list";
 import { ApiError } from "../../lib/api";
@@ -260,23 +260,15 @@ function SearchPage() {
     <div ref={setScroller} className="eulen-settings-page eulen-history-page">
       <div className="eulen-history-column">
         <div className="eulen-history-toolbar">
-          <Input
+          <SearchField
             ref={field}
-            type="search"
             className="eulen-history-search"
             aria-label={intl.formatMessage({ id: "history.search.label" })}
             placeholder={intl.formatMessage({ id: "history.search.label" })}
-            leadingIcon={<Search strokeWidth={2} />}
             value={typed}
             maxLength={MAX_SEARCH_LENGTH}
             onValueChange={setTyped}
             dir="auto"
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && typed !== "") {
-                event.preventDefault();
-                setTyped("");
-              }
-            }}
           />
           <LinkButton
             href="/archived"

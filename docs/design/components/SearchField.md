@@ -7,7 +7,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 4.1.2)
 
 ## Purpose and admission
 
-**Used for:** words that search or narrow what the page shows: the Library, the Writer's documents, courses, a card set's terms, a table.
+**Used for:** words that search or narrow what the page shows: Search, the Library, the Writer's documents, courses, a card set's terms, a table.
 **Not for:** choosing one value from a list as you type (`Combobox`), any other line of text (`Input`), finding words inside an open file (the Reader's Find, whose Enter steps through matches and Escape closes it, `Reader.md`).
 **Primitive:** the Input, with `type="search"`.
 **Why a component:** each screen built the same field by hand, and they had drifted: four cleared on Escape and the rest left it to the browser, some had no glass, and none could be cleared by touch in one press.
@@ -50,7 +50,7 @@ Keystrokes as the Input's (`type`). Cleared by either way: `close`, subtle, in p
 
 ## Where it is used
 
-The Library, the Library picker (Writer), the Writer's documents, Courses and choosing a course, Sources (Library and Courses), a new card set's source, a set's terms, the Data Table. Search (`src/features/history/SearchScreen.tsx`) still has its own Input, with the same Escape.
+Search, the Library, the Library picker (Writer), the Writer's documents, Courses and choosing a course, Sources (Library and Courses), a new card set's source, a set's terms, the Data Table.
 
 ## Tests
 

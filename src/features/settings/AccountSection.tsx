@@ -288,7 +288,7 @@ function Password({ me, password, providers }: { me: Me; password: boolean; prov
 }
 
 /**
- * Signing out everywhere but here (S17): for a computer in a lab or a library left signed in. Nothing is
+ * Signing out everywhere but here (S18): for a computer in a lab or a library left signed in. Nothing is
  * lost by it, so it asks nothing first; it says once it is done.
  */
 function OtherDevices() {
