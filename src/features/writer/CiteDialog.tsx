@@ -73,7 +73,7 @@ export function CiteDialog({
             }}
           >
             <LibraryPicker
-              kind="references"
+              from="references"
               label={t("writer.cite.list")}
               searchLabel={t("writer.cite.search")}
               value={chosen}

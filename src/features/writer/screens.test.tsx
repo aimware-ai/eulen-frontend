@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { DraftsProvider } from "../drafts";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../lib/i18n/preference";
 
@@ -122,7 +123,9 @@ function setup(Screen: () => ReactElement, at = "/writer", locale: "en" | "ar" =
   render(
     <I18nProvider locale={locale}>
       <ApiProvider client={client} queryClient={createQueryClient()}>
-        <RouterProvider router={router} />
+        <DraftsProvider userId="user">
+          <RouterProvider router={router} />
+        </DraftsProvider>
       </ApiProvider>
     </I18nProvider>,
   );

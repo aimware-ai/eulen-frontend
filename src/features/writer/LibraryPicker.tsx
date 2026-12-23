@@ -8,7 +8,6 @@ import { Radio, RadioGroup } from "../../components/radio";
 import { useRouterAnchor } from "../chat/anchor";
 import { useSettledQuery } from "../courses/queries";
 import { type LibraryItem } from "../library/api";
-import type { KindFilter } from "../library/kinds";
 import { useLibraryItems } from "../library/queries";
 import { flatten } from "./queries";
 import { useT } from "./words";
@@ -19,8 +18,13 @@ export interface LibraryChoice {
   title: string;
 }
 
-/** A file the backend has read, so there is something in it to write from or be marked against. */
-const readable = (item: LibraryItem) => item.ingest_status === "ready";
+/**
+ * Whether there is text in it to write from or be judged against: a file read, or a passage or source
+ * that was kept with its text. A reference is only its details.
+ */
+const readable = (item: LibraryItem) =>
+  item.kind !== "reference_import" &&
+  (item.ingest_status === null || item.ingest_status === "ready");
 
 function details(item: LibraryItem): string | undefined {
   const reference = item.reference;
@@ -35,7 +39,7 @@ function details(item: LibraryItem): string | undefined {
  * up to `max`; what is chosen stays listed while the search changes.
  */
 export function LibraryPicker({
-  kind,
+  from,
   label,
   searchLabel,
   value,
@@ -44,7 +48,8 @@ export function LibraryPicker({
   disabled = false,
   error,
 }: {
-  kind: Extract<KindFilter, "files" | "references">;
+  /** The student's references, or whatever in the Library has text to read. */
+  from: "references" | "readable";
   /** What the list is, said to assistive technology. */
   label: string;
   searchLabel: string;
@@ -58,8 +63,13 @@ export function LibraryPicker({
   const renderLink = useRouterAnchor();
   const [typed, setTyped] = useState("");
   const q = useSettledQuery(typed);
-  const items = useLibraryItems({ q, kind, tag: null });
-  const found = flatten(items.data).filter((item) => kind === "references" || readable(item));
+  const items = useLibraryItems({
+    q,
+    kind: from === "references" ? "references" : null,
+    tag: null,
+    course: null,
+  });
+  const found = flatten(items.data).filter((item) => from === "references" || readable(item));
   const chosen = new Set(value.map((each) => each.id));
   const rows = [
     ...value.map((each) => ({ ...each, description: undefined as string | undefined })),
@@ -83,7 +93,7 @@ export function LibraryPicker({
   } else if (rows.length === 0) {
     list = (
       <div className="eulen-writer-pick-state">
-        <p>{t(q === "" ? `writer.pick.empty.${kind}` : "writer.pick.none")}</p>
+        <p>{t(q === "" ? `writer.pick.empty.${from}` : "writer.pick.none")}</p>
         {q === "" ? (
           <ButtonLink href="/library" render={renderLink} variant="outline" size="sm">
             {t("writer.pick.library")}

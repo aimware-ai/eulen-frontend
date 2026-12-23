@@ -54,6 +54,8 @@ export function contentSecurityPolicy(html: string, config: PublicConfig): strin
     ["script-src 'self'", ...scripts.map(sha256), TURNSTILE].join(" "),
     ["style-src 'self'", ...styles.map(sha256)].join(" "),
     "img-src 'self' data: blob:",
+    // A recording plays from object storage, where the backend signed its address, as it is needed.
+    `media-src 'self' ${config.VITE_STORAGE_URL}`,
     `connect-src ${[...new Set(connect)].join(" ")}`,
     `frame-src ${TURNSTILE}`,
     "worker-src 'self'",

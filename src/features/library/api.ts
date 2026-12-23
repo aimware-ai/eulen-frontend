@@ -117,10 +117,11 @@ export function listItems(
   client: ApiClient,
   query: ItemsQuery,
   cursor: string | null,
-  options: { limit?: number; signal?: AbortSignal; course?: string } = {},
+  options: { limit?: number; signal?: AbortSignal } = {},
 ): Promise<Page<LibraryItem[]>> {
   const params = new URLSearchParams({ limit: String(options.limit ?? PAGE_SIZE) });
-  if (options.course !== undefined) params.set("course_id", options.course);
+  if (query.course !== null) params.set("course_id", query.course);
+  if (query.kind === "recordings") params.set("recordings", "true");
   if (query.q !== "") params.set("query", query.q);
   for (const kind of query.kind === null ? [] : KINDS_OF[query.kind]) params.append("kind", kind);
   if (query.tag !== null) params.set("tag", query.tag);
@@ -155,7 +156,6 @@ export function updateItem(client: ApiClient, id: string, change: ItemChange) {
   return client.request({ method: "PATCH", path: path(id), body: change, schema: itemSchema });
 }
 
-/** Removes an item softly: `restoreItem` brings it back (the Undo). */
 /** Puts the item in one more course, or takes it out of one; its other courses stay as they are. */
 export function fileItem(client: ApiClient, id: string, course: string, present: boolean) {
   return client.request({
@@ -165,12 +165,47 @@ export function fileItem(client: ApiClient, id: string, course: string, present:
   });
 }
 
+/** Removes an item softly: `restoreItem` brings it back (the Undo). */
 export function removeItem(client: ApiClient, id: string) {
   return client.request({ method: "DELETE", path: path(id), schema: z.undefined() });
 }
 
 export function restoreItem(client: ApiClient, id: string) {
   return client.request({ method: "POST", path: `${path(id)}/restore`, schema: itemSchema });
+}
+
+const removedSchema = z.array(
+  z.object({ id: z.uuid(), kind: z.string(), title: z.string(), deleted_at: z.string() }),
+);
+
+/** The items removed and still kept, the last removed first. */
+export function listRemovedItems(client: ApiClient, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: "/v1/library/removed",
+    schema: removedSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+const transcriptSchema = z.object({
+  passages: z.array(z.object({ starts_at_seconds: z.number().nonnegative(), text: z.string() })),
+});
+export type SpokenPassage = z.output<typeof transcriptSchema>["passages"][number];
+
+/** What is said in a recording, in order, each passage with where it begins. */
+export async function fetchTranscript(
+  client: ApiClient,
+  id: string,
+  signal?: AbortSignal,
+): Promise<SpokenPassage[]> {
+  const { passages } = await client.request({
+    method: "GET",
+    path: `${path(id)}/transcript`,
+    schema: transcriptSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+  return passages;
 }
 
 const openedUploadSchema = itemSchema.extend({

@@ -4,6 +4,7 @@ import {
   Ellipsis,
   FileDown,
   History as HistoryIcon,
+  MessageSquareQuote,
   PenLine,
   Trash2,
 } from "lucide-react";
@@ -46,6 +47,7 @@ import {
   saveContent,
   type WriterDocument,
 } from "./api";
+import { useDocumentItems } from "./useDocumentItems";
 import { EXPORT_FORMATS, useDeleteDocument, useDocumentExport } from "./actions";
 import { Autosave, readKept, type SaveState } from "./autosave";
 import { LIMITS } from "./content";
@@ -60,7 +62,13 @@ import { unsavedKey } from "./unsaved";
 import { WriterI18n } from "./WriterI18n";
 import { isolate } from "../../lib/i18n/isolate";
 import { kindWords, type T, useT } from "./words";
-import { type KindEditor, type Mode, type ProposalEvent, WorkspaceShellContext } from "./Workspace";
+import {
+  type KindEditor,
+  type Mode,
+  type Panel,
+  type ProposalEvent,
+  WorkspaceShellContext,
+} from "./Workspace";
 import "./writer.css";
 import "./studio/studio.css";
 
@@ -318,7 +326,7 @@ function DownloadMenu({
 }
 
 /**
- * The document's actions at the bar's end: Ask Eulen always in sight; History, Download and Delete
+ * The document's actions at the bar's end: Ask Eulen always in sight; Feedback, History and Download
  * beside it where the bar has room, and in one menu where it does not.
  */
 function Actions({
@@ -328,6 +336,9 @@ function Actions({
   askOpen,
   askDisabled,
   onAsk,
+  feedbackOpen,
+  feedbackDisabled,
+  onFeedback,
   historyOpen,
   historyDisabled,
   onHistory,
@@ -340,6 +351,9 @@ function Actions({
   askOpen: boolean;
   askDisabled: boolean;
   onAsk: () => void;
+  feedbackOpen: boolean;
+  feedbackDisabled: boolean;
+  onFeedback: () => void;
   historyOpen: boolean;
   historyDisabled: boolean;
   onHistory: () => void;
@@ -353,6 +367,8 @@ function Actions({
   // Rename opens the title's field, which takes focus itself: the menu then returns none to its
   // button, which would end the rename at once.
   const focusMoves = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const own = useDocumentItems(document, trigger, { saved });
   return (
     <div className="eulen-studio-actions">
       <Button
@@ -366,6 +382,16 @@ function Actions({
       </Button>
       {roomy ? (
         <>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={feedbackOpen}
+            disabled={feedbackDisabled}
+            leadingIcon={<MessageSquareQuote strokeWidth={2} />}
+            onClick={onFeedback}
+          >
+            {t("writer.feedback.open")}
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -386,6 +412,7 @@ function Actions({
       >
         <Tooltip label={intl.formatMessage({ id: "threadMenu.moreShort" })} side="bottom">
           <DropdownTrigger
+            ref={trigger}
             variant="ghost"
             size="sm"
             iconOnly
@@ -407,6 +434,17 @@ function Actions({
                 {t("writer.title.rename")}
               </DropdownItem>
               <DropdownItem
+                icon={<MessageSquareQuote strokeWidth={2} />}
+                disabled={feedbackDisabled}
+                onClick={() => {
+                  // The panel takes the focus where it opens.
+                  focusMoves.current = !feedbackOpen;
+                  onFeedback();
+                }}
+              >
+                {t(feedbackOpen ? "writer.feedback.close" : "writer.feedback.open")}
+              </DropdownItem>
+              <DropdownItem
                 icon={<HistoryIcon strokeWidth={2} />}
                 disabled={historyDisabled}
                 onClick={onHistory}
@@ -422,6 +460,8 @@ function Actions({
               <DropdownSeparator />
             </>
           )}
+          {own.items}
+          <DropdownSeparator />
           <DropdownItem
             icon={<Trash2 strokeWidth={2} />}
             variant="destructive"
@@ -431,6 +471,7 @@ function Actions({
           </DropdownItem>
         </DropdownContent>
       </Dropdown>
+      {own.picker}
     </div>
   );
 }
@@ -489,7 +530,7 @@ function OpenDocument<C, U>({
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState, autosave.getState);
   const [generation, setGeneration] = useState({ key: 0, content: setup.kept?.content ?? content });
   const [mode, setMode] = useState<Mode>("edit");
-  const [panel, setPanel] = useState<"ask" | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
   const [settling, setSettling] = useState(false);
   // Asking Eulen is under way: the panel stays open until the answer comes, so a failure is seen.
   const [asking, setAsking] = useState(false);
@@ -676,6 +717,9 @@ function OpenDocument<C, U>({
           askOpen={panel === "ask"}
           askDisabled={locked || mode !== "edit" || proposal !== null}
           onAsk={() => setPanel(panel === "ask" ? null : "ask")}
+          feedbackOpen={panel === "feedback"}
+          feedbackDisabled={mode !== "edit" || proposal !== null || asking}
+          onFeedback={() => setPanel(panel === "feedback" ? null : "feedback")}
           historyOpen={mode === "history"}
           historyDisabled={proposal !== null}
           onHistory={() => void openHistory()}

@@ -62,7 +62,7 @@ const en = {
   "writer.pick.list": "Library",
   "writer.pick.empty.references":
     "You have no references yet. Add one in your Library, then cite it here.",
-  "writer.pick.empty.files": "There are no files in your Library that can be read yet.",
+  "writer.pick.empty.readable": "There’s nothing in your Library that Eulen can read yet.",
   "writer.pick.none": "Nothing in your Library matches that.",
   "writer.pick.failed": "We couldn’t load your Library.",
   "writer.pick.library": "Open Library",
@@ -128,7 +128,7 @@ const ar: Record<ObjectsMessageId, string> = {
   "writer.pick.search": "ابحث في مكتبتك",
   "writer.pick.list": "المكتبة",
   "writer.pick.empty.references": "لا مراجع لديك بعد. أضف مرجعًا في مكتبتك، ثم استشهد به هنا.",
-  "writer.pick.empty.files": "لا توجد في مكتبتك ملفات يمكن قراءتها بعد.",
+  "writer.pick.empty.readable": "لا شيء في مكتبتك يمكن لـ Eulen قراءته بعد.",
   "writer.pick.none": "لا شيء في مكتبتك يطابق ذلك.",
   "writer.pick.failed": "تعذّر تحميل مكتبتك.",
   "writer.pick.library": "افتح المكتبة",

@@ -36,6 +36,7 @@ import {
 } from "./insert";
 import { handleObjectKey } from "./keys";
 import { ObjectActionsContext } from "./objects";
+import { findInText } from "./quotes";
 import { WRITER_PLUGINS } from "./schema";
 import {
   OUTLINE_KEY,
@@ -275,7 +276,14 @@ function DocWorkspace({
           partHelp: t("writer.ask.scope.blockHelp"),
           whole: t("writer.ask.scope.whole"),
         }}
-        onAskClosed={() => editor.tf.focus()}
+        onShowQuote={(quote) => {
+          const range = findInText(editor, quote);
+          if (range === null) return false;
+          editor.tf.select(range);
+          editor.tf.focus();
+          return true;
+        }}
+        onPanelClosed={() => editor.tf.focus()}
       />
       {linkOpen ? (
         <LinkDialog

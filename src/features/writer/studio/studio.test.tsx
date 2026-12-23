@@ -8,6 +8,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../../lib/api";
+import { DraftsProvider } from "../../drafts";
 import { I18nProvider } from "../../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../../lib/i18n/preference";
 
@@ -133,7 +134,9 @@ function setup(locale: "en" | "ar" = "en") {
   render(
     <I18nProvider locale={locale}>
       <ApiProvider client={client} queryClient={createQueryClient()}>
-        <RouterProvider router={router} />
+        <DraftsProvider userId="user">
+          <RouterProvider router={router} />
+        </DraftsProvider>
       </ApiProvider>
     </I18nProvider>,
   );
@@ -158,7 +161,7 @@ describe("a document in the workspace", () => {
       "href",
       "/writer",
     );
-    for (const name of ["Rename", "Ask Eulen", "History", "Download"]) {
+    for (const name of ["Rename", "Ask Eulen", "Feedback", "History", "Download"]) {
       expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
     }
     expect(within(bar).getByRole("button", { name: /^More for/ })).toBeInTheDocument();

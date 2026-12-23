@@ -22,7 +22,8 @@ import { useCourse } from "../courses/queries";
 import { usesCourses } from "../preferences/profile";
 import { useMe } from "../preferences/usePreferences";
 import { fetchItem, isReading, type LibraryItem } from "../library/api";
-import { itemKey, useLibraryItems } from "../library/queries";
+import { useLibraryItems } from "../library/queries";
+import { fetchDocument } from "../writer/api";
 import {
   type CardSet,
   createSet,
@@ -53,6 +54,7 @@ const SEARCH_PAUSE_MS = 250;
 /** Where a set is made from, as the student knows it. */
 type Source =
   | { kind: "library_item"; id: string; title: string; pages: number | null }
+  | { kind: "document"; id: string; title: string }
   | { kind: "message"; id: string };
 
 /** The title an item is shown by. */
@@ -80,7 +82,7 @@ function LibraryPicker({
     const timer = setTimeout(() => setQ(text.trim()), SEARCH_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [text]);
-  const items = useLibraryItems({ q, kind: null, tag: null });
+  const items = useLibraryItems({ q, kind: null, tag: null, course: null });
   const untitled = t("cards.make.source.untitled");
   const usable = (items.data?.pages[0]?.body ?? []).filter(
     (item) => !isReading(item) && item.ingest_status !== "failed",
@@ -166,12 +168,14 @@ function ChosenSource({ source, onChange }: { source: Source; onChange: () => vo
   );
 }
 
-/** A Library item named by the address: read, then shown as the chosen source. */
-function LinkedItem({
+/** A Library item or a document named by the address: read, then shown as the chosen source. */
+function LinkedSource({
+  from,
   id,
   onRead,
   onChange,
 }: {
+  from: "library_item" | "document";
   id: string;
   onRead: (source: Source) => void;
   onChange: () => void;
@@ -179,20 +183,26 @@ function LinkedItem({
   const t = useT();
   const client = useApiClient();
   const item = useQuery({
-    queryKey: itemKey(id),
-    queryFn: ({ signal }) => fetchItem(client, id, signal),
+    queryKey: ["cards", "source", from, id],
+    queryFn: async ({ signal }) => {
+      if (from === "document") {
+        return { title: (await fetchDocument(client, id, signal)).title, pages: null };
+      }
+      const { title, page_count } = await fetchItem(client, id, signal);
+      return { title, pages: page_count };
+    },
   });
   const untitled = t("cards.make.source.untitled");
   const data = item.data;
   useEffect(() => {
-    if (data !== undefined)
-      onRead({
-        kind: "library_item",
-        id: data.id,
-        title: itemTitle(data, untitled),
-        pages: data.page_count,
-      });
-  }, [data, untitled, onRead]);
+    if (data === undefined) return;
+    const title = itemTitle(data, untitled);
+    onRead(
+      from === "document"
+        ? { kind: "document", id, title }
+        : { kind: "library_item", id, title, pages: data.pages },
+    );
+  }, [data, from, id, untitled, onRead]);
   // Gone, or never this student's: choose from the Library instead.
   const gone = item.error instanceof ApiError && item.error.code === "not_found";
   useEffect(() => {
@@ -321,9 +331,11 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
   );
   const [picked, setPicked] = useState<Source | null>(null);
   const source = linked ?? picked;
-  // A Library item named by the address, until it is read or the student changes it.
-  const [linkedItem, setLinkedItem] = useState<string | null>(
-    search.from === "library_item" && search.id !== undefined ? search.id : null,
+  // A Library item or a document named by the address, until it is read or the student changes it.
+  const [unread, setUnread] = useState<{ from: "library_item" | "document"; id: string } | null>(
+    search.from !== undefined && search.from !== "message" && search.id !== undefined
+      ? { from: search.from, id: search.id }
+      : null,
   );
   const [kind, setKind] = useState<SetKind>(search.kind ?? "flashcards");
   const [count, setCount] = useState<number | null>(DEFAULT_COUNT);
@@ -452,15 +464,13 @@ function MaterialForm({ search }: { search: NewSetSearch }) {
         source={linked}
         onChange={() => {
           setLinked(null);
-          setLinkedItem(null);
+          setUnread(null);
           setRange(WHOLE_FILE);
         }}
       />
     );
-  } else if (linkedItem !== null) {
-    sourcePart = (
-      <LinkedItem id={linkedItem} onRead={setLinked} onChange={() => setLinkedItem(null)} />
-    );
+  } else if (unread !== null) {
+    sourcePart = <LinkedSource {...unread} onRead={setLinked} onChange={() => setUnread(null)} />;
   } else {
     sourcePart = (
       <LibraryPicker

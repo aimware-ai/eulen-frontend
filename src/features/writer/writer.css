@@ -32,6 +32,11 @@
   gap: var(--space-2);
 }
 
+.eulen-writer-search {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
 .eulen-writer-more {
   margin: 0;
   color: var(--color-text-secondary);
@@ -409,6 +414,106 @@
 .eulen-writer-formula-preview figcaption {
   font-size: var(--type-footnote-size);
   color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------- Feedback ----------------- */
+
+.eulen-writer-feedback p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-label {
+  font-size: var(--type-subheadline-size);
+  line-height: var(--type-subheadline-leading);
+  font-weight: var(--weight-medium);
+}
+
+.eulen-writer-rubric {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.eulen-writer-rubric > .eulen-writer-label {
+  padding: 0;
+  margin-block-end: var(--space-2);
+}
+
+.eulen-writer-rubric > .eulen-writer-pick {
+  inline-size: 100%;
+}
+
+.eulen-writer-chosen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: 100%;
+}
+
+.eulen-writer-chosen > svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.eulen-writer-chosen > bdi {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-criteria,
+.eulen-writer-points {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-writer-criterion {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.eulen-writer-criterion h3 {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.eulen-writer-criterion-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eulen-writer-points > li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.eulen-writer-points blockquote {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  color: var(--color-text-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  border-inline-start: 0.1875rem solid var(--color-border-control);
+}
+
+.eulen-writer-given {
+  white-space: pre-wrap;
 }
 
 /* ---------------------------------------------------------------- Choosing from the Library - */

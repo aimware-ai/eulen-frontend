@@ -59,6 +59,7 @@ import {
   understand,
   writeCells,
 } from "./sheet";
+import { findInSheet } from "./quotes";
 import { alignmentFor, ERROR_WORDS, FormulaCell, showsFormula } from "./FormulaCell";
 import { useFormulaResults } from "./sheetResults";
 import { SHEET_VIEWS } from "./SheetView";
@@ -1200,7 +1201,16 @@ function SheetArea(props: AreaProps<SheetContent>) {
         partHelp: t("writer.sheet.ask.partHelp", { max: SHEET_LIMITS.askCells }),
         whole: t("writer.sheet.ask.whole"),
       }}
-      onAskClosed={focusCell}
+      onShowQuote={(quote) => {
+        const found = findInSheet(content, quote);
+        if (found === null) return false;
+        if (found.tab === tabIndex) commit();
+        else chooseTab(found.tab);
+        setSelection({ anchor: found.point, focus: found.point });
+        focusCell();
+        return true;
+      }}
+      onPanelClosed={focusCell}
     />
   );
 }

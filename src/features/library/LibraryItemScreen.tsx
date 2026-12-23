@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import {
   ArrowLeft,
   BookOpen,
@@ -36,7 +36,10 @@ import { authorsLine, detailLine, titleOf } from "./words";
 import { CopyCitation } from "./CopyCitation";
 import { LibraryI18n } from "./LibraryI18n";
 import type { MessageId } from "./messages";
+import { Recording } from "./Recording";
 import { ReferenceDialog } from "./ReferenceDialog";
+import { validateItemSearch } from "./search";
+import { isRecording } from "./time";
 import "./library.css";
 
 /** A paper's own reference list, read from the file by the backend, with its downloads. */
@@ -158,12 +161,13 @@ const PRINTED = [
   ["publisher", "library.reference.publisher"],
 ] as const satisfies readonly (readonly [string, MessageId])[];
 
-/** What an item holds: a file's picture or its reading state, a passage's words, a reference's details. */
+/** What an item holds: a file's picture, a recording to play, or its reading state, a passage's words, a reference's details. */
 function ItemContent({ item }: { item: LibraryItem }) {
   const intl = useIntl();
   const renderLink = useRouterAnchor();
   const picture = useItemPicture(item);
   const title = titleOf(item, intl);
+  const { t: startAt = null } = validateItemSearch(useSearch({ strict: false }));
 
   if (item.kind === "upload") {
     if (isReading(item)) {
@@ -182,6 +186,7 @@ function ItemContent({ item }: { item: LibraryItem }) {
         </div>
       );
     }
+    if (isRecording(item.mime)) return <Recording itemId={item.id} startAt={startAt} />;
     if (picture.isPending && picture.fetchStatus === "fetching") {
       return <Placeholder variant="block" ratio={0.75} />;
     }
