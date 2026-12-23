@@ -18,7 +18,8 @@
  *   (`InferenceClient.complete` under `structured.py`): answered by the call's `X-Eulen-Purpose`
  *   header. `router` gets a `RoutingDecision` (`eulen/knowledge/routing.py`) that needs no retrieval;
  *   `agent_task` asked for a structure gets a `GeneratedSet` (`eulen/workspace/card_generation.py`), or,
- *   for a Writer suggestion, the document or part it changes (`draftFor`, below),
+ *   for a Writer suggestion, the document or part it changes (`draftFor`, below), for feedback on a
+ *   document, what it says of it (`feedbackFor`, below),
  *   flashcards or a quiz; `skill_selection`, Council's stages and `agent_task` asked for text get the
  *   answers in `SCRIPTED`. A Deep Research run's plan, rounds and report (`deep_research_plan`,
  *   `deep_research_round`, `deep_research_synthesis`) get `RESEARCH` (`researchFor`, below), a round's
@@ -263,6 +264,36 @@ function secondCell(first, last) {
 }
 
 /** Whether a structured `agent_task` call is a Writer suggestion rather than a set of cards. */
+/**
+ * Feedback on a Writer document (`eulen/workspace/feedback.py`, `GeneratedFeedback`): one criterion,
+ * its first point quoting the document's first line as it stands and its second quoting words the
+ * document does not hold, which the backend must drop. A second reading says so and is a level higher.
+ */
+function isFeedback(text) {
+  return /They want feedback on a Writer (doc|sheet|slides) document/.test(text);
+}
+
+function feedbackFor(text) {
+  const quote = /Its text:\n\n`{3,}[^\n]*\n([^\n]+)/.exec(text)?.[1] ?? null;
+  const again = text.includes("You read an earlier version.");
+  return {
+    summary: again ? "Clearer than last time." : "A clear start.",
+    criteria: [
+      {
+        name: "Clarity",
+        level: again ? "good" : "developing",
+        reason: "The main idea comes first.",
+        points: [
+          { comment: "This states the idea.", quote },
+          { comment: "This needs an example.", quote: "Words the document never held." },
+        ],
+        next_step: "Add one example.",
+        progress: again ? "The first sentence is shorter." : null,
+      },
+    ],
+  };
+}
+
 function isDraft(text) {
   return /Writer (doc|sheet|slides) document/.test(text);
 }
@@ -585,9 +616,11 @@ async function complete(response, body, purpose, call) {
       : RESEARCH_PURPOSES.has(purpose)
         ? researchFor(purpose, body)
         : purpose === "agent_task" && structured
-          ? isDraft(allText(body.messages ?? []))
-            ? draftFor(allText(body.messages ?? []))
-            : cardsFor(allText(body.messages ?? []))
+          ? isFeedback(allText(body.messages ?? []))
+            ? feedbackFor(allText(body.messages ?? []))
+            : isDraft(allText(body.messages ?? []))
+              ? draftFor(allText(body.messages ?? []))
+              : cardsFor(allText(body.messages ?? []))
           : purpose === "agent_task" && isRecap(allText(body.messages ?? []))
             ? recapFor(allText(body.messages ?? []))
             : SCRIPTED[purpose];
