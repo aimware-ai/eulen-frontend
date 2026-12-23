@@ -83,10 +83,10 @@ test("search finds a conversation by what was said in it, Arabic spellings folde
 
   await page.getByRole("navigation").getByRole("link", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/search$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Search conversations");
-  const field = page.getByRole("searchbox", { name: "Search conversations" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Search");
+  const field = page.getByRole("searchbox", { name: "Search your work" });
   await expect(field).toBeFocused();
-  await expect(page.getByRole("heading", { name: "Find a conversation" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find anything you’ve worked on" })).toBeVisible();
 
   // Typed without the vowel marks or the hamza: still found, and marked where it is written.
   await field.fill(`الاحصاء ${nonce}`);
@@ -113,8 +113,8 @@ test("search finds a conversation by what was said in it, Arabic spellings folde
 
   // Nothing matches: said, with what to try.
   await page.getByRole("navigation").getByRole("link", { name: "Search" }).click();
-  await page.getByRole("searchbox", { name: "Search conversations" }).fill(`zygote ${nonce}`);
-  await expect(page.getByRole("heading", { name: "No conversations match" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search your work" }).fill(`zygote ${nonce}`);
+  await expect(page.getByRole("heading", { name: "Nothing matches" })).toBeVisible();
 });
 
 test("an archived conversation is found, opened with its banner, and brought back", async ({
@@ -153,7 +153,7 @@ test("an archived conversation is found, opened with its banner, and brought bac
 
   // Search reaches it too, marked as archived.
   await page.getByRole("navigation").getByRole("link", { name: "Search" }).click();
-  await page.getByRole("searchbox", { name: "Search conversations" }).fill(nonce);
+  await page.getByRole("searchbox", { name: "Search your work" }).fill(nonce);
   await expect(
     page.getByRole("list", { name: "Conversations found" }).getByText("Archived", { exact: true }),
   ).toBeVisible();
@@ -227,8 +227,8 @@ test("finding conversations in Arabic, right to left", async ({ page, browserNam
   await apiSend(student, "PATCH", "/v1/me/preferences", { preferred_language: "ar" });
   await openApp(page, student, "/search");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("البحث في المحادثات");
-  await expect(page.getByRole("heading", { name: "اعثر على محادثة" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("البحث");
+  await expect(page.getByRole("heading", { name: "اعثر على أي شيء عملت عليه" })).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);
   await page.getByRole("link", { name: "المحادثات المؤرشفة" }).click();
   await expect(page.getByRole("heading", { name: "لا شيء مؤرشف" })).toBeVisible();

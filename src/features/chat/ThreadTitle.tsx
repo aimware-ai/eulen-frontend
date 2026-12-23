@@ -1,5 +1,5 @@
 import { BookMarked } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useIntl } from "react-intl";
 import { AvatarGroup } from "../../components/avatar";
 import { ThreadHeader } from "../../components/thread-header";
@@ -14,8 +14,11 @@ import { ShareModal, UnshareModal } from "../study-groups/ShareDialogs";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { RouterAnchor } from "./anchor";
 import { failureToast } from "./failures";
+import { useMissedOffer } from "./missed";
 import type { WorkspacePlace } from "./routing";
 import { useThreadActions, useThreadHandOffs } from "./threadActions";
+
+const MissedReview = lazy(() => import("../cards/MissedReview"));
 
 /** A shared thread's group, as an avatar group named by the group (20-chat.md §5.3). */
 function Members({ groupId }: { groupId: string }) {
@@ -72,6 +75,8 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
   const groups = useStudyGroups().data;
   const [sharing, setSharing] = useState<"share" | "unshare" | null>(null);
   const filing = useFileThread();
+  const missed = useMissedOffer(detail.data);
+  const [reviewing, setReviewing] = useState(false);
   const thread = detail.data?.thread;
   const courseId = thread?.course_id ?? null;
   const course = useCourse(courseId).data;
@@ -145,11 +150,21 @@ export function ThreadTitle({ place }: { place: WorkspacePlace & { threadId: str
             ? undefined
             : () => handOffs.makeTask?.(thread.id)
         }
+        onReviewMissed={missed.newest === null ? undefined : () => setReviewing(true)}
         course={courseId === null ? undefined : <CourseLink label={label} courseId={courseId} />}
         onLeaveCourse={
           mayLeaveCourse && label !== undefined ? () => fileUnder(null, label) : undefined
         }
       />
+      {reviewing && missed.newest !== null ? (
+        <Suspense fallback={null}>
+          <MissedReview
+            threadId={thread.id}
+            newest={missed.newest}
+            onClose={() => setReviewing(false)}
+          />
+        </Suspense>
+      ) : null}
       {mayShare && groups !== undefined ? (
         <ShareModal
           open={sharing === "share"}

@@ -17,7 +17,14 @@ import type { MessageId } from "../../lib/i18n/messages";
 import { pickerAccept, useAttachmentCapabilities } from "../attachments";
 import { useUsage } from "../capabilities";
 import { useThreads } from "../conversation";
-import { NEW_DRAFT, useDraft, useDraftActions, useUploads } from "../drafts";
+import {
+  type Draft,
+  NEW_DRAFT,
+  TEACH_BACK,
+  useDraft,
+  useDraftActions,
+  useUploads,
+} from "../drafts";
 import type { Role } from "../preferences";
 import { useMe } from "../preferences/usePreferences";
 import { useRouterAnchor } from "./anchor";
@@ -30,6 +37,8 @@ interface Starter {
   icon: ReactNode;
   text: MessageId;
   file: boolean;
+  /** The way of working it starts, chosen for the message. */
+  skills?: Draft["skills"];
 }
 
 /** What each role comes to do: a student learns from a lecture, a lecturer examines on it. */
@@ -125,6 +134,7 @@ const COURSE_STARTERS: Record<Role, readonly Starter[]> = {
       icon: <Speech strokeWidth={2} />,
       text: "chat.starters.teach.text",
       file: false,
+      skills: TEACH_BACK,
     },
   ],
   lecturer: [
@@ -190,9 +200,11 @@ export function Starters() {
   const answers = free === null || !free.session_used;
 
   /** Puts words into the new chat's draft (only if it holds none) and takes the student to it. */
-  const write = (text: string) => {
+  const write = (text: string, skills: Draft["skills"] = {}) => {
     actions.update(NEW_DRAFT, (current) =>
-      current.text.trim() === "" ? { ...current, text } : current,
+      current.text.trim() === ""
+        ? { ...current, text, skills: { ...current.skills, ...skills } }
+        : current,
     );
     requestAnimationFrame(() => field.current?.focus());
   };
@@ -244,7 +256,7 @@ export function Starters() {
                       disabled: registry === undefined,
                       onClick: () => picker.current?.click(),
                     }
-                  : { onClick: () => write(textOf(starter)) })}
+                  : { onClick: () => write(textOf(starter), starter.skills) })}
               >
                 {titleOf(starter)}
               </ActionCard>

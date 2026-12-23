@@ -16,6 +16,7 @@ import { logger } from "../../lib/log/log";
 import { CitationMarker } from "./CitationMarker";
 import { markCitations, type ResolvedMarker } from "./citations";
 import { CodeBlock } from "./CodeBlock";
+import { oneDelimiter } from "./delimiters";
 import { directionOf } from "./direction";
 import { type AnswerDiagrams, DiagramBlock } from "./DiagramBlock";
 import { rehypePlugins } from "./sanitize";
@@ -212,7 +213,7 @@ const COMPONENTS: Components = {
   img: Img,
 };
 
-/** Whether an answer may hold a formula: `$$…$$` only, so prices are never read as math. */
+/** Whether an answer (`delimiters.ts`) may hold a formula: `$$…$$` only, so prices are never read as math. */
 function mayHoldMath(markdown: string): boolean {
   return markdown.includes("$$");
 }
@@ -260,9 +261,11 @@ export default function AnswerBody({
   diagrams = NO_DIAGRAMS,
   onOpenSource,
 }: AnswerProps) {
+  // The same length, so the backend's offsets of the markers still hold.
+  const written = useMemo(() => oneDelimiter(content), [content]);
   const marked = useMemo(
-    () => markCitations(content, citationMarkers, citations),
-    [content, citationMarkers, citations],
+    () => markCitations(written, citationMarkers, citations),
+    [written, citationMarkers, citations],
   );
   const plugins = useMemo(() => rehypePlugins(marked.markers), [marked.markers]);
   // The answer's whole text matters to diagrams only: without any, a new word changes nothing shared,
@@ -276,7 +279,7 @@ export default function AnswerBody({
     }),
     [marked.markers, onOpenSource, diagramContent, diagrams],
   );
-  const math = useMath(mayHoldMath(content));
+  const math = useMath(mayHoldMath(written));
   const mathPlugins = useMemo(() => (math === null ? undefined : { math }), [math]);
   const intl = useIntl();
   const footnotesLabel = intl.formatMessage({ id: "answer.footnotes" });

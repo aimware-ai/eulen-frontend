@@ -66,6 +66,12 @@ export interface Draft {
   mode: TurnMode;
 }
 
+/**
+ * Teach-back, by the category it is in and its id (eulen-backend `services/skills.py`): the student
+ * explains, and Eulen finds what is missing. Chosen for a message that starts one.
+ */
+export const TEACH_BACK = { study_method: "teach-back" } as const;
+
 export const EMPTY_DRAFT: Draft = {
   text: "",
   attachments: [],

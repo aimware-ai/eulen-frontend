@@ -97,6 +97,15 @@ Under an answer, wherever one is shown: **Why**, a sentence or two on why it is 
 
 The cards whose last answer was wrong, whenever each is next due, most recent first, titled "Cards you last got wrong". It does not ask how much time there is: the list is already short and chosen. It is saved and scheduled as any review is, and a card answered right leaves the list. A course's page opens it for that course alone.
 
+### 4.10 What a conversation missed
+
+**Save what I missed**, in a student's own private conversation: always in its More menu, and under the newest answer where they are studying (Teach-back was used, or it is a course's conversation, from their second message). It opens a dialog that says what it does and that it uses some of the allowance; nothing is read until **Find them**.
+
+- **What is found** is a list to check, every one ticked: the question or idea, "You wrote: …" in the student's words, how many times they missed it before, and the card to be made, which they can change. One they already have a card for says so, and that card is marked missed instead of a second being made.
+- **Save** keeps the ticked ones as cards answered wrong once, in the conversation's set ("Made from a conversation"), so they lead **Going over misses**, the course's next step and exam preparation.
+- **Nothing new:** "Nothing new to go over here." **A very long conversation:** "This conversation is long, so only its newest part was read." **A failure** says why, and leads to Plan and usage where the allowance is the reason.
+- Closing keeps what was found while the tab is open and nothing newer was said, so it is never paid for twice.
+
 ## 5. Behavior
 
 - **Asking before telling** is the whole design: no control reveals an answer before the student commits (Show answer is the commitment for a flashcard).

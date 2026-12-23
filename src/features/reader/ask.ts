@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { useIntl } from "react-intl";
 import { useComposerField } from "../chat/focus";
-import { NEW_DRAFT, useDraftActions } from "../drafts";
+import { type Draft, NEW_DRAFT, useDraftActions } from "../drafts";
 import type { FileKind } from "./file";
 
 /**
@@ -13,6 +13,12 @@ import type { FileKind } from "./file";
  * the student keeps their place. Nothing is sent: the student writes the question,
  * or changes the one they started from.
  */
+
+/** What a selection starts from: the words after it, and a way of working chosen for the message. */
+export interface PassageQuestion {
+  text: string;
+  skills?: Draft["skills"];
+}
 
 /** The draft's words with a quotation added after them, a blank line apart. */
 export function withQuotation(text: string, heading: string, passage: string): string {
@@ -35,7 +41,7 @@ export function useAskAboutPassage() {
       file: { kind: FileKind; id: string; title: string },
       passage: { text: string; page: number },
       threadId: string | null,
-      question = "",
+      question: PassageQuestion = { text: "" },
     ) => {
       const heading = intl.formatMessage(
         { id: "reader.selection.quote" },
@@ -44,7 +50,8 @@ export function useAskAboutPassage() {
       );
       drafts.update(threadId ?? NEW_DRAFT, (draft) => ({
         ...draft,
-        text: withQuotation(draft.text, heading, passage.text) + question,
+        text: withQuotation(draft.text, heading, passage.text) + question.text,
+        skills: { ...draft.skills, ...question.skills },
         scope: {
           kind: file.kind === "library" ? "library_item" : "attachment",
           items: [{ id: file.id, label: file.title }],

@@ -4,7 +4,8 @@ import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
 import { cue } from "../../lib/sound/sound";
-import type { Filed } from "../courses/filing";
+import { type Filed, useCourseName } from "../courses/filing";
+import { COURSE_WORK_KEY } from "../courses/queries";
 import { failureToast } from "../chat/failures";
 import { NEW_DRAFT, useDraftActions } from "../drafts";
 import {
@@ -29,6 +30,7 @@ export function useItemActions() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const drafts = useDraftActions();
+  const courseName = useCourseName();
 
   /** Removes at once, with Undo (A §12, L4). The rows leave before the backend answers. */
   function remove(items: readonly LibraryItem[]): Promise<void> {
@@ -94,6 +96,30 @@ export function useItemActions() {
     });
   }
 
+  /** Brings back one removed earlier, from the list of what was removed: its row leaves once it is. */
+  async function bringBack(id: string, title: string): Promise<void> {
+    const toastId = `library-restore-${id}`;
+    try {
+      writeItem(queryClient, await restoreItem(client, id));
+      refreshLibrary(queryClient);
+      toast({
+        id: toastId,
+        status: "success",
+        title: intl.formatMessage({ id: "library.restored.one" }, { title: isolate(title) }),
+      });
+    } catch (error) {
+      toast(
+        failureToast(
+          error,
+          intl,
+          intl.formatMessage({ id: "library.restored.failed" }),
+          () => void bringBack(id, title),
+          toastId,
+        ),
+      );
+    }
+  }
+
   /**
    * Changes an item in place, at once, and puts it back with why if the backend refuses (optimistic,
    * `08-interaction.md` §6). Resolves with whether it was saved.
@@ -152,6 +178,71 @@ export function useItemActions() {
       intl.formatMessage({ id: "library.note.failed" }),
     );
 
+  /** Puts items in a course, or takes them out, and says which of them moved. */
+  async function fileEach(items: readonly LibraryItem[], course: string, present: boolean) {
+    const results = await Promise.allSettled(
+      items.map((item) => fileItem(client, item.id, course, present)),
+    );
+    for (const result of results) {
+      if (result.status === "fulfilled") writeItem(queryClient, result.value);
+    }
+    refreshLibrary(queryClient);
+    void queryClient.invalidateQueries({ queryKey: COURSE_WORK_KEY });
+    const failure = results.find((result) => result.status === "rejected");
+    return {
+      done: items.filter((_, index) => results[index]?.status === "fulfilled"),
+      left: items.filter((_, index) => results[index]?.status === "rejected"),
+      reason: failure === undefined ? null : (failure.reason as unknown),
+    };
+  }
+
+  /** Adds several items to a course at once, with one Undo for those it added (46-courses.md §4.3.1). */
+  async function fileAll(items: readonly LibraryItem[], course: string): Promise<void> {
+    const id = `library-file-${course}`;
+    const adding = items.filter((item) => !item.course_ids.includes(course));
+    const [{ done, left, reason }, name] = await Promise.all([
+      fileEach(adding, course, true),
+      courseName(course),
+    ]);
+    if (left.length > 0) {
+      toast(
+        failureToast(
+          reason,
+          intl,
+          intl.formatMessage({ id: "library.filed.failed" }, { count: left.length, course: name }),
+          () => void fileAll(left, course),
+          `${id}-failed`,
+        ),
+      );
+    }
+    if (done.length === 0) {
+      if (left.length === 0) {
+        toast({ id, title: intl.formatMessage({ id: "library.filed.already" }, { course: name }) });
+      }
+      return;
+    }
+    const undo = async () => {
+      const back = await fileEach(done, course, false);
+      if (back.left.length > 0) {
+        toast(
+          failureToast(
+            back.reason,
+            intl,
+            intl.formatMessage({ id: "filing.undo.failed" }),
+            () => void fileEach(back.left, course, false),
+            id,
+          ),
+        );
+      }
+    };
+    toast({
+      id,
+      status: "success",
+      title: intl.formatMessage({ id: "library.filed" }, { count: done.length, course: name }),
+      action: { label: intl.formatMessage({ id: "filing.undo" }), onAction: () => void undo() },
+    });
+  }
+
   /** The item as filing under a course needs it (46-courses.md §4.3.1). */
   const filed = (item: LibraryItem): Filed => {
     const save = async (course: string, present: boolean) => {
@@ -180,5 +271,5 @@ export function useItemActions() {
     void navigate({ to: "/" });
   }
 
-  return { remove, restore, rename, setTags, saveNote, filed, askAbout };
+  return { remove, restore, bringBack, rename, setTags, saveNote, filed, fileAll, askAbout };
 }

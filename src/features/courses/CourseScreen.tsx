@@ -1,7 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate } from "@tanstack/react-router";
-import { ArrowLeft, CalendarPlus, ChevronDown, ListChecks, MessageSquare } from "lucide-react";
-import { type ReactNode, type RefObject, useId, useMemo, useRef } from "react";
+import { Link, Navigate, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  CalendarPlus,
+  ChevronDown,
+  ListChecks,
+  MessageSquare,
+  Speech,
+} from "lucide-react";
+import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList } from "../../components/attachment";
 import { Badge } from "../../components/badge";
@@ -18,15 +25,17 @@ import {
 } from "../../components/dropdown";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
-import { ApiError } from "../../lib/api";
+import { toast } from "../../components/toast/toast";
+import { ApiError, useApiClient } from "../../lib/api";
 import { FreeAnswerUsed } from "../billing/FreeAnswer";
 import { surfaceAccess, useCapabilities, useFreeAnswer } from "../capabilities";
 import { pickerAccept, useAttachmentCapabilities } from "../attachments";
 import { CardsI18n } from "../cards/CardsI18n";
 import { useDue, useMissed, useNewCards, useSets } from "../cards/queries";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
+import { failureToast } from "../chat/failures";
 import { useCourseThreads } from "../conversation";
-import { useStartAsking } from "../drafts";
+import { type Draft, TEACH_BACK, useStartAsking } from "../drafts";
 import { ExamDates, type ExamDatesHandle } from "../exams/ExamDates";
 import { useExams } from "../exams/queries";
 import type { LibraryItem } from "../library/api";
@@ -45,6 +54,8 @@ import { usesCourses } from "../preferences/profile";
 import { useMe } from "../preferences/usePreferences";
 import { useCourseTasks } from "../tasks/queries";
 import { type CourseDetail, courseLabel, languageOf, nameIn, otherName } from "./api";
+import { createDocument } from "../writer/api";
+import { refreshLists, useDocuments } from "../writer/queries";
 import { CoursesI18n } from "./CoursesI18n";
 import { NextStep } from "./NextStep";
 import { More, Part, PartFailure, prepareHref, useT } from "./parts";
@@ -77,28 +88,36 @@ function FactList({ label, lines }: { label: string; lines: readonly string[] })
 type TopicAsking = "learn" | "teach" | null;
 
 /**
- * The course's topics (46-courses.md §4.3), each a way to start: asking about it, or being quizzed on
- * it; for a lecturer, writing exam questions on it. The words go into a new chat narrowed to the course,
+ * The course's topics (46-courses.md §4.3), each a way to start: asking about it, being quizzed on it or
+ * explaining it to Eulen; for a lecturer, writing exam questions on it. What students should be able to do
+ * by the end (`outcomes`) starts the same, but for asking: it is a thing to do, not one to be told. The words go into a new chat narrowed to the course,
  * for the person to read and send.
  */
 function Topics({
   course,
   topics,
   asking,
+  outcomes = false,
 }: {
   course: CourseDetail;
   topics: readonly string[];
   asking: TopicAsking;
+  outcomes?: boolean;
 }) {
   const t = useT();
   const locale = languageOf(useIntl());
   const ask = useStartAsking();
   if (topics.length === 0) return null;
-  if (asking === null) return <FactList label={t("courses.about.topics")} lines={topics} />;
-  const start = (words: string) =>
-    ask(words, { kind: "course", items: [{ id: course.id, label: courseLabel(locale, course) }] });
+  const label = t(outcomes ? "courses.about.outcomes" : "courses.about.topics");
+  if (asking === null) return <FactList label={label} lines={topics} />;
+  const start = (words: string, skills?: Draft["skills"]) =>
+    ask(
+      words,
+      { kind: "course", items: [{ id: course.id, label: courseLabel(locale, course) }] },
+      skills,
+    );
   return (
-    <Disclosure label={t("courses.about.topics")}>
+    <Disclosure label={label}>
       <ul className="eulen-courses-topics">
         {topics.map((topic) => (
           <li key={topic}>
@@ -112,12 +131,22 @@ function Topics({
                 <ChevronDown strokeWidth={2} aria-hidden="true" />
               </DropdownTrigger>
               <DropdownContent align="start" width="14rem">
-                <DropdownItem
-                  icon={<MessageSquare strokeWidth={2} />}
-                  onClick={() => start(t("courses.topics.ask.text", { topic }))}
-                >
-                  {t("courses.topics.ask")}
-                </DropdownItem>
+                {outcomes ? null : (
+                  <DropdownItem
+                    icon={<MessageSquare strokeWidth={2} />}
+                    onClick={() => start(t("courses.topics.ask.text", { topic }))}
+                  >
+                    {t("courses.topics.ask")}
+                  </DropdownItem>
+                )}
+                {asking === "learn" ? (
+                  <DropdownItem
+                    icon={<Speech strokeWidth={2} />}
+                    onClick={() => start(t("courses.topics.teach.text", { topic }), TEACH_BACK)}
+                  >
+                    {t("courses.topics.teach")}
+                  </DropdownItem>
+                ) : null}
                 {asking === "learn" ? (
                   <DropdownItem
                     icon={<ListChecks strokeWidth={2} />}
@@ -185,7 +214,7 @@ function About({ course, asking }: { course: CourseDetail; asking: TopicAsking }
       {outline === null ? null : (
         <div>
           <Topics course={course} topics={outline.topics} asking={asking} />
-          <FactList label={t("courses.about.outcomes")} lines={outline.outcomes} />
+          <Topics course={course} topics={outline.outcomes} asking={asking} outcomes />
           <FactList
             label={t("courses.about.assessment")}
             lines={outline.assessment.map(({ name, percent }) =>
@@ -508,6 +537,94 @@ function Flashcards({ courseId }: { courseId: string }) {
 }
 
 /** The conversations filed under the course, newest first. */
+/** What the person writes for this course in the Writer, and a new document filed under it. */
+function Documents({ courseId }: { courseId: string }) {
+  const t = useT();
+  const intl = useIntl();
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const documents = useDocuments({ q: "", course: courseId });
+  const [busy, setBusy] = useState(false);
+  const all = (documents.data?.pages ?? []).flatMap((page) => page.body);
+
+  const start = () => {
+    setBusy(true);
+    const title = t("courses.documents.untitled");
+    createDocument(client, "doc", title, { blocks: [] }, courseId).then(
+      (made) => {
+        void refreshLists(queryClient);
+        void navigate({ to: "/writer/$documentId", params: { documentId: made.id } });
+      },
+      (error: unknown) => {
+        setBusy(false);
+        toast(
+          failureToast(error, intl, t("courses.documents.newFailed"), start, "course-document-new"),
+        );
+      },
+    );
+  };
+
+  let body: ReactNode;
+  if (documents.isPending) body = <Placeholder variant="rows" count={2} />;
+  else if (documents.isError && documents.data === undefined) {
+    body = (
+      <PartFailure
+        message={t("courses.documents.failed")}
+        onRetry={() => void documents.refetch()}
+      />
+    );
+  } else if (all.length === 0) {
+    body = <p className="eulen-courses-said">{t("courses.documents.empty")}</p>;
+  } else {
+    body = (
+      <>
+        <ul className="eulen-courses-list">
+          {all.map((document) => (
+            <li key={document.id} className="eulen-courses-row">
+              <Link
+                to="/writer/$documentId"
+                params={{ documentId: document.id }}
+                className="eulen-courses-row-link"
+              >
+                <span className="eulen-courses-row-title" dir="auto">
+                  {document.title}
+                </span>
+                <span className="eulen-courses-row-details">
+                  <time dateTime={document.updated_at}>
+                    {t("courses.documents.edited", {
+                      when: intl.formatDate(document.updated_at, { dateStyle: "medium" }),
+                    })}
+                  </time>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <More
+          hasMore={documents.hasNextPage}
+          loading={documents.isFetchingNextPage}
+          failed={documents.isFetchNextPageError}
+          onMore={() => void documents.fetchNextPage()}
+        />
+      </>
+    );
+  }
+  return (
+    <Part
+      id="eulen-course-documents"
+      title={t("courses.documents.title")}
+      action={
+        <Button variant="ghost" size="sm" loading={busy} onClick={start}>
+          {t("courses.documents.new")}
+        </Button>
+      }
+    >
+      {body}
+    </Part>
+  );
+}
+
 function Conversations({ courseId }: { courseId: string }) {
   const t = useT();
   const intl = useIntl();
@@ -816,6 +933,7 @@ function CoursePage({ courseId }: { courseId: string }) {
         />
         {teaching ? <Exams courseId={courseId} /> : null}
         <Flashcards courseId={courseId} />
+        <Documents courseId={courseId} />
         <Conversations courseId={courseId} />
         {/* Preparing for an exam is for the one who sits it. */}
         {teaching ? null : <ExamPreparation courseId={courseId} />}

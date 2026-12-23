@@ -1,4 +1,4 @@
-import type { TNode } from "platejs";
+import { type Descendant, NodeApi, type TNode } from "platejs";
 import {
   createPlatePlugin,
   ParagraphPlugin,
@@ -8,38 +8,31 @@ import {
   type PlateLeafProps,
   useReadOnly,
 } from "platejs/react";
+import { asInline, ClosedPlugin, endsClosed, typeOf } from "./closed";
 import { isListNode, isTextBlock } from "./commands";
-import { type Citation, citationSchema } from "./content";
+import { type Citation, citationSchema, isInline, type ReferenceElement } from "./content";
 import { DiagramPicture } from "./DiagramPicture";
+import { withDirection } from "./direction";
+import {
+  Bibliography,
+  Cell,
+  Code,
+  DisplayFormula,
+  elementAs,
+  InlineFormula,
+  Reference,
+  Row,
+  Table,
+} from "./objects";
 import { useT } from "./words";
 
 /**
  * The editor's schema (32-writer.md §5): one plugin per kind of node the backend's content model holds
  * (`content.ts`), each drawn as the semantic element it is, and a normalizer that keeps the tree inside
  * that model whatever a paste or a command produced: blocks at the top, one level of list, links only
- * around text, headings as plain text. Every block resolves its own direction (`dir="auto"`), so an
+ * around text, headings and code as plain text, every row of a table as wide as the others. Every block resolves its own direction (`dir="auto"`), so an
  * English paragraph in an Arabic document, or the reverse, reads in its own direction.
  */
-
-/** A node's own text, its leaves' in order. */
-function textOf(node: TNode): string {
-  if (typeof node["text"] === "string") return node["text"];
-  const children = node["children"];
-  return Array.isArray(children) ? children.map((child: TNode) => textOf(child)).join("") : "";
-}
-
-/**
- * The element's attributes with `dir="auto"` once it holds text. Plate types `dir` as `"rtl"` only (the
- * editor-wide direction it sets itself); `auto` is the HTML value that lets each block resolve its own.
- * An empty block has nothing to resolve from, and every engine lays it out left to right, so in an
- * Arabic document the caret started at the left: until its first letter, it follows the editor's
- * direction (`src/styles/text-direction.css` does the same for fields).
- */
-function withDirection(props: PlateElementProps): PlateElementProps["attributes"] {
-  if (textOf(props.element).trim() === "") return props.attributes;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Plate types `dir` as "rtl" only; "auto" is valid HTML and what each block needs.
-  return { ...props.attributes, dir: "auto" } as unknown as PlateElementProps["attributes"];
-}
 
 function Paragraph(props: PlateElementProps) {
   return (
@@ -167,21 +160,59 @@ function Other(props: PlateElementProps) {
   );
 }
 
-function typeOf(node: TNode): string | undefined {
-  return "type" in node && typeof node.type === "string" ? node.type : undefined;
-}
-
-const TOP = new Set(["p", "h1", "h2", "h3", "ul", "ol", "diagram", "other"]);
+const TOP = new Set([
+  "p",
+  "h1",
+  "h2",
+  "h3",
+  "ul",
+  "ol",
+  "table",
+  "code",
+  "math",
+  "diagram",
+  "bibliography",
+  "other",
+]);
 const HEADINGS = new Set(["h1", "h2", "h3"]);
 
-/** Keeps the tree inside the backend's model after any change (32-writer.md §5.4). */
+const MARKS = ["bold", "italic", "citation"];
+
+/** A formula's or a citation's words, for where only plain text can stand. */
+function wordsOf(node: TNode): string {
+  if ("run" in node) return elementAs<{ run: { text: string } }>(node).run.text;
+  if ("runs" in node) {
+    return elementAs<ReferenceElement>(node)
+      .runs.map((run) => run.text)
+      .join("");
+  }
+  return NodeApi.string(node);
+}
+
+/** Keeps the tree inside the backend's model after any change (31-writer-architecture.md §10.3). */
 const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
   ({ editor, tf: { normalizeNode } }) => ({
     transforms: {
       normalizeNode(entry, options) {
         const [node, path] = entry;
         const type = typeOf(node);
+        // A document that ends in a table or the like has a line after it to write on.
+        if (path.length === 0 && endsClosed(editor)) {
+          editor.tf.insertNodes(
+            { type: "p", children: [{ text: "" }] },
+            { at: [editor.children.length] },
+          );
+          return;
+        }
         if (path.length === 1) {
+          if (type !== undefined && isInline(type)) {
+            editor.tf.wrapNodes({ type: "p", children: [] }, { at: path });
+            return;
+          }
+          if (type === "tr") {
+            editor.tf.wrapNodes({ type: "table", header: false, children: [] }, { at: path });
+            return;
+          }
           // A list item on its own is a paragraph; anything else unknown at the top becomes one too.
           if (type === "li" || (type !== undefined && !TOP.has(type))) {
             editor.tf.setNodes({ type: "p" }, { at: path });
@@ -215,11 +246,79 @@ const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
             return;
           }
         }
+        if ((type === "table" || type === "tr") && "children" in node) {
+          const inner = type === "table" ? "tr" : "td";
+          const children = elementAs<{ children: Descendant[] }>(node).children;
+          for (const [index, child] of children.entries()) {
+            const childType = typeOf(child);
+            const at = [...path, index];
+            if (childType === inner) continue;
+            if (childType === undefined && NodeApi.string(child).trim() === "") {
+              if (children.length === 1) editor.tf.removeNodes({ at: path });
+              else editor.tf.removeNodes({ at });
+            } else if (type === "table" && childType !== "td" && childType !== undefined) {
+              // Something that is not a row (a pasted caption, a list) leaves the table.
+              editor.tf.liftNodes({ at });
+            } else {
+              editor.tf.wrapNodes({ type: inner, children: [] }, { at });
+            }
+            return;
+          }
+          if (children.length === 0) {
+            editor.tf.removeNodes({ at: path });
+            return;
+          }
+          if (type === "table") {
+            const widths = children.map(
+              (row) => elementAs<{ children: Descendant[] }>(row).children.length,
+            );
+            const widest = Math.max(...widths);
+            for (const [index, width] of widths.entries()) {
+              if (width === widest) continue;
+              editor.tf.insertNodes(
+                Array.from({ length: widest - width }, () => ({
+                  type: "td",
+                  children: [{ text: "" }],
+                })),
+                { at: [...path, index, width] },
+              );
+              return;
+            }
+          }
+        }
+        if ((type === "td" || type === "code") && "children" in node) {
+          const children = elementAs<{ children: Descendant[] }>(node).children;
+          const plainOnly = type === "code";
+          if (
+            children.some((child) => {
+              const childType = typeOf(child);
+              return childType !== undefined && (plainOnly || !isInline(childType));
+            })
+          ) {
+            // A cell is a line of text and code is only text: what was pasted into them becomes that.
+            const lines = asInline(children);
+            const next = plainOnly ? [{ text: lines.map(wordsOf).join("") }] : lines;
+            editor.tf.withoutNormalizing(() => {
+              for (let index = children.length - 1; index >= 0; index -= 1) {
+                editor.tf.removeNodes({ at: [...path, index] });
+              }
+              editor.tf.insertNodes(next, { at: [...path, 0] });
+            });
+            return;
+          }
+          if (plainOnly) {
+            const marked = children.findIndex((child) => MARKS.some((mark) => mark in child));
+            if (marked >= 0) {
+              editor.tf.unsetNodes(MARKS, { at: [...path, marked] });
+              return;
+            }
+          }
+        }
         if (type !== undefined && isTextBlock(node)) {
           for (const [index, child] of node.children.entries()) {
             const childType = typeOf(child);
             const at = [...path, index];
-            if (childType !== undefined && childType !== "a") {
+            if (childType !== undefined && !isInline(childType)) {
               // A block inside a paragraph or an item (pasted: a list inside an item, a paragraph inside
               // a quote) moves out after it, its own block, rather than gluing its words to the text.
               editor.tf.liftNodes({ at });
@@ -231,8 +330,15 @@ const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
                 editor.tf.unwrapNodes({ at });
                 return;
               }
-              if ("bold" in child || "italic" in child || "citation" in child) {
-                editor.tf.unsetNodes(["bold", "italic", "citation"], { at });
+              if (childType !== undefined) {
+                editor.tf.withoutNormalizing(() => {
+                  editor.tf.removeNodes({ at });
+                  editor.tf.insertNodes({ text: wordsOf(child) }, { at });
+                });
+                return;
+              }
+              if (MARKS.some((mark) => mark in child)) {
+                editor.tf.unsetNodes(MARKS, { at });
                 return;
               }
             }
@@ -241,10 +347,13 @@ const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
         if (type === "a") {
           const children = "children" in node && Array.isArray(node.children) ? node.children : [];
           for (const [index, child] of children.entries()) {
-            if (typeOf(child) !== undefined) {
-              editor.tf.unwrapNodes({ at: [...path, index] });
-              return;
-            }
+            const childType = typeOf(child);
+            if (childType === undefined) continue;
+            const at = [...path, index];
+            // A formula or a citation is not words to link: it stands beside the link, whole.
+            if (childType === "formula" || childType === "reference") editor.tf.liftNodes({ at });
+            else editor.tf.unwrapNodes({ at });
+            return;
           }
         }
         normalizeNode(entry, options);
@@ -341,5 +450,52 @@ export const WRITER_PLUGINS = [
     node: { isElement: true, isVoid: true, component: Diagram },
   }),
   createPlatePlugin({ key: "other", node: { isElement: true, isVoid: true, component: Other } }),
+  createPlatePlugin({
+    key: "table",
+    node: { isElement: true, component: Table },
+    parsers: {
+      html: {
+        deserializer: {
+          rules: [{ validNodeName: "TABLE" }],
+          parse: ({ element }) => ({
+            type: "table",
+            header: element.querySelector("thead, th") !== null,
+          }),
+        },
+      },
+    },
+  }),
+  createPlatePlugin({
+    key: "tr",
+    node: { isElement: true, component: Row },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: "TR" }] } } },
+  }),
+  createPlatePlugin({
+    key: "td",
+    node: { isElement: true, component: Cell },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: ["TD", "TH"] }] } } },
+  }),
+  createPlatePlugin({
+    key: "code",
+    node: { isElement: true, component: Code },
+    parsers: { html: { deserializer: { rules: [{ validNodeName: "PRE" }] } } },
+  }),
+  createPlatePlugin({
+    key: "math",
+    node: { isElement: true, isVoid: true, component: DisplayFormula },
+  }),
+  createPlatePlugin({
+    key: "formula",
+    node: { isElement: true, isInline: true, isVoid: true, component: InlineFormula },
+  }),
+  createPlatePlugin({
+    key: "reference",
+    node: { isElement: true, isInline: true, isVoid: true, component: Reference },
+  }),
+  createPlatePlugin({
+    key: "bibliography",
+    node: { isElement: true, isVoid: true, component: Bibliography },
+  }),
   Normalizer,
+  ClosedPlugin,
 ];

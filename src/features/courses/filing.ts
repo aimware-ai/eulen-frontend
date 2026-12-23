@@ -9,16 +9,16 @@ import { fetchCourse, languageOf, nameIn } from "./api";
 import type { FilingMessageId } from "./filing-messages";
 import { COURSE_STALE_MS, COURSE_WORK_KEY, courseKey } from "./queries";
 
-/** A Library item or a card set, as filing it needs to know it. */
+/** A Library item, a card set or a document, as filing it needs to know it. */
 export interface Filed {
   id: string;
   /** Its name as shown. */
   title: string;
-  /** The courses it is in: any number for a Library item, one at most for a card set. */
+  /** The courses it is in: any number for a Library item, one at most for anything else. */
   courses: readonly string[];
   /** Where it stays when it is in no course, for the words that say so. */
-  home: "library" | "cards";
-  /** Puts it in a course, and reads again whatever lists it. A card set leaves the one it was in. */
+  home: "library" | "cards" | "writer";
+  /** Puts it in a course, and reads again whatever lists it. A card set or a document leaves the one it was in. */
   add: (course: string) => Promise<unknown>;
   /** Takes it out of a course it is in, and reads again whatever lists it. */
   takeOut: (course: string) => Promise<unknown>;
@@ -32,20 +32,12 @@ interface Change {
   to: string | null;
 }
 
-/**
- * Filing something under a course, or taking it out of one (46-courses.md §4.3.1). A Library item keeps the
- * other courses it is in. A card set is in one at most, so filing it under another takes it from the
- * first: the notice then names both. Undo puts either back.
- */
-export function useFiling() {
+/** A course's name for a notice. The move is what matters: one that cannot be read is "another course". */
+export function useCourseName() {
   const intl = useIntl();
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const t = (id: FilingMessageId | AppMessageId, values?: Record<string, string>) =>
-    intl.formatMessage({ id }, values);
-
-  /** A course's name for a notice. The move is what matters: one that cannot be read is "another course". */
-  const nameOf = async (id: string): Promise<string> => {
+  return async (id: string): Promise<string> => {
     try {
       const course = await queryClient.fetchQuery({
         queryKey: courseKey(id),
@@ -54,9 +46,22 @@ export function useFiling() {
       });
       return isolate(nameIn(languageOf(intl), course));
     } catch {
-      return t("filing.unnamed");
+      return intl.formatMessage({ id: "filing.unnamed" });
     }
   };
+}
+
+/**
+ * Filing something under a course, or taking it out of one (46-courses.md §4.3.1). A Library item keeps the
+ * other courses it is in. A card set or a document is in one at most, so filing it under another takes
+ * it from the first: the notice then names both. Undo puts either back.
+ */
+export function useFiling() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const nameOf = useCourseName();
+  const t = (id: FilingMessageId | AppMessageId, values?: Record<string, string>) =>
+    intl.formatMessage({ id }, values);
 
   /** Makes a change; the same with its courses the other way round undoes it. */
   const save = async (thing: Filed, { from, to }: Change) => {

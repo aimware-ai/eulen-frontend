@@ -33,6 +33,7 @@ import { Radio, RadioGroup } from "../../components/radio";
 import { RollingNumber } from "../../components/rolling-number";
 import { StateMessage } from "../../components/state-message";
 import { ApiError, useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { logger } from "../../lib/log/log";
 import { cue } from "../../lib/sound/sound";
 import { useRouterAnchor } from "../chat/anchor";
@@ -668,6 +669,7 @@ function Session({
             state.revealed ? (
               <div className="eulen-study-answer" ref={answerRef} tabIndex={-1}>
                 <CardText text={card.answer} />
+                <LastTime before={entry.before} t={t} />
                 <CardWhy card={card} newTab />
               </div>
             ) : null
@@ -685,6 +687,7 @@ function Session({
           {verdict !== undefined && card.kind !== "flashcard" ? (
             <div className="eulen-study-feedback" ref={feedbackRef} tabIndex={-1}>
               <Verdict correct={verdict.correct} overridden={verdict.overridden} t={t} />
+              <LastTime before={entry.before} t={t} />
               <CardWhy card={card} newTab />
             </div>
           ) : null}
@@ -710,6 +713,26 @@ function Session({
       </Layer>
       {dialog}
     </>
+  );
+}
+
+/**
+ * What the student answered the last time, and how often they have missed the card. Only once it is
+ * answered again: before that, a wrong answer shown is one option ruled out.
+ */
+function LastTime({ before, t }: { before: SessionCard["before"]; t: T }) {
+  if (before === undefined) return null;
+  const { answer, timesMissed } = before;
+  if (answer === null && timesMissed < 2) return null;
+  return (
+    <p className="eulen-cards-muted">
+      {[
+        answer === null ? null : t("cards.study.lastTime", { answer: isolate(answer) }),
+        timesMissed < 2 ? null : t("cards.study.timesMissed", { count: timesMissed }),
+      ]
+        .filter((part) => part !== null)
+        .join(" ")}
+    </p>
   );
 }
 
@@ -1313,7 +1336,15 @@ function DueReview({
   return (
     <Start
       // The backend's interleaved order, kept (F9).
-      entries={due.data.cards.map((entry) => ({ card: entry.card, setId: entry.card_set_id }))}
+      entries={
+        kind === "missed" && lastMissed.data !== undefined
+          ? lastMissed.data.cards.map((entry) => ({
+              card: entry.card,
+              setId: entry.card_set_id,
+              before: { answer: entry.last_answer, timesMissed: entry.times_missed },
+            }))
+          : due.data.cards.map((entry) => ({ card: entry.card, setId: entry.card_set_id }))
+      }
       shuffle={false}
       empty={
         <Notice title={title} exit={exit}>

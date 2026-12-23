@@ -70,6 +70,9 @@ function thread(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** What else the student has that matches, by the path that lists it. */
+let others: Record<string, unknown> = {};
+
 /** The student's threads as the backend holds them: archiving and bringing back change one. */
 let threads: ReturnType<typeof thread>[] = [];
 
@@ -123,9 +126,14 @@ beforeEach(() => {
     thread(),
     thread({ id: PUT_AWAY, title: "Krebs revision", archived_at: "2026-12-03T09:00:00Z" }),
   ];
+  others = { "/v1/library/items": [], "/v1/documents": [], "/v1/card-sets": [] };
   fetchMock.mockImplementation((input, init) => {
     const url = new URL(urlOf(input));
     const method = init?.method ?? "GET";
+    if (method === "GET" && url.pathname in others) {
+      const answer = others[url.pathname];
+      return Promise.resolve(answer === null ? json({ error: {} }, 422) : json(answer));
+    }
     if (method === "GET" && url.pathname === "/v1/threads/search") {
       return Promise.resolve(
         json({
@@ -290,6 +298,61 @@ describe("the search results' row actions", () => {
   });
 });
 
+const SET = "5f0f6a34-7d1c-4a52-9a34-0a4c9f3f9b01";
+const fileNamed = (index: number) => ({
+  id: `5f0f6a34-7d1c-4a52-9a34-0a4c9f3f9c0${String(index)}`,
+  kind: "upload",
+  title: `Krebs notes ${String(index)}`,
+  created_at: "2026-12-01T09:00:00Z",
+});
+
+describe("what a search finds besides conversations", () => {
+  it("lists each kind under its name, the rest a press away, and asks for the same words", async () => {
+    const user = userEvent.setup();
+    others["/v1/library/items"] = [1, 2, 3, 4].map(fileNamed);
+    others["/v1/card-sets"] = [
+      {
+        id: SET,
+        title: "Krebs cards",
+        kind: "flashcards",
+        created_by: "student",
+        created_at: "2026-12-01T09:00:00Z",
+        card_count: 12,
+        due_count: 0,
+        new_count: 12,
+      },
+    ];
+    const { router } = setup();
+    const files = await screen.findByRole("list", { name: "Library" });
+    expect(within(files).getAllByRole("listitem")).toHaveLength(3);
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect(within(files).getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Documents" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Conversations" })).toBeVisible();
+    const asked = fetchMock.mock.calls.map(([input]) => new URL(urlOf(input)));
+    for (const path of Object.keys(others)) {
+      const url = asked.find((each) => each.pathname === path);
+      expect([url?.searchParams.get("query"), url?.searchParams.get("q")]).toContain("krebs");
+    }
+    const sets = screen.getByRole("list", { name: "Flashcards and quizzes" });
+    expect(within(sets).getByText("12 cards")).toBeVisible();
+    await user.click(within(sets).getByRole("link", { name: /Krebs cards/u }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/cards/${SET}`));
+  });
+
+  it("does not say nothing matches while something does, or while a kind could not be searched", async () => {
+    threads = [];
+    others["/v1/library/items"] = [fileNamed(1)];
+    others["/v1/documents"] = null;
+    setup();
+    expect(await screen.findByRole("link", { name: /Krebs notes 1/u })).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t search your documents.");
+    expect(screen.queryByRole("heading", { name: "Nothing matches" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Conversations" })).toBeNull();
+  });
+});
+
 /** Eulen above an empty view: large, ready, and drawn for the eye alone. */
 function expectEulen() {
   const character = document.querySelector(".eulen-character");
@@ -301,14 +364,16 @@ function expectEulen() {
 describe("the search screen's empty views", () => {
   it("shows Eulen before anything is searched for", async () => {
     setup({ path: "/search" });
-    expect(await screen.findByRole("heading", { name: "Find a conversation" })).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: "Find anything you’ve worked on" }),
+    ).toBeVisible();
     expectEulen();
   });
 
   it("shows Eulen when nothing matches, with what to try", async () => {
     threads = [];
     setup();
-    expect(await screen.findByRole("heading", { name: "No conversations match" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Nothing matches" })).toBeVisible();
     expect(screen.getByText("Try other words, or fewer of them.")).toBeVisible();
     expectEulen();
   });
@@ -316,7 +381,7 @@ describe("the search screen's empty views", () => {
   it("is the same in Arabic", async () => {
     threads = [];
     setup({ locale: "ar" });
-    expect(await screen.findByRole("heading", { name: "لا توجد محادثات مطابقة" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "لا شيء يطابق بحثك" })).toBeVisible();
     expectEulen();
   });
 });

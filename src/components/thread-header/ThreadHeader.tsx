@@ -26,6 +26,8 @@ export interface ThreadHeaderProps {
   onUnshare?: (() => void) | undefined;
   /** Sets up a task whose results go to it, on a plan with tasks. */
   onMakeTask?: (() => void) | undefined;
+  /** Goes over what the student missed in it. */
+  onReviewMissed?: (() => void) | undefined;
   /** The course it is filed under, as a link to the course's page (46-courses.md §4.4). */
   course?: ReactNode;
   /** Takes it out of that course (its creator). */
@@ -53,6 +55,7 @@ export function ThreadHeader({
   onShare,
   onUnshare,
   onMakeTask,
+  onReviewMissed,
   course,
   onLeaveCourse,
   headingLevel = 1,
@@ -110,6 +113,7 @@ ${renaming}`,
         onShare ||
         onUnshare ||
         onMakeTask ||
+        onReviewMissed ||
         onLeaveCourse) ? (
         <ThreadMenu
           size="sm"
@@ -119,6 +123,7 @@ ${renaming}`,
           onShare={onShare}
           onUnshare={onUnshare}
           onMakeTask={onMakeTask}
+          onReviewMissed={onReviewMissed}
           onLeaveCourse={onLeaveCourse}
         />
       ) : null}

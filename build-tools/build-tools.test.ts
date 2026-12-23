@@ -88,6 +88,7 @@ describe("the content security policy", () => {
     for (const directive of [
       "default-src 'self'",
       "img-src 'self' data: blob:",
+      "media-src 'self' https://storage.eulen.ai",
       "frame-src https://challenges.cloudflare.com",
       "worker-src 'self'",
       "object-src 'none'",

@@ -116,7 +116,7 @@ The line under Eulen on a new chat follows the time of day on the student's own 
 ### 5.3 The thread header
 
 - The thread's title as the page's one `h1`, at `headline`, cut at one line; "New chat" on `/`. For a shared thread, the group's members as an overlapping avatar group with the group's name in its accessible name.
-- A More button with Rename and Archive for the thread's creator (Rename edits the title in place in the header). No other actions: sharing, export and moving belong to the study groups and Writer briefs.
+- A More button with Rename and Archive for the thread's creator (Rename edits the title in place in the header), and **Save what I missed** in a student's own private conversation (`29-flashcards.md` §4.10). No other actions: sharing, export and moving belong to the study groups and Writer briefs.
 - Under 64 rem, the header is the bar (§4.1), with the title between the corner's button and New chat.
 
 ### 5.4 The conversation
@@ -319,7 +319,9 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 - The logo-swap test (`02-direction.md` §10) passes on the assembled screen: not Claude (no coral, ink primary actions, the evidence accent), not ChatGPT (the rail's date groups are common, but the editorial reading column, the hairlines and the bilingual type are Eulen's).
 - The full `visual-qa` matrix passes for every component here before the screen is assembled.
 
-## 15. Finding a conversation again (2026-12-09)
+## 15. Finding something again (2026-12-09; everything since 2026-12-23)
+
+**Since 2026-12-23 the page searches everything the student has.** The same words are asked of the Library, Writer's documents and card sets. Each kind with something to show is a short list under its name (three, then **Show more**), above the **Conversations**, which are the long list and come last. "Nothing matches" is said only when no kind has anything and every kind has answered; a kind that failed says so in its place, with Try again, and the rest stays. The heading and the page's title are "Search". Everything below about conversations is unchanged.
 
 **Founder-authorized in advance (2026-12-09 delivery assignment)**, as every decision in §15–§17: written and built in one piece of work, under the founders' instruction to complete Chat, and approved by that instruction.
 
@@ -330,7 +332,7 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 - **Behavior.** The search goes into the address (`?q=`, replaced, so Back leaves the page) 300 ms after typing rests, as the Library's does; Escape clears the field. Results page by the backend's cursor as their end comes into view (virtualized, `FRONTEND_TECH_STACK.md` §3.7). Once a search settles on its whole answer, a polite status says how many matched.
 - **A result's actions** sit at the row's end, beside its link and never inside it, so a conversation that was found need not be opened to be put away or brought back. Every result is the student's own thread, so a live one carries the thread's More menu (§5.2: "More options for {title}") with **Archive**, which acts at once with Undo in its toast as everywhere, and **Make this a task** where the plan has tasks; an archived one carries **Bring back**, as the archived list does. The search is read again after either, so the row shows "Archived" or loses it and its control changes with it; focus then goes to the row's link. Rename stays where the title is edited in place (the rail's row and the thread's header), and sharing through a study group stays in the thread's header.
 - **The archived list:** most recently active first, each row the thread (opens it as it is) and **Bring back** beside it (`POST /v1/threads/{id}/restore`); it is busy while it runs, then the row leaves, focus moves to the row that takes its place, and a toast says "Conversation brought back". An archived thread opened from search or a link says so in a banner, "This conversation is archived, so it isn't in your list.", with Bring back for its creator.
-- **States.** `03-ia-map.md` §4: no words yet; searching; results; nothing matches ("No conversations match", "Try other words, or fewer of them.", with Eulen, `idle`, as the search's first state has: `17-character.md` E6); more than eight words (said, nothing asked: the backend refuses more, and a search that dropped words would claim matches it never checked); failed (Try again, the reference); loading more, and failing to; offline (a banner: search needs a connection). The archive: loading, the list, nothing archived ("Nothing archived" and what archiving does, with Eulen, `idle`), failed, offline.
+- **States.** `03-ia-map.md` §4: no words yet; searching; results; nothing matches ("Nothing matches", "Try other words, or fewer of them.", with Eulen, `idle`, as the search's first state has: `17-character.md` E6); more than eight words (said, nothing asked: the backend refuses more, and a search that dropped words would claim matches it never checked); failed (Try again, the reference); loading more, and failing to; offline (a banner: search needs a connection). The archive: loading, the list, nothing archived ("Nothing archived" and what archiving does, with Eulen, `idle`), failed, offline.
 - **Motion and sound:** none of their own; rows and states as the Library's; Bring back's toast as any. **Words:** `src/features/history/messages.ts` (loaded with these pages), and the rail's "Search" and the pages' titles in the app's catalog.
 
 | # | Decision | Why |
@@ -340,6 +342,7 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 | H3 | A page, `/search`, not a dialog | The URL is state: a search survives reload and Back, and its results can be opened in another tab (`interface-architecture`). |
 | H4 | The archive behind search, not in the rail | Needed rarely; the primary path stays visible and the rest one step away (§4.2). |
 | H5 | Open a message's match at that message | In a long conversation the match is the reason the student came; opening at the latest would make them hunt for it again. |
+| H7 | Kinds, then conversations (2026-12-23) | Which place holds something is what a student has forgotten; one field asks everywhere. The three short lists come first because the conversations have no end to put them after. |
 | H6 | "Bring back", the words Undo's toast already uses | One verb for one action, wherever it is offered (`ux-writing`). |
 
 ## 16. What Eulen keeps in mind

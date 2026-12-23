@@ -111,9 +111,12 @@ export function usePagePicture(citationId: string | null) {
 const citedSourceSchema = z.object({
   kind: z.enum(["library_item", "attachment"]),
   id: z.uuid(),
-  /** The file's type: only a PDF opens in the reader; any other keeps the page's picture. */
+  /** The file's type: a PDF opens in the reader, a recording in its player; any other
+   * keeps the page's picture. */
   mime: z.string(),
   page: z.number().int().positive().nullable(),
+  /** Where in a recording the passage is said; null for anything read, and from an older backend. */
+  starts_at_seconds: z.number().nonnegative().nullable().default(null),
   bbox: z
     .object({
       top: z.number(),

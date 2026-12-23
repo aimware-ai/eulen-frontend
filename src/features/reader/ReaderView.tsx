@@ -64,7 +64,10 @@ import { Tooltip } from "../../components/tooltip";
 import { isolate } from "../../lib/i18n/isolate";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
+import { type Draft, TEACH_BACK } from "../drafts";
+import type { PassageQuestion } from "./ask";
 import { readerPages } from "./focus";
+import type { MessageId } from "./messages";
 import { ReaderLinkService } from "./links";
 import { locateQuote } from "./locate";
 import { type OutlineEntry, type Section, withPages } from "./outline";
@@ -107,7 +110,8 @@ export interface ReaderViewProps {
    * Hands a selected passage to the composer (34-reader-architecture.md §10), with the question to start
    * from where the student chose one.
    */
-  onAsk?: ((passage: { text: string; page: number }, question?: string) => void) | undefined;
+  onAsk?:
+    ((passage: { text: string; page: number }, question?: PassageQuestion) => void) | undefined;
   /** Starts a flashcard from a selected passage (35-reader.md §5.4). */
   onMakeCard?: ((passage: { text: string; page: number }) => void) | undefined;
   /** Where a quiz on one section of the file is made, for the contents (35-reader.md §5.2). */
@@ -1082,9 +1086,10 @@ function findFailure({ retry }: { retry: () => void }) {
 
 /** A question a selection can start from, by its messages: what the row says, and what the draft will. */
 const QUICK_QUESTIONS = [
-  ["reader.selection.explain", "reader.selection.explain.text"],
-  ["reader.selection.ideas", "reader.selection.ideas.text"],
-] as const;
+  { label: "reader.selection.explain", text: "reader.selection.explain.text" },
+  { label: "reader.selection.ideas", text: "reader.selection.ideas.text" },
+  { label: "reader.selection.teach", text: "reader.selection.teach.text", skills: TEACH_BACK },
+] as const satisfies readonly { label: MessageId; text: MessageId; skills?: Draft["skills"] }[];
 
 /**
  * What can be done with selected text: ask about it, make a flashcard of it, save it to the Library;
@@ -1226,14 +1231,17 @@ function SelectionBar({
         >
           {onAsk === undefined ? null : (
             <>
-              {QUICK_QUESTIONS.map(([label, question]) => (
+              {QUICK_QUESTIONS.map(({ label, text: question, ...rest }) => (
                 <DropdownItem
                   key={label}
                   icon={<MessageSquareText strokeWidth={2} />}
                   onClick={() => {
                     const words = text();
                     if (words !== "")
-                      onAsk({ text: words, page }, intl.formatMessage({ id: question }));
+                      onAsk(
+                        { text: words, page },
+                        { text: intl.formatMessage({ id: question }), ...rest },
+                      );
                   }}
                 >
                   {intl.formatMessage({ id: label })}

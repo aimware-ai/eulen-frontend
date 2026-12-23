@@ -43,6 +43,10 @@ const ReaderPanel = lazy(async () => ({
   default: (await import("../reader/ReaderPanel")).ReaderPanel,
 }));
 
+const Recording = lazy(async () => ({
+  default: (await import("../library/Recording")).Recording,
+}));
+
 /**
  * The open document's place in the bar (37-writer-document-workspace.md §4.1): the document's screen
  * fills it with its title, save status and actions. Loaded with the first document opened, so it is
@@ -159,6 +163,11 @@ function useSourcePanel(place: WorkspacePlace) {
   const cited = useCitedSource(citation?.id ?? null);
   // Only a PDF opens in the reader; the student's own picture or Office file keeps its page's picture.
   const own = cited.data?.mime === "application/pdf" ? cited.data : null;
+  // A recording in the student's Library opens at the moment the passage is said.
+  const heard =
+    cited.data?.kind === "library_item" && cited.data.starts_at_seconds !== null
+      ? { id: cited.data.id, at: cited.data.starts_at_seconds }
+      : null;
   const picture = usePagePicture(citation?.id ?? null);
   // Closed some other way (Back, another thread): the next one may come from a link, not from here.
   useEffect(() => {
@@ -206,9 +215,11 @@ function useSourcePanel(place: WorkspacePlace) {
                   />
                 ),
               }
-            : {})}
+            : heard === null
+              ? {}
+              : { document: <Recording itemId={heard.id} startAt={heard.at} /> })}
           picture={
-            own !== null
+            own !== null || heard !== null
               ? { status: "none" }
               : picture.isPending
                 ? { status: "loading" }

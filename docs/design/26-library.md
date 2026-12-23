@@ -34,7 +34,7 @@
  [bar: Library]
  ┌──────────────────────────────────────────────────────────┐
  │ Library                                       [+ Add files]│  title (h1 in the bar under 64 rem)
- │ [🔍 Search your Library            ]  [Import references]  │
+ │ [🔍 Search your Library            ]  [Add references]  │
  │ (All) (Files) (Passages) (References)     [Tag: All ▾] [Select]│
  │ ── On their way ─────────────────────────────────────────  │
  │ 📄 Week 3 slides.pdf      Uploading · 42%            [✕]  │
@@ -53,6 +53,7 @@
 - The column is the reading measure plus room (48 rem max), centered, `--space-4` to `--space-6` margins, as Settings and Plans.
 - **Row:** an icon for the kind (file type icon for files, quote for passages, book for references), the title on one line cut with an ellipsis (full title in the accessible name and a tooltip on a fine pointer), the second line in `footnote` secondary: kind · details · date (file: type, pages or size; passage: page; reference: authors and year, or venue), then up to three tags as static chips and "+N". The whole row is a link to the item; its More button (always visible under a coarse pointer; on hover or focus within under a fine one, never hover only) opens: Open, Ask about this, Export citation (BibTeX, RIS), Remove.
 - **Select mode:** "Select" turns each row's icon into a checkbox and shows a bar at the foot: "{n} selected", Export citations (BibTeX, RIS), Remove, Done. Escape or Done leaves it.
+- **Since 2026-12-23:** a **Recordings** chip among the kinds; a **Course** filter beside the tag, where the person has courses; **Add to a course** in Select mode, for everything selected, with one Undo for what it added; and **Recently removed** under the list, the last 100, each with **Bring back**.
 - The list is virtualized and loads the next page as its end comes near.
 
 ### 4.2 Files on their way
@@ -73,15 +74,18 @@ Above the list, under a "On their way" label, one row per file: its type icon, t
 ```
 
 - **A passage:** under the title, the quote beside the evidence rule (`SourcePassage`), its source title and page; no Open. A passage from the student's own file, while the file can be read, offers "Read in the file" (اقرأ في الملف), the reader at its page (`35-reader.md`, F2).
-- **A reference:** authors (in the interface's list format), year, venue; DOI as a link (`https://doi.org/…`, LTR) and the link; no Open.
+- **A reference:** authors (in the interface's list format), year, venue; volume, issue, pages and publisher where it has them; DOI as a link (`https://doi.org/…`, LTR) and the link; no Open. **Edit details** opens everything a reference holds (type, title, authors one to a line, date, where it appeared, DOI, link; and behind **More details**, open where any is filled, volume, issue, pages, publisher, place, edition, editors and the date it was read). A title is needed; a date, DOI or link that cannot be right says how to write it. **Copy citation** shows its entry for a reference list and its in-text citation in a chosen style (APA, MLA, Chicago, Turabian, IEEE, Harvard), each with **Copy**, which keeps the italics; the style chosen last is offered first while the tab is open.
 - **A picture file:** the picture under the actions, at the column's width, with its loading placeholder and a failed state in words.
+- **A recording** (2026-12-23) plays on the page, with its **transcript** under it: each passage has its time, which plays from there, and the one being said is marked by a ground and a line at its start. A video's captions are the same words, from its player's menu. A citation of a recording opens it, beside the answer, at the moment cited; `?t=` does on the item's page. A recording the browser cannot play says so, and keeps its transcript and Open.
 - **A file still being read:** "Reading this file" with the pending shimmer, actions that need it ready (Open, Ask about this) wait; **failed:** why, and Remove.
 - The page's More menu holds Rename and Remove.
 - Back to the list keeps the list's search (the list's address is restored from history).
 
 ### 4.4 Import (`/library/import`)
 
-Three cards in a column, each with its name, one sentence of what it does, its state and its actions:
+**A DOI or link** comes first: one field and **Find it**. What is found opens as the details to check, and is added only when the student presses **Add to Library**; it then opens on its page. Nothing found says which of three it is (not a DOI or address, nothing there, or out of reach right now), and **Write it yourself** opens the same details with what was typed already in place. Looking up is free. A reference already in the Library is not added twice: "Already in your Library", and its page.
+
+Then three cards in a column, each with its name, one sentence of what it does, its state and its actions:
 - **Zotero** and **Mendeley:** not connected: "Connect" (leaves for the provider); connected: "Connected · Last synced 2 hours ago · 140 added, 3 already here", with "Sync now" and "Disconnect"; needs reconnecting: a warning line and "Reconnect"; unavailable on this deployment: "Not available right now" and no action.
 - **A file:** "Import a file from EndNote, or any BibTeX or RIS file", "Choose a file" (`.ris`, `.bib`, `.xml`, up to the cap), then its progress and its outcome ("142 references added, 8 already here", or why it failed).
 - Arriving from a provider (`?result=`): a Banner at the top says it connected ("Zotero is connected. Your references are on their way.") or why not, once.
@@ -97,7 +101,7 @@ The `@` list shows this thread's ready files first, then Library items matching 
 ## 5. Behavior, by area
 
 - **Search:** typed into the field, sent 300 ms after the last key, kept in `?q=`; Escape in the field clears it. A search shows its results in place, with "No items match" and "Clear search and filters" when none do.
-- **Kind and tag:** the kind chips are one choice (the pressed chip is the current one, `aria-pressed`); the tag Select lists the student's tags with their counts, "All tags" first.
+- **Kind, tag and course:** the kind chips are one choice (the pressed chip is the current one, `aria-pressed`); the tag Select lists the student's tags with their counts, "All tags" first.
 - **Add files:** the button opens the picker (multiple); a drag of files over the page shows the drop hint over the list ("Drop to add to your Library"); dropping adds them. Files are refused before sending when too large, not readable by Eulen, or empty.
 - **Remove:** immediate; the row leaves; a toast "Removed {title}" (or "Removed {count} items") with Undo. From an item's page, removing goes back to the list with the same toast.
 - **Course:** an item's menu adds it to a course, however many it is in, or takes it out of one, with Undo (`46-courses.md` §4.3.1).
@@ -168,7 +172,7 @@ Every string exists in both languages, whole messages with named placeholders; n
 | Note | Note · Save · Saving… · Saved | ملاحظة · حفظ · جارٍ الحفظ… · تم الحفظ |
 | Its references | Its references ({count}) · Download BibTeX · Download RIS | مراجعه ({count}) · تنزيل BibTeX · تنزيل RIS |
 | Save to Library | Save to Library · Saving · Saved · Saved to Library · Open | حفظ في المكتبة · جارٍ الحفظ · محفوظ · حُفظ في المكتبة · فتح |
-| Import title | Import references | استيراد المراجع |
+| Import title | Add references | إضافة مراجع |
 | Connected | Connected · Last synced {time} · {added} added, {skipped} already here | متصل · آخر مزامنة {time} · أُضيف {added}، و{skipped} موجود مسبقًا |
 | Reconnect | Eulen needs your permission again to read your {vendor} library. · Reconnect | يحتاج Eulen إلى إذنك مجددًا لقراءة مكتبتك في {vendor}. · أعِد الاتصال |
 | Unavailable | Not available right now | غير متاح حاليًا |
@@ -179,16 +183,17 @@ Counts use plural rules in both languages (Arabic's six categories). Vendor and 
 
 ## 10. Words: one term per thing
 
-"Library" for the surface; "item" in plural counts only where the kind is mixed; "file", "passage", "reference" for the kinds; "Remove" (never "Delete": it can be undone); "Save to Library" (never "Pin" or "Bookmark"); "Export citation" (one) and "Export citations" (several); "Import references".
+"Library" for the surface; "item" in plural counts only where the kind is mixed; "file", "passage", "reference" for the kinds; "Remove" (never "Delete": it can be undone); "Save to Library" (never "Pin" or "Bookmark"); "Export citation" (one) and "Export citations" (several); "Add references".
 
 ## 11. Decisions (design)
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| B1 | The empty Library | the character (`idle`), the line, and two actions: Add files (primary) and Import references | blueprint §9.8: an invitation, not "no items". |
+| B1 | The empty Library | the character (`idle`), the line, and two actions: Add files (primary) and Add references | blueprint §9.8: an invitation, not "no items". |
 | B2 | Row actions | a More menu per row and the same on the item page; Open is the row itself | one primary target per row; the menu is reachable by keyboard and touch. |
 | B3 | Where Import lives | its own address, linked from the list's toolbar | a once-a-term task, kept out of the everyday list (progressive disclosure). |
 | B4 | Tag display in rows | up to three, then "+N" | names stay readable at 320 px. |
+| B6 | A recording's transcript | On the page, always, each passage a button to its moment | It is how a student finds the minute that matters, and the text alternative the recording needs (WCAG 1.2.1). |
 | B5 | Item's back | a "Library" link in the page and the browser's Back | both lead to the list as it was. |
 
 ## 12. Direction and mixed text

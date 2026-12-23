@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { DraftsProvider } from "../drafts";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../lib/i18n/preference";
 
@@ -122,7 +123,9 @@ function setup(Screen: () => ReactElement, at = "/writer", locale: "en" | "ar" =
   render(
     <I18nProvider locale={locale}>
       <ApiProvider client={client} queryClient={createQueryClient()}>
-        <RouterProvider router={router} />
+        <DraftsProvider userId="user">
+          <RouterProvider router={router} />
+        </DraftsProvider>
       </ApiProvider>
     </I18nProvider>,
   );
@@ -220,6 +223,94 @@ describe("the documents", () => {
     expect(action).toMatchObject({ label: "Undo" });
     if (typeof action.onAction === "function") action.onAction();
     await waitFor(() => expect(calls("POST", `/v1/documents/${DOC}/restore`)).toHaveLength(1));
+  });
+
+  it("searches as the address says, and shows every document again from nothing found", async () => {
+    on("GET", "/v1/documents", (url) =>
+      json(
+        200,
+        new URL(url).searchParams.get("query") === null
+          ? [{ id: DOC, kind: "doc", title: "Essay", updated_at: "2026-12-10T09:00:00Z" }]
+          : [],
+      ),
+    );
+    const { router } = setup(WriterScreen);
+    await screen.findByRole("link", { name: /Essay/ });
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search your documents" }), "zebra");
+    expect(await screen.findByRole("heading", { name: "No documents match" })).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ q: "zebra" });
+    await userEvent.click(screen.getByRole("button", { name: "Show every document" }));
+    expect(await screen.findByRole("link", { name: /Essay/ })).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it("starts a document in the course the list shows", async () => {
+    on("GET", "/v1/documents", () => json(200, []));
+    on("POST", "/v1/documents", () => json(201, document({ course_id: OTHER })));
+    setup(WriterScreen, `/writer?course=${OTHER}`);
+    await userEvent.click(await screen.findByRole("button", { name: "New document" }));
+    await waitFor(() => expect(calls("POST", "/v1/documents")).toHaveLength(1));
+    const [, made] = calls("POST", "/v1/documents")[0] ?? [];
+    expect(typeof made?.body === "string" ? JSON.parse(made.body) : null).toMatchObject({
+      course_id: OTHER,
+    });
+    const listed = new URL(urlOf(calls("GET", "/v1/documents")[0]![0]));
+    expect(listed.searchParams.get("course_id")).toBe(OTHER);
+  });
+
+  it("copies a document from its menu, and opens the copy when asked", async () => {
+    on("GET", "/v1/documents", () =>
+      json(200, [{ id: DOC, kind: "doc", title: "Essay", updated_at: "2026-12-10T09:00:00Z" }]),
+    );
+    on("POST", `/v1/documents/${DOC}/copy`, () =>
+      json(201, document({ id: OTHER, title: "Essay (copy)" })),
+    );
+    const { router } = setup(WriterScreen);
+    await userEvent.click(await screen.findByRole("button", { name: /^More for .*Essay/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Make a copy" }));
+    await waitFor(() => expect(calls("POST", `/v1/documents/${DOC}/copy`)).toHaveLength(1));
+    const [, asked] = calls("POST", `/v1/documents/${DOC}/copy`)[0] ?? [];
+    expect(asked?.body).toBe(JSON.stringify({ title: "Essay (copy)" }));
+    await waitFor(() => expect(toast.mock.calls.at(-1)?.[0]).toMatchObject({ status: "success" }));
+    const action = toast.mock.calls.at(-1)?.[0]["action"];
+    if (typeof action !== "object" || action === null || !("onAction" in action)) {
+      throw new Error("expected an Open action");
+    }
+    if (typeof action.onAction === "function") action.onAction();
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/writer/${OTHER}`));
+  });
+
+  it("brings a deleted document back after its Undo is gone", async () => {
+    let kept = true;
+    on("GET", "/v1/documents", () => json(200, []));
+    on("GET", "/v1/documents/removed", () =>
+      json(
+        200,
+        kept
+          ? [
+              {
+                id: DOC,
+                kind: "doc",
+                title: "Essay",
+                updated_at: "2026-12-10T09:00:00Z",
+                deleted_at: "2026-12-11T09:00:00Z",
+              },
+            ]
+          : [],
+      ),
+    );
+    on("POST", `/v1/documents/${DOC}/restore`, () => {
+      kept = false;
+      return json(200, document());
+    });
+    setup(WriterScreen);
+    await userEvent.click(await screen.findByRole("button", { name: "Recently deleted" }));
+    const dialog = await screen.findByRole("dialog", { name: "Recently deleted documents" });
+    await userEvent.click(
+      await within(dialog).findByRole("button", { name: /^Bring back.*Essay/ }),
+    );
+    expect(await within(dialog).findByText("You haven’t deleted any documents.")).toBeVisible();
+    expect(calls("POST", `/v1/documents/${DOC}/restore`)).toHaveLength(1);
   });
 
   it("starts a new document titled in the interface's language", async () => {

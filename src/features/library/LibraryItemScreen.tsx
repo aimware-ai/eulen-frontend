@@ -1,13 +1,14 @@
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import {
   ArrowLeft,
   BookOpen,
   Download,
   GalleryVerticalEnd,
   MessageSquareText,
+  PencilLine,
   SquareArrowOutUpRight,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { InlineRename } from "../../components/inline-rename";
@@ -32,7 +33,13 @@ import { ItemMenu } from "./ItemMenu";
 import { useItemPicture } from "./picture";
 import { useLibraryCapabilities, useLibraryItem, useReferences } from "./queries";
 import { authorsLine, detailLine, titleOf } from "./words";
+import { CopyCitation } from "./CopyCitation";
 import { LibraryI18n } from "./LibraryI18n";
+import type { MessageId } from "./messages";
+import { Recording } from "./Recording";
+import { ReferenceDialog } from "./ReferenceDialog";
+import { validateItemSearch } from "./search";
+import { isRecording } from "./time";
 import "./library.css";
 
 /** A paper's own reference list, read from the file by the backend, with its downloads. */
@@ -146,12 +153,21 @@ function CardSetsSection({ itemId }: { itemId: string }) {
   );
 }
 
-/** What an item holds: a file's picture or its reading state, a passage's words, a reference's details. */
+/** Where in print a reference is: what a citation needs, shown only where the reference has it. */
+const PRINTED = [
+  ["volume", "library.reference.volume"],
+  ["issue", "library.reference.issue"],
+  ["pages", "library.reference.pages"],
+  ["publisher", "library.reference.publisher"],
+] as const satisfies readonly (readonly [string, MessageId])[];
+
+/** What an item holds: a file's picture, a recording to play, or its reading state, a passage's words, a reference's details. */
 function ItemContent({ item }: { item: LibraryItem }) {
   const intl = useIntl();
   const renderLink = useRouterAnchor();
   const picture = useItemPicture(item);
   const title = titleOf(item, intl);
+  const { t: startAt = null } = validateItemSearch(useSearch({ strict: false }));
 
   if (item.kind === "upload") {
     if (isReading(item)) {
@@ -170,6 +186,7 @@ function ItemContent({ item }: { item: LibraryItem }) {
         </div>
       );
     }
+    if (isRecording(item.mime)) return <Recording itemId={item.id} startAt={startAt} />;
     if (picture.isPending && picture.fetchStatus === "fetching") {
       return <Placeholder variant="block" ratio={0.75} />;
     }
@@ -235,6 +252,15 @@ function ItemContent({ item }: { item: LibraryItem }) {
           <dd dir="auto">{reference.venue}</dd>
         </div>
       )}
+      {PRINTED.map(([key, label]) => {
+        const value = reference.fields?.[key] ?? null;
+        return value === null ? null : (
+          <div key={key}>
+            <dt>{intl.formatMessage({ id: label })}</dt>
+            <dd dir="auto">{value}</dd>
+          </div>
+        );
+      })}
       {reference.doi === null ? null : (
         <div>
           <dt>{intl.formatMessage({ id: "library.item.doi" })}</dt>
@@ -274,6 +300,8 @@ function ItemPage() {
   const actions = useItemActions();
   const exportCitation = useCitationExport();
   const [renaming, setRenaming] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
   // With the free answer used, a question about it would be refused.
   const refused = useFreeAnswer() === "used";
 
@@ -408,6 +436,28 @@ function ItemPage() {
           )}
         </div>
         <ItemContent item={item} />
+        {item.reference === null || item.reference.fields === null ? null : (
+          <div className="eulen-library-actions">
+            <CopyCitation item={item} />
+            <Button
+              ref={editButton}
+              variant="outline"
+              size="sm"
+              leadingIcon={<PencilLine strokeWidth={2} />}
+              onClick={() => setEditing(true)}
+            >
+              {intl.formatMessage({ id: "library.reference.edit" })}
+            </Button>
+            {editing ? (
+              <ReferenceDialog
+                item={item}
+                fields={item.reference.fields}
+                onClose={() => setEditing(false)}
+                finalFocus={editButton}
+              />
+            ) : null}
+          </div>
+        )}
         <section className="eulen-library-section" aria-labelledby="eulen-library-tags">
           <h3 className="eulen-library-label" id="eulen-library-tags">
             {intl.formatMessage({ id: "library.tags.title" })}

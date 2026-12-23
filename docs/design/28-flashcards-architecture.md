@@ -76,6 +76,8 @@ A set is `{id, title, kind, created_by, skills, created_at, card_count, due_coun
 | `POST /v1/card-sets/{id}/cards/{card_id}/check` `{answer}` → `{correct, expected}` | grading one quiz answer for immediate feedback, recording nothing (new) |
 | `POST /v1/card-sets/{id}/attempts` `{results, scope?, retake_of?}` | saving a session over one set; `scope: "cards"` (new) saves a session over some of its cards (a due review, or the answered part of a session left early) |
 | `POST /v1/card-reviews` `{results}` → `{attempts}` | saving a session over due cards from several sets: one attempt per set, in one transaction (new) |
+| `POST /v1/threads/{id}/missed/review` | what a private conversation shows is not known yet: charged, saves nothing, and given three minutes rather than the client's 15 seconds, because an answer given up on is lost |
+| `POST /v1/threads/{id}/missed` `{reviewed_through, missed}` + `Idempotency-Key` | keeps the ones the student agreed with, as cards answered wrong once; free |
 | `PATCH /v1/card-sets/{id}` `{title}` | renaming a set |
 | `POST /v1/card-sets/{id}/cards` + `Idempotency-Key` | one card added by hand; from the reader it carries the file, the page and the selected words, which the backend finds in the file or refuses (`passage_not_in_file`) |
 | `PUT /v1/card-sets/{id}/cards/{card_id}` | what a card says, whole; its schedule and its source stay |

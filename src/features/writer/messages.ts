@@ -1,5 +1,9 @@
 import type { Locale } from "../../lib/i18n/locales";
+import { FILING_MESSAGES, type FilingMessageId } from "../courses/filing-messages";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
+import { DOCUMENTS_MESSAGES, type DocumentsMessageId } from "./messages-documents";
+import { FEEDBACK_MESSAGES, type FeedbackMessageId } from "./messages-feedback";
+import { OBJECTS_MESSAGES, type ObjectsMessageId } from "./messages-objects";
 import { SHEET_MESSAGES, type SheetMessageId } from "./messages-sheet";
 import { SLIDES_MESSAGES, type SlidesMessageId } from "./messages-slides";
 import { STUDIO_MESSAGES, type StudioMessageId } from "./studio/messages";
@@ -243,7 +247,15 @@ const en = {
 };
 
 type OwnMessageId = keyof typeof en;
-type WriterMessageId = OwnMessageId | SheetMessageId | SlidesMessageId | StudioMessageId;
+type WriterMessageId =
+  | OwnMessageId
+  | FilingMessageId
+  | DocumentsMessageId
+  | FeedbackMessageId
+  | ObjectsMessageId
+  | SheetMessageId
+  | SlidesMessageId
+  | StudioMessageId;
 
 const ar: Record<OwnMessageId, string> = {
   "writer.new": "مستند جديد",
@@ -476,6 +488,24 @@ const ar: Record<OwnMessageId, string> = {
 export type MessageId = AppMessageId | WriterMessageId;
 
 export const WRITER_MESSAGES: Record<Locale, Record<WriterMessageId, string>> = {
-  en: { ...en, ...SHEET_MESSAGES.en, ...SLIDES_MESSAGES.en, ...STUDIO_MESSAGES.en },
-  ar: { ...ar, ...SHEET_MESSAGES.ar, ...SLIDES_MESSAGES.ar, ...STUDIO_MESSAGES.ar },
+  en: {
+    ...FILING_MESSAGES.en,
+    ...en,
+    ...DOCUMENTS_MESSAGES.en,
+    ...FEEDBACK_MESSAGES.en,
+    ...OBJECTS_MESSAGES.en,
+    ...SHEET_MESSAGES.en,
+    ...SLIDES_MESSAGES.en,
+    ...STUDIO_MESSAGES.en,
+  },
+  ar: {
+    ...FILING_MESSAGES.ar,
+    ...ar,
+    ...DOCUMENTS_MESSAGES.ar,
+    ...FEEDBACK_MESSAGES.ar,
+    ...OBJECTS_MESSAGES.ar,
+    ...SHEET_MESSAGES.ar,
+    ...SLIDES_MESSAGES.ar,
+    ...STUDIO_MESSAGES.ar,
+  },
 };
