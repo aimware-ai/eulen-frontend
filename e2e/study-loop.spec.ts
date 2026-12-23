@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { wcagViolations } from "./axe";
+import { guardFirefoxAriaReflection, wcagViolations } from "./axe";
 import { API_ORIGIN, signedIn } from "./session";
 
 /**
@@ -388,7 +388,12 @@ const studied = {
 };
 
 for (const locale of ["en", "ar"] as const) {
-  test(`keeps what a conversation missed as flashcards (${locale})`, async ({ page }) => {
+  test(`keeps what a conversation missed as flashcards (${locale})`, async ({
+    page,
+    browserName,
+  }) => {
+    // Firefox crashes the page when axe reads an element-reflection property (`axe.ts`).
+    await guardFirefoxAriaReflection(page, browserName);
     const words =
       locale === "en"
         ? { open: "Save what I missed", find: "Find them", save: "Save 1" }
@@ -409,7 +414,12 @@ for (const locale of ["en", "ar"] as const) {
     });
   });
 
-  test(`looks a reference up, adds it corrected, and cites it (${locale})`, async ({ page }) => {
+  test(`looks a reference up, adds it corrected, and cites it (${locale})`, async ({
+    page,
+    browserName,
+  }) => {
+    // Firefox crashes the page when axe reads an element-reflection property (`axe.ts`).
+    await guardFirefoxAriaReflection(page, browserName);
     const words =
       locale === "en"
         ? {
