@@ -47,13 +47,14 @@ export function referencesKey(id: string) {
 type ItemPages = InfiniteData<Page<LibraryItem[]>, string | null>;
 
 /** The student's items for a search, newest first, a page at a time on the backend's cursor. */
-export function useLibraryItems(query: ItemsQuery) {
+export function useLibraryItems(query: ItemsQuery, enabled = true) {
   const client = useApiClient();
   return useInfiniteQuery({
     queryKey: itemsKey(query),
     queryFn: ({ pageParam, signal }) => listItems(client, query, pageParam, { signal }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
+    enabled,
   });
 }
 

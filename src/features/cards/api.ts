@@ -173,7 +173,8 @@ export const MAX_TITLE = 300;
 const opt = (signal: AbortSignal | undefined) => (signal === undefined ? {} : { signal });
 
 /** Which sets a list holds: all of them, those made from one source, or those filed under one course. */
-export type SetFilter = { source: { kind: string; id: string } } | { course: string } | null;
+export type SetFilter =
+  { source: { kind: string; id: string } } | { course: string } | { query: string } | null;
 
 /** One page of the student's sets, newest first, narrowed by `filter`. */
 export function listSets(
@@ -189,6 +190,7 @@ export function listSets(
     params.set("source_id", filter.source.id);
   }
   if (filter !== null && "course" in filter) params.set("course_id", filter.course);
+  if (filter !== null && "query" in filter) params.set("query", filter.query);
   return client.requestPage({
     method: "GET",
     path: `/v1/card-sets?${params.toString()}`,

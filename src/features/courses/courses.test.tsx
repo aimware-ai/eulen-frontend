@@ -921,6 +921,27 @@ describe("CourseScreen", () => {
     });
   });
 
+  describe("documents", () => {
+    const essay = {
+      id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4eb0",
+      kind: "doc",
+      title: "Essay on cells",
+      updated_at: "2026-12-10T09:00:00Z",
+      course_id: CELLS.id,
+    };
+
+    it("lists the course's documents, each a link to it", async () => {
+      serveCourse(CELLS);
+      on("/v1/documents", () => json(200, [essay]));
+      show();
+      expect(await screen.findByRole("link", { name: /Essay on cells/ })).toHaveAttribute(
+        "href",
+        `/writer/${essay.id}`,
+      );
+      expect(requested("/v1/documents").at(-1)?.searchParams.get("course_id")).toBe(CELLS.id);
+    });
+  });
+
   describe("files", () => {
     it.each([
       ["another course", [OPTICS.id]],

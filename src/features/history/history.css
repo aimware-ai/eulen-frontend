@@ -1,5 +1,5 @@
 /*
- * Finding a conversation again (docs/design/20-chat.md §15): the Library's page and list, read for
+ * Finding something again (docs/design/20-chat.md §15): the Library's page and list, read for
  * conversations. One column wider than the reading measure, centered in the workspace's scrolling page;
  * rows on the ground, divided by hairlines; the matched words marked by weight and a fill.
  */
@@ -155,4 +155,37 @@
   font-size: var(--type-footnote-size);
   line-height: var(--type-footnote-leading);
   color: var(--color-text-secondary);
+}
+
+/* What was found besides conversations: a short list for each kind, under its name. */
+.eulen-history-group {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-history-heading {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-history-hits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-history-hits > li {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-history-show {
+  justify-self: start;
 }

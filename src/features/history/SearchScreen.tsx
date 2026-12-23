@@ -15,6 +15,7 @@ import { useThreadActions, useThreadHandOffs } from "../chat/threadActions";
 import { MAX_SEARCH_LENGTH, MAX_SEARCH_WORDS, type ThreadSearchResult } from "./api";
 import { type ConversationRow, ConversationRows } from "./ConversationRows";
 import { HistoryI18n } from "./HistoryI18n";
+import { OtherResults, useOtherResults } from "./OtherResults";
 import type { HistorySearch } from "./search";
 import { useThreadSearch } from "./queries";
 import "./history.css";
@@ -41,6 +42,9 @@ function SearchPage() {
   const q = search.q ?? "";
   const tooMany = wordCount(q) > MAX_SEARCH_WORDS;
   const results = useThreadSearch(tooMany ? "" : q);
+  const others = useOtherResults(tooMany ? "" : q);
+  const otherCount = others.reduce((sum, kind) => sum + kind.hits.length, 0);
+  const othersPending = others.some((kind) => kind.pending);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(q);
@@ -167,7 +171,12 @@ function SearchPage() {
       results.error.status === 422 &&
       results.data === undefined);
   const settled =
-    q !== "" && !refused && !results.isPending && !results.isFetching && !results.hasNextPage;
+    q !== "" &&
+    !refused &&
+    !results.isPending &&
+    !results.isFetching &&
+    !results.hasNextPage &&
+    others.every((kind) => !kind.pending && !kind.isError && !kind.hasMore);
 
   let body;
   if (q === "") {
@@ -202,6 +211,10 @@ function SearchPage() {
         }
       />
     );
+  } else if (rows.length === 0 && (othersPending || others.some((kind) => kind.isError))) {
+    body = othersPending ? <Placeholder variant="rows" count={5} /> : null;
+  } else if (rows.length === 0 && otherCount > 0) {
+    body = null;
   } else if (rows.length === 0) {
     body = (
       <StateMessage
@@ -213,16 +226,23 @@ function SearchPage() {
       />
     );
   } else {
+    // In the column itself: the list measures where it starts from the box around it, which has to be
+    // the one that grows as the groups above it arrive.
     body = (
-      <ConversationRows
-        rows={rows}
-        label={intl.formatMessage({ id: "history.search.results" })}
-        scroller={scroller}
-        hasMore={results.hasNextPage}
-        loadingMore={results.isFetchingNextPage}
-        moreFailed={results.isFetchNextPageError}
-        onLoadMore={() => void results.fetchNextPage()}
-      />
+      <>
+        <h2 className="eulen-history-heading">
+          {intl.formatMessage({ id: "history.search.conversations" })}
+        </h2>
+        <ConversationRows
+          rows={rows}
+          label={intl.formatMessage({ id: "history.search.results" })}
+          scroller={scroller}
+          hasMore={results.hasNextPage}
+          loadingMore={results.isFetchingNextPage}
+          moreFailed={results.isFetchNextPageError}
+          onLoadMore={() => void results.fetchNextPage()}
+        />
+      </>
     );
   }
 
@@ -267,10 +287,16 @@ function SearchPage() {
             answer (a count of only the loaded pages would claim what it has not seen). */}
         <output className="eulen-visually-hidden">
           {settled && !results.isError
-            ? intl.formatMessage({ id: "history.search.count" }, { count: rows.length })
+            ? otherCount === 0
+              ? intl.formatMessage({ id: "history.search.count" }, { count: rows.length })
+              : intl.formatMessage(
+                  { id: "history.search.total" },
+                  { count: rows.length + otherCount },
+                )
             : null}
         </output>
 
+        {q === "" || refused ? null : <OtherResults q={q} results={others} />}
         {body}
       </div>
     </div>
@@ -316,8 +342,9 @@ function rowOf(
 }
 
 /**
- * Searching conversations (20-chat.md §15): one field, the student's own threads found by title or by
- * what was said in them, archived ones included, most recently active first; each opens at the branch
+ * Searching everything the student has (20-chat.md §15): one field. What the Library, Writer and the card
+ * sets hold comes first, each a short list; then their own threads, found by title or by what was said
+ * in them, archived ones included, most recently active first; each opens at the branch
  * holding the message that matched, and carries its actions at the row's end: a menu to archive it or
  * hand it to a task, or Bring back for one already archived.
  */
