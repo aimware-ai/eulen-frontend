@@ -492,7 +492,10 @@ test.describe("The Dashboard", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("لوحة المتابعة");
     await expect(page.getByRole("heading", { name: "تابِع من حيث توقفت" })).toBeVisible();
-    await expect(page.getByText("يوم واحد على التوالي")).toBeVisible();
+    // The longest streak is one day too, and reads the same: the current one is the figure.
+    await expect(
+      page.getByRole("paragraph").filter({ hasText: "يوم واحد على التوالي" }),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { name: "الرصيد" })).toBeVisible();
     expect(await wcagViolations(page)).toEqual([]);
     await expect.poll(() => scrollsSidewaysWhenNarrow(page)).toBe(false);
