@@ -58,19 +58,26 @@ function useSimulatedUploads() {
 
   const run = (item: AttachmentItem) => {
     const fails = item.name.toLowerCase().includes("fail");
-    later(() => set(item.id, { status: "uploading", progress: 0 }), 400);
-    for (const [step, share] of [0.25, 0.5, 0.75, 1].entries()) {
-      later(() => set(item.id, { progress: share }), 700 + step * 350);
-    }
-    later(() => set(item.id, { status: "processing", progress: null }), 2_200);
-    later(
-      () =>
-        set(
-          item.id,
-          fails ? { status: "failed", error: t("demo.chat.fileFailed") } : { status: "ready" },
-        ),
-      3_800,
-    );
+    const steps: [wait: number, change: Partial<AttachmentItem>][] = [
+      [400, { status: "uploading", progress: 0 }],
+      [300, { progress: 0.25 }],
+      [350, { progress: 0.5 }],
+      [350, { progress: 0.75 }],
+      [350, { progress: 1 }],
+      [450, { status: "processing", progress: null }],
+      [1_600, fails ? { status: "failed", error: t("demo.chat.fileFailed") } : { status: "ready" }],
+    ];
+    // Each step is timed from the one before, not from the start: on a slow machine, steps that came
+    // due together would be drawn as one, and the full bar never seen.
+    const next = (index: number) => {
+      const step = steps[index];
+      if (step === undefined) return;
+      later(() => {
+        set(item.id, step[1]);
+        next(index + 1);
+      }, step[0]);
+    };
+    next(0);
   };
 
   const add = (files: File[]) => {
