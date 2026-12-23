@@ -5,7 +5,7 @@ import { addParagraph, atClosedTop, currentFormula } from "./insert";
 import { stepCell } from "./tables";
 
 /**
- * The keys that move around what a document holds besides text (32-writer.md §5.7): Tab from cell to
+ * The keys that move around what a document holds besides text (32-writer.md §4.9): Tab from cell to
  * cell, Enter on a formula to change it, Ctrl or ⌘ and Enter to write after a table or code, and the up
  * arrow to write above one that opens the document. Returns whether the key was handled.
  */

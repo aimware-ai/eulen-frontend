@@ -189,7 +189,7 @@ function wordsOf(node: TNode): string {
   return NodeApi.string(node);
 }
 
-/** Keeps the tree inside the backend's model after any change (32-writer.md §5.4). */
+/** Keeps the tree inside the backend's model after any change (31-writer-architecture.md §10.3). */
 const Normalizer = createPlatePlugin({ key: "writerShape" }).overrideEditor(
   ({ editor, tf: { normalizeNode } }) => ({
     transforms: {

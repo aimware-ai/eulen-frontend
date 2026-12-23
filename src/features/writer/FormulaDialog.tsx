@@ -17,7 +17,7 @@ import { useT } from "./words";
 
 const EXAMPLE = String.raw`\frac{a}{b}`;
 
-/** Writing a formula, or changing one, with what it will look like as it is typed (32-writer.md §5.7). */
+/** Writing a formula, or changing one, with what it will look like as it is typed (32-writer.md §4.9). */
 export function FormulaDialog({
   initial,
   inline,

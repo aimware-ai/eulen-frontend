@@ -12,6 +12,7 @@ import {
   type Run,
 } from "./content";
 import { type WordPiece, wordChanges } from "./diff";
+import { directionOfText } from "../answer/direction";
 import { Formula } from "../answer/Formula";
 import { Entries } from "./objects";
 import type { KindViews } from "./views";
@@ -19,7 +20,7 @@ import { isolate } from "../../lib/i18n/isolate";
 import { useT } from "./words";
 
 /**
- * A document's blocks drawn to read, not to edit (32-writer.md §5.6): what a suggestion and a past
+ * A document's blocks drawn to read, not to edit (32-writer.md §4.4): what a suggestion and a past
  * version are shown with. The same semantic elements and the same styles as the editor, so a version
  * looks like the document it was; and, for a comparison, tracked changes in the convention every
  * word processor and every lawyer's redline uses: removed text struck through, added text underlined,
@@ -99,7 +100,13 @@ export function BlockView({ block }: { block: Block }) {
   if (isTable(block)) {
     return (
       <div className="eulen-writer-table">
-        <table>
+        <table
+          dir={directionOfText(
+            block.rows
+              .map((row) => row.map((cell) => cell.map((run) => run.text).join("")).join(" "))
+              .join(" "),
+          )}
+        >
           <tbody>
             {block.rows.map((row, index) => (
               <tr key={index}>

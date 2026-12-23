@@ -241,9 +241,10 @@ function CriterionView({
       </p>
       <p dir="auto">{criterion.reason}</p>
       {criterion.progress === null ? null : (
-        <p dir="auto">
-          <strong>{t("writer.feedback.progress")}</strong> <bdi>{criterion.progress}</bdi>
-        </p>
+        <div className="eulen-writer-said">
+          <h4>{t("writer.feedback.progress")}</h4>
+          <p dir="auto">{criterion.progress}</p>
+        </div>
       )}
       {criterion.points.length === 0 ? null : (
         <ul className="eulen-writer-points">
@@ -271,9 +272,10 @@ function CriterionView({
         </ul>
       )}
       {criterion.next_step === null ? null : (
-        <p dir="auto">
-          <strong>{t("writer.feedback.next")}</strong> <bdi>{criterion.next_step}</bdi>
-        </p>
+        <div className="eulen-writer-said">
+          <h4>{t("writer.feedback.next")}</h4>
+          <p dir="auto">{criterion.next_step}</p>
+        </div>
       )}
     </li>
   );

@@ -37,7 +37,7 @@ export interface InsertActions {
   onStyle: (style: CitationStyle) => void;
 }
 
-/** What can be put into the document (32-writer.md §5.7), the same rows in the menu and in the narrow one. */
+/** What can be put into the document (32-writer.md §4.9), the same rows in the menu and in the narrow one. */
 export function InsertItems({
   editor,
   actions,

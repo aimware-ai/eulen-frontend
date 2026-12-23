@@ -34,7 +34,7 @@ function details(item: LibraryItem): string | undefined {
 }
 
 /**
- * Choosing from the Library where the Writer needs something of the student's (32-writer.md §5.8, §4.5):
+ * Choosing from the Library where the Writer needs something of the student's (32-writer.md §4.10, §4.8):
  * a reference to cite, the rubric to be read against, the files a suggestion is written from. One, or
  * up to `max`; what is chosen stays listed while the search changes.
  */

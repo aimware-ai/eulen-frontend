@@ -4,7 +4,7 @@ import { typeOf } from "./closed";
 import { type CellElement, LIMITS, type RowElement, type TableElement } from "./content";
 
 /**
- * Editing a table (32-writer.md §5.7): rows and columns added and removed around the cell the caret is
+ * Editing a table (32-writer.md §4.9): rows and columns added and removed around the cell the caret is
  * in, and Tab from cell to cell. Every row always has the same number of cells, which is what the
  * backend stores.
  */

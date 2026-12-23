@@ -24,7 +24,7 @@ import {
   toggleHeader,
 } from "./tables";
 
-/** What a document holds besides text (32-writer.md §5.7, §5.8): put in, edited, and saved as it is. */
+/** What a document holds besides text (32-writer.md §4.9, §4.10): put in, edited, and saved as it is. */
 
 const A = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e0a";
 const B = "7d2a4f60-1b8e-4c2d-9e3f-5a6b7c8d9e0b";

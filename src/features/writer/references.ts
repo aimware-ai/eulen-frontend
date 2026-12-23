@@ -16,7 +16,7 @@ import { stableJson, unsetOrFalse } from "./kinds";
 import { elementAs } from "./objects";
 
 /**
- * A document's references (32-writer.md §5.8): which it cites, in the order it cites them, and what
+ * A document's references (32-writer.md §4.10): which it cites, in the order it cites them, and what
  * their style writes for each, put where it belongs. The backend writes every citation and entry; this
  * only places them, so a reference cited, moved or removed renumbers and relists the rest.
  */

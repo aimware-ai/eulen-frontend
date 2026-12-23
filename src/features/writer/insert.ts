@@ -14,7 +14,7 @@ import { elementAs } from "./objects";
 import { bibliographyAt } from "./references";
 import { newTable } from "./tables";
 
-/** Putting something new into a document (32-writer.md §5.7): where the caret is, or after its block. */
+/** Putting something new into a document (32-writer.md §4.9): where the caret is, or after its block. */
 
 function put(editor: PlateEditor, block: EditorBlock): Path {
   const top = editor.selection?.anchor.path[0];

@@ -1,7 +1,7 @@
 import type { Locale } from "../../lib/i18n/locales";
 
 /**
- * The words for what a document holds besides text (32-writer.md §5.7, §5.8): tables, code, formulas,
+ * The words for what a document holds besides text (32-writer.md §4.9, §4.10): tables, code, formulas,
  * citations and the bibliography. Part of the Writer's catalog (`messages.ts`).
  */
 const en = {
@@ -28,7 +28,7 @@ const en = {
     "A block of code is longer than {max, number} characters. Split it in two.",
 
   "writer.formula.title": "Formula",
-  "writer.formula.edit": "Edit formula: {tex}",
+  "writer.formula.edit": "Edit formula:",
   "writer.formula.tex": "Formula in LaTeX",
   "writer.formula.help": "For example, {example}",
   "writer.formula.preview": "Preview",
@@ -94,7 +94,7 @@ const ar: Record<ObjectsMessageId, string> = {
     "أحد مقاطع الشيفرة أطول من {max, plural, one {حرف واحد} two {حرفين} few {# أحرف} many {# حرفًا} other {# حرف}}. قسّمه إلى مقطعين.",
 
   "writer.formula.title": "معادلة",
-  "writer.formula.edit": "حرّر المعادلة: {tex}",
+  "writer.formula.edit": "حرّر المعادلة:",
   "writer.formula.tex": "المعادلة بصيغة LaTeX",
   "writer.formula.help": "مثلًا: {example}",
   "writer.formula.preview": "معاينة",

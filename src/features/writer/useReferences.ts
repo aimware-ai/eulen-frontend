@@ -17,7 +17,7 @@ import { useT } from "./words";
 const SETTLE_MS = 600;
 
 /**
- * Keeps a document's references written in its style (32-writer.md §5.8): cited, moved or removed ones
+ * Keeps a document's references written in its style (32-writer.md §4.10): cited, moved or removed ones
  * renumber and relist the rest a moment after the edit, and a reference corrected in the Library is
  * corrected here when the document is next looked at.
  */

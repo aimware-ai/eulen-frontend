@@ -22,7 +22,7 @@ export interface CiteChoice {
   listOnly: boolean;
 }
 
-/** Citing one of the student's references where the caret is (32-writer.md §5.8). */
+/** Citing one of the student's references where the caret is (32-writer.md §4.10). */
 export function CiteDialog({
   style: current,
   styled,

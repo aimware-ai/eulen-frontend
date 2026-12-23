@@ -1,4 +1,4 @@
-import type { TElement, TNode } from "platejs";
+import { NodeApi, type TElement, type TNode } from "platejs";
 import { PlateElement, type PlateElementProps, useReadOnly, useSelected } from "platejs/react";
 import { createContext, type ReactNode, use } from "react";
 import type {
@@ -11,11 +11,12 @@ import type {
   TableElement,
 } from "./content";
 import { withDirection } from "./direction";
+import { directionOfText } from "../answer/direction";
 import { Formula } from "../answer/Formula";
 import { useT } from "./words";
 
 /**
- * What a document holds besides its text (32-writer.md §5.7), as the editor draws it: tables, code,
+ * What a document holds besides its text (32-writer.md §4.9), as the editor draws it: tables, code,
  * formulas, citations of the student's references and the bibliography. A formula, a citation and the
  * bibliography are each one thing the caret steps over: their content is changed in a dialog or written
  * by their style, never letter by letter.
@@ -62,7 +63,8 @@ export function Table(props: PlateElementProps) {
     table.header && first !== undefined && "children" in first ? elementAs<TElement>(first) : null;
   return (
     <PlateElement {...props} className="eulen-writer-table">
-      <table>
+      {/* Its columns run as its words do; each cell's text then takes its own direction. */}
+      <table dir={directionOfText(NodeApi.string(props.element))}>
         <tbody>
           <HeadRow value={head}>{props.children}</HeadRow>
         </tbody>
@@ -129,9 +131,10 @@ function FormulaButton({
       // Reached with the arrow keys as the text is: a stop for each would put them all before the page's end.
       tabIndex={-1}
       className="eulen-writer-formula"
-      aria-label={t("writer.formula.edit", { tex })}
       onClick={onEdit}
     >
+      {/* Before the formula rather than in its place, so the name holds what is seen (WCAG 2.5.3). */}
+      <span className="eulen-visually-hidden">{t("writer.formula.edit")}</span>
       <Formula tex={tex} display={display} />
     </button>
   );

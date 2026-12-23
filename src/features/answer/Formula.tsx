@@ -13,7 +13,7 @@ function loadTypesetter() {
 }
 
 /**
- * A formula on its own, typeset (32-writer.md §5.7), or its TeX in the code face: while KaTeX loads, and where it
+ * A formula on its own, typeset (32-writer.md §4.9), or its TeX in the code face: while KaTeX loads, and where it
  * cannot read what is written, which is the student's own text and not a failure. KaTeX builds its
  * elements itself, with no HTML sink, inside a span React leaves alone.
  */

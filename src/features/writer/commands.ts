@@ -3,7 +3,7 @@ import type { PlateEditor } from "platejs/react";
 import { type EditorValue, hasSpare, LIMITS } from "./content";
 
 /**
- * The document's editing commands (32-writer.md §5.2), on Plate's editor: the text style of the blocks
+ * The document's editing commands (32-writer.md §5), on Plate's editor: the text style of the blocks
  * in the selection, the two kinds of list, and links. Each keeps the tree inside the shape the backend
  * stores (`content.ts`): one level of list, links only around text, headings as plain text.
  */

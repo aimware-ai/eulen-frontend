@@ -500,7 +500,18 @@
 .eulen-writer-points > li {
   display: grid;
   gap: var(--space-1);
-  justify-items: start;
+}
+
+.eulen-writer-points > li > button {
+  justify-self: start;
+}
+
+.eulen-writer-said > h4 {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
 }
 
 .eulen-writer-points blockquote {
