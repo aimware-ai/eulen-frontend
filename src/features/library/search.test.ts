@@ -106,6 +106,7 @@ describe("an item's detail line", () => {
             doi: null,
             url: null,
             item_type: null,
+            fields: null,
           },
           created_at: null,
         },
