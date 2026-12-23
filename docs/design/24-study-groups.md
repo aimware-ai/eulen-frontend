@@ -91,9 +91,9 @@ The invite is previewed (`POST /v1/study-groups/invites/preview`, G6) without be
 
 Undo is preferred (`08-interaction.md`), but leaving, removing, deleting and unsharing cannot be undone by the client (the backend has no restore, and an invite is needed to come back). Each is a `ConfirmModal` that names the group or person and states the consequence in one sentence; the destructive button names the action ("Leave group", "Remove {name}", "Delete group", "Stop sharing").
 
-- Leave: "Your shared conversations become private again. You keep a copy of conversations you took part in. To come back, you'll need a new invite."
-- Remove: "{name} leaves the group. Conversations they shared become private again, and any reports about them are closed."
-- Delete: "Everyone leaves the group, and each shared conversation goes back to the person who started it. This can't be undone."
+- Leave: "Your shared conversations and card sets become private again. You keep a copy of conversations you took part in. To come back, you'll need a new invite."
+- Remove: "{name} leaves the group. Conversations and card sets they shared become private again, and any reports about them are closed."
+- Delete: "Everyone leaves the group, and each shared conversation and card set goes back to the person who shared it. This can't be undone."
 
 ### 4.8 Shared card sets
 
