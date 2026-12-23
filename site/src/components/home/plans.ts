@@ -15,6 +15,8 @@ const publishedPlansSchema = z.object({
       amount: z.string(),
       currency: z.string(),
       daily_equivalent: z.string(),
+      /** A yearly price per month, as the backend rounds it; absent from an older backend. */
+      monthly_equivalent: z.string().optional(),
     }),
   ),
   default_interval: z.string(),

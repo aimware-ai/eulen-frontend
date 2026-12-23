@@ -264,11 +264,27 @@ function Plans() {
                                 amount: formatMoney(intl, offer.amount, offer.currency),
                               })}
                             </span>
-                            <span className="eulen-plan-daily">
-                              {t("plans.daily", {
-                                daily: formatMoney(intl, offer.daily_equivalent, offer.currency),
-                              })}
-                            </span>
+                            {/* Yearly, the backend's per-month figure; monthly, its per-day one. Never
+                                worked out here: absent, the line is left out. */}
+                            {interval === "year" ? (
+                              offer.monthly_equivalent === undefined ? null : (
+                                <span className="eulen-plan-daily">
+                                  {t("plans.monthly", {
+                                    monthly: formatMoney(
+                                      intl,
+                                      offer.monthly_equivalent,
+                                      offer.currency,
+                                    ),
+                                  })}
+                                </span>
+                              )
+                            ) : (
+                              <span className="eulen-plan-daily">
+                                {t("plans.daily", {
+                                  daily: formatMoney(intl, offer.daily_equivalent, offer.currency),
+                                })}
+                              </span>
+                            )}
                           </p>
                         )}
                         {rows.length > 0 ? (

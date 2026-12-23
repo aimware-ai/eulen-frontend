@@ -63,8 +63,9 @@ x-backend-env: &backend-env
   IDENTITY_JWKS_URL: http://auth:9999/.well-known/jwks.json
   IDENTITY_AUDIENCE: authenticated
   # The test page's origin (`playwright.backend.config.ts`), the production image of `../auth-server`
-  # (`EULEN_E2E_API=real`), and `pnpm dev`.
-  CORS_ALLOWED_ORIGINS: '["http://127.0.0.1:4180","http://localhost:8080","http://localhost:5173"]'
+  # (`EULEN_E2E_API=real`), `pnpm dev`, and the marketing site's development server
+  # (`site/vite.config.ts`), whose Home and Pricing read the public plans from here.
+  CORS_ALLOWED_ORIGINS: '["http://127.0.0.1:4180","http://localhost:8080","http://localhost:5173","http://127.0.0.1:5180"]'
   CLIENT_ORIGIN: http://localhost:8080
   # The scripted provider, or a real one when the shell sets INFERENCE_API_KEY (`up.mjs`).
   INFERENCE_BASE_URL: ${INFERENCE_BASE_URL:-http://provider:8090/v1}

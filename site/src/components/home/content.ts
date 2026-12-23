@@ -22,8 +22,16 @@ export interface DraftChange {
   added: string;
 }
 
+/** A flashcard made from the cited answer: the set is named after the reading the answer cites. */
+export interface MadeCard {
+  set: string;
+  prompt: string;
+  answer: string;
+}
+
 export interface HomeContent {
   cited: CitedExchange;
+  card: MadeCard;
   unsure: CitedExchange;
   draft: DraftChange;
 }
@@ -37,6 +45,12 @@ export const HOME_CONTENT: Record<SiteLocale, HomeContent> = {
       quote: "An enzyme lowers the activation energy of a reaction without being consumed by it.",
       answer:
         "It lowers the energy the reaction needs to get started [1]. It isn't used up along the way, so the same enzyme can do the same work again and again.",
+    },
+    card: {
+      set: "Biochemistry – Chapter 6",
+      prompt: "How does an enzyme speed up a reaction?",
+      answer:
+        "It lowers the activation energy, and isn't used up, so it can do the same work again.",
     },
     unsure: {
       question: "Why did the 1848 revolution in Hungary fail?",
@@ -62,6 +76,11 @@ export const HOME_CONTENT: Record<SiteLocale, HomeContent> = {
       quote: "يخفّض الإنزيم طاقة التنشيط اللازمة للتفاعل دون أن يُستهلك فيه.",
       answer:
         "يخفّض الطاقة التي يحتاجها التفاعل ليبدأ [1]. ولا يُستهلك في أثناء ذلك، فيستطيع الإنزيم نفسه أن يؤدي العمل ذاته مرة بعد مرة.",
+    },
+    card: {
+      set: "الكيمياء الحيوية - الفصل السادس",
+      prompt: "كيف يسرّع الإنزيم التفاعل؟",
+      answer: "يخفّض طاقة التنشيط، ولا يُستهلك، فيؤدي العمل ذاته مرة بعد مرة.",
     },
     unsure: {
       question: "لماذا فشلت ثورة ١٨٤٨ في المجر؟",

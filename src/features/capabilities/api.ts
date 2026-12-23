@@ -56,6 +56,12 @@ const planSchema = z.object({
   currency: z.string(),
   /** The price per day, rounded half-up to the cent by the backend: a conversion, never a discount. */
   daily_equivalent: z.string(),
+  /**
+   * The price per month (a yearly price over twelve; a monthly price itself), rounded half-up to the
+   * cent by the backend, as `daily_equivalent`. Absent from a backend that has not published it yet:
+   * the figure is then left out, never worked out here.
+   */
+  monthly_equivalent: z.string().optional(),
 });
 export type Plan = z.output<typeof planSchema>;
 
@@ -104,6 +110,12 @@ export const capabilitiesSchema = z.object({
   plans: z.array(planSchema),
   /** The billing period the comparison opens on. */
   default_interval: z.string(),
+  /**
+   * What kind of allowance each tier has: `windows` (its `tier_limits` are its limit) or
+   * `free_session` (Idle: one free session per account, one chat turn with the files it reads and
+   * the searches its answer makes; its windows are not its limit). Absent from an older backend.
+   */
+  allowances: z.record(z.string(), z.string()).nullable().default(null),
   /** Every tier's capacities (G1). */
   tier_limits: z.record(z.string(), z.array(poolLimitsSchema)).nullable().default(null),
   /** Deep research runs per rolling 5 days, by tier: a number where it is limited, null otherwise (G1). */
@@ -115,6 +127,22 @@ export const capabilitiesSchema = z.object({
   account: accountSchema.nullable().default(null),
 });
 export type Capabilities = z.output<typeof capabilitiesSchema>;
+
+/**
+ * `PlansResponse` (`GET /v1/plans`): what anyone may read of the plans, without an account. The same
+ * function builds it and `/v1/capabilities`, so its fields are read by the same rules; the marketing
+ * site's Pricing reads it (docs/design/38-site-structure.md §6).
+ */
+export const publishedPlansSchema = capabilitiesSchema.pick({
+  reasoning: true,
+  tiers: true,
+  plans: true,
+  default_interval: true,
+  allowances: true,
+  tier_limits: true,
+  deep_research_runs_per_5d: true,
+});
+export type PublishedPlans = z.output<typeof publishedPlansSchema>;
 
 /** `BudgetResponse`: one pool's allowance. Decimals arrive as strings and are never recalculated here. */
 export const budgetPoolSchema = z.object({

@@ -1,0 +1,236 @@
+/*
+ * Institutions (docs/design/47-site-institutions.md): on the page's light ground, in Home's type (its
+ * headings, leads, titles and questions are Home's own, so the page sits in Home's container). One
+ * measure of 72rem, its parts down the page's start, and a pen marking it here and there
+ * (pen-marks/PenMarks.tsx).
+ */
+
+.institutions {
+  /* A word longer than its column at the largest text sizes on the narrowest screens breaks inside it
+     rather than widening the page (38-site-structure.md §7); words that fit are never broken. */
+  overflow-wrap: anywhere;
+  container: home / inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(5rem, 11cqi, 8.5rem);
+  /* The header lies over the page's top (site-header.css): the words start clear of it. */
+  padding-block: calc(var(--site-header-height) + clamp(3rem, 9vh, 6rem)) clamp(5rem, 10cqi, 8rem);
+  padding-inline: clamp(1.25rem, 7vw, 9rem);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.institutions > :not(.pen-marks) {
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+}
+
+/* ---------- The page head ---------- */
+
+.institutions-head {
+  display: grid;
+  /* Each part takes the column's width, so a word longer than a narrow column at the largest text
+     sizes breaks inside it rather than widening the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.institutions-heading {
+  max-inline-size: 18ch;
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 6cqi, 4.8rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.institutions-heading:lang(ar) {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+.institutions-head .home-lead {
+  max-inline-size: 36rem;
+}
+
+.institutions-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+/* ---------- Each part ---------- */
+
+.institutions-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+.institutions-section > .home-lead {
+  max-inline-size: 38rem;
+}
+
+/* A seat: the three plans it can be, as names. */
+.institutions-plans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.institutions-plan {
+  box-sizing: border-box;
+  min-inline-size: min(6.5rem, 100%);
+  padding: 0.85rem 1.5rem;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  font-family: var(--font-wordmark);
+  font-size: clamp(1.35rem, 2cqi, 1.6rem);
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* How it works: four steps across, each under its number written by hand. */
+.institutions-steps,
+.institutions-points {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.5rem clamp(1.5rem, 3cqi, 3rem);
+  inline-size: 100%;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.institutions-step {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+}
+
+.institutions-step-number {
+  display: block;
+  inline-size: 2.75rem;
+  block-size: 2.5rem;
+  margin-block-end: 0.5rem;
+}
+
+/* For your students: a star in the margin before each point. */
+.institutions-points {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-inline-size: 56rem;
+}
+
+.institutions-point {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.6rem;
+  padding-inline-start: 2.75rem;
+}
+
+.institutions-star {
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-start: 0;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.institutions-point .home-text {
+  max-inline-size: 30rem;
+}
+
+/* Questions: Home's, heading beside the list. */
+.institutions-questions > .home-questions {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 2rem clamp(2rem, 6cqi, 5rem);
+}
+
+/* Write to us: the address large, with room before it for the arrow drawn to it. */
+.institutions-address {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 5.5rem;
+  padding-block-end: 2.5rem;
+  font-family: var(--font-wordmark);
+  font-size: clamp(1.6rem, 3.4cqi, 2.6rem);
+  line-height: 1.2;
+}
+
+.institutions-address a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  color: var(--color-text-primary);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: var(--color-border-control);
+  overflow-wrap: anywhere;
+}
+
+.institutions-address a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-control);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .institutions-address a:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+/* ---------- Narrower ---------- */
+
+@container home (inline-size < 900px) {
+  .institutions-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .institutions-questions > .home-questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container home (inline-size < 600px) {
+  .institutions-steps,
+  .institutions-points {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .institutions-address {
+    padding-inline-start: 4rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .institutions {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .institutions-plan {
+    border-color: CanvasText;
+  }
+
+  .institutions-address a {
+    color: LinkText;
+  }
+}

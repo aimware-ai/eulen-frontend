@@ -17,11 +17,17 @@ export interface AnswersWords {
   drafts: Behavior;
 }
 
-export interface LanguagesWords {
+/**
+ * From an answer to cards (docs/design/41-site-bridge-and-page.md §3): an answer, and the flashcards
+ * made from it, side by side, with what making cards means in three facts.
+ */
+export interface ReviseWords {
   heading: string;
   lead: string;
-  english: string;
-  arabic: string;
+  /** The first window's caption: the answer. */
+  answer: string;
+  /** The second's: the cards made from it. */
+  cards: string;
   facts: readonly [Behavior, Behavior, Behavior];
 }
 
@@ -35,8 +41,10 @@ export interface PlansWords {
   /** `{price}` per year, and per month. */
   perYear: string;
   perMonth: string;
-  /** `{price}`, the daily equivalent. */
+  /** `{price}`, the daily equivalent: under a monthly price. */
   daily: string;
+  /** `{price}`, the monthly equivalent: under a yearly price. */
+  monthly: string;
   loading: string;
   failed: string;
   unavailable: string;
@@ -68,7 +76,7 @@ export interface ClosingWords {
 
 export interface HomeWords {
   answers: AnswersWords;
-  languages: LanguagesWords;
+  revise: ReviseWords;
   plans: PlansWords;
   commitments: CommitmentsWords;
   institutions: InstitutionsWords;

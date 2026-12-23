@@ -93,9 +93,10 @@ test("an Idle student compares the plans, pays for Plus yearly, and sees it conf
   ]);
   const plus = page.getByRole("listitem").filter({ hasText: "Choose Plus" });
   await expect(plus.getByText("$89.00 a year")).toBeVisible();
-  await expect(plus.getByText("About $0.24 a day")).toBeVisible();
+  // Yearly, the backend's per-month figure; monthly, its per-day one (monthly_equivalent).
+  await expect(plus.getByText("About $7.42 a month")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Choose Pro" })).toContainText(
-    "2× Plus’s allowance",
+    "4× Plus’s allowance",
   );
   await expect(page.getByRole("listitem").filter({ hasText: "Choose Pro" })).toContainText(
     "2 runs every 5 days",
@@ -106,6 +107,7 @@ test("an Idle student compares the plans, pays for Plus yearly, and sees it conf
   await expect(page).toHaveURL(/\/plans\?interval=month$/);
   await page.reload();
   await expect(plus.getByText("$9.00 a month")).toBeVisible();
+  await expect(plus.getByText("About $0.30 a day")).toBeVisible();
   await page.getByRole("tab", { name: "Yearly" }).click();
 
   await page.getByRole("button", { name: "Choose Plus" }).click();

@@ -11,7 +11,7 @@ const MESSAGES = {
   ar: { ...APP_MESSAGES.ar, ...BILLING_MESSAGES.ar },
 };
 import { type Capabilities, capabilitiesSchema, type Usage } from "../capabilities/api";
-import { allowanceMultiple, comparisonRows, offerFor, paidTiers } from "./compare";
+import { ADVERTISED_ALLOWANCE, comparisonRows, offerFor, paidTiers } from "./compare";
 import { baselineOf, isConfirmed, nextReadDelay, phaseAt, STOP_AFTER_MS } from "./confirm";
 import { refusalOf } from "./failures";
 import {
@@ -294,22 +294,34 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
     expect(offerFor(caps.plans, "pro", "month")?.amount).toBe("19");
   });
 
-  it("states allowance in whole multiples of Plus, rounded down over both windows (P3)", () => {
-    const caps = capabilities();
-    // 200/88 = 2.27 and 653/289 = 2.26: twice.
-    expect(allowanceMultiple(caps, "pro", "plus", "general")).toBe(2);
-    expect(allowanceMultiple(caps, "max", "plus", "general")).toBe(4);
-    expect(
-      allowanceMultiple(capabilities({ tier_limits: null }), "pro", "plus", "general"),
-    ).toBeNull();
+  it("advertises one usage allowance, messages and web searches together, as the founders set it", () => {
+    // Positioning, not a ratio of the windows (founders, 2026-12-21): the fixture's windows say 2× and 4×.
+    expect(ADVERTISED_ALLOWANCE).toEqual({ plus: 1, pro: 4, max: 6 });
+    const rows = comparisonRows(intlFor("en"), capabilities(), ["plus", "pro", "max"], "plus");
+    expect(rows.filter((row) => row.id === "allowance")).toHaveLength(1);
+    expect(rows.map((row) => row.label)).not.toContain("Web searches");
   });
 
-  it("words every row in both languages, with Arabic's dual for twice", () => {
+  it("says Idle's allowance as its one free answer, and leaves the row out for a plan with no multiple", () => {
+    const caps = capabilities({
+      allowances: { idle: "free_session", plus: "windows", pro: "windows", max: "windows" },
+    });
+    const rows = comparisonRows(intlFor("en"), caps, ["idle", "plus", "pro", "max"], "plus");
+    expect(rows.find((row) => row.id === "allowance")?.values).toEqual({
+      idle: "One free answer",
+      plus: "Plus’s allowance",
+      pro: "4× Plus’s allowance",
+      max: "6× Plus’s allowance",
+    });
+    const unknown = comparisonRows(intlFor("en"), caps, ["plus", "elite"], "plus");
+    expect(unknown.find((row) => row.id === "allowance")).toBeUndefined();
+  });
+
+  it("words every row in both languages, with Arabic's plural forms", () => {
     const caps = capabilities();
     const rows = comparisonRows(intlFor("en"), caps, ["plus", "pro", "max"], "plus");
     expect(rows.map((row) => row.id)).toEqual([
-      "messages",
-      "webSearches",
+      "allowance",
       "thinking",
       "deepResearch",
       "council",
@@ -321,10 +333,10 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       "writer",
     ]);
     const byId = Object.fromEntries(rows.map((row) => [row.id, row.values]));
-    expect(byId["messages"]).toEqual({
+    expect(byId["allowance"]).toEqual({
       plus: "Plus’s allowance",
-      pro: "2× Plus’s allowance",
-      max: "4× Plus’s allowance",
+      pro: "4× Plus’s allowance",
+      max: "6× Plus’s allowance",
     });
     expect(byId["deepResearch"]).toEqual({
       plus: "1 run every 5 days",
@@ -384,8 +396,8 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
       },
     });
     const arabic = comparisonRows(intlFor("ar"), caps, ["plus", "pro", "max"], "plus");
-    expect(arabic[0]?.values["pro"]).toBe("ضعف رصيد خطة Plus");
-    expect(arabic[0]?.values["max"]).toBe("٤ أضعاف رصيد خطة Plus");
+    expect(arabic[0]?.values["pro"]).toBe("٤ أضعاف رصيد خطة Plus");
+    expect(arabic[0]?.values["max"]).toBe("٦ أضعاف رصيد خطة Plus");
   });
 
   it("leaves out a row it cannot say for every plan, never showing a gap", () => {
@@ -393,7 +405,9 @@ describe("the comparison (22-plans-brief.md §5.1)", () => {
     const ids = comparisonRows(intlFor("en"), withoutRuns, ["plus", "pro", "max"], "plus").map(
       (row) => row.id,
     );
+    // The usage allowance is the founders' positioning, not the windows: it stays without them.
     expect(ids).toEqual([
+      "allowance",
       "thinking",
       "council",
       "tasks",
