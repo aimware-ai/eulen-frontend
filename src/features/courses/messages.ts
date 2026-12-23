@@ -34,6 +34,9 @@ const en = {
   "courses.topics.ask": "Ask about this",
   "courses.topics.ask.text": "Explain “{topic}” as this course covers it.",
   "courses.topics.quiz": "Quiz me",
+  "courses.topics.teach": "Explain it to Eulen",
+  "courses.topics.teach.text":
+    "I’ll explain “{topic}” in my own words, and you check my explanation. ",
   "courses.topics.quiz.text": "Quiz me on “{topic}”, one question at a time.",
   "courses.topics.questions": "Write exam questions",
   "courses.topics.questions.text": "Write exam questions on “{topic}”, with model answers.",
@@ -192,6 +195,8 @@ const ar: Record<CoursesMessageId, string> = {
   "courses.topics.ask": "اسأل عن هذا",
   "courses.topics.ask.text": "اشرح لي «{topic}» كما يتناوله هذا المقرر.",
   "courses.topics.quiz": "اختبرني",
+  "courses.topics.teach": "اشرحه لـEulen",
+  "courses.topics.teach.text": "سأشرح «{topic}» بكلماتي، ثم راجع شرحي. ",
   "courses.topics.quiz.text": "اختبرني في «{topic}»، سؤالًا بعد سؤال.",
   "courses.topics.questions": "اكتب أسئلة امتحان",
   "courses.topics.questions.text": "اكتب أسئلة امتحان عن «{topic}»، مع إجابات نموذجية.",

@@ -1,6 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
-import { ArrowLeft, CalendarPlus, ChevronDown, ListChecks, MessageSquare } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarPlus,
+  ChevronDown,
+  ListChecks,
+  MessageSquare,
+  Speech,
+} from "lucide-react";
 import { type ReactNode, type RefObject, useId, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList } from "../../components/attachment";
@@ -26,7 +33,7 @@ import { CardsI18n } from "../cards/CardsI18n";
 import { useDue, useMissed, useNewCards, useSets } from "../cards/queries";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
 import { useCourseThreads } from "../conversation";
-import { useStartAsking } from "../drafts";
+import { type Draft, TEACH_BACK, useStartAsking } from "../drafts";
 import { ExamDates, type ExamDatesHandle } from "../exams/ExamDates";
 import { useExams } from "../exams/queries";
 import type { LibraryItem } from "../library/api";
@@ -77,28 +84,36 @@ function FactList({ label, lines }: { label: string; lines: readonly string[] })
 type TopicAsking = "learn" | "teach" | null;
 
 /**
- * The course's topics (46-courses.md §4.3), each a way to start: asking about it, or being quizzed on
- * it; for a lecturer, writing exam questions on it. The words go into a new chat narrowed to the course,
+ * The course's topics (46-courses.md §4.3), each a way to start: asking about it, being quizzed on it or
+ * explaining it to Eulen; for a lecturer, writing exam questions on it. What students should be able to do
+ * by the end (`outcomes`) starts the same, but for asking: it is a thing to do, not one to be told. The words go into a new chat narrowed to the course,
  * for the person to read and send.
  */
 function Topics({
   course,
   topics,
   asking,
+  outcomes = false,
 }: {
   course: CourseDetail;
   topics: readonly string[];
   asking: TopicAsking;
+  outcomes?: boolean;
 }) {
   const t = useT();
   const locale = languageOf(useIntl());
   const ask = useStartAsking();
   if (topics.length === 0) return null;
-  if (asking === null) return <FactList label={t("courses.about.topics")} lines={topics} />;
-  const start = (words: string) =>
-    ask(words, { kind: "course", items: [{ id: course.id, label: courseLabel(locale, course) }] });
+  const label = t(outcomes ? "courses.about.outcomes" : "courses.about.topics");
+  if (asking === null) return <FactList label={label} lines={topics} />;
+  const start = (words: string, skills?: Draft["skills"]) =>
+    ask(
+      words,
+      { kind: "course", items: [{ id: course.id, label: courseLabel(locale, course) }] },
+      skills,
+    );
   return (
-    <Disclosure label={t("courses.about.topics")}>
+    <Disclosure label={label}>
       <ul className="eulen-courses-topics">
         {topics.map((topic) => (
           <li key={topic}>
@@ -112,12 +127,22 @@ function Topics({
                 <ChevronDown strokeWidth={2} aria-hidden="true" />
               </DropdownTrigger>
               <DropdownContent align="start" width="14rem">
-                <DropdownItem
-                  icon={<MessageSquare strokeWidth={2} />}
-                  onClick={() => start(t("courses.topics.ask.text", { topic }))}
-                >
-                  {t("courses.topics.ask")}
-                </DropdownItem>
+                {outcomes ? null : (
+                  <DropdownItem
+                    icon={<MessageSquare strokeWidth={2} />}
+                    onClick={() => start(t("courses.topics.ask.text", { topic }))}
+                  >
+                    {t("courses.topics.ask")}
+                  </DropdownItem>
+                )}
+                {asking === "learn" ? (
+                  <DropdownItem
+                    icon={<Speech strokeWidth={2} />}
+                    onClick={() => start(t("courses.topics.teach.text", { topic }), TEACH_BACK)}
+                  >
+                    {t("courses.topics.teach")}
+                  </DropdownItem>
+                ) : null}
                 {asking === "learn" ? (
                   <DropdownItem
                     icon={<ListChecks strokeWidth={2} />}
@@ -185,7 +210,7 @@ function About({ course, asking }: { course: CourseDetail; asking: TopicAsking }
       {outline === null ? null : (
         <div>
           <Topics course={course} topics={outline.topics} asking={asking} />
-          <FactList label={t("courses.about.outcomes")} lines={outline.outcomes} />
+          <Topics course={course} topics={outline.outcomes} asking={asking} outcomes />
           <FactList
             label={t("courses.about.assessment")}
             lines={outline.assessment.map(({ name, percent }) =>

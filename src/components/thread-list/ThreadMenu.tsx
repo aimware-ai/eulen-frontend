@@ -1,4 +1,13 @@
-import { Archive, BookX, Ellipsis, ListChecks, PencilLine, Share2, Undo2 } from "lucide-react";
+import {
+  Archive,
+  BookX,
+  Ellipsis,
+  GalleryVerticalEnd,
+  ListChecks,
+  PencilLine,
+  Share2,
+  Undo2,
+} from "lucide-react";
 import { useIntl } from "react-intl";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "../dropdown";
 import { Tooltip } from "../tooltip";
@@ -15,6 +24,8 @@ export interface ThreadMenuProps {
   onUnshare?: (() => void) | undefined;
   /** Sets up a task whose results go to this conversation (§7.1): on a plan with tasks. */
   onMakeTask?: (() => void) | undefined;
+  /** Goes over what the student missed in it, to keep as flashcards (29-flashcards.md §4.10). */
+  onReviewMissed?: (() => void) | undefined;
   /** Takes the conversation out of the course it is filed under: its creator's (46-courses.md §4.4). */
   onLeaveCourse?: (() => void) | undefined;
   /** The button joins the list's one tab stop: 0 on the active row, −1 elsewhere. */
@@ -38,6 +49,7 @@ export function ThreadMenu({
   onShare,
   onUnshare,
   onMakeTask,
+  onReviewMissed,
   onLeaveCourse,
   tabIndex,
   size = "xs",
@@ -63,6 +75,11 @@ export function ThreadMenu({
         {onRename === undefined ? null : (
           <DropdownItem icon={<PencilLine strokeWidth={2} />} onClick={onRename}>
             {intl.formatMessage({ id: "threadMenu.rename" })}
+          </DropdownItem>
+        )}
+        {onReviewMissed === undefined ? null : (
+          <DropdownItem icon={<GalleryVerticalEnd strokeWidth={2} />} onClick={onReviewMissed}>
+            {intl.formatMessage({ id: "threadMenu.reviewMissed" })}
           </DropdownItem>
         )}
         {onMakeTask === undefined ? null : (

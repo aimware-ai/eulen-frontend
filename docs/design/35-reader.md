@@ -108,7 +108,7 @@ A book's page, or a page of another member's file in a shared conversation, show
 - **Ask about this:** the passage goes to the composer as a quotation under "From {title}, p. {page}:", and the turn is narrowed to the file. From the reader's page, the new chat opens with it; beside a conversation, that conversation's composer takes focus (in narrow space the source's sheet closes first, so the composer can). Nothing is sent.
 - **Save to Library** (F2): the passage is saved as a passage of the Library, with the file's title and the page. While it saves the button says "Saving"; then "Saved" (with a check), and a toast "Saved to Library" with Open, or "Already in your Library" with Open. Words the file's own text does not hold are not saved: "Couldn't save this passage. Try selecting fewer words." Another selection starts unsaved.
 - **Make a card:** the question is asked for, the passage is the answer to shorten, and a set is chosen. "Card added to “{title}”", with Open.
-- **More:** "Explain it simply" and "Pick out the key ideas" (Ask, with the question written), and Copy with citation. The foot keeps the three actions used most; four long labels would wrap on a phone.
+- **More:** "Explain it simply" and "Pick out the key ideas" (Ask, with the question written), "Explain it to Eulen" (Ask, with Teach-back chosen, for the student to write their explanation), and Copy with citation. The foot keeps the three actions used most; four long labels would wrap on a phone.
 - **Copy with citation:** the clipboard gets `“passage” (Title, p. 3)`; a toast says "Copied with its citation". If the browser refuses the clipboard, a toast says to copy it by hand.
 - ✕ clears the selection.
 

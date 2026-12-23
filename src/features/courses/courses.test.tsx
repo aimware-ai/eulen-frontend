@@ -638,6 +638,28 @@ describe("CourseScreen", () => {
         kind: "course",
         items: [expect.objectContaining({ id: CELLS.id })],
       }),
+      undefined,
+    );
+  });
+
+  it("has a student explain a topic or an outcome, with Teach-back chosen", async () => {
+    startAsking.mockClear();
+    serveCourse({
+      ...WITH_TOPICS,
+      outline: { ...WITH_TOPICS.outline, outcomes: ["Draw a cell and name its parts"] },
+    });
+    setup(() => <CourseScreen courseId={CELLS.id} />);
+    await userEvent.click(await screen.findByRole("button", { name: "What it teaches" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Draw a cell and name its parts" }),
+    );
+    // An outcome is a thing to do, not one to have explained.
+    expect(screen.queryByRole("menuitem", { name: "Ask about this" })).toBeNull();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Explain it to Eulen" }));
+    expect(startAsking).toHaveBeenCalledWith(
+      expect.stringContaining("I’ll explain “Draw a cell and name its parts”"),
+      expect.objectContaining({ kind: "course" }),
+      { study_method: "teach-back" },
     );
   });
 
@@ -652,6 +674,7 @@ describe("CourseScreen", () => {
     expect(startAsking).toHaveBeenCalledWith(
       "Write exam questions on “Membranes”, with model answers.",
       expect.anything(),
+      undefined,
     );
   });
 

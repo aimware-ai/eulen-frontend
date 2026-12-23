@@ -207,6 +207,31 @@ const en = {
   "cards.write.tooMany": "A set can hold up to {max, number} cards.",
   "cards.write.failed": "We couldn’t save this set.",
 
+  "cards.set.source.thread": "Made from a conversation",
+  "cards.missedReview.title": "What you missed",
+  "cards.missedReview.lead":
+    "Eulen reads this conversation for questions you got wrong and ideas you couldn’t explain yet. It uses some of your allowance.",
+  "cards.missedReview.check":
+    "Keep the ones that are right. They’re saved as flashcards and come back until you get them.",
+  "cards.missedReview.find": "Find them",
+  "cards.missedReview.finding": "Finding them",
+  "cards.missedReview.reading": "Reading the conversation. This can take a minute.",
+  "cards.missedReview.none": "Nothing new to go over here.",
+  "cards.missedReview.newestOnly": "This conversation is long, so only its newest part was read.",
+  "cards.missedReview.said": "You wrote: {said}",
+  "cards.missedReview.before":
+    "{count, plural, one {You missed this # time before.} other {You missed this # times before.}}",
+  "cards.missedReview.have": "You already have a card for this.",
+  "cards.missedReview.card": "See or change the card",
+  "cards.missedReview.choose": "Choose at least one to save.",
+  "cards.missedReview.save": "Save {count, number}",
+  "cards.missedReview.saveNone": "Save",
+  "cards.missedReview.saved":
+    "{count, plural, one {Saved # to {title}} other {Saved # to {title}}}",
+  "cards.missedReview.savedAgain":
+    "{count, plural, one {# card will come back for you to go over} other {# cards will come back for you to go over}}",
+  "cards.missedReview.readFailed": "We couldn’t read this conversation.",
+  "cards.missedReview.saveFailed": "We couldn’t save these.",
   "cards.study.dueTitle": "Due cards",
   "cards.study.examTitle": "Cards for your exam",
   "cards.study.lastTime": "Last time you answered “{answer}”.",
@@ -516,6 +541,29 @@ const ar: Record<CardsMessageId, string> = {
   "cards.write.tooMany": "يمكن أن تضم المجموعة {max, number} بطاقة كحدٍّ أقصى.",
   "cards.write.failed": "تعذّر حفظ هذه المجموعة.",
 
+  "cards.set.source.thread": "مصنوعة من محادثة",
+  "cards.missedReview.title": "ما أخطأت فيه",
+  "cards.missedReview.lead":
+    "يقرأ Eulen هذه المحادثة بحثًا عن أسئلة أخطأت فيها وأفكار لم تستطع شرحها بعد. يستهلك ذلك جزءًا من رصيدك.",
+  "cards.missedReview.check": "أبقِ الصحيح منها. تُحفظ بطاقات وتعود إليك حتى تتقنها.",
+  "cards.missedReview.find": "ابحث عنها",
+  "cards.missedReview.finding": "جارٍ البحث",
+  "cards.missedReview.reading": "تجري قراءة المحادثة. قد يستغرق ذلك دقيقة.",
+  "cards.missedReview.none": "لا جديد لمراجعته هنا.",
+  "cards.missedReview.newestOnly": "هذه المحادثة طويلة، لذلك قُرئ أحدث جزء منها فقط.",
+  "cards.missedReview.said": "كتبت: {said}",
+  "cards.missedReview.before":
+    "{count, plural, one {أخطأت في هذا مرة واحدة من قبل.} two {أخطأت في هذا مرتين من قبل.} few {أخطأت في هذا # مرات من قبل.} other {أخطأت في هذا # مرة من قبل.}}",
+  "cards.missedReview.have": "لديك بطاقة لهذا بالفعل.",
+  "cards.missedReview.card": "اعرض البطاقة أو عدّلها",
+  "cards.missedReview.choose": "اختر واحدة على الأقل لحفظها.",
+  "cards.missedReview.save": "حفظ {count, number}",
+  "cards.missedReview.saveNone": "حفظ",
+  "cards.missedReview.saved": "{count, plural, other {حُفظ # في {title}}}",
+  "cards.missedReview.savedAgain":
+    "{count, plural, one {ستعود إليك بطاقة واحدة لمراجعتها} two {ستعود إليك بطاقتان لمراجعتهما} few {ستعود إليك # بطاقات لمراجعتها} other {ستعود إليك # بطاقة لمراجعتها}}",
+  "cards.missedReview.readFailed": "تعذّرت قراءة هذه المحادثة.",
+  "cards.missedReview.saveFailed": "تعذّر الحفظ.",
   "cards.study.dueTitle": "البطاقات المستحقة",
   "cards.study.examTitle": "بطاقات امتحانك",
   "cards.study.lastTime": "أجبت في المرة الماضية: «{answer}».",

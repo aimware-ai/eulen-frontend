@@ -9,6 +9,7 @@ import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { reasonWords } from "../attachments/failures";
+import type { PassageQuestion } from "./ask";
 import { readerPages } from "./focus";
 import { type FileKind, PDF, type ReadableFile, useFileBytes, useReadableFile } from "./file";
 import type { PassageTarget, ReaderFailure, ReaderViewProps } from "./ReaderView";
@@ -28,7 +29,11 @@ export interface ReaderFrameProps {
   target?: PassageTarget | null | undefined;
   onPageChange?: ReaderViewProps["onPageChange"];
   onAsk?:
-    | ((file: ReadableFile, passage: { text: string; page: number }, question?: string) => void)
+    | ((
+        file: ReadableFile,
+        passage: { text: string; page: number },
+        question?: PassageQuestion,
+      ) => void)
     | undefined;
   fullHref?: ReaderViewProps["fullHref"];
   renderLink?: ReaderViewProps["renderLink"];
