@@ -69,7 +69,7 @@ interface Server {
   /** How `PUT /user` answers: a wrong code or a taken address, or the account. */
   update: "ok" | "needed" | "code" | "taken";
   /** Whether ending the other sessions reaches the server. */
-  others: "ok" | "unreachable";
+  others: "ok" | "unreachable" | 401 | 403 | 404;
 }
 
 /** A memory `Storage`, standing in for the browser's local storage. */
@@ -152,6 +152,8 @@ function server(): Server {
       if (route === "/reauthenticate") return Promise.resolve(json(200, {}));
       if (path === "/logout?scope=others" && state.others === "unreachable")
         return Promise.reject(new TypeError("Failed to fetch"));
+      if (path === "/logout?scope=others" && typeof state.others === "number")
+        return Promise.resolve(refusal(state.others, "session_not_found"));
       if (path.startsWith("/logout")) return Promise.resolve(new Response(null, { status: 204 }));
       if (route === "/user" && init?.method === "PUT") {
         if (state.update === "needed")
@@ -297,6 +299,23 @@ describe("the sign-in layer", () => {
     await expect(auth.signOutOthers()).resolves.toMatchObject({ ok: false, failure: "connection" });
     expect(auth.session.getState()).toMatchObject({ status: "signed_in" });
     expect(signOuts).toEqual([]);
+  });
+
+  it.each([401, 403, 404] as const)(
+    "never says the other sessions ended when the server refuses with %i, and keeps this one",
+    async (status) => {
+      const { auth, gotrue, signOuts } = await signedIn();
+      gotrue.others = status;
+      await expect(auth.signOutOthers()).resolves.toMatchObject({ ok: false });
+      expect(auth.session.getState()).toMatchObject({ status: "signed_in" });
+      expect(signOuts).toEqual([]);
+    },
+  );
+
+  it("never says the other sessions ended when no session is left to ask with", async () => {
+    const { auth, gotrue } = setup();
+    await expect(auth.signOutOthers()).resolves.toMatchObject({ ok: false });
+    expect(gotrue.calls.filter((call) => call.path.startsWith("/logout"))).toEqual([]);
   });
 
   it("reads a stored session back at start, as a reload does", async () => {
