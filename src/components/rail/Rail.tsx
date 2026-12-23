@@ -7,6 +7,7 @@ import { cue, soundInput } from "../../lib/sound/sound";
 import { Badge } from "../badge";
 import { ButtonLink } from "../button";
 import { ItemHighlight } from "../highlight/ItemHighlight";
+import { Kbd } from "../kbd/Kbd";
 import "./rail.css";
 
 /** One of the workspace's surfaces, as the rail lists it. Only surfaces the plan has are passed. */
@@ -24,6 +25,11 @@ export interface RailSurface {
    * notifications. Drawn only when `count` is above zero.
    */
   badge?: { count: number; label: string } | undefined;
+  /**
+   * The shortcut that opens it from anywhere: `shown` on a keycap while the row is pointed at or
+   * focused, `aria` announced with the link. Only shown: the app handles the key.
+   */
+  shortcut?: { shown: string; aria: string } | undefined;
   /**
    * The kind of place it is ("find", "study"): a run of surfaces in one group is set apart from the
    * next by space alone (CLAUDE.md §4.2, grouping by proximity), in one list for assistive technology.
@@ -66,6 +72,7 @@ function SurfaceLink({
       href: surface.href,
       className: "eulen-rail-item",
       "aria-current": surface.current ? ("page" as const) : undefined,
+      "aria-keyshortcuts": surface.shortcut?.aria,
       onClick: (event: MouseEvent<HTMLElement>) => {
         // A link opened in another tab or window leaves this page as it is.
         if (!isPlainClick(event)) return;
@@ -93,6 +100,9 @@ function SurfaceLink({
               />
             </>
           ) : null}
+          {surface.shortcut === undefined ? null : (
+            <Kbd className="eulen-rail-shortcut">{surface.shortcut.shown}</Kbd>
+          )}
         </>
       ),
     },

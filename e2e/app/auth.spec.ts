@@ -334,6 +334,41 @@ test.describe("the session across tabs", () => {
     await expect(second).toHaveURL(/\/sign-in\?next=%2Fsettings$/);
   });
 
+  test("signs the other devices out from Settings, and stays signed in here", async ({
+    context,
+    browser,
+  }) => {
+    await useApi(context);
+    const account = await confirmedAccount();
+    const left = await browser.newContext({ ignoreHTTPSErrors: true });
+    try {
+      await useApi(left);
+      const elsewhere = await left.newPage();
+      await signIn(elsewhere, account);
+      const here = await context.newPage();
+      await signIn(here, account);
+      await here.goto("/settings#account");
+      await here.getByRole("button", { name: "Sign out other devices" }).click();
+      await expect(here.getByText("Signed out your other devices")).toBeVisible();
+      await here.reload();
+      await expect(here.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+
+      // The other device's session can no longer be renewed: its next refresh signs it out.
+      await elsewhere.evaluate(() => {
+        const raw = window.localStorage.getItem("eulen.auth");
+        if (raw === null) throw new Error("no session was kept");
+        window.localStorage.setItem(
+          "eulen.auth",
+          raw.replace(/"expires_at":\d+/, '"expires_at":1'),
+        );
+      });
+      await elsewhere.reload();
+      await expect(elsewhere).toHaveURL(/\/sign-in/);
+    } finally {
+      await left.close();
+    }
+  });
+
   test("moves a tab on from sign-in when another tab signs in", async ({ context }) => {
     await useApi(context);
     const account = await confirmedAccount();

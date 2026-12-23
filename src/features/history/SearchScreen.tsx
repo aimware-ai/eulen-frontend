@@ -11,7 +11,9 @@ import { ThreadMenu } from "../../components/thread-list";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
+import { useSearchShortcut } from "../chat/shortcut";
 import { useThreadActions, useThreadHandOffs } from "../chat/threadActions";
+import { useRole } from "../preferences/last-role";
 import { MAX_SEARCH_LENGTH, MAX_SEARCH_WORDS, type ThreadSearchResult } from "./api";
 import { type ConversationRow, ConversationRows } from "./ConversationRows";
 import { HistoryI18n } from "./HistoryI18n";
@@ -42,6 +44,7 @@ function SearchPage() {
   const q = search.q ?? "";
   const tooMany = wordCount(q) > MAX_SEARCH_WORDS;
   const results = useThreadSearch(tooMany ? "" : q);
+  const role = useRole();
   const others = useOtherResults(tooMany ? "" : q);
   const otherCount = others.reduce((sum, kind) => sum + kind.hits.length, 0);
   const othersPending = others.some((kind) => kind.pending);
@@ -53,6 +56,8 @@ function SearchPage() {
 
   // The field takes focus as the page opens: searching is the one thing this page is for.
   useEffect(() => field.current?.focus(), []);
+  // Asked for again from here, the words already typed are taken up, to change or replace.
+  useSearchShortcut(() => field.current?.select());
 
   // Typing rests, then the search goes into the address (replaced, so Back leaves the page).
   useEffect(() => {
@@ -186,7 +191,12 @@ function SearchPage() {
         character="idle"
         headingLevel={2}
         title={intl.formatMessage({ id: "history.search.idle.title" })}
-        description={intl.formatMessage({ id: "history.search.idle.body" })}
+        description={intl.formatMessage({
+          id:
+            role === "researcher"
+              ? "history.search.idle.body.noCourses"
+              : "history.search.idle.body",
+        })}
       />
     );
   } else if (refused) {
@@ -342,7 +352,7 @@ function rowOf(
 }
 
 /**
- * Searching everything the student has (20-chat.md §15): one field. What the Library, Writer and the card
+ * Searching everything the student has (20-chat.md §15): one field. Courses, and what the Library, Writer and the card
  * sets hold comes first, each a short list; then their own threads, found by title or by what was said
  * in them, archived ones included, most recently active first; each opens at the branch
  * holding the message that matched, and carries its actions at the row's end: a menu to archive it or

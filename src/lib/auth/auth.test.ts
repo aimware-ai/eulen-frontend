@@ -68,6 +68,8 @@ interface Server {
   user: Record<string, unknown>;
   /** How `PUT /user` answers: a wrong code or a taken address, or the account. */
   update: "ok" | "needed" | "code" | "taken";
+  /** Whether ending the other sessions reaches the server. */
+  others: "ok" | "unreachable";
 }
 
 /** A memory `Storage`, standing in for the browser's local storage. */
@@ -105,6 +107,7 @@ function server(): Server {
     emailChange: "done",
     user: USER,
     update: "ok",
+    others: "ok",
     fetch: (input, init) => {
       const url = new URL(
         typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
@@ -147,6 +150,8 @@ function server(): Server {
         return Promise.resolve(json(200, { ...USER, confirmation_sent_at: "now" }));
       if (route === "/recover" || route === "/resend") return Promise.resolve(json(200, {}));
       if (route === "/reauthenticate") return Promise.resolve(json(200, {}));
+      if (path === "/logout?scope=others" && state.others === "unreachable")
+        return Promise.reject(new TypeError("Failed to fetch"));
       if (path.startsWith("/logout")) return Promise.resolve(new Response(null, { status: 204 }));
       if (route === "/user" && init?.method === "PUT") {
         if (state.update === "needed")
@@ -275,6 +280,23 @@ describe("the sign-in layer", () => {
     expect(auth.session.getState()).toEqual({ status: "signed_out" });
     expect(signOuts).toEqual(["requested"]);
     await expect(auth.tokens.getAccessToken()).resolves.toBeNull();
+  });
+
+  it("ends the other sessions and keeps this one", async () => {
+    const { auth, gotrue, storage, signOuts } = await signedIn();
+    await expect(auth.signOutOthers()).resolves.toEqual({ ok: true });
+    expect(gotrue.calls.at(-1)?.path).toBe("/logout?scope=others");
+    expect(auth.session.getState()).toMatchObject({ status: "signed_in" });
+    expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
+    expect(signOuts).toEqual([]);
+  });
+
+  it("says when the other sessions could not be ended, and keeps this one", async () => {
+    const { auth, gotrue, signOuts } = await signedIn();
+    gotrue.others = "unreachable";
+    await expect(auth.signOutOthers()).resolves.toMatchObject({ ok: false, failure: "connection" });
+    expect(auth.session.getState()).toMatchObject({ status: "signed_in" });
+    expect(signOuts).toEqual([]);
   });
 
   it("reads a stored session back at start, as a reload does", async () => {

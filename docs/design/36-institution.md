@@ -124,7 +124,6 @@ Composed top to bottom, one column at the workspace's reading width:
 
 - The bar's `h1` is "Activation key"; the content opens with what it does ("It puts this account on your institution's plan. Each key works once."). The key is read once the account is known, so it is only ever this account's (I17).
 - The field: labelled "Activation key", hint "From your institution", left to right, no autocomplete, spellcheck or autocorrect. **Tolerant input** (`CLAUDE.md` §4.2): case, spaces, dashes and other separators, and Arabic-Indic digits are normalized as the student types, exactly as the backend reads a key (`normalise_key`: its 32-symbol alphabet, which has no `0`, `1`, `I` or `O`), and when what they typed differs the field says what will be compared: "Read as ABCDE-FGHJK-…". Whether the key is valid is the backend's alone.
-- **What the institution will see**, before the press: the admin will see the student's email address and their use on this plan, never what they ask, write or upload.
 - **Activate** (primary) and **Not now** (forgets the waiting key here, goes on to `next`, or a new chat). Offline: Activate is disabled with "You're offline".
 - **Success** replaces the form: "You're on {plan}" (`h2`), "Through {institution}, paid through {date}.", Start a chat, or Continue where `next` is another page (primary), and See your plan. Focus moves to the heading; the plan and usage caches are invalidated.
 - **Refusals** sit under the field (§4), the key kept and the field focused; the two plan conflicts add See your plan.
@@ -176,7 +175,6 @@ Every string is in English and Arabic at full parity. The admin page's words are
 | `/activate` bar heading, lead | Activation key · It puts this account on your institution’s plan. Each key works once. | مفتاح التفعيل · يضع هذا المفتاح حسابك على خطة مؤسستك. يعمل كل مفتاح مرة واحدة. |
 | Filled from a link or sign-up | Your key is filled in. Check it, then activate it. | مفتاحك مُدخَل. راجِعه ثم فعّله. |
 | Normalized | Read as {key} | يُقرأ هكذا: {key} |
-| What the institution sees | Your institution’s administrator will see your email address and how much you use Eulen on this plan. They won’t see what you ask, write or upload. | سيرى مسؤول مؤسستك بريدك الإلكتروني ومقدار استخدامك لـEulen على هذه الخطة. لن يرى ما تسأل عنه أو تكتبه أو ترفعه. |
 | Actions | Activate · Activating… · Not now | تفعيل · جارٍ التفعيل… · ليس الآن |
 | Offline | You’re offline. You can activate your key when you’re back online. | أنت غير متصل بالإنترنت. يمكنك تفعيل مفتاحك عند عودة الاتصال. |
 | Success | You’re on {plan} · Through {institution}, paid through {date}. · Start a chat · Continue · See your plan | أصبحت على خطة {plan} · عبر {institution}، مدفوعة حتى {date}. · ابدأ محادثة · متابعة · اعرض خطتك |
@@ -213,8 +211,8 @@ No motion of the page's own: the components' motion applies (the Split Bar's gro
 | I3 | Where a key waits | this browser, 24 h, never server-side | sign-up's metadata would put a bearer credential in the sign-in server's records and every access token; a pending-key record would be a second key store |
 | I4 | A key link | `/key#<key>`, the fragment only. **Confirmed by the founders on 2026-12-12** | the founders asked for one; a fragment never reaches a server or `Referer`, and `/key` drops it from history at once (G1). **Amends doc 21 §5**, which ruled the key out of every URL; the query-string ban stands |
 | I5 | Carrying the key through sign-up | the `_app` guard offers a waiting key once, on `/activate` | `/verify` and `/auth/callback` know nothing of keys; one redirect covers every way in, and "offered" means it can never trap |
-| I6 | Redeeming without a press | never: the key is filled in, the student presses Activate | consent to the institution's visibility (I7) and to the plan change is the student's |
-| I7 | Telling the student what the institution sees | on `/activate`, before the press | honesty (`CLAUDE.md` §6.3): the admin sees their address and use |
+| I6 | Redeeming without a press | never: the key is filled in, the student presses Activate | the plan change is the student's to make |
+| I7 | Telling the student what the institution sees | not at activation: neither `/activate` nor Plan and usage says it. **Founders' decision, 2026-12-19**, replacing the sentence `/activate` showed before the press | what the institution's administrator sees (the student's address and use, never what they ask, write or upload) is stated in the privacy policy and on the site's Privacy and security page (`38-site-structure.md`) |
 | I8 | The four causes of an invalid key | one message, as the backend answers | a distinct answer would be an oracle for guessing keys |
 | I9 | What the admin sees, and per-student charts | each student's email address, activation date, actions and credits used on the seat, never content; no charts: one Split Bar of the pool, totals, then the table. **Confirmed by the founders on 2026-12-12** | aggregate first; a chart of named students' use would be a ranking nobody asked for |
 | I10 | Export | **built (changed 2026-12-12, the founders' decision):** a file the backend makes (B6), never one assembled in the browser, holding exactly the page's rows, each export recorded (I19) | a client-side file would be a second, unrecorded copy of students' data; the backend's is one query, the same figures as the page, and an audit row |
@@ -229,7 +227,7 @@ No motion of the page's own: the components' motion applies (the Split Bar's gro
 | I19 | Recording exports | one append-only `institution_exports` row per export (who, when, how many rows), in the transaction that read them; `admin_user_id` `ON DELETE SET NULL`; never a new `institution_event_kind`. The app fetches the file as every `GET`: a timeout, a lost answer or a `5xx` is tried again, up to three attempts, so one press can record up to three rows (and count three times against the hourly limit) when an answer the server completed never arrived. Accepted: the record can over-count exports, never miss one, and the shared client is not widened for one route (`CLAUDE.md` §7.5). One export at a time: neither the button nor a toast's Try again starts a second while one runs, or while offline | an export is a disclosure of students' data and leaves a trace; the event enum is operators' and Stripe's history, and a new value breaks the previous release on a rollback |
 | I20 | Where Export sits and how it says what happened | an outline `sm` button at the table toolbar's inline end; absent with no seat in use; pending on the control, done as the download and a toast, failure as a toast with Try again and the reference, offline disabled with its reason | secondary to reading the page (`CLAUDE.md` §4.2: one primary action, none here); a file of zero rows is not worth a control |
 | I21 | Downloading without a token in an address | `ApiClient.requestBytes` (bearer header) into a `Blob`, saved through an object URL (`src/lib/save-blob.ts`, shared with the Library's reference files); the content policy is unchanged | a signed or tokened URL would put a credential in history and logs; `blob:` downloads need no policy change |
-| I22 | Where admins ask for help | `support@eulen.ai`, held once (`support.tsx`), a `mailto:` link in the lapsed and ended banners, under Giving out keys (more seats, a lost list) and in the closing line (changing the administrator); never shown to students | the founders' decision of 2026-12-12; one place to change it; a student's key problem belongs to whoever gave the key |
+| I22 | Where admins ask for help | `institutions@eulen.ai` (**changed 2026-12-21**, the founders' decision: the address the site's Institutions page gives, `47-site-institutions.md`; it was `support@eulen.ai`), held once (`support.tsx`), a `mailto:` link in the lapsed and ended banners, under Giving out keys (more seats, a lost list) and in the closing line (changing the administrator); never shown to students | the founders' decision of 2026-12-12; one place to change it; a student's key problem belongs to whoever gave the key |
 
 ## 12. Verification
 
@@ -245,7 +243,7 @@ No motion of the page's own: the components' motion applies (the Split Bar's gro
 1. **What the admin sees about each student** (I9): stays as built: the email address, the activation date, and actions and credits used on the seat; never content. The use counted is narrowed to what the seat actually paid for (B5, I12).
 2. **The key link** (I4): kept, `/key#<key>`, unchanged.
 3. **Export** (I10): built, by the backend, holding exactly what the page shows, each export recorded (B6, I18–I21).
-4. **Where admins ask for help** (I13, I14): `support@eulen.ai`, for admins only (I22).
+4. **Where admins ask for help** (I13, I14): `support@eulen.ai`, for admins only (I22; the address became `institutions@eulen.ai` on 2026-12-21).
 
 ### 12.2 Results (2026-12-12)
 

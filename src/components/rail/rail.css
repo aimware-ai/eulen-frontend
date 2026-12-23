@@ -118,6 +118,17 @@
   margin-inline-start: auto;
 }
 
+/* A row's shortcut waits at its end until the row is pointed at or focused. */
+.eulen-rail-shortcut {
+  flex: none;
+  margin-inline-start: auto;
+  opacity: 0;
+}
+
+.eulen-rail-item:is(:hover, :focus-visible) .eulen-rail-shortcut {
+  opacity: 1;
+}
+
 .eulen-rail-threads {
   display: flex;
   flex: 1;

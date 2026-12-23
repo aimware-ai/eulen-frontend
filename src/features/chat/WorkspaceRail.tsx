@@ -24,6 +24,7 @@ import { HomeLink } from "../shell/FrameParts";
 import { useRouterAnchor } from "./anchor";
 import { useComposerField } from "./focus";
 import type { WorkspacePlace } from "./routing";
+import { SEARCH_SHORTCUT } from "./shortcut";
 
 export { useRouterAnchor } from "./anchor";
 
@@ -196,6 +197,7 @@ export function WorkspaceRail({
           label: intl.formatMessage({ id: "rail.search" }),
           icon: <Search strokeWidth={2} />,
           href: "/search",
+          shortcut: SEARCH_SHORTCUT,
           current: place.page === "search" || place.page === "archived",
         },
         {

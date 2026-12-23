@@ -111,7 +111,6 @@ function Activate({ next, userId, email }: { next: string; userId: string; email
           initialKey={waiting?.key ?? ""}
           submitVariant="primary"
           linkToPlan
-          notice={<p className="eulen-key-note">{t("key.privacy")}</p>}
           secondary={
             <Button
               variant="ghost"
