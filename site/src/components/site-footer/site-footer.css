@@ -1,0 +1,147 @@
+/*
+ * The site's footer (docs/design/39-site-hero-and-footer.md §3): a field of Royal Blue that closes
+ * every page. Its words are Ivory, 8.25:1 on the field; the name crosses its whole width, and Eulen
+ * sits at its end like a full stop.
+ */
+
+.site-footer {
+  container: site-footer / inline-size;
+  position: relative;
+  overflow: clip;
+  display: grid;
+  row-gap: clamp(3.5rem, 9cqi, 7rem);
+  padding-block: clamp(3.5rem, 7cqi, 6rem) clamp(1.25rem, 2.5cqi, 2rem);
+  padding-inline: clamp(1.25rem, 5cqi, 5rem);
+  background-color: var(--site-color-royal);
+  color: var(--site-color-ivory);
+  /* Eulen on the field: an Ivory figure whose open eyes show the field, as the app icon draws it. */
+  --color-character-body: var(--site-color-ivory);
+  --color-character-eye: var(--site-color-royal);
+  /* A label's quieter voice on the field, still 5.5:1. */
+  --site-footer-quiet: color-mix(in srgb, var(--site-color-ivory) 78%, var(--site-color-royal));
+}
+
+/* ---------- The links, in groups ---------- */
+
+.site-footer-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: clamp(1.5rem, 4cqi, 4rem);
+  row-gap: 2.5rem;
+}
+
+.site-footer-group-title {
+  margin: 0 0 1rem;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  font-weight: var(--weight-regular);
+  color: var(--site-footer-quiet);
+}
+
+.site-footer-links {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer-link {
+  color: inherit;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  border-radius: var(--radius-link);
+  corner-shape: var(--corner-shape);
+  transition: text-decoration-color var(--motion-link-color) var(--ease-standard);
+}
+
+/* The underline draws in under the pointer, on the app's link time (43-site-interaction.md §2). */
+@media (hover: hover) and (pointer: fine) {
+  .site-footer-link:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-footer-link {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] .site-footer-link {
+  transition: none;
+}
+
+.site-footer-link:focus-visible {
+  outline: 2px solid var(--site-color-ivory);
+  outline-offset: 3px;
+}
+
+.site-footer-external {
+  margin-inline-start: 0.25em;
+}
+
+/* ---------- The name across the field, and Eulen on it ---------- */
+
+/*
+ * The name across the footer, and Eulen at its end, sitting on the baseline like a full stop, leaning
+ * on the "n". Together their ink spans the footer's content edge to edge at every width. Measured from
+ * Newsreader Medium's outlines, in em of the name (Chromium, 2026-12-19): the ink starts 0.031 in from
+ * the advance and runs 2.505 wide; in a line one em tall the baseline is 0.265 up from the foot. Eulen's
+ * drawing (602 × 700 units, geometry.ts) holds the outline 40 units in from its left edge, 522 wide, and
+ * its lowest point, the foot it sits on, 50.7 units above its bottom edge.
+ */
+.site-footer-signature {
+  --name-ink-start: 0.031;
+  --name-ink-width: 2.505;
+  --name-baseline: 0.265;
+  /* Between the n's ink and Eulen's, and Eulen's own size: about a lowercase letter's height. */
+  --stop-gap: 0.06;
+  --character-size: 0.5em;
+
+  position: relative;
+  font-size: calc(100cqi / (var(--name-ink-width) + var(--stop-gap) + 0.5 * 522 / 602));
+}
+
+.site-footer-name {
+  display: block;
+  margin-inline-start: calc(var(--name-ink-start) * -1em);
+  margin-block-end: calc(var(--name-baseline) * -1em);
+  font-family: var(--font-wordmark);
+  font-size: 1em;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.site-footer-perch {
+  position: absolute;
+  inset-block-end: calc(var(--character-size) * -50.7 / 602);
+  inset-inline-start: calc(
+    (var(--name-ink-width) + var(--stop-gap)) * 1em - var(--character-size) * 40 / 602
+  );
+}
+
+.site-footer .site-footer-character.eulen-character {
+  --character-size: inherit;
+}
+
+/* ---------- The foot ---------- */
+
+.site-footer-base {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--site-footer-quiet);
+}
+
+/* Narrow: the groups two by two. */
+@container site-footer (inline-size < 760px) {
+  .site-footer-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

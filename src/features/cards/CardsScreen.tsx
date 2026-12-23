@@ -8,12 +8,13 @@ import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "../../
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { neighbourLink } from "../../lib/layout/neighbour";
 import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
 import type { CardSet } from "./api";
 import { CardsI18n } from "./CardsI18n";
-import { flatten, useDue, useSets } from "./queries";
+import { flatten, useDue, useMissed, useNewCards, useSets } from "./queries";
 import { SetMenu } from "./SetMenu";
 import { type Clock, kindWords, setScheduleWords, useClock, useT } from "./words";
 import "./cards.css";
@@ -40,10 +41,8 @@ function SetRow({ set, clock }: { set: CardSet; clock: Clock }) {
             {[
               kind,
               t("cards.count", { count: set.card_count }),
-              set.due_count > 0 ? null : setScheduleWords(t, intl, set, clock),
-            ]
-              .filter((part) => part !== null)
-              .join(" · ")}
+              ...setScheduleWords(t, intl, set, clock),
+            ].join(" · ")}
           </span>
           {set.due_count > 0 ? (
             // Words in the badge, never its color alone (29-flashcards.md §4.1).
@@ -70,19 +69,47 @@ function SetRow({ set, clock }: { set: CardSet; clock: Clock }) {
 
 /**
  * What is due across every set, when anything is (B9): the backend's count, and the way into a review
- * that mixes the sets together (F9). Absent otherwise, with no praise for having nothing due.
+ * that mixes the sets together (F9), with how many cards have not been studied yet beside it. With
+ * nothing due, those lead, with the way to start them. Absent otherwise, with no praise for either.
  */
 function DueCard() {
   const t = useT();
   const renderLink = useRouterAnchor();
   const due = useDue().data;
-  if (due === undefined || due.total_due === 0) return null;
+  const fresh = useNewCards();
+  if (due === undefined) return null;
+  if (due.total_due === 0) {
+    if (fresh === null) return null;
+    return (
+      <Card className="eulen-cards-due">
+        <CardHeader>
+          {/* oxlint-disable-next-line jsx-a11y/heading-has-content -- CardTitle fills the heading with its children. */}
+          <CardTitle render={<h2 />}>{t("cards.new.title", { count: fresh.count })}</CardTitle>
+          <CardDescription>
+            {t("cards.new.body", { title: isolate(fresh.set.title) })}
+          </CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <ButtonLink
+            href={`/cards/${fresh.set.id}/study?scope=all`}
+            render={renderLink}
+            variant="outline"
+          >
+            {t("cards.new.start")}
+          </ButtonLink>
+        </CardFooter>
+      </Card>
+    );
+  }
   return (
     <Card className="eulen-cards-due">
       <CardHeader>
         {/* oxlint-disable-next-line jsx-a11y/heading-has-content -- CardTitle fills the heading with its children. */}
         <CardTitle render={<h2 />}>{t("cards.due.title", { count: due.total_due })}</CardTitle>
         <CardDescription>{t("cards.due.body")}</CardDescription>
+        {due.total_new > 0 ? (
+          <CardDescription>{t("cards.new.title", { count: due.total_new })}</CardDescription>
+        ) : null}
       </CardHeader>
       <CardFooter>
         <ButtonLink href="/cards/review" render={renderLink} variant="outline">
@@ -90,6 +117,25 @@ function DueCard() {
         </ButtonLink>
       </CardFooter>
     </Card>
+  );
+}
+
+/**
+ * The cards last answered wrong, whenever each is next due (29-flashcards.md §4.9): how many, and going
+ * over them. A card leaves as soon as it is answered right; with none, nothing is said.
+ */
+function MissedLine() {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  const count = useMissed().data?.total ?? 0;
+  if (count === 0) return null;
+  return (
+    <div className="eulen-cards-missed">
+      <span>{t("cards.missed.title", { count })}</span>
+      <ButtonLink href="/cards/review?missed=true" render={renderLink} variant="outline" size="sm">
+        {t("cards.missed.review")}
+      </ButtonLink>
+    </div>
   );
 }
 
@@ -172,6 +218,7 @@ function Sets() {
         </div>
         {online ? null : <output className="eulen-cards-offline">{t("cards.offline")}</output>}
         <DueCard />
+        <MissedLine />
         {body}
       </div>
     </div>

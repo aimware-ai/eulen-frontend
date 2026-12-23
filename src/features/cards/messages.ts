@@ -1,5 +1,6 @@
 import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
+import { FILING_MESSAGES, type FilingMessageId } from "../courses/filing-messages";
 
 /**
  * Flashcards and quizzes' own words (29-flashcards.md §9, §10), in English and Arabic. Kept apart from
@@ -22,9 +23,18 @@ const en = {
   "cards.due.title": "{count, plural, one {# card due} other {# cards due}}",
   "cards.due.body": "From your sets, mixed together so you practice telling them apart.",
   "cards.due.review": "Review due cards",
+  "cards.new.title":
+    "{count, plural, one {# card not studied yet} other {# cards not studied yet}}",
+  "cards.new.body": "Start with {title}.",
+  "cards.new.start": "Start studying",
+
+  "cards.missed.title":
+    "{count, plural, one {# card you last got wrong} other {# cards you last got wrong}}",
+  "cards.missed.review": "Go over them",
 
   "cards.kind.flashcards": "Flashcards",
   "cards.kind.quiz": "Quiz",
+  "cards.kind.terms": "Key terms",
   "cards.cardKind.multiple_choice": "Multiple choice",
   "cards.cardKind.short_answer": "Short answer",
   "cards.count": "{count, plural, one {# card} other {# cards}}",
@@ -47,16 +57,66 @@ const en = {
   "cards.set.source.itemUnknown": "Made from a Library item",
   "cards.set.source.message": "Made from an answer",
   "cards.set.source.document": "Made from a document",
+  "cards.set.source.page": "Page {page, number}",
+  "cards.set.source.pages": "Pages {from, number}–{to, number}",
   "cards.set.menu": "More for {title}",
   "cards.set.tabs.label": "This set",
   "cards.set.tabs.cards": "Cards",
   "cards.set.tabs.history": "History",
+  "cards.set.tabs.terms": "Terms",
   "cards.set.how": "How reviews are scheduled",
   "cards.set.howBody":
     "Each time you answer a card, Eulen estimates when you’re likely to start forgetting it and brings it back just before then. A right answer sends a card further out; a miss, or a right answer you marked as a guess, brings it back sooner. Cards you haven’t studied yet wait until you study the set.",
   "cards.set.answer": "Answer",
   "cards.set.choices": "Choices",
   "cards.set.cardsFailed": "We couldn’t load this set’s cards.",
+  "cards.terms.find": "Find a term",
+  "cards.terms.none": "No term matches “{query}”.",
+
+  "cards.why": "Why",
+  "cards.source.from": "From {title}",
+  "cards.source.page": "See page {page, number}",
+  "cards.source.open": "Open the file",
+  "cards.source.opensNew": "Opens in a new tab",
+
+  "cards.ask": "Ask Eulen about this",
+  "cards.ask.text": "Explain this card to me, and why its answer is right:",
+
+  "cards.card.menu": "More for card {n, number}",
+  "cards.card.add": "Add a card",
+  "cards.card.edit": "Edit card",
+  "cards.card.remove": "Remove card",
+  "cards.card.remove.title": "Remove this card?",
+  "cards.card.remove.body":
+    "“{prompt}” will leave the set, with its review schedule. This can’t be undone.",
+  "cards.card.remove.pending": "Removing…",
+  "cards.card.removed": "Card removed",
+  "cards.card.removeFailed": "We couldn’t remove this card.",
+  "cards.card.saved": "Card saved",
+  "cards.card.saveFailed": "We couldn’t save this card.",
+  "cards.card.refused":
+    "This set can’t take the card as it is. The set may be full, or two choices may say the same thing.",
+  "cards.card.added": "Card added to “{title}”",
+  "cards.card.save": "Save card",
+  "cards.card.why": "Why it’s right (optional)",
+  "cards.card.choice": "Choice {n, number}",
+  "cards.card.rightChoice": "Which one is right",
+  "cards.card.needQuestion": "Write a question.",
+  "cards.card.needAnswer": "Write an answer.",
+  "cards.card.needChoice": "Write this choice.",
+  "cards.card.sameChoice": "Two choices say the same thing. Change one.",
+
+  "cards.passage.title": "Make a card",
+  "cards.passage.answer.help": "From the page. Shorten it to what you want to remember.",
+  "cards.passage.set": "Set",
+  "cards.passage.newSet": "A new set",
+  "cards.passage.setsFailed": "We couldn’t load your sets. You can still start a new one.",
+  "cards.passage.notInFile": "We couldn’t find these words in the file. Try selecting fewer words.",
+
+  "cards.rename": "Rename",
+  "cards.rename.title": "Rename set",
+  "cards.rename.save": "Save",
+  "cards.rename.failed": "We couldn’t rename this set.",
   "cards.history.empty": "No sessions yet. When you study this set, each session is kept here.",
   "cards.history.failed": "We couldn’t load this set’s history.",
   "cards.history.label": "Sessions",
@@ -81,6 +141,9 @@ const en = {
   "cards.delete.failed": "We couldn’t delete this set.",
 
   "cards.make.title": "New set",
+  "cards.make.course": "For {course}",
+  "cards.make.course.loading": "For a course",
+  "cards.make.backCourse": "Back to the course",
   "cards.make.tabs.label": "How to make it",
   "cards.make.tab.material": "From your material",
   "cards.make.tab.write": "Write your own",
@@ -99,6 +162,16 @@ const en = {
   "cards.make.kind.flashcards.help":
     "A question on the front, the answer on the back. You say whether you knew it.",
   "cards.make.kind.quiz.help": "Multiple-choice and short-answer questions, checked for you.",
+  "cards.make.kind.terms.help": "The words to know, each with what it means in your source.",
+  "cards.make.pages": "Pages",
+  "cards.make.pages.all": "The whole file",
+  "cards.make.pages.some": "Only some pages",
+  "cards.make.pages.from": "First page",
+  "cards.make.pages.to": "Last page",
+  "cards.make.pages.count":
+    "{count, plural, one {This file has # page.} other {This file has # pages.}}",
+  "cards.make.pages.need": "Enter a first and a last page.",
+  "cards.make.pages.order": "The last page can’t come before the first.",
   "cards.make.count": "How many cards",
   "cards.make.titleLabel": "Title (optional)",
   "cards.make.titleHelp": "Leave empty to use the source’s title.",
@@ -118,6 +191,8 @@ const en = {
   "cards.make.open": "Open",
   "cards.make.answerSource": "this answer",
 
+  "cards.write.remember":
+    "Write three things you remember from your last lecture, each as a question and its answer. Writing your own cards is free.",
   "cards.write.title": "Title",
   "cards.write.question": "Question",
   "cards.write.answer": "Answer",
@@ -132,7 +207,44 @@ const en = {
   "cards.write.tooMany": "A set can hold up to {max, number} cards.",
   "cards.write.failed": "We couldn’t save this set.",
 
+  "cards.set.source.thread": "Made from a conversation",
+  "cards.missedReview.title": "What you missed",
+  "cards.missedReview.lead":
+    "Eulen reads this conversation for questions you got wrong and ideas you couldn’t explain yet. It uses some of your allowance.",
+  "cards.missedReview.check":
+    "Keep the ones that are right. They’re saved as flashcards and come back until you get them.",
+  "cards.missedReview.find": "Find them",
+  "cards.missedReview.finding": "Finding them",
+  "cards.missedReview.reading": "Reading the conversation. This can take a minute.",
+  "cards.missedReview.none": "Nothing new to go over here.",
+  "cards.missedReview.newestOnly": "This conversation is long, so only its newest part was read.",
+  "cards.missedReview.said": "You wrote: {said}",
+  "cards.missedReview.before":
+    "{count, plural, one {You missed this # time before.} other {You missed this # times before.}}",
+  "cards.missedReview.have": "You already have a card for this.",
+  "cards.missedReview.card": "See or change the card",
+  "cards.missedReview.choose": "Choose at least one to save.",
+  "cards.missedReview.save": "Save {count, number}",
+  "cards.missedReview.saveNone": "Save",
+  "cards.missedReview.saved":
+    "{count, plural, one {Saved # to {title}} other {Saved # to {title}}}",
+  "cards.missedReview.savedAgain":
+    "{count, plural, one {# card will come back for you to go over} other {# cards will come back for you to go over}}",
+  "cards.missedReview.readFailed": "We couldn’t read this conversation.",
+  "cards.missedReview.saveFailed": "We couldn’t save these.",
   "cards.study.dueTitle": "Due cards",
+  "cards.study.examTitle": "Cards for your exam",
+  "cards.study.lastTime": "Last time you answered “{answer}”.",
+  "cards.study.timesMissed":
+    "{count, plural, one {Missed # time so far.} other {Missed # times so far.}}",
+  "cards.study.missedTitle": "Cards you last got wrong",
+  "cards.study.nothingMissed.title": "Nothing to go over",
+  "cards.study.nothingMissed.body": "A card you get wrong waits here until you get it right.",
+  "cards.study.previous": "Look back at the last card",
+  "cards.study.previousTitle": "The last card",
+  "cards.study.resume": "Back to where you were",
+  "cards.study.nothingExam.title": "Nothing left before this exam",
+  "cards.study.nothingExam.body": "You’ve started every card, and none comes due before it.",
   "cards.study.leave": "Leave",
   "cards.key.space": "Space",
   "cards.key.enter": "Enter",
@@ -167,6 +279,22 @@ const en = {
   "cards.study.noMissed.title": "Nothing to retake",
   "cards.study.noMissed.body": "That session had no missed cards.",
   "cards.study.failed.title": "We couldn’t load these cards",
+  "cards.time.title": "How much time do you have today?",
+  "cards.time.body":
+    "{count, plural, one {# card is due.} other {# cards are due.}} I’ll tell you when your time is up, and you can stop there or keep going.",
+  "cards.time.body.exam":
+    "{count, plural, one {# card to go through before it.} other {# cards to go through before it.}} I’ll tell you when your time is up, and you can stop there or keep going.",
+  "cards.time.minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+  "cards.time.open": "No limit",
+  "cards.time.left": "{minutes, plural, one {About # minute left} other {About # minutes left}}",
+  "cards.time.last": "Your time is up after this card",
+  "cards.time.up.title": "Your time is up",
+  "cards.time.up.body":
+    "{done, plural, one {You reviewed # card.} other {You reviewed # cards.}} {left, plural, one {# is still due.} other {# are still due.}}",
+  "cards.time.up.body.exam":
+    "{done, plural, one {You reviewed # card.} other {You reviewed # cards.}} {left, plural, one {# is left.} other {# are left.}}",
+  "cards.time.finish": "Finish here",
+  "cards.time.keepGoing": "Keep going",
 
   "cards.leave.title": "Save the {count, plural, one {# card} other {# cards}} you’ve answered?",
   "cards.leave.body": "They’ll count toward the review schedule.",
@@ -188,8 +316,19 @@ const en = {
   "cards.summary.next": "Next review of this set: {when}",
   "cards.summary.dueNow": "Some of these cards are due again now.",
   "cards.summary.retake": "Retake the {count, number} missed",
+  "cards.goOver.action": "Go over them in chat",
+  "cards.goOver.all":
+    "Go over what I missed in “{title}” with me, one question at a time. Show me where my answer went wrong before you explain.",
+  "cards.goOver.some":
+    "Go over what I missed in “{title}” with me, one question at a time. Show me where my answer went wrong before you explain. These are {count, number} of the {total, number} I missed.",
+  "cards.goOver.question": "{n, number}. {text}",
+  "cards.goOver.mine": "My answer: {text}",
+  "cards.goOver.right": "Right answer: {text}",
   "cards.summary.backSet": "Back to the set",
   "cards.summary.backAll": "Back to Flashcards",
+  "cards.summary.backCourse": "Back to the course",
+  "cards.summary.spent":
+    "{count, plural, one {# card} other {# cards}} in {minutes, plural, =0 {under a minute} one {# minute} other {# minutes}}",
 
   "cards.attempt.title": "Session of {date}",
   "cards.attempt.failed.title": "We couldn’t load this session",
@@ -218,9 +357,18 @@ const ar: Record<CardsMessageId, string> = {
     "{count, plural, zero {لا بطاقات مستحقة} one {بطاقة واحدة مستحقة للمراجعة} two {بطاقتان مستحقتان للمراجعة} few {# بطاقات مستحقة للمراجعة} many {# بطاقة مستحقة للمراجعة} other {# بطاقة مستحقة للمراجعة}}",
   "cards.due.body": "من مجموعاتك، ممزوجة معًا لتتدرّب على التمييز بينها.",
   "cards.due.review": "راجِع البطاقات المستحقة",
+  "cards.new.title":
+    "{count, plural, zero {لا بطاقات جديدة} one {بطاقة واحدة لم تدرسها بعد} two {بطاقتان لم تدرسهما بعد} few {# بطاقات لم تدرسها بعد} many {# بطاقة لم تدرسها بعد} other {# بطاقة لم تدرسها بعد}}",
+  "cards.new.body": "ابدأ بـ {title}.",
+  "cards.new.start": "ابدأ الدراسة",
+
+  "cards.missed.title":
+    "{count, plural, zero {لا بطاقات أخطأت فيها آخر مرة} one {بطاقة واحدة أخطأت فيها آخر مرة} two {بطاقتان أخطأت فيهما آخر مرة} few {# بطاقات أخطأت فيها آخر مرة} many {# بطاقة أخطأت فيها آخر مرة} other {# بطاقة أخطأت فيها آخر مرة}}",
+  "cards.missed.review": "راجِعها",
 
   "cards.kind.flashcards": "بطاقات",
   "cards.kind.quiz": "اختبار",
+  "cards.kind.terms": "مصطلحات أساسية",
   "cards.cardKind.multiple_choice": "اختيار من متعدد",
   "cards.cardKind.short_answer": "إجابة قصيرة",
   "cards.count":
@@ -244,16 +392,66 @@ const ar: Record<CardsMessageId, string> = {
   "cards.set.source.itemUnknown": "مصنوعة من عنصر في المكتبة",
   "cards.set.source.message": "مصنوعة من إجابة",
   "cards.set.source.document": "مصنوعة من مستند",
+  "cards.set.source.page": "الصفحة {page, number}",
+  "cards.set.source.pages": "الصفحات {from, number}–{to, number}",
   "cards.set.menu": "المزيد لـ {title}",
   "cards.set.tabs.label": "هذه المجموعة",
   "cards.set.tabs.cards": "البطاقات",
   "cards.set.tabs.history": "السجل",
+  "cards.set.tabs.terms": "المصطلحات",
   "cards.set.how": "كيف تُجدوَل المراجعات",
   "cards.set.howBody":
     "كلما أجبت عن بطاقة، يقدّر Eulen متى يُرجَّح أن تبدأ في نسيانها، ويعيدها إليك قبل ذلك بقليل. الإجابة الصحيحة تُبعد موعد البطاقة، أما الخطأ، أو الإجابة الصحيحة التي وضعت عليها علامة التخمين، فيقرّب موعدها. والبطاقات التي لم تدرسها بعد تنتظر حتى تدرس المجموعة.",
   "cards.set.answer": "الإجابة",
   "cards.set.choices": "الخيارات",
   "cards.set.cardsFailed": "تعذّر تحميل بطاقات هذه المجموعة.",
+  "cards.terms.find": "ابحث عن مصطلح",
+  "cards.terms.none": "لا مصطلح يطابق «{query}».",
+
+  "cards.why": "السبب",
+  "cards.source.from": "من {title}",
+  "cards.source.page": "اعرض الصفحة {page, number}",
+  "cards.source.open": "افتح الملف",
+  "cards.source.opensNew": "يُفتح في علامة تبويب جديدة",
+
+  "cards.ask": "اسأل Eulen عن هذه البطاقة",
+  "cards.ask.text": "اشرح لي هذه البطاقة، ولماذا إجابتها صحيحة:",
+
+  "cards.card.menu": "المزيد للبطاقة {n, number}",
+  "cards.card.add": "أضف بطاقة",
+  "cards.card.edit": "عدّل البطاقة",
+  "cards.card.remove": "أزل البطاقة",
+  "cards.card.remove.title": "إزالة هذه البطاقة؟",
+  "cards.card.remove.body":
+    "ستخرج «{prompt}» من المجموعة مع جدول مراجعتها. لا يمكن التراجع عن ذلك.",
+  "cards.card.remove.pending": "جارٍ الإزالة…",
+  "cards.card.removed": "أُزيلت البطاقة",
+  "cards.card.removeFailed": "تعذّرت إزالة هذه البطاقة.",
+  "cards.card.saved": "حُفظت البطاقة",
+  "cards.card.saveFailed": "تعذّر حفظ هذه البطاقة.",
+  "cards.card.refused":
+    "لا تقبل هذه المجموعة البطاقة كما هي. قد تكون المجموعة ممتلئة، أو قد يقول خياران الشيء نفسه.",
+  "cards.card.added": "أُضيفت البطاقة إلى «{title}»",
+  "cards.card.save": "احفظ البطاقة",
+  "cards.card.why": "لماذا هي صحيحة (اختياري)",
+  "cards.card.choice": "الخيار {n, number}",
+  "cards.card.rightChoice": "أيّها الصحيح",
+  "cards.card.needQuestion": "اكتب سؤالًا.",
+  "cards.card.needAnswer": "اكتب إجابة.",
+  "cards.card.needChoice": "اكتب هذا الخيار.",
+  "cards.card.sameChoice": "خياران يقولان الشيء نفسه. غيّر أحدهما.",
+
+  "cards.passage.title": "أنشئ بطاقة",
+  "cards.passage.answer.help": "من الصفحة. اختصرها إلى ما تريد أن تتذكره.",
+  "cards.passage.set": "المجموعة",
+  "cards.passage.newSet": "مجموعة جديدة",
+  "cards.passage.setsFailed": "تعذّر تحميل مجموعاتك. ما زال بإمكانك بدء مجموعة جديدة.",
+  "cards.passage.notInFile": "لم نجد هذه الكلمات في الملف. جرّب تحديد كلمات أقل.",
+
+  "cards.rename": "أعد التسمية",
+  "cards.rename.title": "إعادة تسمية المجموعة",
+  "cards.rename.save": "احفظ",
+  "cards.rename.failed": "تعذّرت إعادة تسمية هذه المجموعة.",
   "cards.history.empty": "لا توجد جلسات بعد. عندما تدرس هذه المجموعة، تُحفظ كل جلسة هنا.",
   "cards.history.failed": "تعذّر تحميل سجل هذه المجموعة.",
   "cards.history.label": "الجلسات",
@@ -278,6 +476,9 @@ const ar: Record<CardsMessageId, string> = {
   "cards.delete.failed": "تعذّر حذف هذه المجموعة.",
 
   "cards.make.title": "مجموعة جديدة",
+  "cards.make.course": "لمقرر {course}",
+  "cards.make.course.loading": "لمقرر",
+  "cards.make.backCourse": "العودة إلى المقرر",
   "cards.make.tabs.label": "طريقة الإنشاء",
   "cards.make.tab.material": "من موادك",
   "cards.make.tab.write": "اكتبها بنفسك",
@@ -295,6 +496,16 @@ const ar: Record<CardsMessageId, string> = {
   "cards.make.kind": "النوع",
   "cards.make.kind.flashcards.help": "سؤال على الوجه، والإجابة على الظهر. وأنت تقول إن كنت تعرفها.",
   "cards.make.kind.quiz.help": "أسئلة اختيار من متعدد وإجابات قصيرة، يُتحقَّق منها لك.",
+  "cards.make.kind.terms.help": "الكلمات التي ينبغي أن تعرفها، وما تعنيه كل منها في مصدرك.",
+  "cards.make.pages": "الصفحات",
+  "cards.make.pages.all": "الملف كله",
+  "cards.make.pages.some": "صفحات محددة فقط",
+  "cards.make.pages.from": "الصفحة الأولى",
+  "cards.make.pages.to": "الصفحة الأخيرة",
+  "cards.make.pages.count":
+    "{count, plural, zero {لا صفحات في هذا الملف.} one {في هذا الملف صفحة واحدة.} two {في هذا الملف صفحتان.} few {في هذا الملف # صفحات.} many {في هذا الملف # صفحة.} other {في هذا الملف # صفحة.}}",
+  "cards.make.pages.need": "أدخل الصفحة الأولى والأخيرة.",
+  "cards.make.pages.order": "لا يمكن أن تسبق الصفحةُ الأخيرةُ الأولى.",
   "cards.make.count": "عدد البطاقات",
   "cards.make.titleLabel": "العنوان (اختياري)",
   "cards.make.titleHelp": "اتركه فارغًا لاستخدام عنوان المصدر.",
@@ -314,6 +525,8 @@ const ar: Record<CardsMessageId, string> = {
   "cards.make.open": "فتح",
   "cards.make.answerSource": "هذه الإجابة",
 
+  "cards.write.remember":
+    "اكتب ثلاثة أشياء تتذكرها من محاضرتك الأخيرة، كلٌّ منها سؤالًا وإجابته. كتابة بطاقاتك بنفسك مجانية.",
   "cards.write.title": "العنوان",
   "cards.write.question": "السؤال",
   "cards.write.answer": "الإجابة",
@@ -328,7 +541,42 @@ const ar: Record<CardsMessageId, string> = {
   "cards.write.tooMany": "يمكن أن تضم المجموعة {max, number} بطاقة كحدٍّ أقصى.",
   "cards.write.failed": "تعذّر حفظ هذه المجموعة.",
 
+  "cards.set.source.thread": "مصنوعة من محادثة",
+  "cards.missedReview.title": "ما أخطأت فيه",
+  "cards.missedReview.lead":
+    "يقرأ Eulen هذه المحادثة بحثًا عن أسئلة أخطأت فيها وأفكار لم تستطع شرحها بعد. يستهلك ذلك جزءًا من رصيدك.",
+  "cards.missedReview.check": "أبقِ الصحيح منها. تُحفظ بطاقات وتعود إليك حتى تتقنها.",
+  "cards.missedReview.find": "ابحث عنها",
+  "cards.missedReview.finding": "جارٍ البحث",
+  "cards.missedReview.reading": "تجري قراءة المحادثة. قد يستغرق ذلك دقيقة.",
+  "cards.missedReview.none": "لا جديد لمراجعته هنا.",
+  "cards.missedReview.newestOnly": "هذه المحادثة طويلة، لذلك قُرئ أحدث جزء منها فقط.",
+  "cards.missedReview.said": "كتبت: {said}",
+  "cards.missedReview.before":
+    "{count, plural, one {أخطأت في هذا مرة واحدة من قبل.} two {أخطأت في هذا مرتين من قبل.} few {أخطأت في هذا # مرات من قبل.} other {أخطأت في هذا # مرة من قبل.}}",
+  "cards.missedReview.have": "لديك بطاقة لهذا بالفعل.",
+  "cards.missedReview.card": "اعرض البطاقة أو عدّلها",
+  "cards.missedReview.choose": "اختر واحدة على الأقل لحفظها.",
+  "cards.missedReview.save": "حفظ {count, number}",
+  "cards.missedReview.saveNone": "حفظ",
+  "cards.missedReview.saved": "{count, plural, other {حُفظ # في {title}}}",
+  "cards.missedReview.savedAgain":
+    "{count, plural, one {ستعود إليك بطاقة واحدة لمراجعتها} two {ستعود إليك بطاقتان لمراجعتهما} few {ستعود إليك # بطاقات لمراجعتها} other {ستعود إليك # بطاقة لمراجعتها}}",
+  "cards.missedReview.readFailed": "تعذّرت قراءة هذه المحادثة.",
+  "cards.missedReview.saveFailed": "تعذّر الحفظ.",
   "cards.study.dueTitle": "البطاقات المستحقة",
+  "cards.study.examTitle": "بطاقات امتحانك",
+  "cards.study.lastTime": "أجبت في المرة الماضية: «{answer}».",
+  "cards.study.timesMissed":
+    "{count, plural, one {أخطأت فيها مرة واحدة حتى الآن.} two {أخطأت فيها مرتين حتى الآن.} few {أخطأت فيها # مرات حتى الآن.} many {أخطأت فيها # مرة حتى الآن.} other {أخطأت فيها # مرة حتى الآن.}}",
+  "cards.study.missedTitle": "بطاقات أخطأت فيها آخر مرة",
+  "cards.study.nothingMissed.title": "لا شيء لتراجعه",
+  "cards.study.nothingMissed.body": "البطاقة التي تخطئ فيها تنتظر هنا حتى تصيب فيها.",
+  "cards.study.previous": "ارجع إلى البطاقة السابقة",
+  "cards.study.previousTitle": "البطاقة السابقة",
+  "cards.study.resume": "العودة إلى حيث كنت",
+  "cards.study.nothingExam.title": "لم يبقَ شيء قبل هذا الامتحان",
+  "cards.study.nothingExam.body": "بدأت كل البطاقات، ولا يحين موعد أي منها قبله.",
   "cards.study.leave": "مغادرة",
   "cards.key.space": "مسافة",
   "cards.key.enter": "إدخال",
@@ -363,6 +611,24 @@ const ar: Record<CardsMessageId, string> = {
   "cards.study.noMissed.title": "لا شيء لإعادته",
   "cards.study.noMissed.body": "لم تُخطئ في أي بطاقة في تلك الجلسة.",
   "cards.study.failed.title": "تعذّر تحميل هذه البطاقات",
+  "cards.time.title": "كم لديك من الوقت اليوم؟",
+  "cards.time.body":
+    "{count, plural, one {حان موعد بطاقة واحدة.} two {حان موعد بطاقتين.} few {حان موعد # بطاقات.} many {حان موعد # بطاقة.} other {حان موعد # بطاقة.}} سأخبرك حين ينتهي وقتك، ولك أن تتوقف عنده أو تتابع.",
+  "cards.time.body.exam":
+    "{count, plural, one {بطاقة واحدة تراجعها قبله.} two {بطاقتان تراجعهما قبله.} few {# بطاقات تراجعها قبله.} many {# بطاقة تراجعها قبله.} other {# بطاقة تراجعها قبله.}} سأخبرك حين ينتهي وقتك، ولك أن تتوقف عنده أو تتابع.",
+  "cards.time.minutes":
+    "{minutes, plural, one {دقيقة واحدة} two {دقيقتان} few {# دقائق} many {# دقيقة} other {# دقيقة}}",
+  "cards.time.open": "بلا حدّ",
+  "cards.time.left":
+    "{minutes, plural, one {بقيت دقيقة تقريبًا} two {بقيت دقيقتان تقريبًا} few {بقيت # دقائق تقريبًا} many {بقيت # دقيقة تقريبًا} other {بقيت # دقيقة تقريبًا}}",
+  "cards.time.last": "ينتهي وقتك بعد هذه البطاقة",
+  "cards.time.up.title": "انتهى وقتك",
+  "cards.time.up.body":
+    "{done, plural, one {راجعت بطاقة واحدة.} two {راجعت بطاقتين.} few {راجعت # بطاقات.} many {راجعت # بطاقة.} other {راجعت # بطاقة.}} {left, plural, one {ما زالت بطاقة واحدة مستحقة.} two {ما زالت بطاقتان مستحقتين.} few {ما زالت # بطاقات مستحقة.} many {ما زالت # بطاقة مستحقة.} other {ما زالت # بطاقة مستحقة.}}",
+  "cards.time.up.body.exam":
+    "{done, plural, one {راجعت بطاقة واحدة.} two {راجعت بطاقتين.} few {راجعت # بطاقات.} many {راجعت # بطاقة.} other {راجعت # بطاقة.}} {left, plural, one {بقيت بطاقة واحدة.} two {بقيت بطاقتان.} few {بقيت # بطاقات.} many {بقيت # بطاقة.} other {بقيت # بطاقة.}}",
+  "cards.time.finish": "أنهِ هنا",
+  "cards.time.keepGoing": "تابع",
 
   "cards.leave.title":
     "هل تحفظ {count, plural, zero {إجاباتك} one {البطاقة التي أجبت عنها} two {البطاقتين اللتين أجبت عنهما} few {البطاقات الـ# التي أجبت عنها} many {الـ# بطاقة التي أجبت عنها} other {الـ# بطاقة التي أجبت عنها}}؟",
@@ -385,8 +651,19 @@ const ar: Record<CardsMessageId, string> = {
   "cards.summary.next": "المراجعة التالية لهذه المجموعة: {when}",
   "cards.summary.dueNow": "بعض هذه البطاقات مستحقة للمراجعة من جديد الآن.",
   "cards.summary.retake": "أعد ما أخطأت فيه ({count, number})",
+  "cards.goOver.action": "راجعها في المحادثة",
+  "cards.goOver.all":
+    "راجع معي ما أخطأت فيه في «{title}»، سؤالًا بعد سؤال. أرني أين أخطأت في إجابتي قبل أن تشرح.",
+  "cards.goOver.some":
+    "راجع معي ما أخطأت فيه في «{title}»، سؤالًا بعد سؤال. أرني أين أخطأت في إجابتي قبل أن تشرح. هذه {count, number} من أصل {total, number} أخطأت فيها.",
+  "cards.goOver.question": "{n, number}. {text}",
+  "cards.goOver.mine": "إجابتي: {text}",
+  "cards.goOver.right": "الإجابة الصحيحة: {text}",
   "cards.summary.backSet": "العودة إلى المجموعة",
   "cards.summary.backAll": "العودة إلى البطاقات",
+  "cards.summary.backCourse": "العودة إلى المقرر",
+  "cards.summary.spent":
+    "{count, plural, one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {minutes, plural, =0 {أقل من دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}",
 
   "cards.attempt.title": "جلسة {date}",
   "cards.attempt.failed.title": "تعذّر تحميل هذه الجلسة",
@@ -399,6 +676,9 @@ const ar: Record<CardsMessageId, string> = {
 };
 
 /** Every message id the cards' code can show: the app's and their own. */
-export type MessageId = AppMessageId | CardsMessageId;
+export type MessageId = AppMessageId | FilingMessageId | CardsMessageId;
 
-export const CARDS_MESSAGES: Record<Locale, Record<CardsMessageId, string>> = { en, ar };
+export const CARDS_MESSAGES: Record<Locale, Record<CardsMessageId | FilingMessageId, string>> = {
+  en: { ...FILING_MESSAGES.en, ...en },
+  ar: { ...FILING_MESSAGES.ar, ...ar },
+};

@@ -1,0 +1,47 @@
+/*
+ * The path down from the hero (docs/design/42-site-scroll-path.md): over the hero's foot and Moments, in
+ * the scope's own pixels. It lies above the sections' grounds and words (it never crosses words) and
+ * below Moments' windows, which stand in front of it.
+ */
+
+.scroll-path-scope {
+  position: relative;
+}
+
+.scroll-path {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  fill: var(--site-ink-white);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .scroll-path {
+    fill: CanvasText;
+  }
+}
+
+/*
+ * The student's marks on the windows (notes.ts): in the founders' rose, #d05a7a, above the windows
+ * they annotate.
+ */
+.scroll-notes {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  fill: var(--site-ink-pen);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .scroll-notes {
+    fill: CanvasText;
+  }
+}

@@ -3,7 +3,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, LinkButton } from "../../components/button";
 import { Input } from "../../components/input";
-import { type AuthFailure, useAuth } from "../../lib/auth";
+import { type AuthFailure, rememberSignUpReturn, useAuth } from "../../lib/auth";
 import { useLocale } from "../../lib/i18n/preference";
 import { forgetKey, keepKey, normalizeKey, waitingKey } from "../institution/key";
 import type { KeyMessageId } from "../institution/key-messages";
@@ -112,6 +112,8 @@ function SignUp({ returnTo }: { returnTo: string | null }) {
     // A server set to confirm by email returns no session; one that signs in at once changes the
     // session, and the router moves on by itself.
     if (outcome.confirmationSent) {
+      // Where this sign-up was headed waits for the confirmation link (redirect.ts).
+      rememberSignUpReturn(returnTo);
       setPending(false);
       setSentTo(address);
     }

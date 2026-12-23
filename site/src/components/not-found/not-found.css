@@ -1,0 +1,49 @@
+/*
+ * An address with no page (docs/design/45-site-not-found.md). The sentence in Home's heading voice, at
+ * the hero's place on the page, under the header that lies over the page's top, and the way on under
+ * it (sheet 09). The section holds most of the first screen, so the footer comes after a pause, not
+ * straight under one line.
+ */
+
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-block-size: clamp(22rem, 60svh, 40rem);
+  /* The header lies over the section's top (site-header.css): the words start clear of it. */
+  padding-block: calc(var(--site-header-height) + clamp(3rem, 10vh, 6rem)) clamp(3rem, 9vh, 6rem);
+  padding-inline: clamp(1.25rem, 7vw, 9rem);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.not-found-heading {
+  max-inline-size: 22ch;
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(2.4rem, 5vw, 4.25rem);
+  line-height: 1.06;
+  text-wrap: balance;
+  /* A word longer than a narrow column at the largest text sizes breaks, hyphenated, rather than being cut. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.not-found-heading:lang(en) {
+  letter-spacing: -0.02em;
+}
+
+.not-found-heading:lang(ar) {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+
+.not-found-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  max-inline-size: 100%;
+  margin-block-start: var(--space-8);
+}

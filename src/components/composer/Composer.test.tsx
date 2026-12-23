@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import type { ComposerProps } from "./Composer";
@@ -14,6 +14,7 @@ vi.mock("../../lib/sound/sound", () => ({
 }));
 
 const { Composer } = await import("./Composer");
+const { useComposerCompact } = await import("./compact");
 
 beforeEach(() => {
   cue.mockClear();
@@ -24,6 +25,18 @@ function renderIn(ui: ReactNode, locale: "en" | "ar" = "en") {
 }
 
 type Props = Partial<ComposerProps> & { initial?: string };
+
+/** An observer that never reports: what the bar shows must not wait for one. */
+class SilentObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+/** Says whether the bar shows its controls' icons only, or their labels. */
+function Shown() {
+  return <span>{useComposerCompact() ? "icons" : "labels"}</span>;
+}
 
 /** A Composer that holds its own draft, as a screen would. */
 function Harness({ initial = "", onSend = () => undefined, ...props }: Props) {
@@ -43,6 +56,42 @@ function Harness({ initial = "", onSend = () => undefined, ...props }: Props) {
 
 const field = () => screen.getByRole("textbox", { name: "Message" });
 
+/** A Composer whose draft is shown beside it, and a way to draw it again. */
+function Draft() {
+  const [value, setValue] = useState("");
+  const [, setDrawn] = useState(0);
+  return (
+    <>
+      <Composer value={value} onValueChange={setValue} onSend={() => undefined} />
+      <output aria-label="Draft">{value}</output>
+      <button type="button" onClick={() => setDrawn((drawn) => drawn + 1)}>
+        Draw again
+      </button>
+    </>
+  );
+}
+
+/**
+ * A screen whose layout effect types into the field, unreported, once it is on the page and before any
+ * painting.
+ */
+function TypedAtOnce() {
+  const [value, setValue] = useState("");
+  const holder = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = holder.current?.querySelector("textarea");
+    if (!element) throw new Error("The field is on the page.");
+    element.value = "Early";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  }, []);
+  return (
+    <div ref={holder}>
+      <Composer value={value} onValueChange={setValue} onSend={() => undefined} />
+      <output aria-label="Draft">{value}</output>
+    </div>
+  );
+}
+
 describe("Composer", () => {
   it("sends with Enter, keeps Shift+Enter for a new line, and plays its press", async () => {
     const onSend = vi.fn<() => void>();
@@ -53,6 +102,35 @@ describe("Composer", () => {
     await userEvent.keyboard("{Enter}");
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(cue).toHaveBeenCalledWith("tap", { input: "keyboard" });
+  });
+
+  it("keeps what was typed when React does not report it as a change", async () => {
+    // WebKit in CI, 2026-12-22: a message typed as the app opened reached the field, React never called
+    // its change handler, and the next drawing emptied the field. Set through React's own value tracking,
+    // an input is one React does not report.
+    renderIn(<Draft />);
+    const element = field();
+    if (!(element instanceof HTMLTextAreaElement)) throw new Error("The field is a textarea.");
+    element.value = "Early";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(await screen.findByRole("status", { name: "Draft" })).toHaveTextContent("Early");
+    await userEvent.click(screen.getByRole("button", { name: "Draw again" }));
+    expect(element).toHaveValue("Early");
+    // What React does report is reported once, as before.
+    await userEvent.type(element, "!");
+    expect(screen.getByRole("status", { name: "Draft" })).toHaveTextContent("Early!");
+  });
+
+  it("keeps an unreported input that comes the moment the field is on the page", async () => {
+    // With the field's own listener added after the browser painted, an input between the field reaching
+    // the page and that painting went unreported. A screen's layout effect runs in that gap: an input
+    // from there must be reported.
+    renderIn(<TypedAtOnce />);
+    // The field's listener reports once React has had its turn: a microtask later.
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "Draft" })).toHaveTextContent("Early"),
+    );
+    expect(field()).toHaveValue("Early");
   });
 
   it("never sends with the Enter an input method is still composing with", () => {
@@ -207,6 +285,35 @@ describe("Composer", () => {
       </I18nProvider>,
     );
     expect(composer).not.toHaveAttribute("data-dragging");
+  });
+
+  describe("its bar's labels", () => {
+    it("gives way to icons from the first frame under 30 rem, before any observer reports", () => {
+      vi.stubGlobal("ResizeObserver", SilentObserver);
+      try {
+        // jsdom lays nothing out: the Composer is 0 px wide, under 30 rem.
+        renderIn(<Harness controls={<Shown />} />);
+        expect(screen.getByText("icons")).toBeInTheDocument();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("keeps its labels from the first frame where they fit on one row", () => {
+      vi.stubGlobal("ResizeObserver", SilentObserver);
+      const wide = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(0, 0, 800, 40));
+      const laidOut = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+      try {
+        renderIn(<Harness controls={<Shown />} />);
+        expect(screen.getByText("labels")).toBeInTheDocument();
+      } finally {
+        wide.mockRestore();
+        laidOut.mockRestore();
+        vi.unstubAllGlobals();
+      }
+    });
   });
 
   it("speaks Arabic, with each line's direction its own", () => {

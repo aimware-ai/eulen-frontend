@@ -70,7 +70,7 @@ describe("the editor's tree and the stored content", () => {
   });
 
   it("keeps a block it does not know exactly as it came", () => {
-    const other = { type: "table", rows: [["a"]] };
+    const other = { type: "timeline", rows: [["a"]] };
     const parsed = docContentSchema.parse({ blocks: [other] });
     expect(fromEditor(toEditor(parsed))).toEqual({ blocks: [other] });
   });

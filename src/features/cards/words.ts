@@ -29,10 +29,11 @@ export function useClock(): Clock {
   return { now, timeZone };
 }
 
-/** "Flashcards" or "Quiz"; null for a kind this app has no words for, which is then left unsaid. */
+/** "Flashcards", "Quiz" or "Key terms"; null for a kind this app has no words for, which is then left unsaid. */
 export function kindWords(t: T, kind: string): string | null {
   if (kind === "flashcards") return t("cards.kind.flashcards");
   if (kind === "quiz") return t("cards.kind.quiz");
+  if (kind === "terms") return t("cards.kind.terms");
   return null;
 }
 
@@ -48,12 +49,18 @@ export function scopeWords(t: T, scope: string): string | null {
 }
 
 /**
- * A set's schedule when nothing is due: when the soonest card comes back, or that none has been studied
- * yet (no card is scheduled, so the backend reports no `next_due_at`).
+ * A set's schedule beside what is due, only the parts that are true: how many cards have not been studied
+ * yet and, when nothing is due, when the soonest card comes back.
  */
-export function setScheduleWords(t: T, intl: IntlShape, set: CardSet, clock: Clock): string {
-  if (set.next_due_at === null) return t("cards.schedule.notStudied");
-  return t("cards.schedule.next", { when: when(intl, set.next_due_at, clock.now, clock.timeZone) });
+export function setScheduleWords(t: T, intl: IntlShape, set: CardSet, clock: Clock): string[] {
+  const parts: string[] = [];
+  if (set.new_count > 0) parts.push(t("cards.schedule.new", { count: set.new_count }));
+  if (set.due_count === 0 && set.next_due_at !== null) {
+    parts.push(
+      t("cards.schedule.next", { when: when(intl, set.next_due_at, clock.now, clock.timeZone) }),
+    );
+  }
+  return parts;
 }
 
 /** A card's status: due now, not studied yet, or when it comes back. */

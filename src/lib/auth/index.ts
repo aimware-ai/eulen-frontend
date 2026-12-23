@@ -17,6 +17,7 @@ export {
   captureAuthRedirect,
   type EmailFlow,
   OAUTH_CALLBACK_PATH,
+  rememberSignUpReturn,
   safeReturnPath,
   takeAuthRedirect,
   VERIFY_PATH,

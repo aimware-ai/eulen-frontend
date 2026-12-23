@@ -62,8 +62,8 @@ export function applyDrawing(parts: CharacterParts, drawing: Drawing) {
   for (const index of [0, 1] as const) {
     parts.pupils[index].setAttribute("transform", drawing.pupils[index]);
     parts.lids[index].setAttribute("transform", drawing.lids[index]);
-    parts.closed[index].style.opacity = String(drawing.closedOpacity[index]);
-    parts.content[index].style.opacity = String(drawing.contentOpacity[index]);
+    parts.closed[index].setAttribute("opacity", String(drawing.closedOpacity[index]));
+    parts.content[index].setAttribute("opacity", String(drawing.contentOpacity[index]));
   }
 }
 

@@ -14,10 +14,11 @@
 
 | Object | Backend | Tasks |
 |---|---|---|
-| Set | `card_sets` | list, open, make (generate or write), study, export, delete |
-| Card | `cards` + `card_schedules` | read, study, see when it's next due |
+| Set | `card_sets` | list, open, make (generate or write), rename, study, export, delete |
+| Card | `cards` + `card_schedules` | read, study, see when it's next due, why its answer is right and where it is written; add, edit, remove; ask Eulen about it |
 | Attempt | `card_set_attempts` + `card_attempts` | finish a session (saved), read history, open one card by card, retake the missed |
 | Due queue | `GET /v1/card-reviews/due` | review what's due across every set, interleaved |
+| Misses | `GET /v1/card-reviews/missed` | go over the cards last answered wrong, across every set or one course |
 
 ## 3. Addresses and the route tree
 
@@ -25,7 +26,7 @@
 |---|---|---|
 | `/cards` | `_app.cards.index.tsx` | The student's sets, newest first, with what's due across them |
 | `/cards/new` | `_app.cards.new.tsx` | Making a set: from a Library item or written by hand (`?from=library_item&id=` preselects a source) |
-| `/cards/review` | `_app.cards.review.tsx` | A session over every due card, interleaved across sets |
+| `/cards/review` | `_app.cards.review.tsx` | A session over every due card, interleaved across sets; `?missed=true` goes over the cards last answered wrong instead (with `course`, that course's) |
 | `/cards/$setId` | `_app.cards.$setId.index.tsx` | One set: its cards and when each is due, Study, history, export, delete |
 | `/cards/$setId/study` | `_app.cards.$setId.study.tsx` | A session over one set: `?scope=all` (default), `due`, or `retake&attempt=` |
 | `/cards/$setId/attempts/$attemptId` | `_app.cards.$setId.attempts.$attemptId.tsx` | One past session, card by card |
@@ -35,7 +36,7 @@ Every route is signed in (the `_app` guard). The routes are code-split by the ro
 ## 4. What the URL holds
 
 - `/cards/$setId/study?scope=all|due|retake&attempt=<id>`: which cards a session covers. A reload starts the same session over (answers given are not kept across a reload; leaving asks first, §8.4).
-- `/cards/new?from=library_item|message&id=<uuid>&kind=flashcards|quiz`: where a set is made from, so the Library and an answer can link straight to it.
+- `/cards/new?from=library_item|message&id=<uuid>&kind=flashcards|quiz|terms`: where a set is made from, so the Library and an answer can link straight to it. For a file, `page_from` and `page_to` name a section of it and `title` the set's title to start with, which is how the reader's contents link here. Pages that are half given, backwards or not a file's are dropped, and the form keeps them inside the file's own length.
 - Nothing about a session in progress is in the URL: one card's answer is not an address.
 
 ## 5. Who owns what
@@ -61,19 +62,26 @@ After a session is saved, the set, its cards, its history and the due queue are 
 | `GET /v1/card-sets/{id}/attempts` | its history, newest first (at most 100) |
 | `GET /v1/card-sets/{id}/attempts/{attempt_id}` | one attempt, card by card |
 | `GET /v1/card-reviews/due?limit=` | due cards across every set, interleaved, with `total_due` (new) |
+| `GET /v1/card-reviews/missed?limit=&course_id=` | cards whose last answer was wrong, most recent first, with `total` |
 | `GET /v1/capabilities` | `card_sets` (writing and studying sets) and `card_generation` (making one from material), for the account and each plan: the plans row and the make screen (new) |
 
-A set is `{id, title, kind, created_by, skills, created_at, card_count, due_count, new_count, next_due_at, last_reviewed_at, source}` with `source` `{kind: "document"|"library_item"|"message", id, thread_id}` or null. A card is `{id, kind, prompt, answer, choices, due, schedule: {state, due_at, last_reviewed_at, reps, lapses}}`, `state` one of `new`, `learning`, `review`, `relearning`.
+A set is `{id, title, kind, created_by, skills, created_at, card_count, due_count, new_count, next_due_at, last_reviewed_at, source}` with `kind` one of `flashcards`, `quiz`, `terms` and `source` `{kind: "document"|"library_item"|"message", id, thread_id, first_page, last_page}` or null. A card is `{id, kind, prompt, answer, choices, explanation, evidence: {quote, page, title, file} | null, due, schedule: {state, due_at, last_reviewed_at, reps, lapses}}`, `state` one of `new`, `learning`, `review`, `relearning`.
 
 ### 6.2 Writes
 
 | Call | Use |
 |---|---|
 | `POST /v1/card-sets` `{title, kind, cards}` | a set written by hand |
-| `POST /v1/card-sets/generate` `{source, source_id, kind, count, title?}` + `Idempotency-Key` | a set made from a Library item, a document or an answer (`source: "message"` is new) |
+| `POST /v1/card-sets/generate` `{source, source_id, kind, count, title?, page_from?, page_to?}` + `Idempotency-Key` | a set made from a Library item, a document or an answer (`source: "message"` is new) |
 | `POST /v1/card-sets/{id}/cards/{card_id}/check` `{answer}` → `{correct, expected}` | grading one quiz answer for immediate feedback, recording nothing (new) |
 | `POST /v1/card-sets/{id}/attempts` `{results, scope?, retake_of?}` | saving a session over one set; `scope: "cards"` (new) saves a session over some of its cards (a due review, or the answered part of a session left early) |
 | `POST /v1/card-reviews` `{results}` → `{attempts}` | saving a session over due cards from several sets: one attempt per set, in one transaction (new) |
+| `POST /v1/threads/{id}/missed/review` | what a private conversation shows is not known yet: charged, saves nothing, and given three minutes rather than the client's 15 seconds, because an answer given up on is lost |
+| `POST /v1/threads/{id}/missed` `{reviewed_through, missed}` + `Idempotency-Key` | keeps the ones the student agreed with, as cards answered wrong once; free |
+| `PATCH /v1/card-sets/{id}` `{title}` | renaming a set |
+| `POST /v1/card-sets/{id}/cards` + `Idempotency-Key` | one card added by hand; from the reader it carries the file, the page and the selected words, which the backend finds in the file or refuses (`passage_not_in_file`) |
+| `PUT /v1/card-sets/{id}/cards/{card_id}` | what a card says, whole; its schedule and its source stay |
+| `DELETE /v1/card-sets/{id}/cards/{card_id}` | one card removed; no restore |
 | `DELETE /v1/card-sets/{id}` | delete, with its cards, schedules and history; no restore |
 | `POST /v1/exports` `{subject_kind: "card_set", subject_id, format: "csv"}` | the set as CSV |
 
@@ -173,6 +181,11 @@ The answers stay on screen; the summary waits; "Try again" resends the same requ
 | F17 | A plan without generation | The make screen opens on "Write your own" and says, before anything is filled in, that making sets from material isn't part of the plan, with See plans; the entry points stay | `card_generation` from the backend; a refusal discovered after filling a form is the dishonest order (`CLAUDE.md` §4.2 peak-end); hiding Make flashcards would hide a reachable path to writing a set and to the plans. |
 | F18 | A choice's words | Plain text, isolated in its own direction, inside the radio's label | A label holds nothing interactive (WCAG 4.1.2): rendered Markdown can carry links and a code block's Copy button; a choice is one short phrase. Prompts and answers keep the Answer renderer. |
 | F19 | Keys per save | One `Idempotency-Key` per distinct payload | A retry of the same save reuses its key; a part saved, then the whole, are two saves, so the backend never returns the first for the second (A §8.5). |
+| F20 | Why and where from | Shown with the answer, never before it; a page is named only where the backend found the words in the file | Either would give the answer away; and a page the answer is not on is worse than none. |
+| F21 | Going over misses | The last answer decides; a card answered right leaves the list | Nothing to mark done by hand, and the list is only what the answers say. |
+| F22 | Key terms | A kind of set, not a separate object: studied, scheduled and exported as flashcards; read as a searched, alphabetical glossary | One place to study, one schedule, and nothing new to learn. |
+| F23 | A section quiz | A set made from chosen pages, reached from the file's own contents | The section is the file's; no lessons are invented over it. |
+| F24 | Counts by learning stage | Not shown | F7: due, new, next review and score are what a student can act on. |
 
 ## 13. Every state
 

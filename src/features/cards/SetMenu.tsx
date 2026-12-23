@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Ellipsis, FileDown, Trash2 } from "lucide-react";
+import { Ellipsis, FileDown, Pencil, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
@@ -15,9 +15,11 @@ import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
 import { useApiClient } from "../../lib/api";
 import { failureToast } from "../chat/failures";
+import { useFilingMenu } from "../courses/FilingMenu";
 import { useFollowedExport } from "../exports/follow";
-import { type CardSet, deleteSet } from "./api";
+import { type CardSet, deleteSet, fileSet } from "./api";
 import { attemptsKey, cardsKey, refreshCards, setKey } from "./queries";
+import { RenameDialog } from "./RenameDialog";
 import { useT } from "./words";
 
 export interface SetMenuProps {
@@ -30,8 +32,8 @@ export interface SetMenuProps {
 }
 
 /**
- * A set's menu (29-flashcards.md §4.1, §4.2), the same in the list's row and on the set's page: Export as
- * CSV, and Delete set behind a confirmation (F11).
+ * A set's menu (29-flashcards.md §4.1, §4.2), the same in the list's row and on the set's page: Rename,
+ * Export as CSV, its course, and Delete set behind a confirmation (F11).
  */
 export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
   const t = useT();
@@ -41,7 +43,24 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
   const navigate = useNavigate();
   const follow = useFollowedExport(intl);
   const [confirming, setConfirming] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const focusAfter = useRef<HTMLElement | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const save = async (course: string | null) => {
+    queryClient.setQueryData(setKey(set.id), await fileSet(client, set.id, course));
+    void refreshCards(queryClient);
+  };
+  const filing = useFilingMenu(
+    {
+      id: set.id,
+      title: set.title,
+      courses: set.course_id === null ? [] : [set.course_id],
+      home: "cards",
+      add: save,
+      takeOut: () => save(null),
+    },
+    trigger,
+  );
 
   const exportCsv = () =>
     follow({
@@ -86,6 +105,7 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
       <Dropdown>
         <Tooltip label={intl.formatMessage({ id: "threadMenu.moreShort" })}>
           <DropdownTrigger
+            ref={trigger}
             variant="ghost"
             size="sm"
             iconOnly
@@ -95,9 +115,13 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
           </DropdownTrigger>
         </Tooltip>
         <DropdownContent align="end" width="14rem">
+          <DropdownItem icon={<Pencil strokeWidth={2} />} onClick={() => setRenaming(true)}>
+            {t("cards.rename")}
+          </DropdownItem>
           <DropdownItem icon={<FileDown strokeWidth={2} />} onClick={exportCsv}>
             {t("cards.export")}
           </DropdownItem>
+          {filing.items}
           <DropdownSeparator />
           <DropdownItem
             icon={<Trash2 strokeWidth={2} />}
@@ -108,6 +132,10 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
           </DropdownItem>
         </DropdownContent>
       </Dropdown>
+      {filing.picker}
+      {renaming ? (
+        <RenameDialog set={set} onClose={() => setRenaming(false)} finalFocus={trigger} />
+      ) : null}
       <ConfirmModal
         open={confirming}
         onOpenChange={setConfirming}

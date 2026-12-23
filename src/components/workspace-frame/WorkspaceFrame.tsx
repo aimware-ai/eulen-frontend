@@ -150,6 +150,8 @@ export interface WorkspacePanel {
 }
 
 export interface WorkspaceFrameProps {
+  /** Whether the workspace is the whole page, as in the app: the page itself then never scrolls. */
+  fillsWindow?: boolean;
   /** "Skip to content", first in the tab order. */
   skipLink?: ReactNode;
   /** The `Rail`. Beside the content from 64 rem; in a sheet from the inline start below. */
@@ -192,6 +194,7 @@ export interface WorkspaceFrameProps {
  * whole composition mirrors. Focus moves to an opened source's heading and returns to what opened it.
  */
 export function WorkspaceFrame({
+  fillsWindow = false,
   skipLink,
   rail,
   railOpen,
@@ -218,6 +221,15 @@ export function WorkspaceFrame({
   const panelHeadingId = useId();
   const railButton = useRef<HTMLButtonElement>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
+
+  // Said on the root, once, rather than found from there by `:has()`, which the browser would check again
+  // as the page changes.
+  useLayoutEffect(() => {
+    if (!fillsWindow) return undefined;
+    const root = document.documentElement;
+    root.setAttribute("data-workspace", "");
+    return () => root.removeAttribute("data-workspace");
+  }, [fillsWindow]);
 
   // The rail's sheet has no place beside the content: it closes when the space grows. Its button
   // leaves with it, so focus that was in the sheet goes to the rail's current item beside the

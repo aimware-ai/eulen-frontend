@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>09 · Not found — Eulen site wireframes</title>
+<link rel="stylesheet" href="wireframe.css">
+</head>
+<body>
+
+<header class="sheet-title">
+  <div>
+    <h1>09 · Not found</h1>
+    <p>Any address the site does not have &middot; in Arabic for addresses under <code>/ar</code></p>
+  </div>
+  <div class="meta">
+    <p>Eulen marketing site &middot; structure only</p>
+    <p>No visual design, no copy: every label names a purpose</p>
+    <p>Draft for founder review &middot; 2026-12-18</p>
+  </div>
+</header>
+
+<template id="notfound">
+<div class="page">
+  <div data-part="header"></div>
+  <main>
+    <section class="sec" style="border-block-start:0;min-block-size:420px">
+      <div class="stack measure" style="position:relative">
+        <span class="n mark">1</span>
+        <h1 class="slot h1">H1 &middot; this page isn't here</h1>
+        <div class="lines short"><i></i><i></i></div>
+        <div class="actions" style="position:relative"><span class="btn primary">Primary: Home</span><span class="link">Product</span><span class="link">Pricing</span></div>
+      </div>
+    </section>
+  </main>
+  <div data-part="footer"></div>
+</div>
+</template>
+
+<div class="row">
+  <div class="frame-wrap">
+    <p class="caption">Wide (1440 px)</p>
+    <div class="frame" data-w="wide" data-use="notfound" data-lang="en"></div>
+  </div>
+  <aside class="legend">
+    <h2>What it is for</h2>
+    <ol>
+      <li><span class="n">1</span><b>Not found</b><p>Says plainly that the address has no page, and offers the way on: Home first, then the two pages most looked for. The full header and footer stay, so every other page is one step away.</p><p>Served with status 404 and never cached as a page. One for each language: an address under <code>/ar</code> gets the Arabic one.</p></li>
+    </ol>
+  </aside>
+  <div class="frame-wrap">
+    <p class="caption">Narrow (390 px)</p>
+    <div class="frame" data-w="narrow" data-use="notfound" data-lang="en"></div>
+  </div>
+</div>
+
+<script src="wireframe.js"></script>
+</body>
+</html>

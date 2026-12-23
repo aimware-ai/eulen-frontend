@@ -136,3 +136,42 @@ export function takeReturnPath(): string | null {
     return null;
   }
 }
+
+const SIGN_UP_RETURN_KEY = "eulen.auth.signUpReturn";
+/**
+ * How long an email sign-up's return path is kept: a day. The confirmation link lives an hour
+ * (eulen-backend `GOTRUE_MAILER_OTP_EXP`), and a resent one an hour from then.
+ */
+const SIGN_UP_RETURN_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Keeps where an email sign-up was headed (a plan chosen on the marketing site: `/plans?interval=year`,
+ * 38-site-structure.md Q12), for when its confirmation link is opened. The link comes back in another
+ * tab, so the path is kept in this browser rather than this tab. `eulen-backend` builds the link without
+ * a return address by design (`account_email.verification_link`), so a link opened on another device
+ * lands on the home page, as before.
+ */
+export function rememberSignUpReturn(path: string | null, now: number = Date.now()): void {
+  try {
+    if (path === null) window.localStorage.removeItem(SIGN_UP_RETURN_KEY);
+    else window.localStorage.setItem(SIGN_UP_RETURN_KEY, JSON.stringify({ path, at: now }));
+  } catch {
+    // Without storage the student lands on the home page once confirmed.
+  }
+}
+
+/** The path `rememberSignUpReturn` kept, if it is still fresh and still a path in the app, handed over once. */
+export function takeSignUpReturn(now: number = Date.now()): string | null {
+  try {
+    const kept = window.localStorage.getItem(SIGN_UP_RETURN_KEY);
+    window.localStorage.removeItem(SIGN_UP_RETURN_KEY);
+    if (kept === null) return null;
+    const value: unknown = JSON.parse(kept);
+    if (typeof value !== "object" || value === null) return null;
+    const { path, at } = value as { path?: unknown; at?: unknown };
+    if (typeof at !== "number" || now - at > SIGN_UP_RETURN_MS || now < at) return null;
+    return safeReturnPath(path);
+  } catch {
+    return null;
+  }
+}

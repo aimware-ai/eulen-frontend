@@ -1,4 +1,4 @@
-import type { TRange } from "platejs";
+import type { Path, TRange } from "platejs";
 import {
   Plate,
   PlateContent,
@@ -12,16 +12,31 @@ import { toast } from "../../components/toast/toast";
 import { useLocale } from "../../lib/i18n/preference";
 import { opening } from "./AskPanel";
 import { DOC_VIEWS } from "./BlocksView";
-import { caretBlock, currentLink } from "./commands";
+import { CiteDialog } from "./CiteDialog";
+import { closedAt } from "./closed";
+import { caretBlock, currentLink, inHeading } from "./commands";
 import {
   type Block,
   citationSchema,
   type DocContent,
   DOC_KIND,
   type EditorValue,
+  type FormulaElement,
   fromEditor,
+  type MathElement,
   toEditor,
 } from "./content";
+import { FormulaDialog } from "./FormulaDialog";
+import {
+  changeFormula,
+  currentFormula,
+  type FormulaDraft,
+  insertBibliography,
+  insertFormula,
+} from "./insert";
+import { handleObjectKey } from "./keys";
+import { ObjectActionsContext } from "./objects";
+import { findInText } from "./quotes";
 import { WRITER_PLUGINS } from "./schema";
 import {
   OUTLINE_KEY,
@@ -34,7 +49,9 @@ import { Outline } from "./studio/Outline";
 import { StudioToolbar } from "./studio/StudioToolbar";
 import { outlineOf, sectionOf, wordsIn } from "./studio/text";
 import { handleShortcut, LinkDialog } from "./Toolbar";
-import { isolate, useT } from "./words";
+import { useReferences } from "./useReferences";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 import {
   type AreaProps,
   type KindEditor,
@@ -146,15 +163,76 @@ function DocWorkspace({
     setLinkOpen(true);
   }, [editor, t]);
 
+  const { references, cite, setStyle } = useReferences(editor, value, work.readOnly);
+  // The dialogs are opened over a place in the text, which is given back to them when they act.
+  const [formula, setFormula] = useState<{
+    initial: FormulaDraft | null;
+    path: Path | null;
+    selection: TRange | null;
+    inline: boolean;
+  } | null>(null);
+  const [citing, setCiting] = useState<{ selection: TRange | null; inText: boolean } | null>(null);
+  const editFormula = useCallback(
+    (element: FormulaElement | MathElement) => {
+      const path = editor.api.findPath(element);
+      if (path === undefined) return;
+      setFormula({
+        initial:
+          element.type === "math"
+            ? { tex: element.tex, display: true }
+            : { tex: element.run.text, display: false },
+        path,
+        selection: editor.selection,
+        inline: closedAt(editor, path) !== null,
+      });
+    },
+    [editor],
+  );
+  const objects = useMemo(() => ({ editFormula }), [editFormula]);
+  const closeFormula = () => {
+    setFormula(null);
+    editor.tf.focus();
+  };
+
   return (
-    <>
+    <ObjectActionsContext value={objects}>
       <Workspace
         area={area}
         editor={DOC_EDITOR}
         work={work}
         place="page"
         pageWidth={pageWidth}
-        toolbar={<StudioToolbar disabled={work.readOnly} onLink={openLink} />}
+        toolbar={
+          <StudioToolbar
+            disabled={work.readOnly}
+            onLink={openLink}
+            insert={{
+              references,
+              onFormula: () => {
+                const current = currentFormula(editor);
+                if (current !== null) editFormula(current.element);
+                else {
+                  setFormula({
+                    initial: null,
+                    path: null,
+                    selection: editor.selection,
+                    inline: closedAt(editor) !== null,
+                  });
+                }
+              },
+              onCite: () =>
+                setCiting({
+                  selection: editor.selection,
+                  inText: !inHeading(editor) && closedAt(editor)?.[0]["type"] !== "code",
+                }),
+              onBibliography: () => {
+                insertBibliography(editor, t("writer.bibliography.heading"), references.style);
+                editor.tf.focus();
+              },
+              onStyle: setStyle,
+            }}
+          />
+        }
         start={{
           title: t("studio.outline.title"),
           closeLabel: t("studio.outline.close"),
@@ -170,6 +248,7 @@ function DocWorkspace({
               aria-multiline="true"
               spellCheck
               onKeyDown={(event) => {
+                if (!work.readOnly && handleObjectKey(event, editor, { editFormula })) return;
                 handleShortcut(event, editor, {
                   link: openLink,
                   save: () => void autosave.flush(),
@@ -197,7 +276,14 @@ function DocWorkspace({
           partHelp: t("writer.ask.scope.blockHelp"),
           whole: t("writer.ask.scope.whole"),
         }}
-        onAskClosed={() => editor.tf.focus()}
+        onShowQuote={(quote) => {
+          const range = findInText(editor, quote);
+          if (range === null) return false;
+          editor.tf.select(range);
+          editor.tf.focus();
+          return true;
+        }}
+        onPanelClosed={() => editor.tf.focus()}
       />
       {linkOpen ? (
         <LinkDialog
@@ -207,7 +293,38 @@ function DocWorkspace({
           selection={linkSelection}
         />
       ) : null}
-    </>
+      {formula === null ? null : (
+        <FormulaDialog
+          initial={formula.initial}
+          inline={formula.inline}
+          onApply={(draft) => {
+            if (formula.path !== null) changeFormula(editor, formula.path, draft);
+            else {
+              if (formula.selection !== null) editor.tf.select(formula.selection);
+              insertFormula(editor, draft);
+            }
+            closeFormula();
+          }}
+          onRemove={() => {
+            if (formula.path !== null) editor.tf.removeNodes({ at: formula.path });
+            closeFormula();
+          }}
+          onClose={closeFormula}
+        />
+      )}
+      {citing === null ? null : (
+        <CiteDialog
+          style={references.style}
+          styled={references.cited.length + references.listed.length > 0}
+          inText={citing.inText}
+          onCite={(choice) => cite(choice, citing.selection)}
+          onClose={() => {
+            setCiting(null);
+            editor.tf.focus();
+          }}
+        />
+      )}
+    </ObjectActionsContext>
   );
 }
 

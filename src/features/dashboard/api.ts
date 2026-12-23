@@ -1,5 +1,6 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient } from "../../lib/api";
+import { examSchema } from "../exams/api";
 
 /**
  * The Dashboard, as `eulen-backend` serves it (`GET /v1/dashboard`: `eulen/retention/router.py`
@@ -55,10 +56,17 @@ const factsSchema = z.object({
   week_end: day,
   days_studied: z.number().int().nonnegative(),
   turns: z.number().int().nonnegative(),
+  /** Absent from a recap made before card reviews were counted (eulen-backend §32.135). */
+  cards_reviewed: z.number().int().nonnegative().default(0),
   streak_days: z.number().int().nonnegative(),
   topics: z.array(z.string()).default([]),
   task_results: z.array(z.string()).default([]),
   milestones: z.array(z.number().int().positive()).default([]),
+  /**
+   * The catalogue courses the week's conversations were filed under, by their catalogue names, in
+   * the recap's own language (eulen-backend §17.3, §32.131). Absent from a recap made before courses.
+   */
+  courses: z.array(z.string()).default([]),
 });
 export type RecapFacts = z.output<typeof factsSchema>;
 
@@ -76,12 +84,35 @@ const recapSchema = z.object({
 });
 export type Recap = z.output<typeof recapSchema>;
 
+/**
+ * A catalogue course as a Dashboard row names it (eulen-backend `CourseRefResponse`, §32.131): both
+ * names always set, a course published in one language named in it for both readers. Its page has
+ * the rest (`/courses/$courseId`).
+ */
+const courseSchema = z.object({
+  id: z.uuid(),
+  code: z.string().nullable(),
+  name_en: z.string(),
+  name_ar: z.string(),
+});
+export type CourseRef = z.output<typeof courseSchema>;
+
 /** A deadline-driven task with its deadline still ahead (Max). */
 const deadlineSchema = z.object({
   task_id: z.uuid(),
   instruction: z.string(),
   due_at: timestamp,
+  /** The course the task prepares for, where it is filed under one; else null. */
+  course: courseSchema.nullable().default(null),
 });
+
+/** The cards due now in one course's sets: its own review queue's `total_due` (§32.131). */
+const courseDueSchema = z.object({
+  course: courseSchema,
+  due: z.number().int().positive(),
+});
+export type CourseDue = z.output<typeof courseDueSchema>;
+
 export type Deadline = z.output<typeof deadlineSchema>;
 
 /**
@@ -109,7 +140,14 @@ export const dashboardSchema = z.object({
   activity: activitySchema,
   /** Cards due now across every set (BD2): the number Flashcards' review starts from. */
   cards_due: z.number().int().nonnegative(),
+  /**
+   * The courses whose sets have cards due now, the most due first. They sum to at most `cards_due`: a
+   * set filed under no course is in the total and in no course.
+   */
+  courses_due: z.array(courseDueSchema).default([]),
   latest_recap: recapSchema.nullable(),
+  /** The exam dates the student saved that are still ahead, soonest first (every plan here). */
+  upcoming_exams: z.array(examSchema).default([]),
   upcoming_deadlines: z.array(deadlineSchema),
   monitoring_results: z.array(findingSchema),
 });

@@ -21,6 +21,8 @@ import {
   ChevronUp,
   Copy,
   Ellipsis,
+  GalleryVerticalEnd,
+  ListChecks,
   ListTree,
   MessageSquareText,
   Search as SearchIcon,
@@ -59,10 +61,16 @@ import { Placeholder } from "../../components/placeholder";
 import { Sheet } from "../../components/sheet";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
+import { isolate } from "../../lib/i18n/isolate";
 import { useReducedMotion } from "../../lib/motion/reduced-motion";
 import { cue } from "../../lib/sound/sound";
+import { type Draft, TEACH_BACK } from "../drafts";
+import type { PassageQuestion } from "./ask";
+import { readerPages } from "./focus";
+import type { MessageId } from "./messages";
 import { ReaderLinkService } from "./links";
 import { locateQuote } from "./locate";
+import { type OutlineEntry, type Section, withPages } from "./outline";
 import { DOCUMENT_OPTIONS, documentWorker } from "./pdfjs";
 import { ReaderI18n } from "./ReaderI18n";
 import "./reader.css";
@@ -98,8 +106,16 @@ export interface ReaderViewProps {
   target?: PassageTarget | null | undefined;
   /** The page on screen changed (from 1), with the file's page count. */
   onPageChange?: ((page: number, pages: number) => void) | undefined;
-  /** Hands a selected passage to the composer (34-reader-architecture.md §10). */
-  onAsk?: ((passage: { text: string; page: number }) => void) | undefined;
+  /**
+   * Hands a selected passage to the composer (34-reader-architecture.md §10), with the question to start
+   * from where the student chose one.
+   */
+  onAsk?:
+    ((passage: { text: string; page: number }, question?: PassageQuestion) => void) | undefined;
+  /** Starts a flashcard from a selected passage (35-reader.md §5.4). */
+  onMakeCard?: ((passage: { text: string; page: number }) => void) | undefined;
+  /** Where a quiz on one section of the file is made, for the contents (35-reader.md §5.2). */
+  quizHref?: ((section: { title: string; from: number; to: number }) => string) | undefined;
   /** Saves a selected passage to the Library; resolves with whether it is there now (F2). */
   onSave?: ((passage: { text: string; page: number }) => Promise<boolean>) | undefined;
   /** In the panel: the full reader's address for this file at this place. */
@@ -431,12 +447,6 @@ function isPageRef(value: unknown): value is PageRef {
   );
 }
 
-interface OutlineEntry {
-  title: string;
-  page: number | null;
-  children: OutlineEntry[];
-}
-
 /** The file's own table of contents, with each entry's page resolved; empty when it has none. */
 function useOutline(): OutlineEntry[] | null {
   const document = usePdf((state) => state.pdfDocumentProxy);
@@ -486,9 +496,13 @@ function useOutline(): OutlineEntry[] | null {
 function OutlineList({
   entries,
   onChoose,
+  quizHref,
+  renderLink,
 }: {
-  entries: OutlineEntry[];
+  entries: readonly Section[];
   onChoose: (page: number) => void;
+  quizHref?: ReaderViewProps["quizHref"];
+  renderLink?: ButtonLinkRender;
 }) {
   const intl = useIntl();
   return (
@@ -513,8 +527,34 @@ function OutlineList({
               <span className="eulen-reader-outline-page">{intl.formatNumber(entry.page)}</span>
             </button>
           )}
+          {quizHref === undefined || entry.page === null || entry.last === null ? null : (
+            <Tooltip label={intl.formatMessage({ id: "reader.contents.quiz" })} side="bottom">
+              <ButtonLink
+                href={quizHref({ title: entry.title, from: entry.page, to: entry.last })}
+                {...(renderLink === undefined ? {} : { render: renderLink })}
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={intl.formatMessage(
+                  { id: "reader.contents.quizOn" },
+                  {
+                    section: isolate(
+                      entry.title || intl.formatMessage({ id: "reader.contents.untitled" }),
+                    ),
+                  },
+                )}
+              >
+                <ListChecks strokeWidth={2} />
+              </ButtonLink>
+            </Tooltip>
+          )}
           {entry.children.length === 0 ? null : (
-            <OutlineList entries={entry.children} onChoose={onChoose} />
+            <OutlineList
+              entries={entry.children}
+              onChoose={onChoose}
+              quizHref={quizHref}
+              renderLink={renderLink}
+            />
           )}
         </li>
       ))}
@@ -522,13 +562,18 @@ function OutlineList({
   );
 }
 
-function ContentsButton() {
+function ContentsButton({
+  quizHref,
+  renderLink,
+}: Pick<ReaderViewProps, "quizHref" | "renderLink">) {
   const intl = useIntl();
   const outline = useOutline();
+  const pages = usePdf((state) => state.pdfDocumentProxy.numPages);
+  const sections = useMemo(() => withPages(outline ?? [], pages), [outline, pages]);
   const goTo = useGoToPage();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  if (outline === null || outline.length === 0) return null;
+  if (sections.length === 0) return null;
   const label = intl.formatMessage({ id: "reader.contents" });
   return (
     <>
@@ -558,7 +603,9 @@ function ContentsButton() {
       >
         <nav aria-label={label} className="eulen-reader-outline">
           <OutlineList
-            entries={outline}
+            entries={sections}
+            quizHref={quizHref}
+            renderLink={renderLink}
             onChoose={(page) => {
               setOpen(false);
               cue("navigate", { emphasis: "subtle" });
@@ -649,6 +696,7 @@ interface ToolbarProps {
   onFind: () => void;
   fullHref?: ReaderViewProps["fullHref"];
   newTabHref?: ReaderViewProps["newTabHref"];
+  quizHref?: ReaderViewProps["quizHref"];
   renderLink?: ButtonLinkRender;
 }
 
@@ -660,6 +708,7 @@ function Toolbar({
   onFind,
   fullHref,
   newTabHref,
+  quizHref,
   renderLink,
 }: ToolbarProps) {
   const intl = useIntl();
@@ -684,7 +733,7 @@ function Toolbar({
         </div>
       ) : null}
       <div className="eulen-reader-toolbar-group">
-        {mode === "page" ? <ContentsButton /> : null}
+        {mode === "page" ? <ContentsButton quizHref={quizHref} renderLink={renderLink} /> : null}
         <Tooltip label={intl.formatMessage({ id: "reader.previous" })} side="bottom">
           <IconButton
             variant="ghost"
@@ -1035,14 +1084,26 @@ function findFailure({ retry }: { retry: () => void }) {
   return <FindFailure retry={retry} />;
 }
 
-/** What can be done with selected text: ask about it, save it to the Library, or copy it with where it came from. */
+/** A question a selection can start from, by its messages: what the row says, and what the draft will. */
+const QUICK_QUESTIONS = [
+  { label: "reader.selection.explain", text: "reader.selection.explain.text" },
+  { label: "reader.selection.ideas", text: "reader.selection.ideas.text" },
+  { label: "reader.selection.teach", text: "reader.selection.teach.text", skills: TEACH_BACK },
+] as const satisfies readonly { label: MessageId; text: MessageId; skills?: Draft["skills"] }[];
+
+/**
+ * What can be done with selected text: ask about it, make a flashcard of it, save it to the Library;
+ * under More, a question to start from, and copying it with where it came from.
+ */
 function SelectionBar({
   title,
   onAsk,
+  onMakeCard,
   onSave,
 }: {
   title: string;
   onAsk?: ReaderViewProps["onAsk"];
+  onMakeCard?: ReaderViewProps["onMakeCard"];
   onSave?: ReaderViewProps["onSave"];
 }) {
   const intl = useIntl();
@@ -1050,15 +1111,26 @@ function SelectionBar({
   // Which selection is being saved, or was saved: another selection starts unsaved.
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  // The words the More menu was opened on: opening it can clear the page's selection, and its rows act
+  // on them all the same.
+  const [held, setHeld] = useState<{ page: number; key: string; text: string } | null>(null);
   const ready =
     selection !== null &&
     selection.status === "ready" &&
     (selection.anchor.pageNumber !== selection.focus.pageNumber ||
       selection.anchor.offset !== selection.focus.offset);
-  if (!ready) return null;
-  const page = Math.min(selection.anchor.pageNumber, selection.focus.pageNumber);
-  const key = `${selection.anchor.pageNumber}:${selection.anchor.offset}-${selection.focus.pageNumber}:${selection.focus.offset}`;
-  const text = () => getText({ lineBreaks: "space", ignoreHyphenation: true })?.trim() ?? "";
+  const live = ready
+    ? {
+        page: Math.min(selection.anchor.pageNumber, selection.focus.pageNumber),
+        key: `${selection.anchor.pageNumber}:${selection.anchor.offset}-${selection.focus.pageNumber}:${selection.focus.offset}`,
+      }
+    : null;
+  const selectedText = () =>
+    getText({ lineBreaks: "space", ignoreHyphenation: true })?.trim() ?? "";
+  const shown = held ?? live;
+  if (shown === null) return null;
+  const { page, key } = shown;
+  const text = () => held?.text ?? selectedText();
 
   const copy = () => {
     const words = text();
@@ -1103,6 +1175,19 @@ function SelectionBar({
           {intl.formatMessage({ id: "reader.selection.ask" })}
         </Button>
       )}
+      {onMakeCard === undefined ? null : (
+        <Button
+          variant="outline"
+          size="sm"
+          leadingIcon={<GalleryVerticalEnd strokeWidth={2} />}
+          onClick={() => {
+            const words = text();
+            if (words !== "") onMakeCard({ text: words, page });
+          }}
+        >
+          {intl.formatMessage({ id: "reader.selection.card" })}
+        </Button>
+      )}
       {onSave === undefined ? null : (
         <Button
           variant="outline"
@@ -1129,9 +1214,47 @@ function SelectionBar({
           })}
         </Button>
       )}
-      <Button variant="outline" size="sm" leadingIcon={<Copy strokeWidth={2} />} onClick={copy}>
-        {intl.formatMessage({ id: "reader.selection.copy" })}
-      </Button>
+      <Dropdown onOpenChange={(open) => setHeld(open ? { page, key, text: text() } : null)}>
+        <DropdownTrigger
+          variant="ghost"
+          size="sm"
+          iconOnly
+          label={intl.formatMessage({ id: "reader.selection.more" })}
+        >
+          <Ellipsis strokeWidth={2} />
+        </DropdownTrigger>
+        <DropdownContent
+          side="top"
+          align="end"
+          width="16rem"
+          finalFocus={() => (live === null ? readerPages() : true)}
+        >
+          {onAsk === undefined ? null : (
+            <>
+              {QUICK_QUESTIONS.map(({ label, text: question, ...rest }) => (
+                <DropdownItem
+                  key={label}
+                  icon={<MessageSquareText strokeWidth={2} />}
+                  onClick={() => {
+                    const words = text();
+                    if (words !== "")
+                      onAsk(
+                        { text: words, page },
+                        { text: intl.formatMessage({ id: question }), ...rest },
+                      );
+                  }}
+                >
+                  {intl.formatMessage({ id: label })}
+                </DropdownItem>
+              ))}
+              <DropdownSeparator />
+            </>
+          )}
+          <DropdownItem icon={<Copy strokeWidth={2} />} onClick={copy}>
+            {intl.formatMessage({ id: "reader.selection.copy" })}
+          </DropdownItem>
+        </DropdownContent>
+      </Dropdown>
       <Tooltip label={intl.formatMessage({ id: "reader.selection.clear" })} side="top">
         <IconButton
           variant="ghost"
@@ -1157,8 +1280,10 @@ function ReaderBody({
   onPageChange,
   onSave,
   onAsk,
+  onMakeCard,
   fullHref,
   newTabHref,
+  quizHref,
   renderLink,
   leading,
   initialPage,
@@ -1245,6 +1370,7 @@ function ReaderBody({
             onFind={() => (findOpen ? closeFind() : setFindOpen(true))}
             fullHref={fullHref}
             newTabHref={newTabHref}
+            quizHref={quizHref}
             renderLink={renderLink}
           />
           {findOpen ? (
@@ -1289,7 +1415,7 @@ function ReaderBody({
               </Pages>
             </PDFLinkServiceContext>
           </MarksContext>
-          <SelectionBar title={title} onAsk={onAsk} onSave={onSave} />
+          <SelectionBar title={title} onAsk={onAsk} onMakeCard={onMakeCard} onSave={onSave} />
           <PageReporter onPageChange={onPageChange} />
           <output className="eulen-visually-hidden">{announcement}</output>
         </div>

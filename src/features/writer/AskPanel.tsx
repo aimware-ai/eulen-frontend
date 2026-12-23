@@ -1,16 +1,21 @@
-import { Lock } from "lucide-react";
+import { BookOpen, Lock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "../../components/button";
+import { Disclosure } from "../../components/disclosure";
 import { RadioGroup, Radio } from "../../components/radio";
-import { ReferenceId } from "../../components/reference-id";
 import { Spinner } from "../../components/spinner/Spinner";
 import { Textarea } from "../../components/textarea";
 import { useRouterAnchor } from "../chat/anchor";
 import type { EditTarget } from "./api";
+import { type AskFailure, AskFailureMessage } from "./failures";
+import { type LibraryChoice, LibraryPicker } from "./LibraryPicker";
 import { useT } from "./words";
 
 /** The longest instruction one suggestion accepts (eulen-backend `drafting.MAX_INSTRUCTION_CHARACTERS`). */
 export const MAX_INSTRUCTION = 2_000;
+
+/** The most Library items one suggestion is written from (eulen-backend `source_ids`). */
+const MAX_SOURCES = 10;
 
 /** How much of a part's opening words the scope names. */
 const START_WORDS = 48;
@@ -48,14 +53,6 @@ export interface AskPart {
   label: string;
 }
 
-export type AskFailure =
-  | { kind: "unsaved" }
-  /** Refused by the plan or the usage window: the backend's own words, and a way to the plan. */
-  | { kind: "limit"; message: string; language: string | null }
-  /** The suggestion could not be made from this ask (the answer was unusable, the document too large). */
-  | { kind: "refused"; message: string | null; language: string | null }
-  | { kind: "failed"; reference: string | null };
-
 /**
  * Asking Eulen for a change (32-writer.md §4.3): what should change, in the student's words, and how
  * much of the document it is about, the part the cursor is in or the whole document. The suggestion
@@ -74,7 +71,7 @@ export function AskPanel({
   scope: AskScope;
   busy: boolean;
   failure: AskFailure | null;
-  onAsk: (instruction: string, target: EditTarget) => void;
+  onAsk: (instruction: string, target: EditTarget, sources: readonly string[]) => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -83,6 +80,7 @@ export function AskPanel({
   const part = asked.part;
   const [scope, setScope] = useState<"part" | "whole">(part === null ? "whole" : "part");
   const [missing, setMissing] = useState(false);
+  const [sources, setSources] = useState<LibraryChoice[]>([]);
   const field = useRef<HTMLTextAreaElement>(null);
   // The panel opens to be written in: its field takes focus once, when it opens.
   useEffect(() => field.current?.focus(), []);
@@ -125,7 +123,11 @@ export function AskPanel({
             setMissing(true);
             return;
           }
-          onAsk(trimmed, effectiveScope === "part" && part !== null ? part.target : null);
+          onAsk(
+            trimmed,
+            effectiveScope === "part" && part !== null ? part.target : null,
+            sources.map((source) => source.id),
+          );
         }}
       >
         <Textarea
@@ -166,13 +168,47 @@ export function AskPanel({
           />
           <Radio value="whole" label={asked.whole} />
         </RadioGroup>
+        <Disclosure
+          icon={<BookOpen strokeWidth={2} />}
+          label={
+            sources.length === 0
+              ? t("writer.ask.sources")
+              : t("writer.ask.sources.chosen", { count: sources.length })
+          }
+        >
+          <div className="eulen-writer-pick">
+            <p className="eulen-writer-muted">
+              {t("writer.ask.sources.help", { max: MAX_SOURCES })}
+            </p>
+            <LibraryPicker
+              from="readable"
+              label={t("writer.pick.list")}
+              searchLabel={t("writer.ask.sources.search")}
+              value={sources}
+              onChange={setSources}
+              max={MAX_SOURCES}
+              disabled={busy}
+            />
+          </div>
+        </Disclosure>
         {busy ? (
           <output className="eulen-writer-drafting">
             <Spinner />
             <span>{t("writer.ask.drafting")}</span>
           </output>
         ) : null}
-        {failure === null || busy ? null : <AskFailureMessage failure={failure} />}
+        {failure === null || busy ? null : (
+          <AskFailureMessage
+            failure={failure}
+            words={{
+              unsaved: t("writer.ask.unsaved"),
+              refused: t(sources.length === 0 ? "writer.ask.refused" : "writer.ask.refusedSources"),
+              tooLong: t("writer.ask.tooLong"),
+              gone: t(sources.length === 0 ? "writer.refused.gone" : "writer.ask.gone"),
+              failed: t("writer.ask.failed"),
+            }}
+          />
+        )}
         <div className="eulen-writer-panel-actions">
           <Button
             type="submit"
@@ -189,42 +225,5 @@ export function AskPanel({
         </div>
       </form>
     </section>
-  );
-}
-
-function AskFailureMessage({ failure }: { failure: AskFailure }) {
-  const t = useT();
-  const renderLink = useRouterAnchor();
-  if (failure.kind === "unsaved") {
-    return (
-      <p className="eulen-writer-ask-failure" role="alert">
-        {t("writer.ask.unsaved")}
-      </p>
-    );
-  }
-  if (failure.kind === "limit") {
-    return (
-      <div className="eulen-writer-ask-failure" role="alert">
-        <p lang={failure.language ?? undefined} dir="auto">
-          {failure.message}
-        </p>
-        <ButtonLink href="/plan" render={renderLink} variant="outline" size="sm">
-          {t("writer.ask.plan")}
-        </ButtonLink>
-      </div>
-    );
-  }
-  if (failure.kind === "refused") {
-    return (
-      <p className="eulen-writer-ask-failure" role="alert">
-        {t("writer.ask.refused")}
-      </p>
-    );
-  }
-  return (
-    <div className="eulen-writer-ask-failure" role="alert">
-      <p>{t("writer.ask.failed")}</p>
-      {failure.reference === null ? null : <ReferenceId id={failure.reference} />}
-    </div>
   );
 }

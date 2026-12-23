@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { GalleryVerticalEnd } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
@@ -8,6 +9,7 @@ import {
   type FeedbackReason,
 } from "../../components/answer-feedback";
 import { AttachmentList, type AttachmentItem } from "../../components/attachment";
+import { Button } from "../../components/button";
 import { FollowUps } from "../../components/follow-ups";
 import {
   AssistantMessage,
@@ -61,8 +63,7 @@ import { useRouterAnchor } from "./anchor";
 import { failureToast, inToast } from "./failures";
 import { useComposerAsk, useComposerField } from "./focus";
 import { type ChatItem, conversationItems, jobsShown, shownRuns, turnsOfExchange } from "./items";
-import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
-import { StudiesNudge, type StudiesNudgeView } from "./StudiesNudge";
+import { useMissedOffer } from "./missed";
 import { useOpenSource } from "./Workspace";
 
 /**
@@ -125,6 +126,7 @@ function sentAttachment(attachment: SentAttachment, pending: boolean): Attachmen
 const ResearchRunItem = lazy(async () => ({
   default: (await import("../research/ResearchRun")).ResearchRunItem,
 }));
+const MissedReview = lazy(() => import("../cards/MissedReview"));
 const ResearchFollower = lazy(async () => ({
   default: (await import("../research/ResearchRun")).ResearchFollower,
 }));
@@ -202,6 +204,7 @@ export function Conversation({
   const intl = useIntl();
   const navigate = useNavigate();
   const client = useApiClient();
+  const queryClient = useQueryClient();
   const conversation = useConversation();
   const turns = useLiveTurns(threadId);
   const signals = useAnswerSignals();
@@ -237,47 +240,18 @@ export function Conversation({
   const [reporting, setReporting] = useState<string | null>(null);
   /** Suggestions of deeper research the student closed, by the answer they came with. */
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
   /** Whether each run's steps are shown, as the student left them: its row can be drawn again. */
   const [trailOpen, setTrailOpen] = useState<ReadonlyMap<string, boolean>>(new Map());
   const keepTrailOpen = (runId: string) => (open: boolean) =>
     setTrailOpen((all) => new Map(all).set(runId, open));
+  const missed = useMissedOffer(detail);
+  const [reviewing, setReviewing] = useState(false);
   const followedRuns = useFollowedRuns();
   const followedSessions = useFollowedSessions();
-  /**
-   * The answer the studies nudge's one second chance shows under (20-chat.md §16), chosen once: the
-   * latest answer about a course Eulen does not know the student takes, while the profile still lacks
-   * the university or the major and the second chance has not been used on this device.
-   */
-  const [studiesAnswer, setStudiesAnswer] = useState<string | null>(null);
-  const [studiesClosed, setStudiesClosed] = useState(false);
-  /**
-   * The nudge as the student left it (the form as typed, or what it said once saved), kept here: its
-   * row can be redrawn. Undefined until the student does something with it.
-   */
-  const [studiesView, setStudiesView] = useState<StudiesNudgeView | undefined>(undefined);
 
   const shared = detail.thread.study_group_id !== null;
-
-  if (studiesAnswer === null && me !== undefined && missingStudies(me)) {
-    // Only under an answer to the student's own question: the backend judged it by the asker's
-    // profile, so in a shared thread another member's signal says nothing about this student's.
-    const asked = detail.messages.findLast(
-      (message) =>
-        signals[message.id]?.courseContextMissing === true &&
-        detail.messages.find((each) => each.id === message.parent_message_id)?.author_user_id ===
-          me.id,
-    );
-    const state = studiesNudgeState(me.id);
-    if (asked !== undefined && (state === null || state === "skipped")) {
-      setStudiesAnswer(asked.id);
-    }
-  }
-  // The second chance is used once it is shown: kept on this device, so it is never offered again.
-  const meId = me?.id ?? null;
-  useEffect(() => {
-    if (studiesAnswer !== null && meId !== null) keepStudiesNudgeState(meId, "resurfaced");
-  }, [studiesAnswer, meId]);
 
   const mayManageQueue =
     me !== undefined &&
@@ -516,7 +490,7 @@ export function Conversation({
 
   /**
    * What the answer's stream suggested, under it: deeper research (kept after the turn hands over to
-   * the thread, `useAnswerSignals`), and the studies nudge's second chance.
+   * the thread, `useAnswerSignals`).
    */
   const suggestionsFor = (answerId: string, question: string | undefined, mine: boolean) => {
     // Suggested by the backend on the asker's plan: shown to the asker alone.
@@ -524,39 +498,12 @@ export function Conversation({
       mine &&
       (signals[answerId]?.deepResearchSuggested === true ||
         turns.some((each) => each.messageId === answerId && each.deepResearchSuggested));
-    const research =
-      suggested && !declined.has(answerId) && question !== undefined ? (
-        <ResearchSuggestion
-          onAccept={() => onGoDeeper(question)}
-          onDismiss={() => setDeclined((all) => new Set(all).add(answerId))}
-        />
-      ) : null;
-    const studies =
-      studiesAnswer === answerId &&
-      !studiesClosed &&
-      me !== undefined &&
-      // Opened (its steps under way, or saved), or still missing: a profile completed elsewhere
-      // meanwhile needs no offer, but steps already opened stay until the student leaves them, since
-      // saving the first step is what completes it.
-      ((studiesView !== undefined && studiesView.step !== "offer") || missingStudies(me)) ? (
-        <StudiesNudge
-          me={me}
-          view={studiesView}
-          onViewChange={setStudiesView}
-          onSkip={() => {
-            setStudiesClosed(true);
-            // The button that held focus is gone: the composer is where the student goes on.
-            requestAnimationFrame(() => field.current?.focus());
-          }}
-        />
-      ) : null;
-    if (research === null && studies === null) return null;
-    return (
-      <>
-        {research}
-        {studies}
-      </>
-    );
+    return suggested && !declined.has(answerId) && question !== undefined ? (
+      <ResearchSuggestion
+        onAccept={() => onGoDeeper(question)}
+        onDismiss={() => setDeclined((all) => new Set(all).add(answerId))}
+      />
+    ) : null;
   };
 
   /** The reasons an unhelpful answer can be given, in the backend's identifiers (20-chat.md §18). */
@@ -566,6 +513,47 @@ export function Conversation({
   }));
 
   /** Rates an answer at once; when saving fails, the rating before comes back and the toast says so. */
+  /** Keeps an answer as a Writer document; its toast opens it. One press makes one document. */
+  const saveToWriter = (messageId: string): void => {
+    const toastId = `writer-save-${messageId}`;
+    setSaving((all) => new Set(all).add(messageId));
+    import("../writer/saveAnswer")
+      .then(({ saveAnswer }) => saveAnswer(client, queryClient, messageId))
+      .then(
+        (saved) =>
+          toast({
+            id: toastId,
+            status: "success",
+            title: intl.formatMessage(
+              { id: "message.savedToWriter" },
+              { title: `⁨${saved.title}⁩` },
+            ),
+            action: {
+              label: intl.formatMessage({ id: "message.savedToWriter.open" }),
+              onAction: () =>
+                void navigate({ to: "/writer/$documentId", params: { documentId: saved.id } }),
+            },
+          }),
+        (error: unknown) =>
+          toast(
+            failureToast(
+              error,
+              intl,
+              intl.formatMessage({ id: "message.saveToWriter.failed" }),
+              () => saveToWriter(messageId),
+              toastId,
+            ),
+          ),
+      )
+      .finally(() =>
+        setSaving((all) => {
+          const rest = new Set(all);
+          rest.delete(messageId);
+          return rest;
+        }),
+      );
+  };
+
   const rate = (message: Message, rating: FeedbackRating | null) => {
     const input =
       rating === null ? null : { rating, reasons: [] as string[], note: null as string | null };
@@ -596,6 +584,20 @@ export function Conversation({
         );
         throw error;
       });
+
+  /** Going over what they missed, offered under the newest answer of a conversation they study in. */
+  const missedFor = (index: number) =>
+    index !== items.length - 1 || running || !missed.suggested ? null : (
+      <Button
+        variant="ghost"
+        size="sm"
+        leadingIcon={<GalleryVerticalEnd strokeWidth={2} />}
+        disabled={!online}
+        onClick={() => setReviewing(true)}
+      >
+        {intl.formatMessage({ id: "threadMenu.reviewMissed" })}
+      </Button>
+    );
 
   /** Follow-up questions go under the newest answer only, once nothing is running. */
   const followUpsFor = (message: Message, index: number) =>
@@ -756,6 +758,7 @@ export function Conversation({
               <>
                 {suggestionsFor(message.id, parent?.content, mayRegenerate)}
                 {followUpsFor(message, index)}
+                {missedFor(index)}
               </>
             }
             // A finished answer with words to make cards from (28-flashcards-architecture.md §11).
@@ -768,6 +771,8 @@ export function Conversation({
                       search: { from: "message", id: message.id },
                     })
             }
+            onSave={message.content.trim() === "" ? undefined : () => saveToWriter(message.id)}
+            saving={saving.has(message.id)}
             {...(message.report === null
               ? {}
               : {
@@ -1009,6 +1014,15 @@ export function Conversation({
 
   return (
     <>
+      {reviewing && missed.newest !== null ? (
+        <Suspense fallback={null}>
+          <MissedReview
+            threadId={threadId}
+            newest={missed.newest}
+            onClose={() => setReviewing(false)}
+          />
+        </Suspense>
+      ) : null}
       {ownRuns.length === 0 ? null : (
         <Suspense fallback={null}>
           <ResearchFollower runs={ownRuns} />

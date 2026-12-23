@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
-import { Check, X } from "lucide-react";
+import { Check, Undo2, X } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -33,6 +33,7 @@ import { Radio, RadioGroup } from "../../components/radio";
 import { RollingNumber } from "../../components/rolling-number";
 import { StateMessage } from "../../components/state-message";
 import { ApiError, useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { logger } from "../../lib/log/log";
 import { cue } from "../../lib/sound/sound";
 import { useRouterAnchor } from "../chat/anchor";
@@ -47,9 +48,20 @@ import {
 } from "./api";
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
+import { CardWhy } from "./CardWhy";
 import { when } from "./format";
+import { useGoOver } from "./goOver";
+import { useKeys } from "./keys";
 import type { MessageId } from "./messages";
-import { attemptKey, refreshCards, useCards, useDue, useSet } from "./queries";
+import {
+  attemptKey,
+  refreshCards,
+  useCards,
+  useDue,
+  useExamCards,
+  useMissed,
+  useSet,
+} from "./queries";
 import {
   answeredCount,
   current,
@@ -96,13 +108,28 @@ interface SessionProps {
   retakeHref?: (attempt: Attempt) => string;
   /** The set's next review, as the backend reports it after the save (a single set's session only). */
   next?: ReactNode;
+  /**
+   * A review's answer to "How much time do you have today?" (46-courses.md §6): minutes, or null for no
+   * limit. Absent where the question is not asked (a whole set, a retake).
+   */
+  budget?: number | null;
+  /** The course the session was about, or null: a chat about its misses is about that course. */
+  course: string | null;
+  /** The cards are for an exam: not all are due yet, so none is called due. */
+  forExam?: boolean;
 }
+
+/** The answers "How much time do you have today?" offers, in minutes, beside No limit. */
+const TIME_CHOICES = [5, 10, 20] as const;
+/** How often the time left is read again: its words change by the minute. */
+const CLOCK_TICK_MS = 15_000;
 
 // ---------- Shell: the focused layer ----------
 
 function Layer({
   title,
   position,
+  clock = null,
   onLeave,
   initialFocus,
   children,
@@ -110,6 +137,8 @@ function Layer({
 }: {
   title: string;
   position: string | null;
+  /** The time left of what the student said they have, under the position. */
+  clock?: string | null;
   onLeave: () => void;
   /** Where focus starts: the prompt or the score, never Leave, which Space or Enter would press. */
   initialFocus?: RefObject<HTMLElement | null>;
@@ -136,6 +165,7 @@ function Layer({
             <bdi>{title}</bdi>
           </ModalTitle>
           {position === null ? null : <p className="eulen-study-position">{position}</p>}
+          {clock === null ? null : <p className="eulen-study-position">{clock}</p>}
         </ModalHeader>
         <ModalBody className="eulen-study-body">
           <div className="eulen-study-column">{children}</div>
@@ -154,15 +184,22 @@ function Layer({
 function Notice({
   title,
   exit,
+  initialFocus,
   children,
 }: {
   title: string;
   exit: { href: string; label: string };
+  initialFocus?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
   return (
-    <Layer title={title} position={null} onLeave={() => void navigate({ to: exit.href })}>
+    <Layer
+      title={title}
+      position={null}
+      onLeave={() => void navigate({ to: exit.href })}
+      {...(initialFocus === undefined ? {} : { initialFocus })}
+    >
       {children}
     </Layer>
   );
@@ -194,7 +231,18 @@ function digitOf(code: string): number | null {
 
 // ---------- One session ----------
 
-function Session({ title, deck: given, save, exit, retakeHref, next }: SessionProps) {
+function Session({
+  title,
+  deck: given,
+  save,
+  exit,
+  retakeHref,
+  next,
+  budget,
+  course,
+  forExam = false,
+}: SessionProps) {
+  const goOver = useGoOver();
   const t = useT();
   const navigate = useNavigate();
   const client = useApiClient();
@@ -221,8 +269,28 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
   const answerRef = useRef<HTMLDivElement>(null);
   const checkAbort = useRef<AbortController | null>(null);
 
+  // The time the student said they have runs from the first card; when it is up, the next card waits
+  // for their choice: finish here, or keep going (and the clock is put away).
+  const budgetMs = budget === undefined || budget === null ? null : budget * 60_000;
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(startedAt);
+  const [endedAt, setEndedAt] = useState<number | null>(null);
+  const [timeUp, setTimeUp] = useState(false);
+  const [kept, setKept] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const timed = budgetMs !== null && !kept;
+  useEffect(() => {
+    if (!timed) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    return () => clearInterval(timer);
+  }, [timed]);
+  const offerRef = useRef<HTMLHeadingElement>(null);
+  // Looking back at the card before this one: only to read, since its answer is already given.
+  const [looking, setLooking] = useState(false);
+  const lookRef = useRef<HTMLHeadingElement>(null);
+
   const entry = current(state);
-  const done = isDone(state);
+  const done = isDone(state) || stopped;
   const unsaved = saved === null && !discarded && answeredCount(state) > 0;
 
   // Leaving with answers not yet saved, by any way out (Esc, Leave, Back, a link, closing the tab),
@@ -268,7 +336,14 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
       dispatch(action);
     }
     if (isDone(after)) {
+      setEndedAt(Date.now());
       void runSave(after, false);
+      return;
+    }
+    if (budgetMs !== null && !kept && Date.now() - startedAt >= budgetMs) {
+      setTimeUp(true);
+      cue("open", { emphasis: "subtle" });
+      requestAnimationFrame(() => offerRef.current?.focus());
       return;
     }
     setSaid(t("cards.study.positionSaid", { position: after.index + 1, total: deck.length }));
@@ -326,8 +401,20 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
 
   const leave = () => void navigate({ to: exit.href });
 
+  const finishHere = () => {
+    setStopped(true);
+    setEndedAt(Date.now());
+    void runSave(state, true);
+  };
+
+  const keepGoing = () => {
+    setKept(true);
+    setTimeUp(false);
+    setSaid(t("cards.study.positionSaid", { position: state.index + 1, total: deck.length }));
+  };
+
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (entry === null || leaving || event.defaultPrevented) return;
+    if (entry === null || leaving || timeUp || looking || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     // A held key must not check an answer and then skip past its feedback.
     if (event.repeat) return;
@@ -392,7 +479,10 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
       <>
         <Layer title={title} position={null} onLeave={leave} initialFocus={scoreRef}>
           {saved === null ? (
-            <Saving failed={saving === "failed"} onRetry={() => void runSave(state, false)} />
+            <Saving
+              failed={saving === "failed"}
+              onRetry={() => void runSave(state, !isDone(state))}
+            />
           ) : (
             <Summary
               headingRef={scoreRef}
@@ -404,6 +494,17 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
                   : null
               }
               next={next}
+              onGoOver={() => goOver(title, outcomeOf(saved, deck).missed, course)}
+              spent={
+                budget === undefined ? null : (
+                  <p className="eulen-study-next">
+                    {t("cards.summary.spent", {
+                      count: answeredCount(state),
+                      minutes: Math.round(((endedAt ?? now) - startedAt) / 60_000),
+                    })}
+                  </p>
+                )
+              }
             />
           )}
         </Layer>
@@ -413,10 +514,84 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
   }
 
   if (entry === null) return null;
+
+  if (timeUp) {
+    return (
+      <>
+        <Layer
+          title={title}
+          position={null}
+          onLeave={leave}
+          initialFocus={offerRef}
+          footer={
+            <div className="eulen-study-grades">
+              <Button variant="outline" size="lg" onClick={keepGoing}>
+                {t("cards.time.keepGoing")}
+              </Button>
+              <Button variant="primary" size="lg" onClick={finishHere}>
+                {t("cards.time.finish")}
+              </Button>
+            </div>
+          }
+        >
+          <section className="eulen-study-summary">
+            <h2 className="eulen-study-score" ref={offerRef} tabIndex={-1}>
+              {t("cards.time.up.title")}
+            </h2>
+            <p>
+              {t(forExam ? "cards.time.up.body.exam" : "cards.time.up.body", {
+                done: answeredCount(state),
+                left: deck.length - state.index,
+              })}
+            </p>
+          </section>
+        </Layer>
+        {dialog}
+      </>
+    );
+  }
+
+  const before = state.cards[state.index - 1]?.card;
+  if (looking && before !== undefined) {
+    return (
+      <>
+        <Layer
+          title={title}
+          position={t("cards.study.previousTitle")}
+          onLeave={leave}
+          initialFocus={lookRef}
+          footer={
+            <Button variant="primary" size="lg" onClick={() => setLooking(false)}>
+              {t("cards.study.resume")}
+            </Button>
+          }
+        >
+          <article className="eulen-study-card" key="previous">
+            <h3 className="eulen-visually-hidden" ref={lookRef} tabIndex={-1}>
+              {t("cards.study.previousTitle")}
+            </h3>
+            <CardText text={before.prompt} className="eulen-study-prompt" />
+            <div className="eulen-study-answer">
+              <CardText text={before.answer} />
+              <CardWhy card={before} newTab />
+            </div>
+          </article>
+        </Layer>
+        {dialog}
+      </>
+    );
+  }
+
   const card = entry.card;
   const verdict = state.verdicts[card.id];
   const position = t("cards.study.position", { position: state.index + 1, total: deck.length });
   const answered = state.phase === "answered";
+  const left = budgetMs === null ? 0 : budgetMs - (now - startedAt);
+  const clock = !timed
+    ? null
+    : left <= 0
+      ? t("cards.time.last")
+      : t("cards.time.left", { minutes: Math.ceil(left / 60_000) });
 
   let controls: ReactNode;
   if (card.kind === "flashcard") {
@@ -480,6 +655,7 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
       <Layer
         title={title}
         position={position}
+        clock={clock}
         onLeave={leave}
         initialFocus={promptRef}
         footer={controls}
@@ -493,6 +669,8 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
             state.revealed ? (
               <div className="eulen-study-answer" ref={answerRef} tabIndex={-1}>
                 <CardText text={card.answer} />
+                <LastTime before={entry.before} t={t} />
+                <CardWhy card={card} newTab />
               </div>
             ) : null
           ) : card.kind === "multiple_choice" ? (
@@ -509,15 +687,52 @@ function Session({ title, deck: given, save, exit, retakeHref, next }: SessionPr
           {verdict !== undefined && card.kind !== "flashcard" ? (
             <div className="eulen-study-feedback" ref={feedbackRef} tabIndex={-1}>
               <Verdict correct={verdict.correct} overridden={verdict.overridden} t={t} />
+              <LastTime before={entry.before} t={t} />
+              <CardWhy card={card} newTab />
             </div>
           ) : null}
         </article>
+        {before === undefined ? null : (
+          <Button
+            variant="ghost"
+            size="sm"
+            leadingIcon={<Undo2 strokeWidth={2} className="eulen-icon-directional" />}
+            // A check under way answers this card, and takes focus when it does.
+            disabled={state.phase === "checking"}
+            onClick={() => {
+              setLooking(true);
+              requestAnimationFrame(() => lookRef.current?.focus());
+            }}
+          >
+            {t("cards.study.previous")}
+          </Button>
+        )}
         <output className="eulen-visually-hidden" aria-live="polite">
           {said}
         </output>
       </Layer>
       {dialog}
     </>
+  );
+}
+
+/**
+ * What the student answered the last time, and how often they have missed the card. Only once it is
+ * answered again: before that, a wrong answer shown is one option ruled out.
+ */
+function LastTime({ before, t }: { before: SessionCard["before"]; t: T }) {
+  if (before === undefined) return null;
+  const { answer, timesMissed } = before;
+  if (answer === null && timesMissed < 2) return null;
+  return (
+    <p className="eulen-cards-muted">
+      {[
+        answer === null ? null : t("cards.study.lastTime", { answer: isolate(answer) }),
+        timesMissed < 2 ? null : t("cards.study.timesMissed", { count: timesMissed }),
+      ]
+        .filter((part) => part !== null)
+        .join(" ")}
+    </p>
   );
 }
 
@@ -654,12 +869,18 @@ function Summary({
   exit,
   retake,
   next,
+  spent,
+  onGoOver,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   outcome: Outcome;
   exit: { href: string; label: string };
   retake: string | null;
   next: ReactNode;
+  /** A review's cards and the time they took, stated as they were. */
+  spent: ReactNode;
+  /** Takes the misses to a new chat. */
+  onGoOver: () => void;
 }) {
   const t = useT();
   const intl = useIntl();
@@ -691,13 +912,14 @@ function Summary({
         <section className="eulen-study-section">
           <h3 className="eulen-study-label">{t("cards.summary.missed")}</h3>
           <ul className="eulen-study-missed">
-            {outcome.missed.map((card) => (
+            {outcome.missed.map(({ card }) => (
               <li key={card.id}>
                 <CardText text={card.prompt} />
                 <div className="eulen-study-missed-answer">
                   <span className="eulen-study-label">{t("cards.set.answer")}</span>
                   <CardText text={card.answer} />
                 </div>
+                <CardWhy card={card} />
               </li>
             ))}
           </ul>
@@ -719,12 +941,18 @@ function Summary({
           ) : null}
         </section>
       ) : null}
+      {spent}
       {next}
       <div className="eulen-study-end">
         {retake !== null && missed > 0 ? (
           <ButtonLink href={retake} render={renderLink} variant="primary">
             {t("cards.summary.retake", { count: missed })}
           </ButtonLink>
+        ) : null}
+        {missed > 0 ? (
+          <Button variant="outline" onClick={onGoOver}>
+            {t("cards.goOver.action")}
+          </Button>
         ) : null}
         <ButtonLink
           href={exit.href}
@@ -795,23 +1023,6 @@ function LeaveDialog({
       </ModalContent>
     </Modal>
   );
-}
-
-/**
- * One `Idempotency-Key` per distinct save (A §8.5): the same answers sent again reuse their key, so a
- * retry after a lost response is the same save; different answers (a part saved, then the whole) get
- * their own, so the backend never hands back the earlier save in place of the later one.
- */
-function useKeys(): (payload: unknown) => string {
-  const [keys] = useState(() => new Map<string, string>());
-  return (payload) => {
-    const identity = JSON.stringify(payload);
-    const known = keys.get(identity);
-    if (known !== undefined) return known;
-    const key = crypto.randomUUID();
-    keys.set(identity, key);
-    return key;
-  };
 }
 
 // ---------- One set ----------
@@ -916,17 +1127,74 @@ function SetStudy({
         </Notice>
       }
     >
-      {(deck) => (
-        <Session
-          title={setTitle}
-          deck={deck}
-          save={save}
-          exit={exit}
-          retakeHref={(saved) => `${setHref}/study?scope=retake&attempt=${saved.id}`}
-          next={<NextReview setId={setId} />}
-        />
-      )}
+      {(deck) => {
+        const session = (budget?: number | null) => (
+          <Session
+            title={setTitle}
+            deck={deck}
+            save={save}
+            exit={exit}
+            retakeHref={(saved) => `${setHref}/study?scope=retake&attempt=${saved.id}`}
+            next={<NextReview setId={setId} />}
+            course={set.data.course_id}
+            {...(budget === undefined ? {} : { budget })}
+          />
+        );
+        // Reviewing what is due asks how much time there is; studying the whole set or a retake does not.
+        return scope === "due" ? (
+          <Timed title={setTitle} exit={exit} due={deck.length}>
+            {(budget) => session(budget)}
+          </Timed>
+        ) : (
+          session()
+        );
+      }}
     </Start>
+  );
+}
+
+/**
+ * "How much time do you have today?" before a review (46-courses.md §6): one tap starts it. The answer
+ * only guides the session (the time left shows, and when it is up Eulen offers to finish there); the
+ * cards stay in the backend's order.
+ */
+function Timed({
+  title,
+  exit,
+  due,
+  forExam = false,
+  children,
+}: {
+  title: string;
+  exit: { href: string; label: string };
+  due: number;
+  forExam?: boolean;
+  children: (budget: number | null) => ReactNode;
+}) {
+  const t = useT();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingId = useId();
+  const [budget, setBudget] = useState<number | null | undefined>(undefined);
+  if (budget !== undefined) return children(budget);
+  return (
+    <Notice title={title} exit={exit} initialFocus={headingRef}>
+      <section className="eulen-study-summary" aria-labelledby={headingId}>
+        <h2 className="eulen-study-score" id={headingId} ref={headingRef} tabIndex={-1}>
+          {t("cards.time.title")}
+        </h2>
+        <p>{t(forExam ? "cards.time.body.exam" : "cards.time.body", { count: due })}</p>
+        <div className="eulen-study-time">
+          {TIME_CHOICES.map((minutes) => (
+            <Button key={minutes} variant="outline" size="lg" onClick={() => setBudget(minutes)}>
+              {t("cards.time.minutes", { minutes })}
+            </Button>
+          ))}
+          <Button variant="outline" size="lg" onClick={() => setBudget(null)}>
+            {t("cards.time.open")}
+          </Button>
+        </div>
+      </section>
+    </Notice>
   );
 }
 
@@ -995,13 +1263,51 @@ export function SetStudyScreen(props: {
 
 // ---------- Across sets ----------
 
-function DueReview() {
+/** The cards a review across sets goes through, and what it says of itself. */
+type ReviewKind = "due" | "exam" | "missed";
+
+const REVIEW_WORDS: Record<ReviewKind, { title: MessageId; none: MessageId; noneBody: MessageId }> =
+  {
+    due: {
+      title: "cards.study.dueTitle",
+      none: "cards.study.nothingDueAll.title",
+      noneBody: "cards.study.nothingDueAll.body",
+    },
+    exam: {
+      title: "cards.study.examTitle",
+      none: "cards.study.nothingExam.title",
+      noneBody: "cards.study.nothingExam.body",
+    },
+    missed: {
+      title: "cards.study.missedTitle",
+      none: "cards.study.nothingMissed.title",
+      noneBody: "cards.study.nothingMissed.body",
+    },
+  };
+
+function DueReview({
+  course,
+  exam,
+  missed,
+}: {
+  course: string | null;
+  exam: string | null;
+  missed: boolean;
+}) {
   const t = useT();
   const client = useApiClient();
-  const due = useDue();
+  const kind: ReviewKind = missed ? "missed" : exam === null ? "due" : "exam";
+  const words = REVIEW_WORDS[kind];
+  const dueNow = useDue(course, kind === "due");
+  const beforeExam = useExamCards(kind === "exam" ? exam : null);
+  const lastMissed = useMissed(course, kind === "missed");
+  const due = { due: dueNow, exam: beforeExam, missed: lastMissed }[kind];
   const keyFor = useKeys();
-  const exit = { href: "/cards", label: t("cards.summary.backAll") };
-  const title = t("cards.study.dueTitle");
+  const exit =
+    course === null
+      ? { href: "/cards", label: t("cards.summary.backAll") }
+      : { href: `/courses/${course}`, label: t("cards.summary.backCourse") };
+  const title = t(words.title);
 
   if (due.data === undefined && due.isError) {
     return (
@@ -1030,30 +1336,76 @@ function DueReview() {
   return (
     <Start
       // The backend's interleaved order, kept (F9).
-      entries={due.data.cards.map((entry) => ({ card: entry.card, setId: entry.card_set_id }))}
+      entries={
+        kind === "missed" && lastMissed.data !== undefined
+          ? lastMissed.data.cards.map((entry) => ({
+              card: entry.card,
+              setId: entry.card_set_id,
+              before: { answer: entry.last_answer, timesMissed: entry.times_missed },
+            }))
+          : due.data.cards.map((entry) => ({ card: entry.card, setId: entry.card_set_id }))
+      }
       shuffle={false}
       empty={
         <Notice title={title} exit={exit}>
           <StateMessage
             tone="empty"
             character="sleeping"
-            title={t("cards.study.nothingDueAll.title")}
-            description={t("cards.study.nothingDueAll.body")}
+            title={t(words.none)}
+            description={t(words.noneBody)}
             headingLevel={2}
           />
         </Notice>
       }
     >
-      {(deck) => <Session title={title} deck={deck} save={save} exit={exit} />}
+      {(deck) =>
+        // Going over what was missed is a short, chosen thing: the time question is for a queue that
+        // builds up on its own.
+        kind === "missed" ? (
+          <Session title={title} deck={deck} save={save} exit={exit} course={course} />
+        ) : (
+          <Timed title={title} exit={exit} due={deck.length} forExam={kind === "exam"}>
+            {(budget) => (
+              <Session
+                title={title}
+                deck={deck}
+                save={save}
+                exit={exit}
+                budget={budget}
+                course={course}
+                forExam={kind === "exam"}
+              />
+            )}
+          </Timed>
+        )
+      }
     </Start>
   );
 }
 
-/** `/cards/review`: every due card across the student's sets, interleaved (F9). */
-export function DueReviewScreen() {
+/**
+ * `/cards/review`: every due card across the student's sets, interleaved (F9); with `?course=`, those of
+ * the sets filed under that course (46-courses.md §4.3), and with `&exam=` the ones to go through before
+ * that exam (§4.5). `?missed=true` is over the cards last answered wrong, across every set or the
+ * course's (29-flashcards.md §4.9).
+ */
+export function DueReviewScreen({
+  course,
+  exam = null,
+  missed = false,
+}: {
+  course: string | null;
+  exam?: string | null;
+  missed?: boolean;
+}) {
   return (
     <CardsI18n>
-      <DueReview />
+      <DueReview
+        key={`${exam ?? course ?? ""}:${missed}`}
+        course={course}
+        exam={exam}
+        missed={missed}
+      />
     </CardsI18n>
   );
 }

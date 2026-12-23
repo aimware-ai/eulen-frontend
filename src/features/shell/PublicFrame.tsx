@@ -9,14 +9,15 @@ const OTHER: Record<Locale, Locale> = { en: "ar", ar: "en" };
 
 /**
  * Before sign-in, the one language control: the other language, named in itself, so a student who
- * cannot read the current one still finds it. It changes this device's language.
+ * cannot read the current one still finds it. It changes this device's language, or the account's where
+ * one is signed in (`onLanguageChange`).
  */
-function LanguageSwitch() {
+function LanguageSwitch({ onLanguageChange }: { onLanguageChange: (language: Locale) => void }) {
   const t = useT();
   const locale = useLocale();
   const other = OTHER[locale];
   return (
-    <Button variant="ghost" size="sm" onClick={() => setDeviceLocale(other)}>
+    <Button variant="ghost" size="sm" onClick={() => onLanguageChange(other)}>
       <span lang={other}>{t(other === "ar" ? "app.language.ar" : "app.language.en")}</span>
     </Button>
   );
@@ -24,15 +25,21 @@ function LanguageSwitch() {
 
 /**
  * The frame's parts around one centered column: the mark and the language switch above it. Also used,
- * signed in, for an account that cannot open the workspace yet (`AccountGate.tsx`).
+ * signed in, for an account that cannot open the workspace yet (`AccountGate.tsx`, `SetupGate.tsx`).
  */
-export function PublicLayout({ children }: { children: ReactNode }) {
+export function PublicLayout({
+  onLanguageChange = setDeviceLocale,
+  children,
+}: {
+  onLanguageChange?: (language: Locale) => void;
+  children: ReactNode;
+}) {
   return (
     <div className="eulen-frame">
       <SkipLink />
       <header className="eulen-frame-bar">
         <HomeLink wordmark />
-        <LanguageSwitch />
+        <LanguageSwitch onLanguageChange={onLanguageChange} />
       </header>
       <main className="eulen-frame-main" id="main" tabIndex={-1} data-kind="public">
         {children}

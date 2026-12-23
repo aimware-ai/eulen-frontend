@@ -5,7 +5,7 @@ import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Checkbox, CheckboxGroup } from "../../components/checkbox";
-import { DatePicker, type IsoDate, type Weekday } from "../../components/date-picker";
+import { DatePicker, type Weekday } from "../../components/date-picker";
 import { firstDayOfWeek } from "../../components/date-picker/calendar-date";
 import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
@@ -20,6 +20,9 @@ import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
 import { useThreadDetail } from "../conversation";
+import { courseLabel, languageOf } from "../courses/api";
+import { useCourse } from "../courses/queries";
+import { usesCourses } from "../preferences/profile";
 import { deviceTimeZone, useMe } from "../preferences/usePreferences";
 import { useSkillLibrary } from "../skills";
 import {
@@ -42,9 +45,10 @@ import {
   dayName,
   definitionOf,
   MODES,
+  nowIn,
+  preparationRuns,
   type Repeat,
   type When,
-  wallClock,
   WEEKDAYS,
   weekdayOf,
   whenOf,
@@ -59,6 +63,11 @@ export interface NewTaskSearch {
   /** The kind to start with: `type`, since `kind` is the Library's filter in the shared search. */
   type?: TaskKind;
   thread?: string;
+  /** The course to prepare for (46-courses.md): the kind is then preparation, and fixed. */
+  course?: string;
+  /** The course's saved exam, which the preparation starts from: its day, and its time if known. */
+  date?: string;
+  time?: string;
 }
 
 const DEFAULT_TIME = "09:00";
@@ -70,13 +79,21 @@ function defaultRepeat(): Repeat {
   return { frequency: "daily", days: [], time: DEFAULT_TIME };
 }
 
+type Exam = Pick<NewTaskSearch, "date" | "time">;
+
 /** Where each kind starts (§6.1): watching every day, preparing ahead of a date, researching now. */
-function defaultWhen(kind: TaskKind, editing: boolean): When {
+function defaultWhen(kind: TaskKind, editing: boolean, exam: Exam = {}): When {
   switch (kind) {
     case "recurring_monitoring":
       return { mode: "repeat", repeat: defaultRepeat() };
     case "deadline_prep":
-      return { mode: "deadline", date: "", time: DEFAULT_TIME, lead: "one_day", repeat: null };
+      return {
+        mode: "deadline",
+        date: exam.date ?? "",
+        time: exam.time ?? DEFAULT_TIME,
+        lead: "one_week",
+        repeat: null,
+      };
     default:
       return editing ? { mode: "at", date: "", time: DEFAULT_TIME } : { mode: "now" };
   }
@@ -161,7 +178,13 @@ function NewTask({ search }: { search: NewTaskSearch }) {
   }
   return (
     <Frame back={back}>
-      <TaskForm task={null} initialKind={search.type ?? null} threadId={search.thread ?? null} />
+      <TaskForm
+        task={null}
+        initialKind={search.type ?? null}
+        threadId={search.thread ?? null}
+        courseId={search.course ?? null}
+        exam={search}
+      />
     </Frame>
   );
 }
@@ -218,14 +241,14 @@ function EditTask({ taskId }: { taskId: string }) {
   }
   return (
     <Frame back={back}>
-      <TaskForm task={task} initialKind={task.kind} threadId={task.thread_id} />
+      <TaskForm
+        task={task}
+        initialKind={task.kind}
+        threadId={task.thread_id}
+        courseId={task.course_id}
+      />
     </Frame>
   );
-}
-
-/** Today on the clock of `timeZone`, the earliest day a schedule can name. */
-function todayIn(timeZone: string): IsoDate {
-  return wallClock(new Date().toISOString(), timeZone).date;
 }
 
 type Errors = Partial<Record<RefusalField | "days" | "date", string>>;
@@ -235,10 +258,15 @@ function TaskForm({
   task,
   initialKind,
   threadId,
+  courseId,
+  exam,
 }: {
   task: Task | null;
   initialKind: TaskKind | null;
   threadId: string | null;
+  /** The course a preparation prepares for: fixes the kind, and is named above the instruction. */
+  courseId: string | null;
+  exam?: Exam;
 }) {
   const intl = useIntl();
   const t = (id: MessageId, values?: Record<string, string | number>) =>
@@ -250,7 +278,11 @@ function TaskForm({
   const me = useMe().data;
   const limits = useTaskCapabilities();
   const library = useSkillLibrary().data;
+  /** A task has no one to work through a conversation with, so the skills for that are not offered. */
+  const categories = (library?.categories ?? []).filter((category) => !category.chat_only);
   const thread = useThreadDetail(threadId);
+  const course = useCourse(courseId);
+  const locale = languageOf(intl);
   const editing = task !== null;
 
   const timeZone = task?.timezone ?? me?.timezone ?? deviceTimeZone() ?? "UTC";
@@ -259,7 +291,7 @@ function TaskForm({
   const [instruction, setInstruction] = useState(task?.instruction ?? "");
   const [url, setUrl] = useState(task?.monitoring_target_url ?? "");
   const [when, setWhen] = useState<When>(
-    existing ?? defaultWhen(initialKind ?? "recurring_monitoring", editing),
+    existing ?? defaultWhen(initialKind ?? "recurring_monitoring", editing, exam),
   );
   /** A task whose schedule the form cannot show keeps it until the student chooses another. */
   const [keepCustom, setKeepCustom] = useState(task !== null && existing === null);
@@ -282,7 +314,8 @@ function TaskForm({
     () => [...WEEKDAYS.slice(firstDay), ...WEEKDAYS.slice(0, firstDay)],
     [firstDay],
   );
-  const today = todayIn(timeZone);
+  // The earliest day a schedule can name.
+  const today = nowIn(timeZone).date;
 
   const chooseKind = (next: TaskKind) => {
     setKind(next);
@@ -343,7 +376,7 @@ function TaskForm({
   };
 
   const definition = (): TaskDefinition & { run_now: boolean } => {
-    const chosen = (library?.categories ?? []).flatMap((category) => {
+    const chosen = categories.flatMap((category) => {
       const skill = chosenIn(category);
       return skill === null ? [] : [skill];
     });
@@ -377,7 +410,7 @@ function TaskForm({
     }
     const { run_now: runNow, ...body } = definition();
     setPending(true);
-    const request = { ...body, kind, thread_id: threadId, run_now: runNow };
+    const request = { ...body, kind, thread_id: threadId, run_now: runNow, course_id: courseId };
     const signature = JSON.stringify(request);
     if (key.current === null || key.current.body !== signature) {
       key.current = { body: signature, value: crypto.randomUUID() };
@@ -456,6 +489,28 @@ function TaskForm({
     </>
   );
 
+  /** How many times a preparation will run and on which days, before it is saved: each one is charged. */
+  const runsHint = (deadline: Extract<When, { mode: "deadline" }>) => {
+    const runs = preparationRuns(deadline, nowIn(timeZone), {
+      begun: task !== null && task.last_run_at !== null,
+      moved:
+        existing?.mode === "deadline" &&
+        (existing.date !== deadline.date || existing.time !== deadline.time),
+    });
+    if (runs.length === 0) return {};
+    const days = runs.map((run) =>
+      run === null
+        ? t("tasks.form.runs.now")
+        : intl.formatDate(run, { dateStyle: "medium", timeZone: "UTC" }),
+    );
+    return {
+      description: t("tasks.form.runs", {
+        count: runs.length,
+        days: intl.formatList(days, { type: "conjunction" }),
+      }),
+    };
+  };
+
   let whenFields = null;
   if (keepCustom) {
     whenFields = (
@@ -524,6 +579,7 @@ function TaskForm({
               const lead = LEADS.find((each) => each === value);
               if (lead !== undefined) setWhen({ ...when, lead: lead satisfies PreparationLead });
             }}
+            {...runsHint(when)}
           />
         ) : (
           repeatFields(when.repeat, "eulen-task-prep")
@@ -543,7 +599,15 @@ function TaskForm({
         {t(editing ? "tasks.form.editTitle" : "tasks.form.newTitle")}
       </h2>
 
-      {editing ? null : (
+      {courseId === null || !usesCourses(me) ? null : (
+        <p className="eulen-tasks-course" dir="auto">
+          {course.data === undefined
+            ? t("tasks.form.course.loading")
+            : t("tasks.form.course", { course: courseLabel(locale, course.data) })}
+        </p>
+      )}
+
+      {editing || courseId !== null ? null : (
         <RadioGroup
           legend={t("tasks.form.kind")}
           variant="cards"
@@ -642,7 +706,7 @@ function TaskForm({
         </p>
       </fieldset>
 
-      {(library?.categories ?? []).map((category) => (
+      {categories.map((category) => (
         <Select
           key={category.id}
           label={category.name}

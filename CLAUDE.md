@@ -128,6 +128,7 @@ Start with `frontend-craft:using-frontend-craft` (the router), then load every s
 - **The craft bar is Apple's**, as encoded in `frontend-craft`: clarity, content first, purposeful motion and depth, and detail carried into every state. Apple supplies principles and rigor, not native chrome. Eulen must behave like an excellent web application in every supported browser, not like a copy of an iOS or macOS app.
 - **Do not invent visual identity.** Color, type, iconography, spacing and motion come from the repository's design system. Use no ad-hoc values outside its tokens. If the system lacks something you need, extend it through `design-system-architecture` and flag the addition in your report.
 - **A new surface with no committed direction** needs a written brief (`design-direction`), approved by the founders, before any UI is built.
+- **These two rules, and the app's design direction, govern the app.** The marketing site is free of them (§4.6).
 - **Design how it works, not only how it looks.** Judge changes by behavior, flow and every state: empty, loading, partial, error, offline, over-limit and success. A good idea implemented sloppily is not acceptable.
 
 ### 4.2 Operating rules
@@ -173,9 +174,27 @@ Start with `frontend-craft:using-frontend-craft` (the router), then load every s
 
 Every feature provides complete keyboard operation with visible focus, correct screen-reader semantics, usable layouts at large text sizes, dark and increased-contrast appearances, forced-colors support, reduced-motion alternatives, meaning never conveyed by color alone, and the target sizes in §4.2. An inaccessible feature is not complete.
 
+**Testing exceptions for the marketing site** (founders' decision, 2026-12-20; `docs/design/38-site-structure.md` §9.1). For `site/` only, three checks are permanently not required:
+- testing with a screen reader (VoiceOver or any other);
+- testing on a real phone;
+- measuring motion's frame times on a low-end device.
+
+The floor itself still binds the site in full. Its semantics, keyboard operation, large text, forced colors, reduced motion and target sizes are verified by automated means: role and name queries in unit tests, an axe WCAG 2.2 AA scan of each page in the site's end-to-end tests, and scripted keyboard and display runs. Where a site document lists these three checks as not verified, they are not owed. The app is unchanged: every check above still applies to it.
+
 ### 4.5 How to treat these laws
 
 They are heuristics. Most of the evidence comes from laboratory tasks, not interfaces. Use them as design inputs, then validate against real behavior. Never cite a number (for example "7±2" or "400 ms") as a law. Use the budgets above.
+
+### 4.6 The marketing site
+
+The marketing site (`site/`, served at `eulen.ai`) is **free, open and creatively unrestricted** (founders' decision, 2026-12-19).
+
+- **What it keeps from the app:** only the minimum brand identity, for consistency. That is the name and its lockup, the mark, Royal Blue, Ivory, and Eulen's character.
+- **What it is free of:** the app's design direction (`docs/design/02-direction.md`) and the limits of its design system. That includes the identity rules in §4.1, the restraint on color, scale and motion, and where Eulen's character may appear.
+  - The site writes its own values in `site/src/styles/site-tokens.css`.
+  - Site designs may be explored and built for the founders to review, without waiting for an approved brief.
+- **Expressive and user-facing.** The site is creative, expressive and warm. Its messaging speaks to the people it is for: their deepest needs and aspirations, and the value Eulen brings them. It never talks technology or architecture.
+- **What still binds it:** the accessibility floor (§4.4, with its testing exceptions for the site), the bilingual experience (§5), the copy constraints and honesty rule (§6), and security (§7.4).
 
 ---
 

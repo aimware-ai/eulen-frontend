@@ -12,6 +12,7 @@ import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { CAPABILITIES_KEY } from "../capabilities";
 import { capabilitiesSchema } from "../capabilities/api";
 import { ME_KEY, type Me } from "../preferences";
+import type { NewTaskSearch } from "./TaskFormScreen";
 
 vi.mock("../../lib/sound/sound", () => ({
   cue: vi.fn<() => void>(),
@@ -42,7 +43,11 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: "Asia/Amman",
   created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
   institution_admin: false,
+  university_unlisted: false,
 };
 
 const matrix = {
@@ -144,14 +149,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
 });
 
-function setup(
-  search: { type?: "recurring_monitoring" | "parallel_research" } = {},
-  { planKnown = true }: { planKnown?: boolean } = {},
-) {
+function setup(search: NewTaskSearch = {}, { planKnown = true }: { planKnown?: boolean } = {}) {
   const client = createApiClient({
     baseUrl: "https://api.test",
     tokens: {
@@ -278,6 +281,40 @@ describe("setting up a task", () => {
       monitoring_target_url: null,
     });
     expect(body).not.toHaveProperty("thread_id");
+  });
+
+  it("starts an exam's preparation a week ahead, saying each run and its cost before it is saved", async () => {
+    const user = userEvent.setup();
+    const course = "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e70";
+    created = () => json({ ...TASK, kind: "deadline_prep", rrule: null });
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-04T09:00:00Z") });
+    setup({ type: "deadline_prep", course });
+    await user.click(await screen.findByRole("button", { name: /^Deadline(?! time)/u }));
+    await user.click(await screen.findByRole("button", { name: /January 20/u }));
+    const lead = await screen.findByRole("combobox", { name: "Start preparing" });
+    expect(lead).toHaveTextContent("1 week before");
+    expect(
+      screen.getByText(
+        "Runs 3 times: Jan 13, 2027, Jan 17, 2027, and Jan 19, 2027. Each run uses your allowance.",
+      ),
+    ).toBeVisible();
+    await user.click(lead);
+    await user.click(await screen.findByRole("option", { name: "1 day before" }));
+    expect(
+      screen.getByText("Runs once: Jan 19, 2027. Each run uses your allowance."),
+    ).toBeVisible();
+    await user.type(
+      screen.getByRole("textbox", { name: "What are you preparing for?" }),
+      "Focus on membranes",
+    );
+    await user.click(screen.getByRole("button", { name: "Set up task" }));
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(bodyOf(posts()[0]![1])).toMatchObject({
+      kind: "deadline_prep",
+      course_id: course,
+      deadline_at: "2027-01-20T09:00:00",
+      prepare_before: "one_day",
+    });
   });
 
   it("says the page could not open when the plan cannot be read, never that tasks are not in it", async () => {

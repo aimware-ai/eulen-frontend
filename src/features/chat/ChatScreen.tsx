@@ -10,10 +10,8 @@ import { type ThreadDetail, useThread } from "../conversation";
 import { useMe } from "../preferences/usePreferences";
 import { useGroupMembers, useStudyGroups } from "../study-groups/useStudyGroups";
 import { ChatComposer } from "./ChatComposer";
-import { useComposerField } from "./focus";
-import { dayPartOf, greetingFor, untilNextPart } from "./greeting";
+import { useOpeningLine } from "./opening-line";
 import { useStartPlace } from "./start-place";
-import { keepStudiesNudgeState, missingStudies, studiesNudgeState } from "./studies";
 
 import { useWorkspacePlace } from "./routing";
 import { useComposerWriting } from "./writing";
@@ -22,8 +20,9 @@ import "./chat.css";
 
 /** The conversation loads with the first thread opened, not with the new chat (§8.1 D). */
 const Conversation = lazy(async () => ({ default: (await import("./Conversation")).Conversation }));
-/** The studies nudge and the archived thread's banner load only where they are shown (§8.1 D). */
-const StudiesNudge = lazy(async () => ({ default: (await import("./StudiesNudge")).StudiesNudge }));
+/** Ways to start, for someone with no conversation yet (46-courses.md §7). */
+const Starters = lazy(async () => ({ default: (await import("./Starters")).Starters }));
+/** The archived thread's banner loads only where it is shown (§8.1 D). */
 const ArchivedBanner = lazy(async () => ({
   default: (await import("./ArchivedBanner")).ArchivedBanner,
 }));
@@ -37,82 +36,13 @@ function isUnavailable(error: unknown): boolean {
 }
 
 /**
- * The studies nudge on the new chat (20-chat.md §16): offered while the profile lacks the university or
- * the major and the student has not answered it on this device. Decided once, when the profile is known,
- * so the offer does not leave while it is being answered.
- */
-function NewChatNudge() {
-  const me = useMe().data;
-  const field = useComposerField();
-  const [offered, setOffered] = useState<boolean | null>(null);
-  if (offered === null && me !== undefined) {
-    setOffered(missingStudies(me) && studiesNudgeState(me.id) === null);
-  }
-  if (!offered || me === undefined) return null;
-  return (
-    <Suspense fallback={null}>
-      <StudiesNudge
-        me={me}
-        onSkip={() => {
-          keepStudiesNudgeState(me.id, "skipped");
-          setOffered(false);
-          // The button that held focus is gone: the composer is where the student goes on.
-          field.current?.focus();
-        }}
-      />
-    </Suspense>
-  );
-}
-
-/**
- * The new chat's opening line (20-chat.md §4.4): one of the lines for the time of day on the student's
- * clock, chosen as the new chat opens and kept while it stays, so it never changes under them; if the
- * page is still open when the next part of the day begins, a line for that part takes its place.
- */
-function useGreeting() {
-  const [greeting, setGreeting] = useState(() => {
-    const now = new Date();
-    return { part: dayPartOf(now), line: greetingFor(now) };
-  });
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // Only a new part of the day changes the line: a clock set back, or a timer that fires early or
-    // late, leaves the student's line as it is.
-    const check = () => {
-      clearTimeout(timer);
-      const now = new Date();
-      const part = dayPartOf(now);
-      setGreeting((current) =>
-        part === current.part ? current : { part, line: greetingFor(now) },
-      );
-      const wait = untilNextPart(now);
-      if (wait === null) return;
-      // A second past the edge, so the clock is surely in the next part when it is read.
-      timer = setTimeout(check, wait + 1000);
-    };
-    // A device that slept holds its timers; coming back to the page reads the clock again at once.
-    const onVisible = () => {
-      if (document.visibilityState === "visible") check();
-    };
-    check();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
-  return greeting.line;
-}
-
-/**
  * The new chat (`/`): Eulen's character and its opening line above the composer, until the first
  * message. The character is ready, and waits on the student while they write (17-character.md §9). It
  * rests with the composer in the column's middle, and what opens in it makes room above and below (§4.2).
  */
 function NewChat() {
-  const intl = useIntl();
   const writing = useComposerWriting();
-  const greeting = useGreeting();
+  const title = useOpeningLine();
   const content = useRef<HTMLDivElement>(null);
   useStartPlace(content);
   return (
@@ -121,10 +51,12 @@ function NewChat() {
         <StateMessage
           tone="empty"
           headingLevel={2}
-          title={intl.formatMessage({ id: greeting })}
+          title={title}
           character={writing ? "waiting" : "idle"}
         />
-        <NewChatNudge />
+        <Suspense fallback={null}>
+          <Starters />
+        </Suspense>
       </div>
     </div>
   );

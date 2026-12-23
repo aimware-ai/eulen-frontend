@@ -17,8 +17,3 @@ export function kindWords(t: T, kind: string): string | null {
   if (kind === "slides") return t("writer.kind.slides");
   return null;
 }
-
-/** A title isolated in its own direction inside a sentence of the interface's (`CLAUDE.md` §5). */
-export function isolate(text: string): string {
-  return `⁨${text}⁩`;
-}

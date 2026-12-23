@@ -108,9 +108,11 @@ The PDF is untrusted (`CLAUDE.md` §7.4). The policy does not loosen; PDF.js is 
 
 ## 10. Asking about a selection
 
-Selecting text in the reader shows its actions at the reader's foot (B §5.4): **Ask about this** and **Copy with citation**.
+Selecting text in the reader shows its actions at the reader's foot (B §5.4): **Ask about this**, **Make a card** and **Save to Library**, with the rest under **More**.
 
 - **Ask about this** adds to the composer's draft a quotation headed by its source ("From Lecture 4.pdf, p. 3:" then `> the passage`) and narrows the turn to the file (`ScopeRequest` `library_item` or `attachment`, replacing any narrowing the draft had). On the reader's own address it goes to the new chat (`/`); beside a conversation, to that conversation's composer, which takes focus (below 88 rem, where the panel is a sheet over the composer, the sheet closes first). Nothing is sent. The page in the heading is a locator and keeps its digits.
+- **Two ready questions** ("Explain it simply", "Pick out the key ideas") do what Ask does with the question already written. Nothing is sent.
+- **Make a card** opens a small form with the passage as its answer and a set to put it in (a new one, or one of the student's). The backend keeps the page and the words only where it finds them in the file (`28-flashcards-architecture.md` §6.2). Its code loads when it is first opened.
 - **Copy with citation** writes `“passage” (Title, p. 3)` to the clipboard (Arabic: `«…» (العنوان، ص. 3)`).
 - **Save to Library** (F2, approved 2026-12-10) saves the selection as a passage of the Library (`POST /v1/library/items/passage`), with the file's title and the page. The backend matches the words against the file's own text (white space, line-end hyphens, ligatures and quotation marks aside) and keeps the file's text; words it cannot find there are refused (`passage_not_in_file`) and said so ("Try selecting fewer words."), never saved as if they were. The same passage saved again answers "Already in your Library". A saved passage from the student's own file carries `source_file`, so its Library page offers "Read in the file" at its page. A selection longer than 2,000 characters is refused before it is sent.
 

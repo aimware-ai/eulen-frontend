@@ -40,12 +40,24 @@ function Sources({ withFiles, withStudies }: { withFiles: boolean; withStudies: 
     { id: "l2", label: t("demo.sources.item2"), description: t("library.scope.kind.passage") },
     { id: "l3", label: t("demo.sources.item3"), description: t("library.scope.kind.reference") },
   ]);
+  const courses = useDemoLibrary([
+    { id: "c1", label: t("demo.sources.course1"), description: t("demo.sources.university") },
+    { id: "c2", label: t("demo.sources.course2"), description: t("demo.sources.university") },
+  ]);
   return (
     <SourcePicker
       value={value}
       onValueChange={setValue}
       files={files}
       library={library}
+      documents={{
+        results: [{ id: "d1", label: t("demo.sources.document1") }],
+        pending: false,
+        failed: false,
+        onRetry: () => undefined,
+        onMore: null,
+      }}
+      courses={courses}
       course={withStudies ? t("demo.sources.studies") : null}
       max={50}
     />
@@ -65,6 +77,21 @@ function LibraryStates() {
         onQueryChange: () => undefined,
         results: [],
         waiting: false,
+        pending: state === "pending",
+        failed: state === "failed",
+        onRetry: () => setState("pending"),
+      }}
+      documents={{
+        results: [],
+        pending: state === "pending",
+        failed: state === "failed",
+        onRetry: () => setState("pending"),
+        onMore: null,
+      }}
+      courses={{
+        query: "",
+        onQueryChange: () => undefined,
+        results: [],
         pending: state === "pending",
         failed: state === "failed",
         onRetry: () => setState("pending"),

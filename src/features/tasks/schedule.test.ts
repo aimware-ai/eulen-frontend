@@ -4,7 +4,15 @@ import { LOCALES } from "../../lib/i18n/locales";
 import { MESSAGES as APP_MESSAGES } from "../../lib/i18n/messages";
 import type { Task } from "./api";
 import { TASKS_MESSAGES, type MessageId } from "./messages";
-import { definitionOf, repeatOf, ruleOf, scheduleWords, wallClock, whenOf } from "./schedule";
+import {
+  definitionOf,
+  preparationRuns,
+  repeatOf,
+  ruleOf,
+  scheduleWords,
+  wallClock,
+  whenOf,
+} from "./schedule";
 
 function intlFor(locale: "en" | "ar") {
   return createIntl({
@@ -33,12 +41,14 @@ function task(overrides: Partial<Task> = {}): Task {
     timezone: "Asia/Amman",
     rrule: "FREQ=DAILY;BYHOUR=9;BYMINUTE=0;BYSECOND=0",
     next_run_at: "2026-12-10T06:00:00Z",
+    upcoming_runs: [],
     deadline_at: null,
     prepare_before_minutes: 1440,
     skills: [],
     consecutive_failures: 0,
     check_credits: null,
     thread_id: null,
+    course_id: null,
     monitoring_target_url: null,
     created_at: null,
     last_run_at: null,
@@ -130,6 +140,57 @@ describe("the backend's fields", () => {
   });
 });
 
+describe("a preparation's runs", () => {
+  const exam = { mode: "deadline", date: "2027-01-12", time: "10:00", repeat: null } as const;
+  const early = { date: "2026-12-22", time: "12:00" };
+
+  it("runs at its lead and at each shorter one in days, and once for a lead of a day or less", () => {
+    expect(preparationRuns({ ...exam, lead: "one_week" }, early)).toEqual([
+      "2027-01-05",
+      "2027-01-09",
+      "2027-01-11",
+    ]);
+    expect(preparationRuns({ ...exam, lead: "three_days" }, early)).toEqual([
+      "2027-01-09",
+      "2027-01-11",
+    ]);
+    expect(preparationRuns({ ...exam, lead: "one_day" }, early)).toEqual(["2027-01-11"]);
+    expect(preparationRuns({ ...exam, lead: "one_hour" }, early)).toEqual(["2027-01-12"]);
+    expect(preparationRuns({ ...exam, lead: "at_deadline" }, early)).toEqual(["2027-01-12"]);
+  });
+
+  it("runs once right away where the start has passed, then what is still ahead", () => {
+    const now = { date: "2027-01-10", time: "12:00" };
+    expect(preparationRuns({ ...exam, lead: "one_week" }, now)).toEqual([null, "2027-01-11"]);
+    expect(preparationRuns({ ...exam, lead: "one_day" }, { ...now, date: "2027-01-11" })).toEqual([
+      null,
+    ]);
+  });
+
+  it("waits for a run less than half a day away instead of running right away too", () => {
+    const now = { date: "2027-01-10", time: "23:30" };
+    expect(preparationRuns({ ...exam, lead: "one_week" }, now)).toEqual(["2027-01-11"]);
+  });
+
+  it("goes on with what is ahead once it has run, and starts again only for a moved deadline", () => {
+    const now = { date: "2027-01-10", time: "12:00" };
+    const last = { date: "2027-01-11", time: "20:00" };
+    const begun = { begun: true, moved: false };
+    expect(preparationRuns({ ...exam, lead: "one_week" }, now, begun)).toEqual(["2027-01-11"]);
+    expect(preparationRuns({ ...exam, lead: "one_week" }, last, begun)).toEqual([]);
+    expect(
+      preparationRuns({ ...exam, lead: "one_week" }, last, { begun: true, moved: true }),
+    ).toEqual([null]);
+  });
+
+  it("says no run for a deadline that has passed, or none chosen", () => {
+    expect(
+      preparationRuns({ ...exam, lead: "one_week" }, { date: "2027-01-12", time: "10:00" }),
+    ).toEqual([]);
+    expect(preparationRuns({ ...exam, date: "", lead: "one_week" }, early)).toEqual([]);
+  });
+});
+
 describe("a task's schedule, read back", () => {
   it("reads an instant on the task's own clock, across the date line", () => {
     expect(wallClock("2026-12-31T22:30:00Z", "Asia/Amman")).toEqual({
@@ -211,5 +272,9 @@ describe("in words", () => {
     const ar = wordsFor("ar");
     expect(scheduleWords(en.intl, en.format, prep)).toMatch(/^Once, 1 day before Jan 12, 2027/u);
     expect(scheduleWords(ar.intl, ar.format, prep)).toMatch(/^مرة واحدة، قبل يوم من/u);
+    // Several runs: where they start, never "once".
+    const week = { ...prep, prepare_before_minutes: 7 * 24 * 60 };
+    expect(scheduleWords(en.intl, en.format, week)).toMatch(/^From 1 week before Jan 12, 2027/u);
+    expect(scheduleWords(ar.intl, ar.format, week)).toMatch(/^ابتداءً قبل أسبوع من/u);
   });
 });

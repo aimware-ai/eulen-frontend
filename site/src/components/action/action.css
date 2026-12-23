@@ -1,0 +1,16 @@
+/*
+ * The site's ways in keep their whole label at every text size (docs/design/44-site-header.md §5): where
+ * a label no longer fits on one line (a narrow screen with the largest text), it wraps inside the button
+ * and the button grows, rather than running past the screen's edge. At every other size it is the app's
+ * button, unchanged: one line, at the button's own height.
+ */
+.eulen-button.site-action {
+  flex-shrink: 1;
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: var(--button-height);
+  padding-block: 0.35em;
+  line-height: 1.2;
+  white-space: normal;
+  text-wrap: balance;
+}

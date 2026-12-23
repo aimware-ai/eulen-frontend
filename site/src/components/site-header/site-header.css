@@ -1,0 +1,626 @@
+/*
+ * The site's header (docs/design/44-site-header.md). It lies over the top of the page, on the page's own
+ * ground, so the hero's field runs up behind it; once the page has scrolled it floats on a surface of
+ * the page's ground, steps out of the way as the visitor reads on, and returns whenever they scroll back.
+ * Its controls are the app's buttons (button.css), so they press and settle as the app's do.
+ */
+
+/* A place reached by its address, a link or the keyboard stops below the header, never under it. */
+html {
+  scroll-padding-block-start: calc(var(--site-header-height) + var(--space-4));
+}
+
+/* ---------- The skip link: first on the page, seen only once it has focus ---------- */
+
+.site-skip {
+  position: fixed;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  corner-shape: var(--corner-shape);
+  background-color: var(--color-text-primary);
+  color: var(--color-background);
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  translate: 0 calc(-100% - var(--space-4));
+}
+
+.site-skip:focus-visible {
+  translate: 0 0;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- The bar ---------- */
+
+.site-header-sentinel {
+  block-size: 0;
+}
+
+.site-header {
+  /* As wide as the hero's words, so the brand stands over the headline. */
+  --site-header-gutter: clamp(1.25rem, 7vw, 9rem);
+
+  container: site-header / inline-size;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  block-size: var(--site-header-height);
+  /* Over the page's first section, which starts under it: its ground runs up behind the bar. */
+  margin-block-end: calc(-1 * var(--site-header-height));
+  border-block-end: 1px solid transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  transition:
+    translate var(--motion-enter) var(--ease-out-strong),
+    background-color var(--motion-control-color) var(--ease-standard),
+    border-color var(--motion-control-color) var(--ease-standard);
+}
+
+/* Floating, once the page has scrolled: on the page's ground, over whatever passes under it. */
+.site-header[data-floating] {
+  background-color: color-mix(in oklab, var(--color-background) 88%, transparent);
+  border-block-end-color: var(--color-border-hairline);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/*
+ * Over a dark ground (Moments' night, Eulen's blue, the footer) the bar is a dark glass with Ivory words,
+ * the app's dark brand blue for the mark, and its controls to match: the ink button turns Ivory. The
+ * panel under it keeps the page's light values (below).
+ */
+.site-header[data-floating][data-tone="dark"] {
+  --color-text-primary: var(--site-color-ivory);
+  --color-background: var(--site-night-deep);
+  --color-fill: color-mix(in oklab, var(--site-color-ivory) 14%, transparent);
+  --color-focus: var(--site-color-ivory);
+  --color-border-hairline: color-mix(in oklab, var(--site-color-ivory) 14%, transparent);
+  --color-brand: var(--site-brand-on-night);
+
+  background-color: color-mix(in oklab, var(--site-night-deep) 72%, transparent);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .site-header[data-floating],
+  .site-header[data-floating][data-tone="dark"] {
+    background-color: var(--color-background);
+  }
+}
+
+/* The page's light values, taken where they are set, for the panel to keep under a dark bar. */
+:root {
+  --site-header-light-text: var(--color-text-primary);
+  --site-header-light-secondary: var(--color-text-secondary);
+  --site-header-light-ground: var(--color-background);
+  --site-header-light-fill: var(--color-fill);
+  --site-header-light-focus: var(--color-focus);
+  --site-header-light-hairline: var(--color-border-hairline);
+  --site-header-light-brand: var(--color-brand);
+}
+
+/* Away while the visitor reads on; back the moment they scroll up, or reach for it with the keyboard. */
+.site-header[data-away] {
+  translate: 0 calc(-100% - 1px);
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-in);
+}
+
+.site-header-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  block-size: 100%;
+  padding-inline: var(--site-header-gutter);
+}
+
+.site-header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-min);
+  margin-inline-end: clamp(var(--space-2), 2.5vw, var(--space-8));
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner-shape);
+}
+
+.site-header-brand:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.site-header-brand .site-header-mark {
+  block-size: 2rem;
+}
+
+.site-header-nav {
+  display: flex;
+}
+
+.site-header-list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-header-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.site-header-end > .eulen-button[data-variant="primary"] {
+  margin-inline-start: var(--space-2);
+}
+
+.site-header-chevron,
+.site-header-menu-icon {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.site-header-chevron {
+  margin-inline-start: calc(-1 * var(--space-1));
+  transition: rotate var(--motion-chevron) var(--ease-standard);
+}
+
+.site-header-product[aria-expanded="true"] {
+  background-color: var(--color-fill);
+}
+
+.site-header-product[aria-expanded="true"] .site-header-chevron {
+  rotate: 180deg;
+}
+
+.site-header-menu {
+  display: none;
+}
+
+/*
+ * Narrow: the brand, Start free and Menu, below the width the bar's parts need with their margins
+ * (about 47rem of words and controls, measured in both languages). In the page's rem, so larger text
+ * reaches the menu sooner.
+ */
+@container site-header (width < 58rem) {
+  .site-header-nav,
+  .site-header-wide {
+    display: none;
+  }
+
+  .site-header-menu {
+    display: inline-flex;
+  }
+
+  .site-header-end > .eulen-button[data-variant="primary"] {
+    margin-inline-start: 0;
+  }
+}
+
+/* The narrowest screens with the largest text: Start free goes to the menu, which holds it too. */
+@container site-header (width < 22rem) {
+  .site-header-end > .eulen-button[data-variant="primary"] {
+    display: none;
+  }
+
+  .site-header .eulen-wordmark {
+    display: none;
+  }
+}
+
+/* ---------- Product's panel ---------- */
+
+.site-panel {
+  --color-text-primary: var(--site-header-light-text);
+  --color-text-secondary: var(--site-header-light-secondary);
+  --color-background: var(--site-header-light-ground);
+  --color-fill: var(--site-header-light-fill);
+  --color-focus: var(--site-header-light-focus);
+  --color-border-hairline: var(--site-header-light-hairline);
+  --color-brand: var(--site-header-light-brand);
+
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline: var(--site-header-gutter);
+  box-sizing: border-box;
+  max-block-size: calc(100dvh - var(--site-header-height) - var(--space-6));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-6) var(--space-8) var(--space-3);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-dialog);
+  corner-shape: var(--corner-shape);
+  background-color: var(--color-background);
+  box-shadow: var(--elevation-float);
+  color: var(--color-text-primary);
+  transition:
+    opacity var(--motion-menu-in) var(--ease-out),
+    translate var(--motion-menu-in) var(--ease-out),
+    display var(--motion-menu-out) allow-discrete;
+}
+
+.site-panel[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 calc(-1 * var(--space-2));
+  transition-duration: var(--motion-menu-out);
+  transition-timing-function: var(--ease-in);
+}
+
+@starting-style {
+  .site-panel:not([hidden]) {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--space-2));
+  }
+}
+
+.site-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.15fr);
+  gap: var(--space-6) var(--space-8);
+  align-items: start;
+}
+
+.site-panel-title {
+  margin: 0 0 var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.site-panel-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-panel-chapter,
+.site-panel-moment,
+.site-panel-still,
+.site-panel-onward {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  transition: background-color var(--motion-control-color) var(--ease-standard);
+}
+
+.site-panel-chapter,
+.site-panel-moment {
+  display: grid;
+  align-content: center;
+  gap: 0.125rem;
+  box-sizing: border-box;
+  min-block-size: var(--target-min);
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+}
+
+.site-panel-name {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.site-panel-text {
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+}
+
+.site-panel-moment {
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+}
+
+.site-panel-still {
+  display: grid;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+}
+
+.site-panel-image {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
+  background-color: var(--color-fill);
+}
+
+.site-panel-still-label,
+.site-panel-onward {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-semibold);
+}
+
+.site-panel-arrow {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  transition: translate var(--motion-control-color) var(--ease-standard);
+}
+
+.site-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-6);
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.site-panel-onward {
+  min-block-size: var(--target-min);
+  margin-inline: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+}
+
+.site-panel-gap {
+  flex: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-panel-chapter:hover,
+  .site-panel-moment:hover,
+  .site-panel-still:hover,
+  .site-panel-onward:hover {
+    background-color: var(--color-fill);
+  }
+
+  .site-panel-still:hover .site-panel-arrow,
+  .site-panel-onward:hover .site-panel-arrow {
+    translate: 0.125rem 0;
+  }
+
+  .site-panel-still:hover .site-panel-arrow:dir(rtl),
+  .site-panel-onward:hover .site-panel-arrow:dir(rtl) {
+    translate: -0.125rem 0;
+  }
+}
+
+.site-panel-chapter:focus-visible,
+.site-panel-moment:focus-visible,
+.site-panel-still:focus-visible,
+.site-panel-onward:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+/* A narrower wide screen, or larger text: the moments and the still go under the chapters. */
+@container site-header (width < 80rem) {
+  .site-panel {
+    padding-inline: var(--space-6);
+  }
+
+  .site-panel-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .site-panel-featured {
+    grid-column: span 2;
+  }
+
+  .site-panel-featured .site-panel-still {
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+/* ---------- The narrow menu (the app's Sheet) ---------- */
+
+.site-menu .eulen-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-6);
+}
+
+.site-menu-nav {
+  display: grid;
+}
+
+.site-menu-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-family: var(--font-ui);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--motion-control-color) var(--ease-standard);
+}
+
+.site-menu-chevron {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--color-text-secondary);
+  transition: rotate var(--motion-chevron) var(--ease-standard);
+}
+
+.site-menu-trigger[data-panel-open] .site-menu-chevron {
+  rotate: 180deg;
+}
+
+.site-menu-panel {
+  box-sizing: border-box;
+  block-size: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition: block-size var(--motion-resize) var(--ease-standard);
+}
+
+.site-menu-panel[data-starting-style],
+.site-menu-panel[data-ending-style] {
+  block-size: 0;
+}
+
+.site-menu-panel-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-2) 0 var(--space-4);
+  padding-inline-start: var(--space-3);
+}
+
+.site-menu-title {
+  margin: 0;
+  padding-inline: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.site-menu-link {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--target-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  color: inherit;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  text-decoration: none;
+  transition: background-color var(--motion-control-color) var(--ease-standard);
+}
+
+.site-menu-onward {
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.site-menu-end {
+  display: grid;
+  margin-block-start: auto;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-hairline);
+}
+
+.site-menu-start.eulen-button {
+  inline-size: 100%;
+  margin-block-start: var(--space-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-menu-row:hover,
+  .site-menu-link:hover {
+    background-color: var(--color-fill);
+  }
+}
+
+.site-menu-row:focus-visible,
+.site-menu-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* ---------- Reduced motion: nothing travels or turns; it appears and goes at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-panel,
+  .site-panel[hidden],
+  .site-header-chevron,
+  .site-menu-chevron,
+  .site-menu-panel,
+  .site-panel-arrow {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion]
+  :is(
+    .site-header,
+    .site-panel,
+    .site-panel[hidden],
+    .site-header-chevron,
+    .site-menu-chevron,
+    .site-menu-panel,
+    .site-panel-arrow
+  ) {
+  transition: none;
+}
+
+/* ---------- Forced colors: the system's own surfaces and edges ---------- */
+
+@media (forced-colors: active) {
+  .site-header[data-floating],
+  .site-panel {
+    background-color: Canvas;
+    border-color: CanvasText;
+    backdrop-filter: none;
+  }
+
+  .site-skip {
+    border: 1px solid CanvasText;
+  }
+
+  .site-header-product[aria-expanded="true"] {
+    outline: 1px solid ButtonText;
+  }
+
+  .site-panel-chapter:focus-visible,
+  .site-panel-moment:focus-visible,
+  .site-panel-still:focus-visible,
+  .site-panel-onward:focus-visible,
+  .site-menu-row:focus-visible,
+  .site-menu-link:focus-visible,
+  .site-header-brand:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* The page's `main` takes the skip link's focus to start reading from; it is not a control to ring. */
+main[tabindex="-1"]:focus {
+  outline: none;
+}

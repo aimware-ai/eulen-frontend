@@ -291,11 +291,19 @@ function Header() {
 }
 
 /**
+ * The language the playground opens in: Arabic for `?lang=ar`, English otherwise. Switching redraws
+ * every component on the page, so a page wanted in Arabic is opened in it rather than switched to.
+ */
+function openingLocale(): Locale {
+  return new URLSearchParams(window.location.search).get("lang") === "ar" ? "ar" : "en";
+}
+
+/**
  * The design playground (founder instruction, 2026-11-30): every core component working, with the
  * language, appearance, contrast, motion and sound settings the app will have.
  */
 export function Playground() {
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>(openingLocale);
   // Opens in light (Ivory) whatever the device prefers, so it starts from the approved identity.
   const [appearance, setAppearance] = useState<Appearance>("light");
   const [contrast, setContrast] = useState<Contrast>("standard");

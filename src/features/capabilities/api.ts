@@ -128,6 +128,19 @@ export const budgetPoolSchema = z.object({
   near: z.boolean(),
 });
 
+/** `MessageBlockResponse`: why a message sent now would not be answered now, before it is written. */
+const messageBlockSchema = z.object({
+  /** The code a send would be refused with (`window_exhausted`, `free_allowance_exhausted`, …). */
+  code: z.string(),
+  /** That refusal's words, in the account's language. */
+  message: z.string().nullable(),
+  reset_at: z.iso.datetime({ offset: true }).nullable().default(null),
+  overage_available: z.boolean().default(false),
+  /** The message is accepted all the same and answered at `reset_at`. */
+  waits: z.boolean().default(false),
+});
+export type MessageBlock = z.output<typeof messageBlockSchema>;
+
 /**
  * `UsageResponse`: what is left in each pool. A turn's `budget` event carries the same shape, sent to
  * the turn's author, so it replaces this in the cache as it arrives.
@@ -138,6 +151,8 @@ export const usageSchema = z.object({
   overage_credits: z.string(),
   /** Idle's free allowance; null on a paid plan. */
   free_allowance: z.object({ session_used: z.boolean() }).nullable().default(null),
+  /** What stops a message sent now; null when nothing does. */
+  message_block: messageBlockSchema.nullable().default(null),
 });
 export type Usage = z.output<typeof usageSchema>;
 

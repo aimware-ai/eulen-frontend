@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
+import { USAGE_KEY } from "../capabilities/queries";
 import { ApiError, useApiClient } from "../../lib/api";
 import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId } from "../../lib/i18n/messages";
@@ -495,6 +496,11 @@ export function useSetAccountPreference<Name extends AccountPreference>(
       const latest = ledger.latest[name] === write.id;
       if (latest) delete ledger.chosen[name];
       settle(queryClient, me);
+      // Whether a message sent now is answered now depends on how much it thinks and on whether it waits
+      // for a reset (`Usage.message_block`).
+      if (name === "reasoning_default" || name === "auto_resume") {
+        void queryClient.invalidateQueries({ queryKey: USAGE_KEY });
+      }
       if (latest) toast.update(toastKey, { status: "success", title: t(ACCOUNT_COPY[name].saved) });
     },
     onError: (error, write) => {

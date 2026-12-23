@@ -302,8 +302,11 @@ test("6. a paying student out of messages adds credits from the thread, and the 
     body: { auto_resume: false },
   });
   expect(resumeOff.status, await resumeOff.clone().text()).toBe(200);
-  spendWindow(student);
   await openApp(page, student);
+  await send(page, `A question within the window (${randomUUID()})`);
+  const answers = page.getByText(lastWord, { exact: false });
+  await expect(answers).toHaveCount(1, { timeout: 30_000 });
+  spendWindow(student);
   const words = `A question past the window (${randomUUID()})`;
   await send(page, words);
   const addCredits = page.getByRole("button", { name: "Add credits" });
@@ -335,7 +338,29 @@ test("6. a paying student out of messages adds credits from the thread, and the 
 
   // The words send, paid from the extra credits.
   await composer(page).press("Enter");
-  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(answers).toHaveCount(2, { timeout: 30_000 });
+});
+
+test("6a. a student out of messages is told before writing, and keeps the words that can't be sent", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  onPlan(student, "plus");
+  const resumeOff = await apiCall(student, "PATCH", "/v1/me/preferences", {
+    body: { auto_resume: false },
+  });
+  expect(resumeOff.status, await resumeOff.clone().text()).toBe(200);
+  spendWindow(student);
+  await openApp(page, student);
+  await expect(page.locator(".eulen-composer-reason-text")).toHaveText(
+    /^You’re out of messages for now\. You can go on at .+/,
+  );
+  await expect(page.getByRole("button", { name: "Add credits" })).toBeVisible();
+
+  const words = `A question past the window (${randomUUID()})`;
+  await send(page, words);
+  await expect(composer(page)).toHaveValue(words);
+  await expect(page).toHaveURL(`${WEB}/`);
 });
 
 test("6b. with auto-resume on, the backend's default, a message past the window waits and says when it sends", async ({
@@ -459,17 +484,21 @@ test("8c. Stripe failing: the checkout is refused as unavailable, in the backend
 test("8d. no plans for sale: Stripe's prices archived, the plans say they can't be bought", async ({
   page,
 }) => {
+  // Each API process asks Stripe for its plans at most once a minute (eulen-backend
+  // `subscriptions.PLANS_REUSE`), so each change takes up to that long to show, twice.
+  test.setTimeout(240_000);
+  const reused = { timeout: 90_000 };
   const student = await newStudent();
   await standIn.prices("archived");
   try {
-    await expect.poll(async () => (await storedPlan(student)).plans).toEqual([]);
+    await expect.poll(async () => (await storedPlan(student)).plans, reused).toEqual([]);
     await openApp(page, student, "/plans");
     await expect(page.getByText("Plans can’t be bought right now. Try again later.")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Choose / })).toHaveCount(0);
   } finally {
-    // Every price on sale again before the next test, past the backend's one-second price cache.
+    // Every price on sale again before the next test, past the backend's price cache and its minute of reuse.
     await standIn.prices("sold");
-    await expect.poll(async () => (await storedPlan(student)).plans.length).toBe(6);
+    await expect.poll(async () => (await storedPlan(student)).plans.length, reused).toBe(6);
   }
 });
 

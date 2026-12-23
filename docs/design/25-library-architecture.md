@@ -37,7 +37,8 @@ Route files, each its own chunk (`FRONTEND_TECH_STACK.md` §3.2): `_app.library.
 
 | State | Where | Why |
 |---|---|---|
-| The search, kind and tag | `?q=`, `?kind=`, `?tag=` | a filtered view is restorable and Back returns to it |
+| The search, kind, tag and course | `?q=`, `?kind=`, `?tag=`, `?course=` | a filtered view is restorable and Back returns to it |
+| The moment of a recording | `?t=` (seconds) on the item | a passage can be linked to where it is said |
 | Which item | path | shareable to oneself, restorable |
 | An OAuth result | `?vendor=&result=&reason=` on `/library/import`, read once and then removed with `replace` | the provider's round trip ends here; a reload must not repeat the message |
 | Selection, open menus, a tag being typed, a note being edited | component state | not a view anyone restores |
@@ -48,7 +49,7 @@ Search params are validated with Zod in each route and a bad value is dropped (a
 
 | State | Owner | Key |
 |---|---|---|
-| A page of items for a search | TanStack Query, infinite on the backend's cursor | `["library", "items", { q, kind, tag }]` |
+| A page of items for a search | TanStack Query, infinite on the backend's cursor | `["library", "items", { q, kind, tag, course }]` |
 | One item (with its read URL) | TanStack Query | `["library", "item", id]`, refreshed before its URL expires (§9) |
 | Tags and their counts | TanStack Query | `["library", "tags"]` |
 | Limits and storage | TanStack Query | `["library", "capabilities"]` |
@@ -70,9 +71,11 @@ Server data is never copied into Zustand. The uploads store holds only what the 
 
 | Read | Used by |
 |---|---|
-| `GET /v1/library/items?query&kind&tag&limit&cursor` | the list (`limit` 50) |
+| `GET /v1/library/items?query&kind&tag&course_id&recordings&limit&cursor` | the list (`limit` 50) |
 | `GET /v1/library/items/{id}` (with `url` when a file is ready) | the item page; polling a new upload |
 | `GET /v1/library/tags` | the tag filter |
+| `GET /v1/library/removed` | Recently removed: the last 100 |
+| `GET /v1/library/items/{id}/transcript` | what is said in a recording, each passage with where it begins |
 | `GET /v1/capabilities/library` | tag and note limits; storage line; EndNote cap |
 | `GET /v1/capabilities/attachments` | what files may be added (the same registry, the existing query) |
 | `GET /v1/library/items/{id}/references?format=json\|bibtex\|ris` | a paper's reference list, when `has_references` |
@@ -89,6 +92,9 @@ Server data is never copied into Zustand. The uploads store holds only what the 
 | `POST /v1/reference-managers/{zotero\|mendeley}/connect` → navigate to `authorize_url` | the provider returns to `/library/import` |
 | `POST /v1/reference-managers/{vendor}/sync`, `DELETE /v1/reference-managers/{vendor}` | |
 | `POST /v1/reference-managers/endnote/import` then `PUT` | `.ris`, `.bib` or `.xml`, up to the published cap |
+| `POST /v1/references/lookup` `{identifier}` | what a DOI or address is, or why nothing was found; saves nothing |
+| `POST /v1/library/items/reference`, `PUT /v1/library/items/{id}/reference` | a reference's details (`reference.fields`), added or replaced whole |
+| `POST /v1/references/citations` `{item_ids, style, language}` | references written in a style, by rule; stored nowhere and free |
 | `POST /v1/exports` `library_item` or `library_items` | one citation, or a bibliography of the selection |
 
 ### 7.3 OAuth round trip
@@ -114,6 +120,7 @@ A citation (one item) or a bibliography (the selection, up to 500) is asked for,
 ## 9. An item's page
 
 - Read with `GET /v1/library/items/{id}`. A ready file carries a presigned `url` that lives 300 s; the query is refetched every 240 s while the page is visible, so "Open" always holds a live link. "Open" is a link to that URL in a new tab, where the browser shows the file in its own viewer or downloads it. A picture is shown on the page, read into a `blob:` address (`ApiClient.readFromStorage`), as profile pictures are.
+- A recording plays from the address it was first given, not each renewed one, since changing it would start the player over; when that one lapses, the player takes a new one and goes on from the same place. Its captions are cues added from the transcript, so no file and no further policy is needed for them. The page's policy admits object storage as a source of media (`media-src`, `FRONTEND_TECH_STACK.md` §8.2).
 - A pinned passage shows its text beside the evidence rule, its source title and page. An imported reference shows its authors, year, venue, DOI and link.
 - Tags and note are edited in place. The title is renamed in place (`InlineRename`).
 
@@ -134,15 +141,16 @@ Approved by the founders on 2026-12-08 with this document.
 |---|---|---|---|
 | L1 | Where the Library sits | A rail surface after Chat, on every plan | Blueprint §4: coequal with Chat; the backend gates nothing. |
 | L2 | The list's form | A virtualized list of rows (like the thread list), not the Data Table | The backend pages by cursor with no total; the Data Table's server mode needs a total and does not virtualize (`FRONTEND_TECH_STACK.md` §3.7). Rows read better for titles of any length in two languages. |
-| L3 | Filters | One search; kind as All, Files, Passages, References (references and bookmarks together); one tag | What the backend can filter; three kinds the student recognizes, not four internal ones. |
+| L3 | Filters | One search; kind as All, Files, Recordings (2026-12-23), Passages, References (references and bookmarks together); one tag; one course (2026-12-23) | What the backend can filter; three kinds the student recognizes, not four internal ones. |
 | L4 | Removing | Immediate, with Undo (`restore`) | `CLAUDE.md` §4.3 prefers undo; the backend removes softly. |
 | L5 | Reading a file | The browser's own viewer, in a new tab, from a live presigned link; pictures shown on the page. **Resolved 2026-12-10 by `34-reader-architecture.md`:** a ready PDF is read in Eulen's reader (Read, `/read/library/$itemId`), where a citation of it is shown at its sentence and a passage can be asked about; every other file keeps Open in a new tab | The browser's viewer is complete, accessible and costs nothing; an in-app PDF viewer (Lector on PDF.js, 200 KB) earns its place when there is something to do inside the file (highlights, citations), which there now is. |
 | L6 | Saving from an answer | One action, "Save to Library", in the source panel; it saves the passage | One place, where the student is reading the evidence. Bookmarking a whole document needs a document id no client response carries; the passage carries its source's title. |
 | L7 | Several items | A Select mode: export their citations as one bibliography, or remove them with one Undo | The blueprint's "bibliography compiled from the Library" (§13.1); selection is the convention. |
 | L8 | Uploads while away | Kept in a per-account store; they continue across the app, stop on sign-out | Adding a dozen files should not hold the student on one page. |
 | L9 | Storage | A quiet line under the list: "{used} of {allowance} used" | Disclosed, never discovered on rejection (`EULEN_BACKEND_ARCHITECTURE.md` §7.6). |
-| L10 | Thread search | Not in this work | No backend search over threads exists; searching only loaded threads would claim what it has not done (`20-chat.md` D5). It needs a backend endpoint and the Chat surface; it is reported to the founders as an open item. |
+| L10 | Thread search | Not in this work | No backend search over threads exists; searching only loaded threads would claim what it has not done (`20-chat.md` D5). It needs a backend endpoint and the Chat surface; it is reported to the founders as an open item. **Since built:** `20-chat.md` §15, which finds Library items too. |
 | L11 | Flashcards from an item | Not in this work | They are their own surface (blueprint §13.2). |
+| L12 | What the Library does not take on (2026-12-23) | No folder tree and no separate hub of saved things | Courses, tags and search already place an item, and an item can be in several courses; a second tree would be one more thing to keep tidy. |
 
 ## 13. Backend changes this relies on
 

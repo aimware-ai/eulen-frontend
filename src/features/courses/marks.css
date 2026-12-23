@@ -1,0 +1,51 @@
+/* The marks beside a country, a university and a major in their pickers (46-courses.md §4.1). They sit
+   where a 1 rem icon does, a little larger, and never change the height of the row they are in. */
+
+.eulen-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.eulen-mark svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.eulen-mark img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+/* University logos are drawn for white paper: a white tile keeps each as its university made it, on
+   either appearance. The hairline gives the tile an edge on a white page. */
+.eulen-mark[data-kind="logo"] {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0.125rem;
+  background-color: var(--color-logo-tile);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-menu-item);
+  corner-shape: var(--corner-shape);
+  forced-color-adjust: none;
+}
+
+/* In the field, clear of its border. */
+.eulen-combobox-icon .eulen-mark[data-kind="logo"] {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+}
+
+.eulen-mark[data-kind="flag"] {
+  block-size: auto;
+}
+
+.eulen-mark[data-kind="flag"] img {
+  block-size: auto;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: 0.125rem;
+}

@@ -1,9 +1,11 @@
 import {
   ArrowUp,
+  BookMarked,
   BookOpen,
   GraduationCap,
   Info,
   Paperclip,
+  PenLine,
   Shapes,
   Square,
   WifiOff,
@@ -45,10 +47,13 @@ import "./composer.css";
 export interface ComposerScope {
   /** Tells the chips apart: the source's own identifier. */
   id: string;
-  /** What the student sees: the Library item's or the file's name, or "My course". */
+  /** What the student sees: the Library item's or the file's name, a course's, or "My studies". */
   label: string;
-  /** Decides the chip's icon: a file, a Library item or the student's course narrows the answer to it. */
-  kind: "library_item" | "attachment" | "course_context";
+  /**
+   * Decides the chip's icon: a file, a Library item, a catalogue course or what the student studies
+   * narrows the answer to it.
+   */
+  kind: "library_item" | "attachment" | "document" | "course" | "course_context";
   /** Takes this source away; with the last one gone, the answer is scoped automatically again. */
   onRemove: () => void;
 }
@@ -57,6 +62,8 @@ export interface ComposerScope {
 const SCOPE_ICONS: Record<ComposerScope["kind"], ReactNode> = {
   attachment: <Paperclip strokeWidth={2} />,
   library_item: <BookOpen strokeWidth={2} />,
+  document: <PenLine strokeWidth={2} />,
+  course: <BookMarked strokeWidth={2} />,
   course_context: <GraduationCap strokeWidth={2} />,
 };
 
@@ -291,6 +298,30 @@ export function Composer({
   const [dragDepth, setDragDepth] = useState(0);
   const { shell } = useGrowingTextarea({ enabled: true, rows: 1, maxRows });
 
+  // What the draft is known to hold: the value given, or what the change handler last reported. An
+  // input React does not report as a change (WebKit, as the app opens: the words reached the field, and
+  // the next drawing emptied it) is reported from the field's own listener, once React has had its
+  // turn, so nothing typed is lost. It listens from the commit that puts the field on the page: added
+  // after painting, it would miss an input that came in between.
+  const known = useRef(value);
+  const report = useRef(onValueChange);
+  useLayoutEffect(() => {
+    known.current = value;
+    report.current = onValueChange;
+  });
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (element === null) return undefined;
+    const check = () =>
+      queueMicrotask(() => {
+        if (!element.isConnected || element.value === known.current) return;
+        known.current = element.value;
+        report.current(element.value);
+      });
+    element.addEventListener("input", check);
+    return () => element.removeEventListener("input", check);
+  }, []);
+
   // The bar's controls show their labels while the bar holds them on one row, and their icons only
   // where the labels would wrap it, and always under 30 rem (20-chat.md §5.5).
   const bar = useRef<HTMLDivElement>(null);
@@ -318,7 +349,13 @@ export function Composer({
     const element = frame.current;
     const row = bar.current;
     if (!element || !row || typeof ResizeObserver === "undefined") return undefined;
-    let width = element.getBoundingClientRect().width;
+    // The frame's content width, as the observer reports it: its layout width, whatever transform a
+    // container entering with a scale applies, less its padding.
+    const style = getComputedStyle(element);
+    let width =
+      element.clientWidth -
+      (Number.parseFloat(style.paddingLeft) || 0) -
+      (Number.parseFloat(style.paddingRight) || 0);
     let settingUp = true;
     const show = (next: boolean) => {
       if (next === shown.current) return;
@@ -328,8 +365,7 @@ export function Composer({
       if (settingUp) setCompact(next);
       else flushSync(() => setCompact(next));
     };
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) if (entry.target === element) width = entry.contentRect.width;
+    const decide = () => {
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       if (width < 30 * rem) {
         show(true);
@@ -344,7 +380,15 @@ export function Composer({
         wrapped.current = { width, contents: contents.current };
         show(true);
       }
+    };
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) if (entry.target === element) width = entry.contentRect.width;
+      decide();
     });
+    // Decided now as well, before the first paint (the page is already laid out to read the width),
+    // so the observer's first report finds the bar settled. Changed in that report instead, the bar
+    // would resize what other observers on the page were just told about, a loop the browser reports.
+    decide();
     observer.observe(element);
     observer.observe(row);
     settingUp = false;
@@ -619,6 +663,7 @@ export function Composer({
               value={value}
               onChange={(event) => {
                 const { value: next, selectionStart, selectionEnd } = event.currentTarget;
+                known.current = next;
                 onValueChange(next);
                 readCaret(event);
                 setActiveRow(0);

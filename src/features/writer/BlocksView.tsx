@@ -1,11 +1,26 @@
 import type { ReactNode } from "react";
-import { type Block, isDiagram, isHeading, isList, isParagraph, type Run } from "./content";
+import {
+  type Block,
+  isBibliography,
+  isCode,
+  isDiagram,
+  isHeading,
+  isList,
+  isMath,
+  isParagraph,
+  isTable,
+  type Run,
+} from "./content";
 import { type WordPiece, wordChanges } from "./diff";
+import { directionOfText } from "../answer/direction";
+import { Formula } from "../answer/Formula";
+import { Entries } from "./objects";
 import type { KindViews } from "./views";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 
 /**
- * A document's blocks drawn to read, not to edit (32-writer.md §5.6): what a suggestion and a past
+ * A document's blocks drawn to read, not to edit (32-writer.md §4.4): what a suggestion and a past
  * version are shown with. The same semantic elements and the same styles as the editor, so a version
  * looks like the document it was; and, for a comparison, tracked changes in the convention every
  * word processor and every lawyer's redline uses: removed text struck through, added text underlined,
@@ -14,7 +29,7 @@ import { isolate, useT } from "./words";
 
 function RunView({ run }: { run: Run }) {
   const t = useT();
-  let node: ReactNode = run.text;
+  let node: ReactNode = run.math ? <Formula tex={run.text} /> : run.text;
   if (run.bold) node = <strong>{node}</strong>;
   if (run.italic) node = <em>{node}</em>;
   if (run.citation) {
@@ -82,7 +97,70 @@ export function BlockView({ block }: { block: Block }) {
       </figure>
     );
   }
+  if (isTable(block)) {
+    return (
+      <div className="eulen-writer-table">
+        <table
+          dir={directionOfText(
+            block.rows
+              .map((row) => row.map((cell) => cell.map((run) => run.text).join("")).join(" "))
+              .join(" "),
+          )}
+        >
+          <tbody>
+            {block.rows.map((row, index) => (
+              <tr key={index}>
+                {row.map((cell, column) =>
+                  index === 0 && block.header !== false ? (
+                    <th key={column} scope="col" dir="auto">
+                      <Runs runs={cell} />
+                    </th>
+                  ) : (
+                    <td key={column} dir="auto">
+                      <Runs runs={cell} />
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  if (isCode(block)) {
+    return (
+      <pre className="eulen-writer-code" dir="ltr" translate="no">
+        {block.text}
+      </pre>
+    );
+  }
+  if (isMath(block)) {
+    return (
+      <div className="eulen-writer-math">
+        <Formula tex={block.tex} display />
+      </div>
+    );
+  }
+  if (isBibliography(block)) {
+    return (
+      <div className="eulen-writer-bibliography">
+        <Entries entries={block.entries} />
+      </div>
+    );
+  }
   return <p className="eulen-writer-muted">{t("writer.other")}</p>;
+}
+
+function hasFormula(runs: readonly Run[]): boolean {
+  return runs.some((run) => run.math === true);
+}
+
+/** Whether a rewrite of this block reads as words changed: a table's or a formula's does not. */
+function isWords(block: Block): boolean {
+  if (isParagraph(block)) return !hasFormula(block.runs);
+  if (isList(block)) return !block.items.some(hasFormula);
+  return isHeading(block);
 }
 
 /** Removed words: struck through, and said. */
@@ -132,7 +210,9 @@ export function ChangeView({ removed, added }: { removed: Block[]; added: Block[
     removed.length === 1 &&
     added.length === 1 &&
     only !== undefined &&
-    replacement !== undefined
+    replacement !== undefined &&
+    isWords(only) &&
+    isWords(replacement)
   ) {
     const pieces = wordChanges(only, replacement);
     if (pieces !== null) {

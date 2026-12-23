@@ -1,0 +1,22 @@
+/* A formula outside an answer (Formula.tsx): always read from the left, and scrolled inside its own box. */
+
+.eulen-formula {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.eulen-formula code {
+  font-family: var(--font-code);
+  font-size: var(--type-code-size);
+}
+
+.eulen-formula[data-display] {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.eulen-formula .katex-display {
+  margin-block: var(--space-1);
+}

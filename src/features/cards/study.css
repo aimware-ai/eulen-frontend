@@ -150,6 +150,13 @@
   justify-content: flex-end;
 }
 
+/* "How much time do you have today?": its answers, one tap each, wrapping on a narrow screen. */
+.eulen-study-time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 .eulen-study-grades {
   display: flex;
   flex-wrap: wrap;

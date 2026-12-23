@@ -24,6 +24,8 @@ export type ContentProblem =
   | { kind: "headingTooLong"; position: number }
   | { kind: "paragraphTooComplex"; position: number }
   | { kind: "tooManyBlocks"; count: number }
+  | { kind: "tableTooLarge"; position: number }
+  | { kind: "codeTooLong"; position: number }
   | { kind: "tooManySlides"; count: number }
   | { kind: "slideTitleTooLong"; position: number }
   | { kind: "tooManyBullets"; position: number }
@@ -49,8 +51,8 @@ export interface Kind<C, U> {
   units: (content: C) => U[];
   /** A unit's value as a string: equal strings are equal units, whatever order the JSON's keys came in. */
   key: (unit: U) => string;
-  /** Content made of these units, in this order. */
-  fromUnits: (units: readonly U[]) => C;
+  /** Content made of these units, in this order, with what `of` holds beside its own units. */
+  fromUnits: (units: readonly U[], of?: C) => C;
   /**
    * The comparison's changes regrouped for reading, where a kind's unit is smaller than what a student
    * reads as one change (a spreadsheet's cell, within a run of rows). Optional: by default each run of

@@ -1,4 +1,4 @@
-import { animate } from "motion";
+import { animate, frame } from "motion";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { BUTTON_MOTION } from "./motion";
 import { Spinner } from "../spinner/Spinner";
@@ -261,12 +261,25 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
     };
 
     const settle = () => {
+      const stopped = running.length > 0;
       for (const controls of running) controls.stop();
       running = [];
-      for (const element of touched) {
+      const left = touched;
+      for (const element of left) {
         for (const property of STYLED) element.style.removeProperty(property);
       }
       touched = new Set();
+      // Motion writes a stopped animation's values back into the style on its next frame, after they
+      // were cleared here: they are cleared again once it has, before that frame is drawn, on whatever a
+      // newer change has not taken up since.
+      if (stopped) {
+        frame.postRender(() => {
+          for (const element of left) {
+            if (touched.has(element)) continue;
+            for (const property of STYLED) element.style.removeProperty(property);
+          }
+        });
+      }
       layer?.remove();
       layer = undefined;
       resizing = false;
@@ -480,11 +493,19 @@ function useContentMorph(ref: RefObject<HTMLSpanElement | null>, reduced: boolea
     observe();
     const sizes = !observesSize
       ? undefined
-      : new ResizeObserver(() => {
+      : new ResizeObserver((entries) => {
           if (resizing) return;
-          // No width: the button is hidden (`display: none`, here or above). Nothing is drawn to move
-          // from, so a change until it is shown again takes effect at once, rather than easing the
-          // width up from zero when it is revealed and relabelled in the same task.
+          // No width: the button is hidden (`display: none`, here or above), or the page's styles have
+          // not arrived. Nothing is drawn to move from, so a change until it is shown takes effect at
+          // once, rather than easing the width up from zero when it is revealed and relabelled in the
+          // same task. The report's own size says so first: in WebKit, reading the style here applied
+          // styles that had just arrived, which resized the button within its own report and logged a
+          // ResizeObserver loop as an error.
+          if (entries.some((entry) => entry.contentRect.width === 0)) {
+            width = undefined;
+            padding = undefined;
+            return;
+          }
           const measured = widthOf(scope);
           width = measured > 0 ? measured : undefined;
           padding = paddingOf(button);

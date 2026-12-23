@@ -36,8 +36,9 @@ import {
 } from "./api";
 import type { MessageId } from "./messages";
 import { MANAGERS_KEY, refreshLibrary, useLibraryCapabilities, useManagers } from "./queries";
-import { isolate } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
 import type { ImportSearch } from "./search";
+import { ReferenceLookup } from "./ReferenceLookup";
 import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
 
@@ -574,7 +575,10 @@ function ImportPage() {
         </h2>
         <p className="eulen-library-muted">{intl.formatMessage({ id: "library.import.lead" })}</p>
         {banner}
-        <div className="eulen-library-cards">{body}</div>
+        <div className="eulen-library-cards">
+          <ReferenceLookup />
+          {body}
+        </div>
       </div>
     </div>
   );

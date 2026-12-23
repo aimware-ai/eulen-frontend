@@ -14,10 +14,10 @@ import {
 } from "./backend";
 
 /**
- * Finding a conversation again, the memory an answer used, and the studies nudge (20-chat.md §15–§17),
+ * Finding a conversation again and the memory an answer used (20-chat.md §15, §17),
  * against a real eulen-backend: what a student does through the screen, checked against what the backend
- * stores. Answers come from the scripted provider; its router is told, per test, when a turn is about a
- * course or worth deeper research (`routeTurns`).
+ * stores. Answers come from the scripted provider; its router is told, per test, when a turn is worth
+ * deeper research (`routeTurns`).
  */
 
 const script = await providerScript();
@@ -76,7 +76,6 @@ test("search finds a conversation by what was said in it, Arabic spellings folde
   const student = await newStudent();
   onPlan(student, "plus");
   await openApp(page, student);
-  await page.getByRole("button", { name: "Skip for now" }).click();
 
   const nonce = randomUUID().slice(0, 8);
   const krebs = await converse(page, `How does the Krebs cycle release energy? ${nonce}`);
@@ -84,10 +83,10 @@ test("search finds a conversation by what was said in it, Arabic spellings folde
 
   await page.getByRole("navigation").getByRole("link", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/search$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Search conversations");
-  const field = page.getByRole("searchbox", { name: "Search conversations" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Search");
+  const field = page.getByRole("searchbox", { name: "Search your work" });
   await expect(field).toBeFocused();
-  await expect(page.getByRole("heading", { name: "Find a conversation" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find anything you’ve worked on" })).toBeVisible();
 
   // Typed without the vowel marks or the hamza: still found, and marked where it is written.
   await field.fill(`الاحصاء ${nonce}`);
@@ -114,8 +113,8 @@ test("search finds a conversation by what was said in it, Arabic spellings folde
 
   // Nothing matches: said, with what to try.
   await page.getByRole("navigation").getByRole("link", { name: "Search" }).click();
-  await page.getByRole("searchbox", { name: "Search conversations" }).fill(`zygote ${nonce}`);
-  await expect(page.getByRole("heading", { name: "No conversations match" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search your work" }).fill(`zygote ${nonce}`);
+  await expect(page.getByRole("heading", { name: "Nothing matches" })).toBeVisible();
 });
 
 test("an archived conversation is found, opened with its banner, and brought back", async ({
@@ -123,7 +122,6 @@ test("an archived conversation is found, opened with its banner, and brought bac
 }) => {
   const student = await newStudent();
   await openApp(page, student);
-  await page.getByRole("button", { name: "Skip for now" }).click();
   const nonce = randomUUID().slice(0, 8);
   const threadId = await converse(page, `Archive me ${nonce}`);
 
@@ -155,7 +153,7 @@ test("an archived conversation is found, opened with its banner, and brought bac
 
   // Search reaches it too, marked as archived.
   await page.getByRole("navigation").getByRole("link", { name: "Search" }).click();
-  await page.getByRole("searchbox", { name: "Search conversations" }).fill(nonce);
+  await page.getByRole("searchbox", { name: "Search your work" }).fill(nonce);
   await expect(
     page.getByRole("list", { name: "Conversations found" }).getByText("Archived", { exact: true }),
   ).toBeVisible();
@@ -185,7 +183,6 @@ test("an answer names the memory its question touched, as the panel holds it, wi
     .parse(await apiSend(student, "POST", "/v1/memories", { content: fact }));
   await apiSend(student, "POST", "/v1/memories", { content: "I prefer worked examples" });
   await openApp(page, student);
-  await page.getByRole("button", { name: "Skip for now" }).click();
   await converse(page, `Explain chemistry reaction rates ${nonce}`);
 
   const used = page.getByRole("button", { name: "Used 1 memory" });
@@ -206,63 +203,12 @@ test("an answer names the memory its question touched, as the panel holds it, wi
   await expect(page.getByRole("button", { name: /^Used \d+ memor/ })).toHaveCount(0);
 });
 
-test("the studies nudge: offered on the new chat, skipped, then once under a course question, saved in place", async ({
-  page,
-}) => {
-  const student = await newStudent();
-  await openApp(page, student);
-  const offer = page.getByText("Tell me what you’re studying and I’ll get sharper about it.");
-  await expect(offer).toBeVisible();
-  await page.getByRole("button", { name: "Skip for now" }).click();
-  await expect(offer).toHaveCount(0);
-  await expect(composer(page)).toBeFocused();
-  // Skipped on this device: not offered again on the new chat.
-  await page.reload();
-  // The new chat's opening line, which follows the time of day.
-  await expect(page.locator(".eulen-chat-start").getByRole("heading", { level: 2 })).toBeVisible();
-  await expect(offer).toHaveCount(0);
-
-  // A question about a course Eulen cannot place: the one second chance, under the answer.
-  const nonce = randomUUID().slice(0, 8);
-  await routeTurns(nonce, { is_course_specific: true });
-  await composer(page).fill(`What will my CHEM 201 midterm cover? ${nonce}`);
-  await composer(page).press("Enter");
-  await expect(page.getByText(lastWord, { exact: false })).toBeVisible({ timeout: 30_000 });
-  await expect(offer).toBeVisible();
-
-  await page.getByRole("button", { name: "Add it" }).click();
-  const university = page.getByRole("textbox", { name: "University" });
-  await expect(university).toBeFocused();
-  await university.fill(`Test University ${nonce}`);
-  await page.getByRole("textbox", { name: "Major" }).fill("Chemistry");
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByText("Step 2 of 4")).toBeVisible();
-  // The other steps are optional: leaving keeps what the first one saved.
-  await page.getByRole("button", { name: "Not now" }).click();
-  // Saved in place: Eulen's own words where the backend sent them, else the plain confirmation.
-  const studies = page.getByRole("region", { name: "Your studies" });
-  await expect(studies.getByRole("status")).toBeVisible();
-  await expect(studies.getByRole("button")).toHaveCount(0);
-  await expect
-    .poll(async () => {
-      const me = z
-        .object({
-          university: z.object({ name: z.string() }).nullable(),
-          major: z.object({ name: z.string() }).nullable(),
-        })
-        .parse(await apiGet(student, "/v1/me"));
-      return [me.university?.name, me.major?.name];
-    })
-    .toEqual([`Test University ${nonce}`, "Chemistry"]);
-});
-
 test("deep research suggested stays under its answer after the answer is written", async ({
   page,
 }) => {
   const student = await newStudent();
   onPlan(student, "plus");
   await openApp(page, student);
-  await page.getByRole("button", { name: "Skip for now" }).click();
   const nonce = randomUUID().slice(0, 8);
   await routeTurns(nonce, { deep_research_score: 0.95 });
   await converse(page, `Compare every published model of protein folding ${nonce}`);
@@ -281,8 +227,8 @@ test("finding conversations in Arabic, right to left", async ({ page, browserNam
   await apiSend(student, "PATCH", "/v1/me/preferences", { preferred_language: "ar" });
   await openApp(page, student, "/search");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("البحث في المحادثات");
-  await expect(page.getByRole("heading", { name: "اعثر على محادثة" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("البحث");
+  await expect(page.getByRole("heading", { name: "اعثر على أي شيء عملت عليه" })).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);
   await page.getByRole("link", { name: "المحادثات المؤرشفة" }).click();
   await expect(page.getByRole("heading", { name: "لا شيء مؤرشف" })).toBeVisible();

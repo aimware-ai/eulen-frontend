@@ -1,4 +1,4 @@
-status: accepted — approved by the founders on 2026-11-21 ("accept as written"). Amended on 2026-11-22 for the founders' identity decisions (§11).
+status: accepted — approved by the founders on 2026-11-21 ("accept as written"). Amended on 2026-11-22 for the founders' identity decisions (§11); its scope set to the app on 2026-12-19 (§12).
 inputs: 01-brief.md, founder instruction of 2026-11-21 (Option 1 "warm editorial", Option 2 "precise editorial"), eulen-backend/EULEN_VOICE.md, eulen-backend/EULEN_UX_BLUEPRINT.md, CLAUDE.md, FRONTEND_TECH_STACK.md
 unknowns: resolved on 2026-11-22 by the founders: typefaces (`04-type.md`), palette (`06-color.md`), logo (`16-brand.md`); the character (`17-character.md`, 2026-12-16); see §11. Still open: whether the reference sites' live visuals match the founder's descriptions (they were not rendered for this document; their page text was read)
 grounding: HIG-PRINCIPLES, HIG-COLOR, HIG-MATERIALS, WWDC26-250
@@ -106,3 +106,7 @@ The founders supplied Eulen's identity after this direction was accepted. Where 
 | Charts | Not covered | Royal Blue leads the series of a chart Eulen draws (a chart is Eulen's own work); the other series stay clear of every state colour, and chart and diagram structure is neutral. At the founders' instruction (D17) | `06-color.md` §5 |
 
 The logo-swap test (§10) is re-run on mockups as before. The Claude look-alike risk the direction named (warm cream with a coral accent) is one reason the mascot appears in Royal Blue rather than its source orange (`16-brand.md` §3).
+
+## 12. Scope (2026-12-19, founders' instruction)
+
+This direction governs the app. The marketing site at `eulen.ai` is creatively unrestricted beyond the minimum brand identity it shares with the app for consistency: the name and its lockup, the mark, Royal Blue, Ivory and Eulen's character (`16-brand.md`, `17-character.md`). The site's non-negotiables, refusals and motion character are therefore not this document's. What binds every surface still binds the site: the accessibility floor and the honesty and copy rules (`CLAUDE.md` §4.4, §6). The site's hero background and footer are its first designed parts (`39-site-hero-and-footer.md`).

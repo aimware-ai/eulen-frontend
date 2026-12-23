@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const frameData = { timestamp: 0 };
@@ -67,7 +68,13 @@ describe("EulenCharacter", () => {
     const resting = container.querySelectorAll<SVGPathElement>(
       ".eulen-character-closed:not(.eulen-character-content)",
     );
-    expect([...resting].map((line) => line.style.opacity)).toEqual(["1", "1"]);
+    expect([...resting].map((line) => line.getAttribute("opacity"))).toEqual(["1", "1"]);
+  });
+
+  it("writes no style attribute into its markup, which the site's content policy refuses", () => {
+    for (const state of ["idle", "sleeping", "completed"] as const) {
+      expect(renderToString(<EulenCharacter state={state} />)).not.toMatch(/\sstyle=/);
+    }
   });
 
   it("moves on Motion's frame loop, and stops when it leaves", () => {

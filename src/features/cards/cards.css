@@ -116,6 +116,15 @@
   overflow-wrap: anywhere;
 }
 
+/* A sentence under a page's title: the course a new set is for, or what the three-row start asks. */
+.eulen-cards-lead {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 /* A set's page and a past session's. */
 .eulen-cards-back {
   justify-self: start;
@@ -274,4 +283,99 @@
 
 .eulen-cards-write-row .eulen-button {
   justify-self: start;
+}
+
+/* A file's first and last page, side by side while there is room. */
+.eulen-cards-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* Why a card's answer is right, and the words it was made from with the way to their page. */
+.eulen-cards-why {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.eulen-cards-muted > a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.eulen-cards-evidence {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.eulen-cards-evidence blockquote {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--color-border-hairline);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.eulen-cards-evidence figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* A card in a set's list: what it says, then its menu at the row's end. */
+.eulen-cards-card[data-menu] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+}
+
+.eulen-cards-card-body {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.eulen-cards-missed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
+.eulen-cards-card > .eulen-button,
+.eulen-cards-section > .eulen-button {
+  justify-self: start;
+}
+
+/* A glossary's term leads what it means. */
+.eulen-cards-term .eulen-answer {
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- What a conversation shows is not known yet ---------- */
+
+.eulen-cards-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.eulen-cards-missed {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-cards-missed > li {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
 }

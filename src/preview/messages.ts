@@ -1905,6 +1905,10 @@ const en = {
   "demo.sources.item1": "Campbell Biology, chapter 8",
   "demo.sources.item2": "Michaelis–Menten kinetics",
   "demo.sources.item3": "Nature review: enzyme regulation",
+  "demo.sources.document1": "Essay draft: enzyme regulation",
+  "demo.sources.course1": "Cell Biology · BIO 201",
+  "demo.sources.course2": "Organic Chemistry · CHEM 210",
+  "demo.sources.university": "Northfield University",
   "demo.sources.studies": "Biology · First year",
 
   "section.answerFeedback.title": "Answer feedback",
@@ -3819,6 +3823,10 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.sources.item1": "علم الأحياء لكامبل، الفصل 8",
   "demo.sources.item2": "حركية ميكايليس–منتن",
   "demo.sources.item3": "مراجعة علمية: تنظيم الإنزيمات",
+  "demo.sources.document1": "مسودة مقال: تنظيم الإنزيمات",
+  "demo.sources.course1": "علم الخلية · BIO 201",
+  "demo.sources.course2": "الكيمياء العضوية · CHEM 210",
+  "demo.sources.university": "جامعة نورثفيلد",
   "demo.sources.studies": "الأحياء · السنة الأولى",
 
   "section.answerFeedback.title": "تقييم الإجابة",

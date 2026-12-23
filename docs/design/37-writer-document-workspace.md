@@ -46,13 +46,13 @@ From the study's §3: the editor owns the content area and the text's width is t
 
 ### 4.1 The bar
 
-The workspace's own bar (3.5 rem), which today says "Writer", holds the document as it holds a conversation: **All documents** (a back arrow, mirrored in Arabic), the **title** as the page's one top-level heading with **Rename** beside it, the **save status** next to the title, and at the end **Ask Eulen** (the Accent button, D25), **History**, **Download** and ⋯ (Delete document).
+The workspace's own bar (3.5 rem), which today says "Writer", holds the document as it holds a conversation: **All documents** (a back arrow, mirrored in Arabic), the **title** as the page's one top-level heading with **Rename** beside it, the **save status** next to the title, and at the end **Ask Eulen** (the Accent button, D25), **Feedback** (2026-12-23, `32-writer.md` §4.8), **History**, **Download** and ⋯ (Delete document).
 
 Below 60 rem of window, where the rail is a sheet and the bar also holds its button and New chat: the title keeps the bar with Ask Eulen and ⋯; the back arrow is not shown (the rail's button is beside the title); Rename, History and Download are in ⋯ (Download's formats under a "Download" heading); the save status moves to the strip. If text is enlarged past what one row holds, the actions go under the title rather than off the edge.
 
 ### 4.2 The toolbar
 
-One row, 3 rem, that stays put: **Outline** · **Undo**, **Redo** · **Text style** (a menu: Paragraph, Heading 1 to 3) · **Bold**, **Italic**, **Link** · **Bulleted list**, **Numbered list**. Controls are the standard size (2.25 rem drawn, 32.4 px at the default text size; 44 px to press). It offers exactly what the document stores (`32-writer.md` B9). Controls stand `--target-gap` apart (11.6 px at the default text size, `--space-2` from about 136% text), so their pressing areas meet and never overlap (`05-layout.md` §7). Under 38 rem of row, Link and the two lists move into one **More formatting** menu; under 26 rem (a phone) Undo and Redo join them, keeping their shortcuts. Only where text is enlarged past what any row could hold does the row break onto a second line, so no control is ever off the edge. While a suggestion is reviewed or the history is open, the row is not shown, as today.
+One row, 3 rem, that stays put: **Outline** · **Undo**, **Redo** · **Text style** (a menu: Paragraph, Heading 1 to 3) · **Bold**, **Italic**, **Link** · **Bulleted list**, **Numbered list** · **Insert** (2026-12-23: a table, a formula, code, a citation, a bibliography; `32-writer.md` §4.9–§4.10). Controls are the standard size (2.25 rem drawn, 32.4 px at the default text size; 44 px to press). It offers exactly what the document stores (`32-writer.md` B9). Controls stand `--target-gap` apart (11.6 px at the default text size, `--space-2` from about 136% text), so their pressing areas meet and never overlap (`05-layout.md` §7). Under 38 rem of row, Link and the two lists move into one **More formatting** menu; under 26 rem (a phone) Undo and Redo join them, keeping their shortcuts. Only where text is enlarged past what any row could hold does the row break onto a second line, so no control is ever off the edge. While a suggestion is reviewed or the history is open, the row is not shown, as today.
 
 ### 4.3 The desk and the page
 
@@ -76,7 +76,7 @@ It is open by default and stays as the student left it on that device. Under 64 
 
 ### 4.5 The panel
 
-At the inline end, 22 rem, behind a hairline: **Ask Eulen** or the **version history**, exactly as they are today. Under 56 rem of workspace it sits above the page and the two scroll as one (`32-writer.md` §4.2).
+At the inline end, 22 rem, behind a hairline: **Ask Eulen**, **Feedback** or the **version history**. Under 56 rem of workspace it sits above the page and the two scroll as one (`32-writer.md` §4.2).
 
 ### 4.6 The strip
 

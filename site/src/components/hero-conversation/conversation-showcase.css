@@ -1,0 +1,312 @@
+/*
+ * The hero's showcase (docs/design/39-site-hero-and-footer.md §2.1): Eulen's Chat, drawn by the app's
+ * own components, in a window that floats on a watercolor sky. The window's size never changes while
+ * the conversation plays.
+ */
+
+.hero-showcase {
+  position: relative;
+  margin: 0;
+  padding: clamp(1rem, 4cqi, 3.75rem);
+  /* One radius, on all four corners, named by their logical sides. */
+  --showcase-radius: clamp(1.25rem, 2.5cqi, 2rem);
+  border-start-start-radius: var(--showcase-radius);
+  border-start-end-radius: var(--showcase-radius);
+  border-end-start-radius: var(--showcase-radius);
+  border-end-end-radius: var(--showcase-radius);
+  background-color: var(--color-background);
+  background-image: url("../../assets/showcase/sky-day.webp");
+  background-position: center;
+  background-size: cover;
+  container-type: inline-size;
+}
+
+/* The window and its playback control, which sits on the window's corner at every width. */
+.hero-showcase-frame {
+  --showcase-window: 62rem;
+
+  position: relative;
+  max-inline-size: var(--showcase-window);
+  margin-inline: auto;
+}
+
+/* The product's window: Eulen's own surface, one elevation above the sky. */
+.hero-showcase-window {
+  /* The conversation's column grows with the window, at the proportion the window was designed with
+     (the app's 40rem column in a 52rem window), never narrower than the app's own column; the
+     composer stays 2rem wider than the column. */
+  --showcase-measure: max(var(--reading-measure), calc(min(var(--showcase-window), 100cqi) * 0.77));
+
+  position: relative;
+  display: flex;
+  /* Its height follows its width (about 1.53 : 1), so it keeps one shape at every width; a narrow
+     window keeps the height a conversation needs. */
+  block-size: clamp(30rem, 60cqi, 40.5rem);
+  overflow: clip;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-dialog);
+  background-color: var(--color-background);
+  box-shadow: var(--elevation-float);
+}
+
+.hero-showcase-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+/* The conversation scrolls inside the window; no bar is drawn, as in the app. */
+.hero-showcase-thread {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 1.75rem clamp(1rem, 5cqi, 2.5rem) 0.5rem;
+}
+
+.hero-showcase-thread::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-showcase-column {
+  display: grid;
+  gap: 1.25rem;
+  max-inline-size: var(--showcase-measure);
+  margin-inline: auto;
+  /* The app's message, answer and sources fill the column rather than their own 40rem. */
+  --reading-measure: 100%;
+}
+
+.hero-showcase-sources {
+  margin-block-start: 0.75rem;
+}
+
+.hero-showcase-composer {
+  padding: 0.5rem clamp(0.75rem, 4cqi, 2rem) clamp(0.75rem, 3cqi, 1.5rem);
+}
+
+.hero-showcase-composer > * {
+  max-inline-size: calc(var(--showcase-measure) + 2rem);
+  margin-inline: auto;
+}
+
+/* ---------- Deep research's confirmation, drawn inside the window ---------- */
+
+.hero-showcase-scrim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background-color: var(--color-scrim);
+  animation: hero-showcase-fade var(--motion-enter) var(--ease-out-strong) both;
+}
+
+.hero-showcase-dialog {
+  inline-size: min(100%, 22rem);
+  padding: 1.25rem;
+  border-radius: var(--radius-dialog);
+  background-color: var(--color-background);
+  box-shadow: var(--elevation-float);
+  animation: hero-showcase-rise var(--motion-enter) var(--ease-out-strong) both;
+}
+
+.hero-showcase-dialog-title {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.hero-showcase-dialog-text {
+  margin: 0.5rem 0 0;
+  font-size: var(--type-callout-size);
+  line-height: var(--type-callout-leading);
+  color: var(--color-text-secondary);
+}
+
+.hero-showcase-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: 1.25rem;
+}
+
+@keyframes hero-showcase-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-showcase-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-enter-travel);
+    scale: 0.98;
+  }
+}
+
+/* ---------- The cursor: a modern pointer that glides, then presses ---------- */
+
+.hero-showcase-cursor {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 3;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin-block-start: -0.2rem;
+  margin-inline-start: -0.35rem;
+  pointer-events: none;
+  filter: drop-shadow(
+    0 0.15rem 0.35rem color-mix(in srgb, var(--color-text-primary) 35%, transparent)
+  );
+  animation: hero-showcase-fade var(--motion-feedback) var(--ease-out) both;
+}
+
+/* The cursor's layer: measured from the stage's left in either direction, so it is left to right. */
+.hero-showcase-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.hero-showcase-cursor[data-glide] {
+  transition: translate var(--site-motion-cursor-glide) var(--ease-standard);
+}
+
+.hero-showcase-cursor svg {
+  inline-size: 100%;
+  block-size: 100%;
+  fill: var(--color-text-primary);
+  stroke: var(--color-background);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transition: scale var(--motion-press) var(--ease-out);
+  transform-origin: 20% 15%;
+}
+
+.hero-showcase-cursor[data-pressing] svg {
+  scale: 0.84;
+}
+
+/* A soft ring where it presses. */
+.hero-showcase-cursor::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -0.35rem;
+  inset-inline-start: -0.5rem;
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--color-brand) 28%, transparent);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity var(--motion-press) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+
+.hero-showcase-cursor[data-pressing]::after {
+  opacity: 1;
+  scale: 1;
+}
+
+/* ---------- The playback control ---------- */
+
+.hero-showcase-control {
+  position: absolute;
+  /* Over the window's bottom-end corner, half outside it. */
+  inset-block-end: calc(var(--target-min) / -2 + 0.25rem);
+  inset-inline-end: calc(var(--target-min) / -2 + 0.25rem);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-pill);
+  background-color: color-mix(in srgb, var(--color-background) 88%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  /* The app's button (09-motion.md §4.8): its color settles on `motion.control`, and a press settles
+     it to 97% on `motion.press`, released as the pointer lifts. */
+  transition:
+    background-color var(--motion-control-color) var(--ease-out),
+    scale var(--motion-press) var(--ease-out);
+}
+
+/* Its 44 px target, which counter-scales with the press so a press near its edge is never lost. */
+.hero-showcase-control::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  transition: scale var(--motion-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-showcase-control:hover {
+    background-color: var(--color-background);
+  }
+}
+
+.hero-showcase-control:active {
+  background-color: color-mix(in oklch, var(--color-background), var(--color-text-primary) 6%);
+  scale: var(--motion-press-scale);
+}
+
+.hero-showcase-control:active::after {
+  scale: calc(1 / var(--motion-press-scale));
+}
+
+.hero-showcase-control:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.hero-showcase-control .eulen-button-content {
+  display: grid;
+  place-items: center;
+}
+
+.hero-showcase-control svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  fill: currentcolor;
+}
+
+/* Narrow, the sky's margin is too thin for the control beside the window: it gets a band below. */
+@container site-hero (inline-size < 760px) {
+  .hero-showcase {
+    padding-block-end: calc(var(--target-min) + 1.25rem);
+  }
+
+  /* Centered in that band, its end aligned with the window's. */
+  .hero-showcase-control {
+    inset-block-end: calc(-1 * var(--target-min) - 0.625rem);
+    inset-inline-end: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-showcase-scrim,
+  .hero-showcase-dialog,
+  .hero-showcase-cursor {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .hero-showcase-cursor svg {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+}

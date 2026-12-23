@@ -95,6 +95,13 @@
   white-space: pre-wrap;
 }
 
+/* The course a preparation is for (46-courses.md): a quiet line under the title, fixed with the kind. */
+.eulen-tasks-course {
+  margin: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .eulen-tasks-muted {
   margin: 0;
   font-size: var(--type-footnote-size);

@@ -389,6 +389,24 @@ describe("AssistantMessage", () => {
     expect(screen.getByRole("button", { name: "أنشئ بطاقات من هذه الإجابة" })).toBeInTheDocument();
   });
 
+  it("saves a finished answer to Writer, once per press, in both languages", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn<() => void>();
+    const { rerender, unmount } = renderIn(<Answer copyText="Osmosis…" onSave={onSave} />);
+    await user.click(screen.getByRole("button", { name: "Save to Writer" }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    rerender(
+      <I18nProvider locale="en">
+        <Answer copyText="Osmosis…" onSave={onSave} saving />
+      </I18nProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Saving to Writer…" }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    unmount();
+    renderIn(<Answer copyText="تناضح…" onSave={onSave} />, "ar");
+    expect(screen.getByRole("button", { name: "احفظ في الكتابة" })).toBeInTheDocument();
+  });
+
   it("names Export and its files in Arabic", async () => {
     renderIn(<Answer copyText="تقرير." onExport={() => undefined} />, "ar");
     await userEvent.click(screen.getByRole("button", { name: "صدّر التقرير" }));

@@ -15,7 +15,7 @@ The scrim (the Modal's), a surface of 20 rem by default (at most 85% of the widt
 
 ## API
 
-`open`, `onOpenChange`, `side: "start" | "end"`, `title`, `hideTitle?`, `closeLabel?`, `initialFocus?`, `finalFocus?`, `width?`, `children`.
+`open`, `onOpenChange`, `onOpenChangeComplete?` (once opening or closing has finished, the page behind released: the marketing site's menu reaches a place on the page only then), `side: "start" | "end"`, `title`, `hideTitle?`, `closeLabel?`, `initialFocus?`, `finalFocus?`, `width?`, `children`.
 
 ## States
 

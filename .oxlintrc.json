@@ -24,7 +24,9 @@
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
-    "src/routeTree.gen.ts"
+    "src/routeTree.gen.ts",
+    "site/dist/**",
+    "site/src/routeTree.gen.ts"
   ],
   "rules": {
     "no-console": "error",

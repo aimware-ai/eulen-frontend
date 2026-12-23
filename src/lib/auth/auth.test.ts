@@ -4,6 +4,7 @@ import { createAuth, type SignOutCause, STORAGE_KEY } from "./auth";
 import {
   captureAuthRedirect,
   OAUTH_CALLBACK_PATH,
+  rememberSignUpReturn,
   takeAuthRedirect,
   VERIFY_PATH,
 } from "./redirect";
@@ -381,6 +382,30 @@ describe("the sign-in layer", () => {
       token_hash: "hash",
       type: "signup",
     });
+  });
+
+  it("goes on to where a confirmed email sign-up was headed, once, and keeps it while the link fails", async () => {
+    const { auth } = setup();
+    const link = {
+      path: VERIFY_PATH,
+      code: null,
+      tokenHash: "hash",
+      type: "signup",
+      flow: "signup",
+      error: null,
+      errorCode: null,
+    } as const;
+    rememberSignUpReturn("/plans?interval=year");
+    await expect(
+      auth.completeRedirect({ ...link, error: "access_denied", errorCode: "otp_expired" }),
+    ).resolves.toMatchObject({ ok: false });
+    await expect(auth.completeRedirect(link)).resolves.toEqual({
+      ok: true,
+      recovery: false,
+      returnTo: "/plans?interval=year",
+      emailChange: null,
+    });
+    await expect(auth.completeRedirect(link)).resolves.toMatchObject({ returnTo: null });
   });
 
   it("finishes an email change in two links: the first confirms one side, the second changes it", async () => {

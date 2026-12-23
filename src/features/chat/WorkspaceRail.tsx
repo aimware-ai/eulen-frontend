@@ -1,5 +1,6 @@
 import {
   Bell,
+  BookMarked,
   Building2,
   GalleryVerticalEnd,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import { Placeholder } from "../../components/placeholder";
 import { Rail, RailAccount } from "../../components/rail";
 import { surfaceAccess, useCapabilities } from "../capabilities";
 import { useUnreadCount } from "../notifications";
+import { useRole } from "../preferences/last-role";
 import { useMe } from "../preferences/usePreferences";
 import { useStudyGroups } from "../study-groups/useStudyGroups";
 import { HomeLink } from "../shell/FrameParts";
@@ -89,6 +91,25 @@ function useMaxSurfaces(place: WorkspacePlace) {
 }
 
 /**
+ * Courses in the rail, first of the material, since a course gathers the rest (46-courses.md §3): on
+ * every plan, for those who study or teach them. A researcher does neither, so for them it is absent.
+ */
+function useCoursesSurface(place: WorkspacePlace) {
+  const intl = useIntl();
+  if (useRole() === "researcher") return [];
+  return [
+    {
+      id: "courses",
+      group: "material",
+      label: intl.formatMessage({ id: "courses.title" }),
+      icon: <BookMarked strokeWidth={2} />,
+      href: "/courses",
+      current: place.page === "courses",
+    },
+  ];
+}
+
+/**
  * Institution in the rail (36-institution.md §3): only for the account the backend names its
  * institution's admin, absent for everyone else (blueprint §4.6); last, after Notifications.
  */
@@ -149,6 +170,7 @@ export function WorkspaceRail({
   const maxSurfaces = useMaxSurfaces(place);
   const institutionSurface = useInstitutionSurface(place);
   const dashboardSurface = useDashboardSurface(place);
+  const coursesSurface = useCoursesSurface(place);
   const unread = useUnreadCount().data ?? 0;
   const onNewChat = place.threadId === null && place.page === null;
   return (
@@ -185,6 +207,7 @@ export function WorkspaceRail({
           current: place.page === null,
         },
         ...dashboardSurface,
+        ...coursesSurface,
         {
           // On every plan: the backend gates nothing about the Library (25-library-architecture.md §3).
           id: "library",

@@ -6,10 +6,10 @@ Run inside the backend's container, with its settings:
 
 The window a paid plan's messages draw from refills over five hours (eulen-backend
 `eulen/accounts/buckets.py`), so a test cannot spend it by sending messages in the time it has. This
-holds the window's whole capacity through `CreditService.reserve`, the admission every metered action
+holds all the window has left through `CreditService.reserve`, the admission every metered action
 passes, as an attachment being read holds its credits: the account is then out of messages exactly as
 a student who spent them is, and its next message is refused `window_exhausted`, with extra credits
-offered where they can be bought. Two holds of half the window each, as eulen-backend's own test of
+offered where they can be bought. Two holds of half each, as eulen-backend's own test of
 that refusal makes them (`tests/eulen/accounts/test_credits.py`); nothing is written around the
 product's own code.
 """
@@ -28,7 +28,7 @@ from eulen.accounts.buckets import BucketEngine
 from eulen.accounts.credits import CreditService
 from eulen.accounts.entitlements import capacities_for
 from eulen.accounts.events.tinybird import build_cost_ledger_stream
-from eulen.accounts.metering import Action, Pool
+from eulen.accounts.metering import Action, Pool, Window
 from eulen.accounts.subscriptions import resolve
 from eulen.data.engine import Database
 from eulen.data.redis import RedisConnection
@@ -38,18 +38,26 @@ async def main(user_id: str) -> None:
     settings = get_settings()
     database = Database(settings)
     redis = RedisConnection(settings)
+    engine = BucketEngine(redis)
     try:
         async with httpx2.AsyncClient() as http:
             metering = CreditService(
                 settings,
-                BucketEngine(redis),
+                engine,
                 build_cost_ledger_stream(settings, http),
                 database=database,
                 overage_purchasable=False,
             )
             async with database.session() as session:
                 subscription = await resolve(session, uuid.UUID(user_id))
-            half = capacities_for(settings, subscription.tier, Pool.GENERAL).five_hour / 2
+                left = await engine.read(
+                    session,
+                    subscription.user_id,
+                    pool=Pool.GENERAL,
+                    capacities=capacities_for(settings, subscription.tier, Pool.GENERAL),
+                    now=datetime.now(UTC),
+                )
+            half = left.state.remaining[Window.FIVE_HOURS] / 2
             for _ in range(2):
                 admitted = await metering.reserve(
                     subscription,

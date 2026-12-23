@@ -9,8 +9,10 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, createApiClient, createQueryClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { I18nProvider } from "../../lib/i18n/I18nProvider";
 import { setDeviceLocale } from "../../lib/i18n/preference";
+import type { Me } from "../preferences/api";
 
 vi.mock("../../lib/sound/sound", () => ({ cue: vi.fn<() => void>(), soundInput: () => "mouse" }));
 
@@ -23,6 +25,22 @@ const TASK = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a01";
 const WATCH = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a02";
 const MESSAGE = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a03";
 const RECAP = "0b8f7d1e-4b1a-4c39-9a51-6d1f6f6f0a04";
+const DATA = "2c4e6a8b-1d3f-4a5b-8c7d-9e0f1a2b3c4d";
+const WAVES = "2c4e6a8b-1d3f-4a5b-8c7d-9e0f1a2b3c4e";
+
+/** Catalogue courses as the backend names them on a Dashboard row (`CourseRefResponse`). */
+const DATA_STRUCTURES = {
+  id: DATA,
+  code: "CS 211",
+  name_en: "Data Structures",
+  name_ar: "هياكل البيانات",
+};
+const WAVE_MECHANICS = {
+  id: WAVES,
+  code: "WAV 210",
+  name_en: "Wave Mechanics",
+  name_ar: "ميكانيكا الموجات",
+};
 
 /** A Plus student's dashboard, in the backend's shape, with a week of study behind it. */
 function basic(overrides: Record<string, unknown> = {}) {
@@ -125,6 +143,37 @@ const fetchMock = vi.fn<typeof fetch>();
 let dashboard: () => Response;
 let capabilities: () => Response;
 let taskCapabilities: () => Response;
+let courseActivity: () => Response;
+let me: Me;
+
+/** A student set up: Courses are for them, so the Dashboard asks which they are working in. */
+const STUDENT: Me = {
+  id: "5f0e3c1a-7c5b-4f8e-9d3a-0c1b2a3d4e5f",
+  email: "student@example.com",
+  email_verified: true,
+  role: "student",
+  display_name: null,
+  picture: null,
+  presence_mode: "automatic",
+  picture_suspended: false,
+  residence: null,
+  university: { id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e70", name: "Northfield University" },
+  major: { id: "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e80", name: "Biology" },
+  preferred_language: "en",
+  web_search_enabled: false,
+  sounds_enabled: true,
+  reduce_motion: false,
+  auto_resume: true,
+  reasoning_default: "low",
+  council_reasoning_default: "low",
+  timezone: null,
+  created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
+  institution_admin: false,
+  university_unlisted: false,
+};
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -142,15 +191,16 @@ beforeEach(() => {
   capabilities = () => json(200, planOf({}));
   taskCapabilities = () =>
     json(200, { max_standing: 50, standing: 0, monitoring_check_credits: "0" });
+  courseActivity = () => json(200, []);
+  me = STUDENT;
   fetchMock.mockImplementation((input) => {
     const url = urlOf(input);
     if (url.endsWith("/v1/dashboard")) return Promise.resolve(dashboard());
+    if (url.endsWith("/v1/course-activity")) return Promise.resolve(courseActivity());
     if (url.endsWith("/v1/usage")) return Promise.resolve(json(200, USAGE));
     if (url.endsWith("/v1/capabilities")) return Promise.resolve(capabilities());
     if (url.endsWith("/v1/capabilities/tasks")) return Promise.resolve(taskCapabilities());
-    if (url.endsWith("/v1/me")) {
-      return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
-    }
+    if (url.endsWith("/v1/me")) return Promise.resolve(json(200, me));
     return Promise.resolve(json(404, { error: { code: "not_found", message: null } }));
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -213,7 +263,7 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("4 days in a row")).toBeInTheDocument();
     expect(screen.getByText("Including today.")).toBeInTheDocument();
     expect(
-      screen.getByText("A day counts when you send a message and get an answer."),
+      screen.getByText("A day counts when you get an answer to a message or review flashcards."),
     ).toBeVisible();
     expect(screen.getByText("Days you studied, by week")).toBeInTheDocument();
 
@@ -243,8 +293,50 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("23")).toBeInTheDocument();
     expect(screen.getByText("Essay outline")).toHaveAttribute("dir", "auto");
     expect(screen.getByText("3 days in a row")).toBeInTheDocument();
+    // A recap from before courses names none, so there is no Courses row.
+    expect(screen.queryByText("Courses")).toBeNull();
     // A streak that had ended by the week's close is left unsaid, not shown as zero.
     expect(screen.queryByText("In a row at the week’s end")).toBeNull();
+  });
+
+  it("says a week studied on flashcards alone as that, with no count of messages", async () => {
+    const recap = basic().latest_recap;
+    setup();
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          latest_recap: { ...recap, facts: { ...recap.facts, turns: 0, cards_reviewed: 48 } },
+        }),
+      );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "What this recap is drawn from" }),
+    );
+    expect(screen.getByText("Flashcards reviewed")).toBeInTheDocument();
+    expect(screen.getByText("48")).toBeInTheDocument();
+    expect(screen.queryByText("Messages answered")).toBeNull();
+  });
+
+  it("lists the exams the student saved on any plan here, each leading to its course", async () => {
+    const exam = {
+      id: TASK,
+      title: "Midterm",
+      course: { id: WATCH, code: null, name_en: "Optics", name_ar: "البصريات" },
+      on_date: "2027-01-14",
+      at_time: null,
+      timezone: "Asia/Amman",
+      days_left: 1,
+    };
+    dashboard = () =>
+      json(200, basic({ upcoming_exams: [exam, { ...exam, id: RECAP, course: null }] }));
+    setup();
+    expect(await screen.findByRole("heading", { name: "Coming up" })).toBeVisible();
+    const link = screen.getByRole("link", {
+      name: new RegExp(`${isolate("Optics")}: ${isolate("Midterm")}`),
+    });
+    expect(link).toHaveAttribute("href", `/courses/${WATCH}`);
+    expect(link).toHaveTextContent("Jan 14, 2027 · tomorrow");
+    expect(screen.getByRole("link", { name: /^Midterm/ })).toHaveAttribute("href", "/courses");
   });
 
   it("puts what is due and what Max's tasks hold first, each leading to its place", async () => {
@@ -290,6 +382,105 @@ describe("DashboardScreen", () => {
     );
     // With something coming up, a Max student is not invited to set up a task.
     expect(screen.queryByText("Hand off work that keeps going")).toBeNull();
+  });
+
+  it("names the course of each due review and a deadline's course", async () => {
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          access: "full",
+          cards_due: 6,
+          courses_due: [
+            { course: DATA_STRUCTURES, due: 3 },
+            { course: WAVE_MECHANICS, due: 1 },
+          ],
+          upcoming_deadlines: [
+            {
+              task_id: TASK,
+              instruction: "Prepare me for the final",
+              due_at: "2026-12-14T09:00:00Z",
+              course: DATA_STRUCTURES,
+            },
+          ],
+        }),
+      );
+    setup();
+    expect(await screen.findByText("6 cards are due for review")).toBeInTheDocument();
+    // The total stays the lead; the courses say where the due cards are, each to its own review.
+    const byCourse = screen.getByRole("list", { name: "Due in each course" });
+    const due = within(byCourse).getAllByRole("link");
+    expect(due.map((link) => link.getAttribute("href"))).toEqual([
+      `/cards/review?course=${DATA}`,
+      `/cards/review?course=${WAVES}`,
+    ]);
+    expect(due[0]).toHaveTextContent("Data Structures");
+    expect(due[0]).toHaveTextContent("3 cards due");
+    expect(due[1]).toHaveTextContent("1 card due");
+    // A deadline names its course beside the student's own words.
+    const deadline = screen.getByRole("link", { name: /Prepare me for the final/ });
+    expect(deadline).toHaveTextContent(/Data Structures.*, due/);
+  });
+
+  it("names courses in Arabic, with Arabic counts and the course's Arabic name", async () => {
+    dashboard = () =>
+      json(
+        200,
+        basic({
+          cards_due: 2,
+          courses_due: [{ course: DATA_STRUCTURES, due: 2 }],
+        }),
+      );
+    setup("ar");
+    const byCourse = await screen.findByRole("list", { name: "المستحق في كل مقرر" });
+    expect(within(byCourse).getByRole("link")).toHaveTextContent("هياكل البيانات");
+    expect(within(byCourse).getByRole("link")).toHaveTextContent("بطاقتان مستحقتان");
+  });
+
+  it("lists the courses the student is working in, latest first, each to its page", async () => {
+    courseActivity = () =>
+      json(200, [
+        { course: DATA_STRUCTURES, last_activity_at: "2026-12-10T08:00:00Z" },
+        { course: WAVE_MECHANICS, last_activity_at: "2026-12-02T08:00:00Z" },
+      ]);
+    setup();
+    const section = await screen.findByRole("heading", { name: "Courses you’re working in" });
+    expect(section).toBeVisible();
+    const courses = within(
+      screen.getByRole("list", { name: "Courses you’re working in" }),
+    ).getAllByRole("link");
+    expect(courses.map((link) => link.getAttribute("href"))).toEqual([
+      `/courses/${DATA}`,
+      `/courses/${WAVES}`,
+    ]);
+    expect(courses[0]).toHaveTextContent("Data Structures");
+    expect(courses[0]).toHaveTextContent("Last worked on");
+  });
+
+  it("leaves the courses out when none has been worked in", async () => {
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) => urlOf(input).endsWith("/v1/course-activity")),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole("heading", { name: "Courses you’re working in" })).toBeNull();
+  });
+
+  it("never asks for the courses of someone Courses are not for", async () => {
+    me = { ...STUDENT, role: "researcher", university: null, major: null };
+    setup();
+    await screen.findByRole("heading", { name: "Pick up where you left off" });
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([input]) => urlOf(input).endsWith("/v1/me"))).toBe(true),
+    );
+    expect(
+      fetchMock.mock.calls.some(([input]) => urlOf(input).endsWith("/v1/course-activity")),
+    ).toBe(false);
+    expect(screen.queryByRole("heading", { name: "Courses you’re working in" })).toBeNull();
+    // The rest of the page is untouched by it.
+    expect(screen.getByText("4 days in a row")).toBeInTheDocument();
   });
 
   it("invites a Max student with no task to set one up, and stays quiet once one stands", async () => {
@@ -533,6 +724,25 @@ describe("the Dashboard's rules", () => {
     );
     expect(isNew(empty)).toBe(true);
     expect(isNew({ ...empty, cards_due: 1 })).toBe(false);
+  });
+
+  it("reads a dashboard from before courses, and a recap's courses where it has them", () => {
+    const before = dashboardSchema.parse(basic());
+    expect(before.courses_due).toEqual([]);
+    expect(before.latest_recap?.facts?.courses).toEqual([]);
+    const withCourses = dashboardSchema.parse(
+      basic({
+        latest_recap: {
+          ...basic().latest_recap,
+          facts: { ...basic().latest_recap.facts, courses: ["Data Structures"] },
+        },
+        upcoming_deadlines: [
+          { task_id: TASK, instruction: "Final", due_at: "2026-12-14T09:00:00Z" },
+        ],
+      }),
+    );
+    expect(withCourses.latest_recap?.facts?.courses).toEqual(["Data Structures"]);
+    expect(withCourses.upcoming_deadlines[0]?.course).toBeNull();
   });
 
   it("keeps a recap whose facts it cannot read, without them", () => {

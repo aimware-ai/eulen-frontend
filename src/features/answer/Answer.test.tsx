@@ -210,6 +210,15 @@ describe("code", () => {
 });
 
 describe("formulas", () => {
+  it("typesets a formula in brackets as it does one in dollars", async () => {
+    const view = await renderAnswer({
+      content: String.raw`Take \(x^2\), so` + "\n\n\\[\ny = 1\n\\]\n\nand on.",
+    });
+    await waitFor(() => expect(view.container.querySelectorAll(".katex math")).toHaveLength(2));
+    expect(view.container.querySelectorAll(".katex-display")).toHaveLength(1);
+    expect(view.container.textContent).toContain("and on.");
+  });
+
   it("typesets $$…$$ with KaTeX, left to right, and leaves single dollars as text", async () => {
     const view = await renderAnswer({ content: "It costs $5 and $10.\n\n$$x^2 + 1$$" });
     await waitFor(() => expect(view.container.querySelector(".katex")).not.toBeNull());

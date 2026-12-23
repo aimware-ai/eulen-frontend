@@ -86,7 +86,6 @@ export interface LiveTurn {
   /** Attachments still being read before the answer can start. */
   attachmentsPending: number | null;
   skills: readonly string[];
-  courseContextMissing: boolean;
   deepResearchSuggested: boolean;
   /** Sources the answer is drawn from. A grounded answer arrives whole, once it is checked. */
   passageCount: number | null;
@@ -132,7 +131,6 @@ export function newTurn(
     resumeAt: null,
     attachmentsPending: null,
     skills: [],
-    courseContextMissing: false,
     deepResearchSuggested: false,
     passageCount: null,
     text: "",
@@ -207,8 +205,6 @@ export function applyTurnEvent(turn: LiveTurn, event: TurnEvent): LiveTurn {
       return { ...turn, phase: started(turn), attachmentsPending: event.data.count };
     case "skills":
       return { ...turn, phase: started(turn), skills: event.data.skills };
-    case "course_context_missing":
-      return { ...turn, phase: started(turn), courseContextMissing: true };
     case "deep_research_suggested":
       return { ...turn, phase: started(turn), deepResearchSuggested: true };
     case "grounding":

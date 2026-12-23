@@ -159,6 +159,8 @@ export const threadSchema = z.object({
   created_at: timestamp,
   /** When a message was last written into it: the thread list's order and its day groups. */
   last_activity_at: timestamp,
+  /** The catalogue course the conversation is about (46-courses.md), or null. */
+  course_id: z.uuid().nullable().default(null),
 });
 export type Thread = z.output<typeof threadSchema>;
 
@@ -258,7 +260,6 @@ const turnEventSchema = z.discriminatedUnion("kind", [
   event("queued", z.object({})),
   event("attachments_pending", z.object({ count: z.number().int().nonnegative() })),
   event("skills", z.object({ skills: z.array(z.string()) })),
-  event("course_context_missing", z.object({})),
   event("deep_research_suggested", z.object({})),
   event("grounding", z.object({ passage_count: z.number().int().nonnegative() })),
   event("delta", z.object({ text: z.string() })),
@@ -317,9 +318,9 @@ export interface TurnInput {
   through_message_id?: string;
 }
 
-/** `ScopeRequest`: what a turn is narrowed to (§10.6). */
+/** `ScopeRequest`: what a turn is narrowed to (§10.6); a `course` names exactly one course. */
 export interface TurnScope {
-  kind: "library_item" | "attachment" | "course_context";
+  kind: "library_item" | "attachment" | "document" | "course_context" | "course";
   ids: string[];
 }
 
@@ -327,12 +328,17 @@ function withSignal(signal: AbortSignal | undefined) {
   return signal === undefined ? {} : { signal };
 }
 
+/** A page of the student's threads, most recently active first; with `course`, those filed under it. */
 export function listThreads(
   client: ApiClient,
   cursor: string | null,
   signal?: AbortSignal,
+  course: string | null = null,
 ): Promise<ThreadPage> {
-  const query = cursor === null ? "" : `?cursor=${encodeURIComponent(cursor)}`;
+  const params = new URLSearchParams();
+  if (cursor !== null) params.set("cursor", cursor);
+  if (course !== null) params.set("course_id", course);
+  const query = params.toString() === "" ? "" : `?${params.toString()}`;
   return client.request({
     method: "GET",
     path: `/v1/threads${query}`,
@@ -361,9 +367,17 @@ export function fetchThread(
   });
 }
 
-/** Opens an empty thread. Not retried: a repeated `POST` would open a second one. */
-export function createThread(client: ApiClient): Promise<Thread> {
-  return client.request({ method: "POST", path: "/v1/threads", schema: threadSchema });
+/**
+ * Opens an empty thread, filed under a course where one is given. Not retried: a repeated `POST` would
+ * open a second one.
+ */
+export function createThread(client: ApiClient, course: string | null = null): Promise<Thread> {
+  return client.request({
+    method: "POST",
+    path: "/v1/threads",
+    ...(course === null ? {} : { body: { course_id: course } }),
+    schema: threadSchema,
+  });
 }
 
 export function renameThread(client: ApiClient, threadId: string, title: string): Promise<Thread> {
@@ -371,6 +385,20 @@ export function renameThread(client: ApiClient, threadId: string, title: string)
     method: "PATCH",
     path: `/v1/threads/${encodeURIComponent(threadId)}`,
     body: { title },
+    schema: threadSchema,
+  });
+}
+
+/** Files a conversation under a course, or (null) takes it out of the one it is in. */
+export function fileThread(
+  client: ApiClient,
+  threadId: string,
+  course: string | null,
+): Promise<Thread> {
+  return client.request({
+    method: "PATCH",
+    path: `/v1/threads/${encodeURIComponent(threadId)}`,
+    body: { course_id: course },
     schema: threadSchema,
   });
 }

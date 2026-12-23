@@ -10,7 +10,15 @@ import type { ApiClient } from "../../lib/api";
 const skillSchema = z.object({ id: z.string(), name: z.string(), description: z.string() });
 
 export const skillLibrarySchema = z.object({
-  categories: z.array(z.object({ id: z.string(), name: z.string(), skills: z.array(skillSchema) })),
+  categories: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      skills: z.array(skillSchema),
+      /** Ways to work through a conversation: for a chat message only, never a report or a task. */
+      chat_only: z.boolean().default(false),
+    }),
+  ),
 });
 export type SkillLibrary = z.output<typeof skillLibrarySchema>;
 

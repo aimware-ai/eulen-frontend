@@ -17,13 +17,20 @@ const LETTER = /\p{L}/u;
 /** Elements whose text never decides a direction: it is code or a formula, always left to right. */
 const SKIPPED = new Set(["code", "pre", "math", "annotation"]);
 
+/** The direction the first strong letter of `text` gives it, or nothing where it has none. */
+export function directionOfText(text: string): "ltr" | "rtl" | undefined {
+  for (const character of text) {
+    if (RIGHT_TO_LEFT.test(character)) return "rtl";
+    if (LETTER.test(character)) return "ltr";
+  }
+  return undefined;
+}
+
 function first(nodes: readonly (ElementContent | RootContent)[]): "ltr" | "rtl" | undefined {
   for (const node of nodes) {
     if (node.type === "text") {
-      for (const character of node.value) {
-        if (RIGHT_TO_LEFT.test(character)) return "rtl";
-        if (LETTER.test(character)) return "ltr";
-      }
+      const found = directionOfText(node.value);
+      if (found !== undefined) return found;
     } else if (node.type === "element") {
       const classes = node.properties["className"];
       const katex = Array.isArray(classes) && classes.includes("katex");

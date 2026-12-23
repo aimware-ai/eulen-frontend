@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { BookUp, Plus, Search } from "lucide-react";
+import { BookUp, History, Plus, Search } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { AttachmentList, formatFileSize } from "../../components/attachment";
@@ -20,9 +20,14 @@ import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useAttachmentCapabilities } from "../attachments";
-import { failureWords } from "../attachments/failures";
 import { pickerAccept } from "../attachments/transfer";
+import { FreeAnswerUsed } from "../billing/FreeAnswer";
+import { useFreeAnswer } from "../capabilities";
 import { useRouterAnchor } from "../chat/anchor";
+import { CourseFilter } from "../courses/CourseFilter";
+import { CoursePicker } from "../courses/CoursePicker";
+import { usesCourses } from "../preferences/profile";
+import { useMe } from "../preferences/usePreferences";
 import { useItemActions } from "./actions";
 import { useCitationExport } from "./exports";
 import { KIND_FILTERS, type KindFilter, type LibraryItem } from "./api";
@@ -34,8 +39,9 @@ import {
   useReadingItems,
 } from "./queries";
 import { itemsQueryOf, type LibrarySearch } from "./search";
-import { type LibraryUpload, useLibraryUploads, useUploadList } from "./uploads";
-import { isolate } from "./words";
+import { RemovedItems } from "./RemovedItems";
+import { uploadItem, useLibraryUploads, useUploadList } from "./uploads";
+import { isolate } from "../../lib/i18n/isolate";
 import { LibraryI18n } from "./LibraryI18n";
 import "./library.css";
 
@@ -44,6 +50,7 @@ const SEARCH_DELAY_MS = 300;
 
 const KIND_WORDS = {
   files: "library.kind.files",
+  recordings: "library.kind.recordings",
   passages: "library.kind.passages",
   references: "library.kind.references",
 } as const satisfies Record<KindFilter, string>;
@@ -57,32 +64,12 @@ function withSearch(previous: LibrarySearch, change: SearchChange): LibrarySearc
   const q = "q" in change ? change.q : previous.q;
   const kind = "kind" in change ? change.kind : previous.kind;
   const tag = "tag" in change ? change.tag : previous.tag;
+  const course = "course" in change ? change.course : previous.course;
   if (q !== undefined) next.q = q;
   if (kind !== undefined) next.kind = kind;
   if (tag !== undefined) next.tag = tag;
+  if (course !== undefined) next.course = course;
   return next;
-}
-
-/** The chip and words for each file on its way, in the Attachment chip's states. */
-function uploadItem(upload: LibraryUpload, intl: ReturnType<typeof useIntl>, canRetry: boolean) {
-  const status =
-    upload.stage === "uploading"
-      ? ("uploading" as const)
-      : upload.stage === "failed"
-        ? ("failed" as const)
-        : upload.stage === "existing"
-          ? ("ready" as const)
-          : ("pending" as const);
-  return {
-    id: upload.localId,
-    name: upload.name,
-    size: upload.size,
-    mime: upload.mime,
-    status,
-    progress: upload.progress,
-    ...(upload.failure === null ? {} : { error: failureWords(upload.failure, intl) }),
-    retryable: canRetry,
-  };
 }
 
 function ListPage() {
@@ -93,13 +80,16 @@ function ListPage() {
   const online = useOnline();
   const search: LibrarySearch = useSearch({ from: "/_app/library/" });
   const query = useMemo(() => itemsQueryOf(search), [search]);
-  const filtered = query.q !== "" || query.kind !== null || query.tag !== null;
+  const filtered =
+    query.q !== "" || query.kind !== null || query.tag !== null || query.course !== null;
 
   const items = useLibraryItems(query);
   const tags = useLibraryTags();
   const capabilities = useLibraryCapabilities();
   const registryQuery = useAttachmentCapabilities();
   const registry = registryQuery.data;
+  // With the free answer used, a file would be refused, and so would a question about one.
+  const refused = useFreeAnswer() === "used";
   const uploads = useLibraryUploads();
   const onTheirWay = useUploadList(uploads);
   const actions = useItemActions();
@@ -112,6 +102,11 @@ function ListPage() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [dropping, setDropping] = useState(false);
   const dragDepth = useRef(0);
+  const [removed, setRemoved] = useState(false);
+  const removedButton = useRef<HTMLButtonElement>(null);
+  const [filing, setFiling] = useState(false);
+  const fileButton = useRef<HTMLButtonElement>(null);
+  const forCourses = usesCourses(useMe().data);
 
   // Typing rests, then the search goes into the address (replaced, so Back leaves the Library).
   useEffect(() => {
@@ -167,13 +162,14 @@ function ListPage() {
     });
 
   const addFiles = (files: readonly File[]) => {
-    if (registry === undefined || files.length === 0) return;
+    if (registry === undefined || refused || files.length === 0) return;
     uploads.add(files, registry.accepted);
   };
 
   const onDrag = (event: DragEvent<HTMLDivElement>, kind: "enter" | "leave" | "over" | "drop") => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
+    if (refused) return;
     if (kind === "enter") dragDepth.current += 1;
     if (kind === "leave") dragDepth.current -= 1;
     if (kind === "drop") {
@@ -288,8 +284,9 @@ function ListPage() {
             return next;
           })
         }
-        onAsk={actions.askAbout}
+        onAsk={refused ? undefined : actions.askAbout}
         onExport={(item, format) => exportCitations({ kind: "item", id: item.id }, format)}
+        filing={actions.filed}
         onRemove={(item) => void actions.remove([item])}
       />
     );
@@ -327,7 +324,7 @@ function ListPage() {
           />
           <Button
             leadingIcon={<Plus strokeWidth={2} />}
-            disabled={registry === undefined}
+            disabled={registry === undefined || refused}
             onClick={() => picker.current?.click()}
           >
             {intl.formatMessage({ id: "library.add" })}
@@ -379,6 +376,10 @@ function ListPage() {
               }
             />
           ) : null}
+          <CourseFilter
+            value={query.course}
+            onChange={(course) => setFilter({ course: course ?? undefined })}
+          />
           {list.length > 0 ? (
             <Button
               variant="ghost"
@@ -391,6 +392,7 @@ function ListPage() {
           ) : null}
         </div>
 
+        {refused ? <FreeAnswerUsed /> : null}
         {online ? null : (
           <Banner tone="warning">{intl.formatMessage({ id: "library.offline" })}</Banner>
         )}
@@ -450,6 +452,16 @@ function ListPage() {
 
         {body}
 
+        <Button
+          ref={removedButton}
+          variant="ghost"
+          size="sm"
+          className="eulen-library-removed"
+          leadingIcon={<History strokeWidth={2} />}
+          onClick={() => setRemoved(true)}
+        >
+          {intl.formatMessage({ id: "library.trash.open" })}
+        </Button>
         {storage === undefined ? null : (
           <p className="eulen-library-storage">
             {intl.formatMessage(
@@ -502,6 +514,17 @@ function ListPage() {
               ))}
             </DropdownContent>
           </Dropdown>
+          {forCourses ? (
+            <Button
+              ref={fileButton}
+              variant="outline"
+              size="sm"
+              disabled={selectedItems.length === 0}
+              onClick={() => setFiling(true)}
+            >
+              {intl.formatMessage({ id: "filing.add" })}
+            </Button>
+          ) : null}
           <Button
             variant="destructive"
             size="sm"
@@ -519,6 +542,25 @@ function ListPage() {
         </section>
       ) : null}
 
+      {filing ? (
+        <CoursePicker
+          title={intl.formatMessage(
+            { id: "library.select.items" },
+            { count: selectedItems.length },
+          )}
+          courses={[]}
+          moving={null}
+          onChoose={(course) => {
+            void actions.fileAll(selectedItems, course);
+            leaveSelecting();
+          }}
+          onClose={() => setFiling(false)}
+          finalFocus={fileButton}
+        />
+      ) : null}
+      {removed ? (
+        <RemovedItems onClose={() => setRemoved(false)} finalFocus={removedButton} />
+      ) : null}
       {dropping ? (
         <div className="eulen-library-drop" aria-hidden="true">
           <p>{intl.formatMessage({ id: "library.drop" })}</p>
@@ -529,7 +571,7 @@ function ListPage() {
 }
 
 /**
- * The Library's list (26-library.md §4.1, §5): search, kind and tag (in the address), files on their way,
+ * The Library's list (26-library.md §4.1, §5): search, kind, tag and course (in the address), files on their way,
  * the items newest first, Select mode, and the storage line; every state of A §14 in place.
  */
 export function LibraryScreen() {

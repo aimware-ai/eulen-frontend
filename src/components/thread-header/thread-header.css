@@ -31,6 +31,14 @@
   color: var(--color-text-secondary);
 }
 
+/* The course it is filed under: a link that yields its width to the title before the title is cut. */
+.eulen-thread-header-course {
+  display: flex;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 16rem;
+}
+
 .eulen-thread-header-members {
   display: flex;
   flex: none;
