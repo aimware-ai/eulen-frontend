@@ -222,6 +222,13 @@ function keepOrder() {
   vi.spyOn(Math, "random").mockReturnValue(0.999);
 }
 
+/** The field to type an answer in, once the frame that moves focus to the card's question has passed. */
+async function answerField(): Promise<HTMLElement> {
+  const field = await screen.findByRole("textbox", { name: "Your answer" });
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Question" })).toHaveFocus());
+  return field;
+}
+
 describe("studying a set", () => {
   it("reveals and grades flashcards by key, saves the whole set once, and shows what was saved", async () => {
     keepOrder();
@@ -318,7 +325,7 @@ describe("studying a set", () => {
     });
     await user.click(screen.getByRole("button", { name: /Next/ }));
 
-    await user.type(await screen.findByRole("textbox", { name: "Your answer" }), "O2");
+    await user.type(await answerField(), "O2");
     await user.keyboard("{Enter}");
     expect(await screen.findByText("Not quite")).toBeVisible();
     expect(screen.getByText("Expected")).toBeVisible();
@@ -349,7 +356,7 @@ describe("studying a set", () => {
     );
     const user = userEvent.setup();
     setup(() => <SetStudyScreen setId={SET} scope="all" attempt={null} />, `/cards/${SET}/study`);
-    await user.type(await screen.findByRole("textbox", { name: "Your answer" }), "Oxygen");
+    await user.type(await answerField(), "Oxygen");
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn’t check your answer.");
     expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveValue("Oxygen");
@@ -704,6 +711,52 @@ describe("going over what was missed", () => {
     on("GET", "/v1/card-reviews/missed", () => json(200, { cards: [], total: 0 }));
     setup(() => <DueReviewScreen course={null} missed />, "/cards/review");
     expect(await screen.findByText(EN["cards.study.nothingMissed.title"])).toBeVisible();
+  });
+});
+
+describe("a study session", () => {
+  const ITEM = "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e";
+  const session = (cards: unknown[]) =>
+    on("GET", "/v1/card-reviews/session", () =>
+      json(200, {
+        cards,
+        for_exams: cards.length,
+        due: 0,
+        missed: 0,
+        reading: { item_id: ITEM, title: "Lecture 4", page: 7 },
+      }),
+    );
+
+  it("asks for time, saves as a review does, then leads back to the page left open", async () => {
+    session([
+      {
+        card_set_id: SET,
+        card_set_title: "Cell biology",
+        card_set_kind: "flashcards",
+        card: FLASH_1,
+      },
+    ]);
+    serveSave("/v1/card-reviews", [true], true);
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={null} session />, "/cards/review");
+    expect(await screen.findByText(/^1 card, the most pressing first\./)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "20 minutes" }));
+    await screen.findByText("Prompt 1");
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("2");
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Continue reading" })).toHaveAttribute(
+      "href",
+      `/read/library/${ITEM}?page=7`,
+    );
+  });
+
+  it("offers the page to read on from when there are no cards", async () => {
+    session([]);
+    setup(() => <DueReviewScreen course={null} session />, "/cards/review");
+    expect(await screen.findByText(EN["cards.session.nothing.title"])).toBeVisible();
+    expect(screen.getByRole("link", { name: "Continue reading" })).toBeVisible();
   });
 });
 

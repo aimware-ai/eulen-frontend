@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { type ReactElement, type ReactNode, useRef, useState } from "react";
+import { type ReactElement, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { ConfirmModal } from "../../components/modal";
@@ -7,7 +7,6 @@ import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { Switch } from "../../components/switch";
 import { toast } from "../../components/toast/toast";
-import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
@@ -15,12 +14,15 @@ import { PersonAvatar } from "../people/PersonAvatar";
 import { useMe } from "../preferences/usePreferences";
 import type { Member, Report, StudyGroup } from "./api";
 import { InviteModal } from "./InviteModal";
+import { Failed, Section } from "./parts";
+import { SharedCardSets } from "./SharedCardSets";
 import {
   useGroupActions,
   useGroupInvites,
   useGroupMembers,
   useGroupReports,
   useGroupThreads,
+  useNameOf,
   useStudyGroups,
 } from "./useStudyGroups";
 import { isGone, isPaused, memberName, roleWords } from "./words";
@@ -28,60 +30,6 @@ import "./groups.css";
 
 const DAY = { day: "numeric", month: "long", year: "numeric" } as const;
 const MOMENT = { dateStyle: "medium", timeStyle: "short" } as const;
-
-function Section({
-  id,
-  title,
-  action,
-  children,
-}: {
-  id: string;
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="eulen-groups-section" aria-labelledby={id}>
-      <div className="eulen-groups-section-head">
-        <h2 className="eulen-groups-heading" id={id} tabIndex={-1}>
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Failed({ error, onRetry, title }: { error: unknown; onRetry: () => void; title: string }) {
-  const intl = useIntl();
-  return (
-    <StateMessage
-      tone="failure"
-      headingLevel={3}
-      title={title}
-      action={
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          {intl.formatMessage({ id: "chat.tryAgain" })}
-        </Button>
-      }
-      reference={error instanceof ApiError ? error.correlationId : null}
-    />
-  );
-}
-
-/** Who a person is to this student: "You", their name, or the words for a former member. */
-function useNameOf(members: Member[] | undefined) {
-  const intl = useIntl();
-  const me = useMe().data;
-  return (userId: string): string => {
-    if (me !== undefined && userId === me.id)
-      return intl.formatMessage({ id: "groups.member.you" });
-    const member = members?.find((each) => each.user_id === userId);
-    if (member === undefined) return intl.formatMessage({ id: "groups.member.former" });
-    return memberName(member.display_name, intl);
-  };
-}
 
 /** The threads shared through the group, newest first (§4.3, 1). */
 function Conversations({ group, members }: { group: StudyGroup; members: Member[] | undefined }) {
@@ -595,6 +543,7 @@ export function GroupScreen({ groupId }: { groupId: string }) {
     body = (
       <>
         <Conversations group={group} members={members.data} />
+        <SharedCardSets group={group} members={members.data} />
         <Members group={group} members={members} />
         {group.role === "owner" ? (
           <>

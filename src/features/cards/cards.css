@@ -338,7 +338,12 @@
   min-inline-size: 0;
 }
 
-.eulen-cards-missed {
+.eulen-cards-share {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-cards-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

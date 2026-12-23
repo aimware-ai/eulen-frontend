@@ -14,7 +14,15 @@ import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
 import type { CardSet } from "./api";
 import { CardsI18n } from "./CardsI18n";
-import { flatten, useDue, useMissed, useNewCards, useSets } from "./queries";
+import {
+  flatten,
+  isMixed,
+  useDue,
+  useMissed,
+  useNewCards,
+  useSets,
+  useStudySession,
+} from "./queries";
 import { SetMenu } from "./SetMenu";
 import { type Clock, kindWords, setScheduleWords, useClock, useT } from "./words";
 import "./cards.css";
@@ -130,10 +138,29 @@ function MissedLine() {
   const count = useMissed().data?.total ?? 0;
   if (count === 0) return null;
   return (
-    <div className="eulen-cards-missed">
+    <div className="eulen-cards-line">
       <span>{t("cards.missed.title", { count })}</span>
       <ButtonLink href="/cards/review?missed=true" render={renderLink} variant="outline" size="sm">
         {t("cards.missed.review")}
+      </ButtonLink>
+    </div>
+  );
+}
+
+/**
+ * One session across exams, what is due, what was missed and the page left open (46-courses.md §6), for
+ * a student with a few minutes and more than one thing to do with them.
+ */
+function SessionLine() {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  const session = useStudySession().data;
+  if (session === undefined || !isMixed(session)) return null;
+  return (
+    <div className="eulen-cards-line">
+      <span>{t("cards.session.offer")}</span>
+      <ButtonLink href="/cards/review?session=true" render={renderLink} variant="outline" size="sm">
+        {t("cards.session.start")}
       </ButtonLink>
     </div>
   );
@@ -219,6 +246,7 @@ function Sets() {
         {online ? null : <output className="eulen-cards-offline">{t("cards.offline")}</output>}
         <DueCard />
         <MissedLine />
+        <SessionLine />
         {body}
       </div>
     </div>

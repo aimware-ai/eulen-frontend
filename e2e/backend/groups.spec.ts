@@ -221,6 +221,60 @@ test("an invite that no longer works, and one held by a plan that doesn't join",
   await expect(page.getByRole("heading", { name: "There's no invite to open" })).toBeVisible();
 });
 
+test("a member shares a card set, a reader studies a copy, and sharing stops", async ({
+  browser,
+}) => {
+  const owner = await newStudent();
+  const writer = await newStudent();
+  const reader = await newStudent();
+  onPlan(owner, "max");
+  onPlan(writer, "plus");
+  onPlan(reader, "plus");
+  const group = await groupOf(owner, `Anatomy ${randomUUID().slice(0, 8)}`);
+  await joinAs(owner, writer, group.id, "contributor");
+  await joinAs(owner, reader, group.id, "reader");
+  const title = `Bones ${randomUUID().slice(0, 8)}`;
+  await apiSend(writer, "POST", "/v1/card-sets", {
+    title,
+    kind: "flashcards",
+    cards: [{ kind: "flashcard", prompt: "Longest bone?", answer: "The femur" }],
+  });
+
+  // Shared from the set's own menu.
+  const writerPage = await openAs(browser, writer, "/cards");
+  await writerPage.getByRole("button", { name: /^More for / }).click();
+  await writerPage.getByRole("menuitem", { name: "Share with a group" }).click();
+  const share = writerPage.getByRole("dialog", { name: "Share this set" });
+  await share.getByRole("switch", { name: group.name }).click();
+  await expect(share.getByRole("switch", { name: group.name })).toBeChecked();
+  expect(await wcagViolations(writerPage)).toEqual([]);
+  const shared = z.object({ card_sets: z.array(z.object({ title: z.string() })) });
+  const path = `/v1/study-groups/${group.id}/card-sets`;
+  await expect
+    .poll(async () => shared.parse(await apiGet(reader, path)).card_sets.map((set) => set.title))
+    .toEqual([title]);
+
+  // A reader looks through the cards and takes a copy: a set of their own.
+  const readerPage = await openAs(browser, reader, `/groups/${group.id}`);
+  const cards = readerPage.getByRole("region", { name: "Shared cards" });
+  await cards.getByRole("button", { name: title, exact: true }).click();
+  const dialog = readerPage.getByRole("dialog", { name: title });
+  await expect(dialog.getByText("Longest bone?")).toBeVisible();
+  expect(await wcagViolations(readerPage)).toEqual([]);
+  await dialog.getByRole("button", { name: /^Add to my cards/ }).click();
+  await expect(readerPage).toHaveURL(/\/cards\/[0-9a-f-]{36}$/);
+  await expect(readerPage.getByRole("heading", { name: title })).toBeVisible();
+  await expect(readerPage.getByText("The femur")).toBeVisible();
+
+  // The owner stops sharing it; the copy stays.
+  const ownerPage = await openAs(browser, owner, `/groups/${group.id}`);
+  await ownerPage.getByRole("button", { name: /^Stop sharing/ }).click();
+  await ownerPage.getByRole("alertdialog").getByRole("button", { name: "Stop sharing" }).click();
+  await expect(ownerPage.getByText(/^Nothing shared yet\. Share a set/)).toBeVisible();
+  await readerPage.reload();
+  await expect(readerPage.getByText("The femur")).toBeVisible();
+});
+
 test("a creator shares a conversation; a member reports a message; the owner judges it; a reader reads", async ({
   browser,
 }) => {

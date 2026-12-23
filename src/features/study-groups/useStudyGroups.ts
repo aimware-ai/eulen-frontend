@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 import { useApiClient } from "../../lib/api";
 import { THREADS_KEY, threadKey } from "../conversation";
+import { useMe } from "../preferences/usePreferences";
 import {
   createGroup,
   createInvite,
@@ -13,6 +15,7 @@ import {
   fetchStudyGroups,
   type GroupThreadPage,
   type InviteRole,
+  type Member,
   removeMember,
   reportMessage,
   revokeInvite,
@@ -21,6 +24,7 @@ import {
   unshareThread,
   updateGroup,
 } from "./api";
+import { memberName } from "./words";
 
 /** Every query about study groups starts here, so a change to any group can refresh them all. */
 export const GROUPS_KEY = ["study-groups"] as const;
@@ -47,6 +51,19 @@ export function useGroupMembers(groupId: string | null) {
     },
     enabled: groupId !== null,
   });
+}
+
+/** Who a person is to this student: "You", their name, or the words for a former member. */
+export function useNameOf(members: Member[] | undefined) {
+  const intl = useIntl();
+  const me = useMe().data;
+  return (userId: string): string => {
+    if (me !== undefined && userId === me.id)
+      return intl.formatMessage({ id: "groups.member.you" });
+    const member = members?.find((each) => each.user_id === userId);
+    if (member === undefined) return intl.formatMessage({ id: "groups.member.former" });
+    return memberName(member.display_name, intl);
+  };
 }
 
 /** The threads shared through a group, newest first, a page at a time. */

@@ -106,6 +106,59 @@ test("a free student saves an exam, reviews for it, takes it to a calendar and r
   expect(await apiGet(student, "/v1/exams")).toEqual([]);
 });
 
+test("a free student with a few minutes studies an exam's cards and what they missed together", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newStudent();
+  const course = await aCourse(student);
+  await post(student, "/v1/exams", {
+    title: "Midterm",
+    course_id: course.id,
+    on_date: dayAhead(5),
+    timezone: "UTC",
+  });
+  await post(student, "/v1/card-sets", {
+    title: "Cells",
+    kind: "flashcards",
+    course_id: course.id,
+    cards: [{ kind: "flashcard", prompt: "What makes ATP?", answer: "Mitochondria" }],
+  });
+  await post(student, "/v1/card-sets", {
+    title: "Capitals",
+    kind: "flashcards",
+    cards: [{ kind: "flashcard", prompt: "Capital of Jordan?", answer: "Amman" }],
+  });
+  const sets = z
+    .array(z.object({ id: z.uuid(), title: z.string() }))
+    .parse(await apiGet(student, "/v1/card-sets"));
+  const loose = sets.find((set) => set.title === "Capitals");
+  const [card] = z
+    .array(z.object({ id: z.uuid() }))
+    .parse(await apiGet(student, `/v1/card-sets/${loose?.id}/cards`));
+  await post(student, `/v1/card-sets/${loose?.id}/attempts`, {
+    results: [{ card_id: card?.id, correct: false }],
+  });
+
+  await openApp(page, student, "/cards");
+  await page.getByRole("link", { name: "Start a study session" }).click();
+  const session = page.getByRole("dialog", { name: "Study session" });
+  await expect(session.getByText(/^2 cards, the most pressing first\./)).toBeVisible();
+  expect(await wcagViolations(page)).toEqual([]);
+  await session.getByRole("button", { name: "20 minutes" }).click();
+  // The exam's card first, then the one answered wrong.
+  await expect(page.getByText("What makes ATP?")).toBeVisible();
+  await page.getByRole("button", { name: /^Show answer/ }).click();
+  await page.getByRole("button", { name: /^Got it/ }).click();
+  await expect(page.getByText("Capital of Jordan?")).toBeVisible();
+  await page.getByRole("button", { name: /^Show answer/ }).click();
+  await page.getByRole("button", { name: /^Got it/ }).click();
+  await expect(page.getByText("Session saved")).toBeVisible();
+  // Answered right, neither is missed any longer.
+  expect(await apiGet(student, "/v1/card-reviews/missed")).toMatchObject({ total: 0 });
+});
+
 test("a saved exam is coming up on a Plus student's Dashboard, and leads to its course", async ({
   page,
 }) => {

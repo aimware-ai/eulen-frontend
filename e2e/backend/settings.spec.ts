@@ -308,6 +308,36 @@ async function feed(session: Session): Promise<string[]> {
     .map((each) => each.id);
 }
 
+/** When the student asked to be reminded to study, as the backend keeps it. */
+async function storedReminder(session: Session): Promise<string | null> {
+  return z
+    .object({ study_reminder_time: z.string().nullable() })
+    .parse(await apiGet(session, "/v1/me")).study_reminder_time;
+}
+
+test("chooses when to be reminded to study, on the free plan, and turns it off again", async ({
+  page,
+}) => {
+  const student = await newStudent();
+  await openSettings(page, student);
+  // The reminder keeps the account's own clock, which this device's time zone sets first.
+  await expect.poll(async () => (await me(student)).timezone).toBe("Africa/Cairo");
+  // Nothing to switch on or off until a time is chosen.
+  const kind = page.getByRole("group", { name: "Study reminder" });
+  await expect(kind).toHaveCount(0);
+
+  await page.getByRole("button", { name: /^Study reminder/ }).click();
+  await page.getByRole("listbox", { name: "AM or PM" }).getByRole("option", { name: "PM" }).click();
+  await page.getByRole("listbox", { name: "Hour" }).getByRole("option", { name: "7" }).click();
+  await expect.poll(() => storedReminder(student)).toMatch(/^19:00/);
+  await page.keyboard.press("Escape");
+  await expect(kind.getByRole("switch", { name: "In Eulen" })).toBeChecked();
+
+  await page.getByRole("button", { name: "Turn off reminder" }).click();
+  await expect.poll(() => storedReminder(student)).toBeNull();
+  await expect(kind).toHaveCount(0);
+});
+
 test("turns one kind of email off, and the backend keeps it off", async ({ page }) => {
   const student = await newStudent();
   await openSettings(page, student);

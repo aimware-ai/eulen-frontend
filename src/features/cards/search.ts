@@ -66,12 +66,17 @@ export interface ReviewSearch {
   exam?: string;
   /** The cards last answered wrong, whenever each is next due, instead of those due now. */
   missed?: true;
+  /** One session across everything there is to study now (46-courses.md §6). */
+  session?: true;
 }
+
+const isSet = (value: unknown) => ["1", 1, "true", true].some((yes) => yes === value);
 
 export function validateReviewSearch(search: Record<string, unknown>): ReviewSearch {
   const course = id().safeParse(search["course"]);
   const exam = id().safeParse(search["exam"]);
-  if (["1", 1, "true", true].some((yes) => yes === search["missed"])) {
+  if (isSet(search["session"])) return { session: true };
+  if (isSet(search["missed"])) {
     return { ...(course.success ? { course: course.data } : {}), missed: true };
   }
   if (!course.success) return {};

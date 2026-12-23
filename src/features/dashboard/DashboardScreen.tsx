@@ -15,6 +15,7 @@ import { useOnline } from "../../lib/network/online";
 import { AllowanceMeters } from "../billing/AllowanceMeters";
 import { useCapabilities, useUsage } from "../capabilities";
 import { when } from "../cards/format";
+import { isMixed, useStudySession } from "../cards/queries";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
 import { type ActiveCourse, languageOf, nameIn } from "../courses/api";
 import { useActiveCourses } from "../courses/queries";
@@ -312,11 +313,13 @@ function UpNext({ data }: { data: Dashboard }) {
   const byCourse = data.courses_due.length > 0;
   const deadlines = data.upcoming_exams.length + data.upcoming_deadlines.length > 0;
   const findings = data.monitoring_results.length > 0;
-  if (!due && !deadlines && !findings && !invite) return null;
+  const session = useStudySession().data;
+  const mixed = session !== undefined && isMixed(session);
+  if (!due && !deadlines && !findings && !invite && !mixed) return null;
   return (
     <Section id="eulen-dashboard-next" title={t("dashboard.next")}>
       <div className="eulen-dashboard-next">
-        {due ? <CardsDue count={data.cards_due} /> : null}
+        {due || mixed ? <CardsDue count={data.cards_due} mixed={mixed} /> : null}
         {byCourse || deadlines || findings || invite ? (
           <div className="eulen-dashboard-groups">
             {byCourse ? <DueByCourse courses={data.courses_due} /> : null}
@@ -332,10 +335,33 @@ function UpNext({ data }: { data: Dashboard }) {
   );
 }
 
-/** Cards due: the page's lead and its one emphasized action, by size and place rather than a box (D10). */
-function CardsDue({ count }: { count: number }) {
+/**
+ * Cards due: the page's lead and its one emphasized action, by size and place rather than a box (D10).
+ * Where there is more to study than what is due, one session of all of it stands beside the review, and
+ * leads where nothing is due (46-courses.md §6).
+ */
+function CardsDue({ count, mixed }: { count: number; mixed: boolean }) {
   const t = useTranslate();
   const renderLink = useRouterAnchor();
+  const session = (
+    <ButtonLink
+      href="/cards/review?session=true"
+      render={renderLink}
+      variant={count === 0 ? "primary" : "outline"}
+      size="lg"
+    >
+      {t("dashboard.cards.session")}
+    </ButtonLink>
+  );
+  if (count === 0) {
+    return (
+      <div className="eulen-dashboard-lead">
+        <p className="eulen-dashboard-lead-title">{t("dashboard.cards.session.title")}</p>
+        <p className="eulen-dashboard-lead-body">{t("dashboard.cards.session.body")}</p>
+        <div className="eulen-dashboard-lead-action">{session}</div>
+      </div>
+    );
+  }
   return (
     <div className="eulen-dashboard-lead">
       <p className="eulen-dashboard-lead-title">{t("dashboard.cards.due", { count })}</p>
@@ -350,6 +376,7 @@ function CardsDue({ count }: { count: number }) {
         >
           {t("dashboard.cards.review")}
         </ButtonLink>
+        {mixed ? session : null}
       </div>
     </div>
   );
