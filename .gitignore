@@ -26,3 +26,6 @@ playwright-report-backend/
 playwright-report-site/
 lighthouse/report/
 .lighthouseci/
+
+# Scratch files the site router writes while it generates routes
+.tanstack/

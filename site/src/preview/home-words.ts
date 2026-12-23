@@ -24,23 +24,23 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
         text: "I suggest changes to your document. Nothing goes in until you accept it.",
       },
     },
-    languages: {
-      heading: "English, Arabic, or both in one message",
-      lead: "Ask in the language you think in. I answer in it, and every line reads in its own direction.",
-      english: "In English",
-      arabic: "In Arabic",
+    revise: {
+      heading: "From an answer to cards you can revise",
+      lead: "When an answer is worth keeping, I can make flashcards from it, so it's there to test yourself on before the exam.",
+      answer: "The answer",
+      cards: "Cards made from it",
       facts: [
         {
-          title: "Everything I do, in both languages",
-          text: "Every screen, button and message, in English and in Arabic.",
+          title: "From what you're studying",
+          text: "I make a set from an answer, or from a file in your Library. On Plus, Pro and Max.",
         },
         {
-          title: "Answers in the language you write in",
-          text: "Write in Arabic and the answer comes in Arabic, in the dialect you used.",
+          title: "Or write your own",
+          text: "On every plan, Idle too, you can write your own cards.",
         },
         {
-          title: "Both, in one message",
-          text: "Mix English and Arabic freely. Each part reads in its own direction, and formulas and code stay as they are.",
+          title: "Cards or a quiz",
+          text: "Go through a set as flashcards, or take it as a quiz with questions checked for you.",
         },
       ],
     },
@@ -53,6 +53,7 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
       perYear: "{price} a year",
       perMonth: "{price} a month",
       daily: "about {price} a day",
+      monthly: "about {price} a month",
       loading: "Loading prices",
       failed: "Prices couldn't load here.",
       unavailable: "Prices aren't available right now.",
@@ -98,9 +99,9 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
             "No. I explain, give you notes on your drafts and suggest changes you accept or reject. The writing stays yours.",
         },
         {
-          question: "Which languages do you speak?",
+          question: "Can I use my own course files?",
           answer:
-            "English and Arabic, across the whole app. Write in either, or both in one message.",
+            "Yes. Add them to your Library, and I answer from them and show you where in them each answer comes from.",
         },
         {
           question: "What happens when I reach a limit?",
@@ -121,7 +122,7 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
     },
     closing: {
       heading: "Whatever the hour, you're not studying alone",
-      text: "I'm here at any hour, for any question, in your language.",
+      text: "I'm here at any hour, for any question about your course.",
       primary: "Start free",
       secondary: "Sign in",
     },
@@ -143,23 +144,23 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
         text: "أقترح تعديلات على مستندك، ولا يدخل شيء منها حتى تقبله.",
       },
     },
-    languages: {
-      heading: "بالعربية أو بالإنجليزية، أو بهما معًا في رسالة واحدة",
-      lead: "اسأل باللغة التي تفكر بها، فأجيبك بها، ويُقرأ كل سطر في اتجاهه.",
-      english: "بالإنجليزية",
-      arabic: "بالعربية",
+    revise: {
+      heading: "من الإجابة إلى بطاقات تراجع بها",
+      lead: "حين تستحق إجابةٌ أن تبقى، أصنع منها بطاقات تعليمية، لتختبر بها نفسك قبل الامتحان.",
+      answer: "الإجابة",
+      cards: "بطاقات صُنعت منها",
       facts: [
         {
-          title: "كل ما أقدّمه، باللغتين",
-          text: "كل شاشة وزر ورسالة، بالعربية وبالإنجليزية.",
+          title: "مما تدرسه",
+          text: "أصنع مجموعة من إجابة، أو من ملف في مكتبتك. في خطط Plus وPro وMax.",
         },
         {
-          title: "أجيب باللغة التي تكتب بها",
-          text: "اكتب بالعربية تأتِك الإجابة بالعربية، وباللهجة التي استخدمتها.",
+          title: "أو اكتبها بنفسك",
+          text: "في كل الخطط، وIdle منها، يمكنك أن تكتب بطاقاتك بنفسك.",
         },
         {
-          title: "اللغتان في رسالة واحدة",
-          text: "امزج العربية بالإنجليزية كما تشاء. يُقرأ كل جزء في اتجاهه، وتبقى المعادلات والشيفرات كما هي.",
+          title: "بطاقات أو اختبار",
+          text: "راجع المجموعة بطاقةً بطاقة، أو خذها اختبارًا تُصحَّح أسئلته لك.",
         },
       ],
     },
@@ -172,6 +173,7 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
       perYear: "{price} في السنة",
       perMonth: "{price} في الشهر",
       daily: "نحو {price} في اليوم",
+      monthly: "نحو {price} في الشهر",
       loading: "جارٍ تحميل الأسعار",
       failed: "تعذّر تحميل الأسعار هنا.",
       unavailable: "الأسعار غير متاحة الآن.",
@@ -217,9 +219,8 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
             "لا. أشرح لك، وأعطيك ملاحظات على مسوداتك، وأقترح تعديلات تقبلها أو ترفضها. وتبقى الكتابة لك.",
         },
         {
-          question: "ما اللغات التي تتحدث بها؟",
-          answer:
-            "العربية والإنجليزية، في التطبيق كله. اكتب بأيٍّ منهما، أو بهما معًا في رسالة واحدة.",
+          question: "هل يمكنني استخدام ملفات مقرري؟",
+          answer: "نعم. أضفها إلى مكتبتك، فأجيبك منها وأُريك الموضع الذي جاءت منه كل إجابة.",
         },
         {
           question: "ماذا يحدث حين أبلغ حدًّا؟",
@@ -238,7 +239,7 @@ export const HOME_WORDS: Record<SiteLocale, HomeWords> = {
     },
     closing: {
       heading: "في أي ساعة، لست تذاكر وحدك",
-      text: "أنا هنا في أي ساعة، لأي سؤال، وبلغتك.",
+      text: "أنا هنا في أي ساعة، لأي سؤال في مقررك.",
       primary: "ابدأ مجانًا",
       secondary: "تسجيل الدخول",
     },

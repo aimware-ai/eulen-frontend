@@ -165,7 +165,10 @@
   --home-quiet: color-mix(in oklab, var(--color-brand-on) 86%, var(--color-character-body));
   position: relative;
   z-index: 2;
+  /* As the morning (below): never wider than the page, a too-long word breaking inside its column. */
+  overflow-wrap: anywhere;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(3rem, 7cqi, 5.5rem);
   padding-block: clamp(3rem, 7cqi, 6rem) 0;
   padding-inline: clamp(1.25rem, 6vw, 8rem);
@@ -216,6 +219,32 @@
   block-size: 16rem;
 }
 
+/* The card made from the answer: the app's study card, in the window's middle, under its set's name. */
+.home-study {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.75rem;
+  block-size: 100%;
+  padding: 1rem clamp(1rem, 3cqi, 1.5rem);
+}
+
+.home-study-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--type-footnote-size);
+  color: var(--color-text-secondary);
+}
+
+.home-study-set {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.home-study .eulen-study-card {
+  align-self: center;
+}
+
 .home-answers .home-window-stage {
   border: 0;
   box-shadow: none;
@@ -246,6 +275,9 @@
 /* ---------- The morning ---------- */
 
 .home-morning {
+  /* A word longer than its column at the largest text sizes on the narrowest screens breaks inside it
+     rather than widening the page (38-site-structure.md §7); words that fit are never broken. */
+  overflow-wrap: anywhere;
   display: grid;
   /* Its sections are never wider than the page, whatever the widest thing in them at any text size. */
   grid-template-columns: minmax(0, 1fr);
@@ -265,7 +297,7 @@
   margin-inline: auto;
 }
 
-/* Languages: the same exchange in each, side by side. */
+/* From an answer to cards: the answer and the cards made from it, side by side. */
 .home-pair {
   position: relative;
   display: grid;
@@ -292,15 +324,15 @@
  * the two never meet. It is drawn facing the reading direction, its product flying off toward the
  * line's end.
  */
-.home-languages > .home-head {
+.home-revise > .home-head {
   max-inline-size: none;
 }
 
-.home-languages .home-heading {
+.home-revise .home-heading {
   max-inline-size: 40rem;
 }
 
-.home-languages .home-lead {
+.home-revise .home-lead {
   max-inline-size: min(34rem, 48% - 1.5rem);
 }
 
@@ -667,7 +699,7 @@
    * One window under the other: the lead takes the full width, and the enzyme moves to the line's end
    * above the first window, in a margin made tall enough for it.
    */
-  .home-languages .home-lead {
+  .home-revise .home-lead {
     max-inline-size: 34rem;
   }
 

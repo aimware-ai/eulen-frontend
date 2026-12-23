@@ -1,7 +1,17 @@
 import type { IntlShape } from "react-intl";
 import type { MessageId } from "./messages";
 import { logger } from "../../lib/log/log";
-import type { Capabilities, Plan, PoolLimits } from "../capabilities/api";
+import type { Capabilities, Plan } from "../capabilities/api";
+
+/**
+ * What the comparison reads: every tier's matrix and published allowances. The app passes its
+ * `/v1/capabilities`; the marketing site's Pricing passes the public `/v1/plans`, which carries the same
+ * fields (`publishedPlansSchema`), so the site and the app compare the plans by one rule.
+ */
+export type PlanFacts = Pick<
+  Capabilities,
+  "tiers" | "tier_limits" | "deep_research_runs_per_5d" | "allowances"
+>;
 import { isNamedPlan, planName } from "./words";
 
 /**
@@ -29,31 +39,14 @@ export function offerFor(plans: readonly Plan[], tier: string, interval: string)
   return plans.find((plan) => plan.tier === tier && plan.interval === interval);
 }
 
-function poolOf(limits: readonly PoolLimits[] | undefined, pool: string): PoolLimits | undefined {
-  return limits?.find((limit) => limit.pool === pool);
-}
-
 /**
- * How many times the base plan's allowance this plan's is, in whole numbers rounded down, the smaller of
- * the two windows (P3): it never overstates. Null where it cannot be said.
+ * The usage allowance each paid plan is advertised with, as a multiple of Plus's (founders' instruction,
+ * 2026-12-21; `CLAUDE.md` §6, "One usage allowance" and "Founder-instructed exceptions"). Messages
+ * and web searches are one allowance wherever plans are priced or compared, never two rows. These
+ * multiples are positioning the founders set, not a ratio of the backend's windows: what a student
+ * can actually use is what the backend enforces, and the app's usage meters show it as it is.
  */
-export function allowanceMultiple(
-  capabilities: Capabilities,
-  tier: string,
-  base: string,
-  pool: string,
-): number | null {
-  const limits = capabilities.tier_limits;
-  const mine = poolOf(limits?.[tier], pool);
-  const theirs = poolOf(limits?.[base], pool);
-  if (mine === undefined || theirs === undefined) return null;
-  const ratios = [
-    Number(mine.capacity_5h) / Number(theirs.capacity_5h),
-    Number(mine.capacity_5d) / Number(theirs.capacity_5d),
-  ];
-  if (ratios.some((ratio) => !Number.isFinite(ratio) || ratio <= 0)) return null;
-  return Math.floor(Math.min(...ratios));
-}
+export const ADVERTISED_ALLOWANCE: Readonly<Record<string, number>> = { plus: 1, pro: 4, max: 6 };
 
 const LEVEL_NAMES: Readonly<Record<string, MessageId>> = {
   none: "composerControls.thinking.level.none",
@@ -70,8 +63,7 @@ const BUSY: Readonly<Record<string, MessageId>> = {
 
 export interface ComparisonRow {
   id:
-    | "messages"
-    | "webSearches"
+    | "allowance"
     | "thinking"
     | "deepResearch"
     | "council"
@@ -97,7 +89,7 @@ function noteUnworded(what: string): void {
 /** The comparison's rows for these tiers, with `base` the plan the allowances are measured against. */
 export function comparisonRows(
   intl: IntlShape,
-  capabilities: Capabilities,
+  capabilities: PlanFacts,
   tiers: readonly string[],
   base: string,
 ): ComparisonRow[] {
@@ -106,39 +98,34 @@ export function comparisonRows(
   const baseName = planName(intl, base);
   const rows: ComparisonRow[] = [];
 
-  const allowanceRow = (
-    id: "messages" | "webSearches",
-    pool: string,
-    label: MessageId,
-    baseId: MessageId,
-    multipleId: MessageId,
-  ) => {
+  // The usage allowance: one row for messages and web searches together (ADVERTISED_ALLOWANCE). Idle's
+  // is its one free session (the backend's `allowances`). A plan the founders set no multiple for
+  // leaves the row out, never a guessed one.
+  {
     const values: Record<string, string> = {};
+    let complete = true;
     for (const tier of tiers) {
-      if (tier === base) {
-        values[tier] = t(baseId, { base: baseName });
+      if (capabilities.allowances?.[tier] === "free_session") {
+        values[tier] = t("plans.value.allowance.freeSession");
         continue;
       }
-      const multiple = allowanceMultiple(capabilities, tier, base, pool);
-      if (multiple === null) return;
-      values[tier] = t(multipleId, { multiple, base: baseName });
+      const multiple = ADVERTISED_ALLOWANCE[tier];
+      const baseMultiple = ADVERTISED_ALLOWANCE[base];
+      if (multiple === undefined || baseMultiple === undefined) {
+        noteUnworded(`advertised allowance of ${tier}`);
+        complete = false;
+        break;
+      }
+      values[tier] =
+        multiple === baseMultiple
+          ? t("plans.value.allowance.base", { base: baseName })
+          : t("plans.value.allowance.multiple", {
+              multiple: multiple / baseMultiple,
+              base: baseName,
+            });
     }
-    rows.push({ id, label: t(label), values });
-  };
-  allowanceRow(
-    "messages",
-    "general",
-    "plans.row.messages",
-    "plans.value.allowance.base",
-    "plans.value.allowance.multiple",
-  );
-  allowanceRow(
-    "webSearches",
-    "web_search",
-    "plans.row.webSearches",
-    "plans.value.searches.base",
-    "plans.value.searches.multiple",
-  );
+    if (complete) rows.push({ id: "allowance", label: t("plans.row.allowance"), values });
+  }
 
   // Thinking: the composer's names for the levels this plan may choose.
   {

@@ -149,7 +149,7 @@ Start with `frontend-craft:using-frontend-craft` (the router), then load every s
 - **Peak and end.** Invest disproportionately in the most intense moments (errors, limits, recovery) and in how each flow ends.
 - **Progress (goal gradient).** Progress indicators reflect real progress only. Never fabricate or "endow" artificial progress.
 - **Narrative surfaces (onboarding, feature introductions, upgrade explanations).** Lead with the user's reason (why), then how, then what. Do this only when the why is specific and true.
-- **Claims.** Any claim about what Eulen does for the user must be something the user can picture and that can be checked. It must also be specific to Eulen, not interchangeable with a competitor's line. Functional UI text (labels, errors, instructions) aims for clarity, never cleverness.
+- **Claims.** Any claim about what Eulen does for the user must be something the user can picture and that can be checked. It must also be specific to Eulen, not interchangeable with a competitor's line. Functional UI text (labels, errors, instructions) aims for clarity, never cleverness. A founder-instructed marketing claim is the exception (§6, "Founder-instructed exceptions").
 
 ### 4.3 Resolved tensions
 
@@ -210,6 +210,8 @@ The marketing site (`site/`, served at `eulen.ai`) is **free, open and creativel
 - **Arabic typography.** Never apply letter-spacing (it breaks letter joining), synthetic italics or case transforms. Verify size and line height in Arabic specifically, since Arabic generally needs more of both than Latin text at the same nominal size.
 - **Verification.** Verify every UI change in both languages and both directions (§9).
 
+**Product positioning: bilingual support is a baseline, not a feature** (founder decision, 2026-12-21). Working in English and Arabic is the norm any AI product is expected to meet, not something that sets Eulen apart. Build it to the full standard of this section, but never pitch it: no headline, lead, plan line, comparison row or marketing claim presents "works in English and Arabic" as a reason to choose Eulen or a plan. State it only where a user needs it to act, such as a language setting or a help answer.
+
 ---
 
 ## 6. Copy constraints (hard constraints)
@@ -219,6 +221,10 @@ These bind **every string a non-employee can read**, in both languages: UI label
 1. **No internal disclosure.** Never reveal or hint at internal technologies, models, providers, third-party services, retrieval, indexes, data sources, infrastructure or "how it works". Describe what the user brings and what the user gets, never what happens in between.
 2. **No demographic address.** Never address or target a religion, gender, race or nationality, and never position the product by geography or region. Speak to people through situations (a deadline, a difficult chapter), never as members of a category.
 3. **Honesty.** Never fabricate personalization, insight, urgency, scarcity, social proof, status or progress. Reflect only what the data actually supports. No dark patterns: never use deceptive defaults, disguised actions, obstructed cancellation or guilt-driven copy.
+
+**One usage allowance** (project-wide rule, founder decision of 2026-12-21). Wherever plans are priced, compared or marketed (the marketing site, the app's Plans screen and any plan comparison), messages and web searches are **one usage allowance**. Never show them as two rows or state an allowance for each. Each paid plan's allowance is stated as the founders set it, relative to Plus: Pro **4×** and Max **6×** Plus's allowance (`ADVERTISED_ALLOWANCE`, `src/features/billing/compare.ts`). Idle's allowance is its one free answer. This is positioning, not a ratio of the backend's windows, and `eulen-backend` stays unchanged. What a student can actually use is what the backend enforces, and the app's usage meters, limits and limit messages show the real pools and figures as the backend reports them.
+
+**Founder-instructed exceptions** (founder decision of 2026-12-21). When a founder explicitly instructs a marketing claim or positioning, such as the advertised allowances above, it is an intentional exception to the rules in this file, items 1 to 3 and §4.2's claims rule included. Follow the instruction exactly as written. Do not override, soften or reinterpret it, and do not substitute a figure you derived yourself. If the instruction is ambiguous, ask before acting. Record each exception, with its date, where it is implemented and in the relevant design document, so it is never mistaken for a defect.
 
 ---
 

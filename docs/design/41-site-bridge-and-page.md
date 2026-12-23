@@ -31,10 +31,10 @@ At the section's foot **the morning rises**: a wide arc of the page's ground. Th
 
 ## 3. The morning
 
-- **Languages.** The same exchange written in English and in Arabic, each in its own language and direction, the page's language first. Above the windows, beside the lead where the second window begins, **an enzyme drawn by hand** in rose, the molecule the exchange is about (founders' instruction and reference drawing, 2026-12-19, replacing the two characters that first peeked over the windows; `home/enzyme.ts`): its body with the notch that holds what it works on, four folds, and its product flying off. It is drawn facing the reading direction, so in Arabic it mirrors. The lead ends 1.5rem short of it at every width and text size. With one window under the other, it moves to the end of the line above the first window. Color: `#d05a7a`, the founders' `#f29ab0` deepened for the light ground (3.7:1; the given rose is 2.0:1). It is inked once, when its module loads, so the pre-rendered page carries it. Three facts follow, each grounded:
-  - the whole app in both languages;
-  - "Reply in the language the student writes in … mirror the dialect" (`LANGUAGE_CLAUSES`);
-  - mixed text, each part in its own direction.
+- **From an answer to cards** (repurposed 2026-12-21 from "Languages", at the founders' instruction: bilingual support is a baseline, not a feature, `CLAUDE.md` §5). Two windows in the page's language: the question about the enzyme with Eulen's cited answer, then the first card of the set made from that answer (the app's study card; making cards from an answer is `onMakeCards` in the chat, `card_generation`). Above the windows, beside the lead where the second window begins, **an enzyme drawn by hand** in rose, the molecule the answer is about (founders' instruction and reference drawing, 2026-12-19, replacing the two characters that first peeked over the windows; `home/enzyme.ts`): its body with the notch that holds what it works on, four folds, and its product flying off. It is drawn facing the reading direction, so in Arabic it mirrors. The lead ends 1.5rem short of it at every width and text size. With one window under the other, it moves to the end of the line above the first window. Color: `#d05a7a`, the founders' `#f29ab0` deepened for the light ground (3.7:1; the given rose is 2.0:1). It is inked once, when its module loads, so the pre-rendered page carries it. Three facts follow, each grounded:
+  - a set made from an answer or a Library file, on Plus, Pro and Max (`card_generation`);
+  - your own cards on every plan, Idle too (`card_sets`);
+  - flashcards or a quiz with questions checked (`cards.kind.quiz`).
 - **Plans.**
   - **Prices are live** from `GET /v1/plans` (`home/plans.ts`), for `default_interval`, in the served order; Idle is shown as free with no card.
   - **Formatting:** amounts use the app's `formatMoney` in the locale's digits; plan names stay in Latin script, isolated.

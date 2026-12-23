@@ -12,7 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as Char123LocaleChar125RouteRouteImport } from './routes/{-$locale}/route'
 import { Route as Char123LocaleChar125IndexRouteImport } from './routes/{-$locale}/index'
 import { Route as Char123LocaleChar125PreviewRouteImport } from './routes/{-$locale}/preview'
+import { Route as Char123LocaleChar125PreviewAboutRouteImport } from './routes/{-$locale}/preview_.about'
+import { Route as Char123LocaleChar125PreviewInstitutionsRouteImport } from './routes/{-$locale}/preview_.institutions'
 import { Route as Char123LocaleChar125PreviewNotFoundRouteImport } from './routes/{-$locale}/preview_.not-found'
+import { Route as Char123LocaleChar125PreviewPricingRouteImport } from './routes/{-$locale}/preview_.pricing'
 
 const Char123LocaleChar125RouteRoute =
   Char123LocaleChar125RouteRouteImport.update({
@@ -32,10 +35,28 @@ const Char123LocaleChar125PreviewRoute =
     path: '/preview',
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any)
+const Char123LocaleChar125PreviewAboutRoute =
+  Char123LocaleChar125PreviewAboutRouteImport.update({
+    id: '/preview_/about',
+    path: '/preview/about',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125PreviewInstitutionsRoute =
+  Char123LocaleChar125PreviewInstitutionsRouteImport.update({
+    id: '/preview_/institutions',
+    path: '/preview/institutions',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
 const Char123LocaleChar125PreviewNotFoundRoute =
   Char123LocaleChar125PreviewNotFoundRouteImport.update({
     id: '/preview_/not-found',
     path: '/preview/not-found',
+    getParentRoute: () => Char123LocaleChar125RouteRoute,
+  } as any)
+const Char123LocaleChar125PreviewPricingRoute =
+  Char123LocaleChar125PreviewPricingRouteImport.update({
+    id: '/preview_/pricing',
+    path: '/preview/pricing',
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any)
 
@@ -43,19 +64,28 @@ export interface FileRoutesByFullPath {
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
   '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/preview/about': typeof Char123LocaleChar125PreviewAboutRoute
+  '/{-$locale}/preview/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
+  '/{-$locale}/preview/pricing': typeof Char123LocaleChar125PreviewPricingRoute
 }
 export interface FileRoutesByTo {
   '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/preview/about': typeof Char123LocaleChar125PreviewAboutRoute
+  '/{-$locale}/preview/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
+  '/{-$locale}/preview/pricing': typeof Char123LocaleChar125PreviewPricingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
   '/{-$locale}/preview': typeof Char123LocaleChar125PreviewRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
+  '/{-$locale}/preview_/about': typeof Char123LocaleChar125PreviewAboutRoute
+  '/{-$locale}/preview_/institutions': typeof Char123LocaleChar125PreviewInstitutionsRoute
   '/{-$locale}/preview_/not-found': typeof Char123LocaleChar125PreviewNotFoundRoute
+  '/{-$locale}/preview_/pricing': typeof Char123LocaleChar125PreviewPricingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -63,15 +93,27 @@ export interface FileRouteTypes {
     | '/{-$locale}'
     | '/{-$locale}/preview'
     | '/{-$locale}/'
+    | '/{-$locale}/preview/about'
+    | '/{-$locale}/preview/institutions'
     | '/{-$locale}/preview/not-found'
+    | '/{-$locale}/preview/pricing'
   fileRoutesByTo: FileRoutesByTo
-  to: '/{-$locale}/preview' | '/{-$locale}' | '/{-$locale}/preview/not-found'
+  to:
+    | '/{-$locale}/preview'
+    | '/{-$locale}'
+    | '/{-$locale}/preview/about'
+    | '/{-$locale}/preview/institutions'
+    | '/{-$locale}/preview/not-found'
+    | '/{-$locale}/preview/pricing'
   id:
     | '__root__'
     | '/{-$locale}'
     | '/{-$locale}/preview'
     | '/{-$locale}/'
+    | '/{-$locale}/preview_/about'
+    | '/{-$locale}/preview_/institutions'
     | '/{-$locale}/preview_/not-found'
+    | '/{-$locale}/preview_/pricing'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -101,11 +143,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char123LocaleChar125PreviewRouteImport
       parentRoute: typeof Char123LocaleChar125RouteRoute
     }
+    '/{-$locale}/preview_/about': {
+      id: '/{-$locale}/preview_/about'
+      path: '/preview/about'
+      fullPath: '/{-$locale}/preview/about'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewAboutRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/preview_/institutions': {
+      id: '/{-$locale}/preview_/institutions'
+      path: '/preview/institutions'
+      fullPath: '/{-$locale}/preview/institutions'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewInstitutionsRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
     '/{-$locale}/preview_/not-found': {
       id: '/{-$locale}/preview_/not-found'
       path: '/preview/not-found'
       fullPath: '/{-$locale}/preview/not-found'
       preLoaderRoute: typeof Char123LocaleChar125PreviewNotFoundRouteImport
+      parentRoute: typeof Char123LocaleChar125RouteRoute
+    }
+    '/{-$locale}/preview_/pricing': {
+      id: '/{-$locale}/preview_/pricing'
+      path: '/preview/pricing'
+      fullPath: '/{-$locale}/preview/pricing'
+      preLoaderRoute: typeof Char123LocaleChar125PreviewPricingRouteImport
       parentRoute: typeof Char123LocaleChar125RouteRoute
     }
   }
@@ -114,15 +177,24 @@ declare module '@tanstack/react-router' {
 interface Char123LocaleChar125RouteRouteChildren {
   Char123LocaleChar125PreviewRoute: typeof Char123LocaleChar125PreviewRoute
   Char123LocaleChar125IndexRoute: typeof Char123LocaleChar125IndexRoute
+  Char123LocaleChar125PreviewAboutRoute: typeof Char123LocaleChar125PreviewAboutRoute
+  Char123LocaleChar125PreviewInstitutionsRoute: typeof Char123LocaleChar125PreviewInstitutionsRoute
   Char123LocaleChar125PreviewNotFoundRoute: typeof Char123LocaleChar125PreviewNotFoundRoute
+  Char123LocaleChar125PreviewPricingRoute: typeof Char123LocaleChar125PreviewPricingRoute
 }
 
 const Char123LocaleChar125RouteRouteChildren: Char123LocaleChar125RouteRouteChildren =
   {
     Char123LocaleChar125PreviewRoute: Char123LocaleChar125PreviewRoute,
     Char123LocaleChar125IndexRoute: Char123LocaleChar125IndexRoute,
+    Char123LocaleChar125PreviewAboutRoute:
+      Char123LocaleChar125PreviewAboutRoute,
+    Char123LocaleChar125PreviewInstitutionsRoute:
+      Char123LocaleChar125PreviewInstitutionsRoute,
     Char123LocaleChar125PreviewNotFoundRoute:
       Char123LocaleChar125PreviewNotFoundRoute,
+    Char123LocaleChar125PreviewPricingRoute:
+      Char123LocaleChar125PreviewPricingRoute,
   }
 
 const Char123LocaleChar125RouteRouteWithChildren =

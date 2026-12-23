@@ -1,0 +1,36 @@
+/*
+ * The site pages' pen marks (PenMarks.tsx): over the page in its own pixels, the pointer passing
+ * through to what is under them, in Home's inks (site-tokens.css): what a student marks to read again in
+ * the pen's rose; what is drawn in the margin beside a point in lilac; what joins things in mint.
+ */
+.pen-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  /* Whatever a page's rules give its children, the drawing covers the page exactly, in its pixels. */
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pen-marks :is([data-kind="ring"], [data-kind="underline"], [data-kind="numeral"]) {
+  fill: var(--site-ink-pen);
+}
+
+.pen-marks :is([data-kind="star"], [data-kind="feather"], [data-kind="arrow"]) {
+  fill: var(--site-ink-lilac);
+}
+
+.pen-marks [data-kind="brace"] {
+  fill: var(--site-ink-mint);
+}
+
+@media (forced-colors: active) {
+  .pen-marks [data-kind] {
+    fill: CanvasText;
+  }
+}

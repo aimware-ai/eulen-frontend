@@ -1,7 +1,7 @@
 import { type Point, ink, resample, spline } from "../ink/ink";
 
 /**
- * The enzyme drawn over the languages (docs/design/41-site-bridge-and-page.md §3): the molecule the two
+ * The enzyme drawn over "From an answer to cards" (docs/design/41-site-bridge-and-page.md §3): the molecule the two
  * windows' question is about, as a doodle in the margin. Traced from the founders' reference drawing,
  * in its coordinates: the enzyme's rounded body with the notch where it holds what it works on, four
  * folds inside it, and the freed product flying off with two strokes of motion. Inked once, when the

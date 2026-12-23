@@ -12,7 +12,13 @@ import { FeatureWords } from "../showcase/Frame";
 import { useSeenOnce } from "../showcase/seen";
 import { ClosingLines } from "./ClosingLines";
 import { ENZYME_PATHS, ENZYME_VIEW_BOX } from "./enzyme";
-import { CitedShowcase, DraftShowcase, ExchangeShowcase, UnsureShowcase } from "./showcases";
+import {
+  CardsShowcase,
+  CitedShowcase,
+  DraftShowcase,
+  ExchangeShowcase,
+  UnsureShowcase,
+} from "./showcases";
 import { type PlansState, usePublishedPlans } from "./plans";
 import type {
   AnswersWords,
@@ -20,8 +26,8 @@ import type {
   CommitmentsWords,
   HomeWords,
   InstitutionsWords,
-  LanguagesWords,
   PlansWords,
+  ReviseWords,
 } from "./words";
 import { Questions } from "./Questions";
 import campus from "../../assets/institutions/campus-watercolor.webp";
@@ -47,7 +53,8 @@ export interface AfterMomentsProps {
 /**
  * Home after Moments (docs/design/41-site-bridge-and-page.md): Eulen's bridge out of the night, "How
  * Eulen answers" on Eulen's own color, then the morning, in which the rest of the page is read:
- * languages, plans, the commitments, institutions, questions and the closing invitation.
+ * an answer turned into cards, plans, the commitments, institutions, questions and the closing
+ * invitation.
  */
 export function AfterMoments({ locale, words, links, apiOrigin }: AfterMomentsProps) {
   const answers = useRef<HTMLElement>(null);
@@ -56,7 +63,7 @@ export function AfterMoments({ locale, words, links, apiOrigin }: AfterMomentsPr
       <EulenBridge next={answers} />
       <Answers locale={locale} words={words.answers} root={answers} />
       <div className="home-morning">
-        <Languages locale={locale} words={words.languages} />
+        <Revise locale={locale} words={words.revise} />
         <Plans locale={locale} words={words.plans} href={links.pricing} apiOrigin={apiOrigin} />
         <Commitments words={words.commitments} href={links.privacy} />
         <Institutions words={words.institutions} href={links.institutions} />
@@ -109,18 +116,21 @@ function Answers({ locale, words, root }: AnswersProps) {
   );
 }
 
-/* ---------- Languages ---------- */
+/* ---------- From an answer to cards ---------- */
 
-function Languages({ locale, words }: { locale: SiteLocale; words: LanguagesWords }) {
+/**
+ * An answer, and the cards made from it (docs/design/41-site-bridge-and-page.md §3): the question about
+ * the enzyme and Eulen's cited answer, then the first card of the set made from that answer, in the
+ * page's language. The enzyme the question is about is drawn in the margin above them.
+ */
+function Revise({ locale, words }: { locale: SiteLocale; words: ReviseWords }) {
   const heading = useId();
   const sides = [
-    { language: "en", label: words.english },
-    { language: "ar", label: words.arabic },
+    { id: "answer", label: words.answer, Showcase: ExchangeShowcase },
+    { id: "cards", label: words.cards, Showcase: CardsShowcase },
   ] as const;
-  // The page's own language first, so each page reads from what it is written in.
-  const ordered = locale === "ar" ? [sides[1], sides[0]] : sides;
   return (
-    <section className="home-languages" aria-labelledby={heading}>
+    <section className="home-revise" aria-labelledby={heading}>
       <header className="home-head">
         <h2 id={heading} className="home-heading">
           {words.heading}
@@ -133,12 +143,12 @@ function Languages({ locale, words }: { locale: SiteLocale; words: LanguagesWord
             <path key={path} d={path} />
           ))}
         </svg>
-        {ordered.map((side) => (
-          <figure key={side.language} className="home-pair-side" data-language={side.language}>
+        {sides.map(({ id, label, Showcase }) => (
+          <figure key={id} className="home-pair-side" data-side={id}>
             <div className="home-window">
-              <ExchangeShowcase locale={side.language} />
+              <Showcase locale={locale} />
             </div>
-            <figcaption className="home-caption">{side.label}</figcaption>
+            <figcaption className="home-caption">{label}</figcaption>
           </figure>
         ))}
       </div>
@@ -187,6 +197,7 @@ function Plans({
     "site.plans.perYear": words.perYear,
     "site.plans.perMonth": words.perMonth,
     "site.plans.daily": words.daily,
+    "site.plans.monthly": words.monthly,
   };
   return (
     <section className="home-plans" aria-labelledby={heading} aria-busy={state.kind === "loading"}>
@@ -222,10 +233,19 @@ function PlanList({ state, words, href }: { state: PlansState; words: PlansWords
             { id: plan.interval === "month" ? "site.plans.perMonth" : "site.plans.perYear" },
             { price: formatMoney(intl, plan.amount, plan.currency) },
           ),
-          daily: intl.formatMessage(
-            { id: "site.plans.daily" },
-            { price: formatMoney(intl, plan.daily_equivalent, plan.currency) },
-          ),
+          // Yearly, the backend's per-month figure; monthly, its per-day one. Never worked out here.
+          daily:
+            plan.interval === "month"
+              ? intl.formatMessage(
+                  { id: "site.plans.daily" },
+                  { price: formatMoney(intl, plan.daily_equivalent, plan.currency) },
+                )
+              : plan.monthly_equivalent === undefined
+                ? null
+                : intl.formatMessage(
+                    { id: "site.plans.monthly" },
+                    { price: formatMoney(intl, plan.monthly_equivalent, plan.currency) },
+                  ),
         }))
       : LADDER.map((tier) => ({ tier, price: null, daily: null }));
   const unavailable = state.kind === "ready" && priced.length === 0;
@@ -342,7 +362,14 @@ function Institutions({ words, href }: { words: InstitutionsWords; href: string 
 
 /* ---------- The closing: Eulen, and two lines drawn to the way in ---------- */
 
-function Closing({ words, links }: { words: ClosingWords; links: HomeLinks }) {
+/** The closing invitation every page of the site ends with (About's too: about/About.tsx). */
+export function Closing({
+  words,
+  links,
+}: {
+  words: ClosingWords;
+  links: Pick<HomeLinks, "signUp" | "signIn">;
+}) {
   const heading = useId();
   const root = useRef<HTMLElement>(null);
   return (

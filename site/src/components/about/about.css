@@ -1,0 +1,257 @@
+/*
+ * About (docs/design/48-site-about.md): one reading column on the page's light ground, the way a letter
+ * is read. Eulen opens it, the headings are in Home's voice (Newsreader in English, the interface face
+ * in Arabic), and a pen marks the page here and there (pen-marks/PenMarks.tsx), in Home's inks.
+ */
+
+.about {
+  /* A word longer than its column at the largest text sizes on the narrowest screens breaks inside it
+     rather than widening the page (38-site-structure.md §7); words that fit are never broken. */
+  overflow-wrap: anywhere;
+  container: about / inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* The header lies over the page's top (site-header.css): the words start clear of it. */
+  padding-block: calc(var(--site-header-height) + clamp(2.5rem, 8vh, 5rem)) 0;
+  padding-inline: clamp(1.25rem, 7vw, 9rem);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+/* Every part keeps to one reading column, in the middle of the page, as a letter is set. */
+.about > :is(.about-opening, .about-story, .about-section) {
+  inline-size: 100%;
+  max-inline-size: 38rem;
+  margin-inline: auto;
+}
+
+/* ---------- The opening: Eulen, and its hello ---------- */
+
+.about-opening {
+  display: grid;
+  justify-items: start;
+  gap: clamp(1.25rem, 3cqi, 2rem);
+}
+
+.about-eulen {
+  inline-size: clamp(4.5rem, 9cqi, 6.5rem);
+}
+
+.about-heading {
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 6.2cqi, 4.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  /* A word longer than a narrow column at the largest text sizes breaks, hyphenated, rather than being cut. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.about-heading:lang(ar),
+.about-subheading:lang(ar),
+.about-name-line:lang(ar),
+.about-principle-title:lang(ar) {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+
+/* The marked words keep to one box per line, so a mark is drawn on the words themselves. */
+.about-marked {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ---------- Why Eulen exists ---------- */
+
+.about-story {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-start: clamp(2rem, 5cqi, 3rem);
+  font-size: clamp(1.125rem, 1.6cqi, 1.3rem);
+  line-height: 1.65;
+}
+
+.about-story > p {
+  margin: 0;
+}
+
+/* The first paragraph leads; the rest are read at the column's quieter tone. */
+.about-story > p + p {
+  color: var(--color-text-secondary);
+}
+
+/* ---------- The parts after it ---------- */
+
+.about-section {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: clamp(4.5rem, 10cqi, 7.5rem);
+}
+
+.about-subheading {
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(1.9rem, 3.6cqi, 2.8rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.about-text {
+  margin: 0;
+  font-size: clamp(1.0625rem, 1.4cqi, 1.15rem);
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+/* The name's line, ending on the word the feather is drawn by. */
+.about-name-line {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-wordmark);
+  font-size: clamp(1.4rem, 2.4cqi, 1.8rem);
+  line-height: 1.3;
+}
+
+/* The principles: a star in the margin before each, drawn as it comes into view. */
+.about-principles {
+  display: grid;
+  gap: 2rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-principle {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  padding-inline-start: 2.75rem;
+}
+
+.about-star {
+  position: absolute;
+  inset-block-start: 0.15rem;
+  inset-inline-start: 0;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.about-principle-title {
+  margin: 0;
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  font-size: clamp(1.35rem, 2.1cqi, 1.6rem);
+  line-height: 1.2;
+}
+
+/* The founders, joined by a brace in the margin before them. */
+.about-founders {
+  display: grid;
+  gap: 1.25rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 1rem 0 0;
+  margin-inline-start: 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.about-founder {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.about-founder-name {
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.about-founder-role {
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-leading);
+  color: var(--color-text-secondary);
+}
+
+/* How to reach us: one row per kind of person, its label and its address. */
+.about-contact {
+  display: grid;
+  margin: 0.5rem 0 0;
+}
+
+.about-contact-row {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  min-block-size: var(--target-min);
+  padding-block: 0.6rem;
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.about-contact-label {
+  color: var(--color-text-secondary);
+}
+
+.about-contact-address {
+  margin: 0;
+  /* An address reads left to right in Arabic too; in its own line it keeps the row's side. */
+  text-align: start;
+}
+
+.about-contact-address a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--color-border-control);
+  overflow-wrap: anywhere;
+}
+
+.about-contact-address a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-contact-address a:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+/* The closing band, as on every page. */
+.about > .home-morning {
+  margin-block-start: clamp(5rem, 11cqi, 8rem);
+  margin-inline: calc(-1 * clamp(1.25rem, 7vw, 9rem));
+}
+
+/* ---------- Narrow: each address under its label ---------- */
+
+@container about (inline-size < 520px) {
+  .about-contact-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .about {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .about-contact-address a {
+    color: LinkText;
+  }
+}

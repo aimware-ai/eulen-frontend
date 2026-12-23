@@ -3,6 +3,9 @@ import { Button } from "../../../../src/components/button";
 import { AssistantMessage, UserMessage } from "../../../../src/components/message";
 import { SourcePassage } from "../../../../src/components/source";
 import { Answer } from "../../../../src/features/answer";
+import { CardText } from "../../../../src/features/cards/CardText";
+import { CARDS_MESSAGES } from "../../../../src/features/cards/messages";
+import "../../../../src/features/cards/study.css";
 import { WRITER_MESSAGES } from "../../../../src/features/writer/messages";
 import "../../../../src/features/writer/writer.css";
 import { isolate } from "../../../../src/lib/i18n/isolate";
@@ -126,7 +129,7 @@ function Review({ locale }: { locale: SiteLocale }) {
   );
 }
 
-/** Languages: the same exchange, in the language and direction it was written in. */
+/** From an answer to cards: the question and Eulen's cited answer, as the chat shows them. */
 export function ExchangeShowcase({ locale }: { locale: SiteLocale }) {
   const exchange = HOME_CONTENT[locale].cited;
   return (
@@ -136,5 +139,40 @@ export function ExchangeShowcase({ locale }: { locale: SiteLocale }) {
         <CitedAnswer exchange={exchange} />
       </div>
     </ShowcaseFrame>
+  );
+}
+
+/**
+ * From an answer to cards: the first card of the set made from that answer, as the app's study view
+ * draws it, its answer turned over. The set is named after the reading the answer cites.
+ */
+export function CardsShowcase({ locale }: { locale: SiteLocale }) {
+  return (
+    <ShowcaseFrame locale={locale} className="home-window-stage">
+      <FeatureWords catalog={CARDS_MESSAGES} locale={locale}>
+        <MadeCard locale={locale} />
+      </FeatureWords>
+    </ShowcaseFrame>
+  );
+}
+
+function MadeCard({ locale }: { locale: SiteLocale }) {
+  const intl = useIntl();
+  const card = HOME_CONTENT[locale].card;
+  return (
+    <div className="home-study">
+      <div className="home-study-head">
+        <span className="home-study-set">{card.set}</span>
+        <span className="eulen-study-position">
+          {intl.formatMessage({ id: "cards.study.positionSaid" }, { position: 1, total: 6 })}
+        </span>
+      </div>
+      <article className="eulen-study-card" data-kind="flashcard">
+        <CardText text={card.prompt} className="eulen-study-prompt" />
+        <div className="eulen-study-answer">
+          <CardText text={card.answer} />
+        </div>
+      </article>
+    </div>
   );
 }

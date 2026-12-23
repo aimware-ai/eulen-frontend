@@ -20,6 +20,10 @@ export default defineConfig({
   // `localhost`, that server can listen on IPv6 alone where `localhost` resolves to `::1` first (the
   // Linux image), while the fetch reaches for 127.0.0.1 and is refused; one IPv4 address serves both.
   preview: { host: "127.0.0.1" },
+  // The development server has its own address, apart from the app's (Vite's default, localhost:5173),
+  // so both can run at once; the local backend stack allows it as an origin
+  // (`e2e/backend-stack/compose.yaml`, CORS_ALLOWED_ORIGINS), so Home and Pricing read the plans.
+  server: { host: "127.0.0.1", port: 5180, strictPort: true },
   // The development server bundles these up front. The hero's showcase draws the app's chat components,
   // which load their answer renderer only when an answer arrives; found that late, the dependencies
   // would be bundled mid-visit and the page reloaded under the reviewer.
