@@ -52,7 +52,7 @@ test("the admin finds Institution in the rail and reads the plan, the seats and 
   await redeem(lina, institution.keys[0] ?? "");
 
   await openApp(page, admin);
-  const entry = page.getByRole("link", { name: "Institution" });
+  const entry = page.getByRole("link", { name: "Institution", exact: true });
   await entry.click();
   await expect(page).toHaveURL(`${WEB}/institution`);
   await expect(entry).toHaveAttribute("aria-current", "page");
