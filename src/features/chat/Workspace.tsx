@@ -26,6 +26,7 @@ import { SkipLink } from "../shell/FrameParts";
 import { ComposerFieldProvider, useComposerField } from "./focus";
 import type { MessageId } from "../../lib/i18n/messages";
 import { type WorkspacePage, type WorkspacePlace, useWorkspacePlace } from "./routing";
+import { useSearchShortcut } from "./shortcut";
 import { findCitation, passageArea, useCitedSource, usePagePicture } from "./source";
 import { useRouterAnchor, WorkspaceRail } from "./WorkspaceRail";
 
@@ -286,6 +287,16 @@ function Frame({ children }: { children: ReactNode }) {
     setWasInWriter(inWriter);
     setWriterRail("collapsed");
   }
+  const navigate = useNavigate();
+  // On the search page itself, its field answers.
+  useSearchShortcut(
+    place.page === "search"
+      ? null
+      : () => {
+          closeRail();
+          void navigate({ to: "/search" });
+        },
+  );
   const railCollapsed = (inWriter ? writerRail : kept) === "collapsed";
   return (
     <WorkspaceFrame

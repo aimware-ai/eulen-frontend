@@ -70,6 +70,36 @@ function thread(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function account(role: string, university: Record<string, unknown> | null) {
+  return {
+    id: ME,
+    email: "student@example.com",
+    email_verified: true,
+    role,
+    display_name: null,
+    picture: null,
+    presence_mode: "automatic",
+    picture_suspended: false,
+    residence: null,
+    university,
+    major: null,
+    preferred_language: "en",
+    web_search_enabled: false,
+    sounds_enabled: true,
+    reduce_motion: false,
+    auto_resume: true,
+    reasoning_default: "low",
+    council_reasoning_default: "low",
+    timezone: null,
+    created_at: "2026-12-03T09:00:00+00:00",
+    country: "JO",
+    academic_year: null,
+    profile_missing: [],
+    institution_admin: false,
+    university_unlisted: false,
+  };
+}
+
 /** What else the student has that matches, by the path that lists it. */
 let others: Record<string, unknown> = {};
 
@@ -295,6 +325,69 @@ describe("the search results' row actions", () => {
       within(list).getByRole("button", { name: "مزيد من الخيارات: Krebs cycle" }),
     ).toBeInTheDocument();
     expect(within(list).getByRole("button", { name: "إعادة Krebs revision" })).toBeInTheDocument();
+  });
+});
+
+const UNIVERSITY = "6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const COURSE = "7b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e";
+const school = { id: UNIVERSITY, name_en: "Northfield University", name_ar: "جامعة نورثفيلد" };
+
+/** The account as `GET /v1/me` answers it, and one course its words find. */
+function serve(role: "student" | "researcher", university: typeof school | null) {
+  others["/v1/me"] = account(
+    role,
+    university === null ? null : { id: university.id, name: university.name_en },
+  );
+  others["/v1/courses"] = [
+    {
+      id: COURSE,
+      code: "CHEM204",
+      name_en: "Biochemistry",
+      name_ar: "الكيمياء الحيوية",
+      university: school,
+    },
+  ];
+}
+
+function coursesAsked() {
+  return fetchMock.mock.calls
+    .map(([input]) => new URL(urlOf(input)))
+    .filter((url) => url.pathname === "/v1/courses");
+}
+
+describe("courses in a search", () => {
+  it("finds the student's own university's courses and opens one", async () => {
+    const user = userEvent.setup();
+    serve("student", school);
+    const { router } = setup({ path: "/search?q=biochemistry" });
+    const list = await screen.findByRole("list", { name: "Courses" });
+    const [asked] = coursesAsked();
+    expect(asked?.searchParams.get("q")).toBe("biochemistry");
+    expect(asked?.searchParams.get("university_id")).toBe(UNIVERSITY);
+    await user.click(within(list).getByRole("link", { name: "Biochemistry · CHEM204" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/courses/${COURSE}`));
+  });
+
+  it("looks everywhere, and says where, for someone with no university here", async () => {
+    serve("student", null);
+    setup({ path: "/search?q=biochemistry", locale: "ar" });
+    const list = await screen.findByRole("list", { name: "المقررات" });
+    expect(within(list).getByText("الكيمياء الحيوية · CHEM204")).toBeVisible();
+    expect(within(list).getByText("جامعة نورثفيلد")).toBeVisible();
+    expect(coursesAsked()[0]?.searchParams.get("university_id")).toBeNull();
+  });
+
+  it("asks nothing of the catalogue for a researcher", async () => {
+    serve("researcher", school);
+    setup();
+    await found();
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) => new URL(urlOf(input)).pathname === "/v1/me"),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole("list", { name: "Courses" })).toBeNull();
+    expect(coursesAsked()).toEqual([]);
   });
 });
 

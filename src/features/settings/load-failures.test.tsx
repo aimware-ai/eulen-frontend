@@ -134,6 +134,7 @@ function fakeAuth(signInMethods: Auth["signInMethods"]): Auth {
     changePassword: unused,
     completeRedirect: unused,
     signOut: () => Promise.resolve(),
+    signOutOthers: unused,
     onSignOut: () => () => undefined,
   };
 }

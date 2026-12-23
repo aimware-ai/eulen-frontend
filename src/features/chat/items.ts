@@ -75,7 +75,9 @@ export function conversationItems({
    * A turn followed from the thread (keyed by its request) that the thread, read again, neither runs nor
    * holds waiting has ended there, and its stream has not said so yet. Where the thread already holds
    * its exchange, the question with its answer written, that exchange is shown once, as stored; the
-   * turn's end then hands it over as any finished turn's does. A send of this tab has its own key, so a
+   * turn's end then hands it over as any finished turn's does. Read in the moment between the answer
+   * being stored and the turn being closed, the thread still lists it running: the stored question is
+   * then that turn's own when it is no older than its request, not an earlier one in the same words. A send of this tab has its own key, so a
    * new question in the words of the last one is never taken for it.
    */
   const lastQuestion = messages.findLast((message) => message.role === "user");
@@ -90,9 +92,10 @@ export function conversationItems({
   const endedHere = (turn: LiveTurn) =>
     turn.requestId !== null &&
     turn.key === turn.requestId &&
-    running?.id !== turn.requestId &&
     answered &&
-    lastQuestion.content === turn.content;
+    lastQuestion.content === turn.content &&
+    (running?.id !== turn.requestId ||
+      Date.parse(lastQuestion.created_at) >= Date.parse(running.created_at));
   const unfinished = turns.filter(
     (turn) =>
       !isFinished(turn.phase) &&

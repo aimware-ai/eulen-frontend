@@ -1,7 +1,7 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Placeholder } from "../../components/placeholder";
 import { Radio, RadioGroup } from "../../components/radio";
@@ -34,6 +34,7 @@ import {
 } from "../settings/parts";
 import { PresenceSection } from "../settings/PresenceSection";
 import { ProfileSection } from "../settings/ProfileSection";
+import { SupportLink } from "../support/SupportLink";
 import "./shell.css";
 
 function useT() {
@@ -142,6 +143,24 @@ function PlanLink({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
   );
 }
 
+/**
+ * Who to write to when something is wrong (23-settings-account.md §4.8). Like the way to the plan, it
+ * needs nothing of the account, and is drawn above all where the account did not load.
+ */
+function Help({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
+  const t = useT();
+  return (
+    <SettingsBlock title={t("settings.help.title")} anchor="help" headingLevel={headingLevel}>
+      <p className="eulen-settings-said">
+        <FormattedMessage
+          id="settings.help.body"
+          values={{ email: <SupportLink desk="support" /> }}
+        />
+      </p>
+    </SettingsBlock>
+  );
+}
+
 /** A part's place, held while the account loads (23-settings-account.md §8). */
 function Held({ lines }: { lines: number }) {
   return (
@@ -154,7 +173,8 @@ function Held({ lines }: { lines: number }) {
 /**
  * Settings (23-settings-account.md §3): the page's contents, then its five chapters. The profile and
  * how others see the student; how Eulen answers and what it remembers; the language, the display, and
- * sounds and motion; notifications; and the account: how it signs in, its plan, and deleting it, last.
+ * sounds and motion; notifications; and the account: how it signs in, its plan, who to write to for
+ * help, and deleting it, last.
  * A chapter or part the address names (`/settings#memory`, `/settings#notifications`) is brought into
  * view once it has loaded.
  *
@@ -162,7 +182,7 @@ function Held({ lines }: { lines: number }) {
  * first chapter is drawn at once and the ones below it right after: all five in one frame kept the page
  * from answering the press within its budget (FRONTEND_TECH_STACK.md §8.1 C). Where it did not load,
  * that is said once, in place, with Try again and the reference (§8); the display, which is this
- * browser's own, and the way to Plan and usage stay.
+ * browser's own, the way to Plan and usage, and help stay.
  */
 export function SettingsScreen() {
   const t = useT();
@@ -201,6 +221,7 @@ export function SettingsScreen() {
           />
           <DisplaySettings headingLevel={2} />
           <PlanLink headingLevel={2} />
+          <Help headingLevel={2} />
         </div>
       </div>
     );
@@ -258,6 +279,7 @@ export function SettingsScreen() {
           <SettingsChapter id="account" ready={below !== undefined}>
             {below === undefined ? <Held lines={3} /> : <AccountSection me={below} />}
             <PlanLink />
+            <Help />
             {below === undefined ? null : <DeleteAccountSection me={below} />}
           </SettingsChapter>
         </div>

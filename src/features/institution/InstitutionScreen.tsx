@@ -35,7 +35,7 @@ import { InstitutionI18n } from "./InstitutionI18n";
 import { keyLink } from "./key";
 import type { MessageId } from "./messages";
 import { type HolderRow, holderRows, standingOf } from "./standing";
-import { SupportLink } from "./support";
+import { SupportLink } from "../support/SupportLink";
 import "./institution.css";
 import "./key.css";
 
@@ -167,9 +167,10 @@ function Standing({ seats, now }: { seats: InstitutionSeats; now: Date }) {
     words =
       date === null ? t("institution.lapsedUndated") : t("institution.lapsed", { plan, date });
   }
+  const email = <SupportLink desk="institutions" />;
   return (
     <Banner tone="warning">
-      {words} <FormattedMessage id="institution.renew" values={{ email: <SupportLink /> }} />
+      {words} <FormattedMessage id="institution.renew" values={{ email }} />
     </Banner>
   );
 }
@@ -207,7 +208,10 @@ function Seats({ seats, now }: { seats: InstitutionSeats; now: Date }) {
             <span className="eulen-institution-caption">{t("institution.keys.example")}</span>
           </p>
           <p className="eulen-institution-line">
-            <FormattedMessage id="institution.keys.once" values={{ email: <SupportLink /> }} />
+            <FormattedMessage
+              id="institution.keys.once"
+              values={{ email: <SupportLink desk="institutions" /> }}
+            />
           </p>
         </div>
       ) : null}
@@ -465,7 +469,10 @@ function Institution() {
         onRetryUsage={() => void usage.refetch()}
       />
       <p className="eulen-institution-line">
-        <FormattedMessage id="institution.admin" values={{ email: <SupportLink /> }} />
+        <FormattedMessage
+          id="institution.admin"
+          values={{ email: <SupportLink desk="institutions" /> }}
+        />
       </p>
     </Page>
   );

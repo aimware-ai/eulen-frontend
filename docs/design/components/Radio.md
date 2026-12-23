@@ -8,7 +8,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 3.3.2, 4.
 ## Purpose and admission
 
 **Used for:** one choice among two to about six, all worth seeing at once: an answer length, a study mode, a quiz difficulty.
-**Not for:** a long list (use `Select`), several choices (use `Checkbox`), a choice that applies at once in a toolbar (a `ButtonGroup`).
+**Not for:** a long list (use `Select`), several choices (use `Checkbox`), a few short choices side by side that change the page at once (a `SegmentedControl`).
 **Primitive:** Base UI RadioGroup and Radio: a `radiogroup` of `radio`s with one tab stop, arrow keys that move and choose, and native inputs for forms.
 
 ## API

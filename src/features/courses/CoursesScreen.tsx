@@ -1,13 +1,12 @@
 import { Link, Navigate } from "@tanstack/react-router";
-import { Search } from "lucide-react";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { Badge } from "../../components/badge";
 import { Button, ButtonLink } from "../../components/button";
 import { Checkbox } from "../../components/checkbox";
 import { Disclosure } from "../../components/disclosure";
-import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
+import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
 import { useRouterAnchor } from "../chat/anchor";
@@ -329,16 +328,13 @@ function FindCourse({ teaching }: { teaching: NonNullable<Me["university"]> | nu
       <h2 className="eulen-courses-heading" id="eulen-courses-find">
         {t(teaching === null ? "courses.search.title" : "courses.teach.title")}
       </h2>
-      <Input
-        type="search"
+      <SearchField
         aria-label={t("courses.search.label")}
         aria-describedby={hintId}
         placeholder={t("courses.search.label")}
-        leadingIcon={<Search strokeWidth={2} />}
         value={typed}
         maxLength={200}
         onValueChange={setTyped}
-        dir="auto"
       />
       <p id={hintId} className="eulen-courses-hint">
         {teaching === null

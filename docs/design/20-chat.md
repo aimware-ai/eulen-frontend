@@ -321,7 +321,7 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 
 ## 15. Finding something again (2026-12-09; everything since 2026-12-23)
 
-**Since 2026-12-23 the page searches everything the student has.** The same words are asked of the Library, Writer's documents and card sets. Each kind with something to show is a short list under its name (three, then **Show more**), above the **Conversations**, which are the long list and come last. "Nothing matches" is said only when no kind has anything and every kind has answered; a kind that failed says so in its place, with Try again, and the rest stays. The heading and the page's title are "Search". Everything below about conversations is unchanged.
+**Since 2026-12-23 the page searches everything the student has, and courses.** The same words are asked of the course catalogue (H9), the Library, Writer's documents and card sets. Each kind with something to show is a short list under its name (three, then **Show more**), above the **Conversations**, which are the long list and come last. "Nothing matches" is said only when no kind has anything and every kind has answered; a kind that failed says so in its place, with Try again, and the rest stays. The heading and the page's title are "Search". Everything below about conversations is unchanged.
 
 **Founder-authorized in advance (2026-12-09 delivery assignment)**, as every decision in §15–§17: written and built in one piece of work, under the founders' instruction to complete Chat, and approved by that instruction.
 
@@ -343,6 +343,8 @@ Made by the lead on 2026-12-06 under the founders' instruction of that day to re
 | H4 | The archive behind search, not in the rail | Needed rarely; the primary path stays visible and the rest one step away (§4.2). |
 | H5 | Open a message's match at that message | In a long conversation the match is the reason the student came; opening at the latest would make them hunt for it again. |
 | H7 | Kinds, then conversations (2026-12-23) | Which place holds something is what a student has forgotten; one field asks everywhere. The three short lists come first because the conversations have no end to put them after. |
+| H8 | **Ctrl+K**, ⌘K on Apple's keyboards, opens Search from anywhere in the workspace (2026-12-23) | The one place a student goes from every other. By physical key, so it is the same on an Arabic keyboard. The Writer's page keeps the key for a link while the cursor is in it, and an open dialog is finished first. On `/search` it selects the words already there. The rail's Search row shows the keycap while pointed at or focused, and announces it (`aria-keyshortcuts`). One shortcut, and no list of them. |
+| H9 | Courses are found too, first among the kinds (2026-12-23) | A course's page gathers its files, documents, cards and conversations, so its name is often the quickest way to all of them. The student's own university's, or any, named beside it, where they hold none; never for a researcher (`46-courses.md` §3). |
 | H6 | "Bring back", the words Undo's toast already uses | One verb for one action, wherever it is offered (`ux-writing`). |
 
 ## 16. What Eulen keeps in mind

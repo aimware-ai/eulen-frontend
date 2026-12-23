@@ -1,4 +1,4 @@
-import { CreditCard, LogOut, Moon, Settings, Sun } from "lucide-react";
+import { CircleHelp, CreditCard, LogOut, Moon, Settings, Sun } from "lucide-react";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "@tanstack/react-router";
@@ -132,7 +132,7 @@ function AppearanceShortcut() {
 }
 
 /**
- * The account at the rail's foot: who is signed in, with their plan, Settings and Sign out in its menu;
+ * The account at the rail's foot: who is signed in, with their plan, Settings, help and Sign out in its menu;
  * and beside it the two things reached most often, the appearance and Settings, each a press away.
  */
 export function Account({ onNavigate }: { onNavigate: () => void }) {
@@ -229,6 +229,15 @@ function AccountMenu({
           }}
         >
           {intl.formatMessage({ id: "app.settings" })}
+        </DropdownItem>
+        <DropdownItem
+          icon={<CircleHelp strokeWidth={2} />}
+          onClick={() => {
+            onNavigate();
+            void navigate({ to: "/settings", hash: "help", hashScrollIntoView: false });
+          }}
+        >
+          {intl.formatMessage({ id: "app.help" })}
         </DropdownItem>
         <DropdownSeparator />
         <DropdownItem icon={<LogOut strokeWidth={2} />} onClick={() => void auth.signOut()}>
