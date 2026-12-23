@@ -127,10 +127,10 @@ test.describe("English", () => {
     expect(await wcagViolations(page)).toEqual([]);
 
     await page.goto("/search");
-    await expectEmptyView(page, "Find a conversation");
+    await expectEmptyView(page, "Find anything you’ve worked on");
 
-    await page.getByRole("searchbox", { name: "Search conversations" }).fill("zzzz");
-    await expectEmptyView(page, "No conversations match");
+    await page.getByRole("searchbox", { name: "Search your work" }).fill("zzzz");
+    await expectEmptyView(page, "Nothing matches");
     expect(await wcagViolations(page)).toEqual([]);
   });
 

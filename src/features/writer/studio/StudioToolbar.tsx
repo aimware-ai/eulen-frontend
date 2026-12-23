@@ -6,7 +6,9 @@ import {
   List,
   ListOrdered,
   ListTree,
+  Plus,
   Redo2,
+  Table,
   Undo2,
 } from "lucide-react";
 import { useEditorRef, useEditorSelector } from "platejs/react";
@@ -18,6 +20,8 @@ import {
   DropdownContent,
   DropdownItem,
   DropdownSeparator,
+  DropdownSub,
+  DropdownSubTrigger,
   DropdownTrigger,
 } from "../../../components/dropdown";
 import { Select } from "../../../components/select";
@@ -32,23 +36,26 @@ import {
   setStyle,
   toggleList,
 } from "../commands";
+import { closedAt } from "../closed";
+import { tablePlace } from "../tables";
 import { SHORTCUTS } from "../Toolbar";
 import { useT } from "../words";
 import { useWorkspaceLayout } from "../Workspace";
+import { type InsertActions, InsertItems, TableItems } from "./InsertMenu";
 
 /**
  * The formatting toolbar (37-writer-document-workspace.md §4.2): one row across the workspace, above
  * the page and never scrolling with it. It offers exactly what the document's model stores (32-writer.md
  * B9), in the order a word processor's does: the outline, undo and redo, the text style as a menu,
- * bold, italic and link, the two lists. Where the row is too narrow for all of it, link and the lists,
- * then undo and redo, move into one "More formatting" menu, so the row neither scrolls sideways nor
- * hides a control. Only at text sizes no row could hold does it break onto a second line.
+ * bold, italic and link, the two lists, and what can be inserted (with, in a table, what can be done to
+ * it). Where the row is too narrow for all of it, link and the lists, then undo, redo and Insert, move
+ * into one "More formatting" menu, so the row neither scrolls sideways nor hides a control. Only at text sizes no row could hold does it break onto a second line.
  */
 
 /** Below this width of the row, in rem, link and the lists are in the menu. */
-const COMPACT_BELOW_REM = 38;
-/** Below this one, undo and redo join them: both keep their shortcuts, and a phone has no room. */
-const TIGHT_BELOW_REM = 26;
+const COMPACT_BELOW_REM = 44;
+/** Below this one, undo, redo and Insert join them: a phone has no room. */
+const TIGHT_BELOW_REM = 32;
 
 const CONTROLS = "[data-studio-control]:not(:disabled), .eulen-select-trigger:not([data-disabled])";
 
@@ -132,6 +139,8 @@ function useSelectionState() {
         italic: marks?.italic === true,
         link: currentLink(editor) !== null,
         heading: inHeading(editor),
+        closed: closedAt(editor)?.[0]["type"],
+        table: tablePlace(editor),
         collapsed: editor.selection === null || editor.api.isCollapsed(),
         canUndo: editor.history.undos.length > 0,
         canRedo: editor.history.redos.length > 0,
@@ -146,6 +155,10 @@ function useSelectionState() {
         a.italic === b.italic &&
         a.link === b.link &&
         a.heading === b.heading &&
+        a.closed === b.closed &&
+        a.table?.rows === b.table?.rows &&
+        a.table?.columns === b.table?.columns &&
+        a.table?.header === b.table?.header &&
         a.collapsed === b.collapsed &&
         a.canUndo === b.canUndo &&
         a.canRedo === b.canRedo,
@@ -156,10 +169,12 @@ function useSelectionState() {
 export function StudioToolbar({
   disabled,
   onLink,
+  insert,
 }: {
   disabled: boolean;
   /** Opens the link dialog over the current selection. */
   onLink: () => void;
+  insert: InsertActions;
 }) {
   const { startOpen: outlineOpen, toggleStart: onOutline } = useWorkspaceLayout();
   const t = useT();
@@ -185,7 +200,21 @@ export function StudioToolbar({
     }
   });
 
-  const linkDisabled = disabled || state.heading || (state.collapsed && !state.link);
+  const inCode = state.closed === "code";
+  // A cell and code are not blocks of text: they have no text style and hold no list.
+  const noBlocks = disabled || state.closed !== undefined;
+  const noMarks = disabled || state.heading || inCode;
+  const linkDisabled = noMarks || (state.collapsed && !state.link);
+  // An item that moved focus into the document keeps it there; Escape gives it back to the button.
+  const chosen = useRef(false);
+  const menu = {
+    onOpenChange: (open: boolean) => {
+      if (open) chosen.current = false;
+    },
+  };
+  const insertItems = (
+    <InsertItems editor={editor} actions={insert} inText={!state.heading && !inCode} />
+  );
   return (
     <div
       role="toolbar"
@@ -245,7 +274,7 @@ export function StudioToolbar({
             variant="ghost"
             size="md"
             placeholder={t("studio.style.label")}
-            disabled={disabled}
+            disabled={noBlocks}
             // A list item has no text style of its own; choosing one takes it out of its list.
             value={isStyle(state.style) ? state.style : null}
             options={STYLES.map((style) => ({ value: style, label: t(`writer.style.${style}`) }))}
@@ -259,7 +288,7 @@ export function StudioToolbar({
             label={t("writer.format.bold")}
             shortcut={SHORTCUTS.bold}
             pressed={state.bold}
-            disabled={disabled || state.heading}
+            disabled={noMarks}
             onPress={() => {
               editor.tf.toggleMark("bold");
               editor.tf.focus();
@@ -271,7 +300,7 @@ export function StudioToolbar({
             label={t("writer.format.italic")}
             shortcut={SHORTCUTS.italic}
             pressed={state.italic}
-            disabled={disabled || state.heading}
+            disabled={noMarks}
             onPress={() => {
               editor.tf.toggleMark("italic");
               editor.tf.focus();
@@ -341,6 +370,7 @@ export function StudioToolbar({
                 <DropdownCheckboxItem
                   icon={<List strokeWidth={2} className="eulen-writer-mirror" />}
                   checked={state.list === "ul"}
+                  disabled={noBlocks}
                   onCheckedChange={() => toggleList(editor, "ul")}
                 >
                   {t("writer.format.bulleted")}
@@ -348,10 +378,22 @@ export function StudioToolbar({
                 <DropdownCheckboxItem
                   icon={<ListOrdered strokeWidth={2} className="eulen-writer-mirror" />}
                   checked={state.list === "ol"}
+                  disabled={noBlocks}
                   onCheckedChange={() => toggleList(editor, "ol")}
                 >
                   {t("writer.format.numbered")}
                 </DropdownCheckboxItem>
+                {tight ? (
+                  <>
+                    <DropdownSeparator />
+                    <DropdownSub>
+                      <DropdownSubTrigger icon={<Plus strokeWidth={2} />}>
+                        {t("writer.insert")}
+                      </DropdownSubTrigger>
+                      <DropdownContent width="14rem">{insertItems}</DropdownContent>
+                    </DropdownSub>
+                  </>
+                ) : null}
               </DropdownContent>
             </Dropdown>
           </div>
@@ -361,7 +403,7 @@ export function StudioToolbar({
               label={t("writer.format.bulleted")}
               shortcut={SHORTCUTS.bulleted}
               pressed={state.list === "ul"}
-              disabled={disabled}
+              disabled={noBlocks}
               onPress={() => toggleList(editor, "ul")}
             >
               <List strokeWidth={2} className="eulen-writer-mirror" />
@@ -370,11 +412,65 @@ export function StudioToolbar({
               label={t("writer.format.numbered")}
               shortcut={SHORTCUTS.numbered}
               pressed={state.list === "ol"}
-              disabled={disabled}
+              disabled={noBlocks}
               onPress={() => toggleList(editor, "ol")}
             >
               <ListOrdered strokeWidth={2} className="eulen-writer-mirror" />
             </Control>
+          </div>
+        )}
+        {tight && state.table === null ? null : (
+          <div className="eulen-studio-toolbar-group">
+            {tight ? null : (
+              <Dropdown {...menu}>
+                <Tooltip label={t("writer.insert")} side="bottom">
+                  <DropdownTrigger
+                    variant="ghost"
+                    iconOnly
+                    label={t("writer.insert")}
+                    data-studio-control=""
+                    disabled={disabled}
+                  >
+                    <Plus strokeWidth={2} />
+                  </DropdownTrigger>
+                </Tooltip>
+                <DropdownContent
+                  align="end"
+                  width="14rem"
+                  finalFocus={() => !chosen.current}
+                  onClick={() => {
+                    chosen.current = true;
+                  }}
+                >
+                  {insertItems}
+                </DropdownContent>
+              </Dropdown>
+            )}
+            {state.table === null ? null : (
+              <Dropdown {...menu}>
+                <Tooltip label={t("writer.table")} side="bottom">
+                  <DropdownTrigger
+                    variant="ghost"
+                    iconOnly
+                    label={t("writer.table")}
+                    data-studio-control=""
+                    disabled={disabled}
+                  >
+                    <Table strokeWidth={2} />
+                  </DropdownTrigger>
+                </Tooltip>
+                <DropdownContent
+                  align="end"
+                  width="15rem"
+                  finalFocus={() => !chosen.current}
+                  onClick={() => {
+                    chosen.current = true;
+                  }}
+                >
+                  <TableItems editor={editor} table={state.table} />
+                </DropdownContent>
+              </Dropdown>
+            )}
           </div>
         )}
       </div>

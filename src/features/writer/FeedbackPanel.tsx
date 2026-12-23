@@ -1,0 +1,437 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { FileText, LocateFixed, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useIntl } from "react-intl";
+import { Badge, type BadgeVariant } from "../../components/badge";
+import { Button, IconButton } from "../../components/button";
+import { Disclosure } from "../../components/disclosure";
+import { Placeholder } from "../../components/placeholder";
+import { Select } from "../../components/select";
+import { Spinner } from "../../components/spinner/Spinner";
+import { Textarea } from "../../components/textarea";
+import { toast } from "../../components/toast/toast";
+import { Tooltip } from "../../components/tooltip";
+import { useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
+import {
+  type Criterion,
+  type Feedback,
+  type FeedbackAsk,
+  type FeedbackLevel,
+  giveFeedback,
+  type WriterDocument,
+} from "./api";
+import { type AskFailure, askFailureOf, AskFailureMessage } from "./failures";
+import { type LibraryChoice, LibraryPicker } from "./LibraryPicker";
+import { feedbackKey, useFeedback } from "./queries";
+import { quoteWords } from "./quotes";
+import { useT } from "./words";
+
+/** The longest instructions one reading takes (eulen-backend `feedback.MAX_INSTRUCTIONS_CHARACTERS`). */
+const MAX_INSTRUCTIONS = 10_000;
+
+const LEVELS = {
+  beginning: ["writer.feedback.level.beginning", "neutral"],
+  developing: ["writer.feedback.level.developing", "warning"],
+  good: ["writer.feedback.level.good", "info"],
+  strong: ["writer.feedback.level.strong", "success"],
+} as const satisfies Record<FeedbackLevel, readonly [string, BadgeVariant]>;
+
+/**
+ * Asking for feedback, kept above the panel so closing it neither loses the answer nor asks twice. The
+ * document is saved first, and stays open to be written in: the answer says which version it read.
+ */
+export function useAskingFeedback(documentId: string, flush: () => Promise<boolean>) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<AskFailure | null>(null);
+  // An answer lost on its way is asked for again under the same key, so it is never paid for twice.
+  const pending = useRef<{ asked: string; key: string } | null>(null);
+
+  const ask = async (wanted: FeedbackAsk): Promise<string | null> => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      if (!(await flush())) {
+        setFailure({ kind: "unsaved" });
+        return null;
+      }
+      const asked = JSON.stringify(wanted);
+      if (pending.current?.asked !== asked) pending.current = { asked, key: crypto.randomUUID() };
+      const given = await giveFeedback(client, documentId, wanted, pending.current.key);
+      pending.current = null;
+      queryClient.setQueryData<Feedback[]>(feedbackKey(documentId), (before = []) => [
+        given,
+        ...before.filter((each) => each.id !== given.id),
+      ]);
+      return given.id;
+    } catch (error) {
+      const why = askFailureOf(error);
+      if (why.kind !== "failed") pending.current = null;
+      setFailure(why);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, failure, ask };
+}
+
+/** What the feedback should go by: the work's instructions and its rubric, both optional. */
+function AskForm({
+  last,
+  busy,
+  failure,
+  onAsk,
+  onBack,
+}: {
+  /** The latest feedback, whose instructions and rubric are offered again; null before the first. */
+  last: Feedback | null;
+  busy: boolean;
+  failure: AskFailure | null;
+  onAsk: (wanted: FeedbackAsk) => void;
+  onBack: (() => void) | null;
+}) {
+  const t = useT();
+  const [instructions, setInstructions] = useState(last?.instructions ?? "");
+  const [rubric, setRubric] = useState<LibraryChoice | null>(
+    last?.rubric_item_id == null
+      ? null
+      : { id: last.rubric_item_id, title: last.rubric_title ?? "" },
+  );
+  const [choosing, setChoosing] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => field.current?.focus(), []);
+  return (
+    <form
+      className="eulen-writer-ask"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const trimmed = instructions.trim();
+        onAsk({
+          instructions: trimmed === "" ? null : trimmed,
+          rubric_item_id: rubric?.id ?? null,
+        });
+      }}
+    >
+      <p className="eulen-writer-muted">
+        {t(last === null ? "writer.feedback.intro" : "writer.feedback.compareHint")}
+      </p>
+      <Textarea
+        label={t("writer.feedback.instructions")}
+        description={t("writer.feedback.instructions.help")}
+        value={instructions}
+        onValueChange={setInstructions}
+        maxLength={MAX_INSTRUCTIONS}
+        rows={3}
+        autoResize
+        maxRows={10}
+        readOnly={busy}
+        dir="auto"
+        ref={field}
+      />
+      <fieldset className="eulen-writer-rubric">
+        <legend className="eulen-writer-label">{t("writer.feedback.rubric")}</legend>
+        {rubric === null ? (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-expanded={choosing}
+            disabled={busy}
+            leadingIcon={<FileText strokeWidth={2} />}
+            onClick={() => setChoosing(!choosing)}
+          >
+            {t("writer.feedback.rubric.choose")}
+          </Button>
+        ) : (
+          <span className="eulen-writer-chosen">
+            <FileText strokeWidth={2} aria-hidden="true" />
+            <bdi>{rubric.title}</bdi>
+            <IconButton
+              label={t("writer.feedback.rubric.remove")}
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => setRubric(null)}
+            >
+              <X strokeWidth={2} />
+            </IconButton>
+          </span>
+        )}
+        {choosing && rubric === null ? (
+          <LibraryPicker
+            from="readable"
+            label={t("writer.pick.list")}
+            searchLabel={t("writer.feedback.rubric.search")}
+            value={[]}
+            onChange={(value) => {
+              setRubric(value[0] ?? null);
+              setChoosing(false);
+            }}
+          />
+        ) : null}
+      </fieldset>
+      {busy ? (
+        <output className="eulen-writer-drafting">
+          <Spinner />
+          <span>{t("writer.feedback.reading")}</span>
+        </output>
+      ) : null}
+      {failure === null || busy ? null : (
+        <AskFailureMessage
+          failure={failure}
+          words={{
+            unsaved: t("writer.feedback.unsaved"),
+            refused: t(
+              rubric === null ? "writer.feedback.refused" : "writer.feedback.refusedRubric",
+            ),
+            tooLong: t("writer.feedback.tooLong"),
+            gone: t(rubric === null ? "writer.refused.gone" : "writer.feedback.gone"),
+            failed: t("writer.feedback.failed"),
+          }}
+        />
+      )}
+      <div className="eulen-writer-panel-actions">
+        <Button
+          type="submit"
+          variant="accent"
+          loading={busy}
+          loadingLabel={t("writer.feedback.busy")}
+        >
+          {t("writer.feedback.ask")}
+        </Button>
+        {onBack === null ? null : (
+          <Button variant="ghost" onClick={onBack}>
+            {t("writer.feedback.back")}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** One criterion: its level and what it was, why, what was noticed with the words it is about, and what next. */
+function CriterionView({
+  criterion,
+  compared,
+  kind,
+  onShowQuote,
+}: {
+  criterion: Criterion;
+  compared: boolean;
+  kind: string;
+  onShowQuote: (quote: string) => void;
+}) {
+  const t = useT();
+  const [word, variant] = LEVELS[criterion.level];
+  const before = criterion.earlier_level;
+  return (
+    <li className="eulen-writer-criterion">
+      <h3 dir="auto">{criterion.name}</h3>
+      <p className="eulen-writer-criterion-level">
+        <Badge variant={variant}>{t(word)}</Badge>
+        {!compared || before === null ? null : (
+          <span className="eulen-writer-muted">
+            {before === criterion.level
+              ? t("writer.feedback.levelSame")
+              : t("writer.feedback.levelWas", { level: t(LEVELS[before][0]) })}
+          </span>
+        )}
+      </p>
+      <p dir="auto">{criterion.reason}</p>
+      {criterion.progress === null ? null : (
+        <div className="eulen-writer-said">
+          <h4>{t("writer.feedback.progress")}</h4>
+          <p dir="auto">{criterion.progress}</p>
+        </div>
+      )}
+      {criterion.points.length === 0 ? null : (
+        <ul className="eulen-writer-points">
+          {criterion.points.map((point, index) => {
+            const { quote } = point;
+            return (
+              <li key={index}>
+                <p dir="auto">{point.comment}</p>
+                {quote === null ? null : (
+                  <>
+                    <blockquote dir="auto">{quoteWords(kind, quote)}</blockquote>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leadingIcon={<LocateFixed strokeWidth={2} />}
+                      onClick={() => onShowQuote(quote)}
+                    >
+                      {t("writer.feedback.show")}
+                    </Button>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {criterion.next_step === null ? null : (
+        <div className="eulen-writer-said">
+          <h4>{t("writer.feedback.next")}</h4>
+          <p dir="auto">{criterion.next_step}</p>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Feedback on the document (32-writer.md §4.8): what works and what to improve, criterion by criterion,
+ * against the instructions or the rubric the work is judged by, each remark beside the student's own
+ * words. Nothing in the document is changed by it. Asked again the same way, it says what moved.
+ */
+export function FeedbackPanel({
+  document,
+  asking,
+  onShowQuote,
+  onClose,
+}: {
+  document: WriterDocument;
+  asking: ReturnType<typeof useAskingFeedback>;
+  /** Shows the quoted words where they stand; false where they no longer do. */
+  onShowQuote: (quote: string) => boolean;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const intl = useIntl();
+  const query = useFeedback(document.id);
+  const all = query.data ?? [];
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [again, setAgain] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = all.find((each) => each.id === chosen) ?? all[0] ?? null;
+  const when = (feedback: Feedback) =>
+    intl.formatDate(feedback.created_at, { dateStyle: "medium", timeStyle: "short" });
+
+  const show = (quote: string) => {
+    if (!onShowQuote(quote)) {
+      toast({ title: t("writer.feedback.quoteGone"), id: "writer-feedback-quote" });
+    }
+  };
+
+  let body;
+  if (query.isPending) body = <Placeholder variant="lines" count={5} />;
+  else if (query.isError && query.data === undefined) {
+    body = (
+      <div className="eulen-writer-pick-state" role="alert">
+        <p>{t("writer.feedback.loadFailed")}</p>
+        <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+          {t("writer.tryAgain")}
+        </Button>
+      </div>
+    );
+  } else if (shown === null || again || asking.busy) {
+    body = (
+      <AskForm
+        last={all[0] ?? null}
+        busy={asking.busy}
+        failure={asking.failure}
+        onAsk={(wanted) =>
+          void asking.ask(wanted).then((given) => {
+            if (given === null) {
+              setAgain(true);
+              return;
+            }
+            setChosen(given);
+            setAgain(false);
+            // The form is gone with the button that had focus: reading starts at the panel's heading.
+            requestAnimationFrame(() => heading.current?.focus());
+          })
+        }
+        onBack={shown === null || asking.busy ? null : () => setAgain(false)}
+      />
+    );
+  } else {
+    const compared = all.find((each) => each.id === shown.compared_with_id);
+    body = (
+      <>
+        {all.length > 1 ? (
+          <Select
+            label={t("writer.feedback.which")}
+            size="sm"
+            value={shown.id}
+            options={all.map((each) => ({ value: each.id, label: when(each) }))}
+            onValueChange={setChosen}
+          />
+        ) : (
+          <p className="eulen-writer-muted">
+            <time dateTime={shown.created_at}>{when(shown)}</time>
+          </p>
+        )}
+        {shown.version < document.version ? (
+          <p className="eulen-writer-muted">{t("writer.feedback.edited")}</p>
+        ) : null}
+        {shown.rubric_title === null ? null : (
+          <p className="eulen-writer-muted">
+            {t("writer.feedback.rubricUsed", { title: isolate(shown.rubric_title) })}
+          </p>
+        )}
+        {compared === undefined ? null : (
+          <p className="eulen-writer-muted">
+            {t("writer.feedback.compared", { when: when(compared) })}
+          </p>
+        )}
+        <p dir="auto">{shown.summary}</p>
+        <ol className="eulen-writer-criteria">
+          {shown.criteria.map((criterion, index) => (
+            <CriterionView
+              key={index}
+              criterion={criterion}
+              compared={shown.compared_with_id !== null}
+              kind={document.kind}
+              onShowQuote={show}
+            />
+          ))}
+        </ol>
+        <p className="eulen-writer-muted">{t("writer.feedback.guidance")}</p>
+        {shown.instructions === null ? null : (
+          <Disclosure label={t("writer.feedback.instructionsUsed")}>
+            <p className="eulen-writer-given" dir="auto">
+              {shown.instructions}
+            </p>
+          </Disclosure>
+        )}
+        <div className="eulen-writer-panel-actions">
+          <Button variant="outline" onClick={() => setAgain(true)}>
+            {t("writer.feedback.again")}
+          </Button>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <section
+      className="eulen-writer-panel eulen-writer-feedback"
+      aria-labelledby="eulen-writer-feedback-title"
+    >
+      <div className="eulen-studio-panel-head">
+        <h2
+          id="eulen-writer-feedback-title"
+          ref={heading}
+          tabIndex={-1}
+          className="eulen-writer-panel-title"
+        >
+          {t("writer.feedback.title")}
+        </h2>
+        <Tooltip label={t("writer.feedback.close")} side="bottom">
+          <IconButton
+            label={t("writer.feedback.close")}
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+          >
+            <X strokeWidth={2} />
+          </IconButton>
+        </Tooltip>
+      </div>
+      {body}
+    </section>
+  );
+}

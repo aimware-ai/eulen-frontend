@@ -1194,7 +1194,7 @@ const en = {
 
   // ---------- Chat: finding conversations, memory under an answer, the context line (20-chat.md §15–§17) ----------
   "rail.search": "Search",
-  "history.search.title": "Search conversations",
+  "history.search.title": "Search",
   "history.archived.title": "Archived conversations",
   "chat.archivedThread": "This conversation is archived.",
   "chat.archivedThread.mine": "This conversation is archived, so it isn’t in your list.",
@@ -2380,7 +2380,7 @@ const ar: Record<MessageId, string> = {
 
   // ---------- المحادثة: العثور على المحادثات، والذاكرة تحت الإجابة، وتلميح الدراسة (20-chat.md §15–§17) ----------
   "rail.search": "البحث",
-  "history.search.title": "البحث في المحادثات",
+  "history.search.title": "البحث",
   "history.archived.title": "المحادثات المؤرشفة",
   "chat.archivedThread": "هذه المحادثة مؤرشفة.",
   "chat.archivedThread.mine": "هذه المحادثة مؤرشفة، لذا لا تظهر في قائمتك.",

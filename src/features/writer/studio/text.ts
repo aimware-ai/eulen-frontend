@@ -8,14 +8,27 @@ import type { EditorBlock, EditorValue, Inline } from "../content";
 
 function inlineText(children: readonly Inline[]): string {
   return children
-    .map((child) => ("text" in child ? child.text : inlineText(child.children)))
+    .map((child) => {
+      if ("text" in child) return child.text;
+      if ("runs" in child) return child.runs.map((run) => run.text).join("");
+      // A formula is not words.
+      return "run" in child ? " " : inlineText(child.children);
+    })
     .join("");
 }
 
-/** A block's words: a list's are its items', a line each; a diagram or an unknown block has none. */
+/**
+ * A block's words: a list's are its items' and a table's its cells', a line each. A diagram, a formula,
+ * code, the bibliography and an unknown block have none, as an essay's length is counted.
+ */
 export function blockWords(block: EditorBlock): string {
   if (block.type === "ul" || block.type === "ol") {
     return block.children.map((item) => inlineText(item.children)).join("\n");
+  }
+  if (block.type === "table") {
+    return block.children
+      .flatMap((row) => row.children.map((cell) => inlineText(cell.children)))
+      .join("\n");
   }
   if (block.type === "p" || block.type === "li") return inlineText(block.children);
   if (block.type === "h1" || block.type === "h2" || block.type === "h3") {

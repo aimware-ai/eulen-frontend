@@ -33,6 +33,12 @@ Borrowed, where it serves: from **legal drafting**, the redline (every change vi
 
 Bar heading "Writer". **New document** (primary, ink) at the top. The documents as rows (hairlines, 02-direction §6.3): the title (the row's link), then "Document · Edited {when}". Each row's ⋯ menu (named "More for {title}"), beside the link and never inside it: **Download**, a submenu of the formats of the document's kind (the same as the document's own Download, §4.2 and §14), and Delete document. A download from the list is of the document as it was last saved. More than one page: "Show more".
 
+Since 2026-12-23:
+
+- **Finding one:** a search over titles and text (`?q=`, 300 ms after typing rests, Escape clears it) and, where the person has courses, a **Course** filter (`?course=`). Nothing found says so ("No documents match") with **Show every document**. A document started while a course is shown is filed under it.
+- **The row's menu** also has **Ask about this** (a new chat reading the document), **Make flashcards or a quiz** (`/cards/new?from=document`), **Make a copy** (the toast's **Open** goes to it) and its course (`46-courses.md` §4.3.1). The open document's ⋯ has the same, each saving first.
+- **Recently deleted** lists the last 100 deleted, each with **Bring back**: the way back once the Undo has gone.
+
 ### 4.2 A document (`/writer/$documentId`)
 
 > **Layout superseded on 2026-12-16** by `37-writer-document-workspace.md` (approved): the title, the status and the actions are in the workspace's bar; the toolbar is one row with the text style as a menu; the text is a page on a desk that fits the window; the panels are at the two sides and a strip is under the page. What follows records the earlier layout; what a document does and says is unchanged.
@@ -68,6 +74,31 @@ The status says "Saving…" then "Saved". When the student is needed, a banner u
 
 - **Save to Writer** (2026-12-22), under a finished answer: the backend makes a document of it (`POST /v1/documents/from-message`), with its formulas, diagrams and sources, named by its first heading or the conversation. The button is busy meanwhile, so one press makes one document; the toast's **Open** goes to it.
 - **As a source:** a document can be chosen for a message in the composer's Sources or with `@` (`20-chat.md` §18.1). Eulen reads it as it is when the message is sent.
+
+### 4.8 Feedback (2026-12-23)
+
+**Feedback**, beside Ask Eulen, opens its own panel for a document, a spreadsheet or slides. It never changes a word: what Eulen says is beside the text, and the student does the writing.
+
+- **Asking:** **Instructions** (optional, pasted) and a **Rubric** (optional, a file or passage chosen from the Library), then **Get feedback**. Everything is saved first. The student can go on writing while Eulen reads, and close the panel: the answer is there when they return.
+- **What comes back:** a short overall reading, then each criterion on its own: its name (the rubric's own words where there is one), a level in words (Beginning, Developing, Good, Strong), what works, what to improve, and a **next step**. "Levels are guidance from Eulen, not a mark." is always under them.
+- **Evidence:** each criterion quotes the student's own sentences, checked by the backend to be in the document. **Show in document** selects the words where they stand; words edited away since say so and offer nothing to press.
+- **After editing:** asked again with the same instructions and rubric, each criterion says what it **was** and what changed **since last time**. Feedback on an earlier version says the document has changed since. Earlier feedback stays, chosen by its date.
+
+Ask Eulen's panel has **Write from your Library** (closed until opened): up to ten items a suggestion may draw on, cited where it uses them.
+
+### 4.9 What a document holds besides text (2026-12-23)
+
+**Insert** in the toolbar: a table, a formula, code, a citation, a bibliography.
+
+- **A table** is edited in place: Tab and Shift+Tab go from cell to cell, and its menu adds and deletes rows and columns, makes the first row a heading, or deletes it. Past the size a document can hold, it says so.
+- **A formula** is written as LaTeX in a small dialog with what it will look like under it, in a line or on its own. Pressing one opens it again.
+- **Code** keeps its spacing and reads left to right in either language.
+
+### 4.10 References in a document (2026-12-23)
+
+- **Cite a reference** searches the references in the student's Library and puts the chosen one where the cursor is, in the document's **citation style**; or only lists it, for something read and not cited.
+- **The bibliography** lists what the document cites, in that style's order and form, and rewrites itself as citations are added, moved or removed. Changing the style rewrites the citations and the list. Eulen formats them by rule from what the Library holds, so a wrong detail is put right in the Library (`26-library.md` §4.3).
+- A reference that has left the Library keeps the words last written for it.
 
 ## 5. Behavior
 
@@ -111,13 +142,15 @@ By job (15-sound §4), through the shared components only: menus and the dialog 
 | Review | | Eulen's suggestion / You asked: “{instruction}” / {count} changes left to decide / Change {n} of {total} / Accept / Reject / Accept all / Reject all / Finish review / Applying… / Suggestion applied / Suggestion rejected / Eulen suggested no changes to this part. | اقتراح Eulen / طلبت: «{instruction}» / بقي {count} تغيير لتقرّرها / التغيير {n} من {total} / اقبل / ارفض / اقبل الكل / ارفض الكل / أنهِ المراجعة / جارٍ التطبيق… / طُبّق الاقتراح / رُفض الاقتراح / لم يقترح Eulen أي تغيير على هذا الجزء. |
 | | stale | This suggestion was made for an earlier version / The document has changed since. Discard it, and ask again if you still want the change. / Discard | أُعدّ هذا الاقتراح لنسخة سابقة / تغيّر المستند منذ ذلك الحين. تجاهَله، واطلب مجددًا إن كنت ما زلت تريد التعديل. / تجاهَل |
 | History | | Version history / Your edits / Eulen's change / A version restored / Created / Current version / Restore this version / Version restored / No changes to the text in this version. / The document as it was first saved. | سجلّ النسخ / تعديلاتك / تعديل Eulen / استعادة نسخة / الإنشاء / النسخة الحالية / استعد هذه النسخة / استُعيدت النسخة / لا تغييرات في النص في هذه النسخة. / المستند كما حُفظ أول مرة. |
+| Finding | | Search your documents / No documents match / Show every document / Recently deleted / Bring back | ابحث في مستنداتك (والبقية في `messages-documents.ts`) |
+| Feedback | | Feedback / Get feedback / Get feedback again / Was {level} / Same as last time / Since last time / Next step / Show in document / These words aren't in the document anymore. / Levels are guidance from Eulen, not a mark. | الملاحظات / اطلب الملاحظات / اطلب الملاحظات من جديد / كان: {level} / كما كان في المرة السابقة / منذ المرة السابقة / الخطوة التالية / اعرضه في المستند (والبقية في `messages-feedback.ts`) |
 | Download | | Download / Word document (.docx) / PDF / Preparing your file… / Your file is ready / We couldn't prepare this file. | تنزيل / مستند Word ‏(.docx) / PDF / جارٍ تجهيز ملفك… / ملفك جاهز / تعذّر تجهيز هذا الملف. |
 
 Every count uses ICU plural rules (Arabic's six forms); dates and times are `Intl`-formatted in the student's time zone with Arabic-Indic digits in Arabic. The catalog (`src/features/writer/messages.ts`) is the source of truth; this table is its summary.
 
 ## 10. Words: one term per thing
 
-**Document** (مستند); **Writer** (الكتابة) for the surface; **suggestion** (اقتراح) for what Eulen offers, never "draft" or "rewrite" in the interface (a draft is the student's); **change** (تغيير) for one part of a suggestion; **accept / reject** (اقبل / ارفض); **version** (نسخة) for a point in the history; **restore** (استعادة); **saved** (محفوظ) only when the backend has it; **kept in this tab** (محتفَظ بها في هذه النافذة) when only the tab does. No word names a model, a provider or how a suggestion is made (`CLAUDE.md` §6.1).
+**Document** (مستند); **Writer** (الكتابة) for the surface; **suggestion** (اقتراح) for what Eulen offers, never "draft" or "rewrite" in the interface (a draft is the student's); **change** (تغيير) for one part of a suggestion; **accept / reject** (اقبل / ارفض); **feedback** (ملاحظات) for what Eulen says about the work without changing it, never "review", which is what the student does to a suggestion; **version** (نسخة) for a point in the history; **restore** (استعادة); **saved** (محفوظ) only when the backend has it; **kept in this tab** (محتفَظ بها في هذه النافذة) when only the tab does. No word names a model, a provider or how a suggestion is made (`CLAUDE.md` §6.1).
 
 ## 11. Direction and mixed text
 
@@ -139,6 +172,8 @@ Each block resolves its own direction and its script's reading sizes; the interf
 | B10 | No character | Even when empty | 02-direction §6.4 lists the Writer among the places without the character. Kept on 2026-12-18, when every other page's empty view was made to carry it (`17-character.md` E6): the founders chose the Writer as the one exception. |
 | B11 | Italic | Inter's drawn italic for English; Arabic upright | No synthetic italics (`CLAUDE.md` §5); Arabic has no italic. |
 | B12 | Icons for history entries | The student's pen, a speech mark for Eulen's change, undo, the clock | No sparkles or AI clichés (02-direction §7.3). |
+| B13 | Feedback apart from Ask Eulen | Its own button and panel (2026-12-23) | One changes the text and one never does; a student who wants to do the work themselves must not have to wonder which this is. |
+| B14 | Levels in words | Four words, never a number or a grade | Eulen does not mark; a number would be read as the mark the lecturer will give. |
 
 ## 13. Accessibility
 

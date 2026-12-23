@@ -29,7 +29,9 @@ export const setsKey = (filter: SetFilter) =>
     ? (["cards", "sets"] as const)
     : "source" in filter
       ? (["cards", "sets", filter.source.kind, filter.source.id] as const)
-      : (["cards", "sets", "course", filter.course] as const);
+      : "course" in filter
+        ? (["cards", "sets", "course", filter.course] as const)
+        : (["cards", "sets", "query", filter.query] as const);
 export const setKey = (id: string) => ["cards", "set", id] as const;
 export const cardsKey = (id: string, dueOnly: boolean) =>
   ["cards", "cards", id, dueOnly ? "due" : "all"] as const;
@@ -46,13 +48,14 @@ export type SetPages = InfiniteData<Page<CardSet[]>>;
  * The student's sets, newest first, a page at a time; with a filter, only those made from one source or
  * filed under one course.
  */
-export function useSets(filter: SetFilter = null) {
+export function useSets(filter: SetFilter = null, enabled = true) {
   const client = useApiClient();
   return useInfiniteQuery({
     queryKey: setsKey(filter),
     queryFn: ({ pageParam, signal }) => listSets(client, pageParam, filter, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
+    enabled,
     // "Due" moves with the clock: read again when the student comes back to the tab.
     refetchOnWindowFocus: true,
   });

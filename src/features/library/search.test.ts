@@ -16,7 +16,7 @@ describe("the Library's addresses", () => {
       tag: "exam",
     });
     expect(validateLibrarySearch({ q: "", kind: "bookmarks", tag: 4, other: "x" })).toEqual({});
-    expect(itemsQueryOf({})).toEqual({ q: "", kind: null, tag: null });
+    expect(itemsQueryOf({})).toEqual({ q: "", kind: null, tag: null, course: null });
   });
 
   it("reads a reference manager's return once, refusing other vendors and results", () => {

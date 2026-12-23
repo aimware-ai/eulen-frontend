@@ -12,7 +12,7 @@ const page = lazySchema(() => z.coerce.number().int().positive());
 
 /** `/cards/new`: where a set is made from, so the Library and an answer can link straight to it. */
 export interface NewSetSearch {
-  from?: "library_item" | "message";
+  from?: "library_item" | "message" | "document";
   id?: string;
   kind?: SetKind;
   /** Only these pages of the file: a section of it, from the reader's contents. */
@@ -27,7 +27,7 @@ export interface NewSetSearch {
 }
 
 export function validateNewSetSearch(search: Record<string, unknown>): NewSetSearch {
-  const from = z.enum(["library_item", "message"]).safeParse(search["from"]);
+  const from = z.enum(["library_item", "message", "document"]).safeParse(search["from"]);
   const source = id().safeParse(search["id"]);
   const kind = z.enum(["flashcards", "quiz", "terms"]).safeParse(search["kind"]);
   const course = id().safeParse(search["course"]);

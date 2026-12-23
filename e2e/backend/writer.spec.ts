@@ -9,9 +9,10 @@ import { API, apiGet, dropConnection, newStudent, putOnPlan, type Session } from
  * written in the editor and saved as it is typed, in English and Arabic; Eulen's suggestion reviewed as
  * tracked changes, one change accepted and one rejected; the history read and an earlier version
  * restored; a change made elsewhere met as a conflict; a dropped connection; a plan without suggestions;
- * the download; and delete with Undo. Every claim is checked against what the backend stores. The
+ * the download; delete with Undo and from the list of deleted documents; feedback, and feedback
+ * compared after an edit; and a reference cited, with its bibliography. Every claim is checked against what the backend stores. The
  * suggestion is the backend's own drafting, answered by the scripted provider
- * (`provider/server.mjs`, `draftFor`).
+ * (`provider/server.mjs`, `draftFor`), and so is the feedback (`feedbackFor`).
  */
 
 /** The scripted provider's words (`draftFor`). */
@@ -374,4 +375,125 @@ test("the whole path works from the keyboard alone: write, format, ask, review, 
     "Suggestion applied",
   );
   await expect(editorOf(page)).toContainText("Eulen's clearer version of this part.");
+});
+
+test("feedback quotes the document, changes nothing in it, and is compared after an edit", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newStudent();
+  await putOnPlan(student, "plus");
+  const FIRST = "Plants turn light into chemical energy.";
+  const made = await writeDocument(student, "Photosynthesis essay", [FIRST, "They need water."]);
+  await openApp(page, student, `/writer/${made.id}`);
+  await expect(editorOf(page)).toContainText(FIRST);
+
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Feedback" });
+  await panel
+    .getByRole("textbox", { name: "Instructions (optional)" })
+    .fill("Explain photosynthesis with an example.");
+  await panel.getByRole("button", { name: "Get feedback" }).click();
+  await expect(panel).toContainText("A clear start.", { timeout: 30_000 });
+  await expect(panel).toContainText("Developing");
+  // The document's own words are quoted; words it does not hold are never shown as its own.
+  await expect(panel.locator("blockquote")).toHaveText([FIRST]);
+  await expect(panel).not.toContainText("Words the document never held.");
+  await panel.getByRole("button", { name: "Show in document" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+    .toContain("Plants turn light into chemical energy");
+  expect(await wcagViolations(page)).toEqual([]);
+  expect(await stored(student, made.id)).toMatchObject({
+    version: made.version,
+    content: made.content,
+  });
+
+  await editorOf(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(" A leaf in the sun is one example.");
+  await expect.poll(async () => (await stored(student, made.id)).version).toBeGreaterThan(1);
+  await panel.getByRole("button", { name: "Get feedback again" }).click();
+  await panel.getByRole("button", { name: /^Get feedback/ }).click();
+  await expect(panel).toContainText("Clearer than last time.", { timeout: 30_000 });
+  await expect(panel).toContainText("Was Developing");
+  await expect(panel).toContainText("The first sentence is shorter.");
+
+  const kept = z
+    .array(z.object({ id: z.uuid(), compared_with_id: z.uuid().nullable() }))
+    .parse(await apiGet(student, `/v1/documents/${made.id}/feedback`));
+  expect(kept).toHaveLength(2);
+  expect(kept[0]?.compared_with_id).toBe(kept[1]?.id);
+});
+
+test("a reference is cited in the text and listed in the bibliography, as the backend writes it", async ({
+  page,
+  browserName,
+}) => {
+  await guardFirefoxAriaReflection(page, browserName);
+  const student = await newStudent();
+  const added = await fetch(`${API}/v1/library/items/reference`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${student.accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: "How leaves use light",
+      kind: "article",
+      authors: [{ given: "Lina", family: "Haddad" }],
+      published_on: "2021",
+      venue: "Journal of Botany",
+      volume: "12",
+      issue: "3",
+      pages: "45-67",
+    }),
+  });
+  expect(added.ok, await added.clone().text()).toBe(true);
+  const made = await writeDocument(student, "Cited essay", ["Leaves use light"]);
+  await openApp(page, student, `/writer/${made.id}`);
+  await expect(editorOf(page)).toContainText("Leaves use light");
+  await editorOf(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+
+  await page.getByRole("button", { name: "Insert", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Citation…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Cite a reference" });
+  await dialog.getByRole("radio", { name: "How leaves use light" }).check();
+  await dialog.getByRole("button", { name: "Cite", exact: true }).click();
+  await expect(editorOf(page)).toContainText("(Haddad, 2021)");
+  await page.getByRole("button", { name: "Insert", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Bibliography" }).click();
+  await expect(editorOf(page)).toContainText("Journal of Botany");
+  await page.getByRole("button", { name: "Insert", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Table" }).click();
+  await expect(editorOf(page).getByRole("table")).toBeVisible();
+  await savedAfterTyping(page);
+  expect(await wcagViolations(page)).toEqual([]);
+
+  // Kept as the document's own content, volume, issue and pages with it, and read back the same.
+  await expect
+    .poll(async () => JSON.stringify((await stored(student, made.id)).content))
+    .toContain("How leaves use light");
+  const kept = JSON.stringify((await stored(student, made.id)).content);
+  expect(kept).toContain("Haddad");
+  expect(kept).toContain("Journal of Botany");
+  expect(kept).toMatch(/45[-–]67/u);
+  expect(kept).toContain('"table"');
+  await page.reload();
+  await expect(editorOf(page)).toContainText("(Haddad, 2021)");
+  await expect(editorOf(page)).toContainText("Journal of Botany");
+});
+
+test("a document deleted earlier is brought back from the list", async ({ page }) => {
+  const student = await newStudent();
+  const made = await writeDocument(student, "Lost essay", ["Kept words."]);
+  const gone = await fetch(`${API}/v1/documents/${made.id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${student.accessToken}` },
+  });
+  expect(gone.ok).toBe(true);
+  await openApp(page, student, "/writer");
+  await page.getByRole("button", { name: "Recently deleted" }).click();
+  await page.getByRole("button", { name: /^Bring back .*Lost essay/ }).click();
+  await expect(page.getByRole("link", { name: /Lost essay/, includeHidden: true })).toBeAttached();
+  expect(words(await stored(student, made.id))).toEqual(["Kept words."]);
 });

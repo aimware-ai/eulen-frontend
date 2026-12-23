@@ -12,7 +12,7 @@ export function useDocumentScope(open: boolean) {
     queryKey: ["writer", "scope"],
     queryFn: async ({ pageParam, signal }) => {
       const { listDocuments } = await import("./api");
-      return listDocuments(client, pageParam, signal);
+      return listDocuments(client, { q: "", course: null }, pageParam, signal);
     },
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,

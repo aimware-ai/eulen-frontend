@@ -13,10 +13,12 @@ import {
   fetchManagers,
   fetchReferences,
   fetchTags,
+  fetchTranscript,
   isReading,
   type ItemsQuery,
   type LibraryItem,
   listItems,
+  listRemovedItems,
 } from "./api";
 
 /**
@@ -25,6 +27,7 @@ import {
  */
 export const LIBRARY_KEY = ["library"] as const;
 export const ITEMS_KEY = ["library", "items"] as const;
+const REMOVED_KEY = ["library", "removed"] as const;
 export const TAGS_KEY = ["library", "tags"] as const;
 export const LIBRARY_CAPABILITIES_KEY = ["library", "capabilities"] as const;
 export const MANAGERS_KEY = ["library", "managers"] as const;
@@ -44,25 +47,39 @@ export function referencesKey(id: string) {
 type ItemPages = InfiniteData<Page<LibraryItem[]>, string | null>;
 
 /** The student's items for a search, newest first, a page at a time on the backend's cursor. */
-export function useLibraryItems(query: ItemsQuery) {
+export function useLibraryItems(query: ItemsQuery, enabled = true) {
   const client = useApiClient();
   return useInfiniteQuery({
     queryKey: itemsKey(query),
     queryFn: ({ pageParam, signal }) => listItems(client, query, pageParam, { signal }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
+    enabled,
   });
 }
 
 /** The items filed under one course (46-courses.md §4.3), newest first: a course page's materials. */
 export function useCourseItems(courseId: string) {
+  return useLibraryItems({ q: "", kind: null, tag: null, course: courseId });
+}
+
+/** The items removed and still kept; read only while they are being looked at. */
+export function useRemovedItems(enabled: boolean) {
   const client = useApiClient();
-  return useInfiniteQuery({
-    queryKey: [...ITEMS_KEY, "course", courseId],
-    queryFn: ({ pageParam, signal }) =>
-      listItems(client, { q: "", kind: null, tag: null }, pageParam, { signal, course: courseId }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.nextCursor,
+  return useQuery({
+    queryKey: REMOVED_KEY,
+    queryFn: ({ signal }) => listRemovedItems(client, signal),
+    enabled,
+  });
+}
+
+/** What is said in a recording. It is read from the file once, so it does not change. */
+export function useTranscript(id: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ["library", "transcript", id],
+    queryFn: ({ signal }) => fetchTranscript(client, id, signal),
+    staleTime: Number.POSITIVE_INFINITY,
   });
 }
 
@@ -190,6 +207,7 @@ export function dropItems(queryClient: QueryClient, ids: ReadonlySet<string>) {
 /** The lists, tags and storage are read again: an item came, went or changed its tags. */
 export function refreshLibrary(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
+  void queryClient.invalidateQueries({ queryKey: REMOVED_KEY });
   void queryClient.invalidateQueries({ queryKey: TAGS_KEY });
   void queryClient.invalidateQueries({ queryKey: LIBRARY_CAPABILITIES_KEY });
 }
