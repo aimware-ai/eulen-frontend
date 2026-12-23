@@ -526,7 +526,12 @@ export function createAuth(options: AuthOptions): Auth {
     async signOutOthers() {
       await initialized;
       try {
-        const { error } = await client.signOut({ scope: "others" });
+        const { data, error: unread } = await client.getSession();
+        if (unread !== null) return { ok: false, failure: failureOf(unread) };
+        if (data.session === null) return { ok: false, failure: "unexpected" };
+        // Not the library's own `signOut`: it reports a refusal (401, 403, 404) as done, though no other
+        // session was ended.
+        const { error } = await client.admin.signOut(data.session.access_token, "others");
         if (error === null) return { ok: true };
         log.info("The other sessions were not ended: {error}", { error: describeError(error) });
         return { ok: false, failure: failureOf(error) };
