@@ -457,7 +457,7 @@ test("a reference is cited in the text and listed in the bibliography, as the ba
   await page.getByRole("button", { name: "Insert", exact: true }).click();
   await page.getByRole("menuitem", { name: "Citation…" }).click();
   const dialog = page.getByRole("dialog", { name: "Cite a reference" });
-  await dialog.getByRole("checkbox", { name: "How leaves use light" }).check();
+  await dialog.getByRole("radio", { name: "How leaves use light" }).check();
   await dialog.getByRole("button", { name: "Cite", exact: true }).click();
   await expect(editorOf(page)).toContainText("(Haddad, 2021)");
   await page.getByRole("button", { name: "Insert", exact: true }).click();
