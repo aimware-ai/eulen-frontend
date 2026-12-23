@@ -42,14 +42,12 @@ import {
   Columns3,
   Inbox,
   ListFilter,
-  Search,
   SearchX,
   TriangleAlert,
   X,
 } from "lucide-react";
 import {
   type CSSProperties,
-  type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
   type RefObject,
@@ -76,7 +74,7 @@ import {
   DropdownSeparator,
   DropdownTrigger,
 } from "../dropdown/Dropdown";
-import { Input } from "../input/Input";
+import { SearchField } from "../search-field";
 import { Select } from "../select/Select";
 import { Spinner } from "../spinner/Spinner";
 import { useRowGlide } from "./glide";
@@ -550,23 +548,13 @@ export function DataTable<TData extends RowData>({
             <div className="eulen-data-table-controls">
               {search ? (
                 <div className="eulen-data-table-search">
-                  <Input
+                  <SearchField
                     ref={searchRef}
-                    type="search"
                     size="sm"
                     aria-label={intl.formatMessage({ id: "dataTable.search" })}
                     placeholder={intl.formatMessage({ id: "dataTable.search.placeholder" })}
-                    leadingIcon={<Search />}
                     value={globalFilter}
                     onValueChange={(value) => setGlobalFilter(value)}
-                    onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-                      // Escape clears the search first; only an empty field lets it go further.
-                      if (event.key === "Escape" && globalFilter !== "") {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        setGlobalFilter("");
-                      }
-                    }}
                   />
                 </div>
               ) : null}

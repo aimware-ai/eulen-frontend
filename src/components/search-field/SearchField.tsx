@@ -5,7 +5,6 @@ import { cue, soundInput } from "../../lib/sound/sound";
 import { IconButton } from "../button";
 import { Input, type InputProps } from "../input";
 import { Tooltip } from "../tooltip";
-import "./search-field.css";
 
 /**
  * Search field: words to find something by, in one line (docs/design/components/SearchField.md). It
@@ -55,7 +54,6 @@ export function SearchField({
   onKeyDown,
   disabled = false,
   readOnly = false,
-  className,
   ref,
   ...props
 }: SearchFieldProps) {
@@ -83,7 +81,6 @@ export function SearchField({
       {...props}
       ref={attach}
       type="search"
-      className={["eulen-search-field", className].filter(Boolean).join(" ")}
       value={words}
       onValueChange={change}
       disabled={disabled}
@@ -109,7 +106,6 @@ export function SearchField({
               variant="ghost"
               size="xs"
               label={clearLabel}
-              className="eulen-search-field-clear"
               onClick={(event) => {
                 // Clearing is heard as `close`, not as the press (15-sound.md §4).
                 event.preventDefault();

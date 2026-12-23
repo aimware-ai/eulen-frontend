@@ -1,16 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import {
-  Ellipsis,
-  FileDown,
-  History,
-  Lock,
-  Plus,
-  Presentation,
-  Search,
-  Sheet,
-  Trash2,
-} from "lucide-react";
+import { Ellipsis, FileDown, History, Lock, Plus, Presentation, Sheet, Trash2 } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
@@ -23,9 +13,9 @@ import {
   DropdownSubTrigger,
   DropdownTrigger,
 } from "../../components/dropdown";
-import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/popover";
+import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
@@ -407,22 +397,13 @@ function Documents() {
         </div>
         <div className="eulen-writer-toolbar-row">
           {filtered || typed !== "" || documents.length > 0 ? (
-            <Input
-              type="search"
+            <SearchField
               className="eulen-writer-search"
               aria-label={t("writer.search.label")}
               placeholder={t("writer.search.label")}
-              leadingIcon={<Search strokeWidth={2} />}
               value={typed}
               maxLength={200}
-              dir="auto"
               onValueChange={setTyped}
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && typed !== "") {
-                  event.preventDefault();
-                  setTyped("");
-                }
-              }}
             />
           ) : null}
           <CourseFilter value={course} onChange={(next) => show(searchOf(q, next))} />

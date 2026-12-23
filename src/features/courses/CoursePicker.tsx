@@ -1,8 +1,6 @@
-import { Search } from "lucide-react";
 import { type RefObject, useId, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../../components/button";
-import { Input } from "../../components/input";
 import {
   Modal,
   ModalBody,
@@ -15,6 +13,7 @@ import {
 } from "../../components/modal";
 import { Placeholder } from "../../components/placeholder";
 import { Radio, RadioGroup } from "../../components/radio";
+import { SearchField } from "../../components/search-field";
 import { isolate } from "../../lib/i18n/isolate";
 import type { MessageId as AppMessageId } from "../../lib/i18n/messages";
 import { type Course, type CourseRef, languageOf, nameIn } from "./api";
@@ -116,12 +115,10 @@ export function CoursePicker({
           </ModalDescription>
         </ModalHeader>
         <ModalBody className="eulen-course-picker">
-          <Input
+          <SearchField
             ref={search}
-            type="search"
             aria-label={t("filing.dialog.search")}
             placeholder={t("filing.dialog.search")}
-            leadingIcon={<Search strokeWidth={2} />}
             value={typed}
             maxLength={200}
             onValueChange={(value) => {
@@ -129,7 +126,6 @@ export function CoursePicker({
               // What was chosen may leave the list with the next search: nothing unseen is confirmed.
               setChosen(null);
             }}
-            dir="auto"
           />
           <div className="eulen-course-picker-results" aria-busy={loading || undefined}>
             {groups.length > 0 ? (

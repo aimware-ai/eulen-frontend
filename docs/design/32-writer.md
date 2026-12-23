@@ -35,7 +35,7 @@ Bar heading "Writer". **New document** (primary, ink) at the top. The documents 
 
 Since 2026-12-23:
 
-- **Finding one:** a search over titles and text (`?q=`, 300 ms after typing rests, Escape clears it) and, where the person has courses, a **Course** filter (`?course=`). Nothing found says so ("No documents match") with **Show every document**. A document started while a course is shown is filed under it.
+- **Finding one:** a search over titles and text (`?q=`, 300 ms after typing rests, Escape or its Clear button clears it) and, where the person has courses, a **Course** filter (`?course=`). Nothing found says so ("No documents match") with **Show every document**. A document started while a course is shown is filed under it.
 - **The row's menu** also has **Ask about this** (a new chat reading the document), **Make flashcards or a quiz** (`/cards/new?from=document`), **Make a copy** (the toast's **Open** goes to it) and its course (`46-courses.md` §4.3.1). The open document's ⋯ has the same, each saving first.
 - **Recently deleted** lists the last 100 deleted, each with **Bring back**: the way back once the Undo has gone.
 

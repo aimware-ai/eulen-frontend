@@ -19,6 +19,7 @@ const en = {
   "field.count.limit":
     "You’ve reached the limit of {max, plural, one {# character} other {# characters}}.",
   "field.readOnly": "Read only",
+  "searchField.clear": "Clear text",
   "numberField.increase": "Increase",
   "numberField.decrease": "Decrease",
   "numberField.clamped.max": "Changed to {value}, the most allowed.",
@@ -1225,6 +1226,7 @@ const ar: Record<MessageId, string> = {
   "field.count.limit":
     "بلغ النص الحد الأقصى: {max, plural, zero {# حرف} one {حرف واحد} two {حرفان} few {# أحرف} many {# حرفًا} other {# حرف}}.",
   "field.readOnly": "للقراءة فقط",
+  "searchField.clear": "امسح النص",
   "numberField.increase": "زيادة",
   "numberField.decrease": "إنقاص",
   "numberField.clamped.max": "تغيّر إلى {value}، وهو الحد الأقصى المسموح.",

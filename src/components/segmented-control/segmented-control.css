@@ -13,7 +13,7 @@
   --segment-height: 1.75rem;
   --segment-padding: 0.75rem;
   --segment-gap: 0.375rem;
-  --segment-font-size: 0.875rem;
+  --segment-font-size: 0.9375rem;
   --segment-tracking: -0.006em;
   --segment-leading: 1.25;
   --segment-icon: 1rem;
@@ -29,7 +29,7 @@
   --segment-height: 1.5rem;
   --segment-padding: 0.625rem;
   --segment-gap: 0.3125rem;
-  --segment-font-size: 0.75rem;
+  --segment-font-size: 0.875rem;
   --segment-tracking: 0;
   --segment-icon: 0.875rem;
 }
@@ -45,13 +45,13 @@
 
 /* Arabic is set one pixel larger at every size, with more leading (04-type.md §2.1), and never tracked. */
 .eulen-segmented:lang(ar) {
-  --segment-font-size: 0.9375rem;
+  --segment-font-size: 1rem;
   --segment-tracking: 0;
   --segment-leading: 1.5;
 }
 
 .eulen-segmented[data-size="sm"]:lang(ar) {
-  --segment-font-size: 0.8125rem;
+  --segment-font-size: 0.9375rem;
 }
 
 .eulen-segmented[data-size="lg"]:lang(ar) {

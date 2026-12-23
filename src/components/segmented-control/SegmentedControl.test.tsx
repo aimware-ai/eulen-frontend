@@ -126,15 +126,17 @@ describe("SegmentedControl", () => {
         <Segment value="month" disabled>
           Monthly
         </Segment>
+        <Segment value="week">Weekly</Segment>
       </SegmentedControl>,
     );
     await user.click(screen.getByRole("radio", { name: "Monthly" }));
     expect(screen.getByRole("radio", { name: "Yearly" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Monthly" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Monthly" })).toHaveAttribute("aria-disabled", "true");
     expect(cues).toEqual([]);
+    // The arrow keys pass over it.
+    screen.getByRole("radio", { name: "Yearly" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("radio", { name: "Weekly" })).toBeChecked();
   });
 
   it("read only: shows the choice, says so on every segment, and cannot be changed", async () => {
@@ -148,9 +150,7 @@ describe("SegmentedControl", () => {
     await user.click(screen.getByRole("radio", { name: "Monthly" }));
     expect(screen.getByRole("radio", { name: "Yearly" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Yearly" })).toHaveAccessibleDescription("Read only");
-    expect(screen.getByRole("radio", { name: "Monthly" })).toHaveAccessibleDescription(
-      "Read only",
-    );
+    expect(screen.getByRole("radio", { name: "Monthly" })).toHaveAccessibleDescription("Read only");
     expect(cues).toEqual([]);
   });
 

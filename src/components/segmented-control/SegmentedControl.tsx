@@ -129,7 +129,7 @@ export interface SegmentProps {
   value: string;
   /** A decorative icon before the words. Hidden from assistive technology; never in place of them. */
   icon?: ReactNode;
-  /** This segment alone cannot be chosen. It stays reachable, so a reason beside it can be read. */
+  /** This segment alone cannot be chosen: the arrow keys pass over it, so say why in visible words. */
   disabled?: boolean;
   /** The segment's words: short, and its accessible name. */
   children: ReactNode;
