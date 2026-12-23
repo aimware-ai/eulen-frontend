@@ -1,0 +1,20 @@
+/* The support address inside a sentence: the prose link (as in answers), whole on one line. */
+.eulen-support-link {
+  color: inherit;
+  white-space: nowrap;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  border-radius: var(--radius-link);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-support-link:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.eulen-support-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

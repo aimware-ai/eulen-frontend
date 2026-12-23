@@ -285,11 +285,11 @@ describe("InstitutionScreen", () => {
     setup();
     const banner = (await screen.findByText(/Your institution’s plan is on hold/)).closest("div")!;
     expect(banner).toHaveTextContent(
-      /Your institution’s plan is on hold until it’s renewed\..*Students who already joined keep Pro until September 1, 2099\. To renew, email support@eulen\.ai\./,
+      /Your institution’s plan is on hold until it’s renewed\..*Students who already joined keep Pro until September 1, 2099\. To renew, email institutions@eulen.ai\./,
     );
-    const support = screen.getAllByRole("link", { name: "support@eulen.ai" });
+    const support = screen.getAllByRole("link", { name: "institutions@eulen.ai" });
     for (const link of support) {
-      expect(link).toHaveAttribute("href", "mailto:support@eulen.ai");
+      expect(link).toHaveAttribute("href", "mailto:institutions@eulen.ai");
       expect(link).toHaveAttribute("dir", "ltr");
     }
     // Keys can't be used meanwhile, so nothing explains handing them out.
@@ -412,13 +412,15 @@ describe("InstitutionScreen", () => {
     await screen.findByRole("heading", { level: 3, name: "Giving out keys" });
     expect(
       screen.getByText(/For more seats, or if the list is lost, email/).closest("p"),
-    ).toHaveTextContent("For more seats, or if the list is lost, email support@eulen.ai.");
+    ).toHaveTextContent("For more seats, or if the list is lost, email institutions@eulen.ai.");
     expect(
       screen.getByText(/To make someone else this page’s administrator, email/).closest("p"),
-    ).toHaveTextContent("To make someone else this page’s administrator, email support@eulen.ai.");
-    const links = screen.getAllByRole("link", { name: "support@eulen.ai" });
+    ).toHaveTextContent(
+      "To make someone else this page’s administrator, email institutions@eulen.ai.",
+    );
+    const links = screen.getAllByRole("link", { name: "institutions@eulen.ai" });
     expect(links).toHaveLength(2);
-    for (const link of links) expect(link).toHaveAttribute("href", "mailto:support@eulen.ai");
+    for (const link of links) expect(link).toHaveAttribute("href", "mailto:institutions@eulen.ai");
     expect(screen.queryByText(/the person at Eulen/)).toBeNull();
   });
 
@@ -428,10 +430,10 @@ describe("InstitutionScreen", () => {
     setup({ ...ME, preferred_language: "ar" }, "ar");
     const banner = await screen.findByText(/خطة مؤسستك متوقفة/);
     const link = within(banner.closest("[class*=banner]") ?? banner).getByRole("link", {
-      name: "support@eulen.ai",
+      name: "institutions@eulen.ai",
     });
     expect(link).toHaveAttribute("dir", "ltr");
-    expect(link.closest("p, div")).toHaveTextContent("للتجديد، راسل support@eulen.ai.");
+    expect(link.closest("p, div")).toHaveTextContent("للتجديد، راسل institutions@eulen.ai.");
   });
 
   it("exports the students as the backend's file, through the bearer client, and says it's done", async () => {

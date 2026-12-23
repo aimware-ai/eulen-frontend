@@ -50,6 +50,29 @@ describe("Rail", () => {
     expect(link.querySelector(".eulen-rail-badge")).toBeNull();
   });
 
+  it("announces a surface's shortcut with its link, and keeps the keycap out of its name", () => {
+    render(
+      <I18nProvider locale="en">
+        <Rail
+          newChatHref="/"
+          surfaces={[
+            {
+              id: "search",
+              label: "Search",
+              icon: null,
+              href: "/search",
+              shortcut: { shown: "Ctrl K", aria: "Control+K" },
+            },
+          ]}
+          threads={null}
+        />
+      </I18nProvider>,
+    );
+    const link = screen.getByRole("link", { name: "Search" });
+    expect(link).toHaveAttribute("aria-keyshortcuts", "Control+K");
+    expect(link.querySelector("kbd")).toHaveTextContent("Ctrl K");
+  });
+
   it("sets a new group apart by space, keeping one list in order", () => {
     render(
       <I18nProvider locale="en">

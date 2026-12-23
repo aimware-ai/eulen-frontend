@@ -287,6 +287,54 @@ function Password({ me, password, providers }: { me: Me; password: boolean; prov
   );
 }
 
+/**
+ * Signing out everywhere but here (S18): for a computer in a lab or a library left signed in. Nothing is
+ * lost by it, so it asks nothing first; it says once it is done.
+ */
+function OtherDevices() {
+  const t = useT();
+  const auth = useAuth();
+  const [ending, setEnding] = useState(false);
+  async function end() {
+    setEnding(true);
+    const outcome = await auth.signOutOthers();
+    setEnding(false);
+    toast(
+      outcome.ok
+        ? {
+            id: "settings-devices",
+            status: "success",
+            title: t("settings.devices.done"),
+            // A session already open runs on the token it holds, which lasts an hour.
+            description: t("settings.devices.done.body"),
+          }
+        : {
+            id: "settings-devices",
+            status: "failure",
+            title: t("settings.devices.failed"),
+            description: t(failureMessageId(outcome.failure)),
+          },
+    );
+  }
+  return (
+    <SettingsRow
+      label={t("settings.devices.label")}
+      value={t("settings.devices.value")}
+      action={
+        <Button
+          variant="outline"
+          size="sm"
+          loading={ending}
+          loadingLabel={t("settings.devices.pending")}
+          onClick={() => void end()}
+        >
+          {t("settings.devices.action")}
+        </Button>
+      }
+    />
+  );
+}
+
 /** How the account signs in (23-settings-account.md §4.2), the first part of the Account chapter. */
 export function AccountSection({ me }: { me: Me }) {
   const t = useT();
@@ -308,6 +356,7 @@ export function AccountSection({ me }: { me: Me }) {
           }
         />
       ) : null}
+      <OtherDevices />
     </SettingsBlock>
   );
 }

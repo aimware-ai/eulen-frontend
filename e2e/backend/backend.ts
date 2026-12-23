@@ -249,6 +249,7 @@ export async function remember(session: Session, count: number): Promise<void> {
 /** The notification kinds eulen-backend raises (`eulen/services/models.py`, `NotificationCategory`). */
 export type NotificationCategory =
   | "streak_milestone"
+  | "study_reminder"
   | "agent_task_result"
   | "council_ready"
   | "weekly_recap"
@@ -258,6 +259,7 @@ export type NotificationCategory =
 /** A payload each kind's own sender would write, used where a test does not give one. */
 const DEFAULT_PAYLOADS: Record<NotificationCategory, () => Record<string, unknown>> = {
   streak_milestone: () => ({ days: 7 }),
+  study_reminder: () => ({ cards_due: 3 }),
   usage_window: () => ({ pool: "general", window: "5h", reset: false, windows: ["5h"] }),
   billing: () => ({ seat_ends_on: "2027-01-31", institution: "Cairo University", charge: false }),
   council_ready: () => ({ council_session_id: randomUUID() }),

@@ -6,8 +6,12 @@ import { isPlainClick } from "../../lib/layout/click";
 import { ApiError } from "../../lib/api";
 import type { CardSet } from "../cards/api";
 import { flatten as flattenSets, useSets } from "../cards/queries";
+import { type Course, courseLabel, languageOf, nameIn } from "../courses/api";
+import { useCourseSearch } from "../courses/queries";
 import type { LibraryItem } from "../library/api";
 import { useLibraryItems } from "../library/queries";
+import { usesCourses } from "../preferences/profile";
+import { useMe } from "../preferences/usePreferences";
 import type { DocumentSummary } from "../writer/api";
 import { flatten as flattenDocuments, useDocuments } from "../writer/queries";
 import type { HistoryMessageId } from "./messages";
@@ -103,6 +107,42 @@ const setHit = (intl: IntlShape, set: CardSet): Hit => ({
   href: `/cards/${encodeURIComponent(set.id)}`,
 });
 
+/** A course, by its name and code; its university is said only where the person has none of their own. */
+const courseHit = (intl: IntlShape, course: Course, elsewhere: boolean): Hit => ({
+  id: course.id,
+  title: courseLabel(languageOf(intl), course),
+  detail: elsewhere ? nameIn(languageOf(intl), course.university) : null,
+  href: `/courses/${encodeURIComponent(course.id)}`,
+});
+
+/**
+ * The courses a search names: the person's own university's, or any where they hold none. Absent for a
+ * researcher, whom Courses are not for. The catalogue answers with one list, so there is no more to ask.
+ */
+function useCourseResults(q: string): readonly Found[] {
+  const intl = useIntl();
+  const me = useMe().data;
+  const allowed = usesCourses(me);
+  const own = me?.university?.id ?? null;
+  const courses = useCourseSearch(allowed ? q : "", own);
+  if (!allowed) return [];
+  return [
+    {
+      label: "history.search.courses",
+      failed: "history.search.courses.failed",
+      hits: (courses.data ?? []).map((course) => courseHit(intl, course, own === null)),
+      // The last search's courses stay in place while the next is asked; they are not its answer.
+      pending: courses.isPending || courses.isPlaceholderData,
+      isError: courses.isError && courses.data === undefined,
+      hasMore: false,
+      loadingMore: false,
+      moreFailed: false,
+      more: () => undefined,
+      retry: () => void courses.refetch(),
+    },
+  ];
+}
+
 /** Everything but conversations that holds the words of a search; nothing is asked while `q` is empty. */
 export function useOtherResults(q: string): readonly Found[] {
   const intl = useIntl();
@@ -110,7 +150,9 @@ export function useOtherResults(q: string): readonly Found[] {
   const items = useLibraryItems({ q, kind: null, tag: null, course: null }, enabled);
   const documents = useDocuments({ q, course: null }, enabled);
   const sets = useSets({ query: q }, enabled);
+  const courses = useCourseResults(q);
   return [
+    ...courses,
     {
       label: "history.search.library",
       failed: "history.search.library.failed",
@@ -212,8 +254,8 @@ function Group({ found }: { found: Found }) {
 }
 
 /**
- * What a search found besides conversations (20-chat.md §15): the Library, Writer's documents, and card
- * sets, each a short list under its name with the rest a press away. A kind with nothing is left out.
+ * What a search found besides conversations (20-chat.md §15): courses, the Library, Writer's documents,
+ * and card sets, each a short list under its name with the rest a press away. A kind with nothing is left out.
  */
 export function OtherResults({ q, results }: { q: string; results: readonly Found[] }) {
   // Another search starts each list short again.

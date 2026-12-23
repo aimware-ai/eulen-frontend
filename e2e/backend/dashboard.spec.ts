@@ -243,7 +243,8 @@ test.describe("The Dashboard", () => {
     await expect(links.nth(0)).toHaveAttribute("href", `/chat/${older}`);
     await expect(links.nth(1)).toHaveAttribute("href", `/chat/${newer}`);
 
-    await expect(page.getByText("2 days in a row")).toBeVisible();
+    // The run as the page's figure; the longest run beside it can say the same words.
+    await expect(page.locator(".eulen-dashboard-figure")).toHaveText("2 days in a row");
     await expect(page.getByText("Including today.")).toBeVisible();
     await expect(page.getByText("Days you studied, by week")).toBeVisible();
     // Nothing due and no tasks on Plus: no "Up next" at all.
@@ -491,7 +492,10 @@ test.describe("The Dashboard", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("لوحة المتابعة");
     await expect(page.getByRole("heading", { name: "تابِع من حيث توقفت" })).toBeVisible();
-    await expect(page.getByText("يوم واحد على التوالي")).toBeVisible();
+    // The longest streak is one day too, and reads the same: the current one is the figure.
+    await expect(
+      page.getByRole("paragraph").filter({ hasText: "يوم واحد على التوالي" }),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { name: "الرصيد" })).toBeVisible();
     expect(await wcagViolations(page)).toEqual([]);
     await expect.poll(() => scrollsSidewaysWhenNarrow(page)).toBe(false);

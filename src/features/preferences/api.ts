@@ -55,6 +55,15 @@ export const meSchema = z.object({
    * Absent from a backend that has not published it: nothing waits there, and Settings offers no switch.
    */
   auto_resume: z.boolean().optional(),
+  /**
+   * When, on their own clock, the student asked to be reminded to study ("18:30"), or null for no
+   * reminder. Absent from a backend that has not published it: Settings offers no reminder then.
+   */
+  study_reminder_time: z.iso
+    .time()
+    .transform((time) => time.slice(0, 5))
+    .nullable()
+    .optional(),
   reasoning_default: z.string(),
   council_reasoning_default: z.string(),
   timezone: z.string().nullable(),
@@ -135,14 +144,20 @@ export function updateLanguage(
  * - `council_reasoning_default`: Council's own level, settable only on a plan with Council;
  * - `web_search_enabled`: whether Eulen may search the web when it helps (§10.9);
  * - `timezone`: the IANA zone tasks and streak days are counted in, refused unless it is a real one;
- * - `auto_resume`: whether work the usage window cannot hold waits for it, with no gate.
+ * - `auto_resume`: whether work the usage window cannot hold waits for it, with no gate;
+ * - `study_reminder_time`: when to be reminded to study, null for never, refused without a time zone.
  */
 export type AccountPreference =
   | "reasoning_default"
   | "council_reasoning_default"
   | "web_search_enabled"
   | "timezone"
-  | "auto_resume";
+  | "auto_resume"
+  | "study_reminder_time";
+
+/** What one of them can be set to: only the reminder can be set to nothing. */
+export type AccountPreferenceValue<Name extends AccountPreference> =
+  NonNullable<Me[Name]> | (Name extends "study_reminder_time" ? null : never);
 
 /**
  * `PATCH /v1/me/profile`'s fields (`ProfilePatch`): each optional, and `null` clears one. University and
@@ -199,7 +214,7 @@ export async function deleteAccount(client: ApiClient): Promise<void> {
 export function updateAccountPreference<Name extends AccountPreference>(
   client: ApiClient,
   name: Name,
-  value: NonNullable<Me[Name]>,
+  value: AccountPreferenceValue<Name>,
   idempotencyKey: string,
 ): Promise<Me> {
   return client.request({

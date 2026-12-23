@@ -3,10 +3,13 @@ import type { Activity } from "./api";
 
 /**
  * The student's study days as whole weeks (33-dashboard.md §6.4): how many days of each of the last
- * `WEEKS` weeks had an answered question, oldest first, the last being the week in progress. Weeks start
- * on the interface's first day of the week, the one the Date Picker uses (Sunday in English, Saturday in
- * Arabic). Days, not messages: a habit is how often, not how much (D7).
+ * `WEEKS` weeks were studied, oldest first, the last being the week in progress. Weeks run Monday to
+ * Sunday in every language, as the recap's do (D22), so the chart and "Your week" give one week one
+ * number. Days, not messages: a habit is how often, not how much (D7).
  */
+
+/** The first day of the backend's week (`eulen/retention/recap.py`): Monday. */
+const FIRST_DAY: Weekday = 1;
 
 /** Eight weeks: enough to see a pattern, few enough to read at a glance on a phone. */
 export const WEEKS = 8;
@@ -25,11 +28,11 @@ export interface StudyWeek {
  * list does not reach back to the first of them (it covers 63 days, nine weeks from any weekday, so a
  * shorter list means a backend this app does not know: nothing is drawn rather than a week undercounted).
  */
-export function studyWeeks(activity: Activity, firstDay: Weekday): StudyWeek[] | null {
+export function studyWeeks(activity: Activity): StudyWeek[] | null {
   const today = dayFromIso(activity.today);
   const since = dayFromIso(activity.since);
   if (today === null || since === null) return null;
-  const thisWeek = weekStartOf(today, firstDay);
+  const thisWeek = weekStartOf(today, FIRST_DAY);
   const first = thisWeek - (WEEKS - 1) * 7;
   if (since > first) return null;
   const studied = new Set<number>();

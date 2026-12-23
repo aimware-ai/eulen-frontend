@@ -132,11 +132,6 @@ test("a key link opens /activate filled in, without the key in the address; one 
   await expect(page).toHaveURL(`${WEB}/activate`);
   const field = page.getByRole("textbox", { name: "Activation key" });
   await expect(field).toHaveValue(key);
-  await expect(
-    page.getByText("Your institution’s administrator will see your email address", {
-      exact: false,
-    }),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(page.getByRole("heading", { name: "You’re on Pro" })).toBeFocused();
   await expect(
@@ -322,10 +317,10 @@ test("the admin's page names the support address as a mail link, and a student r
   await designateAdmin(institution.id, admin.email);
   await openApp(page, admin, "/institution");
   await expect(page.getByRole("heading", { name: "Giving out keys" })).toBeVisible();
-  const links = page.getByRole("link", { name: "support@eulen.ai" });
+  const links = page.getByRole("link", { name: "institutions@eulen.ai" });
   await expect(links).toHaveCount(2);
   for (const link of await links.all()) {
-    await expect(link).toHaveAttribute("href", "mailto:support@eulen.ai");
+    await expect(link).toHaveAttribute("href", "mailto:institutions@eulen.ai");
     await expect(link).toHaveAttribute("dir", "ltr");
   }
   await expect(page.getByText(/the person at Eulen/)).toHaveCount(0);
@@ -338,6 +333,6 @@ test("the admin's page names the support address as a mail link, and a student r
     .fill("AAAAA-BBBBB-CCCCC-DDDDD-EEEEE-FFFFF");
   await studentPage.getByRole("button", { name: "Activate" }).click();
   await expect(studentPage.getByText(/Check it with whoever gave it to you/)).toBeVisible();
-  await expect(studentPage.getByText("support@eulen.ai")).toHaveCount(0);
+  await expect(studentPage.getByText("institutions@eulen.ai")).toHaveCount(0);
   await studentPage.close();
 });

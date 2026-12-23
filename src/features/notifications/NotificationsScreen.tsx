@@ -4,6 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   CalendarCheck,
   CalendarDays,
+  Clock as ClockIcon,
   CreditCard,
   Gauge,
   ListChecks,
@@ -62,6 +63,8 @@ function CategoryIcon({ category }: { category: string }) {
       return <CalendarDays strokeWidth={2} />;
     case "streak_milestone":
       return <CalendarCheck strokeWidth={2} />;
+    case "study_reminder":
+      return <ClockIcon strokeWidth={2} />;
     case "usage_window":
       return <Gauge strokeWidth={2} />;
     default:
