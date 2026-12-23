@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Ellipsis, FileDown, Pencil, Trash2 } from "lucide-react";
+import { Ellipsis, FileDown, Pencil, Trash2, Users } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
@@ -17,9 +17,11 @@ import { useApiClient } from "../../lib/api";
 import { failureToast } from "../chat/failures";
 import { useFilingMenu } from "../courses/FilingMenu";
 import { useFollowedExport } from "../exports/follow";
+import { useStudyGroups } from "../study-groups/useStudyGroups";
 import { type CardSet, deleteSet, fileSet } from "./api";
 import { attemptsKey, cardsKey, refreshCards, setKey } from "./queries";
 import { RenameDialog } from "./RenameDialog";
+import { ShareSetDialog } from "./ShareSetDialog";
 import { useT } from "./words";
 
 export interface SetMenuProps {
@@ -33,7 +35,7 @@ export interface SetMenuProps {
 
 /**
  * A set's menu (29-flashcards.md §4.1, §4.2), the same in the list's row and on the set's page: Rename,
- * Export as CSV, its course, and Delete set behind a confirmation (F11).
+ * Export as CSV, its course, its groups for a student who posts in any, and Delete set behind a confirmation (F11).
  */
 export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
   const t = useT();
@@ -44,6 +46,9 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
   const follow = useFollowedExport(intl);
   const [confirming, setConfirming] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  // Sharing is posting to the group: its owner's, or a member's who can write (24-study-groups.md §2).
+  const groups = (useStudyGroups().data ?? []).filter((group) => group.role !== "reader");
   const focusAfter = useRef<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const save = async (course: string | null) => {
@@ -122,6 +127,11 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
             {t("cards.export")}
           </DropdownItem>
           {filing.items}
+          {groups.length > 0 ? (
+            <DropdownItem icon={<Users strokeWidth={2} />} onClick={() => setSharing(true)}>
+              {t("cards.share")}
+            </DropdownItem>
+          ) : null}
           <DropdownSeparator />
           <DropdownItem
             icon={<Trash2 strokeWidth={2} />}
@@ -135,6 +145,14 @@ export function SetMenu({ set, focusAfterDelete }: SetMenuProps) {
       {filing.picker}
       {renaming ? (
         <RenameDialog set={set} onClose={() => setRenaming(false)} finalFocus={trigger} />
+      ) : null}
+      {sharing ? (
+        <ShareSetDialog
+          set={set}
+          groups={groups}
+          onClose={() => setSharing(false)}
+          finalFocus={trigger}
+        />
       ) : null}
       <ConfirmModal
         open={confirming}

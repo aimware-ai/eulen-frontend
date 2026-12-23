@@ -193,8 +193,8 @@ export function fetchActiveCourses(client: ApiClient, signal?: AbortSignal) {
   });
 }
 
-/** Where the person last stopped reading, among the course's files. */
-const readingPositionSchema = z.object({
+/** Where the person last stopped reading: among a course's files, or all of theirs. */
+export const readingPositionSchema = z.object({
   item_id: z.uuid(),
   title: z.string(),
   page: z.number().int().positive(),

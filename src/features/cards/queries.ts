@@ -13,9 +13,11 @@ import {
   fetchDue,
   fetchExamCards,
   fetchMissed,
+  fetchStudySession,
   fetchSet,
   listSets,
   type SetFilter,
+  type StudySession,
 } from "./api";
 
 /**
@@ -126,6 +128,26 @@ export function useMissed(course: string | null = null, enabled = true) {
     queryFn: ({ signal }) => fetchMissed(client, course, signal),
     enabled,
   });
+}
+
+/** What to study in the next few minutes, across every set (46-courses.md §6). */
+export function useStudySession(enabled = true) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ["cards", "session"],
+    queryFn: ({ signal }) => fetchStudySession(client, signal),
+    enabled,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/**
+ * Whether a session brings together more than one thing to do. With only one, that thing's own way in
+ * says it already, and a second would be the same cards twice.
+ */
+export function isMixed(session: StudySession): boolean {
+  const parts = [session.for_exams, session.due, session.missed, session.reading === null ? 0 : 1];
+  return session.cards.length > 0 && parts.filter((count) => count > 0).length > 1;
 }
 
 /**

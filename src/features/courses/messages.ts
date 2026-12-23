@@ -118,6 +118,8 @@ const en = {
   "courses.dates.calendar.one": "Add to calendar: {title}",
   "courses.dates.calendar.all": "Add all to calendar",
   "courses.dates.calendar.pending": "Preparing the file",
+  "courses.dates.calendar.reminds":
+    "Your calendar will remind you a week and a day before each exam you add to it.",
   "courses.dates.calendar.failed": "Couldn’t prepare the calendar file",
   "courses.dates.cards.due":
     "{due, plural, one {# card comes} other {# cards come}} due before it.",
@@ -284,6 +286,7 @@ const ar: Record<CoursesMessageId, string> = {
   "courses.dates.calendar.one": "أضف إلى التقويم: {title}",
   "courses.dates.calendar.all": "أضفها كلها إلى التقويم",
   "courses.dates.calendar.pending": "جارٍ تجهيز الملف",
+  "courses.dates.calendar.reminds": "يذكّرك تقويمك بكل امتحان تضيفه إليه قبله بأسبوع ثم بيوم.",
   "courses.dates.calendar.failed": "تعذّر تجهيز ملف التقويم",
   "courses.dates.cards.due":
     "{due, plural, one {بطاقة واحدة يحين موعدها} two {بطاقتان يحين موعدهما} few {# بطاقات يحين موعدها} many {# بطاقة يحين موعدها} other {# بطاقة يحين موعدها}} قبله.",

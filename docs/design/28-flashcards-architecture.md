@@ -19,6 +19,8 @@
 | Attempt | `card_set_attempts` + `card_attempts` | finish a session (saved), read history, open one card by card, retake the missed |
 | Due queue | `GET /v1/card-reviews/due` | review what's due across every set, interleaved |
 | Misses | `GET /v1/card-reviews/missed` | go over the cards last answered wrong, across every set or one course |
+| Study session | `GET /v1/card-reviews/session` | exams' cards, what is due and what was missed in one session, then where to read on (`46-courses.md` §6.1) |
+| Sharing | `GET /v1/card-sets/{id}/study-groups`, `/v1/study-groups/{id}/card-sets` | share a set with study groups, and copy a shared one (`24-study-groups.md` §4.8) |
 
 ## 3. Addresses and the route tree
 
@@ -26,7 +28,7 @@
 |---|---|---|
 | `/cards` | `_app.cards.index.tsx` | The student's sets, newest first, with what's due across them |
 | `/cards/new` | `_app.cards.new.tsx` | Making a set: from a Library item or written by hand (`?from=library_item&id=` preselects a source) |
-| `/cards/review` | `_app.cards.review.tsx` | A session over every due card, interleaved across sets; `?missed=true` goes over the cards last answered wrong instead (with `course`, that course's) |
+| `/cards/review` | `_app.cards.review.tsx` | A session over every due card, interleaved across sets; `?missed=true` goes over the cards last answered wrong instead (with `course`, that course's); `?session=true` is a study session over all of these |
 | `/cards/$setId` | `_app.cards.$setId.index.tsx` | One set: its cards and when each is due, Study, history, export, delete |
 | `/cards/$setId/study` | `_app.cards.$setId.study.tsx` | A session over one set: `?scope=all` (default), `due`, or `retake&attempt=` |
 | `/cards/$setId/attempts/$attemptId` | `_app.cards.$setId.attempts.$attemptId.tsx` | One past session, card by card |

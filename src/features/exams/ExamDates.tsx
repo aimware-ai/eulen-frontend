@@ -444,6 +444,9 @@ export function ExamDates({
           ))}
         </ul>
       )}
+      {ahead.length > 0 ? (
+        <p className="eulen-courses-said">{t("courses.dates.calendar.reminds")}</p>
+      ) : null}
       {ahead.length > 1 && courseId === null ? (
         <div className="eulen-courses-exam-actions">
           <CalendarButton exam={null} />

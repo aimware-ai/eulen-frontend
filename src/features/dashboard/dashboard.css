@@ -167,6 +167,9 @@
 }
 
 .eulen-dashboard-lead-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-block-start: var(--space-4);
 }
 

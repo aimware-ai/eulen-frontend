@@ -37,6 +37,7 @@ import { isolate } from "../../lib/i18n/isolate";
 import { logger } from "../../lib/log/log";
 import { cue } from "../../lib/sound/sound";
 import { useRouterAnchor } from "../chat/anchor";
+import type { ReadingPosition } from "../courses/api";
 import { useMe } from "../preferences/usePreferences";
 import {
   type Attempt,
@@ -61,6 +62,7 @@ import {
   useExamCards,
   useMissed,
   useSet,
+  useStudySession,
 } from "./queries";
 import {
   answeredCount,
@@ -106,7 +108,7 @@ interface SessionProps {
   exit: { href: string; label: string };
   /** Starts a retake of the saved attempt's misses (a single set's session only). */
   retakeHref?: (attempt: Attempt) => string;
-  /** The set's next review, as the backend reports it after the save (a single set's session only). */
+  /** What comes after it: a set's next review as the backend now reports it, or a page to read on from. */
   next?: ReactNode;
   /**
    * A review's answer to "How much time do you have today?" (46-courses.md §6): minutes, or null for no
@@ -115,8 +117,8 @@ interface SessionProps {
   budget?: number | null;
   /** The course the session was about, or null: a chat about its misses is about that course. */
   course: string | null;
-  /** The cards are for an exam: not all are due yet, so none is called due. */
-  forExam?: boolean;
+  /** Not all of the cards are due yet, as before an exam: none is then called due. */
+  notAllDue?: boolean;
 }
 
 /** The answers "How much time do you have today?" offers, in minutes, beside No limit. */
@@ -240,7 +242,7 @@ function Session({
   next,
   budget,
   course,
-  forExam = false,
+  notAllDue = false,
 }: SessionProps) {
   const goOver = useGoOver();
   const t = useT();
@@ -539,7 +541,7 @@ function Session({
               {t("cards.time.up.title")}
             </h2>
             <p>
-              {t(forExam ? "cards.time.up.body.exam" : "cards.time.up.body", {
+              {t(notAllDue ? "cards.time.up.body.exam" : "cards.time.up.body", {
                 done: answeredCount(state),
                 left: deck.length - state.index,
               })}
@@ -1162,13 +1164,14 @@ function Timed({
   title,
   exit,
   due,
-  forExam = false,
+  body = "cards.time.body",
   children,
 }: {
   title: string;
   exit: { href: string; label: string };
   due: number;
-  forExam?: boolean;
+  /** What the cards are, by how many there are. */
+  body?: MessageId;
   children: (budget: number | null) => ReactNode;
 }) {
   const t = useT();
@@ -1182,7 +1185,7 @@ function Timed({
         <h2 className="eulen-study-score" id={headingId} ref={headingRef} tabIndex={-1}>
           {t("cards.time.title")}
         </h2>
-        <p>{t(forExam ? "cards.time.body.exam" : "cards.time.body", { count: due })}</p>
+        <p>{t(body, { count: due })}</p>
         <div className="eulen-study-time">
           {TIME_CHOICES.map((minutes) => (
             <Button key={minutes} variant="outline" size="lg" onClick={() => setBudget(minutes)}>
@@ -1264,7 +1267,7 @@ export function SetStudyScreen(props: {
 // ---------- Across sets ----------
 
 /** The cards a review across sets goes through, and what it says of itself. */
-type ReviewKind = "due" | "exam" | "missed";
+type ReviewKind = "due" | "exam" | "missed" | "session";
 
 const REVIEW_WORDS: Record<ReviewKind, { title: MessageId; none: MessageId; noneBody: MessageId }> =
   {
@@ -1283,25 +1286,58 @@ const REVIEW_WORDS: Record<ReviewKind, { title: MessageId; none: MessageId; none
       none: "cards.study.nothingMissed.title",
       noneBody: "cards.study.nothingMissed.body",
     },
+    session: {
+      title: "cards.session.title",
+      none: "cards.session.nothing.title",
+      noneBody: "cards.session.nothing.body",
+    },
   };
+
+/** The time question's words for each review that asks it. */
+const TIME_WORDS: Record<Exclude<ReviewKind, "missed">, MessageId> = {
+  due: "cards.time.body",
+  exam: "cards.time.body.exam",
+  session: "cards.time.body.session",
+};
+
+/** Where the student was reading, to go on once a study session's cards are done. */
+function ReadOn({ place }: { place: ReadingPosition }) {
+  const t = useT();
+  const renderLink = useRouterAnchor();
+  return (
+    <div className="eulen-study-read">
+      <p>{t("cards.session.reading", { title: isolate(place.title), page: place.page })}</p>
+      <ButtonLink
+        href={`/read/library/${place.item_id}?page=${place.page}`}
+        render={renderLink}
+        variant="outline"
+      >
+        {t("cards.session.read")}
+      </ButtonLink>
+    </div>
+  );
+}
 
 function DueReview({
   course,
   exam,
   missed,
+  session,
 }: {
   course: string | null;
   exam: string | null;
   missed: boolean;
+  session: boolean;
 }) {
   const t = useT();
   const client = useApiClient();
-  const kind: ReviewKind = missed ? "missed" : exam === null ? "due" : "exam";
+  const kind: ReviewKind = session ? "session" : missed ? "missed" : exam === null ? "due" : "exam";
   const words = REVIEW_WORDS[kind];
   const dueNow = useDue(course, kind === "due");
   const beforeExam = useExamCards(kind === "exam" ? exam : null);
   const lastMissed = useMissed(course, kind === "missed");
-  const due = { due: dueNow, exam: beforeExam, missed: lastMissed }[kind];
+  const allNow = useStudySession(kind === "session");
+  const due = { due: dueNow, exam: beforeExam, missed: lastMissed, session: allNow }[kind];
   const keyFor = useKeys();
   const exit =
     course === null
@@ -1327,6 +1363,9 @@ function DueReview({
     );
   }
   if (due.data === undefined) return <Loading title={title} exit={exit} />;
+
+  const reading = (kind === "session" ? allNow.data?.reading : null) ?? null;
+  const readOn = reading === null ? null : <ReadOn place={reading} />;
 
   const save: Save = (state) => {
     const results = [...submissions(state).values()].flat();
@@ -1355,6 +1394,7 @@ function DueReview({
             description={t(words.noneBody)}
             headingLevel={2}
           />
+          {readOn}
         </Notice>
       }
     >
@@ -1364,7 +1404,7 @@ function DueReview({
         kind === "missed" ? (
           <Session title={title} deck={deck} save={save} exit={exit} course={course} />
         ) : (
-          <Timed title={title} exit={exit} due={deck.length} forExam={kind === "exam"}>
+          <Timed title={title} exit={exit} due={deck.length} body={TIME_WORDS[kind]}>
             {(budget) => (
               <Session
                 title={title}
@@ -1373,7 +1413,8 @@ function DueReview({
                 exit={exit}
                 budget={budget}
                 course={course}
-                forExam={kind === "exam"}
+                next={readOn}
+                notAllDue={kind !== "due"}
               />
             )}
           </Timed>
@@ -1387,24 +1428,28 @@ function DueReview({
  * `/cards/review`: every due card across the student's sets, interleaved (F9); with `?course=`, those of
  * the sets filed under that course (46-courses.md §4.3), and with `&exam=` the ones to go through before
  * that exam (§4.5). `?missed=true` is over the cards last answered wrong, across every set or the
- * course's (29-flashcards.md §4.9).
+ * course's (29-flashcards.md §4.9). `?session=true` is all of these in one session: the nearest exams'
+ * cards, what is due, what was missed, then the page to read on from (46-courses.md §6).
  */
 export function DueReviewScreen({
   course,
   exam = null,
   missed = false,
+  session = false,
 }: {
   course: string | null;
   exam?: string | null;
   missed?: boolean;
+  session?: boolean;
 }) {
   return (
     <CardsI18n>
       <DueReview
-        key={`${exam ?? course ?? ""}:${missed}`}
+        key={`${exam ?? course ?? ""}:${missed}:${session}`}
         course={course}
         exam={exam}
         missed={missed}
+        session={session}
       />
     </CardsI18n>
   );

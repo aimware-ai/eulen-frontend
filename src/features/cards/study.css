@@ -220,12 +220,19 @@
   font-weight: var(--weight-regular);
 }
 
+.eulen-study-read {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
 .eulen-study-section {
   display: grid;
   gap: var(--space-2);
 }
 
 .eulen-study-section p,
+.eulen-study-read p,
 .eulen-study-next {
   margin: 0;
 }

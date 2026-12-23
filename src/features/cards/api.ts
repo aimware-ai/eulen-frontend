@@ -1,5 +1,6 @@
 import { z } from "../../lib/api/zod";
 import type { ApiClient, Page } from "../../lib/api";
+import { readingPositionSchema } from "../courses/api";
 
 /**
  * Flashcards and quizzes, as `eulen-backend` serves them (`eulen/workspace/cards_router.py`;
@@ -145,6 +146,18 @@ const missedSchema = z.object({
   total: z.number().int().nonnegative(),
 });
 export type MissedCards = z.output<typeof missedSchema>;
+
+/** What to study in the next few minutes, in the order to go through it, each card once. */
+const studySessionSchema = z.object({
+  cards: z.array(dueEntrySchema),
+  /** How many of them are for an exam soon, are due, and were last answered wrong. */
+  for_exams: z.number().int().nonnegative(),
+  due: z.number().int().nonnegative(),
+  missed: z.number().int().nonnegative(),
+  /** Where to read on once the cards are done. */
+  reading: readingPositionSchema.nullable(),
+});
+export type StudySession = z.output<typeof studySessionSchema>;
 
 const checkSchema = z.object({ correct: z.boolean(), expected: z.string() });
 export type CheckResult = z.output<typeof checkSchema>;
@@ -292,6 +305,16 @@ export function fetchMissed(
     method: "GET",
     path: `/v1/card-reviews/missed?${params.toString()}`,
     schema: missedSchema,
+    ...opt(signal),
+  });
+}
+
+/** What to study now, across exams, what is due, what was missed and the file left open. */
+export function fetchStudySession(client: ApiClient, signal?: AbortSignal): Promise<StudySession> {
+  return client.request({
+    method: "GET",
+    path: `/v1/card-reviews/session?limit=${String(DUE_LIMIT)}`,
+    schema: studySessionSchema,
     ...opt(signal),
   });
 }

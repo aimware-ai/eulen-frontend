@@ -66,6 +66,17 @@ function cardSet(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function groupOf(id: string, name: string, role: string) {
+  return {
+    id,
+    name,
+    owner_user_id: OTHER,
+    role,
+    open_reports: null,
+    members_may_steer_others: false,
+  };
+}
+
 type Handler = (url: string, init: RequestInit | undefined) => Response | undefined;
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -172,6 +183,31 @@ function bodyOf(init: RequestInit | undefined): unknown {
   return typeof init?.body === "string" ? JSON.parse(init.body) : null;
 }
 
+/** Flashcards with one card to study in a session, chosen for these reasons. */
+async function withSession(counts: Record<string, number>) {
+  const entry = {
+    card_set_id: SET,
+    card_set_title: "Cell biology",
+    card_set_kind: "flashcards",
+    card: {
+      id: FRESH,
+      kind: "flashcard",
+      prompt: "ATP?",
+      answer: "Mitochondria",
+      due: true,
+      schedule: { state: "review", reps: 1, lapses: 0 },
+    },
+  };
+  on("GET", "/v1/card-sets", () => json(200, [cardSet()]));
+  on("GET", "/v1/card-reviews/due", () => json(200, { cards: [], total_due: 0, total_new: 0 }));
+  on("GET", "/v1/card-reviews/session", () =>
+    json(200, { cards: [entry], for_exams: 0, due: 0, missed: 0, reading: null, ...counts }),
+  );
+  setup(CardsScreen);
+  await waitFor(() => expect(calls("GET", "/v1/card-reviews/session")).toHaveLength(1));
+  await screen.findByRole("list", { name: "Your sets" });
+}
+
 describe("CardsScreen", () => {
   it("says there are no sets yet, and offers no review", async () => {
     on("GET", "/v1/card-sets", () => json(200, []));
@@ -245,6 +281,50 @@ describe("CardsScreen", () => {
       "href",
       "/cards/review?missed=true",
     );
+  });
+
+  it("offers one study session when there is more than one kind of thing to study", async () => {
+    await withSession({ for_exams: 2, missed: 1 });
+    expect(await screen.findByRole("link", { name: "Start a study session" })).toHaveAttribute(
+      "href",
+      "/cards/review?session=true",
+    );
+  });
+
+  it("offers no study session for what is due alone, which has its own way in", async () => {
+    await withSession({ due: 3 });
+    expect(screen.queryByRole("link", { name: "Start a study session" })).toBeNull();
+  });
+
+  it("shares a set with the groups the student may post in, and with no others", async () => {
+    let shared: string[] = [];
+    on("GET", "/v1/card-sets", () => json(200, [cardSet()]));
+    on("GET", "/v1/study-groups", () =>
+      json(200, [groupOf(FRESH, "Biology", "contributor"), groupOf(OTHER, "Statistics", "reader")]),
+    );
+    on("GET", `/v1/card-sets/${SET}/study-groups`, () => json(200, shared));
+    on("PUT", `/v1/study-groups/${FRESH}/card-sets/${SET}`, () => {
+      shared = [FRESH];
+      return json(200, {
+        card_set_id: SET,
+        title: "Cell biology",
+        kind: "flashcards",
+        card_count: 12,
+        shared_by_user_id: OTHER,
+        shared_at: "2026-12-23T09:00:00Z",
+      });
+    });
+    const user = userEvent.setup();
+    setup(CardsScreen);
+    await user.click(await screen.findByRole("button", { name: /^More for / }));
+    await user.click(await screen.findByRole("menuitem", { name: "Share with a group…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Share this set" });
+    const toggle = await within(dialog).findByRole("switch", { name: "Biology" });
+    expect(within(dialog).getAllByRole("switch")).toHaveLength(1);
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toBeChecked());
+    expect(calls("PUT", `/v1/study-groups/${FRESH}/card-sets/${SET}`)).toHaveLength(1);
   });
 
   it("offers a way to start new cards when none is due, in the set that holds them", async () => {

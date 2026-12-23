@@ -302,8 +302,23 @@ test.describe("The Dashboard", () => {
     await expect(summary).toHaveAttribute("lang", "en");
     await recap.getByRole("button", { name: "What this recap is drawn from" }).click();
     await expect(recap.getByText("1 of 7", { exact: true })).toBeVisible();
+    // The backend's own list of recaps holds only this one, which is not shown twice.
+    await recap.getByRole("button", { name: "Earlier weeks" }).click();
+    await expect(recap.getByText("No earlier recaps yet.")).toBeVisible();
     expect(await movingTransitions(page)).toEqual([]);
     expect(await wcagViolations(page)).toEqual([]);
+
+    // The week as a picture: its numbers, never the conversation's title or the recap's words.
+    await recap.getByRole("button", { name: "Share this week" }).click();
+    const sharing = page.getByRole("dialog", { name: "Share your week" });
+    const picture = sharing.getByRole("img");
+    await expect(picture).toHaveAccessibleName(/My study week/);
+    await expect(picture).not.toHaveAccessibleName(/Organic chemistry|Scripted recap/);
+    const saved = page.waitForEvent("download");
+    await sharing.getByRole("button", { name: "Save image" }).click();
+    expect((await saved).suggestedFilename()).toMatch(/^eulen-week-\d{4}-\d{2}-\d{2}\.png$/);
+    await page.keyboard.press("Escape");
+    await expect(sharing).toBeHidden();
 
     await page.getByRole("link", { name: "Review due cards" }).click();
     await expect(page).toHaveURL(/\/cards\/review$/);

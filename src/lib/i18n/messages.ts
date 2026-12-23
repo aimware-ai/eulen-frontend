@@ -936,14 +936,14 @@ const en = {
   "groups.delete": "Delete group",
   "groups.delete.title": "Delete {group}?",
   "groups.delete.description":
-    "Everyone leaves the group, and each shared conversation goes back to the person who started it. This can't be undone.",
+    "Everyone leaves the group, and each shared conversation and card set goes back to the person who shared it. This can't be undone.",
   "groups.delete.pending": "Deleting",
   "groups.delete.done": "{group} was deleted.",
   "groups.delete.failed": "The group wasn't deleted",
   "groups.leave": "Leave group",
   "groups.leave.title": "Leave {group}?",
   "groups.leave.description":
-    "Your shared conversations become private again. You keep a copy of conversations you took part in. To come back, you'll need a new invite.",
+    "Your shared conversations and card sets become private again. You keep a copy of conversations you took part in. To come back, you'll need a new invite.",
   "groups.leave.pending": "Leaving",
   "groups.leave.done": "You left {group}.",
   "groups.leave.failed": "You're still in the group",
@@ -960,7 +960,7 @@ const en = {
   "groups.remove": "Remove",
   "groups.remove.title": "Remove {name} from {group}?",
   "groups.remove.description":
-    "{name} leaves the group. Conversations they shared become private again, and any reports about them are closed.",
+    "{name} leaves the group. Conversations and card sets they shared become private again, and any reports about them are closed.",
   "groups.remove.confirm": "Remove {name}",
   "groups.remove.pending": "Removing",
   "groups.remove.failed": "The member wasn't removed",
@@ -2145,14 +2145,14 @@ const ar: Record<MessageId, string> = {
   "groups.delete": "حذف المجموعة",
   "groups.delete.title": "حذف {group}؟",
   "groups.delete.description":
-    "سيغادر الجميع المجموعة، وتعود كل محادثة مشتركة إلى من بدأها. لا يمكن التراجع عن ذلك.",
+    "سيغادر الجميع المجموعة، وتعود كل محادثة ومجموعة بطاقات مشتركة إلى من شاركها. لا يمكن التراجع عن ذلك.",
   "groups.delete.pending": "جارٍ الحذف",
   "groups.delete.done": "حُذفت {group}.",
   "groups.delete.failed": "لم تُحذف المجموعة",
   "groups.leave": "مغادرة المجموعة",
   "groups.leave.title": "مغادرة {group}؟",
   "groups.leave.description":
-    "ستعود محادثاتك المشتركة خاصة. وتحتفظ بنسخة من المحادثات التي شاركت فيها. وللعودة ستحتاج إلى دعوة جديدة.",
+    "ستعود محادثاتك ومجموعات بطاقاتك المشتركة خاصة. وتحتفظ بنسخة من المحادثات التي شاركت فيها. وللعودة ستحتاج إلى دعوة جديدة.",
   "groups.leave.pending": "جارٍ المغادرة",
   "groups.leave.done": "غادرت {group}.",
   "groups.leave.failed": "ما زلت في المجموعة",
@@ -2168,7 +2168,7 @@ const ar: Record<MessageId, string> = {
   "groups.remove": "إزالة",
   "groups.remove.title": "إزالة {name} من {group}؟",
   "groups.remove.description":
-    "سيغادر {name} المجموعة. وستعود المحادثات التي شاركها خاصة، وتُغلق أي بلاغات عنه.",
+    "سيغادر {name} المجموعة. وستعود المحادثات ومجموعات البطاقات التي شاركها خاصة، وتُغلق أي بلاغات عنه.",
   "groups.remove.confirm": "إزالة {name}",
   "groups.remove.pending": "جارٍ الإزالة",
   "groups.remove.failed": "لم يُزَل العضو",

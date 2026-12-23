@@ -54,10 +54,11 @@ Header: the group's name as the `h1` (cut at one line, as a thread title) and a 
 Then, in one reading column, sections in this order (serial position: what a member opens most, first; the owner's moderation last but always reachable):
 
 1. **Shared conversations.** The threads shared through the group, newest first (by when each was started), paginated by the backend's cursor: title ("Untitled" when unnamed), who started it (by the member list), and the day of its last activity. Each opens in Chat. Empty: "Nothing shared yet. Share a conversation from its menu, and everyone here can read it." (for a reader: "Nothing shared yet.").
-2. **Members.** Each with picture and presence (`PersonAvatar`), name (or "Member with no name"), role in words, and "You" for the student. The owner may **Remove** anyone else (confirmed, G5). The owner's primary action, **Invite**, sits at the head of this section.
-3. **Invites** (owner). The invites still open: role, when it expires; **Revoke** each, at once, with no confirmation (the link stops working; a new one costs nothing). Empty: none listed and nothing said.
-4. **Reports** (owner, when any exist). Each: the reported member, who reported, the message's words (or "This message was hidden"), the note, and when; open ones first. Actions on an open report: **Remove {name}** (confirmed, G5; it closes every open report against them) and **Keep them** (dismiss). Closed ones say how they ended.
-5. **Settings** (owner). One switch: "Members can stop or redirect each other's answers" (`members_may_steer_others`, off by default; it binds the owner too, said in its description).
+2. **Shared cards** (§4.8).
+3. **Members.** Each with picture and presence (`PersonAvatar`), name (or "Member with no name"), role in words, and "You" for the student. The owner may **Remove** anyone else (confirmed, G5). The owner's primary action, **Invite**, sits at the head of this section.
+4. **Invites** (owner). The invites still open: role, when it expires; **Revoke** each, at once, with no confirmation (the link stops working; a new one costs nothing). Empty: none listed and nothing said.
+5. **Reports** (owner, when any exist). Each: the reported member, who reported, the message's words (or "This message was hidden"), the note, and when; open ones first. Actions on an open report: **Remove {name}** (confirmed, G5; it closes every open report against them) and **Keep them** (dismiss). Closed ones say how they ended.
+6. **Settings** (owner). One switch: "Members can stop or redirect each other's answers" (`members_may_steer_others`, off by default; it binds the owner too, said in its description).
 
 **Paused** (`not_entitled` on the group's conversations or members): the page says "This group is paused. Your plan no longer includes study groups. Nothing in it is lost, and it comes back when your plan does." with Leave group; an owner keeps Invites' revoke, Reports and Delete.
 
@@ -90,9 +91,16 @@ The invite is previewed (`POST /v1/study-groups/invites/preview`, G6) without be
 
 Undo is preferred (`08-interaction.md`), but leaving, removing, deleting and unsharing cannot be undone by the client (the backend has no restore, and an invite is needed to come back). Each is a `ConfirmModal` that names the group or person and states the consequence in one sentence; the destructive button names the action ("Leave group", "Remove {name}", "Delete group", "Stop sharing").
 
-- Leave: "Your shared conversations become private again. You keep a copy of conversations you took part in. To come back, you'll need a new invite."
-- Remove: "{name} leaves the group. Conversations they shared become private again, and any reports about them are closed."
-- Delete: "Everyone leaves the group, and each shared conversation goes back to the person who started it. This can't be undone."
+- Leave: "Your shared conversations and card sets become private again. You keep a copy of conversations you took part in. To come back, you'll need a new invite."
+- Remove: "{name} leaves the group. Conversations and card sets they shared become private again, and any reports about them are closed."
+- Delete: "Everyone leaves the group, and each shared conversation and card set goes back to the person who shared it. This can't be undone."
+
+### 4.8 Shared card sets
+
+- **Sharing** is in the set's own menu in Flashcards, "Share with a group…", for a student who may post in at least one group. It opens a switch for each such group, saved at once; a set may be in several. "Everyone in a group you turn on can read these cards and add a copy to their own. They don't see your answers, your schedule or the files the cards came from." Switching off is undone by switching on, so it is not confirmed there.
+- **On the group's page**, after the conversations: each set's title, kind, number of cards, who shared it and when. The title opens its cards to read (one's own set opens in Flashcards). **Add to my cards**, for every member, makes a copy that is theirs alone, and goes to it. **Stop sharing**, for whoever shared it and the group's owner, is confirmed (G5): "The group no longer sees it. Copies members already added stay theirs."
+- Empty: "Nothing shared yet. Share a set from its menu in Flashcards, and everyone here can study it." (for a reader: "Nothing shared yet.").
+- Leaving, being removed and deleting the group end the sharing of that person's sets, or all of them; copies stay.
 
 ## 5. Decisions
 
@@ -112,6 +120,7 @@ Undo is preferred (`08-interaction.md`), but leaving, removing, deleting and uns
 | G12 | Report is on other students' messages only | the backend refuses one's own; an answer's author is the asker, so reporting an answer would report the asker for Eulen's words |
 | G13 | The steering switch lives on the group page, for the owner | it is the group's setting, not the student's |
 | G14 | A deleted or lost group is one state, "isn't available" | the backend answers `not_found` alike for each, by design (no discovery) |
+| G15 | A shared card set is studied as a copy (2026-12-23) | a review schedule is one person's; a copy gives each member their own, and what the owner's cards were made from stays the owner's |
 
 ## 6. States
 

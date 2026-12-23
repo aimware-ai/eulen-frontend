@@ -98,7 +98,7 @@ On every plan, for students and lecturers: on a course's page, that course's; on
 
 - **A row** says the exam's name, its day (and time, where given) and how far off it is, with **Add to calendar** and **Edit**. One that is over says **Past**, comes last, and stays on the course's page until removed.
 - **Adding and editing** is one small form: Exam, Date, Time (optional). It says where the date comes from: "Check the date with your university. I only know what you enter." **Remove exam** is inside Edit.
-- **Add to calendar** downloads an `.ics` file that a phone's or computer's calendar opens; **Add all to calendar**, on Courses, holds every exam ahead. It is a copy: after a change, it is downloaded again.
+- **Add to calendar** downloads an `.ics` file that a phone's or computer's calendar opens; **Add all to calendar**, on Courses, holds every exam ahead. It is a copy: after a change, it is downloaded again. The calendar reminds the person a week and a day before each exam, at the exam's time or at 9 in the morning, and one quiet line under the exams says so.
 - **Flashcards before it:** "18 cards come due before it, and you haven't started 42." with **Review for this exam** (`/cards/review?course=<id>&exam=<id>`), which goes through those due before it, then those not started. Nothing left, no line. Those cards are never called due, since not all are.
 - **In Chat,** I know the dates when a message plans study or asks about an exam, or is about that course; never in a shared conversation.
 - **On the Dashboard** (Plus and up), under Coming up (`33-dashboard.md`).
@@ -115,6 +115,13 @@ There is no weekly schedule. A review of due cards (all of them, a course's, or 
 - When the time is up, the next card is not shown. Instead: "That's your time" with **Finish here** (saves and ends) and **Keep going** (no further asking this review). Keys are ignored while the offer is up, so a key held down does not answer it.
 - The summary says what was done, measured: "{count} cards in {minutes}", with the score from the saved attempts.
 - A set's **Study all** and **Retake** are not asked: they are not due reviews.
+
+### 6.1 A study session (`/cards/review?session=true`)
+
+"I have 20 minutes": one session of what matters most now, on every plan. The backend puts it together (`GET /v1/card-reviews/session`): the cards of exams in the next two weeks, then what is due, then what was last missed, each card once. It asks the same question as above, and is saved as any review across sets.
+
+- **After the cards**, the page to read on from: "Then go on reading {title}, from page {page}." with **Continue reading**. With no cards to study, that line stands alone under "Nothing to study right now".
+- **The ways in** are one quiet line on Flashcards ("Have a few minutes? Study what matters most now, in one session." with **Start a study session**) and the Dashboard's lead (`33-dashboard.md` §6.1). They appear only when the session brings together more than one kind of thing: with one, that thing's own way in is already there.
 
 ## 7. The first five minutes
 
@@ -150,6 +157,7 @@ All words are in English and Arabic, in each feature's bundle: `features/courses
 | A file's courses | `PUT` and `DELETE /v1/library/items/{id}/courses/{course_id}`, one course at a time |
 | Moving a set | `PATCH /v1/card-sets/{id}` with `course_id` (or null) |
 | Exam dates | `GET/POST /v1/exams`, `PUT/DELETE /v1/exams/{id}`, `GET /v1/exams/calendar.ics`, `GET /v1/card-reviews/exam/{id}` |
+| A study session | `GET /v1/card-reviews/session` |
 | A turn about a course | scope `{kind: "course", ids: [id]}` |
 
 The catalogue is written only by its import (`python -m eulen.accounts.catalogue import <path> [--check]`, `OPERATIONS.md` §8a). A release carries Jordan's, from the founders' data, and loads it before it starts.

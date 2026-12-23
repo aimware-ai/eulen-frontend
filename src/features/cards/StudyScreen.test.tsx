@@ -714,6 +714,52 @@ describe("going over what was missed", () => {
   });
 });
 
+describe("a study session", () => {
+  const ITEM = "5b3c2d1e-0f9a-4b8c-9d7e-6f5a4b3c2d1e";
+  const session = (cards: unknown[]) =>
+    on("GET", "/v1/card-reviews/session", () =>
+      json(200, {
+        cards,
+        for_exams: cards.length,
+        due: 0,
+        missed: 0,
+        reading: { item_id: ITEM, title: "Lecture 4", page: 7 },
+      }),
+    );
+
+  it("asks for time, saves as a review does, then leads back to the page left open", async () => {
+    session([
+      {
+        card_set_id: SET,
+        card_set_title: "Cell biology",
+        card_set_kind: "flashcards",
+        card: FLASH_1,
+      },
+    ]);
+    serveSave("/v1/card-reviews", [true], true);
+    const user = userEvent.setup();
+    setup(() => <DueReviewScreen course={null} session />, "/cards/review");
+    expect(await screen.findByText(/^1 card, the most pressing first\./)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "20 minutes" }));
+    await screen.findByText("Prompt 1");
+    await user.keyboard(" ");
+    await screen.findByText("Answer 1");
+    await user.keyboard("2");
+    expect(await screen.findByText("Session saved")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Continue reading" })).toHaveAttribute(
+      "href",
+      `/read/library/${ITEM}?page=7`,
+    );
+  });
+
+  it("offers the page to read on from when there are no cards", async () => {
+    session([]);
+    setup(() => <DueReviewScreen course={null} session />, "/cards/review");
+    expect(await screen.findByText(EN["cards.session.nothing.title"])).toBeVisible();
+    expect(screen.getByRole("link", { name: "Continue reading" })).toBeVisible();
+  });
+});
+
 describe("why an answer is right", () => {
   const SOURCED = card(1, "flashcard", {
     explanation: "Because spindles pull them apart.",
