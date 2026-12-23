@@ -192,7 +192,7 @@ function CourseField({
   const read = useCourse(value);
   const course = read.data ?? (saved?.id === value ? saved : undefined);
   return (
-    <div className="eulen-courses-exam-course" role="group" aria-labelledby={labelId}>
+    <fieldset className="eulen-courses-exam-course" aria-labelledby={labelId}>
       <span className="eulen-field-label" id={labelId}>
         {t("courses.dates.course")}
       </span>
@@ -238,7 +238,7 @@ function CourseField({
           finalFocus={trigger}
         />
       ) : null}
-    </div>
+    </fieldset>
   );
 }
 
