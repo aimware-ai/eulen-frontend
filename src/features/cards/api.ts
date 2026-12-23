@@ -133,8 +133,15 @@ const examCardsSchema = z.object({
 export type ExamCards = z.output<typeof examCardsSchema>;
 
 /** The cards whose latest answer was wrong, across every set or one course's, most recent first. */
+const missedEntrySchema = dueEntrySchema.extend({
+  /** What was answered then; null for a flashcard, which the student marks themselves. */
+  last_answer: z.string().nullable().default(null),
+  /** How many times the card has been answered wrong in all. */
+  times_missed: z.number().int().positive().default(1),
+});
+
 const missedSchema = z.object({
-  cards: z.array(dueEntrySchema),
+  cards: z.array(missedEntrySchema),
   total: z.number().int().nonnegative(),
 });
 export type MissedCards = z.output<typeof missedSchema>;

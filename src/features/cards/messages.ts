@@ -209,6 +209,9 @@ const en = {
 
   "cards.study.dueTitle": "Due cards",
   "cards.study.examTitle": "Cards for your exam",
+  "cards.study.lastTime": "Last time you answered “{answer}”.",
+  "cards.study.timesMissed":
+    "{count, plural, one {Missed # time so far.} other {Missed # times so far.}}",
   "cards.study.missedTitle": "Cards you last got wrong",
   "cards.study.nothingMissed.title": "Nothing to go over",
   "cards.study.nothingMissed.body": "A card you get wrong waits here until you get it right.",
@@ -515,6 +518,9 @@ const ar: Record<CardsMessageId, string> = {
 
   "cards.study.dueTitle": "البطاقات المستحقة",
   "cards.study.examTitle": "بطاقات امتحانك",
+  "cards.study.lastTime": "أجبت في المرة الماضية: «{answer}».",
+  "cards.study.timesMissed":
+    "{count, plural, one {أخطأت فيها مرة واحدة حتى الآن.} two {أخطأت فيها مرتين حتى الآن.} few {أخطأت فيها # مرات حتى الآن.} many {أخطأت فيها # مرة حتى الآن.} other {أخطأت فيها # مرة حتى الآن.}}",
   "cards.study.missedTitle": "بطاقات أخطأت فيها آخر مرة",
   "cards.study.nothingMissed.title": "لا شيء لتراجعه",
   "cards.study.nothingMissed.body": "البطاقة التي تخطئ فيها تنتظر هنا حتى تصيب فيها.",

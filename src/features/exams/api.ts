@@ -20,6 +20,8 @@ export const examSchema = z.object({
   /** The wall-clock time it starts ("09:00:00"), or null where none was given. */
   at_time: z.string().nullable(),
   timezone: z.string(),
+  /** What it covers, in the person's own words, or null where they did not say. */
+  covers: z.string().nullable().default(null),
   /** Calendar days from today to the exam where it is held: 0 on its day, negative after. */
   days_left: z.number().int(),
 });
@@ -33,10 +35,13 @@ export interface ExamDraft {
   /** "09:00", or null. */
   at_time: string | null;
   timezone: string;
+  covers: string | null;
 }
 
 /** The longest title the backend takes (`MAX_TITLE`). */
 export const MAX_EXAM_TITLE = 120;
+/** The longest account of what an exam covers the backend takes (`MAX_COVERS`). */
+export const MAX_EXAM_COVERS = 300;
 /** How far ahead an exam may be, in days (`MAX_AHEAD`). */
 export const MAX_DAYS_AHEAD = 1_098;
 
