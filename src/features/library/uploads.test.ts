@@ -25,7 +25,10 @@ let next = 0;
 const uuid = () => `0b8f7d1e-4b1a-4c39-9a51-${String(++next).padStart(12, "0")}`;
 
 /** The backend's answer to opening a file: a new item, an existing one, or one to upload. */
-function opened(body: { filename: string }, options: { existing?: boolean; upload?: boolean }) {
+function opened(
+  body: { filename: string },
+  options: { existing?: boolean; upload?: boolean; course?: string },
+) {
   return {
     id: uuid(),
     kind: "upload",
@@ -35,6 +38,7 @@ function opened(body: { filename: string }, options: { existing?: boolean; uploa
     ingest_status: "pending",
     error_reason: null,
     bookmarked_document_id: null,
+    course_ids: options.course === undefined ? [] : [options.course],
     existing: options.existing ?? false,
     upload:
       options.upload === false
@@ -49,14 +53,17 @@ function setup(
 ) {
   const bodies: unknown[] = [];
   const keys: (string | undefined)[] = [];
+  const calls: string[] = [];
   const putToStorage = vi.fn<(options: StorageUploadOptions) => Promise<void>>(put);
   const client: ApiClient = {
     request: <Schema extends z.ZodType>(call: RequestOptions<Schema>) => {
+      calls.push(`${call.method} ${call.path}`);
       bodies.push(call.body);
       keys.push(call.idempotencyKey);
       try {
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test's own bodies
-        return Promise.resolve(call.schema.parse(answer(call.body as { filename: string })));
+        const body = (call.body ?? {}) as { filename: string };
+        return Promise.resolve(call.schema.parse(answer(body)));
       } catch (error) {
         return Promise.reject(error instanceof Error ? error : new Error("refused"));
       }
@@ -77,8 +84,12 @@ function setup(
   const queryClient = new QueryClient();
   const uploads = createLibraryUploads({ client, queryClient });
   const list = () => uploads.store.getState().uploads;
-  return { uploads, list, bodies, keys, putToStorage, queryClient };
+  return { uploads, list, bodies, calls, keys, putToStorage, queryClient };
 }
+
+/** The calls after a file was opened, with its id left out: what was then changed. */
+const added = (calls: string[]) =>
+  calls.slice(1).map((call) => call.replace(/items\/[^/]+/, "items/x"));
 
 function file(name = "a.pdf", size = 1, type = "application/pdf"): File {
   return new File([new Uint8Array(size)], name, { type });
@@ -133,6 +144,64 @@ describe("the Library's uploads", () => {
     expect(list()).toHaveLength(1);
     expect(list()[0]?.stage).toBe("existing");
     expect(list()[0]?.item?.title).toBe("a.pdf");
+  });
+
+  describe("a file in the Library already, added on a course's page", () => {
+    const HERE = "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e70";
+    const THERE = "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e71";
+
+    const PUT_HERE = `PUT /v1/library/items/x/courses/${HERE}`;
+
+    /** Opens a file found in `from`; adding it to a course is answered as made. */
+    async function add(from: string | undefined, refusals = 0) {
+      let left = refusals;
+      let now = from;
+      const made = setup((body) => {
+        if ("filename" in body) {
+          return opened(body, {
+            existing: true,
+            upload: false,
+            ...(now === undefined ? {} : { course: now }),
+          });
+        }
+        if (left > 0) {
+          left -= 1;
+          // It was made; only its answer was lost.
+          now = HERE;
+          throw new ApiError("lost", { kind: "network", retryable: true });
+        }
+        return opened({ filename: "a.pdf" }, { course: HERE });
+      });
+      made.uploads.add([file()], ACCEPTED, HERE);
+      await settle();
+      return made;
+    }
+
+    it("adds this course to the one it is in", async () => {
+      const { list, calls } = await add(THERE);
+      expect(added(calls)).toEqual([PUT_HERE]);
+      expect(list()[0]).toMatchObject({ stage: "existing", wasHere: false });
+    });
+
+    it("files it here when it was in no course", async () => {
+      const { list, calls } = await add(undefined);
+      expect(added(calls)).toEqual([PUT_HERE]);
+      expect(list()[0]).toMatchObject({ stage: "existing", wasHere: false });
+    });
+
+    it("writes nothing when it is in this course already", async () => {
+      const { list, bodies } = await add(HERE);
+      expect(bodies).toHaveLength(1);
+      expect(list()[0]).toMatchObject({ stage: "existing", wasHere: true });
+    });
+
+    it("still says it was added when an attempt whose answer was lost is tried again", async () => {
+      const { uploads, list } = await add(THERE, 1);
+      expect(list()[0]?.stage).toBe("failed");
+      uploads.retry(list()[0]?.localId ?? "");
+      await settle();
+      expect(list()[0]).toMatchObject({ stage: "existing", wasHere: false });
+    });
   });
 
   it(`takes ${CONCURRENT_UPLOADS} files at a time, the rest waiting their turn`, async () => {

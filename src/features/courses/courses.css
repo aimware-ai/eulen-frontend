@@ -1,0 +1,335 @@
+/* Courses (46-courses.md §5): the student's plan and any course by search, and one course's page. The
+   page, column, rows and labels match Flashcards' and the Library's, so the section reads as theirs. */
+
+.eulen-settings-page.eulen-courses-page {
+  padding-block: var(--space-8) var(--space-16);
+}
+
+.eulen-courses-column {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+
+/* Above a course's name: the way back to all of them, and across to another being worked in. */
+.eulen-course-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.eulen-courses-section,
+.eulen-courses-term {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.eulen-courses-plan-part {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-2) var(--space-4);
+}
+
+/* What the university publishes of a course: its words, then lists that open one at a time. */
+.eulen-courses-facts {
+  margin: 0;
+  padding-block: var(--space-1) var(--space-3);
+  padding-inline-start: var(--space-6);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  overflow-wrap: anywhere;
+}
+
+/* The topics: each its own row, opening what can be done with it. */
+.eulen-courses-topics {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-courses-topic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-menu-item);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.eulen-courses-topic svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.eulen-courses-topic:hover,
+.eulen-courses-topic[data-popup-open] {
+  background: var(--color-fill);
+}
+
+.eulen-courses-topic:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.eulen-courses-prose {
+  margin: 0;
+  max-inline-size: 65ch;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.eulen-courses-before {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
+/* A part's heading, with its one action at the inline end. */
+.eulen-courses-part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.eulen-courses-heading {
+  margin: 0;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-leading);
+  font-weight: var(--weight-semibold);
+}
+
+.eulen-courses-label {
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.eulen-courses-said,
+.eulen-courses-hint {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.eulen-courses-hint {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+}
+
+.eulen-courses-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-courses-row {
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-hairline);
+}
+
+.eulen-courses-row-link {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-menu-item);
+}
+
+.eulen-courses-row-link:focus-visible {
+  outline: 0.1875rem solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eulen-courses-row-title {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eulen-courses-row-link:hover .eulen-courses-row-title {
+    text-decoration: underline;
+  }
+}
+
+.eulen-courses-row-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* A line that says something with its action beside it: what is due, exam preparation, a failure. */
+.eulen-courses-due,
+.eulen-courses-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+
+/* One exam: its name and day, its actions at the inline end, and the cards before it under both. */
+.eulen-courses-exam {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.eulen-courses-exam .eulen-courses-row-details a {
+  color: inherit;
+}
+
+.eulen-courses-exam-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.eulen-courses-exam .eulen-courses-due {
+  flex-basis: 100%;
+}
+
+.eulen-courses-exam-course {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.eulen-courses-exam-form {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.eulen-courses-exam-form .eulen-modal-body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-courses-more {
+  justify-self: start;
+}
+
+.eulen-courses-uploads {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* One course's page: its name and details, with Ask about this course at the inline end. */
+.eulen-courses-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.eulen-courses-heading-group {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eulen-courses-title {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-leading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.eulen-course-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The next step: one line and one action between hairlines. Its room is kept while it is worked out. */
+.eulen-course-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  box-sizing: border-box;
+  min-block-size: 4.5rem;
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--color-border-hairline);
+}
+
+.eulen-course-next-words {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+/* Choosing a course: the search stays above the courses, each group under its own label. */
+.eulen-course-picker,
+.eulen-course-picker-results {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.eulen-course-picker-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.eulen-course-picker-group + .eulen-course-picker-group {
+  margin-block-start: var(--space-4);
+}
+
+.eulen-course-picker-group bdi {
+  overflow-wrap: anywhere;
+}

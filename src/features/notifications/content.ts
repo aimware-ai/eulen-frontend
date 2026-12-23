@@ -1,5 +1,6 @@
 import type { IntlShape } from "react-intl";
 import { z } from "../../lib/api/zod";
+import { isolate } from "../../lib/i18n/isolate";
 import { formatMoney } from "../../lib/i18n/money";
 import type { AppNotification } from "./api";
 import type { MessageId } from "./messages";
@@ -16,21 +17,14 @@ export type Destination =
   | { kind: "plan" }
   | { kind: "council"; sessionId: string }
   | { kind: "task"; taskId: string }
-  | { kind: "dashboard" };
+  | { kind: "dashboard" }
+  | { kind: "review" };
 
 export interface NotificationContent {
   title: string;
   /** The line under the title: one sentence, or two when a task also paused. */
   body: string;
   destination: Destination | null;
-}
-
-const FSI = String.fromCodePoint(0x2068);
-const PDI = String.fromCodePoint(0x2069);
-
-/** Text a person typed (a task's name, an institution's), isolated in its own direction (CLAUDE.md §5). */
-function isolate(text: string): string {
-  return `${FSI}${text}${PDI}`;
 }
 
 const isoDate = z.iso.date();
@@ -49,6 +43,7 @@ const taskSchema = z.object({
 const recapSchema = z.object({ week_start: isoDate });
 const councilSchema = z.object({ council_session_id: z.uuid() });
 const streakSchema = z.object({ days: z.number().int().positive() });
+const reminderSchema = z.object({ cards_due: z.number().int().nonnegative() });
 const usageSchema = z.object({
   pool: z.enum(["general", "web_search"]),
   reset: z.boolean(),
@@ -166,6 +161,18 @@ export function describe(
         destination: { kind: "dashboard" },
       };
     }
+    case "study_reminder": {
+      const parsed = reminderSchema.safeParse(payload);
+      if (!parsed.success) return null;
+      const cards = parsed.data.cards_due;
+      const body = format("notifications.reminder.body");
+      return {
+        title: format("notifications.reminder.title"),
+        body: cards === 0 ? body : `${body} ${format("notifications.reminder.cards", { cards })}`,
+        // With nothing waiting, what to study is the student's to choose: it leads nowhere.
+        destination: cards === 0 ? null : { kind: "review" },
+      };
+    }
     case "usage_window": {
       const parsed = usageSchema.safeParse(payload);
       if (!parsed.success) return null;
@@ -209,6 +216,7 @@ export function linkTo(
   | { to: "/council/$sessionId"; params: { sessionId: string } }
   | { to: "/tasks/$taskId"; params: { taskId: string } }
   | { to: "/dashboard" }
+  | { to: "/cards/review" }
   | { to: "/plan" } {
   switch (destination.kind) {
     case "thread":
@@ -219,6 +227,8 @@ export function linkTo(
       return { to: "/tasks/$taskId", params: { taskId: destination.taskId } };
     case "dashboard":
       return { to: "/dashboard" };
+    case "review":
+      return { to: "/cards/review" };
     default:
       return { to: "/plan" };
   }
@@ -235,6 +245,8 @@ export function hrefOf(destination: Destination): string {
       return `/tasks/${encodeURIComponent(destination.taskId)}`;
     case "dashboard":
       return "/dashboard";
+    case "review":
+      return "/cards/review";
     default:
       return "/plan";
   }

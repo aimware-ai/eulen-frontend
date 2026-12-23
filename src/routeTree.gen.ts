@@ -40,6 +40,8 @@ import { Route as AppCardsNewRouteImport } from './routes/_app.cards.new'
 import { Route as AppCardsReviewRouteImport } from './routes/_app.cards.review'
 import { Route as AppCouncilIndexRouteImport } from './routes/_app.council.index'
 import { Route as AppCouncilSessionIdRouteImport } from './routes/_app.council.$sessionId'
+import { Route as AppCoursesIndexRouteImport } from './routes/_app.courses.index'
+import { Route as AppCoursesCourseIdRouteImport } from './routes/_app.courses.$courseId'
 import { Route as AppGroupsIndexRouteImport } from './routes/_app.groups.index'
 import { Route as AppGroupsGroupIdRouteImport } from './routes/_app.groups.$groupId'
 import { Route as AppGroupsJoinRouteImport } from './routes/_app.groups.join'
@@ -212,6 +214,16 @@ const AppCouncilSessionIdRoute = AppCouncilSessionIdRouteImport.update({
   path: '/council/$sessionId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCoursesIndexRoute = AppCoursesIndexRouteImport.update({
+  id: '/courses/',
+  path: '/courses/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCoursesCourseIdRoute = AppCoursesCourseIdRouteImport.update({
+  id: '/courses/$courseId',
+  path: '/courses/$courseId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGroupsIndexRoute = AppGroupsIndexRouteImport.update({
   id: '/groups/',
   path: '/groups/',
@@ -337,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/cards/new': typeof AppCardsNewRoute
   '/cards/review': typeof AppCardsReviewRoute
   '/council/$sessionId': typeof AppCouncilSessionIdRoute
+  '/courses/$courseId': typeof AppCoursesCourseIdRoute
   '/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/groups/join': typeof AppGroupsJoinRoute
   '/library/$itemId': typeof AppLibraryItemIdRoute
@@ -346,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof PublicAuthCallbackRoute
   '/cards/': typeof AppCardsIndexRoute
   '/council/': typeof AppCouncilIndexRoute
+  '/courses/': typeof AppCoursesIndexRoute
   '/groups/': typeof AppGroupsIndexRoute
   '/library/': typeof AppLibraryIndexRoute
   '/tasks/': typeof AppTasksIndexRoute
@@ -386,6 +400,7 @@ export interface FileRoutesByTo {
   '/cards/new': typeof AppCardsNewRoute
   '/cards/review': typeof AppCardsReviewRoute
   '/council/$sessionId': typeof AppCouncilSessionIdRoute
+  '/courses/$courseId': typeof AppCoursesCourseIdRoute
   '/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/groups/join': typeof AppGroupsJoinRoute
   '/library/$itemId': typeof AppLibraryItemIdRoute
@@ -395,6 +410,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof PublicAuthCallbackRoute
   '/cards': typeof AppCardsIndexRoute
   '/council': typeof AppCouncilIndexRoute
+  '/courses': typeof AppCoursesIndexRoute
   '/groups': typeof AppGroupsIndexRoute
   '/library': typeof AppLibraryIndexRoute
   '/tasks': typeof AppTasksIndexRoute
@@ -438,6 +454,7 @@ export interface FileRoutesById {
   '/_app/cards/new': typeof AppCardsNewRoute
   '/_app/cards/review': typeof AppCardsReviewRoute
   '/_app/council/$sessionId': typeof AppCouncilSessionIdRoute
+  '/_app/courses/$courseId': typeof AppCoursesCourseIdRoute
   '/_app/groups/$groupId': typeof AppGroupsGroupIdRoute
   '/_app/groups/join': typeof AppGroupsJoinRoute
   '/_app/library/$itemId': typeof AppLibraryItemIdRoute
@@ -448,6 +465,7 @@ export interface FileRoutesById {
   '/_app/_chat/': typeof AppChatIndexRoute
   '/_app/cards/': typeof AppCardsIndexRoute
   '/_app/council/': typeof AppCouncilIndexRoute
+  '/_app/courses/': typeof AppCoursesIndexRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
   '/_app/library/': typeof AppLibraryIndexRoute
   '/_app/tasks/': typeof AppTasksIndexRoute
@@ -490,6 +508,7 @@ export interface FileRouteTypes {
     | '/cards/new'
     | '/cards/review'
     | '/council/$sessionId'
+    | '/courses/$courseId'
     | '/groups/$groupId'
     | '/groups/join'
     | '/library/$itemId'
@@ -499,6 +518,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/cards/'
     | '/council/'
+    | '/courses/'
     | '/groups/'
     | '/library/'
     | '/tasks/'
@@ -539,6 +559,7 @@ export interface FileRouteTypes {
     | '/cards/new'
     | '/cards/review'
     | '/council/$sessionId'
+    | '/courses/$courseId'
     | '/groups/$groupId'
     | '/groups/join'
     | '/library/$itemId'
@@ -548,6 +569,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/cards'
     | '/council'
+    | '/courses'
     | '/groups'
     | '/library'
     | '/tasks'
@@ -590,6 +612,7 @@ export interface FileRouteTypes {
     | '/_app/cards/new'
     | '/_app/cards/review'
     | '/_app/council/$sessionId'
+    | '/_app/courses/$courseId'
     | '/_app/groups/$groupId'
     | '/_app/groups/join'
     | '/_app/library/$itemId'
@@ -600,6 +623,7 @@ export interface FileRouteTypes {
     | '/_app/_chat/'
     | '/_app/cards/'
     | '/_app/council/'
+    | '/_app/courses/'
     | '/_app/groups/'
     | '/_app/library/'
     | '/_app/tasks/'
@@ -845,6 +869,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCouncilSessionIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/courses/': {
+      id: '/_app/courses/'
+      path: '/courses'
+      fullPath: '/courses/'
+      preLoaderRoute: typeof AppCoursesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/courses/$courseId': {
+      id: '/_app/courses/$courseId'
+      path: '/courses/$courseId'
+      fullPath: '/courses/$courseId'
+      preLoaderRoute: typeof AppCoursesCourseIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/groups/': {
       id: '/_app/groups/'
       path: '/groups'
@@ -1009,6 +1047,7 @@ interface AppRouteChildren {
   AppCardsNewRoute: typeof AppCardsNewRoute
   AppCardsReviewRoute: typeof AppCardsReviewRoute
   AppCouncilSessionIdRoute: typeof AppCouncilSessionIdRoute
+  AppCoursesCourseIdRoute: typeof AppCoursesCourseIdRoute
   AppGroupsGroupIdRoute: typeof AppGroupsGroupIdRoute
   AppGroupsJoinRoute: typeof AppGroupsJoinRoute
   AppLibraryItemIdRoute: typeof AppLibraryItemIdRoute
@@ -1017,6 +1056,7 @@ interface AppRouteChildren {
   AppWriterDocumentIdRoute: typeof AppWriterDocumentIdRoute
   AppCardsIndexRoute: typeof AppCardsIndexRoute
   AppCouncilIndexRoute: typeof AppCouncilIndexRoute
+  AppCoursesIndexRoute: typeof AppCoursesIndexRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
   AppLibraryIndexRoute: typeof AppLibraryIndexRoute
   AppTasksIndexRoute: typeof AppTasksIndexRoute
@@ -1045,6 +1085,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCardsNewRoute: AppCardsNewRoute,
   AppCardsReviewRoute: AppCardsReviewRoute,
   AppCouncilSessionIdRoute: AppCouncilSessionIdRoute,
+  AppCoursesCourseIdRoute: AppCoursesCourseIdRoute,
   AppGroupsGroupIdRoute: AppGroupsGroupIdRoute,
   AppGroupsJoinRoute: AppGroupsJoinRoute,
   AppLibraryItemIdRoute: AppLibraryItemIdRoute,
@@ -1053,6 +1094,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppWriterDocumentIdRoute: AppWriterDocumentIdRoute,
   AppCardsIndexRoute: AppCardsIndexRoute,
   AppCouncilIndexRoute: AppCouncilIndexRoute,
+  AppCoursesIndexRoute: AppCoursesIndexRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
   AppLibraryIndexRoute: AppLibraryIndexRoute,
   AppTasksIndexRoute: AppTasksIndexRoute,

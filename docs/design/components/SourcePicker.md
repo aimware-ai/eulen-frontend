@@ -23,6 +23,7 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | `onValueChange` | `(next: SourceSelection \| null) => void` | required | a choice, applied at once |
 | `files` | `readonly SourceOption[]` | required | the student's ready files in this conversation and the draft |
 | `library` | `LibrarySearch` | required | the Library as the screen searches it: `query`, `onQueryChange`, `results`, `waiting` (files that would be listed are still being read), `pending`, `failed`, `onRetry` |
+| `courses` | `CourseSearch \| null` | required | the catalogue as the screen searches it (`46-courses.md` §4.4): `query`, `onQueryChange`, `results` (the student's plan while nothing is typed, any course once something is), `pending`, `failed`, `onRetry`; null for someone Courses are not for (a researcher), which leaves the tab out |
 | `course` | `string \| null` | required | what the profile declares the student studies ("Biology · King Saud University"), or `null`, which leaves the choice out |
 | `max` | `number` | required | the most sources one message takes (the backend's `MAX_SCOPE_IDS`, 50) |
 | `onOpenChange` | `(open: boolean) => void` | none | the Library is searched only while the panel is open |
@@ -36,10 +37,12 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | Control | a ghost, sm `Button` with the Library icon, "Sources" and, once any are chosen, the count | the composer controls' size; the icon alone, with a tooltip, where the bar's words would wrap it and under 30 rem |
 | Count | a pill after the words | caption, SemiBold, tabular digits, the inverse colors (the text color as fill), 1.25 rem tall |
 | Panel | `PopoverContent`, titled "Answer only from", described | above the composer, 24 rem wide, on the menu surface |
-| Kinds | segmented `Tabs`, sm: Chat files, Library, My studies | My studies only with a `course` |
+| Kinds | segmented `Tabs`, sm: Chat files, Library, Writer, Courses, My studies | My studies only with a `course` |
 | A replacing note | `output` | footnote, secondary: "Choosing here replaces what you chose in {kind}." |
 | Files, Library items | a `CheckboxGroup`, sm, named by its kind | scrolls within `min(16rem, 40vh)`; chosen ones first |
-| Library search | `Input` type search, sm, labeled | above its rows |
+| Library search | `SearchField`, sm, labeled | above its rows |
+| Writer | a `CheckboxGroup`, sm, named Writer: the student's documents, most recently edited first, with "Show more" for the next page | no search: the `@` list finds one by name (added 2026-12-22, `32-writer.md` §4.7) |
+| Courses | `SearchField`, sm, labeled "Search courses", above a `RadioGroup` named Courses: one course, each with its university where searched | the chosen course first, kept while the search no longer finds it (added 2026-12-21, `46-courses.md` §4.4) |
 | My studies | one `Checkbox`: "Answer from what I study", described by the course | |
 | Limit note | `output` | "You can choose up to {max} sources." |
 | Actions | Clear (ghost, sm, only with a choice), Done (`PopoverClose`) | at the end |
@@ -75,6 +78,8 @@ grounding: WCAG 2.2 (1.3.1, 2.1.1, 2.4.3, 2.5.3, 3.3.1, 4.1.2, 4.1.3); WAI-ARIA 
 | `composer.scope` (the panel's title) | Answer only from | الإجابة فقط من |
 | `sourcePicker.description` | Choose what this answer comes from. With nothing chosen, Eulen decides. | اختر ما تُبنى عليه هذه الإجابة. إن لم تختر شيئًا، يختار Eulen. |
 | `sourcePicker.files` / `.library` / `.course` | Chat files / Library / My studies | ملفات المحادثة / المكتبة / دراستي |
+| `sourcePicker.courses` / `.courses.search` | Courses / Search courses | المقررات / ابحث في المقررات |
+| `sourcePicker.courses.empty` / `.none` / `.failed` | Search for a course by its name or code. / No course matches that. / Couldn’t find courses. | ابحث عن مقرر باسمه أو رمزه. / لا يوجد مقرر يطابق ذلك. / تعذّر العثور على المقررات. |
 | `sourcePicker.course.choice` | Answer from what I study | أجب مما أدرسه |
 | `sourcePicker.course.both` | {major} · {university} | {major} · {university} |
 | `sourcePicker.replaces` | Choosing here replaces what you chose in {kind}. | ما تختاره هنا يحلّ محلّ ما اخترته في {kind}. |
@@ -112,7 +117,7 @@ The count keeps its pill in `ButtonText` and `ButtonFace`; everything else is th
 
 ## Tests
 
-- Unit: `SourcePicker.test.tsx` (tabs, choosing several, Clear, the replacing note, search, a chosen item kept, empty, loading and failed, My studies, the limit, Done's focus, Arabic plurals); `store.test.ts` (several sources and the course across a reload; a one-source draft read); `Composer.test.tsx` (a chip per source).
+- Unit: `SourcePicker.test.tsx` (tabs, choosing several, Clear, the replacing note, search, a chosen item kept, empty, loading and failed, Courses (one choice, search, the chosen course kept, empty, no match, failed), My studies, the limit, Done's focus, Arabic plurals); `store.test.ts` (several sources and the course across a reload; a one-source draft read); `Composer.test.tsx` (a chip per source).
 - End to end, in Chromium, Firefox and WebKit: `e2e/answer-tools.spec.ts` (choosing, the name, the note, search, WCAG scans with the panel open, Arabic order).
 
 ## Open items

@@ -5,12 +5,12 @@ import { useRouterAnchor } from "./anchor";
 import "./studies-line.css";
 
 /**
- * The context line under the composer (20-chat.md §16, N8; blueprint §9.4): what the student has said
- * they study, so it is never a mystery what Eulen keeps in mind when it answers, with the way to change
+ * The context line under the composer (20-chat.md §16, N8; blueprint §9.4): what the person has said
+ * of where they study or work, so it is never a mystery what Eulen keeps in mind when it answers, with the way to change
  * it (Settings' profile). Only what the account holds is named, each name in its own direction; with
- * neither the university nor the major there is no line (the studies nudge asks for them instead).
+ * neither the university nor the major, as a researcher may leave them, there is no line.
  * It reads the account from the cache every profile edit writes its answer into, so it follows a change
- * made in the nudge or in Settings at once.
+ * made in Settings at once.
  */
 export function StudiesLine({ me }: { me: Me }) {
   const intl = useIntl();

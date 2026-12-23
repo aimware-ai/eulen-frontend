@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Ellipsis, FileDown, Lock, Plus, Presentation, Sheet, Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Ellipsis, FileDown, History, Lock, Plus, Presentation, Sheet, Trash2 } from "lucide-react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import {
@@ -15,6 +15,7 @@ import {
 } from "../../components/dropdown";
 import { Placeholder } from "../../components/placeholder";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/popover";
+import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { toast } from "../../components/toast/toast";
 import { Tooltip } from "../../components/tooltip";
@@ -24,20 +25,30 @@ import { useCapabilities } from "../capabilities";
 import { when } from "../cards/format";
 import { useRouterAnchor } from "../chat/anchor";
 import { failureToast } from "../chat/failures";
+import { CourseFilter } from "../courses/CourseFilter";
+import { RemovedDialog } from "../removed/RemovedDialog";
 import { useMe } from "../preferences/usePreferences";
 import { createDocument, type DocumentSummary } from "./api";
 import type { EditorKind } from "./kinds";
 import { emptySheet } from "./sheet";
 import { emptySlides } from "./slides";
-import { EXPORT_FORMATS, useDeleteDocument, useDocumentExport } from "./actions";
-import { documentKey, flatten, refreshLists, useDocuments } from "./queries";
+import {
+  EXPORT_FORMATS,
+  useDeleteDocument,
+  useDocumentExport,
+  useRestoreDocument,
+} from "./actions";
+import { validateWriterSearch, type WriterSearch } from "./search";
+import { useDocumentItems } from "./useDocumentItems";
+import { documentKey, flatten, refreshLists, useDocuments, useRemovedDocuments } from "./queries";
 import { WriterI18n } from "./WriterI18n";
-import { isolate, kindWords, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { kindWords, useT } from "./words";
 import "./writer.css";
 
 /**
  * One document in the list: its title as the row's link, then its kind and when it was last edited, and
- * its menu beside the link: Download in the formats of its kind, and Delete.
+ * its menu beside the link: what can be done with it, Download in the formats of its kind, and Delete.
  */
 function DocumentRow({ document, now }: { document: DocumentSummary; now: number }) {
   const t = useT();
@@ -47,6 +58,8 @@ function DocumentRow({ document, now }: { document: DocumentSummary; now: number
   const exportDocument = useDocumentExport();
   const formats = EXPORT_FORMATS[document.kind] ?? [];
   const kind = kindWords(t, document.kind);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const own = useDocumentItems(document, trigger, null);
   return (
     <li className="eulen-writer-row">
       <Link
@@ -66,6 +79,7 @@ function DocumentRow({ document, now }: { document: DocumentSummary; now: number
       <Dropdown>
         <Tooltip label={intl.formatMessage({ id: "threadMenu.moreShort" })}>
           <DropdownTrigger
+            ref={trigger}
             variant="ghost"
             size="sm"
             iconOnly
@@ -74,7 +88,8 @@ function DocumentRow({ document, now }: { document: DocumentSummary; now: number
             <Ellipsis strokeWidth={2} />
           </DropdownTrigger>
         </Tooltip>
-        <DropdownContent align="end" width="14rem">
+        <DropdownContent align="end" width="16rem">
+          {own.items}
           {formats.length === 0 ? null : (
             <>
               <DropdownSub>
@@ -89,9 +104,9 @@ function DocumentRow({ document, now }: { document: DocumentSummary; now: number
                   ))}
                 </DropdownContent>
               </DropdownSub>
-              <DropdownSeparator />
             </>
           )}
+          <DropdownSeparator />
           <DropdownItem
             icon={<Trash2 strokeWidth={2} />}
             variant="destructive"
@@ -101,6 +116,7 @@ function DocumentRow({ document, now }: { document: DocumentSummary; now: number
           </DropdownItem>
         </DropdownContent>
       </Dropdown>
+      {own.picker}
     </li>
   );
 }
@@ -108,8 +124,9 @@ function DocumentRow({ document, now }: { document: DocumentSummary; now: number
 /**
  * Starts a new document of a kind and opens it. A document needs a title, so it starts with the
  * interface's "Untitled …", which the student renames in place; it is never invented from their text.
+ * Where the list shows one course, what is started there is filed under it.
  */
-function NewButton({ kind }: { kind: EditorKind }) {
+function NewButton({ kind, course }: { kind: EditorKind; course: string | null }) {
   const t = useT();
   const intl = useIntl();
   const client = useApiClient();
@@ -124,7 +141,7 @@ function NewButton({ kind }: { kind: EditorKind }) {
         : kind === "slides"
           ? [t("writer.untitled.slides"), emptySlides()]
           : [t("writer.untitled"), { blocks: [] }];
-    createDocument(client, kind, title, content).then(
+    createDocument(client, kind, title, content, course).then(
       (document) => {
         queryClient.setQueryData(documentKey(document.id), document);
         void refreshLists(queryClient);
@@ -198,23 +215,102 @@ function LockedNewButton({ kind }: { kind: "sheet" | "slides" }) {
  * plan's `writer` reaches past `document` (the backend's own rule), shown locked where it does not.
  * While the plan is not yet known they are offered, and the backend refuses what it does not include.
  */
-function NewButtons() {
+function NewButtons({ course }: { course: string | null }) {
   const access = useCapabilities().data?.capabilities.writer;
   const locked = access === "document";
   return (
     <>
-      <NewButton kind="doc" />
-      {locked ? <LockedNewButton kind="sheet" /> : <NewButton kind="sheet" />}
-      {locked ? <LockedNewButton kind="slides" /> : <NewButton kind="slides" />}
+      <NewButton kind="doc" course={course} />
+      {locked ? <LockedNewButton kind="sheet" /> : <NewButton kind="sheet" course={course} />}
+      {locked ? <LockedNewButton kind="slides" /> : <NewButton kind="slides" course={course} />}
     </>
+  );
+}
+
+/** How long typing rests before the search is asked for, as the Library's does (26-library.md §5). */
+const SEARCH_DELAY_MS = 300;
+
+/** The address of a search: what is empty is left out of it. */
+function searchOf(q: string, course: string | null): WriterSearch {
+  return { ...(q === "" ? {} : { q }), ...(course === null ? {} : { course }) };
+}
+
+/** How many deleted documents the backend lists (`REMOVED_LIMIT`). */
+const MAX_REMOVED = 100;
+
+/** The documents deleted lately, each with Bring back. */
+function Removed({
+  onClose,
+  finalFocus,
+}: {
+  onClose: () => void;
+  finalFocus: RefObject<HTMLElement | null>;
+}) {
+  const t = useT();
+  const intl = useIntl();
+  const query = useRemovedDocuments(true);
+  const restore = useRestoreDocument();
+  return (
+    <RemovedDialog
+      entries={(query.data ?? []).map((document) => ({
+        id: document.id,
+        title: document.title,
+        kind: kindWords(t, document.kind),
+        deletedAt: document.deleted_at,
+      }))}
+      pending={query.isPending}
+      failed={query.isError && query.data === undefined}
+      onRetry={() => void query.refetch()}
+      onRestore={(entry) => restore(entry.id, entry.title)}
+      onClose={onClose}
+      finalFocus={finalFocus}
+      words={{
+        title: t("writer.removed.title"),
+        description: t("writer.removed.body", { max: MAX_REMOVED }),
+        empty: t("writer.removed.empty"),
+        failed: t("writer.removed.failed"),
+        tryAgain: t("writer.tryAgain"),
+        restore: t("writer.removed.restore"),
+        restoreNamed: (title) => t("writer.removed.restore.label", { title: isolate(title) }),
+        deleted: (at) => t("writer.removed.when", { when: at }),
+        close: intl.formatMessage({ id: "modal.close" }),
+      }}
+    />
   );
 }
 
 function Documents() {
   const t = useT();
+  const navigate = useNavigate();
+  // Checked again here, so the page reads the same words wherever it is drawn.
+  const { q = "", course = null } = validateWriterSearch(useSearch({ strict: false }));
+  const [typed, setTyped] = useState(q);
+  const [removed, setRemoved] = useState(false);
+  const removedButton = useRef<HTMLButtonElement>(null);
+  const filtered = q !== "" || course !== null;
+
+  const show = (next: WriterSearch) =>
+    void navigate({ to: "/writer", search: next, replace: true });
+
+  // Typing rests, then the search goes into the address (replaced, so Back leaves the page).
+  useEffect(() => {
+    const next = typed.trim();
+    if (next === q) return undefined;
+    const timer = setTimeout(() => {
+      void navigate({ to: "/writer", search: searchOf(next, course), replace: true });
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [typed, q, course, navigate]);
+
+  // The address changed some other way (Back, a link): the field follows it, during this render.
+  const [followed, setFollowed] = useState(q);
+  if (followed !== q) {
+    setFollowed(q);
+    if (q !== typed.trim()) setTyped(q);
+  }
   const online = useOnline();
   const [now] = useState(() => Date.now());
-  const query = useDocuments();
+  const query = useDocuments({ q, course });
   const documents = flatten(query.data);
 
   let body;
@@ -230,6 +326,27 @@ function Documents() {
         action={
           <Button variant="outline" onClick={() => void query.refetch()}>
             {t("writer.tryAgain")}
+          </Button>
+        }
+      />
+    );
+  } else if (documents.length === 0 && !query.hasNextPage && filtered) {
+    body = (
+      <StateMessage
+        tone="empty"
+        character="idle"
+        title={t("writer.none.title")}
+        description={t(q === "" ? "writer.none.course" : "writer.none.body")}
+        headingLevel={2}
+        action={
+          <Button
+            variant="outline"
+            onClick={() => {
+              setTyped("");
+              show({});
+            }}
+          >
+            {t("writer.none.clear")}
           </Button>
         }
       />
@@ -276,11 +393,40 @@ function Documents() {
     <div className="eulen-settings-page eulen-writer-page">
       <div className="eulen-writer-column">
         <div className="eulen-writer-toolbar-row">
-          <NewButtons />
+          <NewButtons course={course} />
         </div>
+        <div className="eulen-writer-toolbar-row">
+          {filtered || typed !== "" || documents.length > 0 ? (
+            <SearchField
+              className="eulen-writer-search"
+              aria-label={t("writer.search.label")}
+              placeholder={t("writer.search.label")}
+              value={typed}
+              maxLength={200}
+              onValueChange={setTyped}
+            />
+          ) : null}
+          <CourseFilter value={course} onChange={(next) => show(searchOf(q, next))} />
+          <Button
+            ref={removedButton}
+            variant="ghost"
+            size="sm"
+            leadingIcon={<History strokeWidth={2} />}
+            onClick={() => setRemoved(true)}
+          >
+            {t("writer.removed.open")}
+          </Button>
+        </div>
+        {/* Always there, so a change of its words is heard, once the whole answer is known. */}
+        <output className="eulen-visually-hidden">
+          {filtered && query.isSuccess && !query.isFetching && !query.hasNextPage
+            ? t("writer.search.count", { count: documents.length })
+            : null}
+        </output>
         {online ? null : <output className="eulen-writer-offline">{t("writer.offline")}</output>}
         {body}
       </div>
+      {removed ? <Removed onClose={() => setRemoved(false)} finalFocus={removedButton} /> : null}
     </div>
   );
 }

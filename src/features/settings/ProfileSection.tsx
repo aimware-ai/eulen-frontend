@@ -6,6 +6,7 @@ import { Input } from "../../components/input";
 import { ConfirmModal } from "../../components/modal";
 import { Radio, RadioGroup } from "../../components/radio";
 import { ReferenceId } from "../../components/reference-id";
+import { Select } from "../../components/select";
 import { toast } from "../../components/toast/toast";
 import { useApiClient } from "../../lib/api";
 import {
@@ -18,15 +19,28 @@ import {
   useUploadPicture,
 } from "../people";
 import { ME_KEY, type Me } from "../preferences";
-import { updateProfile } from "../preferences/api";
+import { type ProfileField, ROLES, updateProfile } from "../preferences/api";
 import {
+  ACADEMIC_YEARS,
+  canBeUnlisted,
+  changesStudies,
+  hasMajor,
+  missingFrom,
   type ProfileFields,
   profileChangeOf,
   profileFieldsOf,
   profileRefusal,
+  withCountry,
   withProfile,
+  withRole,
+  withUniversity,
+  withUnlisted,
 } from "../preferences/profile";
 import { failureToast } from "../chat/failures";
+import { languageOf, nameIn } from "../courses/api";
+import { CountryFlag } from "../courses/marks";
+import { MY_COURSES_KEY, useCountries } from "../courses/queries";
+import { CatalogueFailed, MajorField, UniversityField } from "../courses/StudiesFields";
 import { SettingsBlock, useT } from "./parts";
 
 interface Said {
@@ -183,7 +197,51 @@ function Identity({ me }: { me: Me }) {
   );
 }
 
-/** Name, studies, how the student uses Eulen and where they live: one form with Save (S2). */
+/** The country whose universities are offered, from the ones Eulen is offered in. */
+function CountryField({
+  value,
+  onValueChange,
+  error,
+}: {
+  value: string;
+  onValueChange: (code: string) => void;
+  error: string | undefined;
+}) {
+  const t = useT();
+  const locale = languageOf(useIntl());
+  const countries = useCountries();
+  if (countries.isError && countries.data === undefined) {
+    return <CatalogueFailed onRetry={() => void countries.refetch()} />;
+  }
+  return (
+    <Select
+      label={t("settings.profile.country")}
+      options={(countries.data ?? []).map((country) => ({
+        value: country.code,
+        label: nameIn(locale, country),
+        icon: <CountryFlag code={country.code} />,
+      }))}
+      value={value === "" ? null : value}
+      onValueChange={(code) => {
+        if (code !== null) onValueChange(code);
+      }}
+      placeholder={t("settings.profile.country.choose")}
+      disabled={countries.data === undefined}
+      fullWidth
+      {...(error === undefined ? {} : { error })}
+    />
+  );
+}
+
+/** What each role is asked for that the form can lack; the role itself is always held (setup asks it). */
+const MISSING = {
+  country: "settings.profile.missing.country",
+  university: "settings.profile.missing.university",
+  major: "settings.profile.missing.major",
+  academic_year: "settings.profile.missing.academic_year",
+} as const satisfies Partial<Record<ProfileField, string>>;
+
+/** Name, where they live, the role and what it studies or teaches: one form with Save (S2). */
 function Details({ me }: { me: Me }) {
   const t = useT();
   const intl = useIntl();
@@ -198,21 +256,36 @@ function Details({ me }: { me: Me }) {
   const [refused, setRefused] = useState<string | null>(null);
   const change = profileChangeOf(saved, fields);
   const changed = Object.keys(change).length > 0;
+  /** Said once a save was tried: until then an unfinished form is only unfinished. */
+  const [tried, setTried] = useState(false);
+  const missing = missingFrom(fields);
+  const problem = (field: keyof typeof MISSING) =>
+    tried && missing.includes(field) ? t(MISSING[field]) : undefined;
   const set = (key: keyof ProfileFields) => (value: string) =>
     setFields((current) => ({ ...current, [key]: value }));
 
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!changed || saving.current) return;
+    // The backend takes the studies whole or not at all: what is missing is said beside its field.
+    if (changesStudies(change) || "academic_year" in change) {
+      setTried(true);
+      if (missing.length > 0) return;
+    }
     saving.current = true;
     setPending(true);
     setRefused(null);
     try {
       const answer = await updateProfile(client, change, crypto.randomUUID());
       queryClient.setQueryData<Me>(ME_KEY, (current) => withProfile(current, answer.me));
+      // The student's own courses follow their role, university and major.
+      if (changesStudies(change)) {
+        void queryClient.invalidateQueries({ queryKey: MY_COURSES_KEY });
+      }
       const now = profileFieldsOf(answer.me);
       setSaved(now);
       setFields(now);
+      setTried(false);
       // Eulen's own words when the student's studies moved (blueprint §5.10), else a plain "Saved".
       const signal = answer.signals.find((each) => each.name === "profile.context_changed");
       toast({
@@ -265,32 +338,68 @@ function Details({ me }: { me: Me }) {
           autoComplete="country-name"
           dir="auto"
         />
-        <Input
-          label={t("settings.profile.university")}
-          description={t("settings.profile.studies.description")}
-          value={fields.university}
-          onValueChange={set("university")}
-          autoComplete="organization"
-          dir="auto"
-        />
-        <Input
-          label={t("settings.profile.major")}
-          value={fields.major}
-          onValueChange={set("major")}
-          dir="auto"
-        />
       </div>
       <RadioGroup
         legend={t("settings.profile.role")}
         value={fields.role === "" ? null : fields.role}
         onValueChange={(value) => {
-          if (value === "student" || value === "teacher") set("role")(value);
+          const role = ROLES.find((each) => each === value);
+          if (role !== undefined) setFields((current) => withRole(current, role));
         }}
         orientation="horizontal"
       >
-        <Radio value="student" label={t("settings.profile.role.student")} />
-        <Radio value="teacher" label={t("settings.profile.role.teacher")} />
+        {ROLES.map((role) => (
+          <Radio key={role} value={role} label={t(`settings.profile.role.${role}`)} />
+        ))}
       </RadioGroup>
+      <CountryField
+        value={fields.country}
+        onValueChange={(code) => setFields((current) => withCountry(current, code))}
+        error={problem("country")}
+      />
+      <UniversityField
+        country={fields.country}
+        value={fields.university_id}
+        onValueChange={(id) => setFields((current) => withUniversity(current, id))}
+        saved={me.university}
+        error={problem("university")}
+        unlisted={
+          canBeUnlisted(fields.role)
+            ? {
+                checked: fields.university_unlisted,
+                onCheckedChange: (checked) =>
+                  setFields((current) => withUnlisted(current, checked)),
+              }
+            : undefined
+        }
+      />
+      {hasMajor(fields.role) && !fields.university_unlisted ? (
+        <MajorField
+          universityId={fields.university_id}
+          value={fields.major_id}
+          onValueChange={set("major_id")}
+          saved={me.major}
+          error={problem("major")}
+        />
+      ) : null}
+      {fields.role === "student" ? (
+        <Select
+          label={t("settings.profile.year")}
+          options={ACADEMIC_YEARS.map((year) => ({
+            value: String(year),
+            label: t(`settings.profile.year.${year}`),
+          }))}
+          value={fields.academic_year === "" ? null : fields.academic_year}
+          onValueChange={(year) => {
+            if (year !== null) set("academic_year")(year);
+          }}
+          placeholder={t("settings.profile.year.choose")}
+          fullWidth
+          {...(problem("academic_year") === undefined
+            ? {}
+            : { error: problem("academic_year") ?? "" })}
+        />
+      ) : null}
       {refused === null ? null : (
         <p className="eulen-settings-said" role="alert" dir="auto">
           {refused}

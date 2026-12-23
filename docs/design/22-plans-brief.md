@@ -132,7 +132,7 @@ The server's wording is shown whole, as a paragraph: never shortened, never rest
 All exist and are approved (`00-index.md`):
 - Card (outline and filled)
 - Button, ButtonLink and the async button
-- Tabs (segmented, for the billing period)
+- Segmented control (for the billing period)
 - Badge ("Your plan")
 - Banner (information, warning)
 - Usage Meter
@@ -144,12 +144,12 @@ All exist and are approved (`00-index.md`):
 - Reference ID
 - Composer (its block)
 
-**Nothing new is built.** A plan card is a Card composed by the feature module, not a new base component. The billing period uses the Tabs because it switches views of the same content in place (`components/Tabs.md`). Prices change with the Tabs' panel, and the Tabs' indicator glides as it already does.
+**Nothing new is built.** A plan card is a Card composed by the feature module, not a new base component. The billing period is a Segmented control (`components/SegmentedControl.md`), the one control added since (2026-12-23; it was the segmented Tabs): it is a setting that re-prices the same plans, not a set of panels. Prices change in place, and its pill glides as the Tabs' did.
 
 ## 7. Motion
 
 Only what the components already do (`09-motion.md`):
-- the Tabs' indicator gliding;
+- the Segmented control's pill gliding;
 - the async button's spinner;
 - a Banner arriving and closing;
 - the Disclosure opening.
@@ -339,7 +339,7 @@ No string names Stripe, a provider, webhooks or confirmation mechanics (`CLAUDE.
 - one primary action per view (§4);
 - paying students see the comparison without Choose (§5.3);
 - only what the web app offers today is listed (with P6);
-- the Tabs for the billing period;
+- the Tabs for the billing period (a Segmented control since 2026-12-23, awaiting the founders' review, §6);
 - no new component;
 - the fallback's wording shown whole;
 - no confirmation for turning the fallback off;
@@ -361,7 +361,7 @@ No string names Stripe, a provider, webhooks or confirmation mechanics (`CLAUDE.
 
 ## 12. Direction and mixed text
 
-- **Mirroring.** The whole layout mirrors in Arabic: card order, the Tabs, the Banner's icon and action, the Disclosure's chevron. Not mirrored: the lock, the check, the logo, the Usage Meter's direction of fill relative to its own reading direction, which follows the component's own RTL rule (`components/UsageMeter.md`).
+- **Mirroring.** The whole layout mirrors in Arabic: card order, the Segmented control, the Banner's icon and action, the Disclosure's chevron. Not mirrored: the lock, the check, the logo, the Usage Meter's direction of fill relative to its own reading direction, which follows the component's own RTL rule (`components/UsageMeter.md`).
 - **Isolation.** These are always in their own direction:
   - `{plan}` (Latin in Arabic), in `<bdi>`;
   - `{institution}` (the backend's text, either script), in `dir="auto"`;
@@ -373,7 +373,7 @@ No string names Stripe, a provider, webhooks or confirmation mechanics (`CLAUDE.
 ## 13. Accessibility (`CLAUDE.md` §4.4)
 
 - **The plans:** a list (`ul`) of cards. Each card's title is a heading, its price is read as one phrase ("89 dollars a year, about 24 cents a day": $89 ÷ 365, rounded half-up to the cent by the backend), and its button's name includes the plan ("Choose Plus"). Emphasis never relies on color: the emphasized plan is also first, filled and has the primary button.
-- **The billing period:** the Tabs' keyboard model (arrows, Home and End). The panel's change is announced through the selected tab.
+- **The billing period:** a radio group: one tab stop, and arrow keys that move and choose. The change is announced through the chosen radio.
 - **Outcomes:** every confirmation state is a polite live announcement, once, never repeated per poll. "Not confirmed yet" is a status message (WCAG 4.1.3), not an alert. No time limit is imposed on the student (WCAG 2.2.1): polling waits, the student never has to.
 - **Focus:**
   - after the return, on the destination's heading;

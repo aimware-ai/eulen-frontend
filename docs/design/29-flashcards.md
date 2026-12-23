@@ -32,14 +32,18 @@ Borrowed, where it serves: from **aviation checklists**, one item in view, an ex
 
 - Bar heading "Flashcards". At the top, **New set** (primary, ink).
 - **What's due**, when anything is: one Card with "{count} cards due" (the backend's `total_due`), a line "From your sets, mixed together so you practice telling them apart.", and **Review due cards**. When nothing is due, this card is absent; no "all caught up" praise.
-- **The sets**, newest first, as rows (not cards: hairlines group them, 02-direction §6.3). Each row: the title (the row's link), then one meta line: kind ("Flashcards" or "Quiz") · "{count} cards" · the schedule ("{n} due", or "Next review {relative}", or "Not studied yet"). "{n} due" is a Badge (words, not color alone). At the row's end, beside the link and never inside it, the set's menu (⋯, named "More for {title}"): "Export as CSV" and "Delete set", the same menu, words, confirmation and toasts as on the set's page (§4.2, §5), so neither needs the set opened first.
+- **What was missed**, when anything was: one line, "{count} cards you last got wrong", with **Go over them** (§4.9). Quieter than what is due, and absent when there is nothing.
+- **A study session**, when there is more than one kind of thing to study: one line, "Have a few minutes? Study what matters most now, in one session.", with **Start a study session** (`46-courses.md` §6.1).
+- **The sets**, newest first, as rows (not cards: hairlines group them, 02-direction §6.3). Each row: the title (the row's link), then one meta line: kind ("Flashcards", "Quiz" or "Key terms") · "{count} cards" · the schedule ("{n} due", "{n} not studied yet" and, with nothing due, "Next review {relative}": only the parts that are true). "{n} due" is a Badge (words, not color alone). At the row's end, beside the link and never inside it, the set's menu (⋯, named "More for {title}"): the set's course (`46-courses.md` §4.3.1), "Rename", "Export as CSV", "Share with a group…" for a student who may post in one (`24-study-groups.md` §4.8) and "Delete set", the same menu, words, confirmation and toasts as on the set's page (§4.2, §5), so neither needs the set opened first.
 - More than one page: "Show more" at the end.
 
 ### 4.2 A set (`/cards/$setId`)
 
-- The bar's heading stays "Flashcards" (the workspace names the section, as the Library's items do); the set's title is the page's own heading. Under it the meta line (kind · count · created date) and, when the set was made from something, "Made from {Library item title}" or "Made from an answer", linking there.
-- **The primary action**: "Review {n} due" when some are due, with "Study all" beside it (secondary); otherwise "Study" (all). The set's menu (⋯): "Export as CSV", "Delete set".
+- The bar's heading stays "Flashcards" (the workspace names the section, as the Library's items do); the set's title is the page's own heading. Under it the meta line (kind · count · created date) and, when the set was made from something, "Made from {Library item title}" or "Made from an answer", linking there; a set made from chosen pages names them ("Pages 12–20").
+- **The primary action**: "Review {n} due" when some are due, with "Study all" beside it (secondary); otherwise "Study" (all). The set's menu (⋯): its course (`46-courses.md` §4.3.1), "Rename", "Export as CSV", "Share with a group…", "Delete set".
 - **The schedule**, one line: "{due} due · {new} not studied yet · Next review {relative}" (only the parts that are true), and a Disclosure "How reviews are scheduled" holding the explanation (§10).
+- **Each card** shows its question, its answer, why and where from (§4.8), and its schedule. Its menu (⋯, "More for card {n}"): **Edit card**, **Ask Eulen about this** (a new chat with the question and answer in the draft, nothing sent), **Remove card** (confirmed: it cannot be undone). **Add a card** follows the last one.
+- **Key terms** read as a glossary: the tab is "Terms", in alphabetical order for the reader's language, with **Find a term** over the terms and their meanings.
 - **Tabs:** "Cards" and "History" (Tabs with the sliding highlight, D31).
   - Cards: each card in order: the prompt, then (for a quiz) its kind and its choices, the answer, and its status ("Due now", "Next review {relative}", "Not studied yet").
   - History: each session, newest first: its date, "{score} of {total}", and what it covered ("Whole set", "Retake", "Part of the set": a review of due cards is saved as part of each set); each a link to that session.
@@ -48,17 +52,21 @@ Borrowed, where it serves: from **aviation checklists**, one item in view, an ex
 
 Two tabs: **From your material** and **Write your own**.
 
-- *From your material:* the source (named and changeable when a link chose it; otherwise "Choose from your Library": a search field and a list of matching items, one chosen), **Kind** (radio: Flashcards — "A question on the front, the answer on the back. You say whether you knew it."; Quiz — "Multiple-choice and short-answer questions, checked for you."), **How many cards** (Number Field 1–50, default 10), **Title** (optional; "Leave empty to use the source's title"). **Make set**. While it runs, Make set is busy ("Making…") and a status line says "Making {count} cards from “{source}”. You can keep using Eulen meanwhile." When it's ready: on this page, the set opens; elsewhere, a toast "“{title}” is ready" with **Open**.
+- *From your material:* the source (named and changeable when a link chose it; otherwise "Choose from your Library": a search field and a list of matching items, one chosen), for a file, **Pages** ("The whole file", or "Only some pages" with a first and a last page inside the file's own length), **Kind** (radio: Flashcards — "A question on the front, the answer on the back. You say whether you knew it."; Quiz — "Multiple-choice and short-answer questions, checked for you."; Key terms — "The words to know, each with what it means in your source."), **How many cards** (Number Field 1–50, default 10), **Title** (optional; "Leave empty to use the source's title"). **Make set**. While it runs, Make set is busy ("Making…") and a status line says "Making {count} cards from “{source}”. You can keep using Eulen meanwhile." When it's ready: on this page, the set opens; elsewhere, a toast "“{title}” is ready" with **Open**.
 - *A plan without making from material* (`card_generation` false, F17): the screen opens on Write your own; From your material says "Making sets from your material isn’t part of your plan" / "إنشاء المجموعات من موادك ليس ضمن خطتك", "You can write your own set on any plan. The plans that also make sets from your material are in the comparison." / "يمكنك كتابة مجموعتك بنفسك على أي خطة. والخطط التي تُنشئ المجموعات من موادك أيضًا موجودة في المقارنة.", and See plans / عرض الخطط.
 - *Write your own:* **Title**, then rows of **Question** / **Answer** (Textareas), "Add card", each row's "Remove card {n}". **Save set**. Rows left entirely empty are ignored; a half-filled row says what's missing.
 
 ### 4.4 Studying (`/cards/$setId/study`, `/cards/review`)
+
+`/cards/review?course=<id>&exam=<id>` goes through the cards to review before an exam (`46-courses.md` §4.5): **Cards for your exam**.
 
 A focused layer over the workspace: the rail and bar step back; a thin top bar holds **Leave** (×, Esc), the set's title (or "Due cards"), and "{position} of {total}". One column, prompts in the reading measure.
 
 - **Flashcard:** the prompt. **Show answer** (Space). Then the answer appears beneath a hairline, the prompt staying in view to compare, and two buttons: **Missed it** (1) and **Got it** (2).
 - **Multiple choice:** the prompt; the choices as large radio rows numbered 1–n; the **I'm guessing** checkbox; **Check** (Enter). Then: the student's choice marked "Your answer" with ✓ or ✗ and "Right" or "Not quite"; the right choice marked "Right answer". **Next** (Enter).
 - **Short answer:** the prompt; **Your answer** (a field whose direction follows what is typed); **I'm guessing**; **Check** (Enter). Then "Right", or "Not quite" with "Your answer" and "Expected" side by side and **I had it right**. **Next** (Enter).
+- **Why, and where from** (§4.8) come with the answer, in every kind.
+- **Look back at the last card** (after the first) shows it with its answer and no grades; **Back to where you were** returns. It changes nothing already answered.
 - Each shortcut is shown on its control as a `kbd`, except on a touch screen with no hover (`(hover: none) and (pointer: coarse)`), where no key exists to press.
 
 ### 4.5 The end of a session
@@ -68,7 +76,7 @@ Saving happens on the last Next. Then the summary, the session's peak-end:
 - **Missed** (when any): each missed card's prompt and the right answer.
 - **Your guesses** (when any were marked): "You marked {guessed} as guesses. {right} of them were right." and, when cards answered without "I'm guessing" were wrong: "{count} you were sure of were wrong. Those are the most worth another look."
 - **Next:** "Next review of this set: {relative}" (from the set as the backend now reports it).
-- Actions: **Retake the {count} missed** (primary when any were missed; not for a review across sets), **Back to the set** / **Back to Flashcards**.
+- Actions: **Retake the {count} missed** (primary when any were missed; not for a review across sets), **Go over them in chat** (when any were missed; also on a past session, 2026-12-22: opens a new chat with up to 10 misses, the student's answers and the right ones in the draft, about the set's course where it has one; nothing is sent), **Back to the set** / **Back to Flashcards**.
 
 ### 4.6 A past session (`/cards/$setId/attempts/$attemptId`)
 
@@ -78,8 +86,26 @@ Heading: the date; "{score} of {total}", what it covered. Each card: the prompt,
 
 - **The rail:** "Flashcards" (Lucide `GalleryVerticalEnd`), after the Library.
 - **A Library item's page:** "Make flashcards", and "Sets from this item" listing any made from it.
+- **The reader:** a section of the file's contents makes a quiz from its pages; selected text makes a card (`35-reader.md` §5.2, §5.4).
 - **An answer's actions:** an icon button "Make flashcards from this answer" beside Copy.
 - **Plans:** a comparison row "Flashcards and quizzes": "Made from your material, or written by you" / "تُصنع من موادك، أو تكتبها بنفسك" where the plan makes sets (`card_generation`), "Written by you" / "تكتبها بنفسك" where it only writes them (`card_sets`).
+
+### 4.8 Why, and where from
+
+Under an answer, wherever one is shown: **Why**, a sentence or two on why it is right; then the source's own words as a quotation, "From {title}" and **See page {n}**, which opens the reader there (in a new tab during a session, so looking a page up never ends it). A file the student no longer has keeps the words and loses the link. A card with neither shows nothing: no empty label, no "no source".
+
+### 4.9 Going over misses (`/cards/review?missed=true`)
+
+The cards whose last answer was wrong, whenever each is next due, most recent first, titled "Cards you last got wrong". It does not ask how much time there is: the list is already short and chosen. It is saved and scheduled as any review is, and a card answered right leaves the list. A course's page opens it for that course alone.
+
+### 4.10 What a conversation missed
+
+**Save what I missed**, in a student's own private conversation: always in its More menu, and under the newest answer where they are studying (Teach-back was used, or it is a course's conversation, from their second message). It opens a dialog that says what it does and that it uses some of the allowance; nothing is read until **Find them**.
+
+- **What is found** is a list to check, every one ticked: the question or idea, "You wrote: …" in the student's words, how many times they missed it before, and the card to be made, which they can change. One they already have a card for says so, and that card is marked missed instead of a second being made.
+- **Save** keeps the ticked ones as cards answered wrong once, in the conversation's set ("Made from a conversation"), so they lead **Going over misses**, the course's next step and exam preparation.
+- **Nothing new:** "Nothing new to go over here." **A very long conversation:** "This conversation is long, so only its newest part was read." **A failure** says why, and leads to Plan and usage where the allowance is the reason.
+- Closing keeps what was found while the tab is open and nothing newer was said, so it is never paid for twice.
 
 ## 5. Behavior
 
@@ -123,7 +149,7 @@ By job (15-sound §4): Show answer `open` subtle; a choice `select`; Check `tap`
 | | offline | You're offline. This list may not be up to date. | أنت غير متصل. قد لا تكون هذه القائمة محدَّثة. |
 | | more failed | We couldn't load more / Try again | تعذّر تحميل المزيد / حاول مرة أخرى |
 | | due | {count} cards due / From your sets, mixed together so you practice telling them apart. / Review due cards | {count} بطاقة مستحقة للمراجعة (plural forms) / من مجموعاتك، ممزوجة معًا لتتدرّب على التمييز بينها. / راجِع البطاقات المستحقة |
-| A row | schedule | {count} due · Next review {when} · Not studied yet | {count} مستحقة · المراجعة التالية {when} · لم تُدرَس بعد |
+| A row | schedule | {count} due · {count} not studied yet · Next review {when} | {count} مستحقة · {count} لم تُدرس بعد · المراجعة التالية {when} |
 | A set | missing | This set isn't here / It may have been deleted. / Back to Flashcards | هذه المجموعة غير موجودة / ربما حُذفت. / العودة إلى البطاقات |
 | | failed | We couldn't load this set / Try again | تعذّر تحميل هذه المجموعة / حاول مرة أخرى |
 | | actions | Review {count} due / Study all / Study | راجِع {count} مستحقة / ادرس الكل / ادرس |
@@ -150,7 +176,7 @@ Every count uses ICU plural rules (Arabic's six forms); every date and relative 
 
 ## 10. Words: one term per thing
 
-**Set** (مجموعة) for a set of either kind; **Flashcards** (بطاقات) and **Quiz** (اختبار) for its kind; **card** (بطاقة) for one item of either kind; **due** (مستحقة) for a card the schedule says to review now; **session** (جلسة) for one pass; **review** (مراجعة) for studying due cards. The explanation behind "How reviews are scheduled":
+**Set** (مجموعة) for a set of any kind; **Flashcards** (بطاقات) and **Quiz** (اختبار) for its kind; **card** (بطاقة) for one item of either kind; **due** (مستحقة) for a card the schedule says to review now; **session** (جلسة) for one pass; **review** (مراجعة) for studying due cards. The explanation behind "How reviews are scheduled":
 
 > Each time you answer a card, Eulen estimates when you're likely to start forgetting it and brings it back just before then. A right answer sends a card further out; a miss, or a right answer you marked as a guess, brings it back sooner. Cards you haven't studied yet wait until you study the set.
 
@@ -178,6 +204,8 @@ Each prompt, answer and choice is isolated (`dir="auto"` through the Answer rend
 | B10 | The character | `idle` with no sets, `sleeping` when nothing is due, `completed` beside a session's "Saved" | Each is what the data says: nothing yet, nothing to do now, the work saved (`17-character.md` §4, E3). |
 | B11 | Card content | The Answer renderer | Markdown, math and code render as in answers, isolated by direction. |
 | B12 | Kbd | A new component with a spec and a playground section | Three screens need it; a one-off style would drift. |
+| B13 | Edit and remove on the set's page, not during a session | — | A session is for answering; changing a card there would lose the place. |
+| B14 | One Ask about a card | On the set's page; after a session, **Go over them in chat** covers the misses together | Two ways to ask the same thing side by side would only be a choice to make. |
 
 ## 13. Accessibility
 

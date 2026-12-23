@@ -10,7 +10,8 @@ import { entriesOf, type EntryKind, type HistoryEntry } from "./history";
 import type { Kind } from "./kinds";
 import { flatten, useRevision, useRevisions } from "./queries";
 import { ComparisonView, type KindViews } from "./views";
-import { isolate, useT } from "./words";
+import { isolate } from "../../lib/i18n/isolate";
+import { useT } from "./words";
 
 const ICONS: Record<EntryKind, typeof UserPen> = {
   mine: UserPen,

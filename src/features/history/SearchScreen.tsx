@@ -1,20 +1,23 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Archive, Search } from "lucide-react";
+import { Archive } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { Button, LinkButton } from "../../components/button";
-import { Input } from "../../components/input";
 import { Placeholder } from "../../components/placeholder";
+import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { ThreadMenu } from "../../components/thread-list";
 import { ApiError } from "../../lib/api";
 import { useOnline } from "../../lib/network/online";
 import { useRouterAnchor } from "../chat/anchor";
+import { useSearchShortcut } from "../chat/shortcut";
 import { useThreadActions, useThreadHandOffs } from "../chat/threadActions";
+import { useRole } from "../preferences/last-role";
 import { MAX_SEARCH_LENGTH, MAX_SEARCH_WORDS, type ThreadSearchResult } from "./api";
 import { type ConversationRow, ConversationRows } from "./ConversationRows";
 import { HistoryI18n } from "./HistoryI18n";
+import { OtherResults, useOtherResults } from "./OtherResults";
 import type { HistorySearch } from "./search";
 import { useThreadSearch } from "./queries";
 import "./history.css";
@@ -41,6 +44,10 @@ function SearchPage() {
   const q = search.q ?? "";
   const tooMany = wordCount(q) > MAX_SEARCH_WORDS;
   const results = useThreadSearch(tooMany ? "" : q);
+  const role = useRole();
+  const others = useOtherResults(tooMany ? "" : q);
+  const otherCount = others.reduce((sum, kind) => sum + kind.hits.length, 0);
+  const othersPending = others.some((kind) => kind.pending);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(q);
@@ -49,6 +56,8 @@ function SearchPage() {
 
   // The field takes focus as the page opens: searching is the one thing this page is for.
   useEffect(() => field.current?.focus(), []);
+  // Asked for again from here, the words already typed are taken up, to change or replace.
+  useSearchShortcut(() => field.current?.select());
 
   // Typing rests, then the search goes into the address (replaced, so Back leaves the page).
   useEffect(() => {
@@ -167,7 +176,12 @@ function SearchPage() {
       results.error.status === 422 &&
       results.data === undefined);
   const settled =
-    q !== "" && !refused && !results.isPending && !results.isFetching && !results.hasNextPage;
+    q !== "" &&
+    !refused &&
+    !results.isPending &&
+    !results.isFetching &&
+    !results.hasNextPage &&
+    others.every((kind) => !kind.pending && !kind.isError && !kind.hasMore);
 
   let body;
   if (q === "") {
@@ -177,7 +191,12 @@ function SearchPage() {
         character="idle"
         headingLevel={2}
         title={intl.formatMessage({ id: "history.search.idle.title" })}
-        description={intl.formatMessage({ id: "history.search.idle.body" })}
+        description={intl.formatMessage({
+          id:
+            role === "researcher"
+              ? "history.search.idle.body.noCourses"
+              : "history.search.idle.body",
+        })}
       />
     );
   } else if (refused) {
@@ -202,6 +221,10 @@ function SearchPage() {
         }
       />
     );
+  } else if (rows.length === 0 && (othersPending || others.some((kind) => kind.isError))) {
+    body = othersPending ? <Placeholder variant="rows" count={5} /> : null;
+  } else if (rows.length === 0 && otherCount > 0) {
+    body = null;
   } else if (rows.length === 0) {
     body = (
       <StateMessage
@@ -213,16 +236,23 @@ function SearchPage() {
       />
     );
   } else {
+    // In the column itself: the list measures where it starts from the box around it, which has to be
+    // the one that grows as the groups above it arrive.
     body = (
-      <ConversationRows
-        rows={rows}
-        label={intl.formatMessage({ id: "history.search.results" })}
-        scroller={scroller}
-        hasMore={results.hasNextPage}
-        loadingMore={results.isFetchingNextPage}
-        moreFailed={results.isFetchNextPageError}
-        onLoadMore={() => void results.fetchNextPage()}
-      />
+      <>
+        <h2 className="eulen-history-heading">
+          {intl.formatMessage({ id: "history.search.conversations" })}
+        </h2>
+        <ConversationRows
+          rows={rows}
+          label={intl.formatMessage({ id: "history.search.results" })}
+          scroller={scroller}
+          hasMore={results.hasNextPage}
+          loadingMore={results.isFetchingNextPage}
+          moreFailed={results.isFetchNextPageError}
+          onLoadMore={() => void results.fetchNextPage()}
+        />
+      </>
     );
   }
 
@@ -230,23 +260,15 @@ function SearchPage() {
     <div ref={setScroller} className="eulen-settings-page eulen-history-page">
       <div className="eulen-history-column">
         <div className="eulen-history-toolbar">
-          <Input
+          <SearchField
             ref={field}
-            type="search"
             className="eulen-history-search"
             aria-label={intl.formatMessage({ id: "history.search.label" })}
             placeholder={intl.formatMessage({ id: "history.search.label" })}
-            leadingIcon={<Search strokeWidth={2} />}
             value={typed}
             maxLength={MAX_SEARCH_LENGTH}
             onValueChange={setTyped}
             dir="auto"
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && typed !== "") {
-                event.preventDefault();
-                setTyped("");
-              }
-            }}
           />
           <LinkButton
             href="/archived"
@@ -267,10 +289,16 @@ function SearchPage() {
             answer (a count of only the loaded pages would claim what it has not seen). */}
         <output className="eulen-visually-hidden">
           {settled && !results.isError
-            ? intl.formatMessage({ id: "history.search.count" }, { count: rows.length })
+            ? otherCount === 0
+              ? intl.formatMessage({ id: "history.search.count" }, { count: rows.length })
+              : intl.formatMessage(
+                  { id: "history.search.total" },
+                  { count: rows.length + otherCount },
+                )
             : null}
         </output>
 
+        {q === "" || refused ? null : <OtherResults q={q} results={others} />}
         {body}
       </div>
     </div>
@@ -316,8 +344,9 @@ function rowOf(
 }
 
 /**
- * Searching conversations (20-chat.md §15): one field, the student's own threads found by title or by
- * what was said in them, archived ones included, most recently active first; each opens at the branch
+ * Searching everything the student has (20-chat.md §15): one field. Courses, and what the Library, Writer and the card
+ * sets hold comes first, each a short list; then their own threads, found by title or by what was said
+ * in them, archived ones included, most recently active first; each opens at the branch
  * holding the message that matched, and carries its actions at the row's end: a menu to archive it or
  * hand it to a task, or Bring back for one already archived.
  */

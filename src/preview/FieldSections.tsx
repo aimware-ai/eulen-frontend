@@ -3,6 +3,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "../components/button";
 import { INPUT_SIZES, Input, type InputSize } from "../components/input";
+import { SearchField } from "../components/search-field";
 import { TEXTAREA_SIZES, Textarea } from "../components/textarea";
 import { toast } from "../components/toast/toast";
 import type { MessageId } from "./messages";
@@ -175,6 +176,73 @@ export function InputSection() {
 
       <Specimen title="input.form" caption="input.form.caption">
         <EmailForm />
+      </Specimen>
+    </Section>
+  );
+}
+
+export function SearchFieldSection() {
+  const t = useT();
+  const { locale } = useIntl();
+  return (
+    // Remounted with the language, so the example text written into fields follows it.
+    <Section
+      key={locale}
+      id="search-field"
+      title="section.searchField.title"
+      lead="section.searchField.lead"
+    >
+      <Specimen title="searchField.default" caption="searchField.default.caption">
+        <div className="pg-narrow">
+          <SearchField
+            aria-label={t("demo.searchNotes.label")}
+            placeholder={t("demo.searchNotes.placeholder")}
+            defaultValue={t("demo.searchNotes.value")}
+          />
+        </div>
+      </Specimen>
+
+      <Specimen title="searchField.sizes" layout="stack">
+        {INPUT_SIZES.map((size) => (
+          <Row key={size} label={t(FIELD_SIZE_LABEL[size])}>
+            <div className="pg-narrow">
+              <SearchField
+                aria-label={t("demo.searchNotes.label")}
+                size={size}
+                defaultValue={t("demo.searchNotes.value")}
+              />
+            </div>
+          </Row>
+        ))}
+      </Specimen>
+
+      <Specimen title="searchField.states" layout="stack">
+        <Row label={t("field.state.default")}>
+          <div className="pg-narrow">
+            <SearchField
+              label={t("demo.searchNotes.label")}
+              placeholder={t("demo.searchNotes.placeholder")}
+            />
+          </div>
+        </Row>
+        <Row label={t("field.state.readOnly")}>
+          <div className="pg-narrow">
+            <SearchField
+              aria-label={t("demo.searchNotes.label")}
+              defaultValue={t("demo.searchNotes.value")}
+              readOnly
+            />
+          </div>
+        </Row>
+        <Row label={t("field.state.disabled")}>
+          <div className="pg-narrow">
+            <SearchField
+              aria-label={t("demo.searchNotes.label")}
+              defaultValue={t("demo.searchNotes.value")}
+              disabled
+            />
+          </div>
+        </Row>
       </Specimen>
     </Section>
   );

@@ -22,6 +22,8 @@ export const summarySchema = z.object({
   kind: z.string(),
   title: z.string(),
   updated_at: timestamp,
+  /** The course it is filed under (46-courses.md §4.3), or null. */
+  course_id: z.uuid().nullable().default(null),
 });
 export type DocumentSummary = z.output<typeof summarySchema>;
 
@@ -33,6 +35,7 @@ export const documentSchema = z.object({
   content: z.record(z.string(), z.unknown()),
   version: z.number().int().positive(),
   updated_at: timestamp,
+  course_id: z.uuid().nullable().default(null),
 });
 export type WriterDocument = z.output<typeof documentSchema>;
 
@@ -83,12 +86,21 @@ export type Proposal = z.output<typeof proposalSchema>;
 
 // ------------------------------------------------------------------------ Documents ---
 
+/** What the list is narrowed to: words in a title, and a course. */
+export interface DocumentsQuery {
+  q: string;
+  course: string | null;
+}
+
 export function listDocuments(
   client: ApiClient,
+  { q, course }: DocumentsQuery,
   cursor: string | null,
   signal?: AbortSignal,
 ): Promise<Page<DocumentSummary[]>> {
   const query = new URLSearchParams({ limit: "30" });
+  if (q !== "") query.set("query", q);
+  if (course !== null) query.set("course_id", course);
   if (cursor !== null) query.set("cursor", cursor);
   return client.requestPage({
     method: "GET",
@@ -122,11 +134,12 @@ export function createDocument(
   kind: EditorKind,
   title: string,
   content: unknown,
+  course: string | null = null,
 ): Promise<WriterDocument> {
   return client.request({
     method: "POST",
     path: "/v1/documents",
-    body: { kind, title, content },
+    body: { kind, title, content, ...(course === null ? {} : { course_id: course }) },
     schema: documentSchema,
   });
 }
@@ -161,6 +174,46 @@ export function renameDocument(
     path: `/v1/documents/${encodeURIComponent(id)}`,
     body: { title },
     schema: documentSchema,
+  });
+}
+
+/** Files a document under a course, or under none. It is in one at most. */
+export function fileDocument(
+  client: ApiClient,
+  id: string,
+  course: string | null,
+): Promise<WriterDocument> {
+  return client.request({
+    method: "PATCH",
+    path: `/v1/documents/${encodeURIComponent(id)}`,
+    body: { course_id: course },
+    schema: documentSchema,
+  });
+}
+
+/** A new document with this one's content as it is saved now, and none of its history. */
+export function copyDocument(
+  client: ApiClient,
+  id: string,
+  title: string,
+): Promise<WriterDocument> {
+  return client.request({
+    method: "POST",
+    path: `/v1/documents/${encodeURIComponent(id)}/copy`,
+    body: { title },
+    schema: documentSchema,
+  });
+}
+
+const removedSchema = summarySchema.extend({ deleted_at: timestamp });
+
+/** The documents deleted and still kept, the last deleted first. */
+export function listRemovedDocuments(client: ApiClient, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: "/v1/documents/removed",
+    schema: z.array(removedSchema),
+    ...withSignal(signal),
   });
 }
 
@@ -235,13 +288,17 @@ export function revertTo(
 export function askForChange(
   client: ApiClient,
   documentId: string,
-  ask: { instruction: string; target: EditTarget },
+  ask: { instruction: string; target: EditTarget; sources: readonly string[] },
   idempotencyKey: string,
 ): Promise<Proposal> {
   return client.request({
     method: "POST",
     path: `/v1/documents/${encodeURIComponent(documentId)}/proposals`,
-    body: { instruction: ask.instruction, target: ask.target },
+    body: {
+      instruction: ask.instruction,
+      target: ask.target,
+      ...(ask.sources.length === 0 ? {} : { source_ids: ask.sources }),
+    },
     idempotencyKey,
     schema: proposalSchema,
   });
@@ -290,5 +347,76 @@ export function discardProposal(
     method: "POST",
     path: `/v1/documents/${encodeURIComponent(documentId)}/proposals/${encodeURIComponent(proposalId)}/discard`,
     schema: z.undefined(),
+  });
+}
+
+// ------------------------------------------------------------------------ Feedback ---
+
+const levelSchema = z.enum(["beginning", "developing", "good", "strong"]);
+export type FeedbackLevel = z.output<typeof levelSchema>;
+
+const criterionSchema = z.object({
+  name: z.string(),
+  level: levelSchema,
+  /** The level it had in the feedback this is compared with, or null. */
+  earlier_level: levelSchema.nullable(),
+  reason: z.string(),
+  /** What was noticed, each with the document's own words it is about, where it quotes any. */
+  points: z.array(z.object({ comment: z.string(), quote: z.string().nullable() })),
+  next_step: z.string().nullable(),
+  progress: z.string().nullable(),
+});
+export type Criterion = z.output<typeof criterionSchema>;
+
+/** `FeedbackResponse`: what one reading of a document said. It changes nothing in it. */
+export const feedbackSchema = z.object({
+  id: z.uuid(),
+  document_id: z.uuid(),
+  /** The version it read. */
+  version: z.number().int().positive(),
+  instructions: z.string().nullable(),
+  rubric_item_id: z.uuid().nullable(),
+  rubric_title: z.string().nullable(),
+  /** The earlier feedback its levels and progress are measured against, or null. */
+  compared_with_id: z.uuid().nullable(),
+  summary: z.string(),
+  criteria: z.array(criterionSchema),
+  created_at: timestamp,
+});
+export type Feedback = z.output<typeof feedbackSchema>;
+
+/** What the feedback goes by: the same twice, of a later version, is compared with the first. */
+export interface FeedbackAsk {
+  instructions: string | null;
+  rubric_item_id: string | null;
+}
+
+/** Asks for feedback. One model call, charged once per key, as `askForChange`. */
+export function giveFeedback(
+  client: ApiClient,
+  documentId: string,
+  ask: FeedbackAsk,
+  idempotencyKey: string,
+): Promise<Feedback> {
+  return client.request({
+    method: "POST",
+    path: `/v1/documents/${encodeURIComponent(documentId)}/feedback`,
+    body: ask,
+    idempotencyKey,
+    schema: feedbackSchema,
+  });
+}
+
+/** The feedback given on a document, the newest first. */
+export function listFeedback(
+  client: ApiClient,
+  documentId: string,
+  signal?: AbortSignal,
+): Promise<Feedback[]> {
+  return client.request({
+    method: "GET",
+    path: `/v1/documents/${encodeURIComponent(documentId)}/feedback`,
+    schema: z.array(feedbackSchema),
+    ...withSignal(signal),
   });
 }

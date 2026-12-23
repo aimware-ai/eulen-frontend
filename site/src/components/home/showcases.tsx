@@ -8,7 +8,7 @@ import { CARDS_MESSAGES } from "../../../../src/features/cards/messages";
 import "../../../../src/features/cards/study.css";
 import { WRITER_MESSAGES } from "../../../../src/features/writer/messages";
 import "../../../../src/features/writer/writer.css";
-import { isolate } from "../../../../src/features/writer/words";
+import { isolate } from "../../../../src/lib/i18n/isolate";
 import type { SiteLocale } from "../../locales";
 import { citationMarkers } from "../hero-conversation/scenario";
 import { FeatureWords, ShowcaseFrame } from "../showcase/Frame";

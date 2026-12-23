@@ -7,8 +7,8 @@ import { MARK_KINDS, type MarkKind, markStrokes, type NumeralScript } from "./ma
 import "./pen-marks.css";
 
 /*
- * The site pages' pen marks, drawn over a page in its own pixels (docs/design/46-site-about.md §3,
- * 47-site-institutions.md §3). Each element that carries one names it, `data-mark` (a kind in
+ * The site pages' pen marks, drawn over a page in its own pixels (docs/design/48-site-about.md §3,
+ * 49-site-institutions.md §3). Each element that carries one names it, `data-mark` (a kind in
  * marks.ts; a numeral also names its digit, `data-mark-digit`, and is written in the digits of the
  * element's language), and when it is drawn, `data-mark-when`:
  * - "seen" (the default): drawn once, the first time it is well in view, its strokes in order as a pen

@@ -5,6 +5,7 @@ import {
   Flag,
   GalleryVerticalEnd,
   Pencil,
+  PenLine,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -207,6 +208,10 @@ export interface AssistantMessageProps {
    * can read. Without it, no button.
    */
   onMakeCards?: (() => void) | undefined;
+  /** Keeps it as a Writer document (32-writer.md §4.7), for a finished answer. Without it, no button. */
+  onSave?: (() => void) | undefined;
+  /** It is being kept: the button turns and takes no second press, so one press makes one document. */
+  saving?: boolean | undefined;
 }
 
 /** Export's menu: the two files a report is made as. Its button turns while one is being made. */
@@ -284,6 +289,8 @@ export function AssistantMessage({
   onExport,
   exporting = false,
   onMakeCards,
+  onSave,
+  saving = false,
 }: AssistantMessageProps) {
   const intl = useIntl();
   const body = useRef<HTMLDivElement>(null);
@@ -320,6 +327,7 @@ export function AssistantMessage({
 
   const copyLabel = intl.formatMessage({ id: copied ? "message.copied" : "message.copy" });
   const regenerateLabel = intl.formatMessage({ id: "message.regenerate" });
+  const saveLabel = intl.formatMessage({ id: saving ? "message.savingToWriter" : "message.save" });
   const makeCardsLabel = intl.formatMessage({ id: "message.makeCards" });
   const showBar =
     !running &&
@@ -328,6 +336,7 @@ export function AssistantMessage({
       onRegenerate !== undefined ||
       onExport !== undefined ||
       onMakeCards !== undefined ||
+      onSave !== undefined ||
       (branch?.total ?? 0) > 1);
 
   return (
@@ -379,6 +388,19 @@ export function AssistantMessage({
             <Tooltip label={makeCardsLabel}>
               <IconButton variant="ghost" size="xs" label={makeCardsLabel} onClick={onMakeCards}>
                 <GalleryVerticalEnd strokeWidth={2} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+          {onSave ? (
+            <Tooltip label={saveLabel}>
+              <IconButton
+                variant="ghost"
+                size="xs"
+                label={saveLabel}
+                loading={saving}
+                onClick={onSave}
+              >
+                <PenLine strokeWidth={2} />
               </IconButton>
             </Tooltip>
           ) : null}

@@ -49,10 +49,12 @@ export interface DraftSource {
 
 /**
  * What the message is narrowed to (`ScopeRequest`): sources of one kind, in the order chosen, at
- * least one; none for the student's course, which takes no ids.
+ * least one; exactly one catalogue course (46-courses.md §4.4); none for what the student studies,
+ * which takes no ids.
  */
 export type DraftScope =
-  | { kind: "attachment" | "library_item"; items: readonly DraftSource[] }
+  | { kind: "attachment" | "library_item" | "document"; items: readonly DraftSource[] }
+  | { kind: "course"; items: readonly [DraftSource] }
   | { kind: "course_context"; items: readonly [] };
 
 export interface Draft {
@@ -63,6 +65,12 @@ export interface Draft {
   skills: Readonly<Record<string, string | null>>;
   mode: TurnMode;
 }
+
+/**
+ * Teach-back, by the category it is in and its id (eulen-backend `services/skills.py`): the student
+ * explains, and Eulen finds what is missing. Chosen for a message that starts one.
+ */
+export const TEACH_BACK = { study_method: "teach-back" } as const;
 
 export const EMPTY_DRAFT: Draft = {
   text: "",
@@ -142,8 +150,12 @@ const storedDraftSchema = z.object({
   scope: z
     .union([
       z.object({
-        kind: z.enum(["attachment", "library_item"]),
+        kind: z.enum(["attachment", "library_item", "document"]),
         items: z.array(z.object({ id: z.string(), label: z.string() })).min(1),
+      }),
+      z.object({
+        kind: z.literal("course"),
+        items: z.tuple([z.object({ id: z.string(), label: z.string() })]),
       }),
       z.object({ kind: z.literal("course_context"), items: z.tuple([]) }),
       // A draft kept before a message could be narrowed to several sources: its one source.

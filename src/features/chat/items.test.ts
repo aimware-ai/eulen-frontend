@@ -548,4 +548,67 @@ describe("another member's turn followed while it answers", () => {
     });
     expect(kinds(items)).toEqual(["live-user:r1:user", "live-answer:r1:answer"]);
   });
+
+  it("shows the exchange once when the thread, read again, holds its answer before the turn has ended", () => {
+    // Read again once the answer is stored, the thread no longer lists the turn running, while the turn
+    // followed from the first read has not heard its end yet (CI 2026-12-22, Firefox: the question and
+    // its answer showed twice, the second answer still "Working on it").
+    const items = conversationItems({
+      ...NONE,
+      messages: [
+        message("u1", "user", "Who has the lab notes?", null),
+        message("a1", "assistant", "Lina has them.", "u1"),
+      ],
+      turns: [
+        turn({ key: "r1", requestId: "r1", content: "Who has the lab notes?", phase: "answering" }),
+      ],
+    });
+    expect(kinds(items)).toEqual(["message:u1", "message:a1"]);
+  });
+
+  it("shows the exchange once when the thread holds its answer and still lists the turn running", () => {
+    // Read between the answer being stored and the turn being closed (CI 2026-12-23, Firefox).
+    const items = conversationItems({
+      ...NONE,
+      messages: [
+        message("u1", "user", "Who has the lab notes?", null),
+        message("a1", "assistant", "Lina has them.", "u1"),
+      ],
+      turns: [
+        turn({ key: "r1", requestId: "r1", content: "Who has the lab notes?", phase: "answering" }),
+      ],
+      running: request("r1", "running", "Who has the lab notes?"),
+    });
+    expect(kinds(items)).toEqual(["message:u1", "message:a1"]);
+  });
+
+  it("still shows a running turn whose words repeat a question answered before it was asked", () => {
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Again?", null), message("a1", "assistant", "Yes.", "u1")],
+      turns: [turn({ key: "r2", requestId: "r2", content: "Again?", phase: "answering" })],
+      running: { ...request("r2", "running", "Again?"), created_at: "2026-12-06T10:05:00+00:00" },
+    });
+    expect(kinds(items)).toEqual([
+      "message:u1",
+      "message:a1",
+      "live-user:r2:user",
+      "live-answer:r2:answer",
+    ]);
+  });
+
+  it("still shows a send of this tab whose words repeat the last stored question", () => {
+    // Its own key, not the thread's: a new question, however alike, is never taken for one answered.
+    const items = conversationItems({
+      ...NONE,
+      messages: [message("u1", "user", "Again?", null), message("a1", "assistant", "Yes.", "u1")],
+      turns: [turn({ key: "local", requestId: "r2", content: "Again?", phase: "answering" })],
+    });
+    expect(kinds(items)).toEqual([
+      "message:u1",
+      "message:a1",
+      "live-user:local:user",
+      "live-answer:local:answer",
+    ]);
+  });
 });

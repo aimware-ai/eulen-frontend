@@ -42,6 +42,10 @@ const en = {
   "notifications.streak.title": "{days, plural, one {# day in a row} other {# days in a row}}",
   "notifications.streak.body":
     "{days, plural, one {You’ve studied with me today.} other {You’ve studied with me every day for the last # days.}}",
+  "notifications.reminder.title": "Time to study",
+  "notifications.reminder.body": "This is the study time you asked me to remind you of.",
+  "notifications.reminder.cards":
+    "{cards, plural, one {You have # card due for review.} other {You have # cards due for review.}}",
   "notifications.usage.general.approaching.title": "You’re close to the end of your messages",
   "notifications.usage.general.approaching.body":
     "You’ve used most of the messages in your current window. I’ll let you know when it’s full again.",
@@ -96,6 +100,10 @@ const ar: Record<NotificationMessageId, string> = {
     "{days, plural, zero {# يوم على التوالي} one {يوم واحد على التوالي} two {يومان على التوالي} few {# أيام على التوالي} many {# يومًا على التوالي} other {# يوم على التوالي}}",
   "notifications.streak.body":
     "{days, plural, zero {درست معي كل يوم طوال آخر # يوم.} one {درست معي اليوم.} two {درست معي كل يوم طوال آخر يومين.} few {درست معي كل يوم طوال آخر # أيام.} many {درست معي كل يوم طوال آخر # يومًا.} other {درست معي كل يوم طوال آخر # يوم.}}",
+  "notifications.reminder.title": "حان وقت الدراسة",
+  "notifications.reminder.body": "هذا وقت الدراسة الذي طلبت مني تذكيرك به.",
+  "notifications.reminder.cards":
+    "{cards, plural, zero {لديك # بطاقة حان وقت مراجعتها.} one {لديك بطاقة واحدة حان وقت مراجعتها.} two {لديك بطاقتان حان وقت مراجعتهما.} few {لديك # بطاقات حان وقت مراجعتها.} many {لديك # بطاقة حان وقت مراجعتها.} other {لديك # بطاقة حان وقت مراجعتها.}}",
   "notifications.usage.general.approaching.title": "أوشكت رسائلك على النفاد",
   "notifications.usage.general.approaching.body":
     "استخدمت معظم الرسائل المتاحة في رصيدك الحالي. سأخبرك حين يمتلئ من جديد.",

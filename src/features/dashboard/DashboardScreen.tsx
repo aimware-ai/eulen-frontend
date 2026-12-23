@@ -3,33 +3,42 @@ import { useIntl } from "react-intl";
 import { Banner } from "../../components/banner";
 import { BarChart } from "../../components/bar-chart";
 import { Button, ButtonLink, LinkButton } from "../../components/button";
-import { firstDayOfWeek, instantOf } from "../../components/date-picker/calendar-date";
+import { instantOf } from "../../components/date-picker/calendar-date";
 import { Disclosure } from "../../components/disclosure";
 import { Facts } from "../../components/facts";
 import { ItemHighlight } from "../../components/highlight/ItemHighlight";
 import { Placeholder } from "../../components/placeholder";
 import { StateMessage } from "../../components/state-message";
 import { ApiError } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
 import { useOnline } from "../../lib/network/online";
 import { AllowanceMeters } from "../billing/AllowanceMeters";
 import { useCapabilities, useUsage } from "../capabilities";
 import { when } from "../cards/format";
+import { isMixed, useStudySession } from "../cards/queries";
 import { RouterAnchor, useRouterAnchor } from "../chat/anchor";
+import { type ActiveCourse, languageOf, nameIn } from "../courses/api";
+import { useActiveCourses } from "../courses/queries";
+import type { Exam } from "../exams/api";
+import { daysAway, examDay } from "../exams/format";
 import { useMe } from "../preferences/usePreferences";
 import { useTaskCapabilities } from "../tasks/queries";
-import type { Dashboard, Deadline, Finding, Recap, RecentThread, Streak } from "./api";
+import type {
+  CourseDue,
+  CourseRef,
+  Dashboard,
+  Deadline,
+  Finding,
+  RecentThread,
+  Streak,
+  StudyRecord,
+} from "./api";
 import { DashboardI18n } from "./DashboardI18n";
-import type { MessageId } from "./messages";
 import { useDashboard } from "./queries";
+import { RecapSection } from "./RecapSection";
+import { useTranslate } from "./translate";
 import { studyWeeks } from "./weeks";
 import "./dashboard.css";
-
-type Translate = (id: MessageId, values?: Record<string, string | number>) => string;
-
-function useTranslate(): Translate {
-  const intl = useIntl();
-  return (id, values) => intl.formatMessage({ id }, values);
-}
 
 /**
  * The Dashboard (33-dashboard.md): the student's own day at its head, then what needs them now, what
@@ -155,6 +164,7 @@ function DashboardPage() {
         {fresh ? <Welcome /> : null}
         <UpNext data={data} />
         {data.recent_threads.length > 0 ? <Continue threads={data.recent_threads} /> : null}
+        <WorkingIn />
         {fresh ? null : <StudyDays streak={data.streak} data={data} />}
         {/* The last band: the week's recap beside the allowance where there is room (§7). */}
         <div className="eulen-dashboard-pair">
@@ -165,7 +175,9 @@ function DashboardPage() {
               </Section>
             )
           ) : (
-            <RecapSection recap={data.latest_recap} />
+            <Section id="eulen-dashboard-recap" title={t("dashboard.recap")}>
+              <RecapSection latest={data.latest_recap} />
+            </Section>
           )}
           <Allowance />
         </div>
@@ -184,6 +196,7 @@ export function isNew(data: Dashboard): boolean {
     data.recent_threads.length === 0 &&
     data.cards_due === 0 &&
     data.latest_recap === null &&
+    data.upcoming_exams.length === 0 &&
     data.upcoming_deadlines.length === 0 &&
     data.monitoring_results.length === 0
   );
@@ -274,7 +287,17 @@ function Welcome() {
   );
 }
 
-/** What needs the student now: cards due, deadlines ahead, what their tasks found (§6.1). */
+/** A course's name in the interface's language (the catalogue's own, never translated). */
+function useCourseName(): (course: CourseRef) => string {
+  const intl = useIntl();
+  const locale = languageOf(intl);
+  return (course) => nameIn(locale, course);
+}
+
+/**
+ * What needs the student now: cards due, and which course each is in; deadlines; what their tasks
+ * found (§6.1, §6.1.1).
+ */
 function UpNext({ data }: { data: Dashboard }) {
   const t = useTranslate();
   const full = data.access === "full";
@@ -287,16 +310,22 @@ function UpNext({ data }: { data: Dashboard }) {
     tasks.data !== undefined &&
     tasks.data.standing === 0;
   const due = data.cards_due > 0;
-  const deadlines = data.upcoming_deadlines.length > 0;
+  const byCourse = data.courses_due.length > 0;
+  const deadlines = data.upcoming_exams.length + data.upcoming_deadlines.length > 0;
   const findings = data.monitoring_results.length > 0;
-  if (!due && !deadlines && !findings && !invite) return null;
+  const session = useStudySession().data;
+  const mixed = session !== undefined && isMixed(session);
+  if (!due && !deadlines && !findings && !invite && !mixed) return null;
   return (
     <Section id="eulen-dashboard-next" title={t("dashboard.next")}>
       <div className="eulen-dashboard-next">
-        {due ? <CardsDue count={data.cards_due} /> : null}
-        {deadlines || findings || invite ? (
+        {due || mixed ? <CardsDue count={data.cards_due} mixed={mixed} /> : null}
+        {byCourse || deadlines || findings || invite ? (
           <div className="eulen-dashboard-groups">
-            {deadlines ? <Deadlines deadlines={data.upcoming_deadlines} /> : null}
+            {byCourse ? <DueByCourse courses={data.courses_due} /> : null}
+            {deadlines ? (
+              <ComingUp exams={data.upcoming_exams} deadlines={data.upcoming_deadlines} />
+            ) : null}
             {findings ? <Findings findings={data.monitoring_results} /> : null}
             {invite ? <TasksInvite /> : null}
           </div>
@@ -306,10 +335,33 @@ function UpNext({ data }: { data: Dashboard }) {
   );
 }
 
-/** Cards due: the page's lead and its one emphasized action, by size and place rather than a box (D10). */
-function CardsDue({ count }: { count: number }) {
+/**
+ * Cards due: the page's lead and its one emphasized action, by size and place rather than a box (D10).
+ * Where there is more to study than what is due, one session of all of it stands beside the review, and
+ * leads where nothing is due (46-courses.md §6).
+ */
+function CardsDue({ count, mixed }: { count: number; mixed: boolean }) {
   const t = useTranslate();
   const renderLink = useRouterAnchor();
+  const session = (
+    <ButtonLink
+      href="/cards/review?session=true"
+      render={renderLink}
+      variant={count === 0 ? "primary" : "outline"}
+      size="lg"
+    >
+      {t("dashboard.cards.session")}
+    </ButtonLink>
+  );
+  if (count === 0) {
+    return (
+      <div className="eulen-dashboard-lead">
+        <p className="eulen-dashboard-lead-title">{t("dashboard.cards.session.title")}</p>
+        <p className="eulen-dashboard-lead-body">{t("dashboard.cards.session.body")}</p>
+        <div className="eulen-dashboard-lead-action">{session}</div>
+      </div>
+    );
+  }
   return (
     <div className="eulen-dashboard-lead">
       <p className="eulen-dashboard-lead-title">{t("dashboard.cards.due", { count })}</p>
@@ -324,6 +376,7 @@ function CardsDue({ count }: { count: number }) {
         >
           {t("dashboard.cards.review")}
         </ButtonLink>
+        {mixed ? session : null}
       </div>
     </div>
   );
@@ -376,24 +429,84 @@ function useClock() {
   return { now, timeZone };
 }
 
-function Deadlines({ deadlines }: { deadlines: readonly Deadline[] }) {
+/**
+ * Which course each due review belongs to (§6.1.1): every course with cards due, the most due first,
+ * each leading to a review of that course's cards alone. A set filed under no course is in the lead's
+ * total and in no row here, so the rows never add up to more than the lead says.
+ */
+function DueByCourse({ courses }: { courses: readonly CourseDue[] }) {
+  const t = useTranslate();
+  const name = useCourseName();
+  return (
+    <div className="eulen-dashboard-group">
+      <h3 className="eulen-dashboard-subheading" id="eulen-dashboard-due-courses">
+        {t("dashboard.cards.courses")}
+      </h3>
+      <Entries className="eulen-dashboard-list" aria-labelledby="eulen-dashboard-due-courses">
+        {courses.map((entry) => (
+          <Entry
+            key={entry.course.id}
+            href={`/cards/review?course=${encodeURIComponent(entry.course.id)}`}
+            title={name(entry.course)}
+            detail={t("dashboard.cards.courseDue", { count: entry.due })}
+          />
+        ))}
+      </Entries>
+    </div>
+  );
+}
+
+/** The exams the student saved, then what their tasks prepare for by a deadline (Max). */
+function ComingUp({
+  exams,
+  deadlines,
+}: {
+  exams: readonly Exam[];
+  deadlines: readonly Deadline[];
+}) {
   const t = useTranslate();
   const intl = useIntl();
   const clock = useClock();
+  const name = useCourseName();
   return (
     <div className="eulen-dashboard-group">
       <h3 className="eulen-dashboard-subheading" id="eulen-dashboard-deadlines">
         {t("dashboard.deadlines")}
       </h3>
       <Entries className="eulen-dashboard-list" aria-labelledby="eulen-dashboard-deadlines">
+        {exams.map((exam) => (
+          <Entry
+            key={exam.id}
+            href={exam.course === null ? "/courses" : `/courses/${exam.course.id}`}
+            title={
+              exam.course === null
+                ? exam.title
+                : t("dashboard.exam.of", {
+                    course: isolate(name(exam.course)),
+                    exam: isolate(exam.title),
+                  })
+            }
+            detail={t("dashboard.exam.when", {
+              day: examDay(intl, exam),
+              away: daysAway(intl, exam),
+            })}
+          />
+        ))}
         {deadlines.map((deadline) => (
           <Entry
             key={deadline.task_id}
             href={`/tasks/${encodeURIComponent(deadline.task_id)}`}
             title={deadline.instruction}
-            detail={t("dashboard.deadline.due", {
-              when: when(intl, deadline.due_at, clock.now, clock.timeZone),
-            })}
+            detail={
+              deadline.course === null
+                ? t("dashboard.deadline.due", {
+                    when: when(intl, deadline.due_at, clock.now, clock.timeZone),
+                  })
+                : t("dashboard.deadline.course", {
+                    course: isolate(name(deadline.course)),
+                    when: when(intl, deadline.due_at, clock.now, clock.timeZone),
+                  })
+            }
           />
         ))}
       </Entries>
@@ -483,6 +596,44 @@ function dayWords(intl: ReturnType<typeof useIntl>, iso: string, withYear = fals
   });
 }
 
+/** How many courses "Courses you're working in" shows: a band of the page, not the Courses list. */
+const WORKING_IN = 6;
+
+/**
+ * "Courses you're working in" (§6.2.1): the courses the student's own work names, the most recently
+ * worked on first — a conversation filed under one, a file added to it, a set made or reviewed in it.
+ * Worked out from that activity alone, with nothing to enrol in; each leads to the course's page.
+ *
+ * Quiet when there is nothing (D3): absent until the student has worked in a course, for someone
+ * Courses are not for (never asked), while it loads and if it cannot be read — the rest of the
+ * page stands without it, and the Courses page has the whole list.
+ */
+function WorkingIn() {
+  const t = useTranslate();
+  const intl = useIntl();
+  const clock = useClock();
+  const name = useCourseName();
+  const courses = useActiveCourses().data;
+  if (courses === undefined || courses.length === 0) return null;
+  const shown: readonly ActiveCourse[] = courses.slice(0, WORKING_IN);
+  return (
+    <Section id="eulen-dashboard-courses" title={t("dashboard.courses")}>
+      <Entries className="eulen-dashboard-strip" aria-labelledby="eulen-dashboard-courses">
+        {shown.map((entry) => (
+          <Entry
+            key={entry.course.id}
+            href={`/courses/${encodeURIComponent(entry.course.id)}`}
+            title={name(entry.course)}
+            detail={t("dashboard.courses.when", {
+              when: when(intl, entry.last_activity_at, clock.now, clock.timeZone),
+            })}
+          />
+        ))}
+      </Entries>
+    </Section>
+  );
+}
+
 /**
  * The streak as a plain fact, and the weeks behind it (§6.3, §6.4; D6, D7): where there is room the
  * weeks take the band's larger part, so how often is read before how long a run (§7).
@@ -490,7 +641,7 @@ function dayWords(intl: ReturnType<typeof useIntl>, iso: string, withYear = fals
 function StudyDays({ streak, data }: { streak: Streak; data: Dashboard }) {
   const t = useTranslate();
   const intl = useIntl();
-  const weeks = studyWeeks(data.activity, firstDayOfWeek(intl.locale));
+  const weeks = studyWeeks(data.activity);
   const total = weeks?.reduce((sum, week) => sum + week.days, 0) ?? 0;
   let line: ReactNode = null;
   if (streak.days > 0) {
@@ -519,6 +670,7 @@ function StudyDays({ streak, data }: { streak: Streak; data: Dashboard }) {
         <div className="eulen-dashboard-streak">
           {line}
           <p className="eulen-dashboard-muted eulen-dashboard-rule">{t("dashboard.streak.rule")}</p>
+          {data.study_record === null ? null : <Record record={data.study_record} />}
         </div>
         {weeks === null || total === 0 ? null : (
           <BarChart
@@ -557,83 +709,35 @@ function StudyDays({ streak, data }: { streak: Streak; data: Dashboard }) {
   );
 }
 
-/** The week's recap: the paragraph first, and what it was written from one step away (§6.5; D8). */
-function RecapSection({ recap }: { recap: Recap }) {
+/** What the student's days add up to: their longest run, their days in all, and each milestone's day (D24). */
+function Record({ record }: { record: StudyRecord }) {
   const t = useTranslate();
   const intl = useIntl();
-  const facts = recap.facts;
-  const start = Date.parse(`${recap.week_start}T12:00:00Z`);
-  const end = facts === null ? null : Date.parse(`${facts.week_end}T12:00:00Z`);
-  const range =
-    end === null || Number.isNaN(end)
-      ? intl.formatDate(start, { day: "numeric", month: "long", timeZone: "UTC" })
-      : intl.formatDateTimeRange(start, end, { day: "numeric", month: "long", timeZone: "UTC" });
   return (
-    <Section id="eulen-dashboard-recap" title={t("dashboard.recap")}>
-      <div className="eulen-dashboard-recap">
-        <p className="eulen-dashboard-muted">{range}</p>
-        <p className="eulen-dashboard-recap-text" dir="auto" lang={recap.language ?? undefined}>
-          {recap.summary}
-        </p>
-      </div>
-      {facts === null ? null : (
-        <Disclosure label={t("dashboard.recap.facts")}>
+    <div className="eulen-dashboard-record">
+      <Facts
+        facts={[
+          {
+            id: "longest",
+            label: t("dashboard.record.longest"),
+            value: t("dashboard.streak.days", { days: record.longest_streak }),
+          },
+          { id: "total", label: t("dashboard.record.total"), value: record.study_days },
+        ]}
+      />
+      {record.milestones.length === 0 ? null : (
+        <Disclosure label={t("dashboard.record.milestones")}>
           <Facts
             className="eulen-dashboard-facts"
-            facts={[
-              {
-                id: "days",
-                label: t("dashboard.recap.daysStudied"),
-                value: t("dashboard.recap.daysStudied.value", {
-                  days: facts.days_studied,
-                  total: 7,
-                }),
-              },
-              { id: "turns", label: t("dashboard.recap.turns"), value: facts.turns },
-              facts.streak_days > 0 && {
-                id: "streak",
-                label: t("dashboard.recap.streak"),
-                value: t("dashboard.streak.days", { days: facts.streak_days }),
-              },
-              facts.topics.length > 0 && {
-                id: "topics",
-                label: t("dashboard.recap.topics"),
-                value: <Items items={facts.topics} />,
-              },
-              facts.task_results.length > 0 && {
-                id: "findings",
-                label: t("dashboard.recap.findings"),
-                value: <Items items={facts.task_results} />,
-              },
-              facts.milestones.length > 0 && {
-                id: "milestones",
-                label: t("dashboard.recap.milestones"),
-                value: (
-                  <Items
-                    items={facts.milestones.map((days) => t("dashboard.streak.days", { days }))}
-                  />
-                ),
-              },
-            ]}
+            facts={record.milestones.map((milestone) => ({
+              id: String(milestone.days),
+              label: t("dashboard.streak.days", { days: milestone.days }),
+              value: dayWords(intl, milestone.reached_on, true),
+            }))}
           />
         </Disclosure>
       )}
-    </Section>
-  );
-}
-
-/** Names a person or Eulen wrote (a thread's title, a task's words), each in its own direction. */
-function Items({ items }: { items: readonly string[] }) {
-  return (
-    <ul className="eulen-dashboard-items">
-      {items.map((item, index) => (
-        // The same title can appear twice in a week; its place keeps the two apart.
-        // oxlint-disable-next-line react/no-array-index-key
-        <li key={`${index}-${item}`} dir="auto">
-          {item}
-        </li>
-      ))}
-    </ul>
+    </div>
   );
 }
 

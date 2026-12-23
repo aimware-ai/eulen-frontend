@@ -12,4 +12,6 @@ export {
   type DraftSource,
   EMPTY_DRAFT,
   NEW_DRAFT,
+  TEACH_BACK,
 } from "./store";
+export { useStartAsking } from "./asking";

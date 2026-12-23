@@ -18,10 +18,11 @@ vi.mock("../capabilities", async () => ({
   surfaceAccess: (await import("../capabilities/surfaces")).surfaceAccess,
 }));
 vi.mock("../notifications", () => ({ useUnreadCount: () => ({ data: 0 }) }));
-/** The account the rail reads: `institution_admin` is all it asks of it. */
+/** The account the rail reads: `institution_admin` and the role are all it asks of it. */
 let admin: boolean | undefined;
+let role: "student" | "lecturer" | "researcher" = "student";
 vi.mock("../preferences/usePreferences", () => ({
-  useMe: () => ({ data: admin === undefined ? undefined : { institution_admin: admin } }),
+  useMe: () => ({ data: admin === undefined ? undefined : { institution_admin: admin, role } }),
 }));
 vi.mock("../study-groups/useStudyGroups", () => ({ useStudyGroups: () => ({ data: [] }) }));
 vi.mock("./focus", () => ({ useComposerField: () => ({ current: null }) }));
@@ -82,9 +83,27 @@ function planOf(overrides: Record<string, unknown>): Capabilities {
 beforeEach(() => {
   plan = undefined;
   admin = undefined;
+  role = "student";
 });
 
 describe("WorkspaceRail", () => {
+  it("lists Courses for those who study or teach them, and never for a researcher", async () => {
+    admin = false;
+    for (const each of ["student", "lecturer"] as const) {
+      role = each;
+      renderRail(null);
+      expect(await screen.findByRole("link", { name: "Courses" })).toHaveAttribute(
+        "href",
+        "/courses",
+      );
+      cleanup();
+    }
+    role = "researcher";
+    renderRail(null);
+    await screen.findByRole("link", { name: "Library" });
+    expect(screen.queryByRole("link", { name: "Courses" })).toBeNull();
+  });
+
   it("sets the name beside the mark in the link home, in Latin letters in Arabic too, read once", async () => {
     renderRail(null, "ar");
     const home = await screen.findByRole("link", { name: "الصفحة الرئيسية في Eulen" });
@@ -187,9 +206,11 @@ describe("WorkspaceRail", () => {
     expect(dashboard).toHaveAttribute("href", "/dashboard");
     expect(dashboard).toHaveAttribute("aria-current", "page");
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    // Search under New chat; then Chat with its Dashboard; then the student's material.
+    // Search under New chat; then Chat with its Dashboard; then the student's material, Courses first,
+    // since a course gathers the rest (46-courses.md §3).
     expect(links.indexOf("/search")).toBeLessThan(links.indexOf("/dashboard"));
-    expect(links.indexOf("/dashboard")).toBe(links.indexOf("/library") - 1);
+    expect(links.indexOf("/dashboard")).toBe(links.indexOf("/courses") - 1);
+    expect(links.indexOf("/courses")).toBe(links.indexOf("/library") - 1);
     const chat = screen.getByRole("link", { name: "Chat" });
     expect(chat.compareDocumentPosition(dashboard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();

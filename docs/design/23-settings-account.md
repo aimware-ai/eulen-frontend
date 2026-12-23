@@ -12,7 +12,7 @@
 - **Not here:**
   - **Plans and billing.** Their own brief and session own them (eulen-frontend #63), including what "Plan and usage" leads to; Settings holds the way there, in its Account chapter (§3).
   - **The notification centre itself** (the feed and its count): its own work, in the workspace (`src/features/notifications/`). Settings holds only the switches that decide what reaches it (§4.5).
-  - **Onboarding's nudge.** It belongs to the onboarding brief. Settings is where those fields are edited afterwards (blueprint §5.10).
+  - **Setup.** It has its own brief (`47-setup.md`). Settings is where those fields are edited afterwards (blueprint §5.10).
 
 ## 1. Why, how, what
 
@@ -57,11 +57,11 @@ The chapters by number and name, each a link to its place on the page (`/setting
 
 | # | Chapter (its address) | Its parts | Saves |
 |---|---|---|---|
-| 01 | **Profile** (`/settings#profile`, from the chat's context line, `20-chat.md` §16) | The picture beside the name and studies the account holds now, then the details: name, where you live, university, major, role (§4.1). **Study groups:** how others see you (§4.4) | the picture at once; the details with Save; how others see you at once |
+| 01 | **Profile** (`/settings#profile`, from the chat's context line, `20-chat.md` §16) | The picture beside the name and studies the account holds now, then the details: name, where you live, role, country, then the studies the role has (§4.1). **Study groups:** how others see you (§4.4) | the picture at once; the details with Save; how others see you at once |
 | 02 | **Eulen** (`/settings#eulen`) | **Answers:** how much Eulen thinks first, Council's level where the plan has Council, searching the web, continuing when the allowance is back, the time zone (§4.3, §5). **Memory** (`/settings#memory`): what Eulen remembers, in its words (§4.7) | at once; Memory with Add and Save, forgetting after a confirmation |
 | 03 | **Look and sound** (`/settings#look`) | **Language.** **Display** (this browser): appearance and contrast. **Sounds and motion** | at once |
 | 04 | **Notifications** (`/settings#notifications`, from the notification centre) | each kind of notification, in Eulen and by email (§4.5) | at once |
-| 05 | **Account** (`/settings#account`) | **Email and password** (§4.2). **Plan and usage:** the way to `/plan`. **Delete account,** last (§4.6) | each through its own short flow; deleting after a confirmation |
+| 05 | **Account** (`/settings#account`) | **Email and password** (§4.2). **Plan and usage:** the way to `/plan`. **Help** (`/settings#help`, from the account menu; §4.8). **Delete account,** last (§4.6) | each through its own short flow; deleting after a confirmation |
 
 - **Order:** who the student is; how Eulen works for them; how it looks and sounds; what it tells them; and the account itself, with leaving it last (serial position, `CLAUDE.md` §4.2).
 - **Five, not eleven.** The parts are the same ones as before; gathered under five names, the page is held in mind as a few chunks (`CLAUDE.md` §4.2, Memory), and each name says what is behind it in one line.
@@ -108,8 +108,8 @@ The page's own code is the only thing that brings a part into view. No element c
   - Remove is immediate. The provider's picture or the initials return, and the toast offers no undo, because nothing is lost: the student can upload again.
   - With `picture_suspended`, Change picture is replaced by a line saying pictures can't be changed on this account for now; Remove stays.
 - **Name, studies, role, residence:**
-  - One form: Name, Where you live, University, Major (two across where there is room, §3.4), then I'm a (Student, Teacher). Every field is optional, and the form says so first.
-  - University and major are free text (`ProfilePatch`: the backend resolves what is typed). An empty field clears it (`null`).
+  - One form: Name and Where you live (two across where there is room, §3.4), Role (Student, Lecturer, Researcher), Country, then what the role has: University, Major and Year of study for a student, University for a lecturer, University and Major for a researcher. Under University, a student or lecturer may tick "My university isn’t listed" (`47-setup.md` S3), which clears and turns off the list and hides Major. What the role requires (`47-setup.md` §3) cannot be saved empty, and says so under its field; a name on its own always can.
+  - University and major are picked from the catalogue, never typed (`46-courses.md` §4.1). Another university clears the major. A role that has no major or year drops them. An empty optional field clears it (`null`).
   - Save is enabled once something changed. Saving shows the button's pending state, then "Saved".
   - When the backend returns `profile.context_changed`, its own message, which is fixed and voice-reviewed (§5.10), is shown in a success toast in place of "Saved". Eulen says it noticed, in character, as the blueprint asks.
   - A refusal (a name too long, `422`) is said under its field.
@@ -132,6 +132,7 @@ The page's own code is the only thing that brings a part into view. No element c
     - a password too weak, the server's rule, as at sign-up;
     - the same as before.
   - Success closes the dialog with "Password changed", and focus returns to Change password.
+- **Other devices** (S18). "Sign out other devices" ends every other session of the account (`signOut({ scope: "others" })`) and keeps this one. It asks nothing first, since nothing is lost, and says when it is done. A device open at that moment runs on its access token until that ends, an hour at most (`GOTRUE_JWT_EXP`), and the toast says so.
 
 ### 4.3 Answers
 
@@ -155,7 +156,9 @@ The page's own code is the only thing that brings a part into view. No element c
 - **Kinds the plan cannot produce are absent** (S9, read from `GET /v1/capabilities`):
   - Council results without Council;
   - task results without agent tasks;
-  - the weekly recap without the recap.
+  - the weekly recap without the recap;
+  - streak milestones without a Dashboard.
+- **The study reminder** (S17) is chosen above the kinds: a time on the student's own clock, saved at once. Its line of switches is there only while a time is set.
 - **Account emails are not listed.** Confirmations, codes and resets cannot be turned off, and the chapter says so in one line under the kinds.
 - **Linked to** as `/settings#notifications` from the notification centre: the chapter is brought into view once its switches have loaded, and its heading is focused (§3.5).
 
@@ -180,6 +183,10 @@ What Eulen remembers about the student (blueprint §6.6): every fact it holds, i
 - **Edit**, in place: the words (focused), **Applies** (Always; While I'm at {university}; While I study {major}; both), offered only for what the profile names now, and "Use in every answer". Save is enabled once something changed and sends only what changed. Cancel or Save returns focus to Edit. A refusal is said under the words: "Your profile doesn't name that university or major now" when the profile changed meanwhile (`invalid_scope`).
 - **Forget** asks once (S12): "Forget this?", "Eulen won't remember it any more. This can't be undone.", Forget and Keep. Afterwards focus moves to the next fact's Edit, or the one before.
 - **Empty.** "Nothing yet. As you talk with Eulen, what it learns about you appears here. You can also tell it something yourself." Never a prompt to fill it in.
+
+### 4.8 Help
+
+One sentence and one address, `support@eulen.ai` as a mail link (S19), in the Account chapter before Delete account, and on the page that is left when the account did not load. **Get help** in the account menu leads here. The backend's own words send a student to support ("Contact support if this looks wrong"), and a failure shows a reference: this is where both can be taken.
 
 ## 5. Time zone (S11)
 
@@ -217,7 +224,7 @@ What Eulen remembers about the student (blueprint §6.6): every fact it holds, i
 
 | Area | States |
 |---|---|
-| The page | loading (the contents and the chapters keep their places, with a placeholder where each part will be, and the page is marked busy for assistive technology); the account failed to load (said once, in place, with Try again and the reference; the display's own part stays, since it is this browser's and may be what makes the page readable, and so does the way to Plan and usage, which needs nothing of the account); offline (each control says it can't connect, keeps what was typed) |
+| The page | loading (the contents and the chapters keep their places, with a placeholder where each part will be, and the page is marked busy for assistive technology; opened with the account already known, only the chapters after the first are held, for the page’s first frame, so the press that opens it is answered within its budget); the account failed to load (said once, in place, with Try again and the reference; the display's own part stays, since it is this browser's and may be what makes the page readable, and so does the way to Plan and usage, which needs nothing of the account); offline (each control says it can't connect, keeps what was typed) |
 | Picture | none (initials); uploading (progress); refused before upload (the limit); refused by the server (its words); suspended; removing |
 | Profile form | unchanged; changed; saving; saved; saved with a context message; refused (under the field); failed (toast, Try again) |
 | Email | current; form open; sending; waiting for both confirmations (pending address shown); one confirmed; changed; refused |
@@ -249,3 +256,6 @@ Both languages and both directions in every row. Emails, codes and zone names st
 | S14 | Memory's limit | read from the backend (`limit`, eulen-backend #171) and stated before typing at the limit | The panel says it is full before a student writes something the backend would refuse, and never offers to buy room, because the limit is the same on every plan. |
 | S15 | How the page is composed | contents on one line, then a spread per chapter: its number, name and one line held in a margin, its parts in a column; space and hairlines, a chapter's rule starting in ink; choices of two or three as cards; a notification kind on one line | **Founder instruction, 2026-12-17:** raise the page's structure, arrangement, spacing, alignment and hierarchy to an art-directed standard, within Eulen's identity and with every function kept. The composition is the direction's own image made literal (`02-direction.md` §3): a contents line, numbered chapters, margins. It adds no color, material or motion language: ink, paper, hairlines, the sliding highlight and the existing type roles. Three spacing steps were added for it (`05-layout.md` §3). |
 | S16 | A part the address names | brought into view once for each naming, and kept where it was brought while the page takes shape; all of it ended by the student's own move, from the moment the part is named | Measured on the real backend: a chapter below Memory arrived in view and was then pushed 430 px down when the facts loaded, and one below the profile 25 px when the picture's limits did. Scroll anchoring did not hold it in Chromium, and Safari has none. The page's size is watched instead, and the part brought back before the change is painted. The first wheel, touch, key, press or activation ends it, and so does a scroll that is not the page's own, so a student who has moved on is never pulled back, and one who went elsewhere while the part loaded is never taken to it. The record of a naming is the page's, not the part's, so it holds whichever part is drawn when: a part whose content is read again does not arrive twice, and goes on being kept in place meanwhile, by the size the page had when it was last brought into view. **A scroll is judged by the page's size, never alone.** Answers land within a frame of each other, so the scroll that brought the part back after one is reported once the next has already pushed it. Taken for someone else's, it ended the keeping: on CI (run 49965235408, Firefox, 2026-12-17) five answers landed within 52 ms of a chapter's arrival and the chapter was left 287.67 px away, and the same order of events leaves it away in every engine (`e2e/backend/settings.spec.ts` makes that order itself). A scroll that finds the part away once the page has changed size is therefore the page's doing, and only one that finds it away with the page as it was ends the keeping. (Where someone else's scroll and a change of size fall in the same frame, that scroll is undone once, and its next one ends the keeping: the two cannot be told apart.) **A travel is redirected, never interrupted, and judged only at its end** (measured in Chromium, Firefox and WebKit, 2026-12-17). More arriving on the way sends the travel on to where the part now is, which ends exactly there in all three. Ending it with a jump is worse motion, and can miss: on a bare page, an instant scroll in the middle of a smooth one ended 53 to 171 px past the place asked for in Chromium, which went on applying the scroll it was making. (Settings' own column did not show that miss in the test browsers; the rule does not rest on it.) A travel begun in the middle of another first carries on the old way, 105 to 138 px in Chromium and Firefox, so a step that takes the part farther is no sign of a stranger. `scrollend` is reported once, at the end of the last scroll, in all three, and within 15 ms of an instant scroll that cuts a travel short: a travel that ends away from the part with the page as it was has been cut short, and before this was heard, such a travel left the keeping deaf to every later scroll and the page was pulled back at its next change of size. The end is only remembered, with where the column stood, and acted on when the page next changes size (the page then stays where it was put): the end heard may be an earlier scroll's, the student's wheel a moment before or the travel's own first leg, and a later step that finds the column somewhere else then forgets it. A step that finds the column where the end left it does not: WebKit reports a scroll after its end, Chromium and Firefox before it (logged on Settings' own column, 2026-12-17), and taking that late report for the travel going on pulled WebKit's page back. **A key that does nothing alone is not the student's move:** a modifier pressed to change the keyboard's language while the page loaded ended the naming, and the part was never brought into view. **No element has the address as its `id`.** With one, the router brought the part's place into view before the part had loaded, a first jump before the real one, and WebKit, laying the page out again after the part arrived, scrolled the element the address names to another place: its first content against the edge, its rule and the space above it out of view (traced 2026-12-17: 73 px higher than where Chromium left it). With no such element, the page's own code alone decides where a part rests, once, the same in every browser (`e2e/backend/settings.spec.ts`). |
+| S17 | The study reminder (founder instruction, 2026-12-23) | a time picker at the head of Notifications, off until a time is chosen, with "Turn off reminder" once one is; its two switches appear then; every plan; needs a time zone | one control says both whether and when; no time is suggested, because a default would be Eulen's choice rather than the student's |
+| S18 | Signing out elsewhere | one button for every other device; no list of them | The need is a lab or library computer left signed in. The sign-in server names no device a student would recognize, so a list would be of dates and addresses to puzzle over. |
+| S19 | Where to ask for help | an address, shown in words, in one place; no form, chat or board | An address can be copied and used from any mail account, also by someone whose Eulen does not load. |

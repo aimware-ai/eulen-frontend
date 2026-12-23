@@ -123,6 +123,8 @@ export interface Auth {
   completeRedirect(redirect: AuthRedirect | null): Promise<RedirectOutcome>;
   /** Signs out on this device only (`scope: 'local'`), whatever the network does. */
   signOut(): Promise<void>;
+  /** Ends every other session of the account (`scope: 'others'`); this one stays signed in. */
+  signOutOthers(): Promise<Outcome>;
   /** Runs `listener` each time a signed-in session ends, before the screens move on. */
   onSignOut(listener: (cause: SignOutCause) => void): () => void;
 }
@@ -519,6 +521,24 @@ export function createAuth(options: AuthOptions): Auth {
       }
       if (session.getState().status === "signed_in") signedOut();
       requestedSignOut = false;
+    },
+
+    async signOutOthers() {
+      await initialized;
+      try {
+        const { data, error: unread } = await client.getSession();
+        if (unread !== null) return { ok: false, failure: failureOf(unread) };
+        if (data.session === null) return { ok: false, failure: "unexpected" };
+        // Not the library's own `signOut`: it reports a refusal (401, 403, 404) as done, though no other
+        // session was ended.
+        const { error } = await client.admin.signOut(data.session.access_token, "others");
+        if (error === null) return { ok: true };
+        log.info("The other sessions were not ended: {error}", { error: describeError(error) });
+        return { ok: false, failure: failureOf(error) };
+      } catch (error) {
+        log.warn("Ending the other sessions failed: {error}", { error: describeError(error) });
+        return { ok: false, failure: failureOf(error) };
+      }
     },
 
     onSignOut(listener) {

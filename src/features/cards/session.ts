@@ -11,6 +11,8 @@ import type { Attempt, Card, CheckResult, Submitted } from "./api";
 export interface SessionCard {
   card: Card;
   setId: string;
+  /** Where the card is reviewed because it was missed: what was answered then, and how often. */
+  before?: { answer: string | null; timesMissed: number };
 }
 
 /** What one answered card came to. */
@@ -198,10 +200,16 @@ export function submissions(state: SessionState): Map<string, Submitted[]> {
 }
 
 /** What the end of a session says, from the attempts the backend saved (§4.5): never from the client's own tally. */
+/** One missed card, with what the student answered (null where they only marked it missed). */
+export interface Miss {
+  card: Card;
+  answer: string | null;
+}
+
 export interface Outcome {
   score: number;
   total: number;
-  missed: Card[];
+  missed: Miss[];
   guessed: number;
   guessedRight: number;
   /** Quiz cards answered without "I'm guessing" that were wrong (the hypercorrection candidates, F6). */
@@ -223,7 +231,9 @@ export function outcomeOf(attempts: readonly Attempt[], cards: readonly SessionC
     outcome.total += attempt.total;
     for (const result of attempt.results) {
       const card = byId.get(result.card_id);
-      if (!result.correct && card !== undefined) outcome.missed.push(card);
+      if (!result.correct && card !== undefined) {
+        outcome.missed.push({ card, answer: result.answer });
+      }
       if (result.confident === false) {
         outcome.guessed += 1;
         if (result.correct) outcome.guessedRight += 1;

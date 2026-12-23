@@ -17,8 +17,6 @@ const en = {
   "key.readAs": "Read as {key}",
   "key.lead": "It puts this account on your institution’s plan. Each key works once.",
   "key.filled": "Your key is filled in. Check it, then activate it.",
-  "key.privacy":
-    "Your institution’s administrator will see your email address and how much you use Eulen on this plan. They won’t see what you ask, write or upload.",
   "key.notNow": "Not now",
   "key.offline": "You’re offline. You can activate your key when you’re back online.",
   "key.success.title": "You’re on {plan}",
@@ -41,8 +39,6 @@ const ar: Record<KeyMessageId, string> = {
   "key.readAs": "يُقرأ هكذا: {key}",
   "key.lead": "يضع هذا المفتاح حسابك على خطة مؤسستك. يعمل كل مفتاح مرة واحدة.",
   "key.filled": "مفتاحك مُدخَل. راجِعه ثم فعّله.",
-  "key.privacy":
-    "سيرى مسؤول مؤسستك بريدك الإلكتروني ومقدار استخدامك لـEulen على هذه الخطة. لن يرى ما تسأل عنه أو تكتبه أو ترفعه.",
   "key.notNow": "ليس الآن",
   "key.offline": "أنت غير متصل بالإنترنت. يمكنك تفعيل مفتاحك عند عودة الاتصال.",
   "key.success.title": "أصبحت على خطة {plan}",

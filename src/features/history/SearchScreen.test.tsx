@@ -70,6 +70,39 @@ function thread(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function account(role: string, university: Record<string, unknown> | null) {
+  return {
+    id: ME,
+    email: "student@example.com",
+    email_verified: true,
+    role,
+    display_name: null,
+    picture: null,
+    presence_mode: "automatic",
+    picture_suspended: false,
+    residence: null,
+    university,
+    major: null,
+    preferred_language: "en",
+    web_search_enabled: false,
+    sounds_enabled: true,
+    reduce_motion: false,
+    auto_resume: true,
+    reasoning_default: "low",
+    council_reasoning_default: "low",
+    timezone: null,
+    created_at: "2026-12-03T09:00:00+00:00",
+    country: "JO",
+    academic_year: null,
+    profile_missing: [],
+    institution_admin: false,
+    university_unlisted: false,
+  };
+}
+
+/** What else the student has that matches, by the path that lists it. */
+let others: Record<string, unknown> = {};
+
 /** The student's threads as the backend holds them: archiving and bringing back change one. */
 let threads: ReturnType<typeof thread>[] = [];
 
@@ -123,9 +156,14 @@ beforeEach(() => {
     thread(),
     thread({ id: PUT_AWAY, title: "Krebs revision", archived_at: "2026-12-03T09:00:00Z" }),
   ];
+  others = { "/v1/library/items": [], "/v1/documents": [], "/v1/card-sets": [] };
   fetchMock.mockImplementation((input, init) => {
     const url = new URL(urlOf(input));
     const method = init?.method ?? "GET";
+    if (method === "GET" && url.pathname in others) {
+      const answer = others[url.pathname];
+      return Promise.resolve(answer === null ? json({ error: {} }, 422) : json(answer));
+    }
     if (method === "GET" && url.pathname === "/v1/threads/search") {
       return Promise.resolve(
         json({
@@ -290,6 +328,124 @@ describe("the search results' row actions", () => {
   });
 });
 
+const UNIVERSITY = "6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const COURSE = "7b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e";
+const school = { id: UNIVERSITY, name_en: "Northfield University", name_ar: "جامعة نورثفيلد" };
+
+/** The account as `GET /v1/me` answers it, and one course its words find. */
+function serve(role: "student" | "researcher", university: typeof school | null) {
+  others["/v1/me"] = account(
+    role,
+    university === null ? null : { id: university.id, name: university.name_en },
+  );
+  others["/v1/courses"] = [
+    {
+      id: COURSE,
+      code: "CHEM204",
+      name_en: "Biochemistry",
+      name_ar: "الكيمياء الحيوية",
+      university: school,
+    },
+  ];
+}
+
+function coursesAsked() {
+  return fetchMock.mock.calls
+    .map(([input]) => new URL(urlOf(input)))
+    .filter((url) => url.pathname === "/v1/courses");
+}
+
+describe("courses in a search", () => {
+  it("finds the student's own university's courses and opens one", async () => {
+    const user = userEvent.setup();
+    serve("student", school);
+    const { router } = setup({ path: "/search?q=biochemistry" });
+    const list = await screen.findByRole("list", { name: "Courses" });
+    const [asked] = coursesAsked();
+    expect(asked?.searchParams.get("q")).toBe("biochemistry");
+    expect(asked?.searchParams.get("university_id")).toBe(UNIVERSITY);
+    await user.click(within(list).getByRole("link", { name: "Biochemistry · CHEM204" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/courses/${COURSE}`));
+  });
+
+  it("looks everywhere, and says where, for someone with no university here", async () => {
+    serve("student", null);
+    setup({ path: "/search?q=biochemistry", locale: "ar" });
+    const list = await screen.findByRole("list", { name: "المقررات" });
+    expect(within(list).getByText("الكيمياء الحيوية · CHEM204")).toBeVisible();
+    expect(within(list).getByText("جامعة نورثفيلد")).toBeVisible();
+    expect(coursesAsked()[0]?.searchParams.get("university_id")).toBeNull();
+  });
+
+  it("asks nothing of the catalogue for a researcher", async () => {
+    serve("researcher", school);
+    setup();
+    await found();
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) => new URL(urlOf(input)).pathname === "/v1/me"),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole("list", { name: "Courses" })).toBeNull();
+    expect(coursesAsked()).toEqual([]);
+  });
+});
+
+const SET = "5f0f6a34-7d1c-4a52-9a34-0a4c9f3f9b01";
+const fileNamed = (index: number) => ({
+  id: `5f0f6a34-7d1c-4a52-9a34-0a4c9f3f9c0${String(index)}`,
+  kind: "upload",
+  title: `Krebs notes ${String(index)}`,
+  created_at: "2026-12-01T09:00:00Z",
+});
+
+describe("what a search finds besides conversations", () => {
+  it("lists each kind under its name, the rest a press away, and asks for the same words", async () => {
+    const user = userEvent.setup();
+    others["/v1/library/items"] = [1, 2, 3, 4].map(fileNamed);
+    others["/v1/card-sets"] = [
+      {
+        id: SET,
+        title: "Krebs cards",
+        kind: "flashcards",
+        created_by: "student",
+        created_at: "2026-12-01T09:00:00Z",
+        card_count: 12,
+        due_count: 0,
+        new_count: 12,
+      },
+    ];
+    const { router } = setup();
+    const files = await screen.findByRole("list", { name: "Library" });
+    expect(within(files).getAllByRole("listitem")).toHaveLength(3);
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect(within(files).getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Documents" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Conversations" })).toBeVisible();
+    const asked = fetchMock.mock.calls.map(([input]) => new URL(urlOf(input)));
+    for (const path of Object.keys(others)) {
+      const url = asked.find((each) => each.pathname === path);
+      expect([url?.searchParams.get("query"), url?.searchParams.get("q")]).toContain("krebs");
+    }
+    const sets = screen.getByRole("list", { name: "Flashcards and quizzes" });
+    expect(within(sets).getByText("12 cards")).toBeVisible();
+    await user.click(within(sets).getByRole("link", { name: /Krebs cards/u }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/cards/${SET}`));
+  });
+
+  it("does not say nothing matches while something does, or while a kind could not be searched", async () => {
+    threads = [];
+    others["/v1/library/items"] = [fileNamed(1)];
+    others["/v1/documents"] = null;
+    setup();
+    expect(await screen.findByRole("link", { name: /Krebs notes 1/u })).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t search your documents.");
+    expect(screen.queryByRole("heading", { name: "Nothing matches" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Conversations" })).toBeNull();
+  });
+});
+
 /** Eulen above an empty view: large, ready, and drawn for the eye alone. */
 function expectEulen() {
   const character = document.querySelector(".eulen-character");
@@ -301,14 +457,16 @@ function expectEulen() {
 describe("the search screen's empty views", () => {
   it("shows Eulen before anything is searched for", async () => {
     setup({ path: "/search" });
-    expect(await screen.findByRole("heading", { name: "Find a conversation" })).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: "Find anything you’ve worked on" }),
+    ).toBeVisible();
     expectEulen();
   });
 
   it("shows Eulen when nothing matches, with what to try", async () => {
     threads = [];
     setup();
-    expect(await screen.findByRole("heading", { name: "No conversations match" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Nothing matches" })).toBeVisible();
     expect(screen.getByText("Try other words, or fewer of them.")).toBeVisible();
     expectEulen();
   });
@@ -316,7 +474,7 @@ describe("the search screen's empty views", () => {
   it("is the same in Arabic", async () => {
     threads = [];
     setup({ locale: "ar" });
-    expect(await screen.findByRole("heading", { name: "لا توجد محادثات مطابقة" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "لا شيء يطابق بحثك" })).toBeVisible();
     expectEulen();
   });
 });

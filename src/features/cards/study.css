@@ -150,6 +150,13 @@
   justify-content: flex-end;
 }
 
+/* "How much time do you have today?": its answers, one tap each, wrapping on a narrow screen. */
+.eulen-study-time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 .eulen-study-grades {
   display: flex;
   flex-wrap: wrap;
@@ -213,12 +220,19 @@
   font-weight: var(--weight-regular);
 }
 
+.eulen-study-read {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
 .eulen-study-section {
   display: grid;
   gap: var(--space-2);
 }
 
 .eulen-study-section p,
+.eulen-study-read p,
 .eulen-study-next {
   margin: 0;
 }

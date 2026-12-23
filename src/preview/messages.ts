@@ -291,6 +291,17 @@ const en = {
   "demo.deck.placeholder": "Name this deck",
   "demo.course.value": "Biology 101",
 
+  "demo.searchNotes.value": "enzyme kinetics",
+
+  "section.searchField.title": "Search field",
+  "section.searchField.lead":
+    "Words to find something by. The Input with a glass at its start, and a button to clear it while there is something to clear.",
+  "searchField.default": "With words",
+  "searchField.default.caption":
+    "Clear it with its button or Escape. Either way you stay in the field, ready for other words.",
+  "searchField.sizes": "Sizes",
+  "searchField.states": "States",
+
   "section.textarea.title": "Textarea",
   "section.textarea.lead":
     "Several lines of text. It can keep a fixed height, let you drag it taller, or grow with what you write.",
@@ -1187,6 +1198,30 @@ const en = {
   "demo.modal.confirm.action": "Delete set",
   "demo.modal.confirm.pending": "Deleting",
   "demo.modal.confirm.done": "Deleted “Cell Biology flashcards”",
+  "section.segmentedControl.title": "Segmented control",
+  "section.segmentedControl.lead":
+    "One setting among two to five short choices, side by side, that changes the page at once. A pill glides to the one you choose.",
+  "segmentedControl.default": "Changes what is beside it",
+  "segmentedControl.default.caption":
+    "One stop for the Tab key. The arrow keys move and choose, in the reading direction.",
+  "segmentedControl.sizes": "Sizes",
+  "segmentedControl.sizes.caption":
+    "The Tabs’ heights. Every segment is as wide as the widest, and answers to a 44 px target.",
+  "segmentedControl.icons": "With icons",
+  "segmentedControl.icons.caption": "An icon before the words, never in place of them.",
+  "segmentedControl.states": "States",
+  "segmentedControl.state.unavailable": "One unavailable",
+  "demo.segments.label": "Order of your notes",
+  "demo.segments.newest": "Newest",
+  "demo.segments.oldest": "Oldest",
+  "demo.segments.title": "By title",
+  "demo.segments.newest.result": "Cell division, then Enzymes, then Atoms.",
+  "demo.segments.oldest.result": "Atoms, then Enzymes, then Cell division.",
+  "demo.segments.title.result": "Atoms, then Cell division, then Enzymes.",
+  "demo.segments.view": "View",
+  "demo.segments.list": "List",
+  "demo.segments.cards": "Cards",
+
   "section.tabs.title": "Tabs",
   "section.tabs.lead":
     "Views of the same content, switched without leaving the page. An indicator glides to the tab you choose.",
@@ -1905,6 +1940,10 @@ const en = {
   "demo.sources.item1": "Campbell Biology, chapter 8",
   "demo.sources.item2": "Michaelis–Menten kinetics",
   "demo.sources.item3": "Nature review: enzyme regulation",
+  "demo.sources.document1": "Essay draft: enzyme regulation",
+  "demo.sources.course1": "Cell Biology · BIO 201",
+  "demo.sources.course2": "Organic Chemistry · CHEM 210",
+  "demo.sources.university": "Northfield University",
   "demo.sources.studies": "Biology · First year",
 
   "section.answerFeedback.title": "Answer feedback",
@@ -2218,6 +2257,17 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.deck.label": "اسم مجموعة البطاقات",
   "demo.deck.placeholder": "سمِّ هذه المجموعة",
   "demo.course.value": "أحياء ١٠١",
+
+  "demo.searchNotes.value": "حركية الإنزيمات",
+
+  "section.searchField.title": "حقل البحث",
+  "section.searchField.lead":
+    "كلمات تبحث بها عن شيء. هو حقل النص بعدسة في بدايته، وزر يمسحه ما دام فيه ما يُمسح.",
+  "searchField.default": "مع كلمات",
+  "searchField.default.caption":
+    "امسحه بزرّه أو بمفتاح Escape. وفي الحالتين تبقى في الحقل، جاهزًا لكلمات أخرى.",
+  "searchField.sizes": "الأحجام",
+  "searchField.states": "الحالات",
 
   "section.textarea.title": "مربع النص",
   "section.textarea.lead":
@@ -3105,6 +3155,30 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.modal.confirm.action": "احذف المجموعة",
   "demo.modal.confirm.pending": "جارٍ الحذف",
   "demo.modal.confirm.done": "حُذفت «بطاقات أحياء الخلية»",
+  "section.segmentedControl.title": "عنصر التحكم المقسَّم",
+  "section.segmentedControl.lead":
+    "إعداد واحد من خيارين إلى خمسة خيارات قصيرة متجاورة، يغيّر الصفحة فورًا. تنزلق كبسولة إلى الخيار الذي تختاره.",
+  "segmentedControl.default": "يغيّر ما بجانبه",
+  "segmentedControl.default.caption":
+    "محطة واحدة لمفتاح التبويب. وتنتقل مفاتيح الأسهم وتختار في اتجاه القراءة.",
+  "segmentedControl.sizes": "الأحجام",
+  "segmentedControl.sizes.caption":
+    "ارتفاعات علامات التبويب. كل خيار بعرض أوسعها، وله مساحة لمس ٤٤ بكسل.",
+  "segmentedControl.icons": "مع أيقونات",
+  "segmentedControl.icons.caption": "أيقونة قبل الكلمات، ولا تحل محلها أبدًا.",
+  "segmentedControl.states": "الحالات",
+  "segmentedControl.state.unavailable": "خيار غير متاح",
+  "demo.segments.label": "ترتيب ملاحظاتك",
+  "demo.segments.newest": "الأحدث",
+  "demo.segments.oldest": "الأقدم",
+  "demo.segments.title": "حسب العنوان",
+  "demo.segments.newest.result": "انقسام الخلية، ثم الإنزيمات، ثم الذرّات.",
+  "demo.segments.oldest.result": "الذرّات، ثم الإنزيمات، ثم انقسام الخلية.",
+  "demo.segments.title.result": "الإنزيمات، ثم الذرّات، ثم انقسام الخلية.",
+  "demo.segments.view": "العرض",
+  "demo.segments.list": "قائمة",
+  "demo.segments.cards": "بطاقات",
+
   "section.tabs.title": "علامات التبويب",
   "section.tabs.lead":
     "عروض للمحتوى نفسه، تنتقل بينها دون مغادرة الصفحة. ينزلق مؤشر إلى علامة التبويب التي تختارها.",
@@ -3819,6 +3893,10 @@ const ar: Record<PreviewMessageId, string> = {
   "demo.sources.item1": "علم الأحياء لكامبل، الفصل 8",
   "demo.sources.item2": "حركية ميكايليس–منتن",
   "demo.sources.item3": "مراجعة علمية: تنظيم الإنزيمات",
+  "demo.sources.document1": "مسودة مقال: تنظيم الإنزيمات",
+  "demo.sources.course1": "علم الخلية · BIO 201",
+  "demo.sources.course2": "الكيمياء العضوية · CHEM 210",
+  "demo.sources.university": "جامعة نورثفيلد",
   "demo.sources.studies": "الأحياء · السنة الأولى",
 
   "section.answerFeedback.title": "تقييم الإجابة",

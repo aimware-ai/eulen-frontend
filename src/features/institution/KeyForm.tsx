@@ -43,8 +43,6 @@ export interface KeyFormProps {
   onActivated: (activated: Activated) => void;
   /** `primary` on `/activate`, where it is the view's one action; `outline` among Plan and usage's. */
   submitVariant?: "primary" | "outline";
-  /** Read before the button, in order: what activating means for the student (I7). */
-  notice?: ReactNode;
   /** Beside the button: Not now. */
   secondary?: ReactNode;
   /** Whether a plan conflict links to Plan and usage (not when the form is on it). */
@@ -68,7 +66,6 @@ function Form({
   initialKey = "",
   onActivated,
   submitVariant = "outline",
-  notice,
   secondary,
   linkToPlan = false,
 }: KeyFormProps) {
@@ -243,7 +240,6 @@ function Form({
           {t("key.seePlan")}
         </ButtonLink>
       ) : null}
-      {notice}
       {online ? null : <p className="eulen-key-note">{t("key.offline")}</p>}
       <div className="eulen-key-actions">
         <Button

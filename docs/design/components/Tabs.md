@@ -8,7 +8,7 @@ grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 2.5.8, 4.1.2), W
 ## Purpose and admission
 
 **Used for:** views of the same content switched in place, on one page: a course's notes, flashcards and sources; a chart's week, month and year; the sections of a settings page.
-**Not for:** going to another page (links; a router's navigation), sections that open in place one under another (an accordion, not yet built), actions in a toolbar (`ButtonGroup`), one setting among a few (`Radio`, or the Dropdown's segmented row inside a menu).
+**Not for:** going to another page (links; a router's navigation), sections that open in place one under another (an accordion, not yet built), actions in a toolbar (`ButtonGroup`), one setting among a few (`SegmentedControl` or `Radio`, or the Dropdown's segmented row inside a menu).
 **Primitive:** Base UI Tabs (`@base-ui/react/tabs`): the tablist, tab and tabpanel roles linked to each other, a roving tab stop, arrow keys that follow the reading direction, Home and End, and an indicator it measures.
 
 ## Parts

@@ -11,4 +11,4 @@ export {
   useSetPreference,
   useSetReasoningDefault,
 } from "./usePreferences";
-export type { AccountPreference, Me, PreferenceName } from "./api";
+export type { AccountPreference, Me, PreferenceName, Role } from "./api";

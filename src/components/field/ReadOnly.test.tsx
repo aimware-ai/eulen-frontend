@@ -16,6 +16,7 @@ const { DatePicker } = await import("../date-picker/DatePicker");
 const { Input } = await import("../input/Input");
 const { NumberField } = await import("../number-field/NumberField");
 const { Radio, RadioGroup } = await import("../radio/Radio");
+const { Segment, SegmentedControl } = await import("../segmented-control/SegmentedControl");
 const { Select } = await import("../select/Select");
 const { Switch } = await import("../switch/Switch");
 const { Textarea } = await import("../textarea/Textarea");
@@ -81,6 +82,16 @@ const CONTROLS: {
       </RadioGroup>
     ),
     find: () => screen.getByRole("radio", { name: "Long" }),
+  },
+  {
+    name: "SegmentedControl",
+    render: (readOnly) => (
+      <SegmentedControl label="Order" defaultValue="new" readOnly={readOnly}>
+        <Segment value="new">Newest</Segment>
+        <Segment value="old">Oldest</Segment>
+      </SegmentedControl>
+    ),
+    find: () => screen.getByRole("radio", { name: "Newest" }),
   },
   {
     name: "DatePicker",

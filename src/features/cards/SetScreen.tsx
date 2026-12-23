@@ -1,27 +1,45 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Ellipsis, MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { type IntlShape, useIntl } from "react-intl";
 import { Button, ButtonLink } from "../../components/button";
 import { Disclosure } from "../../components/disclosure";
+import {
+  Dropdown,
+  DropdownContent,
+  DropdownItem,
+  DropdownSeparator,
+  DropdownTrigger,
+} from "../../components/dropdown";
+import { ConfirmModal } from "../../components/modal";
 import { Placeholder } from "../../components/placeholder";
+import { SearchField } from "../../components/search-field";
 import { StateMessage } from "../../components/state-message";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../components/tabs";
+import { toast } from "../../components/toast/toast";
 import { ApiError, useApiClient } from "../../lib/api";
+import { isolate } from "../../lib/i18n/isolate";
+import { matchesAll } from "../../lib/text/fold";
 import { useRouterAnchor } from "../chat/anchor";
+import { failureToast } from "../chat/failures";
 import { fetchItem } from "../library/api";
 import { itemKey } from "../library/queries";
-import type { CardSet, SetSource } from "./api";
+import { type Card, type CardSet, MAX_WRITTEN_CARDS, removeCard, type SetSource } from "./api";
+import { useAskAboutCard } from "./asking";
+import { CardDialog } from "./CardDialog";
 import { CardsI18n } from "./CardsI18n";
 import { CardText } from "./CardText";
-import { day, moment, when } from "./format";
-import { useAttempts, useCards, useSet } from "./queries";
+import { CardWhy } from "./CardWhy";
+import { day, moment } from "./format";
+import { refreshCards, useAttempts, useCards, useSet } from "./queries";
 import { SetMenu } from "./SetMenu";
 import {
   cardStatusWords,
   type Clock,
   kindWords,
   scopeWords,
+  setScheduleWords,
   type T,
   useClock,
   useT,
@@ -31,7 +49,7 @@ import "./cards.css";
 /** What a set was made from, linking there (29-flashcards.md §4.2); nothing for a set written by hand. */
 function SourceLine({ source }: { source: SetSource }) {
   const t = useT();
-  if (source.kind === "library_item") return <ItemSource id={source.id} />;
+  if (source.kind === "library_item") return <ItemSource source={source} />;
   if (source.kind === "message") {
     const words = t("cards.set.source.message");
     return (
@@ -51,6 +69,15 @@ function SourceLine({ source }: { source: SetSource }) {
       </p>
     );
   }
+  if (source.kind === "thread") {
+    return (
+      <p className="eulen-cards-muted">
+        <Link to="/chat/$threadId" params={{ threadId: source.thread_id ?? source.id }}>
+          {t("cards.set.source.thread")}
+        </Link>
+      </p>
+    );
+  }
   if (source.kind === "document") {
     return <p className="eulen-cards-muted">{t("cards.set.source.document")}</p>;
   }
@@ -61,8 +88,9 @@ function SourceLine({ source }: { source: SetSource }) {
  * A Library item as a source: its title, read through the Library's own item (shared with its page),
  * linking to it; "a Library item" when it cannot be read, linked unless it is gone.
  */
-function ItemSource({ id }: { id: string }) {
+function ItemSource({ source }: { source: SetSource }) {
   const t = useT();
+  const { id, first_page: first, last_page: last } = source;
   const client = useApiClient();
   const item = useQuery({
     queryKey: itemKey(id),
@@ -71,11 +99,19 @@ function ItemSource({ id }: { id: string }) {
   if (item.isPending) return <Placeholder variant="lines" count={1} />;
   const gone = item.error instanceof ApiError && item.error.code === "not_found";
   const title = item.data?.title.trim() ?? "";
-  const words =
+  const pages =
+    first === null || last === null
+      ? null
+      : first === last
+        ? t("cards.set.source.page", { page: first })
+        : t("cards.set.source.pages", { from: first, to: last });
+  const words = [
     title === ""
       ? t("cards.set.source.itemUnknown")
       : // Isolated, so a title in the other direction cannot reorder the words around it.
-        t("cards.set.source.item", { title: `⁨${title}⁩` });
+        t("cards.set.source.item", { title: isolate(title) }),
+    ...(pages === null ? [] : [pages]),
+  ].join(" · ");
   return (
     <p className="eulen-cards-muted">
       {gone ? (
@@ -89,26 +125,141 @@ function ItemSource({ id }: { id: string }) {
   );
 }
 
-/**
- * The schedule in one line, only the parts that are true (§4.2): what is due, what has not been studied,
- * and, when nothing is due, when the soonest card comes back.
- */
+/** The schedule in one line (§4.2): what is due, then the rest of what is true of it. */
 function scheduleLine(t: T, intl: IntlShape, set: CardSet, clock: Clock): string {
-  const parts: string[] = [];
-  if (set.due_count > 0) parts.push(t("cards.schedule.due", { count: set.due_count }));
-  if (set.new_count > 0) parts.push(t("cards.schedule.new", { count: set.new_count }));
-  if (set.due_count === 0 && set.next_due_at !== null) {
-    parts.push(
-      t("cards.schedule.next", { when: when(intl, set.next_due_at, clock.now, clock.timeZone) }),
-    );
-  }
-  return parts.join(" · ");
+  return [
+    ...(set.due_count > 0 ? [t("cards.schedule.due", { count: set.due_count })] : []),
+    ...setScheduleWords(t, intl, set, clock),
+  ].join(" · ");
 }
 
-function CardsTab({ setId, clock }: { setId: string; clock: Clock }) {
+/** One card's menu: change it, ask Eulen about it, or take it out, which is asked about first. */
+function CardMenu({
+  setId,
+  card,
+  n,
+  only,
+}: {
+  setId: string;
+  card: Card;
+  n: number;
+  /** The set's only card, which goes with the set and never alone. */
+  only: boolean;
+}) {
   const t = useT();
   const intl = useIntl();
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const ask = useAskAboutCard();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const focusAfter = useRef<HTMLElement | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState(false);
+
+  const remove = async () => {
+    // Found now: the card's neighbours cannot be read from it once it has left the list.
+    const row = trigger.current?.closest("li");
+    const beside = row?.nextElementSibling ?? row?.previousElementSibling;
+    // The last term a search matched leaves none beside it: the search takes focus.
+    focusAfter.current =
+      beside?.querySelector<HTMLElement>("button") ??
+      row?.closest(".eulen-cards-section")?.querySelector<HTMLElement>("input") ??
+      null;
+    try {
+      await removeCard(client, setId, card.id);
+    } catch (error) {
+      // Already removed, in another tab perhaps: what was asked for is so.
+      if (!(error instanceof ApiError && error.code === "not_found")) {
+        focusAfter.current = trigger.current;
+        toast(failureToast(error, intl, t("cards.card.removeFailed"), null, "cards-card-removed"));
+        throw error;
+      }
+    }
+    toast({ id: "cards-card-removed", status: "success", title: t("cards.card.removed") });
+    void refreshCards(queryClient);
+  };
+
+  return (
+    <>
+      <Dropdown>
+        <DropdownTrigger
+          ref={trigger}
+          variant="ghost"
+          size="sm"
+          iconOnly
+          label={t("cards.card.menu", { n })}
+        >
+          <Ellipsis strokeWidth={2} />
+        </DropdownTrigger>
+        <DropdownContent align="end" width="14rem">
+          <DropdownItem icon={<Pencil strokeWidth={2} />} onClick={() => setEditing(true)}>
+            {t("cards.card.edit")}
+          </DropdownItem>
+          <DropdownItem icon={<MessageSquareText strokeWidth={2} />} onClick={() => ask(card)}>
+            {t("cards.ask")}
+          </DropdownItem>
+          {only ? null : (
+            <>
+              <DropdownSeparator />
+              <DropdownItem
+                icon={<Trash2 strokeWidth={2} />}
+                variant="destructive"
+                onClick={() => setRemoving(true)}
+              >
+                {t("cards.card.remove")}
+              </DropdownItem>
+            </>
+          )}
+        </DropdownContent>
+      </Dropdown>
+      {editing ? (
+        <CardDialog
+          setId={setId}
+          card={card}
+          onClose={() => setEditing(false)}
+          finalFocus={trigger}
+        />
+      ) : null}
+      <ConfirmModal
+        open={removing}
+        onOpenChange={setRemoving}
+        title={t("cards.card.remove.title")}
+        description={t("cards.card.remove.body", { prompt: isolate(shortened(card.prompt)) })}
+        confirmLabel={t("cards.card.remove")}
+        pendingLabel={t("cards.card.remove.pending")}
+        onConfirm={remove}
+        finalFocus={focusAfter}
+      />
+    </>
+  );
+}
+
+/** How much of a card's question names it in a sentence. */
+const NAMED_BY = 80;
+
+function shortened(text: string): string {
+  const letters = Array.from(text.replace(/\s+/g, " ").trim());
+  return letters.length <= NAMED_BY ? letters.join("") : `${letters.slice(0, NAMED_BY).join("")}…`;
+}
+
+function CardsTab({ set, clock }: { set: CardSet; clock: Clock }) {
+  const t = useT();
+  const intl = useIntl();
+  const setId = set.id;
   const cards = useCards(setId);
+  const terms = set.kind === "terms";
+  const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const add = useRef<HTMLButtonElement>(null);
+  // A set of key terms is a glossary: in the order of the alphabet, and searched.
+  const listed = useMemo(() => {
+    const all = cards.data ?? [];
+    if (!terms) return all;
+    const order = new Intl.Collator(intl.locale, { sensitivity: "base", numeric: true });
+    return all
+      .filter((card) => matchesAll(query, [card.prompt, card.answer]))
+      .toSorted((a, b) => order.compare(a.prompt, b.prompt));
+  }, [cards.data, terms, query, intl.locale]);
   if (cards.isPending) return <Placeholder variant="lines" count={6} />;
   if (cards.isError) {
     return (
@@ -126,45 +277,84 @@ function CardsTab({ setId, clock }: { setId: string; clock: Clock }) {
     );
   }
   return (
-    <ol className="eulen-cards-list">
-      {cards.data.map((card) => {
-        const cardKind =
-          card.kind === "multiple_choice"
-            ? t("cards.cardKind.multiple_choice")
-            : card.kind === "short_answer"
-              ? t("cards.cardKind.short_answer")
-              : null;
-        return (
-          <li key={card.id} className="eulen-cards-card">
-            <CardText text={card.prompt} />
-            {cardKind === null ? null : <p className="eulen-cards-muted">{cardKind}</p>}
-            <dl className="eulen-cards-card-part">
-              {card.choices === null || card.choices.length === 0 ? null : (
-                <>
-                  <dt className="eulen-cards-label">{t("cards.set.choices")}</dt>
-                  <dd>
-                    <ol className="eulen-cards-choices">
-                      {card.choices.map((choice, index) => (
-                        // A card's choices are fixed with the card, and may repeat words.
-                        // oxlint-disable-next-line react/no-array-index-key
-                        <li key={index}>
-                          <CardText text={choice} />
-                        </li>
-                      ))}
-                    </ol>
-                  </dd>
-                </>
-              )}
-              <dt className="eulen-cards-label">{t("cards.set.answer")}</dt>
-              <dd>
-                <CardText text={card.answer} />
-              </dd>
-            </dl>
-            <p className="eulen-cards-muted">{cardStatusWords(t, intl, card, clock)}</p>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="eulen-cards-section">
+      {terms ? (
+        <SearchField
+          label={t("cards.terms.find")}
+          value={query}
+          onValueChange={setQuery}
+          maxLength={200}
+        />
+      ) : null}
+      {listed.length === 0 ? (
+        <output className="eulen-cards-muted">
+          {t("cards.terms.none", { query: isolate(query.trim()) })}
+        </output>
+      ) : (
+        <ol className="eulen-cards-list">
+          {listed.map((card, index) => {
+            const cardKind =
+              card.kind === "multiple_choice"
+                ? t("cards.cardKind.multiple_choice")
+                : card.kind === "short_answer"
+                  ? t("cards.cardKind.short_answer")
+                  : null;
+            return (
+              <li key={card.id} className="eulen-cards-card" data-menu="">
+                <div className="eulen-cards-card-body">
+                  <CardText
+                    text={card.prompt}
+                    {...(terms ? { className: "eulen-cards-term" } : {})}
+                  />
+                  {cardKind === null ? null : <p className="eulen-cards-muted">{cardKind}</p>}
+                  <dl className="eulen-cards-card-part">
+                    {card.choices === null || card.choices.length === 0 ? null : (
+                      <>
+                        <dt className="eulen-cards-label">{t("cards.set.choices")}</dt>
+                        <dd>
+                          <ol className="eulen-cards-choices">
+                            {card.choices.map((choice, at) => (
+                              // A card's choices keep their places, and may repeat words.
+                              // oxlint-disable-next-line react/no-array-index-key
+                              <li key={at}>
+                                <CardText text={choice} />
+                              </li>
+                            ))}
+                          </ol>
+                        </dd>
+                      </>
+                    )}
+                    <dt className={terms ? "eulen-visually-hidden" : "eulen-cards-label"}>
+                      {t("cards.set.answer")}
+                    </dt>
+                    <dd>
+                      <CardText text={card.answer} />
+                    </dd>
+                  </dl>
+                  <CardWhy card={card} />
+                  <p className="eulen-cards-muted">{cardStatusWords(t, intl, card, clock)}</p>
+                </div>
+                <CardMenu setId={setId} card={card} n={index + 1} only={cards.data.length === 1} />
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {/* A quiz's questions are made with their choices: the student writes flashcards (F12). */}
+      {set.kind === "quiz" || cards.data.length >= MAX_WRITTEN_CARDS ? null : (
+        <Button
+          ref={add}
+          variant="outline"
+          leadingIcon={<Plus strokeWidth={2} />}
+          onClick={() => setAdding(true)}
+        >
+          {t("cards.card.add")}
+        </Button>
+      )}
+      {adding ? (
+        <CardDialog setId={setId} card={null} onClose={() => setAdding(false)} finalFocus={add} />
+      ) : null}
+    </div>
   );
 }
 
@@ -323,11 +513,13 @@ function SetPage({ setId }: { setId: string }) {
         </div>
         <Tabs defaultValue="cards">
           <TabsList aria-label={t("cards.set.tabs.label")}>
-            <TabsTab value="cards">{t("cards.set.tabs.cards")}</TabsTab>
+            <TabsTab value="cards">
+              {t(set.kind === "terms" ? "cards.set.tabs.terms" : "cards.set.tabs.cards")}
+            </TabsTab>
             <TabsTab value="history">{t("cards.set.tabs.history")}</TabsTab>
           </TabsList>
           <TabsPanel value="cards">
-            <CardsTab setId={set.id} clock={clock} />
+            <CardsTab set={set} clock={clock} />
           </TabsPanel>
           <TabsPanel value="history">
             <HistoryTab setId={set.id} timeZone={clock.timeZone} />

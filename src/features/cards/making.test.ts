@@ -17,6 +17,7 @@ const SET: CardSet = {
   next_due_at: null,
   last_reviewed_at: null,
   source: null,
+  course_id: null,
 };
 
 const REQUEST = {

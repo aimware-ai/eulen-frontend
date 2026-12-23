@@ -14,7 +14,7 @@ import "./review.css";
 
 /*
  * The review of About (development server only; routes/{-$locale}/preview_.about.tsx;
- * docs/design/46-site-about.md), drawn as it will be: the full header and footer around it, and the
+ * docs/design/48-site-about.md), drawn as it will be: the full header and footer around it, and the
  * site's closing band at its end. Home is the review page until Home has its own.
  */
 

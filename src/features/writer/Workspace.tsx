@@ -31,9 +31,11 @@ import {
   revertTo,
   type WriterDocument,
 } from "./api";
-import { type AskFailure, AskPanel, type AskScope } from "./AskPanel";
+import { AskPanel, type AskScope } from "./AskPanel";
 import type { Autosave, SaveState } from "./autosave";
 import { compareContent } from "./diff";
+import { type AskFailure, askFailureOf } from "./failures";
+import { FeedbackPanel, useAskingFeedback } from "./FeedbackPanel";
 import { HistoryList, HistoryPreview, useHistory } from "./HistoryPanel";
 import type { HistoryEntry } from "./history";
 import type { Kind } from "./kinds";
@@ -41,7 +43,7 @@ import { proposalsKey, refreshLists } from "./queries";
 import { type Decision, outcome, ReviewView } from "./Review";
 import type { KindViews } from "./views";
 import { NO_START_KEY, OUTLINE_CHOICES, type PageWidth, useDeviceChoice } from "./studio/device";
-import { type T, useT } from "./words";
+import { useT } from "./words";
 import "./studio/studio.css";
 
 /**
@@ -52,6 +54,9 @@ import "./studio/studio.css";
  */
 
 export type Mode = "edit" | "history";
+
+/** What is open at the page's end while it is edited. */
+export type Panel = "ask" | "feedback" | null;
 
 /** What became of a suggestion: made (to review), decided (applied or discarded), or found stale. */
 export type ProposalEvent = { kind: "made" | "done" | "stale"; proposal: Proposal };
@@ -71,8 +76,8 @@ export interface AreaProps<C> {
   state: SaveState;
   mode: Mode;
   setMode: (mode: Mode) => void;
-  panel: "ask" | null;
-  setPanel: (panel: "ask" | null) => void;
+  panel: Panel;
+  setPanel: (panel: Panel) => void;
   onReset: (document: WriterDocument, content: C) => void;
   /** The suggestion under review, if any. */
   proposal: Proposal | null;
@@ -87,38 +92,6 @@ export interface AreaProps<C> {
   onAsking: (asking: boolean) => void;
   /** The plan cannot edit this kind (A §17.1): it is shown, never edited. */
   locked: boolean;
-}
-
-/** The refusals of an ask that are about the plan or the usage window, with the backend's own words. */
-const LIMIT_CODES = new Set([
-  "not_entitled",
-  "window_exhausted",
-  "cost_ceiling_reached",
-  "exceeds_window",
-  "free_allowance_exhausted",
-  "rate_limited",
-  "too_many_actions",
-]);
-
-function askFailureOf(error: unknown, t: T): AskFailure {
-  if (error instanceof ApiError) {
-    if (error.code !== null && LIMIT_CODES.has(error.code)) {
-      return {
-        kind: "limit",
-        message: error.serverMessage ?? t("writer.ask.failed"),
-        language: error.serverMessageLanguage,
-      };
-    }
-    if (error.status === 422 || error.status === 413) {
-      return {
-        kind: "refused",
-        message: error.serverMessage,
-        language: error.serverMessageLanguage,
-      };
-    }
-    return { kind: "failed", reference: error.correlationId };
-  }
-  return { kind: "failed", reference: null };
 }
 
 /** The editing area's shared work: its state, and the actions the area's controls call. */
@@ -165,7 +138,11 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
     proposal !== null ||
     state.kind === "conflict";
 
-  const ask = async (instruction: string, target: EditTarget) => {
+  const feedback = useAskingFeedback(document.id, () =>
+    autosave.flush().then((ok) => ok || autosave.isClean()),
+  );
+
+  const ask = async (instruction: string, target: EditTarget, sources: readonly string[]) => {
     setAskBusy(true);
     onAsking(true);
     setAskFailure(null);
@@ -177,7 +154,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
       const made = await askForChange(
         client,
         document.id,
-        { instruction, target },
+        { instruction, target, sources },
         crypto.randomUUID(),
       );
       if (kind.parse(made.content) === null) {
@@ -187,7 +164,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
       onProposal({ kind: "made", proposal: made });
       setPanel(null);
     } catch (error) {
-      setAskFailure(askFailureOf(error, t));
+      setAskFailure(askFailureOf(error));
     } finally {
       setAskBusy(false);
       onAsking(false);
@@ -262,7 +239,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
           client,
           document.id,
           proposal,
-          result.kind === "all" ? null : kind.fromUnits(result.units),
+          result.kind === "all" ? null : kind.fromUnits(result.units, proposed ?? undefined),
         );
         onProposal({ kind: "done", proposal });
         restart(applied);
@@ -363,6 +340,7 @@ export function useEditingWork<C, U>(props: AreaProps<C>, editor: KindEditor<C, 
     ask,
     askBusy,
     askFailure,
+    feedback,
     stretches,
     finishReview,
     reviewBusy,
@@ -455,7 +433,8 @@ export function Workspace<C, U>({
   start,
   strip,
   scope,
-  onAskClosed,
+  onShowQuote,
+  onPanelClosed,
 }: {
   area: AreaProps<C>;
   editor: KindEditor<C, U>;
@@ -476,8 +455,10 @@ export function Workspace<C, U>({
   strip: ReactNode;
   /** What an ask may be about, in this kind's words. */
   scope: AskScope;
-  /** The Ask panel closed: focus returns to the content. */
-  onAskClosed: () => void;
+  /** Shows words feedback quotes where they stand in the content; false where they no longer do. */
+  onShowQuote: (quote: string) => boolean;
+  /** Ask or Feedback closed: focus returns to the content. */
+  onPanelClosed: () => void;
 }) {
   const t = useT();
   const shell = use(WorkspaceShellContext);
@@ -561,10 +542,22 @@ export function Workspace<C, U>({
           scope={scope}
           busy={work.askBusy}
           failure={work.askFailure}
-          onAsk={(instruction, target) => void work.ask(instruction, target)}
+          onAsk={(instruction, target, sources) => void work.ask(instruction, target, sources)}
           onClose={() => {
             setPanel(null);
-            onAskClosed();
+            onPanelClosed();
+          }}
+        />
+      </aside>
+    ) : panel === "feedback" && editing ? (
+      <aside className="eulen-studio-panel" tabIndex={-1}>
+        <FeedbackPanel
+          document={document}
+          asking={work.feedback}
+          onShowQuote={onShowQuote}
+          onClose={() => {
+            setPanel(null);
+            onPanelClosed();
           }}
         />
       </aside>

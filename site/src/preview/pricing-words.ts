@@ -2,7 +2,7 @@ import type { QuestionsWords } from "../components/home/words";
 import type { SiteLocale } from "../locales";
 
 /*
- * Pricing's own words (docs/design/48-site-pricing.md §3): working copy for the founders' review, from
+ * Pricing's own words (docs/design/50-site-pricing.md §3): working copy for the founders' review, from
  * their answers of 2026-12-21. Eulen speaks in its first person (38-site-structure.md Q3). Prices,
  * periods, plan names, "Choose {plan}", a period not on offer and Idle's free answer are the app's own
  * words (src/features/billing/messages.ts), so the site and the app say them alike; these are the rest.

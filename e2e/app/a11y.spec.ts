@@ -69,11 +69,10 @@ for (const locale of ["en", "ar"] as const) {
       await expect(page).toHaveURL(/\/$/, { timeout: 30_000 });
       await expect(page.locator(".eulen-banner")).toBeVisible();
       await expect(page.getByRole("textbox").first()).toBeVisible();
-      // The account names no studies, so the new chat offers the studies nudge. It loads on its own
-      // and fades in: scanned before it arrives, it goes unchecked, and scanned while it fades, its
-      // text is measured against the page half-blended (2.63:1 on main's run 48861917602). Wait for
-      // it, and for the page to come to rest, so what axe measures is what the student reads.
-      await expect(page.locator(".eulen-studies-nudge")).toBeVisible();
+      // A student with no conversation is offered ways to start, which load on their own: scanned
+      // before they arrive they go unchecked, and mid-fade their text is measured half-blended. Wait
+      // for them, and for the page to come to rest, so what axe measures is what the student reads.
+      await expect(page.locator(".eulen-starters")).toBeVisible();
       await settle(page.locator("body"));
       expect(await wcagViolations(page), "/").toEqual([]);
       await page.goto("/settings");

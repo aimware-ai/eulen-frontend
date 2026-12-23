@@ -7,6 +7,7 @@ import {
   claims,
   confirmedAccount,
   expireStoredToken,
+  expireStoredTokenOnLoad,
   mailCount,
   mailedLink,
   newAddress,
@@ -333,6 +334,41 @@ test.describe("the session across tabs", () => {
     await expect(second).toHaveURL(/\/sign-in\?next=%2Fsettings$/);
   });
 
+  test("signs the other devices out from Settings, and stays signed in here", async ({
+    context,
+    browser,
+  }) => {
+    await useApi(context);
+    const account = await confirmedAccount();
+    const left = await browser.newContext({ ignoreHTTPSErrors: true });
+    try {
+      await useApi(left);
+      const elsewhere = await left.newPage();
+      await signIn(elsewhere, account);
+      const here = await context.newPage();
+      await signIn(here, account);
+      await here.goto("/settings#account");
+      await here.getByRole("button", { name: "Sign out other devices" }).click();
+      await expect(here.getByText("Signed out your other devices").first()).toBeVisible();
+      await here.reload();
+      await expect(here.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+
+      // The other device's session can no longer be renewed: its next refresh signs it out.
+      await elsewhere.evaluate(() => {
+        const raw = window.localStorage.getItem("eulen.auth");
+        if (raw === null) throw new Error("no session was kept");
+        window.localStorage.setItem(
+          "eulen.auth",
+          raw.replace(/"expires_at":\d+/, '"expires_at":1'),
+        );
+      });
+      await elsewhere.reload();
+      await expect(elsewhere).toHaveURL(/\/sign-in/);
+    } finally {
+      await left.close();
+    }
+  });
+
   test("moves a tab on from sign-in when another tab signs in", async ({ context }) => {
     await useApi(context);
     const account = await confirmedAccount();
@@ -379,8 +415,14 @@ test.describe("the session across tabs", () => {
     await useApi(context);
     const account = await confirmedAccount();
     await signIn(page, account);
+    // Settings asks the sign-in server how the person signs in, after its first chapter is drawn. Asked
+    // once the session has ended, that alone would sign them out, before the reload this test is about.
+    const asked = page.waitForResponse(
+      (response) => response.url() === `${AUTH}/user` && response.request().method() === "GET",
+    );
     await page.goto("/settings");
     await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    expect((await asked).status()).toBe(200);
     const session = await storedSession(page);
     // The session ends everywhere, as signing out of every device does.
     const ended = await fetch(`${AUTH}/logout?scope=global`, {
@@ -389,8 +431,9 @@ test.describe("the session across tabs", () => {
     });
     expect(ended.status).toBe(204);
 
-    await expireStoredToken(page);
-    await page.reload();
+    await expireStoredTokenOnLoad(page);
+    // The app leaves for sign-in as soon as it learns, which may be before the page has fully loaded.
+    await page.reload({ waitUntil: "commit" });
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/, { timeout: 30_000 });
     expect(await storedSession(page)).toBeNull();
   });

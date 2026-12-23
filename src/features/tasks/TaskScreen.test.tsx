@@ -55,7 +55,11 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: "Asia/Amman",
   created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
   institution_admin: false,
+  university_unlisted: false,
 };
 
 const matrix = {
@@ -265,6 +269,21 @@ async function endFromPage() {
 }
 
 describe("a task that was ended", () => {
+  it("shows every run a preparation has ahead, not only the next", async () => {
+    held = Object.assign(task("active"), {
+      kind: "deadline_prep",
+      schedule_kind: "deadline",
+      rrule: null,
+      deadline_at: "2026-12-21T06:00:00Z",
+      prepare_before_minutes: 10080,
+      upcoming_runs: ["2026-12-14T06:00:00Z", "2026-12-18T06:00:00Z", "2026-12-20T06:00:00Z"],
+    });
+    setup();
+    const runs = (await screen.findByText("Upcoming runs")).closest("dl");
+    expect(runs).toHaveTextContent(/Dec 14, 2026.*Dec 18, 2026.*Dec 20, 2026/u);
+    expect(screen.queryByText("Next run")).toBeNull();
+  });
+
   it("is not there to open: its address says so, with the way back, and no Cancelled", async () => {
     held = task("cancelled");
     setup();

@@ -65,6 +65,33 @@ const groupThreadPageSchema = z.object({
 });
 export type GroupThreadPage = z.output<typeof groupThreadPageSchema>;
 
+/** A card set shared with the group: what it is and whose, never what it was made from. */
+const groupCardSetSchema = z.object({
+  card_set_id: z.uuid(),
+  title: z.string(),
+  kind: z.string(),
+  card_count: z.number().int().nonnegative(),
+  shared_by_user_id: z.uuid(),
+  shared_at: timestamp,
+});
+export type GroupCardSet = z.output<typeof groupCardSetSchema>;
+
+const groupCardSetPageSchema = z.object({
+  card_sets: z.array(groupCardSetSchema),
+  next_cursor: z.string().nullable(),
+});
+export type GroupCardSetPage = z.output<typeof groupCardSetPageSchema>;
+
+const groupCardSchema = z.object({
+  id: z.uuid(),
+  kind: z.string(),
+  prompt: z.string(),
+  answer: z.string(),
+  choices: z.array(z.string()).nullable(),
+  explanation: z.string().nullable(),
+});
+export type GroupCard = z.output<typeof groupCardSchema>;
+
 const reportSchema = z.object({
   id: z.uuid(),
   group_id: z.uuid(),
@@ -270,6 +297,94 @@ export function unshareThread(
     method: "DELETE",
     path: groupPath(groupId, `/threads/${encodeURIComponent(threadId)}`),
     schema: z.undefined(),
+  });
+}
+
+/** A page of the card sets shared with the group, the last shared first. */
+export function fetchGroupCardSets(
+  client: ApiClient,
+  groupId: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<GroupCardSetPage> {
+  const query = cursor === null ? "" : `?cursor=${encodeURIComponent(cursor)}`;
+  return client.request({
+    method: "GET",
+    path: groupPath(groupId, `/card-sets${query}`),
+    schema: groupCardSetPageSchema,
+    ...withSignal(signal),
+  });
+}
+
+/** A shared set's cards, to read: nobody's schedule or answers. */
+export function fetchGroupCards(
+  client: ApiClient,
+  groupId: string,
+  setId: string,
+  signal?: AbortSignal,
+): Promise<GroupCard[]> {
+  return client.request({
+    method: "GET",
+    path: groupPath(groupId, `/card-sets/${encodeURIComponent(setId)}/cards`),
+    schema: z.array(groupCardSchema),
+    ...withSignal(signal),
+  });
+}
+
+/** Shares one of the caller's own sets with the group. Idempotent. */
+export function shareCardSet(
+  client: ApiClient,
+  groupId: string,
+  setId: string,
+): Promise<GroupCardSet> {
+  return client.request({
+    method: "PUT",
+    path: groupPath(groupId, `/card-sets/${encodeURIComponent(setId)}`),
+    schema: groupCardSetSchema,
+  });
+}
+
+/** Stops sharing a set: whoever shared it, or the group's owner. Copies already made stay. */
+export function unshareCardSet(
+  client: ApiClient,
+  groupId: string,
+  setId: string,
+): Promise<undefined> {
+  return client.request({
+    method: "DELETE",
+    path: groupPath(groupId, `/card-sets/${encodeURIComponent(setId)}`),
+    schema: z.undefined(),
+  });
+}
+
+/** Adds a copy of a shared set to the caller's own, and answers with its id. One copy per `key`. */
+export function copyCardSet(
+  client: ApiClient,
+  groupId: string,
+  setId: string,
+  key: string,
+): Promise<string> {
+  return client
+    .request({
+      method: "POST",
+      path: groupPath(groupId, `/card-sets/${encodeURIComponent(setId)}/copy`),
+      schema: z.object({ card_set_id: z.uuid() }),
+      idempotencyKey: key,
+    })
+    .then((copy) => copy.card_set_id);
+}
+
+/** The groups one of the caller's own sets is shared with. */
+export function fetchGroupsOfCardSet(
+  client: ApiClient,
+  setId: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  return client.request({
+    method: "GET",
+    path: `/v1/card-sets/${encodeURIComponent(setId)}/study-groups`,
+    schema: z.array(z.uuid()),
+    ...withSignal(signal),
   });
 }
 

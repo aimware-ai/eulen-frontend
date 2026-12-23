@@ -410,3 +410,80 @@
   display: grid;
   gap: var(--space-4);
 }
+
+.eulen-library-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.eulen-library-cited {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.eulen-library-cited > h3,
+.eulen-library-cited > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-library-cited > h3 {
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-leading);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* A title in a citation is italic by the style's own rule. */
+.eulen-library-cited i {
+  font-style: italic;
+  font-synthesis-style: auto;
+}
+
+/* ---------------------------------------------------------------- A recording -------------- */
+
+.eulen-library-recording {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.eulen-library-player {
+  inline-size: 100%;
+  max-block-size: 60vh;
+  border-radius: var(--radius-control);
+}
+
+.eulen-library-transcript {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eulen-library-transcript > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  border-inline-start: 0.1875rem solid transparent;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 4rem;
+}
+
+.eulen-library-transcript > li[aria-current] {
+  background: var(--color-fill);
+  border-inline-start-color: var(--color-text-primary);
+}
+
+.eulen-library-transcript p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.eulen-library-removed {
+  justify-self: start;
+}

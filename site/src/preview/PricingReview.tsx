@@ -14,7 +14,7 @@ import "./review.css";
 
 /*
  * The review of Pricing (development server only; routes/{-$locale}/preview_.pricing.tsx;
- * docs/design/48-site-pricing.md), drawn as it will be: the full header and footer around it, the
+ * docs/design/50-site-pricing.md), drawn as it will be: the full header and footer around it, the
  * site's closing band at its end, and its prices read from the backend the development server points at
  * (`VITE_API_URL`). Home and Institutions are review pages until they have their own.
  */

@@ -1,9 +1,11 @@
 import {
   ArrowUp,
+  BookMarked,
   BookOpen,
   GraduationCap,
   Info,
   Paperclip,
+  PenLine,
   Shapes,
   Square,
   WifiOff,
@@ -45,10 +47,13 @@ import "./composer.css";
 export interface ComposerScope {
   /** Tells the chips apart: the source's own identifier. */
   id: string;
-  /** What the student sees: the Library item's or the file's name, or "My course". */
+  /** What the student sees: the Library item's or the file's name, a course's, or "My studies". */
   label: string;
-  /** Decides the chip's icon: a file, a Library item or the student's course narrows the answer to it. */
-  kind: "library_item" | "attachment" | "course_context";
+  /**
+   * Decides the chip's icon: a file, a Library item, a catalogue course or what the student studies
+   * narrows the answer to it.
+   */
+  kind: "library_item" | "attachment" | "document" | "course" | "course_context";
   /** Takes this source away; with the last one gone, the answer is scoped automatically again. */
   onRemove: () => void;
 }
@@ -57,6 +62,8 @@ export interface ComposerScope {
 const SCOPE_ICONS: Record<ComposerScope["kind"], ReactNode> = {
   attachment: <Paperclip strokeWidth={2} />,
   library_item: <BookOpen strokeWidth={2} />,
+  document: <PenLine strokeWidth={2} />,
+  course: <BookMarked strokeWidth={2} />,
   course_context: <GraduationCap strokeWidth={2} />,
 };
 
@@ -290,6 +297,30 @@ export function Composer({
   const listId = useId();
   const [dragDepth, setDragDepth] = useState(0);
   const { shell } = useGrowingTextarea({ enabled: true, rows: 1, maxRows });
+
+  // What the draft is known to hold: the value given, or what the change handler last reported. An
+  // input React does not report as a change (WebKit, as the app opens: the words reached the field, and
+  // the next drawing emptied it) is reported from the field's own listener, once React has had its
+  // turn, so nothing typed is lost. It listens from the commit that puts the field on the page: added
+  // after painting, it would miss an input that came in between.
+  const known = useRef(value);
+  const report = useRef(onValueChange);
+  useLayoutEffect(() => {
+    known.current = value;
+    report.current = onValueChange;
+  });
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (element === null) return undefined;
+    const check = () =>
+      queueMicrotask(() => {
+        if (!element.isConnected || element.value === known.current) return;
+        known.current = element.value;
+        report.current(element.value);
+      });
+    element.addEventListener("input", check);
+    return () => element.removeEventListener("input", check);
+  }, []);
 
   // The bar's controls show their labels while the bar holds them on one row, and their icons only
   // where the labels would wrap it, and always under 30 rem (20-chat.md §5.5).
@@ -632,6 +663,7 @@ export function Composer({
               value={value}
               onChange={(event) => {
                 const { value: next, selectionStart, selectionEnd } = event.currentTarget;
+                known.current = next;
                 onValueChange(next);
                 readCaret(event);
                 setActiveRow(0);

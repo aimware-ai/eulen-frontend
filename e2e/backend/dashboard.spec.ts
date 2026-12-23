@@ -155,7 +155,13 @@ const dashboardSchema = z.object({
     })
     .nullable(),
   monitoring_results: z.array(z.object({ instruction: z.string() })).default([]),
+  courses_due: z
+    .array(z.object({ course: z.object({ id: z.uuid() }), due: z.number() }))
+    .default([]),
 });
+
+/** Catalogue courses, as `GET /v1/courses` finds them. */
+const coursesSchema = z.array(z.object({ id: z.uuid(), name_en: z.string() }));
 
 /** Reads the API as `session`'s student, outside the page. */
 async function apiRead(session: Session, path: string): Promise<unknown> {
@@ -237,7 +243,8 @@ test.describe("The Dashboard", () => {
     await expect(links.nth(0)).toHaveAttribute("href", `/chat/${older}`);
     await expect(links.nth(1)).toHaveAttribute("href", `/chat/${newer}`);
 
-    await expect(page.getByText("2 days in a row")).toBeVisible();
+    // The run as the page's figure; the longest run beside it can say the same words.
+    await expect(page.locator(".eulen-dashboard-figure")).toHaveText("2 days in a row");
     await expect(page.getByText("Including today.")).toBeVisible();
     await expect(page.getByText("Days you studied, by week")).toBeVisible();
     // Nothing due and no tasks on Plus: no "Up next" at all.
@@ -295,11 +302,80 @@ test.describe("The Dashboard", () => {
     await expect(summary).toHaveAttribute("lang", "en");
     await recap.getByRole("button", { name: "What this recap is drawn from" }).click();
     await expect(recap.getByText("1 of 7", { exact: true })).toBeVisible();
+    // The backend's own list of recaps holds only this one, which is not shown twice.
+    await recap.getByRole("button", { name: "Earlier weeks" }).click();
+    await expect(recap.getByText("No earlier recaps yet.")).toBeVisible();
     expect(await movingTransitions(page)).toEqual([]);
     expect(await wcagViolations(page)).toEqual([]);
 
+    // The week as a picture: its numbers, never the conversation's title or the recap's words.
+    await recap.getByRole("button", { name: "Share this week" }).click();
+    const sharing = page.getByRole("dialog", { name: "Share your week" });
+    const picture = sharing.getByRole("img");
+    await expect(picture).toHaveAccessibleName(/My study week/);
+    await expect(picture).not.toHaveAccessibleName(/Organic chemistry|Scripted recap/);
+    const saved = page.waitForEvent("download");
+    await sharing.getByRole("button", { name: "Save image" }).click();
+    expect((await saved).suggestedFilename()).toMatch(/^eulen-week-\d{4}-\d{2}-\d{2}\.png$/);
+    await page.keyboard.press("Escape");
+    await expect(sharing).toBeHidden();
+
     await page.getByRole("link", { name: "Review due cards" }).click();
     await expect(page).toHaveURL(/\/cards\/review$/);
+  });
+
+  test("names the course of each due review, and lists the courses the student is working in", async ({
+    browser,
+  }) => {
+    const student = await plusStudent();
+    // Two courses of the catalogue the stack loads: whichever its search lists first.
+    const found = coursesSchema.parse(await apiRead(student, "/v1/courses?q=a&limit=2"));
+    const [reviewed, talked] = found;
+    if (reviewed === undefined || talked === undefined) {
+      throw new Error("The catalogue the stack loads should hold two courses with an “a”.");
+    }
+
+    // A set filed under one course, reviewed and then come due.
+    const set = setSchema.parse(
+      await apiSend(student, "POST", "/v1/card-sets", {
+        title: `Course set ${randomUUID().slice(0, 8)}`,
+        kind: "flashcards",
+        course_id: reviewed.id,
+        cards: [
+          { kind: "flashcard", prompt: "First", answer: "One" },
+          { kind: "flashcard", prompt: "Second", answer: "Two" },
+        ],
+      }),
+    );
+    const cards = cardsSchema.parse(await apiRead(student, `/v1/card-sets/${set.id}/cards`));
+    await apiSend(student, "POST", `/v1/card-sets/${set.id}/attempts`, {
+      results: cards.map((card) => ({ card_id: card.id, correct: true })),
+    });
+    await elapse(student, 24 * 60);
+    // Then a conversation filed under the other, the latest work of all.
+    await apiSend(student, "POST", "/v1/threads", { course_id: talked.id });
+    expect((await dashboardOf(student)).courses_due).toEqual([
+      { course: expect.objectContaining({ id: reviewed.id }), due: 2 },
+    ]);
+
+    const page = await openAs(browser, student, "/dashboard");
+    const byCourse = page.getByRole("list", { name: "Due in each course" });
+    const due = byCourse.getByRole("link");
+    await expect(due).toHaveCount(1);
+    await expect(due).toHaveAttribute("href", `/cards/review?course=${reviewed.id}`);
+    await expect(due).toContainText(reviewed.name_en);
+    await expect(due).toContainText("2 cards due");
+
+    const working = page.getByRole("list", { name: "Courses you’re working in" }).getByRole("link");
+    await expect(working).toHaveCount(2);
+    await expect(working.nth(0)).toHaveAttribute("href", `/courses/${talked.id}`);
+    await expect(working.nth(1)).toHaveAttribute("href", `/courses/${reviewed.id}`);
+    expect(await wcagViolations(page)).toEqual([]);
+
+    await due.click();
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/cards/review" && url.searchParams.get("course") === reviewed.id,
+    );
   });
 
   test("shows a Max student's deadline, and invites one with no task to set one up", async ({
@@ -431,7 +507,10 @@ test.describe("The Dashboard", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("لوحة المتابعة");
     await expect(page.getByRole("heading", { name: "تابِع من حيث توقفت" })).toBeVisible();
-    await expect(page.getByText("يوم واحد على التوالي")).toBeVisible();
+    // The longest streak is one day too, and reads the same: the current one is the figure.
+    await expect(
+      page.getByRole("paragraph").filter({ hasText: "يوم واحد على التوالي" }),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { name: "الرصيد" })).toBeVisible();
     expect(await wcagViolations(page)).toEqual([]);
     await expect.poll(() => scrollsSidewaysWhenNarrow(page)).toBe(false);

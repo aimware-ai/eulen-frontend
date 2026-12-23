@@ -34,6 +34,7 @@ import {
   deleteFeedback,
   deleteMessage,
   fetchThread,
+  fileThread,
   listThreads,
   type Message,
   putFeedback,
@@ -332,9 +333,8 @@ interface TurnStore {
   turns: Readonly<Record<string, LiveTurn>>;
   /**
    * What finished answers' streams said beside their words, by the answer's message id: whether deep
-   * research was suggested, and whether the question was about a course Eulen does not know the student
-   * takes (`course_context_missing`). Neither is stored by the backend, and a finished turn leaves
-   * `turns` once its thread holds the answer, so they are kept here, for as long as this tab is open.
+   * research was suggested. The backend does not store it, and a finished turn leaves `turns` once its
+   * thread holds the answer, so it is kept here, for as long as this tab is open.
    */
   signals: Readonly<Record<string, AnswerSignals>>;
 }
@@ -342,7 +342,6 @@ interface TurnStore {
 /** What one answer's stream suggested, kept after its turn hands over to the thread. */
 export interface AnswerSignals {
   deepResearchSuggested: boolean;
-  courseContextMissing: boolean;
 }
 
 /** Told once, with the turn as it ended, when a submission of this tab finishes. */
@@ -467,14 +466,11 @@ function createEngine(client: ApiClient, queryClient: QueryClient): Engine & { c
       if (isFinished(next.phase) && (before === undefined || !isFinished(before.phase))) {
         if (next.requestId !== null) finished.add(next.requestId);
         const answerId = next.messageId;
-        if (answerId !== null && (next.deepResearchSuggested || next.courseContextMissing)) {
+        if (answerId !== null && next.deepResearchSuggested) {
           store.setState(({ signals }) => ({
             signals: {
               ...signals,
-              [answerId]: {
-                deepResearchSuggested: next.deepResearchSuggested,
-                courseContextMissing: next.courseContextMissing,
-              },
+              [answerId]: { deepResearchSuggested: true },
             },
           }));
         }
@@ -537,6 +533,20 @@ export function useThreads() {
   return useInfiniteQuery({
     queryKey: THREADS_KEY,
     queryFn: ({ pageParam, signal }) => listThreads(client, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page: ThreadPage) => page.next_cursor,
+  });
+}
+
+/**
+ * The student's conversations filed under one course (46-courses.md §4.3), newest first: a course page's
+ * list. Under `THREADS_KEY`, so whatever refreshes the thread list refreshes this too.
+ */
+export function useCourseThreads(courseId: string) {
+  const client = useApiClient();
+  return useInfiniteQuery({
+    queryKey: [...THREADS_KEY, "course", courseId],
+    queryFn: ({ pageParam, signal }) => listThreads(client, pageParam, signal, courseId),
     initialPageParam: null as string | null,
     getNextPageParam: (page: ThreadPage) => page.next_cursor,
   });
@@ -658,7 +668,7 @@ export function useCreateThread() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => createThread(client),
+    mutationFn: (course: string | null) => createThread(client, course),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
   });
 }
@@ -670,6 +680,23 @@ export function useRenameThread() {
     mutationFn: ({ threadId, title }: { threadId: string; title: string }) =>
       renameThread(client, threadId, title),
     onSuccess: (thread: Thread) => writeThread(queryClient, thread),
+  });
+}
+
+/**
+ * Files a conversation under a course, or (null) takes it out of the one it is in (46-courses.md §4.4).
+ * Every course page's list is read again: the conversation may have left one and joined another.
+ */
+export function useFileThread() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ threadId, course }: { threadId: string; course: string | null }) =>
+      fileThread(client, threadId, course),
+    onSuccess: (thread: Thread) => {
+      writeThread(queryClient, thread);
+      void queryClient.invalidateQueries({ queryKey: [...THREADS_KEY, "course"] });
+    },
   });
 }
 

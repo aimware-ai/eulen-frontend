@@ -167,6 +167,9 @@
 }
 
 .eulen-dashboard-lead-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-block-start: var(--space-4);
 }
 
@@ -334,7 +337,47 @@
   margin-block-start: var(--space-3);
 }
 
+/* What the days add up to, a step below how they count. */
+.eulen-dashboard-record {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+  min-inline-size: 0;
+}
+
 /* ---------- Your week: the recap, set as Eulen's own writing ---------- */
+
+/* One week, and the earlier ones under one another when they are opened. */
+.eulen-dashboard-week {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.eulen-dashboard-weeks {
+  display: grid;
+  gap: var(--space-8);
+  padding-block-start: var(--space-4);
+}
+
+/* The picture to share, as it will be saved. The drawing reads its colors and typeface from here, the
+   quieter ink from the outline's color, which is never drawn. */
+.eulen-dashboard-card {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: auto;
+  font-family: var(--font-ui);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-menu-item);
+  outline: 0 none var(--color-text-secondary);
+}
+
+.eulen-dashboard-card[hidden] {
+  display: none;
+}
 
 /* The week's dates, then the paragraph they head. */
 .eulen-dashboard-recap {

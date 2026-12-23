@@ -28,6 +28,38 @@ const passageSchema = z.object({
     .default(null),
 });
 
+const personSchema = z.object({
+  given: z.string().default(""),
+  family: z.string().default(""),
+  /** An organisation, or a name that is not split; the two parts are then empty. */
+  literal: z.string().default(""),
+});
+export type PersonName = z.output<typeof personSchema>;
+
+const line = z.string().nullable().default(null);
+
+/** A reference's details, one shape for what is looked up, added and corrected (`ReferenceFields`). */
+const referenceFieldsSchema = z.object({
+  title: z.string(),
+  kind: z.string().default("misc"),
+  authors: z.array(personSchema).default([]),
+  editors: z.array(personSchema).default([]),
+  /** `2024`, `2024-05` or `2024-05-17`: as far as the date is known. */
+  published_on: line,
+  venue: line,
+  volume: line,
+  issue: line,
+  pages: line,
+  publisher: line,
+  place: line,
+  edition: line,
+  doi: line,
+  url: line,
+  accessed_on: line,
+  abstract: line,
+});
+export type ReferenceFields = z.output<typeof referenceFieldsSchema>;
+
 const referenceSchema = z.object({
   authors: z.array(z.string()).default([]),
   /** A whole year (`ReferenceImportRecord.year`), shown as written. */
@@ -41,6 +73,8 @@ const referenceSchema = z.object({
   doi: z.string().nullable().default(null),
   url: z.string().nullable().default(null),
   item_type: z.string().nullable().default(null),
+  /** The details to correct; null for a bookmark, and from an older backend. */
+  fields: referenceFieldsSchema.nullable().default(null),
 });
 
 /** `LibraryItemResponse`. Unknown kinds and states are kept as strings and shown generically. */
@@ -61,6 +95,8 @@ export const itemSchema = z.object({
   passage: passageSchema.nullable().default(null),
   reference: referenceSchema.nullable().default(null),
   has_references: z.boolean().default(false),
+  /** The catalogue courses the item is in (46-courses.md), however many. */
+  course_ids: z.array(z.uuid()).default([]),
   /** A presigned read address (300 s), on a ready file's own read only. */
   url: z.string().nullable().default(null),
 });
@@ -84,6 +120,8 @@ export function listItems(
   options: { limit?: number; signal?: AbortSignal } = {},
 ): Promise<Page<LibraryItem[]>> {
   const params = new URLSearchParams({ limit: String(options.limit ?? PAGE_SIZE) });
+  if (query.course !== null) params.set("course_id", query.course);
+  if (query.kind === "recordings") params.set("recordings", "true");
   if (query.q !== "") params.set("query", query.q);
   for (const kind of query.kind === null ? [] : KINDS_OF[query.kind]) params.append("kind", kind);
   if (query.tag !== null) params.set("tag", query.tag);
@@ -118,6 +156,15 @@ export function updateItem(client: ApiClient, id: string, change: ItemChange) {
   return client.request({ method: "PATCH", path: path(id), body: change, schema: itemSchema });
 }
 
+/** Puts the item in one more course, or takes it out of one; its other courses stay as they are. */
+export function fileItem(client: ApiClient, id: string, course: string, present: boolean) {
+  return client.request({
+    method: present ? "PUT" : "DELETE",
+    path: `${path(id)}/courses/${encodeURIComponent(course)}`,
+    schema: itemSchema,
+  });
+}
+
 /** Removes an item softly: `restoreItem` brings it back (the Undo). */
 export function removeItem(client: ApiClient, id: string) {
   return client.request({ method: "DELETE", path: path(id), schema: z.undefined() });
@@ -125,6 +172,40 @@ export function removeItem(client: ApiClient, id: string) {
 
 export function restoreItem(client: ApiClient, id: string) {
   return client.request({ method: "POST", path: `${path(id)}/restore`, schema: itemSchema });
+}
+
+const removedSchema = z.array(
+  z.object({ id: z.uuid(), kind: z.string(), title: z.string(), deleted_at: z.string() }),
+);
+
+/** The items removed and still kept, the last removed first. */
+export function listRemovedItems(client: ApiClient, signal?: AbortSignal) {
+  return client.request({
+    method: "GET",
+    path: "/v1/library/removed",
+    schema: removedSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+const transcriptSchema = z.object({
+  passages: z.array(z.object({ starts_at_seconds: z.number().nonnegative(), text: z.string() })),
+});
+export type SpokenPassage = z.output<typeof transcriptSchema>["passages"][number];
+
+/** What is said in a recording, in order, each passage with where it begins. */
+export async function fetchTranscript(
+  client: ApiClient,
+  id: string,
+  signal?: AbortSignal,
+): Promise<SpokenPassage[]> {
+  const { passages } = await client.request({
+    method: "GET",
+    path: `${path(id)}/transcript`,
+    schema: transcriptSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+  return passages;
 }
 
 const openedUploadSchema = itemSchema.extend({
@@ -142,7 +223,14 @@ const openedUploadSchema = itemSchema.extend({
  */
 export function openUpload(
   client: ApiClient,
-  file: { filename: string; mime: string; bytes: number; sha256: string },
+  file: {
+    filename: string;
+    mime: string;
+    bytes: number;
+    sha256: string;
+    /** The course page the file is uploaded from. */
+    course_id?: string;
+  },
   idempotencyKey: string,
   signal?: AbortSignal,
 ) {
@@ -190,6 +278,104 @@ export function savePassage(
     body: { file, page: passage.page, text: passage.text },
     schema: savedSchema,
   });
+}
+
+const lookupSchema = z.object({
+  reference: referenceFieldsSchema.nullable(),
+  /** `not_recognised`, `not_found` or `unavailable`, where nothing was found. */
+  failure: z.string().nullable(),
+});
+
+/** What a DOI or a web address is, to check. Saves nothing. */
+export function lookUpReference(client: ApiClient, identifier: string) {
+  return client.request({
+    method: "POST",
+    path: "/v1/references/lookup",
+    body: { identifier },
+    schema: lookupSchema,
+  });
+}
+
+/** Adds a reference. One already in the Library is answered with that item (`existing`). */
+export function addReference(client: ApiClient, fields: ReferenceFields) {
+  return client.request({
+    method: "POST",
+    path: "/v1/library/items/reference",
+    body: fields,
+    schema: savedSchema,
+  });
+}
+
+/** Replaces a reference's details; one left empty is cleared. */
+export function editReference(client: ApiClient, id: string, fields: ReferenceFields) {
+  return client.request({
+    method: "PUT",
+    path: `${path(id)}/reference`,
+    body: fields,
+    schema: itemSchema,
+  });
+}
+
+/** The styles a reference can be cited in, by the names a style has everywhere (never translated). */
+export const CITATION_STYLES = [
+  { id: "apa", name: "APA" },
+  { id: "mla", name: "MLA" },
+  { id: "chicago", name: "Chicago" },
+  { id: "turabian", name: "Turabian" },
+  { id: "ieee", name: "IEEE" },
+  { id: "harvard", name: "Harvard" },
+] as const;
+export type CitationStyle = (typeof CITATION_STYLES)[number]["id"];
+
+const spansSchema = z.array(z.object({ text: z.string(), italic: z.boolean() }));
+export type CitationSpans = z.output<typeof spansSchema>;
+
+const citationsSchema = z.object({
+  citations: z.array(
+    z.object({
+      item_id: z.uuid(),
+      entry: spansSchema,
+      in_text: spansSchema,
+      /** Its number, in a style that numbers its list. */
+      number: z.number().int().nullable().default(null),
+    }),
+  ),
+});
+export type WrittenCitation = z.output<typeof citationsSchema>["citations"][number];
+
+/**
+ * References written in a style, in the order the style lists them: each one's entry, and as cited in
+ * the text. `ids` in the order they are first cited; one no longer in the Library is left out.
+ */
+export async function citeReferences(
+  client: ApiClient,
+  ids: readonly string[],
+  style: CitationStyle,
+  language: string,
+  signal?: AbortSignal,
+): Promise<WrittenCitation[]> {
+  const { citations } = await client.request({
+    method: "POST",
+    path: "/v1/references/citations",
+    body: { item_ids: ids, style, language },
+    schema: citationsSchema,
+    // Written by rule and stored nowhere: asking again is harmless, so it may be retried.
+    idempotencyKey: crypto.randomUUID(),
+    ...(signal === undefined ? {} : { signal }),
+  });
+  return citations;
+}
+
+/** One reference written in a style. */
+export async function citeReference(
+  client: ApiClient,
+  id: string,
+  style: CitationStyle,
+  language: string,
+  signal?: AbortSignal,
+) {
+  const citations = await citeReferences(client, [id], style, language, signal);
+  return citations.find((citation) => citation.item_id === id) ?? null;
 }
 
 const tagsSchema = z.object({

@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "../../components/toast/toast";
+import { USAGE_KEY } from "../capabilities/queries";
 import { ApiError, useApiClient } from "../../lib/api";
 import type { Locale } from "../../lib/i18n/locales";
 import type { MessageId } from "../../lib/i18n/messages";
@@ -16,6 +17,7 @@ import { setAccountSoundsEnabled } from "../../lib/sound/preference";
 import { setAccountLocale } from "../../lib/i18n/preference";
 import {
   type AccountPreference,
+  type AccountPreferenceValue,
   fetchMe,
   type Me,
   type PreferenceName,
@@ -458,6 +460,10 @@ const ACCOUNT_COPY: Record<AccountPreference, { saved: MessageId; failed: Messag
     saved: "preferences.saved.autoResume",
     failed: "preferences.failed.autoResume",
   },
+  study_reminder_time: {
+    saved: "preferences.saved.studyReminder",
+    failed: "preferences.failed.studyReminder",
+  },
 };
 
 /**
@@ -471,13 +477,13 @@ const ACCOUNT_COPY: Record<AccountPreference, { saved: MessageId; failed: Messag
  */
 export function useSetAccountPreference<Name extends AccountPreference>(
   name: Name,
-): (value: NonNullable<Me[Name]>) => void {
+): (value: AccountPreferenceValue<Name>) => void {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const intl = useIntl();
   const t = (id: MessageId) => intl.formatMessage({ id });
   const toastKey = `preferences-${name}`;
-  type Value = NonNullable<Me[Name]>;
+  type Value = AccountPreferenceValue<Name>;
 
   const { mutate } = useMutation({
     mutationKey: ["preferences", name],
@@ -495,6 +501,11 @@ export function useSetAccountPreference<Name extends AccountPreference>(
       const latest = ledger.latest[name] === write.id;
       if (latest) delete ledger.chosen[name];
       settle(queryClient, me);
+      // Whether a message sent now is answered now depends on how much it thinks and on whether it waits
+      // for a reset (`Usage.message_block`).
+      if (name === "reasoning_default" || name === "auto_resume") {
+        void queryClient.invalidateQueries({ queryKey: USAGE_KEY });
+      }
       if (latest) toast.update(toastKey, { status: "success", title: t(ACCOUNT_COPY[name].saved) });
     },
     onError: (error, write) => {
@@ -541,7 +552,7 @@ export function useSetAccountPreference<Name extends AccountPreference>(
       ledger.writes += 1;
       const id = ledger.writes;
       ledger.latest[name] = id;
-      ledger.chosen[name] = value;
+      ledger.chosen = { ...ledger.chosen, [name]: value };
       queryClient.setQueryData<Me>(ME_KEY, { ...current, [name]: value });
       mutate({ value, id, idempotencyKey: crypto.randomUUID() });
     },

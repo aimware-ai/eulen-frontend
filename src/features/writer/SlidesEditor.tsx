@@ -37,6 +37,7 @@ import {
   type SlidesContent,
   updateSlide,
 } from "./slides";
+import { findInSlides } from "./quotes";
 import "./slides.css";
 import { SLIDES_VIEWS } from "./SlidesView";
 import { SHORTCUTS } from "./Toolbar";
@@ -742,7 +743,14 @@ function SlidesArea(props: AreaProps<SlidesContent>) {
         },
         whole: t("writer.slides.ask.whole"),
       }}
-      onAskClosed={() => titleRef.current?.focus()}
+      onShowQuote={(quote) => {
+        const at = findInSlides(content, quote);
+        if (at === null) return false;
+        setChosen(at);
+        titleRef.current?.focus();
+        return true;
+      }}
+      onPanelClosed={() => titleRef.current?.focus()}
     />
   );
 }

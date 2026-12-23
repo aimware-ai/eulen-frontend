@@ -29,7 +29,8 @@ Both are signed in (the `_app` guard) and code-split by the router plugin. The e
 
 ## 4. What the URL holds
 
-- The document, in the path. Nothing else: the panel open beside the text (Ask Eulen, History) and a version chosen in the history are moments of one visit, not places a link should reopen, and a suggestion under review is restored from the backend (§8.4), not from the address.
+- The list's search and course (`?q=`, `?course=`, 2026-12-23), checked by `search.ts`.
+- The document, in the path. Nothing else of a document: the panel open beside the text (Ask Eulen, Feedback, History) and a version chosen in the history are moments of one visit, not places a link should reopen, and a suggestion under review is restored from the backend (§8.4), not from the address.
 
 ## 5. Who owns what
 
@@ -54,7 +55,9 @@ A `doc` is a flat list of blocks: `heading` (`level` 1–3, plain `text`), `para
 
 | Call | Use |
 |---|---|
-| `GET /v1/documents?limit=&cursor=` | the list, most recently edited first, by cursor (`X-Next-Cursor`) |
+| `GET /v1/documents?query=&course_id=&limit=&cursor=` | the list, most recently edited first, by cursor (`X-Next-Cursor`); a course's documents; the search page |
+| `GET /v1/documents/removed` | the last 100 deleted, newest first |
+| `GET /v1/documents/{id}/feedback` | the feedback given on a document, newest first |
 | `GET /v1/documents/{id}` | one document: `kind`, `title`, `content`, `version`, `updated_at` |
 | `GET /v1/documents/{id}/revisions?limit=&cursor=` | the history, newest first, by cursor (new: paged; each revision's `sequence`, `instruction`, `restored_from`) |
 | `GET /v1/documents/{id}/revisions/{rid}` | one revision with its content, to compare and restore |
@@ -70,8 +73,12 @@ A `doc` is a flat list of blocks: `heading` (`level` 1–3, plain `text`), `para
 | `PATCH /v1/documents/{id}` `{content}` + `If-Match: <version>` | a save; `409 version_conflict` when the version moved (§7.4) |
 | `PATCH /v1/documents/{id}` `{title}` | a rename (titles are not versioned) |
 | `DELETE /v1/documents/{id}` | delete (the backend keeps it, `deleted_at`) |
-| `POST /v1/documents/{id}/restore` | Undo of a delete (new) |
-| `POST /v1/documents/{id}/proposals` `{instruction, target}` + `Idempotency-Key` | ask Eulen; answered with a suggestion that changes nothing (new) |
+| `POST /v1/documents/{id}/restore` | Undo of a delete, and Bring back |
+| `POST /v1/documents/{id}/copy` `{title}` | a copy, as last saved |
+| `PATCH /v1/documents/{id}` `{course_id}` | files it under a course, or none |
+| `POST /v1/documents/{id}/feedback` | asks for feedback on a version, with instructions and a rubric; changes nothing in the document |
+| `POST /v1/references/citations` `{item_ids, style, language}` | a document's citations and bibliography, written by rule |
+| `POST /v1/documents/{id}/proposals` `{instruction, target, source_ids?}` + `Idempotency-Key` | ask Eulen; answered with a suggestion that changes nothing (new) |
 | `POST /v1/documents/{id}/proposals/{pid}/accept` `{content?}` + `If-Match: <base_version>` | apply all of it, or (with `content`) the changes the student accepted (new) |
 | `POST /v1/documents/{id}/proposals/{pid}/discard` | reject it (new) |
 | `POST /v1/documents/{id}/revisions/{rid}/revert` | restore a version, as a new revision |
@@ -169,7 +176,7 @@ Every block is `dir="auto"`, so each paragraph, heading and list item reads in i
 ## 12. Entry points and plans
 
 - **The rail:** "Writer" (`PenLine`), after the Library, on every plan (every plan has the document canvas).
-- **From Chat and the Library: none, by decision (W27).** `eulen-backend` serves no way to start a document from a conversation or a Library item, and the obvious one, an answer of Eulen's copied into a new document, is the finished paper in one click that blueprint §1.4 rules out: the words would be Eulen's and the history would call them the student's. A source the student is reading is cited from the document instead, as the backend's citation model already holds. A way in worth having (for example a document started from the student's own notes in a conversation, attributed as Eulen's suggestion for review) is a product decision, listed for the founders (§17.9, E2).
+- **From Chat:** **Save to Writer** under a finished answer (founder, 2026-12-22), which replaced W27. What follows is the reasoning W27 stood on. `eulen-backend` served no way to start a document from a conversation or a Library item, and the obvious one, an answer of Eulen's copied into a new document, is the finished paper in one click that blueprint §1.4 rules out: the words would be Eulen's and the history would call them the student's. A source the student is reading is cited from the document instead, as the backend's citation model already holds. A way in worth having (for example a document started from the student's own notes in a conversation, attributed as Eulen's suggestion for review) is a product decision, listed for the founders (§17.9, E2).
 - **The plans comparison:** a "Writer" row (P6): "Your documents", or "Your documents, spreadsheets and slides" where the plan's `writer` is past `document`, each followed by ", with changes Eulen suggests for you to accept" where `writer_drafting`; left out while any plan's is unknown. `high_throughput` is not said apart from `structured`: nothing about it can be pictured or checked today (P9).
 
 ## 13. Decisions
@@ -207,7 +214,7 @@ B §9 lists each with its words. The list: loading, empty, failed, offline, more
 ## 16. What is not built, and why
 
 - **A result kept with the file.** A spreadsheet stores each formula as written (`SheetCell.formula`); the XLSX export writes it live for the spreadsheet application to calculate, the CSV export writes its text, and the backend keeps no result. The browser calculates results to show them (§17.11) and never saves them, so the file and the app cannot disagree about what was stored (W35).
-- **Number formats.** The content model has none, so a cell is never "formatted as a date": a formula whose result is a date shows as one (W33), but a formula that reads a date from another cell (`=A1+1`, where A1 holds `=TODAY()`) shows the day's serial number, as an unformatted cell does in any spreadsheet application.
+- **Number formats.** The sheet model has none, so a cell is never "formatted as a date": a formula whose result is a date shows as one (W33), but a formula that reads a date from another cell (`=A1+1`, where A1 holds `=TODAY()`) shows the day's serial number, as an unformatted cell does in any spreadsheet application.
 - **Slide layouts, themes and pictures.** The backend's deck is titles, bullets, speaker notes and one diagram a slide (`writer_content.Slide`), exactly what its PPTX and PDF exports draw; the editor offers nothing the model would not save (B9).
 
 ## 17. Spreadsheets and slides
@@ -279,7 +286,7 @@ The grid and the deck mirror in Arabic: column A at the inline start, the outlin
 | W24 | Reviewing a sheet | Cell by cell in reading order; neighbouring rows one change; at most 12 changes of at most 40 drawn cells | The backend's unit is the cell (§6.4); a run of rows is how a change to a table reads; the element budget (§8.1 C) holds however scattered the edit. |
 | W25 | Ask scope | A slide; a selection of up to 400 cells | The backend's targets (`SlideTarget`, `SheetTarget`) and `REGION_LIMIT`. |
 | W26 | A new tab, a new slide | "Sheet {n}" in the interface's language; an empty title, shown with the hint "Slide title" | A tab needs a name (W10's rule); a slide may have none, and a hint is not content. |
-| W27 | Ways in from Chat and the Library | None at launch; the rail is the way in | The backend serves none, and copying an answer into a document is the one-click finished paper blueprint §1.4 forbids. **Decided by the founder, 2026-12-11 (E2): none at launch, as built.** |
+| W27 | Ways in from Chat and the Library | None at launch; the rail is the way in | The backend serves none, and copying an answer into a document is the one-click finished paper blueprint §1.4 forbids. **Decided by the founder, 2026-12-11 (E2): none at launch.** **Replaced 2026-12-22:** Save to Writer makes a document of an answer (`32-writer.md` §4.7), and a document is a source for a message, for a suggestion (from the Library) and for a card set. |
 
 ### 17.9 Escalated to the founders
 

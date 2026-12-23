@@ -174,7 +174,7 @@ function sentKey(): unknown {
 }
 
 describe("ActivateScreen", () => {
-  it("fills in a waiting key, marks it offered, says what the institution sees and activates", async () => {
+  it("fills in a waiting key, marks it offered and activates", async () => {
     keepKey("abcde fghjk");
     const { user } = setup();
     const field = await screen.findByRole("textbox", { name: "Activation key" });
@@ -185,9 +185,8 @@ describe("ActivateScreen", () => {
     expect(
       screen.getByText("Your key is filled in. Check it, then activate it."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Your institution’s administrator will see your email address/),
-    ).toBeInTheDocument();
+    // What the institution sees is not said here (founders, 2026-12-19; 36-institution.md I7).
+    expect(screen.queryByText(/administrator will see/)).not.toBeInTheDocument();
     await waitFor(() => expect(waitingKey()?.offered).toBe(true));
 
     await user.click(screen.getByRole("button", { name: "Activate" }));

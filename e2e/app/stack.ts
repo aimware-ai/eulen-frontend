@@ -137,6 +137,9 @@ function me(token: string, preferences: Record<string, unknown>) {
     residence: null,
     university: null,
     major: null,
+    country: "JO",
+    academic_year: null,
+    profile_missing: [],
     preferred_language: "en",
     web_search_enabled: true,
     sounds_enabled: true,
@@ -366,6 +369,7 @@ const WORKSPACE: Record<string, unknown> = {
   // Settings (23-settings-account.md): every category with its defaults, and what a picture may be.
   "/v1/notifications/preferences": [
     "streak_milestone",
+    "study_reminder",
     "agent_task_result",
     "council_ready",
     "weekly_recap",
@@ -406,6 +410,15 @@ export async function useApi(
   const double: ApiDouble = { requests: [] };
   if (REAL_API) {
     // The real backend answers; the requests it receives are recorded the same way.
+    // Its accounts are new ones, whose setup is `e2e/backend/onboarding.spec.ts`'s to test: here each is
+    // read as already set up, so these tests start on the workspace.
+    await context.route(`${API}/v1/me`, async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const account = z.record(z.string(), z.unknown()).parse(await response.json());
+      return route.fulfill({ response, json: { ...account, profile_missing: [] } });
+    });
     context.on("request", (request) => {
       const url = new URL(request.url());
       if (url.origin !== API || request.method() === "OPTIONS") return;
@@ -487,6 +500,12 @@ export async function useApi(
       Object.assign(saved, z.record(z.string(), z.unknown()).parse(request.postDataJSON()));
       return json(me(token, saved));
     }
+    if (url.pathname === "/v1/me/profile") {
+      Object.assign(saved, z.record(z.string(), z.unknown()).parse(request.postDataJSON()), {
+        profile_missing: [],
+      });
+      return json({ me: me(token, saved), signals: [] });
+    }
     if (url.pathname === "/v1/announcements") return json([]);
     if (request.method() === "GET" && url.pathname in WORKSPACE)
       return json(WORKSPACE[url.pathname]);
@@ -558,6 +577,23 @@ export async function expireStoredToken(page: Page): Promise<void> {
   await page.evaluate(() => {
     const raw = window.localStorage.getItem("eulen.auth");
     if (raw === null) throw new Error("No stored session");
+    const session: unknown = JSON.parse(raw);
+    if (typeof session !== "object" || session === null)
+      throw new Error("The stored session is not an object");
+    Reflect.set(session, "expires_at", Math.floor(Date.now() / 1000) - 10);
+    window.localStorage.setItem("eulen.auth", JSON.stringify(session));
+  });
+}
+
+/**
+ * Expires the stored access token as the next page load begins, before the app reads it. The page open
+ * now never holds the expired one, so a request of its own can't act on it before that load.
+ */
+export async function expireStoredTokenOnLoad(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const raw = window.localStorage.getItem("eulen.auth");
+    // Signed out, or a frame that isn't the app's.
+    if (raw === null) return;
     const session: unknown = JSON.parse(raw);
     if (typeof session !== "object" || session === null)
       throw new Error("The stored session is not an object");

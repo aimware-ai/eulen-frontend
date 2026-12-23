@@ -238,6 +238,20 @@ input.eulen-text-field-control {
   user-select: none;
 }
 
+/* A control at the field's end: as far inside the edge at its end as from the edges above and below,
+   its height the field's less 8 px (the Search field's Clear, components/SearchField.md). */
+.eulen-text-field-action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-inline-end: calc(0.1875rem - var(--field-padding));
+}
+
+.eulen-text-field .eulen-text-field-action .eulen-button[data-size] {
+  --button-height: calc(var(--field-height) - 0.5rem);
+  --button-icon: var(--field-icon);
+}
+
 .eulen-text-field[data-disabled] .eulen-text-field-icon,
 .eulen-text-field[data-disabled] .eulen-text-field-affix {
   color: inherit;

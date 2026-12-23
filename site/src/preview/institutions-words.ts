@@ -2,7 +2,7 @@ import type { InstitutionsWords } from "../components/institutions/Institutions"
 import type { SiteLocale } from "../locales";
 
 /*
- * Institutions' words (docs/design/47-site-institutions.md §2): working copy for the founders' review,
+ * Institutions' words (docs/design/49-site-institutions.md §2): working copy for the founders' review,
  * from their answers of 2026-12-21. The makers speak, in their "we", to a university's or college's
  * administrator. Every answer is what eulen-backend does, or what the founders decided: no volume
  * percentages (Q5: given in conversation), one address (Q6), no prices on the page, and nothing of

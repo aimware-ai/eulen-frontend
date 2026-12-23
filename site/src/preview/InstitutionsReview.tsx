@@ -11,7 +11,7 @@ import "./review.css";
 
 /*
  * The review of Institutions (development server only; routes/{-$locale}/preview_.institutions.tsx;
- * docs/design/47-site-institutions.md), drawn as it will be: the full header and footer around it. Home
+ * docs/design/49-site-institutions.md), drawn as it will be: the full header and footer around it. Home
  * is the review page until Home has its own.
  */
 

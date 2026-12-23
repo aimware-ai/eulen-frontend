@@ -208,10 +208,11 @@ services:
       timeout: 3s
       retries: 60
 
-  # The release step (`railway.json` `preDeployCommand`), once, before any process starts.
+  # The release step (`railway.json` `preDeployCommand`), once, before any process starts: the schema, and
+  # the catalogue of universities, majors and courses the release carries.
   backend-migrate:
     <<: *backend-image
-    command: ["alembic", "upgrade", "head"]
+    command: ["bash", "-c", "alembic upgrade head && python -m eulen.accounts.catalogue sync"]
     environment: *backend-env
     depends_on:
       backend-db:

@@ -85,7 +85,7 @@ test("an Idle student compares the plans, pays for Plus yearly, and sees it conf
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Plans");
 
   // Yearly is the backend's default; Plus comes first and is the one primary action (P1).
-  await expect(page.getByRole("tab", { name: "Yearly" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("radio", { name: "Yearly" })).toBeChecked();
   await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
     "Plus",
     "Pro",
@@ -103,12 +103,12 @@ test("an Idle student compares the plans, pays for Plus yearly, and sees it conf
   );
 
   // Monthly is in the address, and comes back after a reload.
-  await page.getByRole("tab", { name: "Monthly" }).click();
+  await page.getByRole("radio", { name: "Monthly" }).click();
   await expect(page).toHaveURL(/\/plans\?interval=month$/);
   await page.reload();
   await expect(plus.getByText("$9.00 a month")).toBeVisible();
   await expect(plus.getByText("About $0.30 a day")).toBeVisible();
-  await page.getByRole("tab", { name: "Yearly" }).click();
+  await page.getByRole("radio", { name: "Yearly" }).click();
 
   await page.getByRole("button", { name: "Choose Plus" }).click();
   await expect(page).toHaveURL(`${WEB}/plan`, { timeout: 15_000 });

@@ -26,6 +26,12 @@ afterEach(() => {
   document.documentElement.removeAttribute("data-reduce-motion");
 });
 
+/** What a `ResizeObserver` reports of an element, as far as a button reads it. */
+interface SizeReport {
+  target: HTMLElement;
+  contentRect: { width: number };
+}
+
 describe("Button", () => {
   it("is a native button of type button, with every variant and size exposed to the styles", () => {
     render(
@@ -253,9 +259,11 @@ describe("Button", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        constructor(private readonly callback: () => void) {}
-        observe() {
-          observers.push(() => this.callback());
+        constructor(private readonly callback: (entries: SizeReport[]) => void) {}
+        observe(target: HTMLElement) {
+          observers.push(() =>
+            this.callback([{ target, contentRect: { width: target.offsetWidth } }]),
+          );
         }
         disconnect() {
           // Nothing is observed once the test ends.
@@ -301,9 +309,11 @@ describe("Button", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        constructor(private readonly callback: () => void) {}
-        observe() {
-          observers.push(() => this.callback());
+        constructor(private readonly callback: (entries: SizeReport[]) => void) {}
+        observe(target: HTMLElement) {
+          observers.push(() =>
+            this.callback([{ target, contentRect: { width: target.offsetWidth } }]),
+          );
         }
         disconnect() {
           // Nothing is observed once the test ends.
@@ -321,7 +331,12 @@ describe("Button", () => {
       .mockImplementation(() => (shown ? 80 : 0));
     try {
       const { rerender } = render(<Relabeled language="en" />);
+      const measured = vi.spyOn(window, "getComputedStyle");
       report();
+      // Reading the style of what is not drawn can apply styles that had just arrived, and resize the
+      // button within its own report: WebKit logs that as an error.
+      expect(measured).not.toHaveBeenCalled();
+      measured.mockRestore();
       const contents = [...document.querySelectorAll<HTMLElement>(".eulen-button-content")];
       expect(contents).toHaveLength(3);
 

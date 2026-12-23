@@ -6,7 +6,7 @@ import {
 import { logger } from "../../../../src/lib/log/log";
 
 /**
- * Pricing's plans (docs/design/38-site-structure.md §6, §7; 48-site-pricing.md §2): all of `GET
+ * Pricing's plans (docs/design/38-site-structure.md §6, §7; 50-site-pricing.md §2): all of `GET
  * /v1/plans`, read when the page loads and never built into it, by the app's own schema
  * (`publishedPlansSchema`), so prices, periods and every plan's differences are read as the app reads
  * them. Decimals arrive as strings and are never recalculated here.

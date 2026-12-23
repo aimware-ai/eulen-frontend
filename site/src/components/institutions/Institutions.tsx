@@ -45,7 +45,7 @@ export interface InstitutionsLinks {
 }
 
 /**
- * Institutions (docs/design/47-site-institutions.md; wireframe sheet 06): for a university's or
+ * Institutions (docs/design/49-site-institutions.md; wireframe sheet 06): for a university's or
  * college's administrator, who comes to decide and to talk, so its one emphasized action is writing to
  * us. What a seat is, the four steps from agreement to students using Eulen, what a seat means for the
  * students, the questions institutions ask, and the address, where the page ends. The makers speak,

@@ -46,7 +46,7 @@ import { DataTableSection } from "./DataTableSection";
 import { ChipSection } from "./ChipSection";
 import { DropdownSection } from "./DropdownSections";
 import { DropZoneSection } from "./DropZoneSection";
-import { InputSection, TextareaSection } from "./FieldSections";
+import { InputSection, SearchFieldSection, TextareaSection } from "./FieldSections";
 import { ModalSection } from "./ModalSection";
 import { PopoverSection } from "./PopoverSection";
 import { ProgressBarSection } from "./ProgressBarSection";
@@ -54,6 +54,7 @@ import { DatePickerSection } from "./DatePickerSection";
 import { FactsSection } from "./FactsSection";
 import { NumberFieldSection } from "./NumberFieldSection";
 import { ButtonGroupSection, LinkButtonSection, SplitButtonSection } from "./GroupSections";
+import { SegmentedControlSection } from "./SegmentedControlSection";
 import { SelectSection } from "./SelectSections";
 import { SliderSection } from "./SliderSection";
 import { SoundSection } from "./SoundSection";
@@ -86,10 +87,12 @@ const SECTIONS = [
   { id: "select", title: "section.select.title" },
   { id: "popover", title: "section.popover.title" },
   { id: "input", title: "section.input.title" },
+  { id: "search-field", title: "section.searchField.title" },
   { id: "textarea", title: "section.textarea.title" },
   { id: "number-field", title: "section.numberField.title" },
   { id: "checkbox", title: "section.checkbox.title" },
   { id: "radio", title: "section.radio.title" },
+  { id: "segmented-control", title: "section.segmentedControl.title" },
   { id: "switch", title: "section.switch.title" },
   { id: "slider", title: "section.slider.title" },
   { id: "date-picker", title: "section.datePicker.title" },
@@ -291,11 +294,19 @@ function Header() {
 }
 
 /**
+ * The language the playground opens in: Arabic for `?lang=ar`, English otherwise. Switching redraws
+ * every component on the page, so a page wanted in Arabic is opened in it rather than switched to.
+ */
+function openingLocale(): Locale {
+  return new URLSearchParams(window.location.search).get("lang") === "ar" ? "ar" : "en";
+}
+
+/**
  * The design playground (founder instruction, 2026-11-30): every core component working, with the
  * language, appearance, contrast, motion and sound settings the app will have.
  */
 export function Playground() {
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>(openingLocale);
   // Opens in light (Ivory) whatever the device prefers, so it starts from the approved identity.
   const [appearance, setAppearance] = useState<Appearance>("light");
   const [contrast, setContrast] = useState<Contrast>("standard");
@@ -355,10 +366,12 @@ export function Playground() {
               <SelectSection />
               <PopoverSection />
               <InputSection />
+              <SearchFieldSection />
               <TextareaSection />
               <NumberFieldSection />
               <CheckboxSection />
               <RadioSection />
+              <SegmentedControlSection />
               <SwitchSection />
               <SliderSection />
               <DatePickerSection />

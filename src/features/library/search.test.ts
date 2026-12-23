@@ -16,7 +16,7 @@ describe("the Library's addresses", () => {
       tag: "exam",
     });
     expect(validateLibrarySearch({ q: "", kind: "bookmarks", tag: 4, other: "x" })).toEqual({});
-    expect(itemsQueryOf({})).toEqual({ q: "", kind: null, tag: null });
+    expect(itemsQueryOf({})).toEqual({ q: "", kind: null, tag: null, course: null });
   });
 
   it("reads a reference manager's return once, refusing other vendors and results", () => {
@@ -61,6 +61,7 @@ const ITEM: LibraryItem = {
   passage: null,
   reference: null,
   has_references: false,
+  course_ids: [],
   url: null,
 };
 
@@ -105,6 +106,7 @@ describe("an item's detail line", () => {
             doi: null,
             url: null,
             item_type: null,
+            fields: null,
           },
           created_at: null,
         },

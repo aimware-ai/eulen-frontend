@@ -2,7 +2,7 @@ import type { AboutWords } from "../components/about/About";
 import type { SiteLocale } from "../locales";
 
 /*
- * About's words (docs/design/46-site-about.md §2): working copy for the founders' review, from what they
+ * About's words (docs/design/48-site-about.md §2): working copy for the founders' review, from what they
  * told on 2026-12-21. Eulen speaks in its own first person (38-site-structure.md Q3) up to "Who makes
  * Eulen", where the makers speak in theirs. Nothing names a region (CLAUDE.md §6.2) or says how answers
  * are produced (§6.1); each principle is one the product already keeps (41-site-bridge-and-page.md §2).

@@ -37,7 +37,11 @@ const ME: Me = {
   council_reasoning_default: "low",
   timezone: null,
   created_at: "2026-12-03T09:00:00+00:00",
+  country: "JO",
+  academic_year: null,
+  profile_missing: [],
   institution_admin: false,
+  university_unlisted: false,
 };
 
 const UNIVERSITY = {
@@ -112,7 +116,7 @@ describe("the context line under the composer", () => {
   it("follows the profile as it changes, and leaves once nothing is declared", async () => {
     const { container, queryClient } = renderLine(ME);
     expect(container).toBeEmptyDOMElement();
-    // The account's cache, as a profile edit in the nudge or in Settings writes its answer into it.
+    // The account's cache, as a profile edit in Settings writes its answer into it.
     act(() => {
       queryClient.setQueryData<Me>(ME_KEY, { ...ME, major: MAJOR });
     });

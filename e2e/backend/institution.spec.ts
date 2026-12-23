@@ -132,11 +132,6 @@ test("a key link opens /activate filled in, without the key in the address; one 
   await expect(page).toHaveURL(`${WEB}/activate`);
   const field = page.getByRole("textbox", { name: "Activation key" });
   await expect(field).toHaveValue(key);
-  await expect(
-    page.getByText("Your institution’s administrator will see your email address", {
-      exact: false,
-    }),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(page.getByRole("heading", { name: "You’re on Pro" })).toBeFocused();
   await expect(
@@ -199,11 +194,23 @@ test("a key typed at sign-up waits through the email confirmation and is offered
   const landing = new URL(verified.headers.get("location") ?? "");
   await page.goto(`${WEB}${landing.pathname}${landing.search}${landing.hash}`);
 
-  // The first signed-in screen is /activate, with the key filled in, once.
+  // The first signed-in screen is /activate, with the key filled in, once: behind setup, which a new
+  // account answers first (47-setup.md), here as a researcher, the shortest way through.
   await expect(page).toHaveURL(new RegExp(`^${WEB}/activate(?:[?]next=.*)?$`), { timeout: 30_000 });
+  await page.getByRole("radio", { name: "Jordan" }).check({ timeout: 30_000 });
+  for (let step = 0; step < 3; step += 1) {
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await page.getByRole("radio", { name: "Researcher" }).check();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Skip and finish", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Activation key" })).toHaveValue(key);
+  // Offered once: the workspace opens on its own new chat, and the app has settled there before the
+  // next address is opened.
   await page.goto("/");
   await expect(page).toHaveURL(`${WEB}/`);
+  await expect(page.getByRole("heading", { name: "New chat", level: 1 })).toBeVisible();
   await page.goto("/activate");
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(page.getByRole("heading", { name: "You’re on Plus" })).toBeVisible();
@@ -310,10 +317,10 @@ test("the admin's page names the support address as a mail link, and a student r
   await designateAdmin(institution.id, admin.email);
   await openApp(page, admin, "/institution");
   await expect(page.getByRole("heading", { name: "Giving out keys" })).toBeVisible();
-  const links = page.getByRole("link", { name: "support@eulen.ai" });
+  const links = page.getByRole("link", { name: "institutions@eulen.ai" });
   await expect(links).toHaveCount(2);
   for (const link of await links.all()) {
-    await expect(link).toHaveAttribute("href", "mailto:support@eulen.ai");
+    await expect(link).toHaveAttribute("href", "mailto:institutions@eulen.ai");
     await expect(link).toHaveAttribute("dir", "ltr");
   }
   await expect(page.getByText(/the person at Eulen/)).toHaveCount(0);
@@ -326,6 +333,6 @@ test("the admin's page names the support address as a mail link, and a student r
     .fill("AAAAA-BBBBB-CCCCC-DDDDD-EEEEE-FFFFF");
   await studentPage.getByRole("button", { name: "Activate" }).click();
   await expect(studentPage.getByText(/Check it with whoever gave it to you/)).toBeVisible();
-  await expect(studentPage.getByText("support@eulen.ai")).toHaveCount(0);
+  await expect(studentPage.getByText("institutions@eulen.ai")).toHaveCount(0);
   await studentPage.close();
 });

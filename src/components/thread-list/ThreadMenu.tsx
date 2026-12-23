@@ -1,4 +1,13 @@
-import { Archive, Ellipsis, ListChecks, PencilLine, Share2, Undo2 } from "lucide-react";
+import {
+  Archive,
+  BookX,
+  Ellipsis,
+  GalleryVerticalEnd,
+  ListChecks,
+  PencilLine,
+  Share2,
+  Undo2,
+} from "lucide-react";
 import { useIntl } from "react-intl";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "../dropdown";
 import { Tooltip } from "../tooltip";
@@ -15,6 +24,10 @@ export interface ThreadMenuProps {
   onUnshare?: (() => void) | undefined;
   /** Sets up a task whose results go to this conversation (§7.1): on a plan with tasks. */
   onMakeTask?: (() => void) | undefined;
+  /** Goes over what the student missed in it, to keep as flashcards (29-flashcards.md §4.10). */
+  onReviewMissed?: (() => void) | undefined;
+  /** Takes the conversation out of the course it is filed under: its creator's (46-courses.md §4.4). */
+  onLeaveCourse?: (() => void) | undefined;
   /** The button joins the list's one tab stop: 0 on the active row, −1 elsewhere. */
   tabIndex?: number | undefined;
   /** `xs` in a list row, `sm` in a header. Default `xs`. */
@@ -36,6 +49,8 @@ export function ThreadMenu({
   onShare,
   onUnshare,
   onMakeTask,
+  onReviewMissed,
+  onLeaveCourse,
   tabIndex,
   size = "xs",
   className,
@@ -62,6 +77,11 @@ export function ThreadMenu({
             {intl.formatMessage({ id: "threadMenu.rename" })}
           </DropdownItem>
         )}
+        {onReviewMissed === undefined ? null : (
+          <DropdownItem icon={<GalleryVerticalEnd strokeWidth={2} />} onClick={onReviewMissed}>
+            {intl.formatMessage({ id: "threadMenu.reviewMissed" })}
+          </DropdownItem>
+        )}
         {onMakeTask === undefined ? null : (
           <DropdownItem icon={<ListChecks strokeWidth={2} />} onClick={onMakeTask}>
             {intl.formatMessage({ id: "threadMenu.makeTask" })}
@@ -75,6 +95,11 @@ export function ThreadMenu({
         {onUnshare === undefined ? null : (
           <DropdownItem icon={<Undo2 strokeWidth={2} />} onClick={onUnshare}>
             {intl.formatMessage({ id: "threadMenu.unshare" })}
+          </DropdownItem>
+        )}
+        {onLeaveCourse === undefined ? null : (
+          <DropdownItem icon={<BookX strokeWidth={2} />} onClick={onLeaveCourse}>
+            {intl.formatMessage({ id: "threadMenu.leaveCourse" })}
           </DropdownItem>
         )}
         {onArchive === undefined ? null : (

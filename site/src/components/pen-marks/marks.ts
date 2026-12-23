@@ -3,7 +3,7 @@ import type { Box } from "../scroll-path/path";
 import { brace, ring, type Strokes, underlines } from "../scroll-path/notes";
 
 /*
- * The site pages' pen marks (docs/design/46-site-about.md §3, 47-site-institutions.md §3): the same hand
+ * The site pages' pen marks (docs/design/48-site-about.md §3, 49-site-institutions.md §3): the same hand
  * as the student's marks on Moments' windows (scroll-path/notes.ts), in the pages' margins. A ring, a
  * double underline and a brace are Moments' own; a star, a feather, a handwritten step number and an
  * arrow are drawn here. Every mark is a few strokes in the page's pixels, built from measured boxes;
