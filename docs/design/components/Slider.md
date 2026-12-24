@@ -1,7 +1,7 @@
 # Component spec: Slider
 
 status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-02), in `src/components/slider/`, on Base UI Slider and the shared field parts, live in the design playground at `/preview#slider`.
-inputs: founder instruction of 2026-12-02; the instruction of 2026-12-02 for a capsule track (the Switch's drawing, after Morphin's Slider); the founder instruction of 2026-12-03 for a rounded-rectangle thumb, slightly wider than tall; `components/Switch.md`; `components/NumberField.md` (numbers in the interface's digits); `research/2026-12-02-switch-slider-date-picker-study.md` (§4, the capsule); FRONTEND_TECH_STACK.md §5.4; 09-motion.md; 15-sound.md; Base UI 1.9 Slider; CLAUDE.md §4–§6
+inputs: founder instruction of 2026-12-02; the instruction of 2026-12-02 for a capsule track (the Switch's drawing, after Morphin's Slider); the founder instruction of 2026-12-03 for a rounded-rectangle thumb, slightly wider than tall; `components/Switch.md`; `components/NumberField.md` (numbers in the interface's digits); FRONTEND_TECH_STACK.md §5.4; 09-motion.md; 15-sound.md; Base UI 1.9 Slider; CLAUDE.md §4–§6
 unknowns: the product's settings that suit a slider (03-ia-map.md)
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.7, 2.5.8, 4.1.2), WAI-ARIA slider and multi-thumb slider patterns, HIG-PRINCIPLES
 

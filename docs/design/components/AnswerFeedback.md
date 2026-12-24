@@ -1,7 +1,7 @@
 # Component spec: Answer feedback
 
 status: built 2026-12-14, in `src/components/answer-feedback/`, live in the design playground at `/preview#answer-feedback`; approved by the founders 2026-12-14 (D37). Used by every finished answer in a conversation (`src/features/chat/Conversation.tsx`), through the Message's `feedback` slot (`components/Message.md`).
-inputs: `research/2026-12-14-sources-feedback-follow-ups-study.md` (TUFFUI's Response Feedback); 20-chat.md §18.2 (the founders' decision); `eulen-backend` `PUT/DELETE /v1/messages/{id}/feedback`, `AnswerFeedbackRequest`, `AnswerFeedbackResponse`, `FeedbackReason`; `components/Chip.md`, `Textarea.md`, `Button.md`; 09-motion.md; 15-sound.md §4; CLAUDE.md §4.2, §5, §6
+inputs: TUFFUI's Response Feedback; 20-chat.md §18.2 (the founders' decision); `eulen-backend` `PUT/DELETE /v1/messages/{id}/feedback`, `AnswerFeedbackRequest`, `AnswerFeedbackResponse`, `FeedbackReason`; `components/Chip.md`, `Textarea.md`, `Button.md`; 09-motion.md; 15-sound.md §4; CLAUDE.md §4.2, §5, §6
 unknowns: none
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 2.1.1, 2.4.3, 2.5.8, 3.3.2, 4.1.2, 4.1.3); WAI-ARIA toggle buttons (`aria-pressed`), disclosure (`aria-expanded`, `aria-controls`)
 

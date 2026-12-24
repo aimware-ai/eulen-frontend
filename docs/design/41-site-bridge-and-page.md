@@ -1,7 +1,7 @@
 # The marketing site's Home after Moments: Eulen's bridge, How Eulen answers, and the morning
 
 status: designed and built 2026-12-19 under the founders' approved concept and their full creative freedom; for the founders' review; on the review page only, not yet on `/`
-inputs: the founders' messages of 2026-12-19 (the bridge growing with scroll into "How Eulen answers"; "crossing from solitude into revelation"; revised: the bridge starts from the Eulen in the last Moment's window, the next section on Eulen's own color in each appearance); `38-site-structure.md` §5, §6; wireframe sheet 02; `40-site-moments.md`; `22-plans-brief.md` P1, P8
+inputs: the founders' messages of 2026-12-19 (the bridge growing with scroll into "How Eulen answers"; "crossing from solitude into revelation"; revised: the bridge starts from the Eulen in the last Moment's window, the next section on Eulen's own color in each appearance); `38-site-structure.md` §5, §6; `40-site-moments.md`; `22-plans-brief.md` P1, P8
 unknowns: final copy (working copy below, both languages); frame times on a low-end phone; the deployment's API origin and the backend's CORS entry for the site
 grounding: WCAG 1.4.3, WCAG 2.2.2, WCAG 2.3.1, WCAG 4.1.3
 

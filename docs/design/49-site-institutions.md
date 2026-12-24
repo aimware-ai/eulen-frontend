@@ -1,7 +1,7 @@
 # The marketing site's Institutions page
 
-status: built 2026-12-21 at the founders' request, from wireframe sheet 06 and their answers of that day; for their review; on its review address only (`/preview/institutions`, `/ar/preview/institutions`), not yet at `/institutions`
-inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4, §5, §9 (Q5, Q6); wireframe sheet 06; `36-institution.md` (I9, I14, I18, I22); `eulen-backend`'s `EULEN_UX_BLUEPRINT.md` §10.6, `eulen/billing/admin.py`, `eulen/billing/seats.py`, `eulen/accounts/institutions.py`; `48-site-about.md` §3 (the pen)
+status: built 2026-12-21 at the founders' request, from their answers of that day; for their review; on its review address only (`/preview/institutions`, `/ar/preview/institutions`), not yet at `/institutions`
+inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4, §5, §9 (Q5, Q6); `36-institution.md` (I9, I14, I18, I22); `eulen-backend`'s `EULEN_UX_BLUEPRINT.md` §10.6, `eulen/billing/admin.py`, `eulen/billing/seats.py`, `eulen/accounts/institutions.py`; `48-site-about.md` §3 (the pen)
 unknowns: final copy (working copy in `site/src/preview/institutions-words.ts`); whether `institutions@eulen.ai` receives mail (given by the founders, not checked)
 grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 2.4.4, WCAG 2.4.7, WCAG 2.5.8
 
@@ -23,7 +23,7 @@ grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 2.4.4, WCAG 2.4.7, WCAG 2.5.8
 
 ## 2. The page (`site/src/components/institutions/Institutions.tsx`)
 
-The page sits on the light ground, in Home's type: Home's headings, leads, titles, links and its Questions component. Its measure is 72rem. In order (sheet 06):
+The page sits on the light ground, in Home's type: Home's headings, leads, titles, links and its Questions component. Its measure is 72rem. In order:
 
 1. **Head.** "Eulen for your university's students", a lead whose promise ("we give you a key for each student") is underlined, then **Write to us** (`#contact`, the page's one emphasized action) and **How it works** (`#how`, outline).
 2. **What a seat is.** A year of Plus, Pro or Max for one student. The three plan names stand as tiles, in Latin script in either language. Then the fewest seats and the volume line (Q5), and the link to Pricing's comparison.
@@ -32,7 +32,7 @@ The page sits on the light ground, in Home's type: Home's headings, leads, title
 5. **Questions institutions ask.** Home's disclosures: renewal, added seats, leavers, paying, and the students' list as a file (`36-institution.md` I18).
 6. **Write to us** (`#contact`). What to include, then the address large, as a `mailto:` link, read left to right in Arabic too. A hand-drawn arrow points to it.
 
-The page ends where its action leads, so there is no closing band (sheet 06).
+The page ends where its action leads, so there is no closing band.
 
 ## 3. The pen's marks
 

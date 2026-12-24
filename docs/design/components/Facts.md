@@ -1,7 +1,7 @@
 # Component spec: Facts
 
 status: built 2026-12-13, in `src/components/facts/`, live in the design playground at `/preview#facts`; approved by the founders 2026-12-14 (D37). Used by a task's page (`src/features/tasks/TaskScreen.tsx`), an invitation to join a study group (`src/features/study-groups/JoinScreen.tsx`), the dashboard's weekly recap (`src/features/dashboard/DashboardScreen.tsx`), the institution's totals (`src/features/institution/InstitutionScreen.tsx`) and each plan's includes on Plans (`src/features/billing/PlansScreen.tsx`), replacing the five description lists each had built by hand and their CSS (`.eulen-tasks-facts*`, `.eulen-groups-facts*`, `.eulen-dashboard-fact*`, `.eulen-institution-totals*`, `.eulen-plan-include*`).
-inputs: `research/2026-12-13-facts-timeline-time-picker-study.md` (TUFFUI's Stat Grid); the five hand-built lists above, whose look it keeps; `src/components/rolling-number/` (`motion.number`); 04-typography.md (the footnote, title 2); 05-layout.md (spacing, container queries); 09-motion.md §4.4; 15-sound.md; FRONTEND_TECH_STACK.md §5.4 (Arabic-Indic digits); CLAUDE.md §4.2, §5, §6
+inputs: TUFFUI's Stat Grid; the five hand-built lists above, whose look it keeps; `src/components/rolling-number/` (`motion.number`); 04-type.md (the footnote, title 2); 05-layout.md (spacing, container queries); 09-motion.md §4.4; 15-sound.md; FRONTEND_TECH_STACK.md §5.4 (Arabic-Indic digits); CLAUDE.md §4.2, §5, §6
 unknowns: none
 grounding: WCAG 2.2 (1.3.1, 1.3.2, 1.4.4, 1.4.10, 1.4.12), HTML description lists (`dl`, `dt`, `dd`; roles `term` and `definition`)
 
@@ -13,7 +13,7 @@ grounding: WCAG 2.2 (1.3.1, 1.3.2, 1.4.4, 1.4.10, 1.4.12), HTML description list
 - **a citation** (the Library's reference): it has its own order and punctuation, set by the citation style;
 - **one sentence** ("A 4-day streak"): write the sentence;
 - **records with actions** (a task's runs, with links to their answers): a list or a table;
-- **a metric dashboard with deltas, trends and goals**: Eulen shows no such figures, and none would be honest without the backend reporting them (§Not taken in the study).
+- **a metric dashboard with deltas, trends and goals**: Eulen shows no such figures, and none would be honest without the backend reporting them.
 
 **Admission:** five screens had each built the same list by hand, with five sets of CSS that had drifted in label size and column width.
 

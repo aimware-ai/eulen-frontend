@@ -1,7 +1,7 @@
 # The marketing site's Not found page
 
-status: built 2026-12-20 on the agent's initiative, from the structure the founders approved (`38-site-structure.md` §4, §5; wireframe sheet 09); for the founders' review; on its review address only (`/preview/not-found`, `/ar/preview/not-found`), not yet served with the 404
-inputs: `38-site-structure.md` §4, §5, §10; wireframe sheet 09; `44-site-header.md`; `39-site-hero-and-footer.md` §5; `site/server/Caddyfile`; TanStack Start's pre-rendering
+status: built 2026-12-20 on the agent's initiative, from the structure the founders approved (`38-site-structure.md` §4, §5); for the founders' review; on its review address only (`/preview/not-found`, `/ar/preview/not-found`), not yet served with the 404
+inputs: `38-site-structure.md` §4, §5, §10; `44-site-header.md`; `39-site-hero-and-footer.md` §5; `site/server/Caddyfile`; TanStack Start's pre-rendering
 unknowns: final copy (working copy below); a screen reader
 grounding: WCAG 2.4.1, WCAG 2.4.2, WCAG 2.4.4, WCAG 2.5.8, WCAG 1.4.10, WCAG 3.1.1
 
@@ -9,7 +9,7 @@ Today the server answers an address with no page with a bare status line ("404 N
 
 ## 1. The page (`site/src/components/not-found/NotFound.tsx`)
 
-**What it holds, in order** (sheet 09):
+**What it holds, in order**:
 - **The heading:** one sentence saying there is no page at this address. It is the page's only `h1`.
 - **The way on:**
   - Home, the page's one emphasized action, in ink (`primary`);

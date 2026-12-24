@@ -1,7 +1,7 @@
 # Component spec: Select
 
 status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-11-30), in `src/components/select/`, on the shared menu surface `src/components/menu/`, live in the design playground at `/preview#select`.
-inputs: founder instruction of 2026-11-30; `research/2026-11-30-dropdown-select-study.md`; `components/Dropdown.md` (the surface, rows, highlight and check); `components/Button.md` (sizes, shape, focus and chevron); 04-type.md, 06-color.md, 09-motion.md, 15-sound.md; FRONTEND_TECH_STACK.md §2.1; Base UI 1.9 Select; CLAUDE.md §4–§6
+inputs: founder instruction of 2026-11-30; `components/Dropdown.md` (the surface, rows, highlight and check); `components/Button.md` (sizes, shape, focus and chevron); 04-type.md, 06-color.md, 09-motion.md, 15-sound.md; FRONTEND_TECH_STACK.md §2.1; Base UI 1.9 Select; CLAUDE.md §4–§6
 unknowns: the product's form layouts, as each screen joins 03-ia-map.md; spacing is 05-layout.md's (§3)
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.3.2, 4.1.2), HIG-PRINCIPLES
 

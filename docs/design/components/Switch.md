@@ -1,7 +1,7 @@
 # Component spec: Switch
 
 status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-02), in `src/components/switch/`, on Base UI Switch and the Checkbox's choice frame, live in the design playground at `/preview#switch`.
-inputs: founder instruction of 2026-12-02; `components/Checkbox.md` (the frame, label, hint, error and groups); `research/2026-12-02-switch-slider-date-picker-study.md`; 09-motion.md (`motion.toggle`, `motion.press`, `motion.icon`); 15-sound.md; Base UI 1.9 Switch; CLAUDE.md §4–§6
+inputs: founder instruction of 2026-12-02; `components/Checkbox.md` (the frame, label, hint, error and groups); 09-motion.md (`motion.toggle`, `motion.press`, `motion.icon`); 15-sound.md; Base UI 1.9 Switch; CLAUDE.md §4–§6
 unknowns: the product's settings pages (03-ia-map.md)
 grounding: WCAG 2.2 (1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.8, 3.3.1, 4.1.2), WAI-ARIA switch pattern, HIG-PRINCIPLES
 

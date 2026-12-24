@@ -1,7 +1,7 @@
 # The marketing site's Pricing page
 
-status: built 2026-12-21 at the founders' request, from wireframes 04 and 05 and their answers of that day; for their review; on its review address only (`/preview/pricing`, `/ar/preview/pricing`), not yet at `/pricing`
-inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4–§7, §9 (Q1, Q2, Q4, Q11); wireframes 04 and 05; `22-plans-brief.md` (P1, P3, P7, P9); the app's `src/features/billing/` (`compare.ts`, `messages.ts`, `PlansScreen.tsx`); `eulen-backend`'s `GET /v1/plans` (`eulen/accounts/capabilities.py`), `eulen/billing/departures.py` and `stripe_gateway.py`
+status: built 2026-12-21 at the founders' request, from their answers of that day; for their review; on its review address only (`/preview/pricing`, `/ar/preview/pricing`), not yet at `/pricing`
+inputs: the founders' answers of 2026-12-21 (§1); `38-site-structure.md` §4–§7, §9 (Q1, Q2, Q4, Q11); `22-plans-brief.md` (P1, P3, P7, P9); the app's `src/features/billing/` (`compare.ts`, `messages.ts`, `PlansScreen.tsx`); `eulen-backend`'s `GET /v1/plans` (`eulen/accounts/capabilities.py`), `eulen/billing/departures.py` and `stripe_gateway.py`
 unknowns: final copy (`site/src/preview/pricing-words.ts`)
 grounding: WCAG 1.3.1, WCAG 1.4.10, WCAG 2.4.3, WCAG 4.1.3
 
@@ -35,7 +35,7 @@ Everything about the plans comes from `GET /v1/plans` when the page loads (`publ
 6. **Questions about paying:** cancelling and the student's work, changing plan or period, refunds, a failed payment, reaching a limit, currency, and a plan from a university.
 7. **The site's closing band.**
 
-**States (sheet 05)**, announced once through a polite `output`:
+**States** (`38-site-structure.md` §7), announced once through a polite `output`:
 
 | State | What the page shows |
 |---|---|

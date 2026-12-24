@@ -36,8 +36,8 @@ export interface ThreadMenuProps {
 }
 
 /**
- * A thread's actions (20-chat.md §5.2–§5.3): Rename and Archive for its creator, Council and a task from
- * it where the plan has them (30-council-and-tasks.md §7.1), and sharing through a study group
+ * A thread's actions (20-chat.md §5.2–§5.3): Rename and Archive for its creator, a task from it where
+ * the plan has them (30-council-and-tasks.md §7.1), and sharing through a study group
  * (24-study-groups.md §4.6), from a More button.
  * The same menu in the rail's row and in the open thread's header, so the actions are where the
  * student is. Archive acts at once; the screen offers Undo in a toast (W6, 08-interaction.md §7).

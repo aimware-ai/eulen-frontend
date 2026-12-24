@@ -1,7 +1,7 @@
 # The marketing site's header: the bar, Product's panel and the narrow menu
 
-status: designed and built 2026-12-20 on the agent's initiative, from the structure the founders approved (`38-site-structure.md` §3, §8; wireframe sheet 01) and under their full creative freedom; for the founders' review; on the review page only, not yet on `/`
-inputs: `38-site-structure.md` §3, §5, §8, Q14; wireframe sheet 01; `43-site-interaction.md`; `components/Sheet.md`; the app's own descriptions of its parts (Tasks, Writer, Library, Settings' memory, `24-study-groups.md` §1)
+status: designed and built 2026-12-20 on the agent's initiative, from the structure the founders approved (`38-site-structure.md` §3, §8) and under their full creative freedom; for the founders' review; on the review page only, not yet on `/`
+inputs: `38-site-structure.md` §3, §5, §8, Q14; `43-site-interaction.md`; `components/Sheet.md`; the app's own descriptions of its parts (Tasks, Writer, Library, Settings' memory, `24-study-groups.md` §1)
 unknowns: final copy (working copy below, both languages); a real phone; a screen reader
 grounding: WCAG 2.4.1, WCAG 2.4.3, WCAG 2.4.7, WCAG 2.4.11, WCAG 2.5.3, WCAG 2.5.8, WCAG 1.4.10, WCAG 1.4.13, WCAG 4.1.2; `[D:HIG-LAYOUT]`
 
@@ -53,7 +53,7 @@ The page is long and its grounds are immersive, and a bar fixed over the night a
 
 ## 2. Product's panel (`ProductPanel.tsx`)
 
-**Layout.** As wide as the page's content, under the bar, over the page, neither dimming nor moving it. Its five columns, as sheet 01 draws them:
+**Layout.** As wide as the page's content, under the bar, over the page, neither dimming nor moving it. Its five columns:
 - the Product page's seven chapters in three groups, each a name and a line;
 - Home's five moments, in Home's order;
 - a still of Home's demonstration.
@@ -85,7 +85,7 @@ It closes:
 - **Document order.** It follows Product in the document, so Tab goes from Product into it and on to Pricing.
 - **Pre-rendered.** It is in the pre-rendered page whole, hidden, and waits for nothing.
 
-**A place on the same page.** A link to one of Home's moments, or to the demonstration, scrolls there and moves focus to the place's heading, so a screen reader says where the visitor now is (doc 38, sheet 01). The moments and the demonstration now have addresses: `#exam`, `#passage`, `#assignment`, `#courses`, `#unasked` and `#demonstration`.
+**A place on the same page.** A link to one of Home's moments, or to the demonstration, scrolls there and moves focus to the place's heading, so a screen reader says where the visitor now is (doc 38). The moments and the demonstration now have addresses: `#exam`, `#passage`, `#assignment`, `#courses`, `#unasked` and `#demonstration`.
 
 **Motion.** It appears on `motion.menu-in` (150 ms), fading and settling 0.5 rem, and goes on `motion.menu-out`. Product's chevron turns on `motion.chevron`. Arrows that mean onward point left in Arabic (`eulen-icon-directional`).
 
@@ -96,7 +96,7 @@ It closes:
 - the page behind is inert and does not scroll;
 - it closes on Close, Escape, the scrim or a swipe toward its edge.
 
-**Order** (sheet 01):
+**Order:**
 - **Product**, a disclosure closed at first, holding what the panel holds by name only: the groups, the moments, the demonstration and the onward links;
 - **the pages:** Pricing, Institutions and About;
 - **the end:** the other language, Sign in, and Start free across the sheet's foot, so the way in stays in reach.

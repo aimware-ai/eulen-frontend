@@ -1,5 +1,5 @@
 status: approved by the founders (D2–D5): Eulen's sound library is the complete Reference A sound library, Cuelume's fourteen cues in all four materials, played under the philosophy below. Implemented in `src/lib/sound/`, the Toast and the button family; the account setting is the backend's `sounds_enabled`. See §9.
-inputs: 01-brief.md, 02-direction.md, research/2026-11-21-toast-motion-sound-study.md, research/2026-11-30-button-study.md, Cuelume 0.2.10 (MIT), eulen-backend accounts/schemas.py (PreferencesPatch), CLAUDE.md §4.4 and §6
+inputs: 01-brief.md, 02-direction.md, Cuelume 0.2.10 (MIT), eulen-backend accounts/schemas.py (PreferencesPatch), CLAUDE.md §4.4 and §6
 unknowns: whether Web Audio respects the iOS silent switch on current iOS (to verify on a device)
 grounding: HIG-MOTION (supplement visual feedback with audio), WCAG 1.4.2, WCAG 1.3.3
 

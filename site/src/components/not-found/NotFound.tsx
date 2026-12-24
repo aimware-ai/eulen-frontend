@@ -18,7 +18,7 @@ export interface NotFoundWords {
 }
 
 /**
- * What an address the site does not have shows (docs/design/45-site-not-found.md; wireframe sheet 09):
+ * What an address the site does not have shows (docs/design/45-site-not-found.md):
  * it says plainly that there is no page here and offers the way on, Home first, then the two pages most
  * looked for. The page around it keeps the full header and footer, so every other page is one step away.
  */

@@ -1,7 +1,7 @@
 # Component spec: Modal
 
 status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-03), in `src/components/modal/`, live in the design playground at `/preview#modal`.
-inputs: founder instruction of 2026-12-03; `research/2026-12-03-data-table-modal-study.md`; `components/Button.md`, `Input.md`, `Select.md`, `Toast.md`; 06-color.md §4; 09-motion.md §2–§5; 15-sound.md §4; CLAUDE.md §4–§6
+inputs: founder instruction of 2026-12-03; `components/Button.md`, `Input.md`, `Select.md`, `Toast.md`; 06-color.md §4; 09-motion.md §2–§5; 15-sound.md §4; CLAUDE.md §4–§6
 unknowns: which product flows open a modal (03-ia-map.md); the blur backdrop's cost on a low-end Android phone (09-motion.md §2 asks for a trace there)
 grounding: WCAG 2.2 (1.3.1, 1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.5.8, 4.1.2), WAI-ARIA dialog and alertdialog, HIG-MATERIALS
 

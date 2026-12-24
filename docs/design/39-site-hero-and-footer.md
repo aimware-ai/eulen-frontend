@@ -46,7 +46,7 @@ Eulen stands at the reading end of the hero, larger than anywhere in the app, lo
 
 ## 2.1 The showcase: Eulen's Chat, playing one conversation
 
-Built 2026-12-19, after the founders approved the concept. Under the headline, centered and wider than the words, a watercolor sky frames a window onto Eulen's Chat: the conversation and the composer only, drawn by the app's own components (`site/src/components/hero-conversation/`). The sky is the founders' (`docs/design/site-visuals/source/showcase-sky-day.jpeg`, shipped as a 51 KB WebP in `site/src/assets/showcase/`). The night sky went with the dark appearance (2026-12-20); its source stays in `site-visuals/source/`.
+Built 2026-12-19, after the founders approved the concept. Under the headline, centered and wider than the words, a watercolor sky frames a window onto Eulen's Chat: the conversation and the composer only, drawn by the app's own components (`site/src/components/hero-conversation/`). The sky is the founders' (`docs/design/site-visuals/source/showcase-sky-day.jpeg`, shipped as a 51 KB WebP in `site/src/assets/showcase/`).
 
 - **One conversation per visit.** Chosen at random from seven and kept for the visit, reloads included (`pick.ts`, `sessionStorage`). The languages share the seven slots one for one, each written natively:
   - five study moments: before an exam (an attached lecture PDF, cited by page), a confusing passage (the Library), an assignment due (the web), a question you'd rather not ask, many courses at once (two courses' readings);

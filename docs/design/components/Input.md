@@ -1,7 +1,7 @@
 # Component spec: Input
 
 status: approved by the founders on 2026-12-06 (D33). Built (founder instruction of 2026-12-01), in `src/components/input/`, with the shared field parts in `src/components/field/`, live in the design playground at `/preview#input`.
-inputs: founder instruction of 2026-12-01; `research/2026-12-01-form-controls-study.md`; `components/Select.md` (the field's label, hint, error, edge and states); `components/Button.md` (sizes, shape, focus); 04-type.md, 06-color.md, 09-motion.md, 15-sound.md; FRONTEND_TECH_STACK.md §2.1, §5.4; Base UI 1.9 Input; CLAUDE.md §4–§6
+inputs: founder instruction of 2026-12-01; `components/Select.md` (the field's label, hint, error, edge and states); `components/Button.md` (sizes, shape, focus); 04-type.md, 06-color.md, 09-motion.md, 15-sound.md; FRONTEND_TECH_STACK.md §2.1, §5.4; Base UI 1.9 Input; CLAUDE.md §4–§6
 unknowns: the product's forms, as each screen joins 03-ia-map.md; spacing is 05-layout.md's (§3), behavior 08-interaction.md's (§5)
 grounding: WCAG 2.2 (1.3.1, 1.3.5, 1.4.3, 1.4.11, 2.4.7, 2.5.3, 2.5.8, 3.3.1, 3.3.2, 4.1.2, 4.1.3), HIG-PRINCIPLES
 

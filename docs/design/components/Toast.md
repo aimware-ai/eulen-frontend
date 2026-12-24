@@ -1,17 +1,17 @@
 # Component spec: Toast
 
 status: approved 2026-11-21 (founder approval of the final specifications; D1, D8 and D9 decided). Implemented (`src/components/toast/`, live in the design playground at `/preview#toast`); see §Implementation.
-inputs: 12-design-system.md, 09-motion.md, 15-sound.md, research/2026-11-21-toast-motion-sound-study.md, FRONTEND_TECH_STACK.md §4.3, Base UI Toast documentation (v1.9.0), CLAUDE.md §4–§6
+inputs: 12-design-system.md, 09-motion.md, 15-sound.md, FRONTEND_TECH_STACK.md §4.3, Base UI Toast documentation (v1.9.0), CLAUDE.md §4–§6
 unknowns: none. Color and type values are in 06-color.md and 04-type.md, layout in 05-layout.md, interaction in 08-interaction.md.
 grounding: HIG-PRINCIPLES, HIG-MOTION, WCAG 2.2 (2.2.1, 2.5.8, 4.1.3)
 
 ## Purpose and admission
 **Used in:** feedback after an action ("Saved", "Copied"); async work that resolves (export, upload processing); the outcome of a long job that finishes while the student works elsewhere; failures that come with a next step.
 **Not for:** field validation (show it beside the field), blocking confirmations (use a dialog), or messages that must stay on screen (use a banner).
-**Primitive:** Base UI Toast (decided, D1, replacing Sonner): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in the study (§3).
+**Primitive:** Base UI Toast (decided, D1, replacing Sonner): a manager callable from anywhere, one live region per toaster, priority for urgent messages, swipe, and F6 to reach the stack. These were observed working well in Reference A.
 **Why a component:** required by the design language. It is the reference implementation of change in place, the outcome motion and outcome sounds.
 
-**Recreated from the study** (behavior and choreography, re-specified; no code copied): the in-place story pending → processing → resolved, the stack with hover/focus spread, the loading shimmer, the outcome badge with the check draw, and the changed-words morph.
+**Recreated from References A and A+** (behavior and choreography, re-specified; no code copied): the in-place story pending → processing → resolved, the stack with hover/focus spread, the loading shimmer, the outcome badge with the check draw, and the changed-words morph.
 **Deliberately different from the reference:** logical positions and swipe directions (RTL-safe); a 44 × 44 px close target; text slots with `dir="auto"`; no card wash, ripple, nudge, glow or shake; failure toasts that persist; Eulen tokens and palette, not the reference's look.
 
 ## Anatomy
@@ -80,7 +80,7 @@ Only through `cue()` from the sound provider (15 §4–§5): `loading` when work
 - **Large text:** the card grows in height, and the title and description wrap without truncating.
 
 ## RTL
-The position is logical (inline-end means bottom-left in Arabic). The badge sits at inline-start, close at inline-end, and swipe goes toward inline-end. Every text slot sets `dir="auto"`, so mixed English and Arabic resolve per block (the reference's ".Stays until you close it" defect, study §3). Text morphs split on spaces and stagger in reading order.
+The position is logical (inline-end means bottom-left in Arabic). The badge sits at inline-start, close at inline-end, and swipe goes toward inline-end. Every text slot sets `dir="auto"`, so mixed English and Arabic resolve per block (the reference's ".Stays until you close it" defect). Text morphs split on spaces and stagger in reading order.
 
 ## Copy
 Backend `message` is shown when present. Stream and HTTP error codes map to catalog keys in both languages (FRONTEND_TECH_STACK §4.2–§4.3). Status text is in user terms (`CLAUDE.md` §4.3). No internal disclosure (`CLAUDE.md` §6, item 1).
